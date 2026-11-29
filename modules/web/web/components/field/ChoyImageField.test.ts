@@ -438,6 +438,7 @@ describe('ChoyImageField mount wiring', () => {
     expect(m.q('[data-slot="attachment-description"]')).toBeFalsy();
     expect(m.text()).not.toMatch(/ffbb9786635b8f15034a32e86dbdbbd1/);
     expect(m.text()).not.toMatch(/image\/jpeg/);
+    expect(m.text()).not.toMatch(/\b2048\b/);
     expect(m.text()).not.toMatch(/2(\.0)?\s*KB/);
     expect(m.q('.choy-dialog-stub')).toBeFalsy();
     avatar!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
@@ -456,6 +457,22 @@ describe('ChoyImageField mount wiring', () => {
       }),
       'display',
       { width: 48, height: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
+    m.unmount();
+  });
+
+  test('table display with only width stays square (not width×32)', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { width: 48 },
       { slotRenderMode: 'table' }
     );
     await flushPromises();

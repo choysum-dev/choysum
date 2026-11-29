@@ -500,14 +500,26 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
-/** Prefer explicit size; table + image presentation defaults to a dense square thumb. */
-function resolveImageBoxSize(value: number | string | undefined): number | string | undefined {
-  if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
+  return value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+/**
+ * Prefer explicit size. When only one side is set, leave the other unset so
+ * resolveImageAvatarBoxStyle can square from that side. Table + image defaults
+ * to a dense square thumb only when both sides are omitted.
+ */
+function resolveImageBoxSize(
+  value: number | string | undefined,
+  other: number | string | undefined
+): number | string | undefined {
+  if (hasExplicitImageBoxSize(value)) return value;
+  if (hasExplicitImageBoxSize(other)) return undefined;
   return props.table && props.presentation === 'image' ? DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX : undefined;
 }
 
-const imageBoxWidth = computed(() => resolveImageBoxSize(props.width));
-const imageBoxHeight = computed(() => resolveImageBoxSize(props.height));
+const imageBoxWidth = computed(() => resolveImageBoxSize(props.width, props.height));
+const imageBoxHeight = computed(() => resolveImageBoxSize(props.height, props.width));
 
 const avatarBoxStyle = computed(() => {
   if (effectiveFit.value === 'cover') {
