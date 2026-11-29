@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useMenuStore } from '@/web/web/stores/menuStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 
 type RouterLike = {
@@ -12,9 +13,26 @@ export type OpenRelatedRecordArgs = {
   to: string | Record<string, unknown>;
 };
 
+function retainSourceMenu(): void {
+  try {
+    useMenuStore().retainActiveMenuAcrossNextNavigation();
+  } catch {
+    // Pinia may be unavailable in unit mounts without an app shell.
+  }
+}
+
+function cancelRetainSourceMenu(): void {
+  try {
+    useMenuStore().cancelRetainActiveMenuAcrossNextNavigation();
+  } catch {
+    // Pinia may be unavailable in unit mounts without an app shell.
+  }
+}
+
 /**
  * Open a related record (e.g. M2O display click): leave the collection pager and push.
- * Breadcrumb defaults to push under the same menu leaf so the source form stays backable.
+ * The source menu leaf stays selected across this navigation so the breadcrumb
+ * pushes a page under that leaf and the source form stays backable.
  */
 export function openRelatedRecord(args: OpenRelatedRecordArgs): void {
   try {
@@ -22,7 +40,15 @@ export function openRelatedRecord(args: OpenRelatedRecordArgs): void {
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
   }
-  Promise.resolve(args.router.push(args.to as string | Record<string, unknown>)).catch(() => {
-    // Navigation aborted/failed; related opens do not restore a pager session.
-  });
+  retainSourceMenu();
+  Promise.resolve(args.router.push(args.to as string | Record<string, unknown>)).then(
+    (result) => {
+      // vue-router resolves a NavigationFailure when the push does not land.
+      if (result) cancelRetainSourceMenu();
+    },
+    () => {
+      // Navigation rejected; do not keep the source leaf pinned for a later route.
+      cancelRetainSourceMenu();
+    },
+  );
 }

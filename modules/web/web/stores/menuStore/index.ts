@@ -27,8 +27,11 @@ function resolveMenuManager(): Menu | null {
 export const useMenuStore = defineStore('menu', () => {
   const activeMenuId = ref<string | null>(null);
   const routePath = ref('');
-  // True after setActiveMenu until the route path changes (navigateTo push, Back).
+  // True after setActiveMenu, and across one related-record path change.
+  // A later path change clears it so Back and menu clicks follow the route again.
   const selectionLocked = ref(false);
+  // One-shot: the next path change keeps selectionLocked (related-record open).
+  const retainSelectionOnNextPathChange = ref(false);
 
   // Capture the reactive route during store setup when inject is available.
   // Re-try on later reads so a store created in a router redirect can still
@@ -51,10 +54,7 @@ export const useMenuStore = defineStore('menu', () => {
       const route = capturedRoute ?? useRoute();
       capturedRoute = route;
       const next = String(route.path || '');
-      if (routePath.value !== next) {
-        selectionLocked.value = false;
-        routePath.value = next;
-      }
+      noteRoutePath(next);
     } catch {
       // Route inject is still missing.
     }
@@ -129,9 +129,45 @@ export const useMenuStore = defineStore('menu', () => {
   }
 
   /**
+   * Applies a route path. A retained related-record open keeps the source leaf
+   * for that one change; every other path change unlocks so the route match wins.
+   */
+  function noteRoutePath(next: string): void {
+    if (routePath.value === next) return;
+    if (retainSelectionOnNextPathChange.value) {
+      retainSelectionOnNextPathChange.value = false;
+    } else {
+      selectionLocked.value = false;
+    }
+    routePath.value = next;
+  }
+
+  /**
+   * Keeps the current leaf across the next path change.
+   * Related-record opens use this so the breadcrumb can push a page under the
+   * source menu instead of rebuilding the destination app trail.
+   * No-op when nothing is selected.
+   */
+  function retainActiveMenuAcrossNextNavigation(): void {
+    if (!activeMenuId.value) return;
+    selectionLocked.value = true;
+    retainSelectionOnNextPathChange.value = true;
+  }
+
+  /**
+   * Drops a retain that never saw a path change (navigation aborted or failed).
+   * A retain already consumed by noteRoutePath is left alone.
+   */
+  function cancelRetainActiveMenuAcrossNextNavigation(): void {
+    if (!retainSelectionOnNextPathChange.value) return;
+    retainSelectionOnNextPathChange.value = false;
+    selectionLocked.value = false;
+  }
+
+  /**
    * Active menu synchronized from routing with upward path fallback.
    * A live route match wins so Back/forward and non-navigateTo pushes
-   * update the rail; otherwise keep a previously selected id.
+   * update the rail; a retained related-record open keeps the source leaf.
    */
   const activeMenu = computed(() => {
     const path = currentRoutePath();
@@ -157,10 +193,7 @@ export const useMenuStore = defineStore('menu', () => {
   watch(
     () => currentRoutePath(),
     (next) => {
-      if (routePath.value !== next) {
-        selectionLocked.value = false;
-        routePath.value = next;
-      }
+      noteRoutePath(next);
     },
     { immediate: true, flush: 'sync' },
   );
@@ -213,6 +246,8 @@ export const useMenuStore = defineStore('menu', () => {
 
     // Methods.
     setActiveMenu,
+    retainActiveMenuAcrossNextNavigation,
+    cancelRetainActiveMenuAcrossNextNavigation,
 
     bindRouteFromInjection,
 

@@ -1,9 +1,17 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { defineComponent, h, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
+import * as VueRouter from 'vue-router';
+import { createMenuPlugin } from '@/core/web/menu';
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
+import { useMenuStore } from '@/web/web/stores/menuStore';
 import { openRelatedRecord } from './openRelatedRecord';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
 test('openRelatedRecord clears the pager session and pushes the target', () => {
   setActivePinia(createPinia());
@@ -58,4 +66,108 @@ test('openRelatedRecord swallows rejected navigation promises', async () => {
   await Promise.resolve();
   await Promise.resolve();
   expect(true).toBe(true);
+});
+
+function installCrossAppMenus() {
+  const menuPlugin = createMenuPlugin();
+  menuPlugin.manager.addMenu({
+    id: 'settings',
+    title: 'Settings',
+    children: [
+      {
+        id: 'audit-app',
+        title: 'audit',
+        children: [
+          { id: 'record-events', title: 'Record Events', path: '/audit/record-events' },
+        ],
+      },
+    ],
+  } as any);
+  menuPlugin.manager.addMenu({
+    id: 'auth',
+    title: 'Access Control',
+    children: [{ id: 'users', title: 'User List', path: '/auth/users' }],
+  } as any);
+  return menuPlugin;
+}
+
+async function mountMenuShell(path: string) {
+  const menuPlugin = installCrossAppMenus();
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path, fullPath: path, meta: { pageTitle: 'Record Event' } },
+  });
+  const Host = defineComponent({
+    setup() {
+      useMenuStore().bindRouteFromInjection();
+      useBreadcrumbStore();
+      return () => h('div');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [menuPlugin, pinia, router] });
+  await flushPromises();
+  await nextTick();
+  return { router, mounted };
+}
+
+test('openRelatedRecord pushes the target page under the source menu leaf', async () => {
+  const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
+  const menuStore = useMenuStore();
+  const crumbs = useBreadcrumbStore();
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+
+  openRelatedRecord({
+    router,
+    to: { path: '/auth/users/u1', meta: { pageTitle: 'User' } },
+  });
+  await flushPromises();
+  await nextTick();
+
+  expect(router.currentRoute.value.path).toBe('/auth/users/u1');
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+  expect(crumbs.breadcrumbStack.map((item) => item.kind)).toEqual([
+    'app',
+    'folder',
+    'menu',
+    'page',
+    'page',
+  ]);
+  expect(crumbs.breadcrumbStack[0]?.menuId).toBe('settings');
+  expect(crumbs.breadcrumbStack[2]?.menuId).toBe('record-events');
+  expect(crumbs.breadcrumbStack[crumbs.breadcrumbStack.length - 1]?.path).toBe('/auth/users/u1');
+  expect(crumbs.breadcrumbStack.map((item) => item.title)).not.toContain('Access Control');
+
+  // A later plain navigation follows the destination menu again.
+  await router.push('/auth/users');
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+  expect(crumbs.breadcrumbStack.map((item) => item.menuId)).toEqual(['auth', 'users']);
+
+  mounted.unmount();
+});
+
+test('openRelatedRecord does not pin the source menu when navigation fails', async () => {
+  const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
+  const menuStore = useMenuStore();
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+
+  const push = router.push.bind(router);
+  router.push = () => Promise.reject(new Error('aborted'));
+  openRelatedRecord({
+    router,
+    to: '/auth/users/u1',
+  });
+  await flushPromises();
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+  expect(router.currentRoute.value.path).toBe('/audit/record-events/e1');
+
+  router.push = push;
+  await router.push('/auth/users/u1');
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  mounted.unmount();
 });
