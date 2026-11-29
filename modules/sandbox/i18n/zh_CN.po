@@ -371,27 +371,52 @@ msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Name"
 msgstr "名称"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:23
+#: web/dialogs/SandboxRecordDemoDialog.vue:31
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Close"
-msgstr "关闭"
+msgid "Cancel"
+msgstr "取消"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:26
+#: web/dialogs/SandboxRecordDemoDialog.vue:34
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirm"
 msgstr "确认"
 
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed"
+msgstr "已确认"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note for %s: %s"
+msgstr "已确认记录 %s 的备注：%s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note: %s"
+msgstr "已确认备注：%s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed record %s"
+msgstr "已确认记录 %s"
+
 #: web/dialogs/SandboxRecordDemoDialog.vue:8
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
-msgstr "厨房水槽演示：从 List 次要操作或 Form 状态栏通过 openDialog 全局栈打开对话框。"
+msgid "Kitchen-sink demo of openDialog + embedded FormView (createUiModelStore)."
+msgstr "厨房水槽演示：openDialog + 内嵌 FormView（createUiModelStore）。"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:18
+#: web/dialogs/SandboxRecordDemoDialog.vue:19
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "No record context (opened from List)."
 msgstr "无记录上下文（从 List 打开）。"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:16
+#: web/dialogs/SandboxRecordDemoDialog.vue:26
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Note"
+msgstr "备注"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:17
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Record: %s"
 msgstr "记录：%s"
@@ -1029,12 +1054,20 @@ msgstr "标签"
 #~ msgstr "与状态相同的选项；表单绑定状态条字段。"
 
 #~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Close"
+#~ msgstr "关闭"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 #~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar."
 #~ msgstr "Kitchen-sink：从 List（新建后）或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
 
 #~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 #~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List title-actions or Form statusbar."
 #~ msgstr "Kitchen-sink：从 List title-actions 或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
+#~ msgstr "厨房水槽演示：从 List 次要操作或 Form 状态栏通过 openDialog 全局栈打开对话框。"
 
 #~ msgctxt "web/menu/titles"
 #~ msgid "Configuration"

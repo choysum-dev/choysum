@@ -60,9 +60,9 @@ export {
   Field as ChoyField,
   FieldDescription as ChoyFieldDescription,
   FieldError as ChoyFieldError,
-  FieldGroup as ChoyFieldGroup,
   FieldLabel as ChoyFieldLabel,
 } from './components/vendor/ui/field';
+export { default as ChoyFieldGroup } from './components/field/ChoyFieldGroup.vue';
 export { default as ChoyNotificationBell } from './components/layout/ChoyNotificationBell.vue';
 export { default as ChoyConnectivityPill } from './components/layout/ChoyConnectivityPill.vue';
 export { default as ChoyCommandPalette } from './components/layout/ChoyCommandPalette.vue';

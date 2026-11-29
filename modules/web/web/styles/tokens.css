@@ -190,8 +190,8 @@ html {
 
   /*
    * Form field chrome (FieldBase form branch).
-   * Horizontal: label column ↔ control/message; group = field ↔ field (grid / FieldGroup).
-   * Kit Field/FormItem keep their own gap-* defaults; product CSS overrides.
+   * Horizontal: label column ↔ control/message; group = field ↔ field (ChoyGrid).
+   * Command-form stacks use ChoyFieldGroup (gap-0); kit Field keeps its own gap-*.
    */
   --choy-field-stack-gap: 0.375rem;
   /* Between field blocks; keep above stack-gap so groups read as units. */

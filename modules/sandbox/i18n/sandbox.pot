@@ -377,27 +377,52 @@ msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Name"
 msgstr ""
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:23
+#: web/dialogs/SandboxRecordDemoDialog.vue:31
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Close"
+msgid "Cancel"
 msgstr ""
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:26
+#: web/dialogs/SandboxRecordDemoDialog.vue:34
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirm"
 msgstr ""
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:8
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
+msgid "Confirmed"
 msgstr ""
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:18
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note for %s: %s"
+msgstr ""
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note: %s"
+msgstr ""
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed record %s"
+msgstr ""
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:8
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Kitchen-sink demo of openDialog + embedded FormView (createUiModelStore)."
+msgstr ""
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:19
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "No record context (opened from List)."
 msgstr ""
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:16
+#: web/dialogs/SandboxRecordDemoDialog.vue:26
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Note"
+msgstr ""
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:17
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Record: %s"
 msgstr ""

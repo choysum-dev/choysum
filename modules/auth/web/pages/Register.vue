@@ -49,7 +49,7 @@ SPDX-License-Identifier: Apache-2.0
               @clear="error = ''"
             />
             <!-- Reserve owns inter-field rhythm; gap-0 avoids stacking group gap on error slots. -->
-            <ChoyFieldGroup class="register-fields !gap-0">
+            <ChoyFieldGroup class="register-fields">
               <div class="register-username">
                 <ChoyVarcharField
                   :store="formStore"

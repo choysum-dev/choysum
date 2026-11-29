@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <!-- Reserve owns inter-field rhythm; gap-0 avoids stacking group gap on error slots. -->
-  <ChoyFieldGroup class="setup-fields setup-organization-step !gap-0">
+  <ChoyFieldGroup class="setup-fields setup-organization-step">
     <div class="setup-org-name">
       <ChoyVarcharField
         :store="store"

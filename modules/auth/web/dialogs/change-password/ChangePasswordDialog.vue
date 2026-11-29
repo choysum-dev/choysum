@@ -29,8 +29,7 @@ SPDX-License-Identifier: Apache-2.0
         :cancel-handler="cancelHandler"
       >
         <template #default="{ formData, loading }">
-          <!-- Reserve owns inter-field rhythm; gap-0 avoids stacking group gap on error slots. -->
-          <ChoyFieldGroup class="!gap-0">
+          <ChoyFieldGroup>
             <ChoyVarcharField
               :store="formStore"
               prop="CurrentPassword"
