@@ -306,7 +306,7 @@ describe('ChoyAttachmentFieldChrome', () => {
 
   test('image presentation + table: non-positive sizes fall back to default thumb', async () => {
     installButtonStub();
-    for (const width of [0, '0', '  ', Number.NaN, '-1', '.0', '0px', '-8px'] as Array<number | string>) {
+    for (const width of [0, '0', '  ', Number.NaN, '-1', '.0', '0px', '-8px', '+0'] as Array<number | string>) {
       const m = mountApp(ChoyAttachmentFieldChrome as any, {
         props: {
           ...baseLabels,
@@ -376,6 +376,30 @@ describe('ChoyAttachmentFieldChrome', () => {
     expect(avatar?.style.width).toBe('3rem');
     expect(avatar?.style.height).toBe('3rem');
     cssLen.unmount();
+
+    // Non-numeric CSS length still counts as explicit (hasExplicitImageBoxSize → true).
+    const keyword = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: '10vw',
+        height: '10vw',
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const kwAvatar = keyword.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(kwAvatar?.style.width).toBe('10vw');
+    expect(kwAvatar?.style.height).toBe('10vw');
+    keyword.unmount();
   });
 
   test('file presentation + table: keeps AttachmentTitle', async () => {
