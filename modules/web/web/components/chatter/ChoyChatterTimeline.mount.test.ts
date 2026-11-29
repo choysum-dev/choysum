@@ -126,6 +126,10 @@ describe('ChoyChatterTimeline mount', () => {
     await flushPromises();
     expect(mounted.q('[data-anchor="choy.chatter.timeline"]')).not.toBeNull();
     expect(mounted.q('[data-slot=message-scroller]')).not.toBeNull();
+    const viewport = mounted.q('[data-slot=message-scroller-viewport]');
+    expect(viewport).not.toBeNull();
+    // Form embed: chain wheel to the parent page when the timeline hits an edge.
+    expect(String(viewport?.className || '')).toContain('overscroll-y-auto');
     expect(mounted.q('[data-anchor="choy.chatter.message"]')).not.toBeNull();
     expect(mounted.q('[data-anchor="choy.chatter.field-change"]')).not.toBeNull();
     expect(mounted.text()).toContain('First');
