@@ -505,8 +505,9 @@ function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
   if (typeof value === 'number') return Number.isFinite(value) && value > 0;
   const trimmed = String(value).trim();
   if (!trimmed) return false;
-  // Numeric strings: reject non-positive so width: 0 / "0" fall back to defaults.
-  if (/^\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed) > 0;
+  // Numeric lengths (optional sign/unit): reject non-positive so "0" / "-1" / "0px" fall back.
+  const numeric = trimmed.match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%)?$/i);
+  if (numeric) return Number(numeric[1]) > 0;
   return true;
 }
 
