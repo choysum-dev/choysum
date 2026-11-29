@@ -177,6 +177,8 @@ async function onSubmit(ctx: { formData: Record<string, unknown> }) {
     } else {
       ChoyMessage.success(recordId ? _t('Confirmed record %s', recordId) : _t('Confirmed'));
     }
+    close();
+    return { handled: true, skipSuccessMessage: true };
   } catch (err) {
     const message = err instanceof Error ? String(err.message || '').trim() : String(err ?? '').trim();
     if (message) ChoyMessage.error(message);
@@ -184,7 +186,5 @@ async function onSubmit(ctx: { formData: Record<string, unknown> }) {
   } finally {
     saving.value = false;
   }
-  close();
-  return { handled: true, skipSuccessMessage: true };
 }
 </script>
