@@ -8,25 +8,25 @@ import { appSettingListComponent, terminologyListComponent } from '@/web/web/rou
 
 const { _lt } = createTranslate('audit', { scope: 'web/route/routes' });
 
-/** Route table for the sys.admin FieldChange browser and settings catalogs. */
+/** Route table for the sys.admin RecordEvent browser and settings catalogs. */
 export const auditRoutes: RouteRecordRaw[] = [
-  defineRoute('audit.route.field_change_list', {
+  defineRoute('audit.route.record_event_list', {
     sequence: 10,
-    title: _lt('Field Changes'),
-    path: 'audit/field-changes',
-    name: 'FieldChangeList',
-    component: () => import('../pages/FieldChangeList.vue'),
-    actions: ['audit.action.field_change_open_detail'],
+    title: _lt('Record Events'),
+    path: 'audit/record-events',
+    name: 'RecordEventList',
+    component: () => import('../pages/RecordEventList.vue'),
+    actions: ['audit.action.record_event_open_detail'],
     defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true },
   }),
-  defineRoute('audit.route.field_change_detail', {
+  defineRoute('audit.route.record_event_detail', {
     sequence: 20,
-    title: _lt('Field Change'),
-    path: 'audit/field-changes/:id',
-    name: 'FieldChangeDetail',
-    component: () => import('../pages/FieldChange.vue'),
-    actions: ['audit.action.field_change_open_detail'],
+    title: _lt('Record Event'),
+    path: 'audit/record-events/:id',
+    name: 'RecordEventDetail',
+    component: () => import('../pages/RecordEvent.vue'),
+    actions: ['audit.action.record_event_open_detail'],
     defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true },
   }),

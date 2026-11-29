@@ -7,108 +7,112 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/field_change.ts:193
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Action"
+msgstr ""
+
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr ""
 
-#: service/models/field_change.ts:201
-msgctxt "audit.model.FieldChange.fields"
-msgid "At"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Change Set"
 msgstr ""
 
-#: service/models/field_change.ts:209
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/field_change.ts:164
-msgctxt "audit.model.FieldChange.fields"
-msgid "Field"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Field Name"
 msgstr ""
 
-#: service/models/field_change.ts:173
-msgctxt "audit.model.FieldChange.fields"
-msgid "Kind"
-msgstr ""
-
-#: service/models/field_change.ts:148
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/field_change.ts:185
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr ""
 
-#: service/models/field_change.ts:179
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr ""
 
-#: service/models/field_change.ts:157
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/field_change.ts:216
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr ""
 
-#: service/models/field_change.ts:223
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr ""
 
-#: web/menu/menus.ts:18
-msgctxt "web/menu/menus"
-msgid "Field Changes"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Type"
 msgstr ""
 
-#: web/menu/menus.ts:24
+#: web/menu/menus.ts
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:30
+#: web/menu/menus.ts
+msgctxt "web/menu/menus"
+msgid "Record Events"
+msgstr ""
+
+#: web/menu/menus.ts
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/pages/FieldChangeList.vue:13
-msgctxt "web/pages/FieldChangeList"
-msgid "Field Changes"
+#: web/pages/RecordEventList.vue
+msgctxt "web/pages/RecordEventList"
+msgid "Record Events"
 msgstr ""
 
-#: web/route/routes.ts:25
-msgctxt "web/route/routes"
-msgid "Field Change"
-msgstr ""
-
-#: web/route/routes.ts:15
-msgctxt "web/route/routes"
-msgid "Field Changes"
-msgstr ""
-
-#: web/route/routes.ts:35
+#: web/route/routes.ts
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:44
+#: web/route/routes.ts
+msgctxt "web/route/routes"
+msgid "Record Event"
+msgstr ""
+
+#: web/route/routes.ts
+msgctxt "web/route/routes"
+msgid "Record Events"
+msgstr ""
+
+#: web/route/routes.ts
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/FieldChangeFormView.vue:3
-msgctxt "web/views/FieldChangeFormView"
-msgid "Field Change"
+#: web/views/RecordEventFormView.vue
+msgctxt "web/views/RecordEventFormView"
+msgid "Record Event"
 msgstr ""
 
-#: web/views/field_change_actions.ts:11
-msgctxt "web/views/FieldChangeListView"
-msgid "Open Field Change"
+#: web/views/record_event_actions.ts
+msgctxt "web/views/RecordEventListView"
+msgid "Open Record Event"
 msgstr ""
-

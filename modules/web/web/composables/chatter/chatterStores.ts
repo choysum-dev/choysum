@@ -7,8 +7,8 @@ import type { PostMessageReq } from '@/message/service/models/message';
 import type { FollowRecordReq, UnfollowRecordReq } from '@/message/service/models/follower';
 import type { SearchInboxOptions } from '@/message/service/models/notification';
 import type {
-  ChatterFieldChangeRow,
   ChatterMessageRow,
+  ChatterRecordEventRow,
   InboxNotificationRow,
 } from './chatterTypes';
 
@@ -23,8 +23,8 @@ type MessageStoreLike = {
   SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<ChatterMessageRow[]>;
 };
 
-type FieldChangeStoreLike = {
-  SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<ChatterFieldChangeRow[]>;
+type RecordEventStoreLike = {
+  SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<ChatterRecordEventRow[]>;
 };
 
 type FollowerStoreLike = {
@@ -48,8 +48,8 @@ export function getMessageStore(deps?: ChatterStoreDeps): MessageStoreLike {
   return createStore('message.Message', deps) as unknown as MessageStoreLike;
 }
 
-export function getFieldChangeStore(deps?: ChatterStoreDeps): FieldChangeStoreLike {
-  return createStore('audit.FieldChange', deps) as unknown as FieldChangeStoreLike;
+export function getRecordEventStore(deps?: ChatterStoreDeps): RecordEventStoreLike {
+  return createStore('audit.RecordEvent', deps) as unknown as RecordEventStoreLike;
 }
 
 export function getFollowerStore(deps?: ChatterStoreDeps): FollowerStoreLike {

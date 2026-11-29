@@ -11,23 +11,23 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :has-action="hasAction"
-    detail-path="/audit/field-changes/:id"
+    detail-path="/audit/record-events/:id"
     :can-open-detail="canOpenDetail"
   >
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
-    <ChoyDatetimeField prop="At" mode="datetime" :store="store" />
+    <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
     <ChoyVarcharField prop="Model" :store="store" />
     <ChoyCharField prop="ResId" :store="store" />
-    <ChoyVarcharField prop="Field" :store="store" />
-    <ChoyVarcharField prop="Kind" :store="store" />
-    <ChoyCharField prop="ActorUid" :store="store" />
-    <ChoyCharField prop="CompanyId" :store="store" />
+    <ChoySelectionField prop="Type" :store="store" />
+    <ChoyVarcharField prop="FieldName" :store="store" />
+    <ChoyManyToOneRefField prop="ActorId" :store="store" />
+    <ChoyManyToOneRefField prop="CompanyId" :store="store" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type FieldChange from '@/audit/service/models/field_change';
+import type RecordEvent from '@/audit/service/models/record_event';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -35,17 +35,19 @@ import {
   ChoyCharField,
   ChoyDatetimeField,
   ChoyListView,
+  ChoyManyToOneRefField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
-import { fieldChangeOpenDetailAction } from './field_change_actions';
+import { recordEventOpenDetailAction } from './record_event_actions';
 
-defineOptions({ name: 'FieldChangeListView', inheritAttrs: true });
+defineOptions({ name: 'RecordEventListView', inheritAttrs: true });
 
 const props = withDefaults(
   defineProps<{
-    store?: ModelStore<FieldChange>;
+    store?: ModelStore<RecordEvent>;
     showHeader?: boolean;
   }>(),
   {
@@ -53,14 +55,14 @@ const props = withDefaults(
   },
 );
 
-const store = resolvePageStore(props.store, 'FieldChangeListView');
+const store = resolvePageStore(props.store, 'RecordEventListView');
 const { showHeader } = props;
 const { hasAction } = usePermission();
 
 function canOpenDetail() {
-  return hasAction(fieldChangeOpenDetailAction);
+  return hasAction(recordEventOpenDetailAction);
 }
 
-const { listRef, expose } = useListViewExpose<FieldChange>();
+const { listRef, expose } = useListViewExpose<RecordEvent>();
 defineExpose(expose);
 </script>

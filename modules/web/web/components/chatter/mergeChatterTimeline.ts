@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-  ChatterFieldChangeRow,
   ChatterMessageRow,
+  ChatterRecordEventRow,
   ChatterTimelineEntry,
 } from './chatterTypes';
+import { formatTrackedDisplay } from './chatterHelpers';
 
 /**
  * Parses a wire timestamp into epoch ms, or null when unusable.
@@ -89,11 +90,11 @@ function asValidEpochMs(value: number): number | null {
 }
 
 /**
- * Merges message and field-change rows into a sorted timeline.
+ * Merges message and record-event rows into a sorted timeline.
  */
 export function mergeChatterTimeline(
   messages: ChatterMessageRow[] | null | undefined,
-  fieldChanges: ChatterFieldChangeRow[] | null | undefined,
+  recordEvents: ChatterRecordEventRow[] | null | undefined,
 ): ChatterTimelineEntry[] {
   const entries: ChatterTimelineEntry[] = [];
 
@@ -114,23 +115,26 @@ export function mergeChatterTimeline(
     });
   }
 
-  for (const row of fieldChanges || []) {
+  for (const row of recordEvents || []) {
     const id = String(row?.Id || '').trim();
-    const at = parseChatterTimestamp(row?.At);
+    const at = parseChatterTimestamp(row?.CreatedAt);
     if (!id || at == null) continue;
     entries.push({
-      kind: 'fieldChange',
+      kind: 'recordEvent',
       id,
       at,
-      field:
-        row?.Field == null || String(row.Field).trim() === '' ? null : String(row.Field).trim(),
-      changeKind: String(row?.Kind || '').trim() || 'field',
-      oldValue: row?.OldValue == null ? null : String(row.OldValue),
-      newValue: row?.NewValue == null ? null : String(row.NewValue),
-      actorUid:
-        row?.ActorUid == null || String(row.ActorUid).trim() === ''
+      fieldName:
+        row?.FieldName == null || String(row.FieldName).trim() === ''
           ? null
-          : String(row.ActorUid).trim(),
+          : String(row.FieldName).trim(),
+      eventType: String(row?.Type || '').trim() || 'update',
+      action: row?.Action == null || String(row.Action).trim() === '' ? null : String(row.Action).trim(),
+      oldValue: formatTrackedDisplay(row?.OldValue),
+      newValue: formatTrackedDisplay(row?.NewValue),
+      actorId:
+        row?.ActorId == null || String(row.ActorId).trim() === ''
+          ? null
+          : String(row.ActorId).trim(),
     });
   }
 
@@ -146,14 +150,14 @@ export function mergeChatterTimeline(
 }
 
 /**
- * Ascending by time; fieldChange before message on ties; then id.
+ * Ascending by time; recordEvent before message on ties; then id.
  */
 export function compareChatterTimelineEntries(
   left: ChatterTimelineEntry,
   right: ChatterTimelineEntry,
 ): number {
   if (left.at !== right.at) return left.at - right.at;
-  if (left.kind !== right.kind) return left.kind === 'fieldChange' ? -1 : 1;
+  if (left.kind !== right.kind) return left.kind === 'recordEvent' ? -1 : 1;
   // Code-unit order so tie-breaks are locale-independent.
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
 }

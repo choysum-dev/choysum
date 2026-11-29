@@ -22,22 +22,32 @@ test('parseChatterTimestamp: returns null for empty or invalid values', () => {
   expect(parseChatterTimestamp('not-a-date')).toBeNull();
 });
 
-test('mergeChatterTimeline: merges messages and field changes by timestamp ascending', () => {
+test('mergeChatterTimeline: merges messages and record events by timestamp ascending', () => {
   const entries = mergeChatterTimeline(
     [
       { Id: 'm2', Type: 'comment', Body: 'second', AuthorUid: 'u1', CreatedAt: '2024-01-02T00:00:00.000Z' },
       { Id: 'm1', Type: 'comment', Body: 'first', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
     ],
-    [{ Id: 'f1', Field: 'Name', Kind: 'field', OldValue: 'A', NewValue: 'B', ActorUid: 'u2', At: '2024-01-01T12:00:00.000Z' }]
+    [
+      {
+        Id: 'f1',
+        FieldName: 'Name',
+        Type: 'update',
+        OldValue: { t: 'varchar', v: 'A' },
+        NewValue: { t: 'varchar', v: 'B' },
+        ActorId: 'u2',
+        CreatedAt: '2024-01-01T12:00:00.000Z',
+      },
+    ]
   );
 
-  expect(entries.map(entry => `${entry.kind}:${entry.id}`)).toEqual(['message:m1', 'fieldChange:f1', 'message:m2']);
+  expect(entries.map(entry => `${entry.kind}:${entry.id}`)).toEqual(['message:m1', 'recordEvent:f1', 'message:m2']);
 });
 
 test('mergeChatterTimeline: skips rows without ids or timestamps', () => {
   const entries = mergeChatterTimeline(
     [{ Id: '', Body: 'x', CreatedAt: '2024-01-01T00:00:00.000Z' }, { Id: 'm1', Body: 'ok', CreatedAt: '' }],
-    [{ Id: 'f1', Kind: 'create', At: null }]
+    [{ Id: 'f1', Type: 'create', CreatedAt: null }]
   );
   expect(entries).toEqual([]);
 });
@@ -57,26 +67,27 @@ test('mergeChatterTimeline: normalizes nullable fields and tie-breaks equal time
     [
       {
         Id: 'f-a',
-        Field: '  ',
-        Kind: '  ',
+        FieldName: '  ',
+        Type: '  ',
         OldValue: null,
         NewValue: null,
-        ActorUid: '  ',
-        At: at,
+        ActorId: '  ',
+        CreatedAt: at,
       },
     ]
   );
 
   expect(entries).toEqual([
     {
-      kind: 'fieldChange',
+      kind: 'recordEvent',
       id: 'f-a',
       at: Date.parse(at),
-      field: null,
-      changeKind: 'field',
+      fieldName: null,
+      eventType: 'update',
+      action: null,
       oldValue: null,
       newValue: null,
-      actorUid: null,
+      actorId: null,
     },
     {
       kind: 'message',
@@ -93,7 +104,7 @@ test('mergeChatterTimeline: accepts Date and numeric timestamps', () => {
   const at = new Date('2024-06-01T00:00:00.000Z');
   const entries = mergeChatterTimeline(
     [{ Id: 'm1', Body: 'hi', AuthorUid: 'u1', CreatedAt: at.getTime() }],
-    [{ Id: 'f1', Kind: 'create', At: at }]
+    [{ Id: 'f1', Type: 'create', CreatedAt: at }]
   );
   expect(entries).toHaveLength(2);
   expect(entries.every(entry => entry.at === at.getTime())).toBe(true);
@@ -112,44 +123,44 @@ test('mergeChatterTimeline: tie-breaks equal timestamps by kind and id', () => {
   expect(entries.map(entry => entry.id)).toEqual(['m-a', 'm-b']);
 });
 
-test('mergeChatterTimeline: normalizes actor and field metadata on field-change rows', () => {
+test('mergeChatterTimeline: normalizes actor and field metadata on record-event rows', () => {
   const entries = mergeChatterTimeline(
     [],
     [
       {
         Id: 'f1',
-        Field: '  ',
-        Kind: '  ',
-        OldValue: 'A',
-        NewValue: 'B',
-        ActorUid: ' actor ',
-        At: '2024-01-01T00:00:00.000Z',
+        FieldName: '  ',
+        Type: '  ',
+        OldValue: { t: 'varchar', v: 'A' },
+        NewValue: { t: 'varchar', v: 'B' },
+        ActorId: ' actor ',
+        CreatedAt: '2024-01-01T00:00:00.000Z',
       },
     ]
   );
   expect(entries[0]).toMatchObject({
-    field: null,
-    changeKind: 'field',
-    actorUid: 'actor',
+    fieldName: null,
+    eventType: 'update',
+    actorId: 'actor',
   });
 });
 
-test('mergeChatterTimeline: accepts null timelines and defaults blank kinds', () => {
+test('mergeChatterTimeline: accepts null timelines and defaults blank types', () => {
   expect(mergeChatterTimeline(null, null)).toEqual([]);
   expect(mergeChatterTimeline(undefined, undefined)).toEqual([]);
   const at = '2024-01-01T00:00:00.000Z';
   const entries = mergeChatterTimeline(
     [null as any, { Id: 'm1', Body: 'x', CreatedAt: at }],
-    [null as any, { Id: 'f1', At: at } as any, { Id: 'f2', Kind: undefined as any, Field: 'Name', At: at }]
+    [null as any, { Id: 'f1', CreatedAt: at } as any, { Id: 'f2', Type: undefined as any, FieldName: 'Name', CreatedAt: at }]
   );
-  expect(entries.some(entry => entry.kind === 'fieldChange' && entry.id === 'f1')).toBe(true);
-  expect(entries.some(entry => entry.kind === 'fieldChange' && entry.id === 'f2' && entry.changeKind === 'field')).toBe(
-    true
-  );
+  expect(entries.some(entry => entry.kind === 'recordEvent' && entry.id === 'f1')).toBe(true);
+  expect(
+    entries.some(entry => entry.kind === 'recordEvent' && entry.id === 'f2' && entry.eventType === 'update')
+  ).toBe(true);
   expect(entries.some(entry => entry.kind === 'message' && entry.id === 'm1')).toBe(true);
 });
 
-test('mergeChatterTimeline: orders same-timestamp field changes before messages in either compare direction', () => {
+test('mergeChatterTimeline: orders same-timestamp record events before messages in either compare direction', () => {
   const at = '2024-03-01T00:00:00.000Z';
   const entries = mergeChatterTimeline(
     [
@@ -157,21 +168,21 @@ test('mergeChatterTimeline: orders same-timestamp field changes before messages 
       { Id: 'm-a', Body: 'a', CreatedAt: at },
     ],
     [
-      { Id: 'f-z', Kind: 'create', At: at },
-      { Id: 'f-a', Kind: 'create', At: at },
+      { Id: 'f-z', Type: 'create', CreatedAt: at },
+      { Id: 'f-a', Type: 'create', CreatedAt: at },
     ]
   );
   expect(entries.map(entry => `${entry.kind}:${entry.id}`)).toEqual([
-    'fieldChange:f-a',
-    'fieldChange:f-z',
+    'recordEvent:f-a',
+    'recordEvent:f-z',
     'message:m-a',
     'message:m-z',
   ]);
 
-  const fieldChange = entries[0]!;
+  const recordEvent = entries[0]!;
   const message = entries[2]!;
-  expect(compareChatterTimelineEntries(fieldChange, message)).toBeLessThan(0);
-  expect(compareChatterTimelineEntries(message, fieldChange)).toBeGreaterThan(0);
+  expect(compareChatterTimelineEntries(recordEvent, message)).toBeLessThan(0);
+  expect(compareChatterTimelineEntries(message, recordEvent)).toBeGreaterThan(0);
   expect(compareChatterTimelineEntries(message, { ...message, at: message.at + 1 })).toBeLessThan(0);
   expect(compareChatterTimelineEntries(message, { ...message, id: 'm-b' })).toBeLessThan(0);
 });
@@ -180,4 +191,3 @@ test('mergeChatterTimeline: rejects non-finite numeric timestamps', () => {
   expect(parseChatterTimestamp(Number.POSITIVE_INFINITY)).toBeNull();
   expect(parseChatterTimestamp(undefined)).toBeNull();
 });
-

@@ -5,7 +5,7 @@
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
   },
-  "description": "Compliance audit facts (FieldChange and later security/admin events)",
+  "description": "Compliance audit facts (RecordEvent and later security/admin events)",
   "license": "Apache-2.0",
   "author": "Choysum Team",
   "type": "module",

@@ -6,7 +6,7 @@
  * and MessageScroller when the timeline has entries.
  */
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import ChoyChatterFieldChangeItem from './ChoyChatterFieldChangeItem.vue';
+import ChoyChatterRecordEventItem from './ChoyChatterRecordEventItem.vue';
 import ChoyChatterMessageItem from './ChoyChatterMessageItem.vue';
 import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
 
@@ -50,7 +50,7 @@ describe('ChoyChatterTimeline mount', () => {
     failing.unmount();
   });
 
-  test('message and field-change items render Message/Bubble anchors and initials', async () => {
+  test('message and record-event items render Message/Bubble anchors and initials', async () => {
     const msg = mountApp(ChoyChatterMessageItem as any, {
       props: {
         authorLabel: 'Ada Lovelace',
@@ -73,23 +73,24 @@ describe('ChoyChatterTimeline mount', () => {
     expect(msg.text()).toContain('Hello chatter');
     msg.unmount();
 
-    const change = mountApp(ChoyChatterFieldChangeItem as any, {
+    const change = mountApp(ChoyChatterRecordEventItem as any, {
       props: {
         authorLabel: 'Bob',
         entry: {
-          kind: 'fieldChange',
+          kind: 'recordEvent',
           id: 'fc1',
           at: Date.UTC(2024, 0, 2, 13, 0, 0),
-          field: 'Name',
-          changeKind: 'update',
+          fieldName: 'Name',
+          eventType: 'update',
+          action: null,
           oldValue: 'A',
           newValue: 'B',
-          actorUid: 'u2',
+          actorId: 'u2',
         },
       },
     });
     await flushPromises();
-    expect(change.q('[data-anchor="choy.chatter.field-change"]')).not.toBeNull();
+    expect(change.q('[data-anchor="choy.chatter.record-event"]')).not.toBeNull();
     expect(change.q('[data-slot=bubble]')).not.toBeNull();
     expect(change.text()).toContain('BO');
     expect(change.text()).toContain('Name');
@@ -109,14 +110,15 @@ describe('ChoyChatterTimeline mount', () => {
             authorUid: 'u1',
           },
           {
-            kind: 'fieldChange',
+            kind: 'recordEvent',
             id: 'fc1',
             at: Date.UTC(2024, 0, 2, 13, 0, 0),
-            field: 'State',
-            changeKind: 'update',
+            fieldName: 'State',
+            eventType: 'update',
+            action: null,
             oldValue: 'draft',
             newValue: 'done',
-            actorUid: 'u2',
+            actorId: 'u2',
           },
         ],
         resolveAuthorLabel: (id: string | null | undefined) =>
@@ -131,7 +133,7 @@ describe('ChoyChatterTimeline mount', () => {
     // Form embed: chain wheel to the parent page when the timeline hits an edge.
     expect(String(viewport?.className || '')).toContain('overscroll-y-auto');
     expect(mounted.q('[data-anchor="choy.chatter.message"]')).not.toBeNull();
-    expect(mounted.q('[data-anchor="choy.chatter.field-change"]')).not.toBeNull();
+    expect(mounted.q('[data-anchor="choy.chatter.record-event"]')).not.toBeNull();
     expect(mounted.text()).toContain('First');
     expect(mounted.text()).toContain('State');
     expect(mounted.text()).toContain('Ann');

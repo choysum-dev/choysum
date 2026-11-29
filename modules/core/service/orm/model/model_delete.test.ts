@@ -278,7 +278,7 @@ test('model delete records field tracking before repository delete', async () =>
     const count = await DeleteOperations.Delete(DeleteTrackedBefore as any, ['Id', '=', 'r1'] as any);
     expect(count).toBe(1);
     expect(order).toEqual(['search', 'append', 'delete']);
-    expect(appended[0]?.Kind).toBe('unlink');
+    expect(appended[0]?.Events?.[0]?.Type).toBe('unlink');
     expect(String(appended[0]?.ResId)).toBe('r1');
   } finally {
     __setFieldTrackingAppendForTest(undefined);

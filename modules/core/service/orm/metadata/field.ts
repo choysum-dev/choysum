@@ -134,7 +134,7 @@ type FlatCommonOptions = {
    */
   readonly?: boolean;
   /**
-   * When true, scalar Create/Update/Delete writes append `audit.FieldChange`
+   * When true, scalar Create/Update/Delete writes append `audit.RecordEvent`
    * rows via dial. Omit / false = not tracked.
    */
   tracking?: boolean;
@@ -767,7 +767,7 @@ export interface FieldMetadata {
    */
   readonly?: boolean;
   /**
-   * When true, Write path dials `audit.FieldChange` for this scalar field.
+   * When true, Write path dials `audit.RecordEvent` for this scalar field.
    */
   tracking?: boolean;
   /**

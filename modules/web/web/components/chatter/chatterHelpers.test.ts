@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { formatChoyUtcIso, formatFieldChangeSummary, resolveChoyChatterAuthorLabel, resolveChoyChatterInitials } from './chatterHelpers';
+import { formatChoyUtcIso, formatRecordEventSummary, formatTrackedDisplay, resolveChoyChatterAuthorLabel, resolveChoyChatterInitials } from './chatterHelpers';
 
 const labels = {
   created: 'Record created',
@@ -11,175 +11,52 @@ const labels = {
   fieldFallback: 'Field',
 };
 
-test('formatFieldChangeSummary formats create, unlink, field, and action kinds', () => {
+function event(partial: Record<string, unknown>) {
+  return {
+    kind: 'recordEvent' as const,
+    id: '1',
+    at: 1,
+    fieldName: null,
+    eventType: 'update',
+    action: null,
+    oldValue: null,
+    newValue: null,
+    actorId: null,
+    ...partial,
+  };
+}
+
+test('formatRecordEventSummary formats create, unlink, update, and action types', () => {
+  expect(formatRecordEventSummary(event({ eventType: ' create ' }), labels)).toBe('Record created');
+  expect(formatRecordEventSummary(event({ eventType: 'unlink' }), labels)).toBe('Record removed');
   expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '1',
-        at: 1,
-        field: null,
-        changeKind: ' create ',
-        oldValue: null,
-        newValue: null,
-        actorUid: null,
-      },
-      labels,
-    ),
-  ).toBe('Record created');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '2',
-        at: 1,
-        field: null,
-        changeKind: 'unlink',
-        oldValue: null,
-        newValue: null,
-        actorUid: null,
-      },
-      labels,
-    ),
-  ).toBe('Record removed');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '3',
-        at: 1,
-        field: 'Name',
-        changeKind: 'field',
-        oldValue: 'A',
-        newValue: 'B',
-        actorUid: 'u1',
-      },
-      labels,
-    ),
+    formatRecordEventSummary(event({ fieldName: 'Name', eventType: 'update', oldValue: 'A', newValue: 'B' }), labels),
   ).toBe('Name:A->B');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '4',
-        at: 1,
-        field: null,
-        changeKind: 'action:confirm',
-        oldValue: null,
-        newValue: null,
-        actorUid: 'u1',
-      },
-      labels,
-    ),
-  ).toBe('Action:confirm');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '4b',
-        at: 1,
-        field: null,
-        changeKind: 'Action:Confirm',
-        oldValue: null,
-        newValue: null,
-        actorUid: 'u1',
-      },
-      labels,
-    ),
-  ).toBe('Action:Confirm');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '4c',
-        at: 1,
-        field: null,
-        changeKind: 'action:',
-        oldValue: null,
-        newValue: null,
-        actorUid: null,
-      },
-      labels,
-    ),
-  ).toBe('Action:action:');
+  expect(formatRecordEventSummary(event({ eventType: 'action', action: 'confirm' }), labels)).toBe('Action:confirm');
+  expect(formatRecordEventSummary(event({ eventType: 'action', action: '' }), labels)).toBe('Action:action');
 });
 
-test('formatFieldChangeSummary normalizes empty values', () => {
+test('formatRecordEventSummary normalizes empty values', () => {
   expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '6',
-        at: 1,
-        field: 'Name',
-        changeKind: 'field',
-        oldValue: '',
-        newValue: null,
-        actorUid: null,
-      },
-      labels,
-    ),
+    formatRecordEventSummary(event({ fieldName: 'Name', eventType: 'update', oldValue: '', newValue: null }), labels),
   ).toBe('Name:->');
+  expect(formatRecordEventSummary(event({ fieldName: null, oldValue: 'A', newValue: 'B' }), labels)).toBe('Field:A->B');
   expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '7',
-        at: 1,
-        field: null,
-        changeKind: 'field',
-        oldValue: 'A',
-        newValue: 'B',
-        actorUid: null,
-      },
-      labels,
-    ),
-  ).toBe('Field:A->B');
-  expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '8',
-        at: 1,
-        field: 'Status',
-        changeKind: undefined as any,
-        oldValue: 'open',
-        newValue: '',
-        actorUid: null,
-      },
-      labels,
-    ),
+    formatRecordEventSummary(event({ fieldName: 'Status', eventType: undefined, oldValue: 'open', newValue: '' }), labels),
   ).toBe('Status:open->');
   expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '9',
-        at: 1,
-        field: '',
-        changeKind: null as any,
-        oldValue: null,
-        newValue: 'done',
-        actorUid: null,
-      },
-      labels,
-    ),
+    formatRecordEventSummary(event({ fieldName: '', eventType: null, oldValue: null, newValue: 'done' }), labels),
   ).toBe('Field:->done');
   expect(
-    formatFieldChangeSummary(
-      {
-        kind: 'fieldChange',
-        id: '10',
-        at: 1,
-        field: null,
-        changeKind: 'field',
-        oldValue: 'A',
-        newValue: 'B',
-        actorUid: null,
-      },
-      { ...labels, fieldFallback: '字段' },
-    ),
+    formatRecordEventSummary(event({ fieldName: null, oldValue: 'A', newValue: 'B' }), { ...labels, fieldFallback: '字段' }),
   ).toBe('字段:A->B');
+});
+
+test('formatTrackedDisplay unwraps envelopes and relation ids', () => {
+  expect(formatTrackedDisplay(null)).toBeNull();
+  expect(formatTrackedDisplay({ t: 'varchar', v: 'A' })).toBe('A');
+  expect(formatTrackedDisplay({ t: 'ManyToOneRef', v: { id: 'co1' } })).toBe('co1');
+  expect(formatTrackedDisplay({ t: 'jsonobject', v: { a: 1 } })).toBe('{"a":1}');
 });
 
 test('formatChoyUtcIso formats finite UTC timestamps', () => {

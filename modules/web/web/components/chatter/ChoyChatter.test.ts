@@ -354,7 +354,7 @@ describe('ChoyChatter', () => {
     });
     expect(refresh.calls.length).toBe(0);
     expect(upsertMessageEntry.calls.length).toBe(1);
-    expect(upsertMessageEntry.calls[0]?.[0]?.Id).toBe('m1');
+    expect((upsertMessageEntry.calls[0]?.[0] as { Id?: string } | undefined)?.Id).toBe('m1');
     expect(composerClear.calls.length).toBeGreaterThanOrEqual(1);
 
     SearchByRecord.mockImplementation(async () => []);

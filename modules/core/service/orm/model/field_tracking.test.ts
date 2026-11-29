@@ -56,11 +56,11 @@ test('recordFieldTrackingEvents appends field/create/unlink and skips untracked 
       beforeEntity: { Id: 'row1', Name: 'n2' },
     });
 
-    expect(appended.map(r => r.Kind)).toEqual(['create', 'field', 'unlink']);
-    expect(appended[1].Field).toBe('Name');
-    expect(appended[1].OldValue).toBe('n1');
-    expect(appended[1].NewValue).toBe('n2');
-    expect(appended.filter(r => r.Field === 'Note').length).toBe(0);
+    expect(appended.map(r => r.Events[0].Type)).toEqual(['create', 'update', 'unlink']);
+    expect(appended[1].Events[0].FieldName).toBe('Name');
+    expect(appended[1].Events[0].OldValue).toEqual({ t: 'varchar', v: 'n1' });
+    expect(appended[1].Events[0].NewValue).toEqual({ t: 'varchar', v: 'n2' });
+    expect(appended.some(r => r.Events?.some((e: any) => e.FieldName === 'Note'))).toBe(false);
     expect(MetadataStorage.instance.getModelMetadata(TrackingProbe as any).fields.get('Name')?.tracking).toBe(true);
   } finally {
     resetTrackingTestSeams();
@@ -112,7 +112,7 @@ test('recordFieldTrackingEvents fails closed when Append is unavailable for trac
     } catch (e) {
       err = e;
     }
-    expect(String((err as Error)?.message || '')).toMatch(/audit\.FieldChange is not available/);
+    expect(String((err as Error)?.message || '')).toMatch(/audit\.RecordEvent is not available/);
   } finally {
     resetTrackingTestSeams();
   }
@@ -157,17 +157,21 @@ test('recordFieldTrackingEvents uses model companyField for CompanyId attributio
 });
 
 test('serializeTrackedValue covers primitives, dates, JSON undefined, and stringify failures', () => {
-  expect(serializeTrackedValue(undefined)).toBeNull();
-  expect(serializeTrackedValue(null)).toBeNull();
-  expect(serializeTrackedValue(new Date('2024-01-02T03:04:05.000Z'))).toBe('2024-01-02T03:04:05.000Z');
-  expect(serializeTrackedValue('s')).toBe('s');
-  expect(serializeTrackedValue(12)).toBe('12');
-  expect(serializeTrackedValue(true)).toBe('true');
-  expect(serializeTrackedValue(1n)).toBe('1');
-  expect(serializeTrackedValue({ toJSON: () => undefined })).toBeNull();
+  expect(serializeTrackedValue(undefined)).toEqual({ t: 'unknown', v: null });
+  expect(serializeTrackedValue(null)).toEqual({ t: 'unknown', v: null });
+  expect(serializeTrackedValue(new Date('2024-01-02T03:04:05.000Z'))).toEqual({
+    t: 'unknown',
+    v: '2024-01-02T03:04:05.000Z',
+  });
+  expect(serializeTrackedValue('s')).toEqual({ t: 'unknown', v: 's' });
+  expect(serializeTrackedValue(12)).toEqual({ t: 'unknown', v: 12 });
+  expect(serializeTrackedValue(true)).toEqual({ t: 'unknown', v: true });
+  expect(serializeTrackedValue(1n)).toEqual({ t: 'unknown', v: '1' });
+  expect(serializeTrackedValue({ toJSON: () => undefined })).toEqual({ t: 'unknown', v: null });
+  expect(serializeTrackedValue('co1', 'ManyToOneRef')).toEqual({ t: 'ManyToOneRef', v: { id: 'co1' } });
   const circular: any = {};
   circular.self = circular;
-  expect(typeof serializeTrackedValue(circular)).toBe('string');
+  expect(() => serializeTrackedValue(circular)).toThrow(/failed to serialize/);
 
   expect(__valuesEqualForTest('x', 'x')).toBe(true);
   expect(__valuesEqualForTest(null, undefined)).toBe(true);
@@ -270,7 +274,7 @@ test('recordFieldTrackingEvents covers early exits, equal updates, relation skip
   }
 });
 
-test('recordFieldTrackingEvents skips audit.FieldChange recursion and empty-field models', async () => {
+test('recordFieldTrackingEvents skips audit.RecordEvent recursion and empty-field models', async () => {
   resetTrackingTestSeams();
   @Model('TrackingAuditSelfProbe', { application: 'core', softDelete: false })
   class TrackingAuditSelfProbe extends BaseModel {
@@ -281,7 +285,7 @@ test('recordFieldTrackingEvents skips audit.FieldChange recursion and empty-fiel
   const selfMeta = MetadataStorage.instance.getModelMetadata(TrackingAuditSelfProbe as any);
   // Force the recursion guard name without depending on decorator name inference.
   (selfMeta as any).application = 'audit';
-  (selfMeta as any).name = 'FieldChange';
+  (selfMeta as any).name = 'RecordEvent';
 
   let dialed = false;
   __setFieldTrackingAppendForTest(async () => {
@@ -340,7 +344,7 @@ test('resolveAppend uses dial override, missing Append, and dial errors', async 
   try {
     __setFieldTrackingAppendForTest(undefined);
     __setFieldTrackingDialForTest((() => ({
-      Append: async (req: any) => {
+      AppendMany: async (req: any) => {
         appended.push(req);
         return req;
       },

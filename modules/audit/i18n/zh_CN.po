@@ -1,107 +1,112 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/field_change.ts:193
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Action"
+msgstr "动作"
+
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr "操作者"
 
-#: service/models/field_change.ts:201
-msgctxt "audit.model.FieldChange.fields"
-msgid "At"
-msgstr "时间"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Change Set"
+msgstr "变更集"
 
-#: service/models/field_change.ts:209
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/field_change.ts:164
-msgctxt "audit.model.FieldChange.fields"
-msgid "Field"
-msgstr "字段"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Field Name"
+msgstr "字段名"
 
-#: service/models/field_change.ts:173
-msgctxt "audit.model.FieldChange.fields"
-msgid "Kind"
-msgstr "类型"
-
-#: service/models/field_change.ts:148
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/field_change.ts:185
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr "新值"
 
-#: service/models/field_change.ts:179
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr "旧值"
 
-#: service/models/field_change.ts:157
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/field_change.ts:216
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr "请求 ID"
 
-#: service/models/field_change.ts:223
-msgctxt "audit.model.FieldChange.fields"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr "追踪 ID"
 
-#: web/menu/menus.ts:18
-msgctxt "web/menu/menus"
-msgid "Field Changes"
-msgstr "字段变更"
+#: service/models/record_event.ts
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Type"
+msgstr "类型"
 
-#: web/menu/menus.ts:24
+#: web/menu/menus.ts
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:30
+#: web/menu/menus.ts
+msgctxt "web/menu/menus"
+msgid "Record Events"
+msgstr "记录事件"
+
+#: web/menu/menus.ts
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/pages/FieldChangeList.vue:13
-msgctxt "web/pages/FieldChangeList"
-msgid "Field Changes"
-msgstr "字段变更"
+#: web/pages/RecordEventList.vue
+msgctxt "web/pages/RecordEventList"
+msgid "Record Events"
+msgstr "记录事件"
 
-#: web/route/routes.ts:25
-msgctxt "web/route/routes"
-msgid "Field Change"
-msgstr "字段变更"
-
-#: web/route/routes.ts:15
-msgctxt "web/route/routes"
-msgid "Field Changes"
-msgstr "字段变更"
-
-#: web/route/routes.ts:35
+#: web/route/routes.ts
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:44
+#: web/route/routes.ts
+msgctxt "web/route/routes"
+msgid "Record Event"
+msgstr "记录事件"
+
+#: web/route/routes.ts
+msgctxt "web/route/routes"
+msgid "Record Events"
+msgstr "记录事件"
+
+#: web/route/routes.ts
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/views/FieldChangeFormView.vue:3
-msgctxt "web/views/FieldChangeFormView"
-msgid "Field Change"
-msgstr "字段变更"
+#: web/views/RecordEventFormView.vue
+msgctxt "web/views/RecordEventFormView"
+msgid "Record Event"
+msgstr "记录事件"
 
-#: web/views/field_change_actions.ts:11
-msgctxt "web/views/FieldChangeListView"
-msgid "Open Field Change"
-msgstr "打开字段变更"
+#: web/views/record_event_actions.ts
+msgctxt "web/views/RecordEventListView"
+msgid "Open Record Event"
+msgstr "打开记录事件"

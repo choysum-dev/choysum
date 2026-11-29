@@ -13,9 +13,9 @@ const TopicMessageThreadChanged = "message.thread.changed"
 // TopicMessageNotificationUser notifies one user's inbox that notifications changed.
 const TopicMessageNotificationUser = "message.notification.user"
 
-// TopicAuditFieldChangeAppended notifies a Form Chatter thread that field-change
+// TopicAuditRecordEventAppended notifies a Form Chatter thread that record-event
 // history was appended for a business record (best-effort; Unary remains authoritative).
-const TopicAuditFieldChangeAppended = "audit.field_change.appended"
+const TopicAuditRecordEventAppended = "audit.record_event.appended"
 
 // TopicMetaModuleOpChanged notifies that a Meta module operation row changed.
 // Tip is best-effort and located by operationId (jobId may be attached for

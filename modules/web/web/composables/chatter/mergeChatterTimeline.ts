@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-  ChatterFieldChangeRow,
   ChatterMessageRow,
+  ChatterRecordEventRow,
   ChatterTimelineEntry,
 } from './chatterTypes';
 
@@ -22,9 +22,24 @@ export function parseChatterTimestamp(value: unknown): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+function formatTrackedDisplay(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'v' in value) {
+    const inner = (value as { v: unknown }).v;
+    if (inner == null) return null;
+    if (typeof inner === 'object' && inner !== null && 'id' in inner) {
+      const id = String((inner as { id: unknown }).id ?? '').trim();
+      return id || null;
+    }
+    if (typeof inner === 'object') return JSON.stringify(inner);
+    return String(inner);
+  }
+  return String(value);
+}
+
 export function mergeChatterTimeline(
   messages: ChatterMessageRow[] | null | undefined,
-  fieldChanges: ChatterFieldChangeRow[] | null | undefined
+  recordEvents: ChatterRecordEventRow[] | null | undefined
 ): ChatterTimelineEntry[] {
   const entries: ChatterTimelineEntry[] = [];
 
@@ -42,19 +57,21 @@ export function mergeChatterTimeline(
     });
   }
 
-  for (const row of fieldChanges || []) {
+  for (const row of recordEvents || []) {
     const id = String(row?.Id || '').trim();
-    const at = parseChatterTimestamp(row?.At);
+    const at = parseChatterTimestamp(row?.CreatedAt);
     if (!id || at == null) continue;
     entries.push({
-      kind: 'fieldChange',
+      kind: 'recordEvent',
       id,
       at,
-      field: row?.Field == null || String(row.Field).trim() === '' ? null : String(row.Field).trim(),
-      changeKind: String(row?.Kind || '').trim() || 'field',
-      oldValue: row?.OldValue == null ? null : String(row.OldValue),
-      newValue: row?.NewValue == null ? null : String(row.NewValue),
-      actorUid: row?.ActorUid == null || String(row.ActorUid).trim() === '' ? null : String(row.ActorUid).trim(),
+      fieldName:
+        row?.FieldName == null || String(row.FieldName).trim() === '' ? null : String(row.FieldName).trim(),
+      eventType: String(row?.Type || '').trim() || 'update',
+      action: row?.Action == null || String(row.Action).trim() === '' ? null : String(row.Action).trim(),
+      oldValue: formatTrackedDisplay(row?.OldValue),
+      newValue: formatTrackedDisplay(row?.NewValue),
+      actorId: row?.ActorId == null || String(row.ActorId).trim() === '' ? null : String(row.ActorId).trim(),
     });
   }
 
@@ -67,6 +84,6 @@ export function compareChatterTimelineEntries(
   right: ChatterTimelineEntry
 ): number {
   if (left.at !== right.at) return left.at - right.at;
-  if (left.kind !== right.kind) return left.kind === 'fieldChange' ? -1 : 1;
+  if (left.kind !== right.kind) return left.kind === 'recordEvent' ? -1 : 1;
   return left.id.localeCompare(right.id);
 }

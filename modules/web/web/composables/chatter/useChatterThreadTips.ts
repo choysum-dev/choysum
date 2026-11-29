@@ -39,7 +39,7 @@ export function useInjectedChatterThreadTips(
 }
 
 /**
- * SubscribeThread already fans message.thread.changed and audit.field_change.appended.
+ * SubscribeThread already fans message.thread.changed and audit.record_event.appended.
  * Debounce tip → refresh; poll remains the stream-failure fallback.
  */
 export function useChatterThreadTips(

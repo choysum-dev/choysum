@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  AUDIT_FIELD_CHANGE_TIP_SOURCE,
-  TOPIC_AUDIT_FIELD_CHANGE_APPENDED,
+  AUDIT_RECORD_EVENT_TIP_SOURCE,
+  TOPIC_AUDIT_RECORD_EVENT_APPENDED,
   __setAuditPublishTipForTest,
-  publishFieldChangeAppendedTip,
+  publishRecordEventAppendedTip,
   resolvePublishTip,
 } from '../tips';
 
@@ -50,67 +50,42 @@ test('audit.tips: resolvePublishTip uses live bus, override, and missing publish
   });
 });
 
-test('audit.tips: publishFieldChangeAppendedTip covers skip, timestamps, and best-effort catch', async () => {
+test('audit.tips: publishRecordEventAppendedTip covers skip, timestamps, and best-effort catch', async () => {
   await withSeams(async () => {
     __setAuditPublishTipForTest(null);
-    await publishFieldChangeAppendedTip({ Id: 'fc1', Model: 'partner.Partner', ResId: 'r1' });
+    await publishRecordEventAppendedTip({ Id: 're1', Model: 'partner.Partner', ResId: 'r1' });
 
     const published: any[] = [];
     __setAuditPublishTipForTest(event => {
       published.push(event);
     });
-    await publishFieldChangeAppendedTip({ Id: '', Model: 'partner.Partner', ResId: 'r1' });
-    await publishFieldChangeAppendedTip({ Id: 'fc1', Model: '', ResId: 'r1' });
-    await publishFieldChangeAppendedTip({ Id: 'fc1', Model: 'partner.Partner', ResId: '' });
+    await publishRecordEventAppendedTip({ Id: '', Model: 'partner.Partner', ResId: 'r1' });
+    await publishRecordEventAppendedTip({ Id: 're1', Model: '', ResId: 'r1' });
+    await publishRecordEventAppendedTip({ Id: 're1', Model: 'partner.Partner', ResId: '' });
     expect(published).toHaveLength(0);
 
     const ts = Date.UTC(2024, 0, 2, 3, 4, 5);
-    await publishFieldChangeAppendedTip({
-      Id: 'fc1',
+    await publishRecordEventAppendedTip({
+      Id: 're1',
       Model: 'partner.Partner',
       ResId: 'r1',
-      At: new Date(ts),
+      ChangeSetId: 'cs1',
+      CreatedAt: new Date(ts),
     });
-    expect(published[0].topic).toBe(TOPIC_AUDIT_FIELD_CHANGE_APPENDED);
-    expect(published[0].source).toBe(AUDIT_FIELD_CHANGE_TIP_SOURCE);
+    expect(published[0].topic).toBe(TOPIC_AUDIT_RECORD_EVENT_APPENDED);
+    expect(published[0].source).toBe(AUDIT_RECORD_EVENT_TIP_SOURCE);
     expect(published[0].at).toBe(ts);
     expect(published[0].payload).toEqual({
       model: 'partner.Partner',
       resId: 'r1',
-      fieldChangeId: 'fc1',
+      recordEventId: 're1',
+      changeSetId: 'cs1',
     });
-
-    published.length = 0;
-    await publishFieldChangeAppendedTip({
-      Id: 'fc1',
-      Model: 'partner.Partner',
-      ResId: 'r1',
-      At: ts + 1,
-    });
-    expect(published[0].at).toBe(ts + 1);
-
-    published.length = 0;
-    await publishFieldChangeAppendedTip({
-      Id: 'fc1',
-      Model: 'partner.Partner',
-      ResId: 'r1',
-      At: new Date(ts + 2).toISOString(),
-    });
-    expect(published[0].at).toBe(ts + 2);
-
-    published.length = 0;
-    await publishFieldChangeAppendedTip({
-      Id: 'fc1',
-      Model: 'partner.Partner',
-      ResId: 'r1',
-      At: new Date('not-a-date'),
-    });
-    expect(published[0].at).toBeUndefined();
 
     published.length = 0;
     __setAuditPublishTipForTest(() => {
       throw new Error('boom');
     });
-    await publishFieldChangeAppendedTip({ Id: 'fc1', Model: 'partner.Partner', ResId: 'r1' });
+    await publishRecordEventAppendedTip({ Id: 're1', Model: 'partner.Partner', ResId: 'r1' });
   });
 });

@@ -599,7 +599,7 @@ export class UpdateOperations {
         }
       }
 
-      // 5.5) Field tracking → audit.FieldChange (fail-closed).
+      // 5.5) Field tracking → audit.RecordEvent (fail-closed).
       await recordFieldTrackingEvents({
         childCtor: ModelCtor,
         operation: 'update',

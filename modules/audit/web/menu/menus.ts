@@ -7,7 +7,7 @@ import { createTranslate } from '@/web/web/i18n';
 
 const { _lt } = createTranslate('audit', { scope: 'web/menu/menus' });
 
-/** Settings → audit: Field changes then platform catalogs. */
+/** Settings → audit: Record events then platform catalogs. */
 export const auditSettingsAppMenu: MenuItem = defineMenu('audit.menu.settings_app', {
   // Settings app row is the application id; do not wrap in _lt.
   title: 'audit',
@@ -15,9 +15,9 @@ export const auditSettingsAppMenu: MenuItem = defineMenu('audit.menu.settings_ap
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],
   children: [
-    defineMenu('audit.menu.field_change_list', {
-      title: _lt('Field Changes'),
-      path: '/audit/field-changes',
+    defineMenu('audit.menu.record_event_list', {
+      title: _lt('Record Events'),
+      path: '/audit/record-events',
       sequence: 10,
       defaultRoles: ['sys.admin'],
     }),

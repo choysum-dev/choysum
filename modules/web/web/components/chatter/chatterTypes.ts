@@ -11,19 +11,20 @@ export type ChatterMessageEntry = {
   authorUid: string | null;
 };
 
-/** Field-change / audit entry on the Chatter timeline. */
-export type ChatterFieldChangeEntry = {
-  kind: 'fieldChange';
+/** Record-event / audit entry on the Chatter timeline. */
+export type ChatterRecordEventEntry = {
+  kind: 'recordEvent';
   id: string;
   at: number;
-  field: string | null;
-  changeKind: string;
+  fieldName: string | null;
+  eventType: string;
+  action: string | null;
   oldValue: string | null;
   newValue: string | null;
-  actorUid: string | null;
+  actorId: string | null;
 };
 
-export type ChatterTimelineEntry = ChatterMessageEntry | ChatterFieldChangeEntry;
+export type ChatterTimelineEntry = ChatterMessageEntry | ChatterRecordEventEntry;
 
 /** Wire-loose message row for mergeChatterTimeline. */
 export type ChatterMessageRow = {
@@ -34,13 +35,15 @@ export type ChatterMessageRow = {
   CreatedAt?: Date | string | number | null;
 };
 
-/** Wire-loose field-change row for mergeChatterTimeline. */
-export type ChatterFieldChangeRow = {
+/** Wire-loose record-event row for mergeChatterTimeline. */
+export type ChatterRecordEventRow = {
   Id?: string | null;
-  Field?: string | null;
-  Kind?: string | null;
-  OldValue?: string | null;
-  NewValue?: string | null;
-  ActorUid?: string | null;
-  At?: Date | string | number | null;
+  FieldName?: string | null;
+  Type?: string | null;
+  Action?: string | null;
+  OldValue?: unknown;
+  NewValue?: unknown;
+  ActorId?: string | null;
+  CreatedAt?: Date | string | number | null;
+  ChangeSetId?: string | null;
 };

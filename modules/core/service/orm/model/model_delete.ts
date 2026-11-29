@@ -41,7 +41,7 @@ export class DeleteOperations {
       fields: snapshotFields as unknown,
     });
 
-    // Field tracking → audit.FieldChange (fail-closed). Runs while the row still exists
+    // Field tracking → audit.RecordEvent (fail-closed). Runs while the row still exists
     // so Append can probe target readability. Append failure aborts the delete.
     for (const row of oldRows || []) {
       await recordFieldTrackingEvents({

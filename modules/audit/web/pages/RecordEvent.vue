@@ -4,8 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoyPage :store="fieldChangeStore">
-    <FieldChangeFormView />
+  <ChoyPage :store="recordEventStore">
+    <RecordEventFormView />
   </ChoyPage>
 </template>
 
@@ -13,15 +13,15 @@ SPDX-License-Identifier: Apache-2.0
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import { ChoyPage } from '@/web';
-import FieldChangeFormView from '../views/FieldChangeFormView.vue';
+import RecordEventFormView from '../views/RecordEventFormView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
-import type FieldChange from '@/audit/service/models/field_change';
+import type RecordEvent from '@/audit/service/models/record_event';
 
-defineOptions({ name: 'FieldChangePage' });
+defineOptions({ name: 'RecordEventPage' });
 
 const route = useRoute();
-const fieldChangeStore = createModelStore<typeof FieldChange>('audit.FieldChange', {
-  storeId: `FieldChange_${route.fullPath}`,
+const recordEventStore = createModelStore<typeof RecordEvent>('audit.RecordEvent', {
+  storeId: `RecordEvent_${route.fullPath}`,
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

@@ -354,10 +354,11 @@ export { default as ChoyChatterComposer } from './components/chatter/ChoyChatter
 export { default as ChoyChatterTimeline } from './components/chatter/ChoyChatterTimeline.vue';
 export { default as ChoyChatterFollowerBar } from './components/chatter/ChoyChatterFollowerBar.vue';
 export { default as ChoyChatterMessageItem } from './components/chatter/ChoyChatterMessageItem.vue';
-export { default as ChoyChatterFieldChangeItem } from './components/chatter/ChoyChatterFieldChangeItem.vue';
+export { default as ChoyChatterRecordEventItem } from './components/chatter/ChoyChatterRecordEventItem.vue';
 export {
   formatChoyUtcIso,
-  formatFieldChangeSummary,
+  formatRecordEventSummary,
+  formatTrackedDisplay,
   resolveChoyChatterAuthorLabel,
 } from './components/chatter/chatterHelpers';
 export {
@@ -366,8 +367,8 @@ export {
   parseChatterTimestamp,
 } from './components/chatter/mergeChatterTimeline';
 export type {
-  ChatterFieldChangeEntry,
-  ChatterFieldChangeRow,
+  ChatterRecordEventEntry,
+  ChatterRecordEventRow,
   ChatterMessageEntry,
   ChatterMessageRow,
   ChatterTimelineEntry,

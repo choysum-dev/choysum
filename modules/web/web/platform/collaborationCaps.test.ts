@@ -50,7 +50,7 @@ test('resolveCollaborationCaps: full set → all true', () => {
       'message.Message',
       'message.Notification',
       'message.Follower',
-      'audit.FieldChange',
+      'audit.RecordEvent',
       'document.AttachmentBinding',
     ])
   ).toEqual({

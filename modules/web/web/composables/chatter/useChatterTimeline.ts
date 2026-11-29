@@ -10,7 +10,7 @@ import type {
   ChatterMessageRow,
   ChatterTimelineEntry,
 } from './chatterTypes';
-import { getFieldChangeStore, getMessageStore } from './chatterStores';
+import { getMessageStore, getRecordEventStore } from './chatterStores';
 import {
   compareChatterTimelineEntries,
   mergeChatterTimeline,
@@ -18,11 +18,21 @@ import {
 } from './mergeChatterTimeline';
 
 const MESSAGE_FIELDS = ['Id', 'Type', 'Body', 'AuthorUid', 'CreatedAt'] as const;
-const FIELD_CHANGE_FIELDS = ['Id', 'Field', 'Kind', 'OldValue', 'NewValue', 'ActorUid', 'At'] as const;
+const RECORD_EVENT_FIELDS = [
+  'Id',
+  'FieldName',
+  'Type',
+  'Action',
+  'OldValue',
+  'NewValue',
+  'ActorId',
+  'CreatedAt',
+  'ChangeSetId',
+] as const;
 
 export type UseChatterTimelineDeps = {
   getMessageStore?: typeof getMessageStore;
-  getFieldChangeStore?: typeof getFieldChangeStore;
+  getRecordEventStore?: typeof getRecordEventStore;
   /**
    * Explicit caps (unit harness). Omit to use reactive registry caps.
    * Pass a reactive object when the harness mutates caps after mount;
@@ -94,17 +104,17 @@ export function useChatterTimeline(
     ? computed(() => deps.caps as CollaborationCaps)
     : useReactiveCollaborationCaps();
   const resolveMessageStore = deps?.getMessageStore ?? getMessageStore;
-  const resolveFieldChangeStore = deps?.getFieldChangeStore ?? getFieldChangeStore;
+  const resolveRecordEventStore = deps?.getRecordEventStore ?? getRecordEventStore;
   let messageStore: ReturnType<typeof resolveMessageStore> | null = null;
-  let fieldChangeStore: ReturnType<typeof resolveFieldChangeStore> | null = null;
+  let recordEventStore: ReturnType<typeof resolveRecordEventStore> | null = null;
 
   /** Create stores lazily when the corresponding caps become true. */
   function ensureStores(caps: CollaborationCaps): void {
     if (caps.message && !messageStore) {
       messageStore = resolveMessageStore();
     }
-    if (caps.message && caps.audit && !fieldChangeStore) {
-      fieldChangeStore = resolveFieldChangeStore();
+    if (caps.message && caps.audit && !recordEventStore) {
+      recordEventStore = resolveRecordEventStore();
     }
   }
 
@@ -144,13 +154,13 @@ export function useChatterTimeline(
     error.value = null;
     try {
       const messagesPromise = messageStore.SearchByRecord(threadModel, threadResId, [...MESSAGE_FIELDS]);
-      const fieldChangesPromise =
-        caps.audit && fieldChangeStore
-          ? fieldChangeStore.SearchByRecord(threadModel, threadResId, [...FIELD_CHANGE_FIELDS])
+      const recordEventsPromise =
+        caps.audit && recordEventStore
+          ? recordEventStore.SearchByRecord(threadModel, threadResId, [...RECORD_EVENT_FIELDS])
           : Promise.resolve([]);
-      const [messages, fieldChanges] = await Promise.all([messagesPromise, fieldChangesPromise]);
+      const [messages, recordEvents] = await Promise.all([messagesPromise, recordEventsPromise]);
       if (generation !== refreshGeneration) return;
-      entries.value = mergeChatterTimeline(messages, fieldChanges);
+      entries.value = mergeChatterTimeline(messages, recordEvents);
     } catch (err) {
       if (generation !== refreshGeneration) return;
       entries.value = [];

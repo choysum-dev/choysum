@@ -1,13 +1,32 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ChatterFieldChangeEntry } from './chatterTypes';
+import type { ChatterRecordEventEntry } from './chatterTypes';
 
 /**
- * Formats a field-change timeline entry into a single summary line.
+ * Formats a RecordEvent value envelope (or a plain display string) for Chatter.
  */
-export function formatFieldChangeSummary(
-  entry: ChatterFieldChangeEntry,
+export function formatTrackedDisplay(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'v' in value) {
+    const inner = (value as { v: unknown }).v;
+    if (inner == null) return null;
+    if (typeof inner === 'object' && inner !== null && 'id' in inner) {
+      const id = String((inner as { id: unknown }).id ?? '').trim();
+      return id || null;
+    }
+    if (typeof inner === 'object') return JSON.stringify(inner);
+    return String(inner);
+  }
+  const text = String(value);
+  return text === '' ? '' : text;
+}
+
+/**
+ * Formats a record-event timeline entry into a single summary line.
+ */
+export function formatRecordEventSummary(
+  entry: ChatterRecordEventEntry,
   labels: {
     created: string;
     unlinked: string;
@@ -16,19 +35,16 @@ export function formatFieldChangeSummary(
     fieldFallback: string;
   },
 ): string {
-  const kind = String(entry.changeKind || '').trim();
-  const normalizedKind = kind.toLowerCase();
-  if (normalizedKind === 'create') return labels.created;
-  if (normalizedKind === 'unlink') return labels.unlinked;
-  if (normalizedKind.startsWith('action:')) {
-    // Keep empty-name fallback as the raw kind (product parity: Action:action:).
-    const colon = kind.indexOf(':');
-    const name = colon >= 0 ? kind.slice(colon + 1).trim() : '';
-    return labels.action(name || kind);
+  const eventType = String(entry.eventType || '').trim().toLowerCase();
+  if (eventType === 'create') return labels.created;
+  if (eventType === 'unlink') return labels.unlinked;
+  if (eventType === 'action') {
+    const name = String(entry.action || '').trim();
+    return labels.action(name || 'action');
   }
-  const field = entry.field || labels.fieldFallback;
-  const oldValue = entry.oldValue == null || entry.oldValue === '' ? '' : entry.oldValue;
-  const newValue = entry.newValue == null || entry.newValue === '' ? '' : entry.newValue;
+  const field = entry.fieldName || labels.fieldFallback;
+  const oldValue = entry.oldValue == null ? '' : entry.oldValue;
+  const newValue = entry.newValue == null ? '' : entry.newValue;
   return labels.changed(field, oldValue, newValue);
 }
 

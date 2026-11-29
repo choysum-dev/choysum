@@ -1,0 +1,400 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import RecordEvent, { assertRecordEventType, __setRecordEventCorrelationReqReaderForTest } from '../models/record_event';
+import { MetadataStorage } from '@/core/service/api/metadata';
+import { AuditErrCode, isAuditError } from '../error';
+import { __setFieldChangeTargetAuthForTest } from '../target_record';
+import {
+  TOPIC_AUDIT_RECORD_EVENT_APPENDED,
+  AUDIT_RECORD_EVENT_TIP_SOURCE,
+  __setAuditPublishTipForTest,
+} from '../tips';
+
+const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
+const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
+const TEST_USER_ID = 'usr_audit_test';
+const TEST_COMPANY_ID = 'co_main____________';
+
+function uid(prefix: string): string {
+  const xid = (globalThis as any).$choysum?.xid?.New?.();
+  const token = typeof xid === 'string' && xid.trim() ? xid.trim() : `${Date.now()}${Math.random()}`;
+  return `${prefix}_${token}`.slice(0, 20);
+}
+
+function ensureRequestContext(): any {
+  const root: any = (globalThis as any).$choysum ?? {};
+  if (!root.request) root.request = {};
+  if (!root.request.context) root.request.context = {};
+  const jsCtx = root.request.context;
+  if (!jsCtx.ctx) jsCtx.ctx = {};
+  if (!jsCtx.req) jsCtx.req = {};
+  if (!jsCtx.identity) jsCtx.identity = {};
+  (globalThis as any).$choysum = root;
+  return jsCtx;
+}
+
+function resetRequestContext(): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx = {
+    activeCompanyId: TEST_COMPANY_ID,
+    enabledCompanyIds: [TEST_COMPANY_ID],
+  };
+  jsCtx.req = {
+    depth: 0,
+    companyMode: 'skip',
+    fieldRuleMode: 'skip',
+    recordRuleMode: 'allowlist',
+    recordRuleAllow: [
+      'audit.RecordEvent:read',
+      'audit.RecordEvent:write',
+      'audit.RecordEvent:create',
+      'audit.RecordEvent:delete',
+      'RecordEvent:read',
+      'RecordEvent:write',
+      'RecordEvent:create',
+      'RecordEvent:delete',
+    ],
+  };
+  jsCtx.identity = { userId: TEST_USER_ID };
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
+
+async function withAuditScope<T>(fn: () => Promise<T>): Promise<T> {
+  resetRequestContext();
+  __setFieldChangeTargetAuthForTest(async () => undefined);
+  __setAuditPublishTipForTest(undefined);
+  try {
+    return await fn();
+  } finally {
+    __setFieldChangeTargetAuthForTest(undefined);
+    __setRecordEventCorrelationReqReaderForTest(undefined);
+    __setAuditPublishTipForTest(undefined);
+  }
+}
+
+async function expectInvalidType(fn: () => Promise<unknown>): Promise<void> {
+  let err: unknown;
+  try {
+    await fn();
+  } catch (e) {
+    err = e;
+  }
+  expect(isAuditError(err)).toBe(true);
+  expect((err as any).code).toBe(AuditErrCode.INVALID_TYPE);
+}
+
+test('audit.RecordEvent: assertRecordEventType accepts closed set and pairing', () => {
+  expect(assertRecordEventType({ Type: 'create' })).toBe('create');
+  expect(assertRecordEventType({ Type: 'update', FieldName: 'Name' })).toBe('update');
+  expect(assertRecordEventType({ Type: 'unlink' })).toBe('unlink');
+  expect(assertRecordEventType({ Type: 'action', Action: 'confirm' })).toBe('action');
+  expect(() => assertRecordEventType({ Type: 'field' })).toThrow(/create\|update\|unlink\|action/);
+  expect(() => assertRecordEventType({ Type: '' })).toThrow(/required/);
+  expect(() => assertRecordEventType({ Type: 'update' })).toThrow(/FieldName is required/);
+  expect(() => assertRecordEventType({ Type: 'action' })).toThrow(/Action is required/);
+  expect(() => assertRecordEventType({ Type: 'create', FieldName: 'Name' })).toThrow(/must be empty/);
+  expect(() => assertRecordEventType({ Type: 'action', Action: 'x'.repeat(65) })).toThrow(/64 characters/);
+});
+
+test('audit.RecordEvent: Append create/update and SearchByRecord ordered by CreatedAt', async () => {
+  await withAuditScope(async () => {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+
+    await RecordEvent.Append({
+      Model: model,
+      ResId: resId,
+      Type: 'create',
+    });
+    await RecordEvent.Append({
+      Model: model,
+      ResId: resId,
+      FieldName: 'Name',
+      Type: 'update',
+      OldValue: { t: 'varchar', v: 'a' },
+      NewValue: { t: 'varchar', v: 'b' },
+    });
+
+    await expectInvalidType(() =>
+      RecordEvent.Append({
+        Model: model,
+        ResId: resId,
+        Type: 'login',
+      })
+    );
+
+    const rows = await RecordEvent.SearchByRecord(model, resId, [
+      'Id',
+      'Type',
+      'FieldName',
+      'OldValue',
+      'NewValue',
+      'CreatedAt',
+      'ActorId',
+      'ChangeSetId',
+    ] as any);
+
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    expect(String(rows[0].Type)).toBe('create');
+    expect(String(rows[1].Type)).toBe('update');
+    expect(String(rows[1].FieldName)).toBe('Name');
+    expect((rows[1] as any).OldValue).toEqual({ t: 'varchar', v: 'a' });
+    expect((rows[1] as any).NewValue).toEqual({ t: 'varchar', v: 'b' });
+    expect(String(rows[0].ActorId)).toBe(TEST_USER_ID);
+    expect(String((rows[0] as any).ChangeSetId || '')).toBeTruthy();
+  });
+});
+
+test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation metadata', async () => {
+  await withAuditScope(async () => {
+    let nullErr: unknown;
+    try {
+      await RecordEvent.Append(null as any);
+    } catch (e) {
+      nullErr = e;
+    }
+    expect(isAuditError(nullErr)).toBe(true);
+    expect((nullErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+
+    let missingErr: unknown;
+    try {
+      await RecordEvent.Append({ Model: '', ResId: '', Type: 'update', FieldName: 'Name' } as any);
+    } catch (e) {
+      missingErr = e;
+    }
+    expect((missingErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+
+    let searchErr: unknown;
+    try {
+      await RecordEvent.SearchByRecord('', '');
+    } catch (e) {
+      searchErr = e;
+    }
+    expect((searchErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+
+    __setFieldChangeTargetAuthForTest(null);
+    let deniedErr: unknown;
+    try {
+      await RecordEvent.SearchByRecord('base.UoM', uid('uom'), ['Id']);
+    } catch (e) {
+      deniedErr = e;
+    }
+    expect((deniedErr as any).code).toBe(AuditErrCode.PERMISSION_DENIED);
+    __setFieldChangeTargetAuthForTest(async () => undefined);
+
+    let spoofErr: unknown;
+    try {
+      await RecordEvent.Append({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Type: 'create',
+        ActorId: 'usr_forged',
+      } as any);
+    } catch (e) {
+      spoofErr = e;
+    }
+    expect((spoofErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+
+    const jsCtx = ensureRequestContext();
+    jsCtx.req.requestId = 'req_from_camel';
+    jsCtx.req.traceId = 'tr_from_camel';
+    const withCamel = await RecordEvent.Append({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: 'action',
+      Action: 'ok',
+      FieldName: '',
+    } as any, ['Id', 'FieldName', 'Action', 'CompanyId', 'RequestId', 'TraceId', 'Type'] as any);
+    expect((withCamel as any).FieldName).toBeNull();
+    expect(String((withCamel as any).Action)).toBe('ok');
+    expect(String((withCamel as any).CompanyId)).toBe(TEST_COMPANY_ID);
+    expect(String((withCamel as any).RequestId)).toBe('req_from_camel');
+    expect(String((withCamel as any).TraceId)).toBe('tr_from_camel');
+    expect(String((withCamel as any).Type)).toBe('action');
+
+    jsCtx.req = {
+      ...jsCtx.req,
+      requestId: undefined,
+      traceId: undefined,
+      RequestId: 'REQ_PASCAL',
+      TraceId: 'TR_PASCAL',
+    };
+    const withPascal = await RecordEvent.Append({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: 'unlink',
+    } as any, ['RequestId', 'TraceId'] as any);
+    expect(String((withPascal as any).RequestId)).toBe('REQ_PASCAL');
+    expect(String((withPascal as any).TraceId)).toBe('TR_PASCAL');
+
+    const withCompany = await RecordEvent.Append({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: 'create',
+      CompanyId: TEST_COMPANY_ID,
+    } as any, ['CompanyId', 'CreatedAt'] as any);
+    expect(String((withCompany as any).CompanyId)).toBe(TEST_COMPANY_ID);
+    expect((withCompany as any).CreatedAt).toBeTruthy();
+
+    resetRequestContext();
+    ensureRequestContext().identity = {};
+    const noActor = await RecordEvent.Append({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: 'create',
+    } as any, ['ActorId'] as any);
+    expect((noActor as any).ActorId == null || (noActor as any).ActorId === '').toBe(true);
+
+    resetRequestContext();
+    let missingTypeErr: unknown;
+    try {
+      await RecordEvent.Create({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+      } as any);
+    } catch (e) {
+      missingTypeErr = e;
+    }
+    expect((missingTypeErr as any).code).toBe(AuditErrCode.INVALID_TYPE);
+
+    resetRequestContext();
+    __setRecordEventCorrelationReqReaderForTest(() => null);
+    try {
+      const row = await RecordEvent.Append({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Type: 'create',
+      } as any, ['RequestId', 'TraceId'] as any);
+      expect((row as any).RequestId == null || (row as any).RequestId === '').toBe(true);
+      expect((row as any).TraceId == null || (row as any).TraceId === '').toBe(true);
+    } finally {
+      __setRecordEventCorrelationReqReaderForTest(undefined);
+    }
+  });
+});
+
+test('audit.RecordEvent: AppendMany shares ChangeSetId and publishes one tip', async () => {
+  await withAuditScope(async () => {
+    const published: any[] = [];
+    __setAuditPublishTipForTest(event => {
+      published.push(event);
+    });
+    const resId = uid('uom');
+    const rows = await RecordEvent.AppendMany({
+      Model: 'base.UoM',
+      ResId: resId,
+      Events: [
+        { Type: 'update', FieldName: 'Name', OldValue: { t: 'varchar', v: 'a' }, NewValue: { t: 'varchar', v: 'b' } },
+        { Type: 'update', FieldName: 'Code', OldValue: { t: 'varchar', v: '1' }, NewValue: { t: 'varchar', v: '2' } },
+      ],
+    });
+    expect(rows).toHaveLength(2);
+    expect(String((rows[0] as any).ChangeSetId)).toBe(String((rows[1] as any).ChangeSetId));
+    expect(published).toHaveLength(1);
+    expect(published[0].topic).toBe(TOPIC_AUDIT_RECORD_EVENT_APPENDED);
+    expect(published[0].payload.changeSetId).toBe(String((rows[0] as any).ChangeSetId));
+    expect(published[0].payload.recordEventId).toBe((rows[0] as any).Id);
+  });
+});
+
+test('audit.RecordEvent: Create/CreateMany stamp ActorId and reject forged identity on Append', async () => {
+  await withAuditScope(async () => {
+    const created = await RecordEvent.Create({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: '  update  ',
+      FieldName: 'Name',
+      OldValue: { t: 'varchar', v: 'a' },
+      NewValue: { t: 'varchar', v: 'b' },
+      ActorId: 'usr_forged_actor____',
+    } as any, ['Id', 'Type', 'ActorId'] as any);
+
+    expect(String((created as any).Type)).toBe('update');
+    expect(String((created as any).ActorId)).toBe(TEST_USER_ID);
+
+    const many = await RecordEvent.CreateMany(
+      [
+        {
+          Model: 'base.UoM',
+          ResId: uid('uom'),
+          Type: ' create ',
+          ActorId: 'usr_forged_many_____',
+        },
+      ] as any,
+      ['Id', 'Type', 'ActorId'] as any
+    );
+    expect(many.length).toBe(1);
+    expect(String((many[0] as any).Type)).toBe('create');
+    expect(String((many[0] as any).ActorId)).toBe(TEST_USER_ID);
+
+    const emptyMany = await RecordEvent.CreateMany(null as any, ['Id'] as any);
+    expect(emptyMany).toEqual([]);
+  });
+});
+
+test('audit.RecordEvent: Update/Delete are rejected (append-only)', async () => {
+  await withAuditScope(async () => {
+    const created = await RecordEvent.Append({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Type: 'update',
+      FieldName: 'Name',
+      OldValue: { t: 'varchar', v: 'x' },
+      NewValue: { t: 'varchar', v: 'y' },
+    });
+
+    async function expectAppendOnly(fn: () => Promise<unknown>): Promise<void> {
+      let err: unknown;
+      try {
+        await fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(isAuditError(err)).toBe(true);
+      expect((err as any).code).toBe(AuditErrCode.APPEND_ONLY);
+    }
+
+    await expectAppendOnly(() => RecordEvent.Update(['Id', '=', created.Id] as any, { FieldName: 'z' } as any));
+    await expectAppendOnly(() => RecordEvent.UpdateById(created.Id, { FieldName: 'z' } as any));
+    await expectAppendOnly(() => RecordEvent.Delete(['Id', '=', created.Id] as any));
+    await expectAppendOnly(() => RecordEvent.DeleteById(created.Id));
+  });
+});
+
+test('audit.RecordEvent: Append publishes tip even with restricted return fields', async () => {
+  await withAuditScope(async () => {
+    const published: any[] = [];
+    __setAuditPublishTipForTest(event => {
+      published.push(event);
+    });
+
+    const resId = uid('uom');
+    const created = await RecordEvent.Append(
+      {
+        Model: 'base.UoM',
+        ResId: resId,
+        Type: 'update',
+        FieldName: 'Name',
+        OldValue: { t: 'varchar', v: 'a' },
+        NewValue: { t: 'varchar', v: 'b' },
+      },
+      ['Type'] as any
+    );
+    expect(String((created as any).Type)).toBe('update');
+    expect((created as any).Id).toBeUndefined();
+    expect(published).toHaveLength(1);
+    expect(published[0].source).toBe(AUDIT_RECORD_EVENT_TIP_SOURCE);
+    expect(published[0].payload.model).toBe('base.UoM');
+    expect(published[0].payload.resId).toBe(resId);
+    expect(String(published[0].payload.recordEventId || '')).toBeTruthy();
+  });
+});
+
+test('audit.RecordEvent: companyField is CompanyId', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(RecordEvent as any);
+  expect(meta?.companyField).toBe('CompanyId');
+});

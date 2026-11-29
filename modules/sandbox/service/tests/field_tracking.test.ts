@@ -3,12 +3,12 @@
 
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { createServiceByModel } from '@/core/service/rpc';
-import type FieldChangeModel from '@/audit/service/models/field_change';
+import type RecordEventModel from '@/audit/service/models/record_event';
 import SandboxRecord from '@/sandbox/service/models/sandbox_record';
 
 const TRACKED = ['NameChar', 'Title', 'Code', 'State', 'IsActive'] as const;
 
-const FieldChange = createServiceByModel<typeof FieldChangeModel>('audit.FieldChange');
+const RecordEvent = createServiceByModel<typeof RecordEventModel>('audit.RecordEvent');
 
 function uid(prefix: string): string {
   const xid = (globalThis as { $choysum?: { xid?: { New?: () => string } } }).$choysum?.xid?.New?.();
@@ -24,7 +24,7 @@ test('sandbox.SandboxRecord tracks NameChar Title Code State IsActive', () => {
   expect(meta?.fields?.get('Notes')?.tracking).not.toBe(true);
 });
 
-test('sandbox.SandboxRecord writes FieldChange create/field/unlink', async () => {
+test('sandbox.SandboxRecord writes RecordEvent create/update/unlink', async () => {
   const code = uid('trk');
   const created = await SandboxRecord.Create(
     {
@@ -44,30 +44,35 @@ test('sandbox.SandboxRecord writes FieldChange create/field/unlink', async () =>
   try {
     await SandboxRecord.UpdateById(resId, { Title: 'After', State: 'open', Progress: 'open' } as any);
 
-    const rows = (await FieldChange.SearchByRecord('sandbox.SandboxRecord', resId, [
-      'Kind',
-      'Field',
+    const rows = (await RecordEvent.SearchByRecord('sandbox.SandboxRecord', resId, [
+      'Type',
+      'FieldName',
       'OldValue',
       'NewValue',
-      'ActorUid',
-    ] as any)) as Array<{ Kind?: string; Field?: string }>;
-    const kinds = rows.map(r => String(r.Kind || ''));
-    expect(kinds).toContain('create');
-    expect(rows.some(r => String(r.Kind) === 'field' && String(r.Field) === 'Title')).toBe(true);
-    expect(rows.some(r => String(r.Kind) === 'field' && String(r.Field) === 'State')).toBe(true);
+      'ActorId',
+      'ChangeSetId',
+    ] as any)) as Array<{ Type?: string; FieldName?: string; ChangeSetId?: string }>;
+    const types = rows.map(r => String(r.Type || ''));
+    expect(types).toContain('create');
+    expect(rows.some(r => String(r.Type) === 'update' && String(r.FieldName) === 'Title')).toBe(true);
+    expect(rows.some(r => String(r.Type) === 'update' && String(r.FieldName) === 'State')).toBe(true);
+    const updateSetIds = new Set(
+      rows.filter(r => String(r.Type) === 'update').map(r => String(r.ChangeSetId || ''))
+    );
+    expect(updateSetIds.size).toBe(1);
 
     await SandboxRecord.DeleteById(resId);
 
-    const afterDelete = (await FieldChange.Search(
+    const afterDelete = (await RecordEvent.Search(
       {
         And: [
           ['Model', '=', 'sandbox.SandboxRecord'],
           ['ResId', '=', resId],
         ],
       } as any,
-      { fields: ['Kind'] as any }
-    )) as Array<{ Kind?: string }>;
-    expect(afterDelete.some(r => String(r.Kind) === 'unlink')).toBe(true);
+      { fields: ['Type'] as any }
+    )) as Array<{ Type?: string }>;
+    expect(afterDelete.some(r => String(r.Type) === 'unlink')).toBe(true);
   } catch (err) {
     try {
       await SandboxRecord.DeleteById(resId);

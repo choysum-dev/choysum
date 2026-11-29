@@ -3,16 +3,16 @@
 
 import { mount, flushPromises } from '@choysum/test-utils';
 import { buildPageMountGlobal } from '@choysum/page-mount';
-import FieldChange from './FieldChange.vue';
-import FieldChangeList from './FieldChangeList.vue';
+import RecordEvent from './RecordEvent.vue';
+import RecordEventList from './RecordEventList.vue';
 import { auditSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
-  ['FieldChangeList', FieldChangeList, '/audit/field-changes'],
-  ['FieldChange', FieldChange, '/audit/field-changes/1'],
+  ['RecordEventList', RecordEventList, '/audit/record-events'],
+  ['RecordEvent', RecordEvent, '/audit/record-events/1'],
 ];
 
-test('audit page mount: FieldChange list and detail mount under choysumMount', async () => {
+test('audit page mount: RecordEvent list and detail mount under choysumMount', async () => {
   const failures: string[] = [];
   for (const [name, Comp, path] of pages) {
     let wrapper: ReturnType<typeof mount> | null = null;
@@ -35,8 +35,8 @@ test('audit page mount: FieldChange list and detail mount under choysumMount', a
   expect(failures).toEqual([]);
 });
 
-test('audit Settings menu Field Changes path', () => {
-  expect(auditSettingsAppMenu.children?.some(child => child.path === '/audit/field-changes')).toBe(
+test('audit Settings menu Record Events path', () => {
+  expect(auditSettingsAppMenu.children?.some(child => child.path === '/audit/record-events')).toBe(
     true,
   );
 });
