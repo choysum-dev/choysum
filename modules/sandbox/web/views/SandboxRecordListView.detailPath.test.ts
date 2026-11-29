@@ -5,8 +5,9 @@ import { createPinia, setActivePinia } from 'pinia';
 import { h } from 'vue';
 import * as VueRouter from 'vue-router';
 import { useAuthStore } from '@/auth/web/stores/auth';
-import { ChoyAction, ChoyListView } from '@/web';
+import { ChoyAction, ChoyListView, closeAllDialogs, useDialogStack } from '@/web';
 import { flushPromises, fnRecorder, mountApp, stubSfc, restoreSfc } from '@/web/web/__tests__/mountApp';
+import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
 import SandboxRecordListView from './SandboxRecordListView.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
 
@@ -243,6 +244,57 @@ test('SandboxRecordListView total bulk failure skips softRefresh', async () => {
   expect(updateById.calls.length).toBe(1);
   expect(softRefresh.calls.length).toBe(0);
 
+  mounted.unmount();
+  restoreSfc(ChoyListView as any);
+  restoreSfc(ChoyAction as any);
+});
+
+test('SandboxRecordListView open demo dialog uses openDialog stack', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  closeAllDialogs();
+  stubSfc(ChoyAction as any, {
+    name: 'ChoyAction',
+    inheritAttrs: false,
+    emits: ['execute'],
+    setup(_: unknown, { slots, attrs, emit }: any) {
+      return () =>
+        h('button', { type: 'button', ...attrs, onClick: () => emit('execute') }, slots.default?.());
+    },
+  });
+  stubSfc(ChoyListView as any, {
+    name: 'ChoyListView',
+    props: ['store', 'detailPath', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    setup(_: unknown, { slots }: any) {
+      return () =>
+        h('div', { 'data-stub': 'ChoyListView' }, [slots['secondary-actions']?.()]);
+    },
+  });
+  const store = {
+    modelName: 'sandbox.Record',
+    storeId: 'sandbox-list-demo',
+    state: { queryState: {}, result: { rows: [], total: 0 }, selection: [] },
+    metadata: { fields: {} },
+  };
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records',
+      meta: { viewKind: 'list', viewPaths: { list: '/sandbox/records' } },
+    },
+  });
+  const mounted = mountApp(SandboxRecordListView as any, {
+    props: { store, showHeader: true },
+    plugins: [pinia, router as any],
+  });
+  await flushPromises();
+  expect(mounted.q('[data-testid=sandbox-list-demo-dialog]')).toBeTruthy();
+  mounted.click('[data-testid=sandbox-list-demo-dialog]');
+  await flushPromises();
+  const stack = useDialogStack().value;
+  expect(stack.length).toBe(1);
+  expect(stack[0]?.component).toBe(SandboxRecordDemoDialog);
+  closeAllDialogs();
   mounted.unmount();
   restoreSfc(ChoyListView as any);
   restoreSfc(ChoyAction as any);

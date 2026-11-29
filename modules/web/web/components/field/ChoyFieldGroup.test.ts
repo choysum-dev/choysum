@@ -15,10 +15,10 @@ describe('ChoyFieldGroup', () => {
       const root = w.q('[data-testid="field-group"]') as HTMLElement | null;
       expect(root).not.toBeNull();
       expect(root?.getAttribute('data-slot')).toBe('choy-field-group');
-      expect(root?.className).toContain('flex');
-      expect(root?.className).toContain('flex-col');
-      expect(root?.className).toContain('gap-0');
-      expect(root?.className).toContain('login-fields');
+      expect(root?.classList.contains('flex')).toBe(true);
+      expect(root?.classList.contains('flex-col')).toBe(true);
+      expect(root?.classList.contains('gap-0')).toBe(true);
+      expect(root?.classList.contains('login-fields')).toBe(true);
       expect((root?.textContent || '').trim()).toBe('note');
     } finally {
       w.unmount();

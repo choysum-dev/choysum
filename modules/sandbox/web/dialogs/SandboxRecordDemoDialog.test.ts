@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { createPinia, setActivePinia } from 'pinia';
+import { nextTick, reactive } from 'vue';
+
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
+import SandboxRecordDemoDialog from './SandboxRecordDemoDialog.vue';
+
+describe('SandboxRecordDemoDialog', () => {
+  const origSuccess = ChoyMessage.success;
+  const messages: string[] = [];
+
+  beforeEach(() => {
+    messages.length = 0;
+    ChoyMessage.success = ((m: string) => {
+      messages.push(String(m));
+    }) as unknown as typeof ChoyMessage.success;
+  });
+
+  afterEach(() => {
+    ChoyMessage.success = origSuccess;
+  });
+
+  function mountDialog(opts: {
+    modelValue?: boolean;
+    recordId?: string;
+    summary?: string;
+  } = {}) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const props = reactive({
+      modelValue: opts.modelValue ?? true,
+      recordId: opts.recordId,
+      summary: opts.summary,
+    });
+    const m = mountApp(SandboxRecordDemoDialog as any, {
+      props,
+      reactiveProps: true,
+      plugins: [pinia],
+      on: {
+        'onUpdate:modelValue': (v: boolean) => {
+          props.modelValue = v;
+        },
+      },
+    });
+    return { m, props };
+  }
+
+  test('shows record context from props and list empty copy', async () => {
+    const withCtx = mountDialog({ recordId: 'rec-1', summary: 'Virt Lines' });
+    await flushPromises();
+    await nextTick();
+    expect(withCtx.m.text()).toContain('rec-1');
+    expect(withCtx.m.text()).toContain('Virt Lines');
+    withCtx.m.unmount();
+
+    const listOpen = mountDialog({});
+    await flushPromises();
+    expect(listOpen.m.text()).toMatch(/No record context|无记录上下文/);
+    listOpen.m.unmount();
+  });
+
+  test('onSubmit confirms note/record branches and closes', async () => {
+    const { m, props } = mountDialog({ recordId: 'r1' });
+    await flushPromises();
+    const ss = m.setupState() as {
+      onSubmit: (ctx: { formData: Record<string, unknown> }) => Promise<unknown>;
+    };
+
+    await ss.onSubmit({ formData: { Note: 'hello' } });
+    await flushPromises();
+    expect(messages.some(x => x.includes('hello'))).toBe(true);
+    expect(props.modelValue).toBe(false);
+    m.unmount();
+
+    messages.length = 0;
+    const noteOnly = mountDialog({});
+    await flushPromises();
+    await (noteOnly.m.setupState() as typeof ss).onSubmit({ formData: { Note: 'solo' } });
+    expect(messages.some(x => x.includes('solo'))).toBe(true);
+    noteOnly.m.unmount();
+
+    messages.length = 0;
+    const recordOnly = mountDialog({ recordId: 'r2' });
+    await flushPromises();
+    await (recordOnly.m.setupState() as typeof ss).onSubmit({ formData: { Note: '  ' } });
+    expect(messages.length).toBe(1);
+    expect(recordOnly.props.modelValue).toBe(false);
+    recordOnly.m.unmount();
+
+    messages.length = 0;
+    const bare = mountDialog({});
+    await flushPromises();
+    await (bare.m.setupState() as typeof ss).onSubmit({ formData: {} });
+    expect(messages.length).toBe(1);
+    expect(bare.props.modelValue).toBe(false);
+    bare.m.unmount();
+  });
+
+  test('footer cancel closes via shell', async () => {
+    const { m, props } = mountDialog({});
+    await flushPromises();
+    const ss = m.setupState() as {
+      onFooterCancel: () => Promise<void>;
+      embeddedFormChrome: Record<string, unknown>;
+    };
+    expect(ss.embeddedFormChrome?.embedded).toBe(true);
+    await ss.onFooterCancel();
+    await flushPromises();
+    expect(props.modelValue).toBe(false);
+    m.unmount();
+  });
+});

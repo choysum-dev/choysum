@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     :has-action="hasAction"
     detail-path="/sandbox/records/:id"
   >
-    <template #trailing>
+    <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"

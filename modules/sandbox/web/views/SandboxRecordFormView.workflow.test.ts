@@ -4,9 +4,10 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { h } from 'vue';
 import { useAuthStore } from '@/auth/web/stores/auth';
-import { ChoyAction, ChoyFormView } from '@/web';
+import { ChoyAction, ChoyFormView, closeAllDialogs, useDialogStack } from '@/web';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { buildPageMountGlobal } from '@choysum/page-mount';
+import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
 import SandboxRecordFormView from './SandboxRecordFormView.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
 
@@ -145,6 +146,35 @@ describe('SandboxRecordFormView workflow statusbar', () => {
     await flushPromises();
     expect(doneStore.UpdateById.calls[0]?.[1]).toEqual({ State: 'draft', Progress: 'draft' });
     doneMounted.unmount();
+  });
+
+  test('Open demo dialog pushes SandboxRecordDemoDialog with record context', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    seedSandboxWrite();
+    stubFormChrome();
+    closeAllDialogs();
+    const store = makeStore('open');
+    store.state.current.Title = '';
+    store.state.current.NameChar = 'Virt Lines';
+    const { plugins } = buildPageMountGlobal({
+      route: { name: 'SandboxForm', path: '/sandbox/records/rec-1', fullPath: '/sandbox/records/rec-1' },
+    });
+    const mounted = mountApp(SandboxRecordFormView as any, {
+      props: { store, showHeader: false },
+      plugins: [...plugins, pinia],
+    });
+    await flushPromises();
+    expect(mounted.q('[data-testid=sandbox-form-demo-dialog]')).toBeTruthy();
+    mounted.click('[data-testid=sandbox-form-demo-dialog]');
+    await flushPromises();
+    const stack = useDialogStack().value;
+    expect(stack.length).toBe(1);
+    expect(stack[0]?.component).toBe(SandboxRecordDemoDialog);
+    expect(stack[0]?.props?.recordId).toBe('rec-1');
+    expect(stack[0]?.props?.summary).toBe('Virt Lines');
+    closeAllDialogs();
+    mounted.unmount();
   });
 
   test('markState no-ops when record id is empty', async () => {

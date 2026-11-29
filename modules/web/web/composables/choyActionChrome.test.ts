@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h } from 'vue';
+import { defineComponent, h, inject, unref } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
@@ -61,6 +61,28 @@ describe('choyActionChrome', () => {
     expect(w.q('[data-zone=primary]')).not.toBeNull();
     const btn = w.q('[data-testid=in-tray]');
     expect(btn).not.toBeNull();
+    w.unmount();
+  });
+
+  test('ActionTray explicit chrome prop wins over zone', async () => {
+    let seen: { variant?: string; size?: string } | null = null;
+    const Probe = defineComponent({
+      setup() {
+        seen = unref(inject(ChoyActionChromeKey, null)) as typeof seen;
+        return () => h('span', { 'data-testid': 'chrome-probe' });
+      },
+    });
+    const w = mountApp(ChoyActionTray as any, {
+      props: {
+        zone: 'primary',
+        chrome: { variant: 'ghost', size: 'sm' },
+      },
+      slots: { default: () => h(Probe) },
+    });
+    await flushPromises();
+    expect(seen?.variant).toBe('ghost');
+    expect(seen?.size).toBe('sm');
+    expect(w.q('[data-testid=chrome-probe]')).not.toBeNull();
     w.unmount();
   });
 

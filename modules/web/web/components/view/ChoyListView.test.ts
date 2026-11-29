@@ -233,6 +233,31 @@ describe('ListView', () => {
     unmount();
   });
 
+  test('selection tray separator shows when Delete and selection-actions slot are present', async () => {
+    const { plugins } = buildPageMountGlobal();
+    const { unmount, root, q } = mountApp(ChoyListView as any, {
+      props: {
+        store: makeStore(),
+        showPaginate: false,
+        refreshAction: false,
+        deleteAction: true,
+        actionIds: { delete: 'test.action.delete' },
+        hasAction: () => true,
+      },
+      plugins,
+      slots: {
+        'selection-actions': () => h('button', { type: 'button', 'data-testid': 'bulk' }, 'Bulk'),
+      },
+    });
+    await flushPromises();
+    root.onSelectionChange([{ Id: 'r1' }]);
+    await flushPromises();
+    expect(q('[data-testid=list-selection-actions]')).not.toBeNull();
+    expect(q('[data-testid=list-selection-actions-sep]')).not.toBeNull();
+    expect(q('[data-testid=bulk]')).not.toBeNull();
+    unmount();
+  });
+
   test('auto-registers selectedItems and refresh when omitted registerActionTarget stays undefined', async () => {
     const store = makeStore();
     let ctx: ReturnType<typeof providePageContext> | null = null;
