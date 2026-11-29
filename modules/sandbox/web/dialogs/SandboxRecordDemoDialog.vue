@@ -180,9 +180,8 @@ async function onSubmit(ctx: { formData: Record<string, unknown> }) {
     close();
     return { handled: true, skipSuccessMessage: true };
   } catch (err) {
-    const message = err instanceof Error ? String(err.message || '').trim() : String(err ?? '').trim();
-    if (message) ChoyMessage.error(message);
-    return { handled: true, skipSuccessMessage: true };
+    // Rethrow so FormView takes action-error (do not return handled:true — that emits success).
+    throw err instanceof Error ? err : new Error(String(err ?? ''));
   } finally {
     saving.value = false;
   }
