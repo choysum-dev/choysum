@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
     v-else-if="aclVisible"
     v-bind="$attrs"
     :class="props.class"
-    :disabled="effectiveDisabled"
+    :disabled="effectiveDisabled || pending"
     :inset="props.inset"
     @select="onSelect"
   >
@@ -118,12 +118,17 @@ const { pending, aclVisible, offlineBlocked, effectiveDisabled, activate } = use
 async function onClick(event: Event) {
   // Nested hosts (kanban cards, list rows) must not receive the same click.
   // Skip stopPropagation for host=span label chrome so the parent <label> still opens the file picker.
-  await activate(event, {
-    stopPropagation: props.host === 'button' || effectiveDisabled.value,
-  });
+  // Call synchronously before awaiting activate (confirm / run) so the event does not bubble first.
+  if (props.host === 'button' || effectiveDisabled.value) {
+    event.stopPropagation();
+  }
+  await activate(event);
 }
 
-async function onSelect(event: Event) {
+async function onSelect(event?: Event) {
+  // Menu select should not bubble into clickable parents (kanban cards, list rows).
+  // Payload may be missing in stubs / reka-ui select handlers — guard before calling.
+  event?.stopPropagation?.();
   await activate(event);
 }
 

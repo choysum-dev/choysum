@@ -45,6 +45,7 @@ SPDX-License-Identifier: Apache-2.0
           <span>{{ _t('Notifications') }}</span>
           <ChoyAction
             v-if="inboxUnreadCount > 0"
+            as="button"
             size="sm"
             variant="link"
             data-test="notification-mark-all-read"
@@ -66,6 +67,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyAction
             v-for="row in rows"
             :key="String(row.Id)"
+            as="menu-item"
             :class="row.IsRead !== true ? 'is-unread bg-primary/10' : undefined"
             @execute="() => handleItemClick(row)"
           >

@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h, nextTick, reactive, ref } from 'vue';
+import { h, nextTick, provide, reactive, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { UseNotificationInboxKey } from '@/web/web/composables/chatter/useNotificationInbox';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
+import { ChoyActionAsKey } from '@/web/web/composables/choyActionAs';
 import {
   flushPromises,
   fnRecorder,
@@ -71,6 +72,8 @@ describe('NotificationBell', () => {
     stubSfc(DropdownMenuContent as any, {
       name: 'DropdownMenuContent',
       setup(_: any, { slots }: any) {
+        // Match production DropdownMenuContent: nested ChoyAction defaults to menu-item.
+        provide(ChoyActionAsKey, 'menu-item');
         return () => h('div', { class: 'dropdown-content' }, slots.default?.());
       },
     });
