@@ -500,22 +500,14 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
-/** Table image cells default to a dense square thumb when width/height are omitted. */
-const imageBoxWidth = computed(() =>
-  props.width !== undefined && props.width !== null && String(props.width).trim() !== ''
-    ? props.width
-    : props.table
-      ? DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX
-      : undefined
-);
+/** Prefer explicit size; table + image presentation defaults to a dense square thumb. */
+function resolveImageBoxSize(value: number | string | undefined): number | string | undefined {
+  if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+  return props.table && props.presentation === 'image' ? DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX : undefined;
+}
 
-const imageBoxHeight = computed(() =>
-  props.height !== undefined && props.height !== null && String(props.height).trim() !== ''
-    ? props.height
-    : props.table
-      ? DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX
-      : undefined
-);
+const imageBoxWidth = computed(() => resolveImageBoxSize(props.width));
+const imageBoxHeight = computed(() => resolveImageBoxSize(props.height));
 
 const avatarBoxStyle = computed(() => {
   if (effectiveFit.value === 'cover') {

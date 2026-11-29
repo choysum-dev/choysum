@@ -419,6 +419,7 @@ describe('ChoyImageField mount wiring', () => {
           previewUrl: '/preview/img.png',
           fileName: 'ffbb9786635b8f15034a32e86dbdbbd1~tplv-be4g95zd3a-image.jpeg',
           mimeType: 'image/jpeg',
+          sizeBytes: 2048,
           kind: 'set',
           downloadUrl: '/files/photo.jpeg',
         },
@@ -434,7 +435,10 @@ describe('ChoyImageField mount wiring', () => {
     expect(avatar?.style.height).toBe('32px');
     expect(avatar?.getAttribute('data-fit')).toBe('cover');
     expect(m.q('[data-slot="attachment-content"]')).toBeFalsy();
+    expect(m.q('[data-slot="attachment-description"]')).toBeFalsy();
     expect(m.text()).not.toMatch(/ffbb9786635b8f15034a32e86dbdbbd1/);
+    expect(m.text()).not.toMatch(/image\/jpeg/);
+    expect(m.text()).not.toMatch(/2(\.0)?\s*KB/);
     expect(m.q('.choy-dialog-stub')).toBeFalsy();
     avatar!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
     await flushPromises();
@@ -442,6 +446,22 @@ describe('ChoyImageField mount wiring', () => {
     expect(ss.previewDialogOpen).toBe(true);
     expect(ss.previewDialogSrc).toBe('/preview/img.png');
     expect(m.q('.choy-dialog-stub')).toBeTruthy();
+    m.unmount();
+  });
+
+  test('table display honors explicit width/height over default thumb size', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { width: 48, height: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
     m.unmount();
   });
 
