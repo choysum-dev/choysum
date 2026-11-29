@@ -14,7 +14,7 @@ adding or moving records in `modules/**/data/**/*.json` or
    `modelRef`, or a **domain-owned** logical name) belongs in that **domain
    module**. Use `application: "auth"`; `module` / xml_id stay under the
    applying module (example: `web/data/bootstrap.json` → `web.rrr_…` for
-   `web.SavedFilter`).
+   `web.UserFilter`).
 3. **Platform roles, global break-glass, and platform LogicalModel default
    packs** stay in `modules/auth/data`: `base.user` / `sys.admin` / optional
    `terminology.editor` role shell, global RR/FR/RMA/RUI, auth User/Token/Session
@@ -28,7 +28,7 @@ adding or moving records in `modules/**/data/**/*.json` or
    a cycle — leave those app-level gift packs in auth (or use a future
    late-apply mechanism).
 5. **Do not** pile new **domain-model** RR/RFR/RMA into `auth/data`. Prefer the
-   SavedFilter pattern under the domain module’s `data/bootstrap.json`. Platform
+   UserFilter pattern under the domain module’s `data/bootstrap.json`. Platform
    logical defaults (rule 3) are the exception and belong in auth.
 
 Do **not** add `web` to domain `depends`. The install/upgrade planner

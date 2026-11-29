@@ -20,7 +20,7 @@ Declared under `package.json` → `"choysum": { … }`:
 | `demo` | Optional demo JSON loaded with `--with-demo`. |
 | `e2e` | Specs / scenarios / fixtures for `./choysum test e2e <module>`. |
 | `category` | Human grouping string (menus / module list). |
-| `cli` | Semver range of supported CLI (usually `"≥0.0.0-0 <0.0.0"` for in-tree modules). |
+| `cli` | Semver range of supported CLI (usually `">=0.0.0-0 <0.0.0"` for in-tree modules). |
 
 Human overview of seed ownership and web-shell planner behavior:
 [`modules/README.md`](../../../../modules/README.md).
@@ -33,9 +33,12 @@ details: [`modules/README.md`](../../../../modules/README.md) → **Web SPA shel
 
 ## Short family table
 
+Examples mirror `choysum.depends` as declared in each module’s `package.json`
+(including edges that are also transitive via a parent).
+
 | Module | `application` | Typical `depends` | Web? |
 | --- | --- | --- | --- |
-| `partner` | `partner` | `core`, `base`, `auth`, … | yes (`entryPoints.web`) |
+| `partner` | `partner` | `core`, `base`, `auth`, `document`, `message` | yes (`entryPoints.web`) |
 | `partner_bank` | `partner` (same app; IMD extend) | `partner`, `base`, `auth` | yes |
 | `task` | `task` | `core` | no (service-only) |
 

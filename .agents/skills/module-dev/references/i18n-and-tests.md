@@ -17,11 +17,13 @@ ResourceIds: [web-resources](./web-resources.md). CLI overview:
   `partner.model.Partner.fields`.
 - Catalog files live under `modules/*/i18n` when present.
 
-Extract / sync:
+Extract / sync (module name or `--all` required; `sync` also needs `--lang`):
 
 ```bash
-./choysum i18n extract   # as supported by the CLI
-./choysum i18n sync
+./choysum i18n extract partner
+./choysum i18n sync partner --lang zh_CN
+# or: ./choysum i18n extract --all
+#     ./choysum i18n sync --all --lang zh_CN
 ```
 
 Prefer updating msgids via extract rather than hand-editing catalogs when the
