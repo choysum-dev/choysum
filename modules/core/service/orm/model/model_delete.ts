@@ -41,6 +41,16 @@ export class DeleteOperations {
       fields: snapshotFields as unknown,
     });
 
+    // Field tracking → audit.FieldChange (fail-closed). Runs while the row still exists
+    // so Append can probe target readability. Append failure aborts the delete.
+    for (const row of oldRows || []) {
+      await recordFieldTrackingEvents({
+        childCtor: ModelCtor,
+        operation: 'delete',
+        beforeEntity: row,
+      });
+    }
+
     const result = await repository.delete(condition as unknown);
 
     // DeleteResult reports affected counts, not IDs — purge uses the pre-delete Id snapshot.
@@ -53,15 +63,6 @@ export class DeleteOperations {
           console.warn('[Delete] PropertyDefinition container purge failed:', e);
         }
       }
-    }
-
-    // Field tracking → audit.FieldChange (fail-closed). Uses pre-delete snapshot.
-    for (const row of oldRows || []) {
-      await recordFieldTrackingEvents({
-        childCtor: ModelCtor,
-        operation: 'delete',
-        beforeEntity: row,
-      });
     }
 
     for (const row of oldRows || []) {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import FieldChange, { assertFieldChangeKind, __setFieldChangeCorrelationReqReaderForTest } from '../models/field_change';
+import { MetadataStorage } from '@/core/service/api/metadata';
 import { AuditErrCode, isAuditError } from '../error';
 import { __setFieldChangeTargetAuthForTest } from '../target_record';
 import {
@@ -13,6 +14,7 @@ import {
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
 const TEST_USER_ID = 'usr_audit_test';
+const TEST_COMPANY_ID = 'co_main____________';
 
 function uid(prefix: string): string {
   const xid = (globalThis as any).$choysum?.xid?.New?.();
@@ -34,7 +36,10 @@ function ensureRequestContext(): any {
 
 function resetRequestContext(): void {
   const jsCtx = ensureRequestContext();
-  jsCtx.ctx = {};
+  jsCtx.ctx = {
+    activeCompanyId: TEST_COMPANY_ID,
+    enabledCompanyIds: [TEST_COMPANY_ID],
+  };
   jsCtx.req = {
     depth: 0,
     companyMode: 'skip',
@@ -220,6 +225,20 @@ test('audit.FieldChange: Append/SearchByRecord validate inputs and correlation m
     }
     expect(isAuditError(deniedErr)).toBe(true);
     expect((deniedErr as any).code).toBe(AuditErrCode.PERMISSION_DENIED);
+
+    let appendDeniedErr: unknown;
+    try {
+      await FieldChange.Append({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Kind: 'field',
+        Field: 'Name',
+      } as any);
+    } catch (e) {
+      appendDeniedErr = e;
+    }
+    expect(isAuditError(appendDeniedErr)).toBe(true);
+    expect((appendDeniedErr as any).code).toBe(AuditErrCode.PERMISSION_DENIED);
     __setFieldChangeTargetAuthForTest(async () => undefined);
 
     const jsCtx = ensureRequestContext();
@@ -519,4 +538,9 @@ test('audit.FieldChange: Append publishes best-effort field-change tip', async (
     expect(String(stillOk.Id || '')).toBeTruthy();
     expect(published).toHaveLength(0);
   });
+});
+
+test('audit.FieldChange: companyField is CompanyId', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(FieldChange as any);
+  expect(meta?.companyField).toBe('CompanyId');
 });

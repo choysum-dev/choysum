@@ -120,6 +120,7 @@ const DEFAULT_APPEND_FIELDS = [
 @Model('FieldChange', {
   application: 'audit',
   softDelete: false,
+  companyField: 'CompanyId',
   orderBy: { field: 'At', order: 'asc' },
 })
 export default class FieldChange extends PolymorphicRecordModel {
@@ -224,7 +225,7 @@ export default class FieldChange extends PolymorphicRecordModel {
   TraceId: string | null;
 
   /**
-   * Appends one FieldChange row (Unary). Rejects non-data-family Kind.
+   * Appends one FieldChange row (Unary). Kind is field|create|unlink|action:*.
    * ActorUid always comes from trusted request identity.
    * Optional `fields` is forwarded to Create (same FieldSelection contract).
    */
@@ -241,6 +242,7 @@ export default class FieldChange extends PolymorphicRecordModel {
       throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append requires Model and ResId' });
     }
     assertFieldChangeKind(req.Kind);
+    await this.assertPolymorphicTargetReadable(model, resId);
 
     const correlation = resolveCorrelation();
     const actor = String(getUserId() ?? '').trim() || null;
@@ -267,7 +269,9 @@ export default class FieldChange extends PolymorphicRecordModel {
     const returnFields: FieldSelection<FieldChange> = fields ?? [...DEFAULT_APPEND_FIELDS];
     const createFields: FieldSelection<FieldChange> = returnFields.length === 0 ? ['*'] : returnFields;
     // Create/Browse always include Id on the returned row even when returnFields omits it.
-    const created = await this.Create(createValue, createFields);
+    const created = await this.sudo(() => this.Create(createValue, createFields), {
+      hint: 'audit.FieldChange.Append',
+    });
     const createdId = String((created as { Id?: unknown }).Id || '').trim();
     if (!createdId) {
       throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created row without Id' });

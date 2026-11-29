@@ -5,6 +5,8 @@ import BaseModel from './model';
 import { DeleteOperations } from './model_delete';
 import { RepositoryFactory } from '../repository/repository_factory';
 import { ComputeCascadeEngine } from '../../runtime/compute/cascade';
+import { Field, Model } from '../decorator';
+import { __setFieldTrackingAppendForTest } from './field_tracking';
 
 class DeleteOpsModel extends BaseModel {}
 
@@ -236,5 +238,96 @@ test('model delete purges PropertyDefinitions and swallows purge failures', asyn
     ComputeCascadeEngine.triggerUpstream = originalTrigger;
     (console as any).warn = originalWarn;
     __clearLookupPropertyDefinitionModelForTest();
+  }
+});
+
+test('model delete records field tracking before repository delete', async () => {
+  @Model('DeleteTrackedBefore', { application: 'core', softDelete: false })
+  class DeleteTrackedBefore extends BaseModel {
+    @Field({ type: 'varchar', size: 32, tracking: true } as any)
+    Name!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const order: string[] = [];
+  const appended: any[] = [];
+
+  const repository = {
+    async search() {
+      order.push('search');
+      return [{ Id: 'r1', Name: 'n' }];
+    },
+    async delete() {
+      order.push('delete');
+      return [{ Id: 'r1' }];
+    },
+  };
+
+  __setFieldTrackingAppendForTest(async req => {
+    order.push('append');
+    appended.push(req);
+    return req;
+  });
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteTrackedBefore as any, repository as any);
+
+    const count = await DeleteOperations.Delete(DeleteTrackedBefore as any, ['Id', '=', 'r1'] as any);
+    expect(count).toBe(1);
+    expect(order).toEqual(['search', 'append', 'delete']);
+    expect(appended[0]?.Kind).toBe('unlink');
+    expect(String(appended[0]?.ResId)).toBe('r1');
+  } finally {
+    __setFieldTrackingAppendForTest(undefined);
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});
+
+test('model delete aborts when field tracking Append fails', async () => {
+  @Model('DeleteTrackedFail', { application: 'core', softDelete: false })
+  class DeleteTrackedFail extends BaseModel {
+    @Field({ type: 'varchar', size: 32, tracking: true } as any)
+    Name!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  let deleted = false;
+
+  const repository = {
+    async search() {
+      return [{ Id: 'r1', Name: 'n' }];
+    },
+    async delete() {
+      deleted = true;
+      return [{ Id: 'r1' }];
+    },
+  };
+
+  __setFieldTrackingAppendForTest(async () => {
+    throw new Error('append fail');
+  });
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteTrackedFail as any, repository as any);
+
+    let err: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteTrackedFail as any, ['Id', '=', 'r1'] as any);
+    } catch (e) {
+      err = e;
+    }
+    expect(String((err as Error)?.message || '')).toContain('append fail');
+    expect(deleted).toBe(false);
+  } finally {
+    __setFieldTrackingAppendForTest(undefined);
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
   }
 });
