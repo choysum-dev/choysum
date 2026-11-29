@@ -389,7 +389,7 @@ msgstr ""
 
 #: web/dialogs/SandboxRecordDemoDialog.vue:8
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar."
+msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
 msgstr ""
 
 #: web/dialogs/SandboxRecordDemoDialog.vue:18
@@ -708,7 +708,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Sandbox Record"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:76
+#: web/views/SandboxRecordFormView.vue:74
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Failed to update state"
 msgstr ""
@@ -940,27 +940,27 @@ msgctxt "web/views/SandboxRecordListView"
 msgid "Category"
 msgstr ""
 
-#: web/views/SandboxRecordListView.vue:59
+#: web/views/SandboxRecordListView.vue:62
 msgctxt "web/views/SandboxRecordListView"
 msgid "Chart View"
 msgstr ""
 
-#: web/views/SandboxRecordListView.vue:96
+#: web/views/SandboxRecordListView.vue:99
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update some records"
 msgstr ""
 
-#: web/views/SandboxRecordListView.vue:70
+#: web/views/SandboxRecordListView.vue:73
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update state"
 msgstr ""
 
-#: web/views/SandboxRecordListView.vue:58
+#: web/views/SandboxRecordListView.vue:61
 msgctxt "web/views/SandboxRecordListView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/SandboxRecordListView.vue:57
+#: web/views/SandboxRecordListView.vue:60
 msgctxt "web/views/SandboxRecordListView"
 msgid "List View"
 msgstr ""

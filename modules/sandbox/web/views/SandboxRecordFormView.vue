@@ -340,12 +340,6 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
   </ChoyFormView>
-
-  <SandboxRecordDemoDialog
-    v-model:open="demoOpen"
-    :record-id="demoRecordId"
-    :summary="demoSummary"
-  />
 </template>
 
 <script setup lang="ts">
@@ -402,6 +396,7 @@ import {
   ChoyTextField,
   ChoyTimeField,
   ChoyVarcharField,
+  openDialog,
   useFormWorkflowAction,
   type ChoyViewMode as ViewMode,
 } from '@/web';
@@ -411,9 +406,6 @@ import { sandboxRecordActions } from './sandbox_record_actions';
 defineOptions({ name: 'SandboxRecordFormView', inheritAttrs: true });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordFormView' });
 const linesTab = ref('lines-table');
-const demoOpen = ref(false);
-const demoRecordId = ref('');
-const demoSummary = ref('');
 const formViewRef = ref<{
   reloadDisplay?: () => Promise<void>;
   refresh?: () => Promise<void>;
@@ -480,11 +472,16 @@ function openDemoDialog(
   formData: Partial<SandboxRecord> | undefined,
   slotRecordId: string | undefined,
 ): void {
-  demoRecordId.value = String(slotRecordId || '').trim();
+  const recordId = String(slotRecordId || '').trim();
   const title = String(formData?.Title ?? '').trim();
   const nameChar = String(formData?.NameChar ?? '').trim();
-  demoSummary.value = title || nameChar;
-  demoOpen.value = true;
+  openDialog({
+    component: SandboxRecordDemoDialog,
+    props: {
+      recordId,
+      summary: title || nameChar,
+    },
+  });
 }
 
 const defaultLineRecord = computed((): Partial<SandboxLine> => ({

@@ -383,8 +383,8 @@ msgstr "确认"
 
 #: web/dialogs/SandboxRecordDemoDialog.vue:8
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
-msgid "Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar."
-msgstr "Kitchen-sink：从 List（新建后）或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
+msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
+msgstr "厨房水槽演示：从 List 次要操作或 Form 状态栏通过 openDialog 全局栈打开对话框。"
 
 #: web/dialogs/SandboxRecordDemoDialog.vue:18
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
@@ -701,7 +701,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Sandbox Record"
 msgstr "编辑沙箱记录"
 
-#: web/views/SandboxRecordFormView.vue:76
+#: web/views/SandboxRecordFormView.vue:74
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Failed to update state"
 msgstr "更新状态失败"
@@ -931,27 +931,27 @@ msgctxt "web/views/SandboxRecordListView"
 msgid "Category"
 msgstr "分类"
 
-#: web/views/SandboxRecordListView.vue:59
+#: web/views/SandboxRecordListView.vue:62
 msgctxt "web/views/SandboxRecordListView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/SandboxRecordListView.vue:96
+#: web/views/SandboxRecordListView.vue:99
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update some records"
 msgstr "部分记录更新失败"
 
-#: web/views/SandboxRecordListView.vue:70
+#: web/views/SandboxRecordListView.vue:73
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update state"
 msgstr "更新状态失败"
 
-#: web/views/SandboxRecordListView.vue:58
+#: web/views/SandboxRecordListView.vue:61
 msgctxt "web/views/SandboxRecordListView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/SandboxRecordListView.vue:57
+#: web/views/SandboxRecordListView.vue:60
 msgctxt "web/views/SandboxRecordListView"
 msgid "List View"
 msgstr "列表视图"
@@ -1027,6 +1027,10 @@ msgstr "标签"
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Same selection options as State; Form binds ChoyStatusbarField."
 #~ msgstr "与状态相同的选项；表单绑定状态条字段。"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar."
+#~ msgstr "Kitchen-sink：从 List（新建后）或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
 
 #~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 #~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List title-actions or Form statusbar."

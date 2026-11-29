@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoyDialog v-model:open="open">
+  <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
       class="sandbox-record-demo-dialog max-w-md gap-4 p-5"
       data-testid="sandbox-record-demo-dialog"
@@ -14,7 +14,7 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyDialogDescription>
           {{
             _t(
-              'Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar.',
+              'Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar.',
             )
           }}
         </ChoyDialogDescription>
@@ -27,10 +27,10 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoyDialogFooter>
-        <ChoyButton type="button" variant="outline" data-testid="sandbox-record-demo-dialog-close" @click="open = false">
+        <ChoyButton type="button" variant="outline" data-testid="sandbox-record-demo-dialog-close" @click="visible = false">
           {{ _t('Close') }}
         </ChoyButton>
-        <ChoyActionButton type="button" data-testid="sandbox-record-demo-dialog-confirm" @execute="open = false">
+        <ChoyActionButton type="button" data-testid="sandbox-record-demo-dialog-confirm" @execute="visible = false">
           {{ _t('Confirm') }}
         </ChoyActionButton>
       </ChoyDialogFooter>
@@ -39,6 +39,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import {
   ChoyActionButton,
   ChoyButton,
@@ -55,12 +56,19 @@ defineOptions({ name: 'SandboxRecordDemoDialog' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/dialogs/SandboxRecordDemoDialog' });
 
-const open = defineModel<boolean>('open', { default: false });
-
-defineProps<{
+/** Hosted by ChoyDialogHost via openDialog (modelValue, not local v-model:open). */
+const props = defineProps<{
+  modelValue: boolean;
   /** Optional Form record id shown in the body. */
   recordId?: string;
   /** Optional one-line summary (e.g. Title / NameChar). */
   summary?: string;
 }>();
+
+const emit = defineEmits<{ 'update:modelValue': [boolean] }>();
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: v => emit('update:modelValue', v),
+});
 </script>

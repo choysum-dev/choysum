@@ -31,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
         size="default"
         variant="ghost"
         data-testid="sandbox-list-demo-dialog"
-        @execute="demoOpen = true"
+        @execute="openDemoDialog"
       >
         {{ _t('Open demo dialog') }}
       </ChoyActionButton>
@@ -88,12 +88,10 @@ SPDX-License-Identifier: Apache-2.0
     </ChoyManyToOneField>
     <ChoyDatetimeField prop="UpdatedAt" mode="datetime" :store="store" />
   </ChoyListView>
-
-  <SandboxRecordDemoDialog v-model:open="demoOpen" />
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -114,6 +112,7 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
+  openDialog,
   useChoyViewRouteSwitch,
   useListWorkflowAction,
   type ChoyViewSwitcherOption,
@@ -129,7 +128,10 @@ import {
 
 defineOptions({ name: 'SandboxRecordListView', inheritAttrs: false });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordListView' });
-const demoOpen = ref(false);
+
+function openDemoDialog(): void {
+  openDialog({ component: SandboxRecordDemoDialog });
+}
 
 const props = withDefaults(
   defineProps<{
