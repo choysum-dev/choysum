@@ -174,7 +174,7 @@ SPDX-License-Identifier: Apache-2.0
       </template>
     </template>
 
-    <!-- File presentation (Binary + Image table cells). -->
+    <!-- File presentation (Binary and other presentation=file callers). -->
     <template v-else>
       <template v-if="mode === 'edit'">
         <Attachment
@@ -364,6 +364,7 @@ import AttachmentDescription from '../vendor/ui/attachment/AttachmentDescription
 import AttachmentTitle from '../vendor/ui/attachment/AttachmentTitle.vue';
 import { downloadAttachmentFromUrl } from './attachmentPreviewAuth';
 import {
+  DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX,
   resolveImageAvatarBoxStyle,
   resolveImageAvatarContainBoxStyle,
   resolveImageAvatarRadiusClass,
@@ -382,9 +383,12 @@ const props = withDefaults(
     openHref?: string;
     /** Suggested filename for the browser download attribute / save dialog. */
     downloadFileName?: string;
-    /** Form image avatar vs file chip. Table cells always use file chrome. */
+    /**
+     * image = avatar/thumb chrome; file = Binary-style chip with title.
+     * table only tightens image density (small thumb); it does not force file chrome.
+     */
     presentation?: 'file' | 'image';
-    /** Avatar box width (px number or CSS length). Default 112. For contain, acts as max width. */
+    /** Avatar box width (px number or CSS length). Default 112 form / 32 table. For contain, acts as max width. */
     width?: number | string;
     /** Avatar box height (px number or CSS length). For contain, acts as max height. */
     height?: number | string;
@@ -490,19 +494,47 @@ const actionsDisabled = computed(() => props.disabled || props.busy);
 const uploadBlocked = computed(() => actionsDisabled.value || props.uploadDisabled);
 const uploadHintText = computed(() => (props.uploadHint || '').trim());
 
-const useImagePresentation = computed(() => props.presentation === 'image' && !props.table);
+const useImagePresentation = computed(() => props.presentation === 'image');
 
 const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'cover' : 'contain'));
 
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
+function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0;
+  const trimmed = String(value).trim();
+  if (!trimmed) return false;
+  // Numeric lengths (optional sign + any CSS unit): reject non-positive so "0" / "+0px" / "0vw" fall back.
+  const numeric = trimmed.match(/^([+-]?(?:\d+(?:\.\d+)?|\.\d+))([a-z%]+)?$/i);
+  if (numeric) return Number(numeric[1]) > 0;
+  return true;
+}
+
+/**
+ * Prefer explicit size. When only one side is set, leave the other unset so
+ * resolveImageAvatarBoxStyle can square from that side. Table + image defaults
+ * to a dense square thumb only when both sides are omitted.
+ */
+function resolveImageBoxSize(
+  value: number | string | undefined,
+  other: number | string | undefined
+): number | string | undefined {
+  if (hasExplicitImageBoxSize(value)) return value;
+  if (hasExplicitImageBoxSize(other)) return undefined;
+  return props.table && props.presentation === 'image' ? DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX : undefined;
+}
+
+const imageBoxWidth = computed(() => resolveImageBoxSize(props.width, props.height));
+const imageBoxHeight = computed(() => resolveImageBoxSize(props.height, props.width));
+
 const avatarBoxStyle = computed(() => {
   if (effectiveFit.value === 'cover') {
-    return resolveImageAvatarBoxStyle(props.width, props.height);
+    return resolveImageAvatarBoxStyle(imageBoxWidth.value, imageBoxHeight.value);
   }
   return resolveImageAvatarContainBoxStyle({
-    width: props.width,
-    height: props.height,
+    width: imageBoxWidth.value,
+    height: imageBoxHeight.value,
     naturalWidth: props.naturalWidth,
     naturalHeight: props.naturalHeight,
   });

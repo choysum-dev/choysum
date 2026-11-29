@@ -169,6 +169,9 @@ export function isTableRenderMode(renderMode: unknown): boolean {
 /** Default form avatar box edge length in CSS pixels (Tailwind size-28). */
 export const DEFAULT_IMAGE_AVATAR_SIZE_PX = 112;
 
+/** Default list/table image thumb edge length in CSS pixels (Tailwind size-8). */
+export const DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX = 32;
+
 export type ImageAvatarFit = 'cover' | 'contain';
 export type ImageAvatarRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 

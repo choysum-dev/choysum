@@ -219,6 +219,213 @@ describe('ChoyAttachmentFieldChrome', () => {
     }
   });
 
+  test('image presentation + table: dense thumb without AttachmentContent', async () => {
+    installButtonStub();
+    const previews: number[] = [];
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        fit: 'cover',
+        radius: 'md',
+        imageClickAction: 'preview',
+        previewLabel: 'Image preview',
+        title: 'photo.png',
+        onPreview: () => previews.push(1),
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar).toBeTruthy();
+    expect(avatar?.style.width).toBe('32px');
+    expect(avatar?.style.height).toBe('32px');
+    expect(m.q('[data-slot="attachment-content"]')).toBeFalsy();
+    expect(m.text()).not.toMatch(/photo\.png/);
+    avatar!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(previews.length).toBe(1);
+    m.unmount();
+  });
+
+  test('image presentation + table: explicit width/height overrides default thumb', async () => {
+    installButtonStub();
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: 48,
+        height: 40,
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('40px');
+    m.unmount();
+  });
+
+  test('image presentation + table: only width squares via avatar box helper', async () => {
+    installButtonStub();
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: 48,
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
+    m.unmount();
+  });
+
+  test('image presentation + table: non-positive sizes fall back to default thumb', async () => {
+    installButtonStub();
+    for (const width of [0, '0', '  ', Number.NaN, '-1', '.0', '0px', '-8px', '+0', '+0px', '0vw'] as Array<
+      number | string
+    >) {
+      const m = mountApp(ChoyAttachmentFieldChrome as any, {
+        props: {
+          ...baseLabels,
+          mode: 'display',
+          hasValue: true,
+          presentation: 'image',
+          table: true,
+          width,
+          fit: 'cover',
+          imageClickAction: 'preview',
+          title: 'photo.png',
+        },
+        slots: {
+          media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+        },
+      });
+      await flushPromises();
+      const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+      expect(avatar?.style.width).toBe('32px');
+      expect(avatar?.style.height).toBe('32px');
+      m.unmount();
+    }
+  });
+
+  test('image presentation + table: numeric string and CSS length sizes apply', async () => {
+    installButtonStub();
+    const numeric = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: '48',
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    expect((numeric.q('button.choy-image-avatar') as HTMLElement | null)?.style.width).toBe('48px');
+    expect((numeric.q('button.choy-image-avatar') as HTMLElement | null)?.style.height).toBe('48px');
+    numeric.unmount();
+
+    const cssLen = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: '3rem',
+        height: '3rem',
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = cssLen.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('3rem');
+    expect(avatar?.style.height).toBe('3rem');
+    cssLen.unmount();
+
+    // Keyword / function sizes still count as explicit (hasExplicitImageBoxSize → true).
+    const keyword = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: 'max-content',
+        height: 'max-content',
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const kwAvatar = keyword.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(kwAvatar?.style.width).toBe('max-content');
+    expect(kwAvatar?.style.height).toBe('max-content');
+    keyword.unmount();
+  });
+
+  test('file presentation + table: keeps AttachmentTitle', async () => {
+    installButtonStub();
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'file',
+        table: true,
+        title: 'report.pdf',
+      },
+      slots: {
+        media: () => h('div', { 'data-testid': 'file-icon' }),
+      },
+    });
+    await flushPromises();
+    expect(m.q('[data-slot="attachment-content"]')).toBeTruthy();
+    expect(m.q('[data-slot="attachment-title"]')?.textContent).toContain('report.pdf');
+    expect(m.q('.choy-image-avatar')).toBeFalsy();
+    m.unmount();
+  });
+
   test('busy valued state marks uploading and ignores file input while disabled', async () => {
     installButtonStub();
     const files: File[] = [];

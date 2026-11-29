@@ -79,8 +79,8 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAttachmentFieldChrome
         mode="display"
         class="choy-image-field"
-        :presentation="isTableRenderMode(slotRenderMode) ? 'file' : 'image'"
-        :image-click-action="isTableRenderMode(slotRenderMode) ? 'download' : 'preview'"
+        presentation="image"
+        image-click-action="preview"
         :width="width"
         :height="height"
         :fit="isTableRenderMode(slotRenderMode) ? 'cover' : fit"
@@ -89,11 +89,9 @@ SPDX-License-Identifier: Apache-2.0
         :natural-height="isTableRenderMode(slotRenderMode) ? undefined : thumbNatural?.height"
         :has-value="hasAttachment(fieldValue().value)"
         :title="toDisplayText(fieldValue().value)"
-        :meta="isTableRenderMode(slotRenderMode) ? toAttachmentMetaText(fieldValue().value) : undefined"
         :open-href="resolveLinkHref(fieldValue().value)"
         :download-file-name="resolveFileName(fieldValue().value)"
         :table="isTableRenderMode(slotRenderMode)"
-        table-class="max-w-32"
         :upload-label="uploadButtonText"
         :drop-label="uploadDropLabel"
         :replace-label="replaceButtonText"
@@ -103,14 +101,7 @@ SPDX-License-Identifier: Apache-2.0
         @preview="openImagePreview(fieldValue().value)"
       >
         <template #media>
-          <AttachmentMedia
-            variant="image"
-            :class="
-              isTableRenderMode(slotRenderMode)
-                ? 'size-8 overflow-hidden rounded-md border border-border'
-                : 'choy-image-avatar__media size-full overflow-hidden'
-            "
-          >
+          <AttachmentMedia variant="image" class="choy-image-avatar__media size-full overflow-hidden">
             <img
               v-if="previewSrc(fieldValue().value)"
               class="choy-image-current__preview size-full"
@@ -182,7 +173,6 @@ import {
   resolveFileName,
   resolvePreviewUrl,
   toAttachmentDisplayText,
-  toAttachmentMetaText,
   type ImageAvatarFit,
   type ImageAvatarRadius,
 } from './attachmentFieldHelpers';
@@ -231,11 +221,11 @@ const props = withDefaults(
     /** Form avatar box height (px number or CSS length). For contain, max height. */
     height?: number | string;
     /**
-     * Form thumbnail fit. Default contain (preserve ratio). Table cells always use cover.
+     * Form thumbnail fit. Default contain (preserve ratio). Table cells force cover.
      * cover = crop to fixed box (avatar-style).
      */
     fit?: ImageAvatarFit;
-    /** Form thumbnail corner radius. Default md. Table cells use md. */
+    /** Form thumbnail corner radius. Default md. Table cells force md. */
     radius?: ImageAvatarRadius;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;

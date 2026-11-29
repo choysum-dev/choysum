@@ -113,7 +113,7 @@ function installDialogStubs() {
   });
 }
 
-function installFieldBaseDisplayStub() {
+function installFieldBaseDisplayStub(slotRenderMode: 'form' | 'table' = 'form') {
   stubSfc(ChoyFieldBase as any, {
     name: 'ChoyFieldBase',
     props: { binding: { type: Object, required: false } },
@@ -123,22 +123,27 @@ function installFieldBaseDisplayStub() {
           'div',
           slots.display?.({
             fieldValue: () => (props.binding as UseField | undefined)?.fieldRef?.() ?? ref(null),
-            renderMode: 'form',
+            renderMode: slotRenderMode,
           })
         );
     },
   });
 }
 
-function mountField(binding: UseField, mode: 'edit' | 'display' = 'edit', extraProps: Record<string, unknown> = {}) {
-  if (mode === 'display') installFieldBaseDisplayStub();
+function mountField(
+  binding: UseField,
+  mode: 'edit' | 'display' = 'edit',
+  extraProps: Record<string, unknown> = {},
+  opts?: { slotRenderMode?: 'form' | 'table' }
+) {
+  if (mode === 'display') installFieldBaseDisplayStub(opts?.slotRenderMode ?? 'form');
   else installFieldBaseEditStub();
   installChoyButtonStub();
   installDialogStubs();
   return mountApp(ImageField as any, {
     props: {
       binding,
-      renderMode: mode === 'display' ? 'display' : 'form',
+      renderMode: mode === 'display' ? (opts?.slotRenderMode === 'table' ? 'table' : 'display') : 'form',
       drag: false,
       ...extraProps,
     },
@@ -404,6 +409,92 @@ describe('ChoyImageField mount wiring', () => {
     const shell = m.q('.choy-image-preview-dialog__shell') as HTMLElement | null;
     expect(shell?.style.width).toMatch(/px$/);
     expect(shell?.style.height).toMatch(/px$/);
+    m.unmount();
+  });
+
+  test('table display shows dense thumb without filename chip and opens preview', async () => {
+    const m = mountField(
+      makeBinding({
+        value: {
+          previewUrl: '/preview/img.png',
+          fileName: 'ffbb9786635b8f15034a32e86dbdbbd1~tplv-be4g95zd3a-image.jpeg',
+          mimeType: 'image/jpeg',
+          sizeBytes: 2048,
+          kind: 'set',
+          downloadUrl: '/files/photo.jpeg',
+        },
+      }),
+      'display',
+      {},
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLButtonElement | null;
+    expect(avatar).toBeTruthy();
+    expect(avatar?.style.width).toBe('32px');
+    expect(avatar?.style.height).toBe('32px');
+    expect(avatar?.getAttribute('data-fit')).toBe('cover');
+    expect(m.q('[data-slot="attachment-content"]')).toBeFalsy();
+    expect(m.q('[data-slot="attachment-description"]')).toBeFalsy();
+    expect(m.text()).not.toMatch(/ffbb9786635b8f15034a32e86dbdbbd1/);
+    expect(m.text()).not.toMatch(/image\/jpeg/);
+    expect(m.text()).not.toMatch(/\b2048\b/);
+    expect(m.text()).not.toMatch(/2(\.0)?\s*KB/);
+    expect(m.q('.choy-dialog-stub')).toBeFalsy();
+    avatar!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    const ss = m.setupState() as any;
+    expect(ss.previewDialogOpen).toBe(true);
+    expect(ss.previewDialogSrc).toBe('/preview/img.png');
+    expect(m.q('.choy-dialog-stub')).toBeTruthy();
+    m.unmount();
+  });
+
+  test('table display honors explicit width/height over default thumb size', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { width: 48, height: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
+    m.unmount();
+  });
+
+  test('table display with only width stays square (not width×32)', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { width: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
+    m.unmount();
+  });
+
+  test('table display with only height stays square (not 32×height)', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { height: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
     m.unmount();
   });
 
