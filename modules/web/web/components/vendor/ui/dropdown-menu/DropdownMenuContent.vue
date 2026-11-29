@@ -4,7 +4,9 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <script setup lang="ts">
+import { provide } from 'vue';
 import { DropdownMenuContent, DropdownMenuPortal } from 'reka-ui';
+import { ChoyActionAsKey } from '../../../../composables/choyActionAs';
 import { cn, type ClassValue } from '../../../../lib/utils';
 
 defineOptions({ inheritAttrs: false });
@@ -24,6 +26,9 @@ withDefaults(
     alignOffset: 0,
   },
 );
+
+// Nested ChoyAction defaults to menu-item skin inside this content.
+provide(ChoyActionAsKey, 'menu-item');
 </script>
 
 <template>

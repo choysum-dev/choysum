@@ -29,8 +29,7 @@ SPDX-License-Identifier: Apache-2.0
         :cancel-handler="cancelHandler"
       >
         <template #default="{ formData, loading }">
-          <!-- Reserve owns inter-field rhythm; gap-0 avoids stacking group gap on error slots. -->
-          <ChoyFieldGroup class="!gap-0">
+          <ChoyFieldGroup>
             <ChoyVarcharField
               :store="formStore"
               prop="CurrentPassword"
@@ -88,13 +87,13 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyButton type="button" variant="outline" :disabled="saving || loading" @click="onFooterCancel">{{
               _t('Cancel')
             }}</ChoyButton>
-            <ChoyActionButton
+            <ChoyAction
               type="submit"
               :busy="saving || loading"
               data-testid="change-password-submit"
             >
               {{ _t('Change password') }}
-            </ChoyActionButton>
+            </ChoyAction>
           </ChoyDialogFooter>
         </template>
       </ChoyFormView>
@@ -105,7 +104,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyButton,
   ChoyDialog,
   ChoyDialogContent,

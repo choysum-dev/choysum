@@ -10,7 +10,7 @@ export type UseViewTitleOverflowOptions = {
   showRefresh: MaybeRefOrGetter<boolean>;
   /** Form create/edit Reset in ⋮; omit for collection views. */
   showReset?: MaybeRefOrGetter<boolean>;
-  /** True when the product view provides `#overflow-actions`. */
+  /** True when the product view provides `#title-menu`. */
   hasOverflowSlot: () => boolean;
   /** When false, hide the entire overflow chrome (Form settings). Default true. */
   enabled?: MaybeRefOrGetter<boolean>;

@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
     detail-path="/auth/tokens/:id"
   >
     <!-- View-mode toggles only; ListView keeps pagination at the trailing edge. -->
-    <template v-if="showHeader" #header-right>
+    <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"

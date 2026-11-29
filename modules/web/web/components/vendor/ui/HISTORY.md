@@ -36,6 +36,30 @@ new HISTORY entry describing what was re-copied vs re-patched.
 
 ## Entries (newest first)
 
+### 2026-11-29 — DropdownMenuContent provides ChoyAction `menu-item` as
+
+- **What:** `dropdown-menu/DropdownMenuContent.vue` `provide(ChoyActionAsKey,
+  'menu-item')` so nested `ChoyAction` defaults to the DropdownMenuItem skin.
+- **Why not product-only:** Menu-slot default presentation is an L2 content
+  contract; stamping `as="menu-item"` on every overflow / IO / notification
+  item from product hosts would be noisy and easy to miss. Explicit `as` on
+  `ChoyAction` still wins over the inject.
+- **Do not regress:** Keep the provide on Content (not Trigger/Root). Do not
+  invent DOM parent detection for action skins.
+
+### 2026-11-29 — Button `outline-brand` variant
+
+- **What:** Added `outline-brand` on `button/Button.vue` and `button/index.ts`
+  (`buttonVariants`): neutral `border-input` cage with brand hover
+  (`hover:bg-primary/10 hover:text-primary`), distinct from `outline`
+  (`hover:bg-accent`) and from `outline-primary` (primary border at rest).
+- **Why not product-only:** Form statusbar domain CTAs need this token on the
+  shared L1/L2 Button surface so `ChoyAction` + ActionTray `zone=statusbar`
+  can drop the former `ChoyStatusbarButton` class overlay.
+  A product `:deep` or chrome `class` string would hide a reusable look.
+- **Do not regress:** Keep `outline` accent hover for dialog Cancel and other
+  quiet dismiss controls; do not fold brand hover into plain `outline`.
+
 ### 2026-11-28 — InputGroup denser inline addon / control padding
 
 **What:**

@@ -21,11 +21,10 @@ SPDX-License-Identifier: Apache-2.0
       @row-click="onRowClick"
     >
       <!-- Tool-list primary CTA replaces New (suppresses default create). -->
-      <template v-if="showHeader" #system-actions>
-        <ChoyActionButton
+      <template v-if="showHeader" #primary-actions>
+        <ChoyAction
           v-if="hasAction(moduleSyncAction)"
           type="button"
-          size="default"
           variant="ghost"
           data-testid="module-catalog-sync"
           :busy="syncBusy"
@@ -38,23 +37,21 @@ SPDX-License-Identifier: Apache-2.0
             aria-hidden="true"
           />
           {{ _t('Update Module List') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
 
       <template v-if="showHeader" #secondary-actions>
-        <ChoyActionButton
+        <ChoyAction
           v-if="hasAction(moduleLoadDemoAction) && hasPendingDemo"
           type="button"
-          size="default"
-          variant="ghost"
           data-testid="module-catalog-load-demo"
           @execute="onLoadDemo"
         >
           {{ _t('Load Demo Data') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
 
-      <template v-if="showHeader" #header-right>
+      <template v-if="showHeader" #trailing>
         <span
           v-if="lastSyncAtLabel"
           class="text-[11px] text-muted-foreground"
@@ -101,7 +98,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyTableColumn :label="_t('Action')" :width="160">
         <template #default="{ row }">
           <div class="flex flex-wrap items-center gap-1">
-            <ChoyActionButton
+            <ChoyAction
               v-if="primaryActionFor(row)"
               type="button"
               size="xs"
@@ -110,8 +107,8 @@ SPDX-License-Identifier: Apache-2.0
               @execute="onPrimaryAction(row)"
             >
               {{ primaryActionLabel(primaryActionFor(row)) }}
-            </ChoyActionButton>
-            <ChoyActionButton
+            </ChoyAction>
+            <ChoyAction
               v-if="canUninstall(row) && hasAction(moduleUninstallAction)"
               type="button"
               size="xs"
@@ -120,7 +117,7 @@ SPDX-License-Identifier: Apache-2.0
               @execute="onUninstall(row)"
             >
               {{ _t('Uninstall') }}
-            </ChoyActionButton>
+            </ChoyAction>
           </div>
         </template>
       </ChoyTableColumn>
@@ -164,7 +161,7 @@ import { formatModuleCatalogVersionLine } from './module_catalog_chrome';
 import { unwrapListRecord } from '@/web/web/composables/listRowEdit';
 import {
   ChoyBadge,
-  ChoyActionButton,
+  ChoyAction,
   ChoyDatetimeField,
   ChoyListView,
   ChoySearchView,

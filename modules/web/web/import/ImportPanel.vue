@@ -82,7 +82,7 @@ SPDX-License-Identifier: Apache-2.0
 
       <ChoyDialogFooter>
         <ChoyButton size="sm" variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
-        <ChoyActionButton
+        <ChoyAction
           v-if="step === 0"
           size="sm"
           variant="default"
@@ -91,10 +91,10 @@ SPDX-License-Identifier: Apache-2.0
           @execute="uploadAndPreview"
         >
           {{ previewActionLabel }}
-        </ChoyActionButton>
-        <ChoyActionButton v-else-if="step === 1" size="sm" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
+        </ChoyAction>
+        <ChoyAction v-else-if="step === 1" size="sm" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
           {{ importActionLabel }}
-        </ChoyActionButton>
+        </ChoyAction>
         <ChoyButton v-else-if="importDone" size="sm" variant="default" @click="finish">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
@@ -111,7 +111,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyStepper, { type ChoyStepperStep } from '@/web/web/components/layout/ChoyStepper.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';

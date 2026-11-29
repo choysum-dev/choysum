@@ -59,10 +59,8 @@ function actionBarLeadingOrder(root: Element): string[] {
       out.push('page-title');
       return;
     }
-    // Title-as-menu trigger: record page-title, skip the whole-button label blob.
+    // Title-adjacent ⋮ overflow trigger — skip so it does not pollute the order labels.
     if (testId === 'page-io-menu-trigger') {
-      const title = node.querySelector('[data-slot="page-title"]');
-      if (title) out.push('page-title');
       return;
     }
     if (node.tagName === 'BUTTON' || node.tagName === 'button') {
@@ -198,7 +196,7 @@ describe('ChoyFormView workspace height', () => {
     expect(editIdx).toBeGreaterThan(titleIdx);
     expect(order.indexOf('form-primary-new')).toBe(-1);
     expect(mounted.q('[data-testid=form-overflow-new]')).not.toBeNull();
-    expect(mounted.q('[data-slot=view-action-bar-overflow]')).not.toBeNull();
+    expect(mounted.q('[data-slot=view-action-bar-title-menu]')).not.toBeNull();
 
     mounted.unmount();
   });
@@ -420,7 +418,7 @@ describe('ChoyFormView workspace height', () => {
     expect(cancelIdx).toBeGreaterThan(saveIdx);
     expect(order.includes('form-secondary-reset')).toBe(false);
     expect(mounted.q('[data-testid=page-io-menu-trigger]')).not.toBeNull();
-    expect(mounted.q('[data-slot=view-action-bar-overflow]')).not.toBeNull();
+    expect(mounted.q('[data-slot=view-action-bar-title-menu]')).not.toBeNull();
 
     mounted.unmount();
   });

@@ -44,11 +44,10 @@ SPDX-License-Identifier: Apache-2.0
       </template>
 
       <!-- Tool-list primary CTA (Kanban is readonly — no default New). -->
-      <template v-if="showHeader" #system-actions>
-        <ChoyActionButton
+      <template v-if="showHeader" #primary-actions>
+        <ChoyAction
           v-if="hasAction(moduleSyncAction)"
           type="button"
-          size="default"
           variant="ghost"
           data-testid="module-catalog-sync"
           :busy="syncBusy"
@@ -61,23 +60,21 @@ SPDX-License-Identifier: Apache-2.0
             aria-hidden="true"
           />
           {{ _t('Update Module List') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
 
       <template v-if="showHeader" #secondary-actions>
-        <ChoyActionButton
+        <ChoyAction
           v-if="hasAction(moduleLoadDemoAction) && hasPendingDemo"
           type="button"
-          size="default"
-          variant="ghost"
           data-testid="module-catalog-load-demo"
           @execute="onLoadDemo"
         >
           {{ _t('Load Demo Data') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
 
-      <template v-if="showHeader" #header-right>
+      <template v-if="showHeader" #trailing>
         <span
           v-if="lastSyncAtLabel"
           class="text-[11px] text-muted-foreground"
@@ -156,7 +153,7 @@ import {
   moduleCatalogKanbanRowToCard as rowToCard,
 } from './module_catalog_kanban_view';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyKanbanView,
   ChoyMessage,
   ChoySearchView,

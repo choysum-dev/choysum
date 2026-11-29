@@ -6,18 +6,18 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import ChoyViewActionBar from './ChoyViewActionBar.vue';
 
 describe('ChoyViewActionBar', () => {
-  test('split layout hosts system/user trays, center, and header-right', async () => {
+  test('split layout hosts primary/secondary trays, center, and trailing', async () => {
     const mounted = mountApp(ChoyViewActionBar as any, {
       props: {
         layout: 'split',
-        systemActionsLabel: 'Sys',
-        userActionsLabel: 'Usr',
+        primaryActionsLabel: 'Pri',
+        secondaryActionsLabel: 'Sec',
       },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
-        'user-actions': () => h('button', { 'data-testid': 'usr' }, 'U'),
+        'primary-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
+        'secondary-actions': () => h('button', { 'data-testid': 'usr' }, 'U'),
         center: () => h('input', { 'data-testid': 'center' }),
-        'header-right': () => h('button', { 'data-testid': 'right' }, 'R'),
+        'trailing': () => h('button', { 'data-testid': 'right' }, 'R'),
       },
     });
     await flushPromises();
@@ -60,8 +60,8 @@ describe('ChoyViewActionBar', () => {
     const mounted = mountApp(ChoyViewActionBar as any, {
       props: { layout: 'thirds' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
-        'header-right': () => h('button', { 'data-testid': 'right' }, 'R'),
+        'primary-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
+        'trailing': () => h('button', { 'data-testid': 'right' }, 'R'),
       },
     });
     await flushPromises();
@@ -73,7 +73,7 @@ describe('ChoyViewActionBar', () => {
     const split = mountApp(ChoyViewActionBar as any, {
       props: { layout: 'split' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
+        'primary-actions': () => h('button', { 'data-testid': 'sys' }, 'S'),
       },
     });
     await flushPromises();
@@ -101,7 +101,7 @@ describe('ChoyViewActionBar', () => {
           h('h1', { 'data-testid': 'title' }, 'Partners'),
           h('button', { 'data-testid': 'more' }, '⋯'),
         ],
-        'system-actions': () => h('button', { 'data-testid': 'sys' }, 'New'),
+        'primary-actions': () => h('button', { 'data-testid': 'sys' }, 'New'),
       },
     });
     await flushPromises();
@@ -112,8 +112,10 @@ describe('ChoyViewActionBar', () => {
     expect(mounted.q('[data-testid=title]')?.textContent).toBe('Partners');
     expect(mounted.q('[data-testid=sys]')?.textContent).toBe('New');
     expect(mounted.q('[data-testid=more]')?.textContent).toBe('⋯');
-    // Thin rule only when both identity and actions are present.
-    expect(mounted.q('[data-testid=view-action-bar-identity-sep]')).not.toBeNull();
+    // No hairline between identity and actions — ⋮ already marks the boundary.
+    expect(mounted.q('[data-testid=view-action-bar-identity-sep]')).toBeNull();
+    // Identity → actions stay tight (⋮ then New, not a wide tray gap).
+    expect(leading!.className || '').toContain('gap-1');
     // Leading text order: title → ⋯ (identity) → New (actions).
     const text = (leading!.textContent || '').replace(/\s+/g, ' ');
     const titleIdx = text.indexOf('Partners');
@@ -123,27 +125,5 @@ describe('ChoyViewActionBar', () => {
     expect(moreIdx).toBeGreaterThan(titleIdx);
     expect(newIdx).toBeGreaterThan(moreIdx);
     mounted.unmount();
-  });
-
-  test('skips identity/actions separator when either side is empty', async () => {
-    const identityOnly = mountApp(ChoyViewActionBar as any, {
-      props: { layout: 'thirds' },
-      slots: {
-        identity: () => h('h1', { 'data-testid': 'title' }, 'Partners'),
-      },
-    });
-    await flushPromises();
-    expect(identityOnly.q('[data-testid=view-action-bar-identity-sep]')).toBeNull();
-    identityOnly.unmount();
-
-    const actionsOnly = mountApp(ChoyViewActionBar as any, {
-      props: { layout: 'thirds' },
-      slots: {
-        'system-actions': () => h('button', { 'data-testid': 'sys' }, 'New'),
-      },
-    });
-    await flushPromises();
-    expect(actionsOnly.q('[data-testid=view-action-bar-identity-sep]')).toBeNull();
-    actionsOnly.unmount();
   });
 });

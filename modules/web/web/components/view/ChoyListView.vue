@@ -27,40 +27,37 @@ SPDX-License-Identifier: Apache-2.0
     @retry="onSurfaceRetry"
     @cancel="onSurfaceCancel"
   >
-    <template v-if="showActions || editable" #system-actions>
+    <template v-if="showActions || editable" #primary-actions>
       <!-- Keep Save/Discard outside the overridable slot so custom toolbars cannot hide them. -->
-      <ChoyActionButton
+      <ChoyAction
         v-if="editable && isEditing"
         type="button"
-        size="default"
-        variant="soft-primary"
         :busy="inlineSaving"
         @execute="handleInlineSave"
       >
         <Check class="size-4" aria-hidden="true" />
         {{ _t('Save') }}
-      </ChoyActionButton>
+      </ChoyAction>
 
-      <ChoyActionButton
+      <ChoyAction
         v-if="editable && isEditing"
         type="button"
-        size="default"
         variant="ghost"
         :requires-connectivity="false"
         @execute="handleInlineDiscard"
       >
         <X class="size-4" aria-hidden="true" />
         {{ _t('Discard') }}
-      </ChoyActionButton>
+      </ChoyAction>
 
-      <!-- Selection toolbar lives in the actions cluster; find keeps Search. -->
+      <!-- Selection toolbar owns the actions cluster; Search hides while selected. -->
       <div
         v-if="showActions && hasSelection"
         data-anchor="choy.list.selection-bar"
-        data-testid="list-contextual-actions"
+        data-testid="list-selection-actions"
         class="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto"
         role="toolbar"
-        :aria-label="_t('Contextual actions')"
+        :aria-label="_t('Selection actions')"
       >
         <div class="flex min-w-0 items-center gap-1">
           <span class="truncate text-sm text-muted-foreground tabular-nums">
@@ -78,60 +75,65 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyButton>
         </div>
 
-        <ChoyActionButton
-          v-if="deleteAction && canDelete"
-          size="default"
-          variant="soft-destructive"
-          :busy="deleteLoading"
-          :action-id="actionIds?.delete"
-          :has-action="hasAction"
-          @execute="handleDelete"
-        >
-          <Trash2 class="size-4" aria-hidden="true" />
-          {{ _t('Delete') }}
-        </ChoyActionButton>
+        <!-- Embedded tray: zone=selection → ghost; Delete keeps soft-destructive. -->
+        <ChoyActionTray zone="selection" embedded>
+          <ChoyAction
+            v-if="deleteAction && canDelete"
+            variant="soft-destructive"
+            :busy="deleteLoading"
+            :action-id="actionIds?.delete"
+            :has-action="hasAction"
+            @execute="handleDelete"
+          >
+            <Trash2 class="size-4" aria-hidden="true" />
+            {{ _t('Delete') }}
+          </ChoyAction>
 
-        <slot
-          name="contextual-actions"
-          :selected-items="selectedItems"
-          :clear="clearSelection"
-        />
-        <!-- Deprecated aliases for #contextual-actions. -->
-        <slot name="selection-actions" :selected-items="selectedItems" :clear="clearSelection" />
-        <slot name="user-actions" :selected-items="selectedItems" :clear="clearSelection" />
+          <!-- Platform Delete | domain bulk (Mark Open / …). -->
+          <Separator
+            v-if="deleteAction && canDelete && hasSelectionActionsSlot()"
+            orientation="vertical"
+            class="mx-0 !h-4 w-px shrink-0"
+            data-testid="list-selection-actions-sep"
+          />
+
+          <slot
+            name="selection-actions"
+            :selected-items="selectedItems"
+            :clear="clearSelection"
+          />
+        </ChoyActionTray>
       </div>
 
       <slot
         v-else-if="showActions"
-        name="system-actions"
+        name="primary-actions"
         :selected-items="selectedItems"
         :is-editing="isEditing"
         :inline-saving="inlineSaving"
         :save="handleInlineSave"
         :discard="handleInlineDiscard"
       >
-        <ChoyActionButton
+        <ChoyAction
           v-if="resolvedCreateAction && canCreate"
           type="button"
-          size="default"
-          variant="soft-primary"
           :action-id="actionIds?.create"
           :has-action="hasAction"
           @execute="handleCreate"
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ _t('New') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </slot>
     </template>
 
-    <template v-if="showRefreshInOverflow || !!slots['overflow-actions']" #overflow-actions>
+    <template v-if="showRefreshInOverflow || !!slots['title-menu']" #title-menu>
       <ChoyViewOverflowRefreshItem
         v-if="showRefreshInOverflow"
         test-id="list-overflow-refresh"
         @select="handleRefresh"
       />
-      <slot name="overflow-actions" :selected-items="selectedItems" />
+      <slot name="title-menu" :selected-items="selectedItems" />
     </template>
 
     <!-- Leading secondary (e.g. Load Demo); hide while selection owns the actions cluster. -->
@@ -139,14 +141,14 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" :selected-items="selectedItems" />
     </template>
 
-    <!-- Find zone keeps Search whether or not rows are selected. -->
-    <template #center>
+    <!-- Find zone: hide Search while selection owns the actions cluster. -->
+    <template v-if="!hasSelection" #center>
       <ChoySearchFit v-if="resolvedSearchView">
         <component :is="resolvedSearchView" class="min-w-0 w-full" :store="store" @query-update="onSearch" />
       </ChoySearchFit>
     </template>
 
-    <template #header-right>
+    <template #trailing>
       <div v-if="showPaginate && canMountPagination">
         <ChoyPagination
           class="gap-2"
@@ -157,12 +159,12 @@ SPDX-License-Identifier: Apache-2.0
         />
       </div>
       <Separator
-        v-if="slots['header-right'] && showPaginate && canMountPagination"
+        v-if="hasTrailingSlot() && showPaginate && canMountPagination"
         orientation="vertical"
         class="mx-0 !h-4 w-px shrink-0 max-md:hidden"
       />
-      <div v-if="slots['header-right']" class="flex items-center gap-1">
-        <slot name="header-right" />
+      <div v-if="hasTrailingSlot()" class="flex items-center gap-1">
+        <slot name="trailing" />
       </div>
     </template>
 
@@ -234,7 +236,7 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyEmpty class="w-full !gap-3 !p-4 md:!p-6" :description="_t('No data')">
                   <!-- Toolbar New covers the usual chrome; keep empty-state New only when header is hidden. -->
                   <template v-if="!showHeader && showActions && resolvedCreateAction && canCreate" #actions>
-                    <ChoyActionButton
+                    <ChoyAction
                       type="button"
                       size="default"
                       variant="soft-primary"
@@ -244,7 +246,7 @@ SPDX-License-Identifier: Apache-2.0
                     >
                       <Plus class="size-4" aria-hidden="true" />
                       {{ _t('New') }}
-                    </ChoyActionButton>
+                    </ChoyAction>
                   </template>
                 </ChoyEmpty>
               </slot>
@@ -350,7 +352,8 @@ import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCol
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
+import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 import { Separator } from '@/web/web/components/vendor/ui/separator';
 import { Check, ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-vue-next';
@@ -520,6 +523,16 @@ provide(
 provide(FIELD_ERROR_SPACE_KEY, 'overlay');
 const slots = useSlots();
 
+/** True when the product view fills domain bulk after Delete. */
+function hasSelectionActionsSlot(): boolean {
+  return !!slots['selection-actions'];
+}
+
+/** Render-time slot check (same pattern as selection-actions; not a reactive `slots` read). */
+function hasTrailingSlot(): boolean {
+  return !!slots.trailing;
+}
+
 const emit = defineEmits<{
   (e: 'before-load', payload: { query: QueryCondition<T>; page: number; pageSize: number; confirm: () => void; cancel: () => void }): void;
   (e: 'before-refresh', payload: { confirm: () => void; cancel: () => void }): void;
@@ -566,7 +579,7 @@ const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
   showRefresh: () => props.showActions && props.refreshAction && canRefresh.value,
-  hasOverflowSlot: () => !!slots['overflow-actions'],
+  hasOverflowSlot: () => !!slots['title-menu'],
 });
 // List controller
 const controller = createListController(store as any);
@@ -754,7 +767,7 @@ function selectionRowKey(row: any): string | number | undefined {
 
 const selection = useTableSelection(selectionRowKey, props.selectionMode);
 
-// Selected items; bulk actions live in the actions cluster (find keeps Search).
+// Selected items; bulk actions live in the actions cluster (Search hides while selected).
 const selectedItems = ref<any[]>([]);
 const hasSelection = computed(() => selectedItems.value.length > 0);
 

@@ -35,7 +35,7 @@ SPDX-License-Identifier: Apache-2.0
       @pointerenter="onContentEnter"
       @pointerleave="onContentLeave"
     >
-      <ChoyActionMenuItem
+      <ChoyAction
         v-for="item in visibleItems"
         :key="item.key"
         :disabled="item.disabled"
@@ -45,7 +45,7 @@ SPDX-License-Identifier: Apache-2.0
         <Upload v-if="item.key === 'import'" class="size-4" aria-hidden="true" />
         <Download v-else-if="item.key === 'export'" class="size-4" aria-hidden="true" />
         {{ item.label }}
-      </ChoyActionMenuItem>
+      </ChoyAction>
       <template v-if="$slots.default">
         <DropdownMenuSeparator v-if="visibleItems.length" />
         <slot />
@@ -75,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue';
 import { Download, EllipsisVertical, Upload } from 'lucide-vue-next';
 import ChoyButton from '../button/ChoyButton.vue';
-import ChoyActionMenuItem from '../button/ChoyActionMenuItem.vue';
+import ChoyAction from '../button/ChoyAction.vue';
 import DropdownMenu from '../vendor/ui/dropdown-menu/DropdownMenu.vue';
 import DropdownMenuContent from '../vendor/ui/dropdown-menu/DropdownMenuContent.vue';
 import DropdownMenuSeparator from '../vendor/ui/dropdown-menu/DropdownMenuSeparator.vue';

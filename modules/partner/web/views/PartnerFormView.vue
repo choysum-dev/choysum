@@ -188,8 +188,8 @@ SPDX-License-Identifier: Apache-2.0
                     <div v-if="item?.Email" class="truncate text-xs text-muted-foreground">{{ _t('Email') }} {{ item.Email }}</div>
                     <div v-if="item?.Phone" class="truncate text-xs text-muted-foreground">{{ _t('Phone') }} {{ item.Phone }}</div>
                     <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
-                      <ChoyActionButton v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyActionButton>
-                      <ChoyActionButton
+                      <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
+                      <ChoyAction
                         v-if="removable"
                         variant="ghost"
                         size="sm"
@@ -198,7 +198,7 @@ SPDX-License-Identifier: Apache-2.0
                         @execute="remove"
                       >
                         {{ _t('Delete') }}
-                      </ChoyActionButton>
+                      </ChoyAction>
                     </div>
                   </div>
                 </template>
@@ -234,7 +234,7 @@ import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyBadge,
   ChoyBooleanField,
-  ChoyActionButton,
+  ChoyAction,
   ChoyCard,
   ChoyChatter,
   ChoyCol,

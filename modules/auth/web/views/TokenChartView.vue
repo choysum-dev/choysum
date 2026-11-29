@@ -40,7 +40,7 @@ SPDX-License-Identifier: Apache-2.0
         />
       </template>
 
-      <template v-if="showHeader" #header-right>
+      <template v-if="showHeader" #trailing>
         <ChoyViewSwitcher
           :aria-label="_t('View switcher')"
           :active="activeView"

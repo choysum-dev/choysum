@@ -371,6 +371,61 @@ msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Name"
 msgstr "名称"
 
+#: web/dialogs/SandboxRecordDemoDialog.vue:31
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:34
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirm"
+msgstr "确认"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed"
+msgstr "已确认"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note for %s: %s"
+msgstr "已确认记录 %s 的备注：%s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:94
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed note: %s"
+msgstr "已确认备注：%s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Confirmed record %s"
+msgstr "已确认记录 %s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:8
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Kitchen-sink demo of openDialog + embedded FormView (createUiModelStore)."
+msgstr "厨房水槽演示：openDialog + 内嵌 FormView（createUiModelStore）。"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:19
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "No record context (opened from List)."
+msgstr "无记录上下文（从 List 打开）。"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:26
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Note"
+msgstr "备注"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:17
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Record: %s"
+msgstr "记录：%s"
+
+#: web/dialogs/SandboxRecordDemoDialog.vue:5
+msgctxt "web/dialogs/SandboxRecordDemoDialog"
+msgid "Sandbox action dialog"
+msgstr "Sandbox 操作对话框"
+
 #: web/menu/menus.ts:45
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
@@ -421,10 +476,20 @@ msgctxt "web/pages/SandboxRecordKanban"
 msgid "Sandbox Record Kanban"
 msgstr "沙箱记录看板"
 
+#: web/pages/SandboxRecordKanban.vue:13
+msgctxt "web/pages/SandboxRecordKanban"
+msgid "Upload a UTF-8 CSV with columns such as NameChar, Title, Code, State, IsActive, Sequence."
+msgstr "上传 UTF-8 CSV，列可包含 NameChar、Title、Code、State、IsActive、Sequence 等。"
+
 #: web/pages/SandboxRecordList.vue:12
 msgctxt "web/pages/SandboxRecordList"
 msgid "Field Kitchen Sink"
 msgstr "字段试验场"
+
+#: web/pages/SandboxRecordList.vue:13
+msgctxt "web/pages/SandboxRecordList"
+msgid "Upload a UTF-8 CSV with columns such as NameChar, Title, Code, State, IsActive, Sequence."
+msgstr "上传 UTF-8 CSV，列可包含 NameChar、Title、Code、State、IsActive、Sequence 等。"
 
 #: web/pages/SandboxSettings.vue:5
 msgctxt "web/pages/SandboxSettings"
@@ -621,12 +686,12 @@ msgctxt "web/views/SandboxRecordChartView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/SandboxRecordFormView.vue:180
+#: web/views/SandboxRecordFormView.vue:183
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Categories"
 msgstr "分类集合"
 
-#: web/views/SandboxRecordFormView.vue:185
+#: web/views/SandboxRecordFormView.vue:188
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Category Path"
 msgstr "分类路径"
@@ -646,12 +711,12 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Delete Sandbox Record"
 msgstr "删除沙箱记录"
 
-#: web/views/SandboxRecordFormView.vue:122
+#: web/views/SandboxRecordFormView.vue:125
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Depth"
 msgstr "深度选项"
 
-#: web/views/SandboxRecordFormView.vue:206
+#: web/views/SandboxRecordFormView.vue:209
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Line"
 msgstr "编辑明细"
@@ -661,72 +726,77 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Sandbox Record"
 msgstr "编辑沙箱记录"
 
-#: web/views/SandboxRecordFormView.vue:72
+#: web/views/SandboxRecordFormView.vue:74
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Failed to update state"
 msgstr "更新状态失败"
 
-#: web/views/SandboxRecordFormView.vue:38
+#: web/views/SandboxRecordFormView.vue:41
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Identity"
 msgstr "基本信息"
 
-#: web/views/SandboxRecordFormView.vue:192
+#: web/views/SandboxRecordFormView.vue:195
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines"
 msgstr "明细行"
 
-#: web/views/SandboxRecordFormView.vue:205
+#: web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (kanban)"
 msgstr "明细行（看板）"
 
-#: web/views/SandboxRecordFormView.vue:197
+#: web/views/SandboxRecordFormView.vue:200
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (table)"
 msgstr "明细行（表格）"
 
-#: web/views/SandboxRecordFormView.vue:20
+#: web/views/SandboxRecordFormView.vue:23
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Done"
 msgstr "标记完成"
 
-#: web/views/SandboxRecordFormView.vue:16
+#: web/views/SandboxRecordFormView.vue:19
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Open"
 msgstr "标记打开"
 
-#: web/views/SandboxRecordFormView.vue:206
+#: web/views/SandboxRecordFormView.vue:209
 msgctxt "web/views/SandboxRecordFormView"
 msgid "New Line"
 msgstr "新建明细"
 
-#: web/views/SandboxRecordFormView.vue:64
+#: web/views/SandboxRecordFormView.vue:67
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Numbers"
 msgstr "数值"
 
-#: web/views/SandboxRecordFormView.vue:225
+#: web/views/SandboxRecordFormView.vue:228
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Onchange: Active/State warn → toast; State disables Progress statusbar clicks (options stay visible); Currency/Category rewrite values; negative Int Value → field error; Line Quantity silently clamps to 1…999 (no toast)."
 msgstr "Onchange：Active/State 警告 → toast；State 禁用 Progress 状态栏点击（选项仍可见）；Currency/Category 改写值；负 Int Value → 字段错误；Line Quantity 静默限制到 1…999（无 toast）。"
 
-#: web/views/SandboxRecordFormView.vue:211
+#: web/views/SandboxRecordFormView.vue:15
+msgctxt "web/views/SandboxRecordFormView"
+msgid "Open demo dialog"
+msgstr "打开演示对话框"
+
+#: web/views/SandboxRecordFormView.vue:214
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Qty"
 msgstr "数量"
 
-#: web/views/SandboxRecordFormView.vue:145
+#: web/views/SandboxRecordFormView.vue:148
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Relations"
 msgstr "关联"
 
-#: web/views/SandboxRecordFormView.vue:24
+#: web/views/SandboxRecordFormView.vue:27
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Reset to Draft"
 msgstr "重置为草稿"
 
-#: web/views/SandboxRecordFormView.vue:102
+#: web/views/SandboxRecordFormView.vue:105
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Rich Content"
 msgstr "富内容"
@@ -736,57 +806,57 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Sandbox Record"
 msgstr "沙箱记录"
 
-#: web/views/SandboxRecordFormView.vue:148
+#: web/views/SandboxRecordFormView.vue:151
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Category"
 msgstr "选择分类"
 
-#: web/views/SandboxRecordFormView.vue:153
+#: web/views/SandboxRecordFormView.vue:156
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Category Ref"
 msgstr "选择分类引用"
 
-#: web/views/SandboxRecordFormView.vue:129
+#: web/views/SandboxRecordFormView.vue:132
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Company"
 msgstr "选择公司"
 
-#: web/views/SandboxRecordFormView.vue:79
+#: web/views/SandboxRecordFormView.vue:82
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Currency"
 msgstr "选择币种"
 
-#: web/views/SandboxRecordFormView.vue:174
+#: web/views/SandboxRecordFormView.vue:177
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Tag Chips"
 msgstr "选择标签芯片"
 
-#: web/views/SandboxRecordFormView.vue:166
+#: web/views/SandboxRecordFormView.vue:169
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Tag Ref Table"
 msgstr "选择 Tag Ref 表格"
 
-#: web/views/SandboxRecordFormView.vue:177
+#: web/views/SandboxRecordFormView.vue:180
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Tag Refs"
 msgstr "选择标签引用"
 
-#: web/views/SandboxRecordFormView.vue:156
+#: web/views/SandboxRecordFormView.vue:159
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Select Tags"
 msgstr "选择标签"
 
-#: web/views/SandboxRecordFormView.vue:87
+#: web/views/SandboxRecordFormView.vue:90
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Temporal"
 msgstr "时间"
 
-#: web/views/SandboxRecordFormView.vue:209
+#: web/views/SandboxRecordFormView.vue:212
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Unnamed Line"
 msgstr "未命名明细"
 
-#: web/views/SandboxRecordFormView.vue:206
+#: web/views/SandboxRecordFormView.vue:209
 msgctxt "web/views/SandboxRecordFormView"
 msgid "View Line"
 msgstr "查看明细"
@@ -881,42 +951,42 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/SandboxRecordListView.vue:33
+#: web/views/SandboxRecordListView.vue:40
 msgctxt "web/views/SandboxRecordListView"
 msgid "Category"
 msgstr "分类"
 
-#: web/views/SandboxRecordListView.vue:57
+#: web/views/SandboxRecordListView.vue:62
 msgctxt "web/views/SandboxRecordListView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/SandboxRecordListView.vue:94
+#: web/views/SandboxRecordListView.vue:99
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update some records"
 msgstr "部分记录更新失败"
 
-#: web/views/SandboxRecordListView.vue:68
+#: web/views/SandboxRecordListView.vue:73
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update state"
 msgstr "更新状态失败"
 
-#: web/views/SandboxRecordListView.vue:56
+#: web/views/SandboxRecordListView.vue:61
 msgctxt "web/views/SandboxRecordListView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/SandboxRecordListView.vue:55
+#: web/views/SandboxRecordListView.vue:60
 msgctxt "web/views/SandboxRecordListView"
 msgid "List View"
 msgstr "列表视图"
 
-#: web/views/SandboxRecordListView.vue:15
+#: web/views/SandboxRecordListView.vue:22
 msgctxt "web/views/SandboxRecordListView"
 msgid "Mark Done"
 msgstr "标记完成"
 
-#: web/views/SandboxRecordListView.vue:11
+#: web/views/SandboxRecordListView.vue:18
 msgctxt "web/views/SandboxRecordListView"
 msgid "Mark Open"
 msgstr "标记打开"
@@ -926,7 +996,12 @@ msgctxt "web/views/SandboxRecordListView"
 msgid "Open Sandbox Record Detail"
 msgstr "打开沙箱记录详情"
 
-#: web/views/SandboxRecordListView.vue:19
+#: web/views/SandboxRecordListView.vue:10
+msgctxt "web/views/SandboxRecordListView"
+msgid "Open demo dialog"
+msgstr "打开演示对话框"
+
+#: web/views/SandboxRecordListView.vue:26
 msgctxt "web/views/SandboxRecordListView"
 msgid "Reset to Draft"
 msgstr "重置为草稿"
@@ -978,6 +1053,22 @@ msgstr "标签"
 #~ msgid "Same selection options as State; Form binds ChoyStatusbarField."
 #~ msgstr "与状态相同的选项；表单绑定状态条字段。"
 
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Close"
+#~ msgstr "关闭"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar."
+#~ msgstr "Kitchen-sink：从 List（新建后）或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Kitchen-sink demo of a local v-model:open dialog opened from List title-actions or Form statusbar."
+#~ msgstr "Kitchen-sink：从 List title-actions 或 Form statusbar 用本地 v-model:open 打开的对话框演示。"
+
+#~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
+#~ msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
+#~ msgstr "厨房水槽演示：从 List 次要操作或 Form 状态栏通过 openDialog 全局栈打开对话框。"
+
 #~ msgctxt "web/menu/titles"
 #~ msgid "Configuration"
 #~ msgstr "配置"
@@ -989,6 +1080,10 @@ msgstr "标签"
 #~ msgctxt "web/pages/SandboxPropertyDefinitionList"
 #~ msgid "Property Definitions"
 #~ msgstr "属性定义"
+
+#~ msgctxt "web/pages/SandboxRecordList"
+#~ msgid "Open demo dialog"
+#~ msgstr "打开演示对话框"
 
 #~ msgctxt "web/pages/SandboxSettings"
 #~ msgid "Sandbox dogfood switch stored as AppSetting demo_flag."

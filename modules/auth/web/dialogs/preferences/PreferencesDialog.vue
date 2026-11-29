@@ -18,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
         <form v-if="!userId" class="mt-4 flex flex-col gap-4" @submit.prevent="onMissingUserSubmit">
           <ChoyDialogFooter>
             <ChoyButton type="button" variant="outline" @click="visible = false">{{ _t('Cancel') }}</ChoyButton>
-            <ChoyActionButton type="button" @execute="onMissingUserSubmit">{{ _t('Save') }}</ChoyActionButton>
+            <ChoyAction type="button" @execute="onMissingUserSubmit">{{ _t('Save') }}</ChoyAction>
           </ChoyDialogFooter>
         </form>
 
@@ -205,9 +205,9 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyButton type="button" variant="outline" :disabled="saving" @click="onFooterCancel">{{
                 _t('Cancel')
               }}</ChoyButton>
-              <ChoyActionButton type="submit" :busy="saving || loading">{{
+              <ChoyAction type="submit" :busy="saving || loading">{{
                 _t('Save')
-              }}</ChoyActionButton>
+              }}</ChoyAction>
             </ChoyDialogFooter>
           </template>
         </ChoyFormView>
@@ -218,7 +218,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyButton,
   ChoyDialog,
   ChoyDialogContent,

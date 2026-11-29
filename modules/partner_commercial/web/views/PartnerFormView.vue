@@ -54,8 +54,8 @@ SPDX-License-Identifier: Apache-2.0
                   {{ _t('Valid To') }} {{ formatDateTime(item?.ValidTo) || '-' }}
                 </div>
                 <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
-                  <ChoyActionButton v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyActionButton>
-                  <ChoyActionButton
+                  <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
+                  <ChoyAction
                     v-if="removable"
                     variant="ghost"
                     size="sm"
@@ -64,7 +64,7 @@ SPDX-License-Identifier: Apache-2.0
                     @execute="remove"
                   >
                     {{ _t('Delete') }}
-                  </ChoyActionButton>
+                  </ChoyAction>
                 </div>
               </div>
             </template>
@@ -81,7 +81,7 @@ import { Xpath } from '@/core/web';
 import PartnerFormView from '@/partner/web/views/PartnerFormView.vue';
 import {
   ChoyBadge,
-  ChoyActionButton,
+  ChoyAction,
   ChoyOneToManyField,
   ChoyOneToManyKanbanField,
   ChoyTab,
@@ -101,7 +101,7 @@ export default defineComponent({
   components: {
     Xpath,
     ChoyBadge,
-    ChoyActionButton,
+    ChoyAction,
     ChoyTab,
     // Generic SFCs are not Options-API component-typed; cast for registration.
     ChoyOneToManyField: ChoyOneToManyField as any,

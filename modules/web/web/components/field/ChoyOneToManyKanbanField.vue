@@ -89,7 +89,7 @@ SPDX-License-Identifier: Apache-2.0
                 >
                   <GripVertical class="size-3.5" aria-hidden="true" />
                 </button>
-                <ChoyActionButton
+                <ChoyAction
                   v-if="removable"
                   type="button"
                   size="icon"
@@ -101,7 +101,7 @@ SPDX-License-Identifier: Apache-2.0
                   @execute="handleRemoveItem(index)"
                 >
                   <Trash2 class="size-3.5" aria-hidden="true" />
-                </ChoyActionButton>
+                </ChoyAction>
                 <div
                   :class="[
                     'min-w-0',
@@ -249,7 +249,7 @@ SPDX-License-Identifier: Apache-2.0
       </div>
       <div class="flex shrink-0 items-center justify-between gap-2">
         <div class="min-w-0">
-          <ChoyActionButton
+          <ChoyAction
             v-if="dialogMode === 'edit' && removable"
             type="button"
             variant="ghost"
@@ -257,11 +257,11 @@ SPDX-License-Identifier: Apache-2.0
             data-testid="choy-o2m-kanban-dialog-delete"
             :requires-connectivity="false"
             @execute="handleDialogRemove"
-          >{{ _t('Delete') }}</ChoyActionButton>
+          >{{ _t('Delete') }}</ChoyAction>
         </div>
         <ChoyDialogFooter class="w-auto shrink-0 border-0 p-0">
           <ChoyButton type="button" variant="outline" @click="handleDialogFooterCancel">{{ _t('Cancel') }}</ChoyButton>
-          <ChoyActionButton v-if="dialogMode !== 'display'" type="button" :requires-connectivity="false" @execute="handleDialogSubmit">{{ _t('Save') }}</ChoyActionButton>
+          <ChoyAction v-if="dialogMode !== 'display'" type="button" :requires-connectivity="false" @execute="handleDialogSubmit">{{ _t('Save') }}</ChoyAction>
         </ChoyDialogFooter>
       </div>
     </ChoyDialogContent>
@@ -279,7 +279,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { confirmChoyAction } from '../../composables/confirmChoyAction';
 import {
   useChoyFormDialogShell,

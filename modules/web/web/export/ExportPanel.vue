@@ -27,8 +27,8 @@ SPDX-License-Identifier: Apache-2.0
                   {{ item.shared ? `${item.Name} (${sharedTemplateLabel})` : item.Name }}
                 </option>
               </select>
-              <ChoyActionButton size="sm" variant="outline" :disabled="!selectedTemplateId" :busy="busy" @execute="applySelectedTemplate">{{ loadTemplateLabel }}</ChoyActionButton>
-              <ChoyActionButton size="sm" variant="destructive" :disabled="!selectedTemplateCanDelete" :busy="busy" @execute="deleteSelectedTemplate">{{ deleteTemplateLabel }}</ChoyActionButton>
+              <ChoyAction size="sm" variant="outline" :disabled="!selectedTemplateId" :busy="busy" @execute="applySelectedTemplate">{{ loadTemplateLabel }}</ChoyAction>
+              <ChoyAction size="sm" variant="destructive" :disabled="!selectedTemplateCanDelete" :busy="busy" @execute="deleteSelectedTemplate">{{ deleteTemplateLabel }}</ChoyAction>
             </div>
             <div class="flex flex-wrap items-end gap-2">
               <ChoyFormView
@@ -63,7 +63,7 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </template>
               </ChoyFormView>
-              <ChoyActionButton size="sm" variant="outline" :disabled="!canSaveTemplate" :busy="busy" @execute="saveCurrentTemplate">{{ saveTemplateLabel }}</ChoyActionButton>
+              <ChoyAction size="sm" variant="outline" :disabled="!canSaveTemplate" :busy="busy" @execute="saveCurrentTemplate">{{ saveTemplateLabel }}</ChoyAction>
             </div>
             <p v-if="exportTemplatesLoadError" class="m-0 text-muted-foreground">{{ exportTemplatesLoadError }}</p>
           </div>
@@ -89,8 +89,8 @@ SPDX-License-Identifier: Apache-2.0
 
       <ChoyDialogFooter>
         <ChoyButton size="sm" variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
-        <ChoyActionButton v-if="!exportDone" size="sm" variant="outline" :busy="busy" @execute="runPreview">{{ previewActionLabel }}</ChoyActionButton>
-        <ChoyActionButton v-if="!exportDone" size="sm" variant="default" :busy="busy" @execute="commitExport">{{ exportActionLabel }}</ChoyActionButton>
+        <ChoyAction v-if="!exportDone" size="sm" variant="outline" :busy="busy" @execute="runPreview">{{ previewActionLabel }}</ChoyAction>
+        <ChoyAction v-if="!exportDone" size="sm" variant="default" :busy="busy" @execute="commitExport">{{ exportActionLabel }}</ChoyAction>
         <ChoyButton v-else size="sm" variant="default" @click="visible = false">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
@@ -107,7 +107,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoyVarcharField from '@/web/web/components/field/ChoyVarcharField.vue';
 import ChoyBooleanField from '@/web/web/components/field/ChoyBooleanField.vue';

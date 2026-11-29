@@ -26,6 +26,7 @@ type ButtonVariant =
   | 'default'
   | 'secondary'
   | 'outline'
+  | 'outline-brand'
   | 'outline-primary'
   | 'outline-destructive'
   | 'soft-primary'

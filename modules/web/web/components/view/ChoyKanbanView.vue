@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     :show-header="
       showHeader &&
       (!!slots.search ||
-        !!slots['header-right'] ||
+        !!slots.trailing ||
         showActions ||
         !!pageTitle ||
         showTitleOverflow)
@@ -35,17 +35,15 @@ SPDX-License-Identifier: Apache-2.0
     @retry="onSurfaceRetry"
     @cancel="onSurfaceCancel"
   >
-    <template v-if="showActions" #system-actions>
-      <slot name="system-actions">
+    <template v-if="showActions" #primary-actions>
+      <slot name="primary-actions">
         <!--
           Keep New mounted during search/move busy. Hiding it behind
           boardBusy made the action bar flash when switching into Kanban.
         -->
-        <ChoyActionButton
+        <ChoyAction
           v-if="!props.readonly"
           type="button"
-          size="default"
-          variant="soft-primary"
           :busy="boardBusy"
           :action-id="actionIds?.create"
           :has-action="hasAction"
@@ -53,45 +51,31 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ resolvedCreateLabel }}
-        </ChoyActionButton>
+        </ChoyAction>
       </slot>
     </template>
 
-    <template v-if="showRefreshInOverflow || !!slots['overflow-actions']" #overflow-actions>
+    <template v-if="showRefreshInOverflow || !!slots['title-menu']" #title-menu>
       <ChoyViewOverflowRefreshItem
         v-if="showRefreshInOverflow"
         test-id="kanban-overflow-refresh"
         @select="onRefresh"
       />
-      <slot name="overflow-actions" />
+      <slot name="title-menu" />
     </template>
 
     <template v-if="showActions && !!slots['secondary-actions']" #secondary-actions>
       <slot name="secondary-actions" />
     </template>
 
-    <template
-      v-if="slots.search || slots['contextual-actions'] || slots['user-actions']"
-      #center
-    >
-      <div
-        v-if="slots['contextual-actions'] || slots['user-actions']"
-        data-anchor="choy.kanban.contextual-actions"
-        data-testid="kanban-contextual-actions"
-        class="flex min-w-0 w-full flex-nowrap items-center justify-center gap-2 overflow-x-auto"
-        role="toolbar"
-        :aria-label="_t('Contextual actions')"
-      >
-        <slot name="contextual-actions" />
-        <slot name="user-actions" />
-      </div>
-      <ChoySearchFit v-if="slots.search">
+    <template v-if="slots.search" #center>
+      <ChoySearchFit>
         <slot name="search" :on-query-update="engine.applySearch" />
       </ChoySearchFit>
     </template>
 
-    <template v-if="slots['header-right']" #header-right>
-      <slot name="header-right" />
+    <template v-if="slots.trailing" #trailing>
+      <slot name="trailing" />
     </template>
 
       <div v-if="laneCount > 0 && !isFlatBoard" class="md:hidden">
@@ -286,7 +270,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { Lane } from '@/web/web/query/types';
 import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
-import ChoyActionButton from '../button/ChoyActionButton.vue';
+import ChoyAction from '../button/ChoyAction.vue';
 import type { ActionIdMap } from '@/web/web/components/view/actionVisibility';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import ChoySearchFit from '@/web/web/components/view/ChoySearchFit.vue';
@@ -433,7 +417,7 @@ const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(()
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
   showRefresh: () => props.showActions && props.showHeader,
-  hasOverflowSlot: () => !!slots['overflow-actions'],
+  hasOverflowSlot: () => !!slots['title-menu'],
 });
 
 const emit = defineEmits<{

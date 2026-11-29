@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     :has-action="hasAction"
     detail-path="/sandbox/records/:id"
   >
-    <template v-if="showHeader" #header-right>
+    <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"
@@ -24,41 +24,46 @@ SPDX-License-Identifier: Apache-2.0
       />
     </template>
 
-    <!-- Domain bulk workflow → List selection contextual (pairs with Form statusbar). -->
-    <template #contextual-actions="{ selectedItems }">
-      <ChoyActionButton
+    <!-- Global (non-selection) CTA after New; hidden while selection owns the actions cluster. -->
+    <template #secondary-actions>
+      <ChoyAction
+        type="button"
+        data-testid="sandbox-list-demo-dialog"
+        @execute="openDemoDialog"
+      >
+        {{ _t('Open demo dialog') }}
+      </ChoyAction>
+    </template>
+
+    <!-- Domain bulk workflow → after Delete in the selection toolbar (pairs with Form statusbar). -->
+    <template #selection-actions="{ selectedItems }">
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('draft', selectedItems).length"
         data-testid="sandbox-list-mark-open"
-        size="sm"
-        variant="outline"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'open')"
       >
         <ChevronRight class="size-4" aria-hidden="true" />
         {{ _t('Mark Open') }}
-      </ChoyActionButton>
-      <ChoyActionButton
+      </ChoyAction>
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('open', selectedItems).length"
         data-testid="sandbox-list-mark-done"
-        size="sm"
-        variant="outline"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'done')"
       >
         <CircleCheck class="size-4" aria-hidden="true" />
         {{ _t('Mark Done') }}
-      </ChoyActionButton>
-      <ChoyActionButton
+      </ChoyAction>
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('done', selectedItems).length"
         data-testid="sandbox-list-reset-draft"
-        size="sm"
-        variant="outline"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'draft')"
       >
         <RotateCcw class="size-4" aria-hidden="true" />
         {{ _t('Reset to Draft') }}
-      </ChoyActionButton>
+      </ChoyAction>
     </template>
 
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -87,7 +92,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { ViewWorkflowPartialError } from '@/web/web/composables/viewWorkflowAction';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyBooleanField,
   ChoyCharField,
   ChoyDatetimeField,
@@ -99,11 +104,13 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
+  openDialog,
   useChoyViewRouteSwitch,
   useListWorkflowAction,
   type ChoyViewSwitcherOption,
 } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
+import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
 import {
   sandboxWorkflowSourceState,
@@ -113,6 +120,10 @@ import {
 
 defineOptions({ name: 'SandboxRecordListView', inheritAttrs: false });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordListView' });
+
+function openDemoDialog(): void {
+  openDialog({ component: SandboxRecordDemoDialog });
+}
 
 const props = withDefaults(
   defineProps<{
@@ -126,7 +137,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'SandboxRecordListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
-const { showHeader } = props;
 const { hasAction } = usePermission();
 const canWriteRecord = computed(() => hasAction(sandboxRecordActions.edit));
 

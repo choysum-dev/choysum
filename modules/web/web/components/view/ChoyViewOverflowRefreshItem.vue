@@ -4,19 +4,19 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoyActionMenuItem
+  <ChoyAction
     :data-testid="testId"
     :disabled="disabled"
     @execute="onExecute"
   >
     <RefreshCw class="size-4" aria-hidden="true" />
     {{ label || _t('Refresh') }}
-  </ChoyActionMenuItem>
+  </ChoyAction>
 </template>
 
 <script setup lang="ts">
 import { RefreshCw } from 'lucide-vue-next';
-import ChoyActionMenuItem from '@/web/web/components/button/ChoyActionMenuItem.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'ChoyViewOverflowRefreshItem' });

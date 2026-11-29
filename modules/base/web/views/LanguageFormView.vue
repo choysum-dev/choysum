@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
   >
     <!-- Domain workflow → Form statusbar buttons. -->
     <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
-      <ChoyStatusbarButton
+      <ChoyAction
         v-if="!loading && showActivateFor(formData, slotRecordId)"
         data-testid="language-activate"
         :busy="activeBusy || reloadBusy"
@@ -24,8 +24,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <CircleCheck class="size-4" aria-hidden="true" />
         {{ _t('Activate') }}
-      </ChoyStatusbarButton>
-      <ChoyStatusbarButton
+      </ChoyAction>
+      <ChoyAction
         v-else-if="!loading && showDeactivateFor(formData, slotRecordId)"
         variant="outline-destructive"
         data-testid="language-deactivate"
@@ -35,8 +35,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <CircleOff class="size-4" aria-hidden="true" />
         {{ _t('Deactivate') }}
-      </ChoyStatusbarButton>
-      <ChoyStatusbarButton
+      </ChoyAction>
+      <ChoyAction
         v-if="!loading && showReloadTerminologyFor(formData, slotRecordId)"
         data-testid="language-reload-terminology"
         :busy="activeBusy || reloadBusy"
@@ -45,7 +45,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <Languages class="size-4" aria-hidden="true" />
         {{ _t('Update translations') }}
-      </ChoyStatusbarButton>
+      </ChoyAction>
     </template>
 
     <template #default="{ viewMode: mode }">
@@ -167,8 +167,8 @@ import { createTranslate } from '@/web/web/i18n';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
 import {
+  ChoyAction,
   ChoyBooleanField,
-  ChoyStatusbarButton,
   ChoyCol,
   ChoyFormView,
   ChoyGrid,

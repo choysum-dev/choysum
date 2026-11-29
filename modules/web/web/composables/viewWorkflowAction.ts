@@ -161,7 +161,7 @@ export type UseListWorkflowActionOpts = {
 };
 
 /**
- * List domain workflow (#contextual-actions): RPC then optional silent softRefresh.
+ * List domain workflow (#selection-actions): RPC then optional silent softRefresh.
  * Platform Delete/Overflow Refresh keep their own loadData / toast paths.
  */
 export function useListWorkflowAction(opts: UseListWorkflowActionOpts): {

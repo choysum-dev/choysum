@@ -9,15 +9,14 @@ SPDX-License-Identifier: Apache-2.0
   New view type checklist:
   1. registerViewKind({ id, fieldPresentation, defaultMode })
   2. page meta.viewKind / viewPaths (+ optional ChoyViewSwitcher)
-  3. wrap with ChoyViewBase; fill #system-actions / #secondary-actions / #center / default body
+  3. wrap with ChoyViewBase; fill #primary-actions / #secondary-actions / #center / default body
   4. useProvideViewScope({ kind })
   5. wire busy / error / hasFrame / hasSettled / @retry / @cancel
   6. collection: Search first-frame + #search or embedded Search
   7. export from kit + chrome/mount unit test
 
   Left chrome contract (List / Kanban / Form / Chart):
-  [identity: max-width title menu] [主 → 次 → 领域] | [找] | [看]
-  Title is the overflow/IO menu trigger (click); no standalone ⋯.
+  [identity: max-width title + ⋮ title-menu] [primary → secondary] | [find] | [trailing]
 -->
 <template>
   <ChoyViewContainer :class="containerClass" :sheet-surface="sheetSurface" v-bind="attrs">
@@ -31,13 +30,13 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyViewActionBar
           layout="thirds"
           class="gap-2 border-b-0 [border-bottom-width:0px]"
-          :system-actions-label="systemActionsLabel"
-          :user-actions-label="userActionsLabel"
+          :primary-actions-label="primaryActionsLabel"
+          :secondary-actions-label="secondaryActionsLabel"
         >
           <template v-if="pageTitle || showTitleOverflow" #identity>
             <div
               v-if="showTitleOverflow"
-              data-slot="view-action-bar-overflow"
+              data-slot="view-action-bar-title-menu"
               class="flex min-w-0 max-w-full items-center"
             >
               <ChoyPageTitleActions
@@ -53,8 +52,8 @@ SPDX-License-Identifier: Apache-2.0
                 :menu-title-id="pageTitleId"
                 :menu-title-class="resolvedPageTitleClass"
               >
-                <template v-if="slots['overflow-actions']" #overflow>
-                  <slot name="overflow-actions" />
+                <template v-if="slots['title-menu']" #title-menu>
+                  <slot name="title-menu" />
                 </template>
               </ChoyPageTitleActions>
             </div>
@@ -69,18 +68,16 @@ SPDX-License-Identifier: Apache-2.0
             </h1>
           </template>
 
-          <template v-if="showSystemTray()" #system-actions>
-            <slot name="system-actions" />
-            <slot name="primary" />
+          <template v-if="showPrimaryTray()" #primary-actions>
+            <slot name="primary-actions" />
           </template>
 
           <!--
-            Leading secondary tray (ActionBar #user-actions slot name is legacy).
-            List selection toolbar lives in #system-actions; Kanban/Chart host
-            #contextual-actions may still use #center; Form uses statusbar.
+            Leading secondary tray after primary.
+            List selection toolbar lives in #primary-actions; Form domain CTAs use statusbar.
             Do not park List selection chrome in this leading tray.
           -->
-          <template v-if="showLeadingSecondary()" #user-actions>
+          <template v-if="showLeadingSecondary()" #secondary-actions>
             <slot name="secondary-actions" />
           </template>
 
@@ -89,8 +86,8 @@ SPDX-License-Identifier: Apache-2.0
             <slot name="center" />
           </template>
 
-          <template v-if="slots['header-right']" #header-right>
-            <slot name="header-right" />
+          <template v-if="slots.trailing" #trailing>
+            <slot name="trailing" />
           </template>
         </ChoyViewActionBar>
       </div>
@@ -156,18 +153,18 @@ const props = withDefaults(
   defineProps<{
     /** When false, header ActionBar is omitted. */
     showHeader?: boolean;
-    /** Force system tray even without title/overflow (domain primary buttons). */
+    /** Force primary tray even without title/overflow (domain primary buttons). */
     showActions?: boolean;
     class?: ClassValue;
     /** data-anchor on the chrome wrapper under #header. */
     chromeAnchor?: string;
-    systemActionsLabel?: string;
-    userActionsLabel?: string;
+    primaryActionsLabel?: string;
+    secondaryActionsLabel?: string;
     pageTitle?: string | null;
     pageTitleId?: string | null;
     pageTitleClass?: ClassValue;
     pageTitleActionsIo?: ChoyViewBaseTitleActionsIo | null;
-    /** When true, mount ChoyPageTitleActions (IO ⋮ / overflow) at the actions cluster end. */
+    /** When true, mount ChoyPageTitleActions (IO ⋮ / title-menu) beside the page title. */
     showTitleOverflow?: boolean;
     store?: { storeId?: string; fullModelName?: string; state?: { result?: { total?: number } } };
     busy?: boolean;
@@ -224,8 +221,8 @@ const defaultPageTitleClass =
 /** Default title chrome + optional BEM / extra classes from the product view. */
 const resolvedPageTitleClass = computed(() => cn(defaultPageTitleClass, props.pageTitleClass));
 
-const systemActionsLabel = computed(() => props.systemActionsLabel || _t('System actions'));
-const userActionsLabel = computed(() => props.userActionsLabel || _t('User actions'));
+const primaryActionsLabel = computed(() => props.primaryActionsLabel || _t('Primary actions'));
+const secondaryActionsLabel = computed(() => props.secondaryActionsLabel || _t('Secondary actions'));
 
 const containerClass = computed(() => cn('gap-5', props.class));
 
@@ -250,11 +247,11 @@ const resolvedBusyHostAttrs = computed(() => ({
  * Slot presence is read during render (not via computed) so Vue 3.5 production
  * builds re-evaluate when a parent adds/removes a conditional named slot.
  */
-function showSystemTray(): boolean {
-  return props.showActions || !!slots['system-actions'] || !!slots.primary;
+function showPrimaryTray(): boolean {
+  return props.showActions || !!slots['primary-actions'];
 }
 
-/** Leading secondary tray (#secondary-actions only), separated from platform. */
+/** Leading secondary tray (#secondary-actions only), separated from primary. */
 function showLeadingSecondary(): boolean {
   return !!slots['secondary-actions'];
 }
@@ -264,10 +261,10 @@ function showHeaderRegion(): boolean {
   return (
     !!props.pageTitle ||
     !!props.showTitleOverflow ||
-    showSystemTray() ||
+    showPrimaryTray() ||
     showLeadingSecondary() ||
     !!slots.center ||
-    !!slots['header-right']
+    !!slots.trailing
   );
 }
 

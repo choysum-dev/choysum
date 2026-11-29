@@ -49,7 +49,7 @@ SPDX-License-Identifier: Apache-2.0
               @clear="error = ''"
             />
             <!-- Reserve owns inter-field rhythm; gap-0 avoids stacking group gap on error slots. -->
-            <ChoyFieldGroup class="register-fields !gap-0">
+            <ChoyFieldGroup class="register-fields">
               <div class="register-username">
                 <ChoyVarcharField
                   :store="formStore"
@@ -164,13 +164,13 @@ SPDX-License-Identifier: Apache-2.0
               </div>
 
               <ChoyField class="mt-3">
-                <ChoyActionButton
+                <ChoyAction
                   type="submit"
                   class="submit-button w-full"
                   :disabled="loading || !formData.AgreeTerms"
                 >
                   {{ _t('Create Account') }}
-                </ChoyActionButton>
+                </ChoyAction>
                 <ChoyFieldDescription class="text-center">
                   {{ _t('Already have an account?') }}
                   <router-link to="/login" class="text-primary hover:underline">{{
@@ -197,7 +197,7 @@ import AuthPageErrorClear from './AuthPageErrorClear.vue';
 import {
   ChoyPage,
   ChoyCard,
-  ChoyActionButton,
+  ChoyAction,
   ChoyField,
   ChoyFieldDescription,
   ChoyFieldGroup,

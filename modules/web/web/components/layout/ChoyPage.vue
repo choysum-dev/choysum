@@ -64,9 +64,7 @@ SPDX-License-Identifier: Apache-2.0
               :action-list-ref="actionListRef"
               :action-company-id="actionCompanyId"
               :store="store"
-            >
-              <slot name="title-actions" />
-            </ChoyPageTitleActions>
+            />
           </div>
           <slot v-else name="header" />
         </template>
@@ -109,9 +107,7 @@ SPDX-License-Identifier: Apache-2.0
               :action-list-ref="actionListRef"
               :action-company-id="actionCompanyId"
               :store="store"
-            >
-              <slot name="title-actions" />
-            </ChoyPageTitleActions>
+            />
           </div>
         </template>
       </div>
@@ -170,7 +166,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, useId, useSlots, watch } from 'vue';
+import { computed, inject, onMounted, ref, useId, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { cn, type ClassValue } from '../../lib/utils';
 import {
@@ -260,7 +256,6 @@ const props = withDefaults(
   },
 );
 
-const slots = useSlots();
 const loadingLabel = computed(() => _t('Loading...'));
 /** Mask is delayed; aria-busy / inert stay on props.loading. */
 const showLoadingMask = useDelayedVisualBusy(() => !!props.loading);
@@ -302,12 +297,9 @@ const pageCtx = providePageContext({
 
 const titleHostedByView = computed(() => pageCtx.titleHostedByView.value);
 const showPageTitle = computed(() => !!effectiveTitle.value && !titleHostedByView.value);
-// When a view hosts the title, IO moves into that chrome; keep page #title-actions
-// visible (without duplicating the IO menu) so custom page actions do not disappear.
-const showPageTitleActions = computed(() => {
-  if (titleHostedByView.value) return !!slots['title-actions'];
-  return hasIoMenu.value || !!slots['title-actions'];
-});
+// When a view hosts the title, IO moves into view chrome — do not render a page-level
+// title-actions band (that would sit above the ActionBar and break UX).
+const showPageTitleActions = computed(() => hasIoMenu.value && !titleHostedByView.value);
 const pageTitleActionsHasIo = computed(() => hasIoMenu.value && !titleHostedByView.value);
 
 const rootEl = ref<HTMLElement | null>(null);

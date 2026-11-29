@@ -56,7 +56,7 @@ SPDX-License-Identifier: Apache-2.0
       </div>
     </div>
     <div class="flex flex-wrap items-center justify-start gap-1 pt-2">
-      <ChoyActionButton
+      <ChoyAction
         v-if="primaryAction"
         type="button"
         size="xs"
@@ -65,8 +65,8 @@ SPDX-License-Identifier: Apache-2.0
         @execute="emit('primary')"
       >
         {{ primaryLabel }}
-      </ChoyActionButton>
-      <ChoyActionButton
+      </ChoyAction>
+      <ChoyAction
         v-if="showUninstall"
         type="button"
         size="xs"
@@ -75,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
         @execute="emit('uninstall')"
       >
         {{ _t('Uninstall') }}
-      </ChoyActionButton>
+      </ChoyAction>
     </div>
   </div>
 </template>
@@ -83,7 +83,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
 import type { ChoyKanbanCard } from '@/web';
-import { ChoyBadge, ChoyActionButton } from '@/web';
+import { ChoyBadge, ChoyAction } from '@/web';
 import {
   moduleCatalogKanbanCardApplication,
   moduleCatalogKanbanCardAuthor,

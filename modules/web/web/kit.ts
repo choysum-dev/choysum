@@ -11,6 +11,14 @@ export { default as ChoyLayout } from './components/layout/ChoyLayout.vue';
 export { default as ChoyPage } from './components/layout/ChoyPage.vue';
 export { default as ChoyPageIoMenu } from './components/layout/ChoyPageIoMenu.vue';
 export { default as ChoyActionTray } from './components/layout/ChoyActionTray.vue';
+export {
+  ChoyActionChromeKey,
+  ChoyActionChromeZones,
+  type ChoyActionChrome,
+  type ChoyActionChromeSize,
+  type ChoyActionChromeVariant,
+  type ChoyActionChromeZone,
+} from './composables/choyActionChrome';
 export { default as ChoyConfirmHost } from './components/layout/ChoyConfirmHost.vue';
 export { default as ChoyDialogHost } from './components/layout/ChoyDialogHost.vue';
 export { default as ChoySkeleton } from './components/layout/ChoySkeleton.vue';
@@ -28,13 +36,9 @@ export { default as ChoyStepper } from './components/layout/ChoyStepper.vue';
 export type { ChoyStepperStep } from './components/layout/ChoyStepper.vue';
 export { default as ChoyButton } from './components/button/ChoyButton.vue';
 export { default as ChoyButtonGroup } from './components/button/ChoyButtonGroup.vue';
-export { default as ChoyActionButton } from './components/button/ChoyActionButton.vue';
-export { default as ChoyStatusbarButton } from './components/button/ChoyStatusbarButton.vue';
-export type {
-  ChoyStatusbarVariant,
-  ChoyStatusbarButtonSize,
-} from './components/button/ChoyStatusbarButton.vue';
-export { default as ChoyActionMenuItem } from './components/button/ChoyActionMenuItem.vue';
+export { default as ChoyAction } from './components/button/ChoyAction.vue';
+export type { ChoyActionAs } from './composables/choyActionAs';
+export { ChoyActionAsKey } from './composables/choyActionAs';
 export type { ChoyActionConfirm } from './composables/useChoyActionPolicy';
 export {
   runViewWorkflowAction,
@@ -56,9 +60,9 @@ export {
   Field as ChoyField,
   FieldDescription as ChoyFieldDescription,
   FieldError as ChoyFieldError,
-  FieldGroup as ChoyFieldGroup,
   FieldLabel as ChoyFieldLabel,
 } from './components/vendor/ui/field';
+export { default as ChoyFieldGroup } from './components/field/ChoyFieldGroup.vue';
 export { default as ChoyNotificationBell } from './components/layout/ChoyNotificationBell.vue';
 export { default as ChoyConnectivityPill } from './components/layout/ChoyConnectivityPill.vue';
 export { default as ChoyCommandPalette } from './components/layout/ChoyCommandPalette.vue';

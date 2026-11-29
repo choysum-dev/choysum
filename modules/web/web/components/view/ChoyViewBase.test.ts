@@ -22,10 +22,10 @@ describe('ChoyViewBase', () => {
         hasSettled: true,
       },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary-new' }, 'New'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary-new' }, 'New'),
         'secondary-actions': () => h('button', { 'data-testid': 'secondary' }, 'More'),
         center: () => h('div', { 'data-testid': 'center' }, 'Search'),
-        'header-right': () => h('div', { 'data-testid': 'right' }, 'Right'),
+        'trailing': () => h('div', { 'data-testid': 'right' }, 'Right'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
     });
@@ -67,7 +67,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showHeader: false, pageTitle: 'Hidden' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
     });
@@ -83,7 +83,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true },
       slots: {
-        'system-actions': () => h('span', 'acts'),
+        'primary-actions': () => h('span', 'acts'),
         'header-extra': () => h('div', { 'data-testid': 'extra' }, 'Controls'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
@@ -172,7 +172,7 @@ describe('ChoyViewBase', () => {
     }
   });
 
-  test('mounts page title as overflow menu trigger when showTitleOverflow', async () => {
+  test('mounts plain page title beside a separate ⋮ overflow trigger when showTitleOverflow', async () => {
     setActivePinia(createPinia());
     const mounted = mountApp(ChoyViewBase as any, {
       props: {
@@ -182,21 +182,22 @@ describe('ChoyViewBase', () => {
         pageTitleActionsIo: { actionImport: false, actionExport: false },
       },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
-        'overflow-actions': () => h('div', { 'data-testid': 'overflow-item' }, 'Refresh'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
+        'title-menu': () => h('div', { 'data-testid': 'overflow-item' }, 'Refresh'),
         default: () => h('div', 'body'),
       },
     });
     await flushPromises();
     expect(mounted.q('.choy-page__title-actions')).not.toBeNull();
     expect(mounted.q('[data-testid=overflow-item]')?.textContent).toBe('Refresh');
-    const trigger = mounted.q('[data-testid=page-io-menu-trigger]') as HTMLElement | null;
-    expect(trigger).not.toBeNull();
-    const title = trigger!.querySelector('[data-slot=page-title]') as HTMLElement | null;
+    const title = mounted.q('[data-slot=page-title]') as HTMLElement | null;
     expect(title?.textContent).toBe('Partners');
     expect(title?.className || '').toContain('max-w-[10rem]');
     expect(title?.className || '').toContain('text-base');
     expect(title?.className || '').toContain('truncate');
+    // Title is identity only; ⋮ is the menu trigger.
+    expect(title?.closest('[data-testid=page-io-menu-trigger]')).toBeNull();
+    expect(mounted.q('[data-testid=page-io-menu-trigger]')).not.toBeNull();
     mounted.unmount();
   });
 
@@ -205,7 +206,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true, pageTitle: 'T' },
       slots: {
-        'system-actions': () => h('span', 'a'),
+        'primary-actions': () => h('span', 'a'),
         default: () => h('div', 'body'),
       },
     });
@@ -221,7 +222,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true, pageTitle: 'T' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'platform' }, 'Edit'),
+        'primary-actions': () => h('button', { 'data-testid': 'platform' }, 'Edit'),
         'secondary-actions': () => h('button', { 'data-testid': 'leading-secondary' }, 'Load Demo'),
         default: () => h('div', 'body'),
       },

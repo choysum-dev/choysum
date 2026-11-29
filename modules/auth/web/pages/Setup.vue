@@ -80,7 +80,7 @@ SPDX-License-Identifier: Apache-2.0
                   >
                     {{ _t('Back') }}
                   </ChoyButton>
-                  <ChoyActionButton
+                  <ChoyAction
                     v-if="step === 'review'"
                     id="setup-submit"
                     type="submit"
@@ -89,7 +89,7 @@ SPDX-License-Identifier: Apache-2.0
                     :busy="submitting"
                   >
                     {{ submitting ? _t('Complete Setup') + '…' : _t('Complete Setup') }}
-                  </ChoyActionButton>
+                  </ChoyAction>
                   <ChoyButton
                     v-else
                     id="setup-submit"
@@ -122,7 +122,7 @@ import SetupOrganizationStep from './setup/SetupOrganizationStep.vue';
 import SetupReviewStep from './setup/SetupReviewStep.vue';
 import {
   ChoyPage,
-  ChoyActionButton,
+  ChoyAction,
   ChoyButton,
   ChoyFormView,
   ChoyStepper,
