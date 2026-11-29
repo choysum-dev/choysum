@@ -48,7 +48,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyActionButton
           v-if="hasAction(moduleSyncAction)"
           type="button"
-          size="default"
           variant="ghost"
           data-testid="module-catalog-sync"
           :busy="syncBusy"
@@ -68,8 +67,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyActionButton
           v-if="hasAction(moduleLoadDemoAction) && hasPendingDemo"
           type="button"
-          size="default"
-          variant="ghost"
           data-testid="module-catalog-load-demo"
           @execute="onLoadDemo"
         >

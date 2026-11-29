@@ -32,8 +32,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="editable && isEditing"
         type="button"
-        size="default"
-        variant="soft-primary"
         :busy="inlineSaving"
         @execute="handleInlineSave"
       >
@@ -44,7 +42,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="editable && isEditing"
         type="button"
-        size="default"
         variant="ghost"
         :requires-connectivity="false"
         @execute="handleInlineDiscard"
@@ -78,32 +75,34 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyButton>
         </div>
 
-        <ChoyActionButton
-          v-if="deleteAction && canDelete"
-          size="default"
-          variant="soft-destructive"
-          :busy="deleteLoading"
-          :action-id="actionIds?.delete"
-          :has-action="hasAction"
-          @execute="handleDelete"
-        >
-          <Trash2 class="size-4" aria-hidden="true" />
-          {{ _t('Delete') }}
-        </ChoyActionButton>
+        <!-- Embedded tray: zone=selection → ghost; Delete keeps soft-destructive. -->
+        <ChoyActionTray zone="selection" embedded>
+          <ChoyActionButton
+            v-if="deleteAction && canDelete"
+            variant="soft-destructive"
+            :busy="deleteLoading"
+            :action-id="actionIds?.delete"
+            :has-action="hasAction"
+            @execute="handleDelete"
+          >
+            <Trash2 class="size-4" aria-hidden="true" />
+            {{ _t('Delete') }}
+          </ChoyActionButton>
 
-        <!-- Platform Delete | domain bulk (Mark Open / …). -->
-        <Separator
-          v-if="deleteAction && canDelete && hasSelectionActionsSlot()"
-          orientation="vertical"
-          class="mx-0 !h-4 w-px shrink-0"
-          data-testid="list-selection-actions-sep"
-        />
+          <!-- Platform Delete | domain bulk (Mark Open / …). -->
+          <Separator
+            v-if="deleteAction && canDelete && hasSelectionActionsSlot()"
+            orientation="vertical"
+            class="mx-0 !h-4 w-px shrink-0"
+            data-testid="list-selection-actions-sep"
+          />
 
-        <slot
-          name="selection-actions"
-          :selected-items="selectedItems"
-          :clear="clearSelection"
-        />
+          <slot
+            name="selection-actions"
+            :selected-items="selectedItems"
+            :clear="clearSelection"
+          />
+        </ChoyActionTray>
       </div>
 
       <slot
@@ -118,8 +117,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyActionButton
           v-if="resolvedCreateAction && canCreate"
           type="button"
-          size="default"
-          variant="soft-primary"
           :action-id="actionIds?.create"
           :has-action="hasAction"
           @execute="handleCreate"
@@ -356,6 +353,7 @@ import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStor
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 import { Separator } from '@/web/web/components/vendor/ui/separator';
 import { Check, ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-vue-next';

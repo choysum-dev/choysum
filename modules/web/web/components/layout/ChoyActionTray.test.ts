@@ -9,7 +9,7 @@ import ChoyBadge from './ChoyBadge.vue';
 describe('ChoyActionTray', () => {
   test('renders toolbar with optional class', async () => {
     const mounted = mountApp(ChoyActionTray as any, {
-      props: { class: 'extra-tray' },
+      props: { class: 'extra-tray', ariaLabel: 'Actions' },
       slots: {
         default: () => h('button', { type: 'button' }, 'Go'),
       },
@@ -18,7 +18,23 @@ describe('ChoyActionTray', () => {
     const el = mounted.q('[data-testid=choy-action-tray]') as HTMLElement | null;
     expect(el).not.toBeNull();
     expect(el?.getAttribute('role')).toBe('toolbar');
+    expect(el?.getAttribute('aria-label')).toBe('Actions');
     expect(el?.className || '').toContain('extra-tray');
+    mounted.unmount();
+  });
+
+  test('embedded tray drops toolbar role and uses contents', async () => {
+    const mounted = mountApp(ChoyActionTray as any, {
+      props: { embedded: true, zone: 'selection', ariaLabel: 'Ignored' },
+      slots: {
+        default: () => h('button', { type: 'button' }, 'Go'),
+      },
+    });
+    await flushPromises();
+    const el = mounted.q('[data-testid=choy-action-tray]') as HTMLElement | null;
+    expect(el?.getAttribute('role')).toBeNull();
+    expect(el?.getAttribute('aria-label')).toBeNull();
+    expect(el?.className || '').toContain('contents');
     mounted.unmount();
   });
 });

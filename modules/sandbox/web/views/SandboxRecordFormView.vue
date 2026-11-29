@@ -25,7 +25,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyStatusbarButton
         v-if="!loading"
         data-testid="sandbox-form-demo-dialog"
-        variant="outline"
         @execute="openDemoDialog(formData, slotRecordId)"
       >
         {{ _t('Open demo dialog') }}

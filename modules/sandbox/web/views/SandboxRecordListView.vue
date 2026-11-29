@@ -28,8 +28,6 @@ SPDX-License-Identifier: Apache-2.0
     <template #secondary-actions>
       <ChoyActionButton
         type="button"
-        size="default"
-        variant="ghost"
         data-testid="sandbox-list-demo-dialog"
         @execute="openDemoDialog"
       >
@@ -42,8 +40,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('draft', selectedItems).length"
         data-testid="sandbox-list-mark-open"
-        size="default"
-        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'open')"
       >
@@ -53,8 +49,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('open', selectedItems).length"
         data-testid="sandbox-list-mark-done"
-        size="default"
-        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'done')"
       >
@@ -64,8 +58,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('done', selectedItems).length"
         data-testid="sandbox-list-reset-draft"
-        size="default"
-        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'draft')"
       >

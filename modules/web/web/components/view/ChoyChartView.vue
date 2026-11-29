@@ -36,8 +36,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyActionButton
           v-if="showCreate"
           type="button"
-          size="default"
-          variant="soft-primary"
           :busy="boardBusy"
           :action-id="actionIds?.create"
           :has-action="hasAction"

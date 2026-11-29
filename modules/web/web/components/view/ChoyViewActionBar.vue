@@ -55,7 +55,11 @@ SPDX-License-Identifier: Apache-2.0
           data-slot="view-action-bar-actions"
           class="flex min-w-0 flex-nowrap items-center gap-2"
         >
-          <ChoyActionTray v-if="$slots['primary-actions']" :aria-label="props.primaryActionsLabel">
+          <ChoyActionTray
+            v-if="$slots['primary-actions']"
+            zone="primary"
+            :aria-label="props.primaryActionsLabel"
+          >
             <slot name="primary-actions" />
           </ChoyActionTray>
           <template v-if="$slots['primary-actions'] && $slots['secondary-actions']">
@@ -66,6 +70,7 @@ SPDX-License-Identifier: Apache-2.0
           </template>
           <ChoyActionTray
             v-if="$slots['secondary-actions']"
+            zone="secondary"
             :aria-label="props.secondaryActionsLabel"
           >
             <slot name="secondary-actions" />

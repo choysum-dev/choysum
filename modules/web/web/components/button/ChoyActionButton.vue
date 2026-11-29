@@ -7,8 +7,8 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyButton
     v-if="aclVisible"
     v-bind="$attrs"
-    :variant="props.variant"
-    :size="props.size"
+    :variant="resolvedVariant"
+    :size="resolvedSize"
     :as="props.as"
     :class="props.class"
     :disabled="effectiveDisabled"
@@ -20,39 +20,34 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed, inject, unref } from 'vue';
 import ChoyButton from './ChoyButton.vue';
 import type { ClassValue } from '../../lib/utils';
+import {
+  ChoyActionChromeKey,
+  type ChoyActionChromeSize,
+  type ChoyActionChromeVariant,
+} from '../../composables/choyActionChrome';
 import {
   useChoyActionPolicy,
   type ChoyActionConfirm,
   type ChoyActionMode,
 } from '../../composables/useChoyActionPolicy';
 
-type ButtonVariant =
-  | 'default'
-  | 'secondary'
-  | 'outline'
-  | 'outline-primary'
-  | 'outline-destructive'
-  | 'soft-primary'
-  | 'soft-destructive'
-  | 'ghost'
-  | 'destructive'
-  | 'link';
-type ButtonSize = 'default' | 'sm' | 'lg' | 'icon' | 'xs' | 'icon-xs' | 'icon-sm' | 'icon-lg';
-
 export type { ChoyActionConfirm };
 
 /**
  * L3 action shell: ACL, confirm, busy, offline gate, then run/@execute.
  * Inner surface is always ChoyButton (L1). Does not call model methods by name.
+ * When nested under ChoyActionTray zone chrome, omitted variant/size inherit the zone;
+ * explicit props always win.
  */
 defineOptions({ name: 'ChoyActionButton', inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    variant?: ButtonVariant;
-    size?: ButtonSize;
+    variant?: ChoyActionChromeVariant;
+    size?: ChoyActionChromeSize;
     as?: string;
     class?: ClassValue;
     disabled?: boolean;
@@ -66,8 +61,7 @@ const props = withDefaults(
     run?: () => void | Promise<void>;
   }>(),
   {
-    variant: 'default',
-    size: 'default',
+    // variant/size intentionally omitted: inherit ActionTray zone chrome when present.
     as: 'button',
     type: 'button',
     actionMode: 'hide',
@@ -78,6 +72,15 @@ const props = withDefaults(
 const emit = defineEmits<{
   execute: [];
 }>();
+
+const chrome = inject(ChoyActionChromeKey, null);
+
+const resolvedVariant = computed(
+  (): ChoyActionChromeVariant => props.variant ?? unref(chrome)?.variant ?? 'default',
+);
+const resolvedSize = computed(
+  (): ChoyActionChromeSize => props.size ?? unref(chrome)?.size ?? 'default',
+);
 
 const { pending, aclVisible, offlineBlocked, effectiveDisabled, activate } = useChoyActionPolicy(
   props,
@@ -98,5 +101,7 @@ defineExpose({
   aclVisible,
   offlineBlocked,
   pending,
+  resolvedVariant,
+  resolvedSize,
 });
 </script>

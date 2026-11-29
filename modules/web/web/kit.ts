@@ -11,6 +11,14 @@ export { default as ChoyLayout } from './components/layout/ChoyLayout.vue';
 export { default as ChoyPage } from './components/layout/ChoyPage.vue';
 export { default as ChoyPageIoMenu } from './components/layout/ChoyPageIoMenu.vue';
 export { default as ChoyActionTray } from './components/layout/ChoyActionTray.vue';
+export {
+  ChoyActionChromeKey,
+  ChoyActionChromeZones,
+  type ChoyActionChrome,
+  type ChoyActionChromeSize,
+  type ChoyActionChromeVariant,
+  type ChoyActionChromeZone,
+} from './composables/choyActionChrome';
 export { default as ChoyConfirmHost } from './components/layout/ChoyConfirmHost.vue';
 export { default as ChoyDialogHost } from './components/layout/ChoyDialogHost.vue';
 export { default as ChoySkeleton } from './components/layout/ChoySkeleton.vue';

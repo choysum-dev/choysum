@@ -48,8 +48,6 @@ SPDX-License-Identifier: Apache-2.0
       <template v-if="isSettingsPresentation && resolvedShowActions">
         <ChoyActionButton
           type="button"
-          size="default"
-          variant="soft-primary"
           data-testid="settings-save"
           :disabled="!settingsDirty"
           :busy="controlsLocked"
@@ -60,7 +58,6 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyActionButton>
         <ChoyActionButton
           type="button"
-          size="default"
           variant="ghost"
           data-testid="settings-discard"
           :requires-connectivity="false"
@@ -74,19 +71,12 @@ SPDX-License-Identifier: Apache-2.0
       </template>
       <!-- Editing: Save/Cancel own the platform tray; domain tray is hidden. -->
       <template v-else-if="isEditing && resolvedShowActions">
-        <ChoyActionButton
-          type="button"
-          size="default"
-          variant="soft-primary"
-          :busy="controlsLocked"
-          @execute="onSaveExecute"
-        >
+        <ChoyActionButton type="button" :busy="controlsLocked" @execute="onSaveExecute">
           <Check class="size-4" aria-hidden="true" />
           {{ saveLabel }}
         </ChoyActionButton>
         <ChoyActionButton
           type="button"
-          size="default"
           variant="ghost"
           :requires-connectivity="false"
           :busy="controlsLocked"
@@ -96,13 +86,11 @@ SPDX-License-Identifier: Apache-2.0
           {{ _t('Cancel') }}
         </ChoyActionButton>
       </template>
-      <!-- Display: platform Edit stays soft-primary; domain CTAs use #statusbar-buttons. -->
+      <!-- Display: platform Edit inherits primary soft-primary; domain CTAs use #statusbar-buttons. -->
       <template v-else-if="resolvedShowActions">
         <ChoyActionButton
           v-if="viewMode === 'display' && effectiveRecordId && canEdit"
           type="button"
-          size="default"
-          variant="soft-primary"
           data-testid="form-primary-edit"
           :action-id="actionIds?.edit"
           :has-action="hasAction"
@@ -235,13 +223,15 @@ SPDX-License-Identifier: Apache-2.0
           role="toolbar"
           :aria-label="_t('Document actions')"
         >
-          <slot
-            name="statusbar-buttons"
-            :form-data="exposedFormData"
-            :record-id="effectiveRecordId"
-            :view-mode="viewMode"
-            :loading="loading"
-          />
+          <ChoyActionTray zone="statusbar" embedded>
+            <slot
+              name="statusbar-buttons"
+              :form-data="exposedFormData"
+              :record-id="effectiveRecordId"
+              :view-mode="viewMode"
+              :loading="loading"
+            />
+          </ChoyActionTray>
         </div>
         <div
           v-if="hasStatusbarStatus()"
@@ -335,6 +325,7 @@ import { cn } from '@/web/web/lib/utils';
 import type { UiModelStore } from '@/web/web/stores/uiModelStore';
 import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
 import ChoyActionMenuItem from '@/web/web/components/button/ChoyActionMenuItem.vue';
+import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { DropdownMenuSeparator } from '@/web/web/components/vendor/ui/dropdown-menu';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
