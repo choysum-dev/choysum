@@ -379,7 +379,7 @@ describe('ChoyAttachmentFieldChrome', () => {
     expect(avatar?.style.height).toBe('3rem');
     cssLen.unmount();
 
-    // Non-numeric CSS length still counts as explicit (hasExplicitImageBoxSize → true).
+    // Keyword / function sizes still count as explicit (hasExplicitImageBoxSize → true).
     const keyword = mountApp(ChoyAttachmentFieldChrome as any, {
       props: {
         ...baseLabels,
@@ -387,8 +387,8 @@ describe('ChoyAttachmentFieldChrome', () => {
         hasValue: true,
         presentation: 'image',
         table: true,
-        width: '10vw',
-        height: '10vw',
+        width: 'max-content',
+        height: 'max-content',
         fit: 'cover',
         imageClickAction: 'preview',
         title: 'photo.png',
@@ -399,8 +399,8 @@ describe('ChoyAttachmentFieldChrome', () => {
     });
     await flushPromises();
     const kwAvatar = keyword.q('button.choy-image-avatar') as HTMLElement | null;
-    expect(kwAvatar?.style.width).toBe('10vw');
-    expect(kwAvatar?.style.height).toBe('10vw');
+    expect(kwAvatar?.style.width).toBe('max-content');
+    expect(kwAvatar?.style.height).toBe('max-content');
     keyword.unmount();
   });
 
