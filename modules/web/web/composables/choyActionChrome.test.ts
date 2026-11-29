@@ -65,10 +65,10 @@ describe('choyActionChrome', () => {
   });
 
   test('ActionTray explicit chrome prop wins over zone', async () => {
-    let seen: { variant?: string; size?: string } | null = null;
+    const seen: { value: { variant?: string; size?: string } | null } = { value: null };
     const Probe = defineComponent({
       setup() {
-        seen = unref(inject(ChoyActionChromeKey, null)) as typeof seen;
+        seen.value = unref(inject(ChoyActionChromeKey, null)) as typeof seen.value;
         return () => h('span', { 'data-testid': 'chrome-probe' });
       },
     });
@@ -80,9 +80,29 @@ describe('choyActionChrome', () => {
       slots: { default: () => h(Probe) },
     });
     await flushPromises();
-    expect(seen?.variant).toBe('ghost');
-    expect(seen?.size).toBe('sm');
+    expect(seen.value?.variant).toBe('ghost');
+    expect(seen.value?.size).toBe('sm');
     expect(w.q('[data-testid=chrome-probe]')).not.toBeNull();
+    w.unmount();
+  });
+
+  test('ActionTray without zone or chrome provides null chrome', async () => {
+    const seen: { value: { variant?: string; size?: string } | null } = {
+      value: { variant: 'ghost', size: 'sm' },
+    };
+    const Probe = defineComponent({
+      setup() {
+        seen.value = unref(inject(ChoyActionChromeKey, null)) as typeof seen.value;
+        return () => h('span', { 'data-testid': 'chrome-null' });
+      },
+    });
+    const w = mountApp(ChoyActionTray as any, {
+      props: { ariaLabel: 'Bare' },
+      slots: { default: () => h(Probe) },
+    });
+    await flushPromises();
+    expect(seen.value).toBeNull();
+    expect(w.q('[data-testid=chrome-null]')).not.toBeNull();
     w.unmount();
   });
 

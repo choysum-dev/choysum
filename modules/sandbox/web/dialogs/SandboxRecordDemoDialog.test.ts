@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
-import { nextTick, reactive } from 'vue';
+import { nextTick } from 'vue';
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import SandboxRecordDemoDialog from './SandboxRecordDemoDialog.vue';
+
+type DemoDialogProps = {
+  modelValue: boolean;
+  recordId?: string;
+  summary?: string;
+};
 
 describe('SandboxRecordDemoDialog', () => {
   const origSuccess = ChoyMessage.success;
@@ -30,21 +36,22 @@ describe('SandboxRecordDemoDialog', () => {
   } = {}) {
     const pinia = createPinia();
     setActivePinia(pinia);
-    const props = reactive({
-      modelValue: opts.modelValue ?? true,
-      recordId: opts.recordId,
-      summary: opts.summary,
-    });
+    let props: DemoDialogProps | null = null;
     const m = mountApp(SandboxRecordDemoDialog as any, {
-      props,
+      props: {
+        modelValue: opts.modelValue ?? true,
+        recordId: opts.recordId,
+        summary: opts.summary,
+      },
       reactiveProps: true,
       plugins: [pinia],
       on: {
         'onUpdate:modelValue': (v: boolean) => {
-          props.modelValue = v;
+          if (props) props.modelValue = v;
         },
       },
     });
+    props = m.props as DemoDialogProps;
     return { m, props };
   }
 
@@ -79,13 +86,16 @@ describe('SandboxRecordDemoDialog', () => {
     const noteOnly = mountDialog({});
     await flushPromises();
     await (noteOnly.m.setupState() as typeof ss).onSubmit({ formData: { Note: 'solo' } });
+    await flushPromises();
     expect(messages.some(x => x.includes('solo'))).toBe(true);
+    expect(noteOnly.props.modelValue).toBe(false);
     noteOnly.m.unmount();
 
     messages.length = 0;
     const recordOnly = mountDialog({ recordId: 'r2' });
     await flushPromises();
     await (recordOnly.m.setupState() as typeof ss).onSubmit({ formData: { Note: '  ' } });
+    await flushPromises();
     expect(messages.length).toBe(1);
     expect(recordOnly.props.modelValue).toBe(false);
     recordOnly.m.unmount();
@@ -94,6 +104,7 @@ describe('SandboxRecordDemoDialog', () => {
     const bare = mountDialog({});
     await flushPromises();
     await (bare.m.setupState() as typeof ss).onSubmit({ formData: {} });
+    await flushPromises();
     expect(messages.length).toBe(1);
     expect(bare.props.modelValue).toBe(false);
     bare.m.unmount();
