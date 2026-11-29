@@ -1,34 +1,26 @@
----
-name: service-api-guidelines
-description: >-
-  House rules for Choysum business-module Service APIs (model-as-service, thin
-  command envelopes, identity from session, RPC discovery, codec honesty). Use
-  when writing, reviewing, or refactoring modules/*/service/** (especially
-  models and public static PascalCase async methods); when adding XxxReq/Params
-  types; when exposing or hiding gRPC verbs; or when asked about Service API
-  design vs Odoo / DTO / auth.User vs Token.
----
-
 # Business module Service API guidelines
 
-House rules for `modules/*/service/**` (business modules; not core platform
-internals). **This skill is authoritative on clean checkouts.**
+Part of [`module-dev`](../SKILL.md). House rules for `modules/*/service/**`
+(business modules; not core platform internals). **Authoritative on clean
+checkouts.**
 
 **Before changing public static methods or request/response envelopes, read this
-skill.** Hard-cut execution is separate and may live only in local maintainer
-docs (see below).
+reference.** Hard-cut execution is separate and may live only in local
+maintainer docs (see below).
 
 Optional long-form under gitignored `.dev/` (skip if absent; not in git):
 
 | Path | Read when (local only) |
 | --- | --- |
-| `.dev/docs/core/service/business_module_service_api_principles.md` | Extra author norms beyond this skill |
+| `.dev/docs/core/service/business_module_service_api_principles.md` | Extra author norms beyond this reference |
 | `.dev/docs/core/service/business_module_service_api_review20260920.md` | Context on current gaps vs Odoo |
 | `.dev/docs/core/service/business_module_service_api_hardcut_plan20260920.md` | No-compat migration waves (`PR-W1`…`PR-W5`) |
 | `.dev/docs/infra/cross_app_service_import_boundary_plan20260901.md` | Dial vs value-import across applications |
 | `.dev/docs/core/service/orm/basemodel-author-api-design.md` | CRUD / env axes on BaseModel |
 
-Related skills: [`module-initdata`](../module-initdata/SKILL.md) for authz seed placement; do not confuse init-data ownership with Service RPC shape.
+Related: [initdata](./initdata.md) for authz seed placement; do not confuse
+init-data ownership with Service RPC shape. Model field/IMD authoring:
+[model-and-imd](./model-and-imd.md).
 
 ## Motto
 
@@ -126,4 +118,5 @@ When reviewing a change, report:
 
 - Primary surface: `modules/*/service/models/**/*.ts` and exported service entrypoints.
 - Skip generated protobuf/clients unless the user asks to update call sites after a hardcut.
-- `modules/core/service/**` platform changes follow BaseModel / protobuf docs, not this skill’s domain author checklist alone.
+- `modules/core/service/**` platform changes follow BaseModel / protobuf docs, not this
+  reference’s domain author checklist alone.
