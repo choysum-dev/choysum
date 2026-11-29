@@ -22,3 +22,8 @@ Do **not** list `web` in domain `depends`. The web shell depends on `core` / `au
 - **`--web-shell-profile=minimal`:** shell only — no document/message/audit (ProvisionMinimal).
 
 Loader notes: `module` must be the applying module; `application` may be cross-app; `model` is a short name; use `ref` / `modelRef` / `refBy` for links.
+
+## See also
+
+- Module development skill (checklist + topic index): [`.agents/skills/module-dev/SKILL.md`](../.agents/skills/module-dev/SKILL.md)
+- Full init-data ownership rules: [`.agents/skills/module-dev/references/initdata.md`](../.agents/skills/module-dev/references/initdata.md)
