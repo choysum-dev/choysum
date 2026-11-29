@@ -482,6 +482,22 @@ describe('ChoyImageField mount wiring', () => {
     m.unmount();
   });
 
+  test('table display with only height stays square (not 32×height)', async () => {
+    const m = mountField(
+      makeBinding({
+        value: { previewUrl: '/preview/img.png', fileName: 'photo.png', kind: 'set' },
+      }),
+      'display',
+      { height: 48 },
+      { slotRenderMode: 'table' }
+    );
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('48px');
+    expect(avatar?.style.height).toBe('48px');
+    m.unmount();
+  });
+
   test('form avatar honors width/height props', async () => {
     const m = mountField(
       makeBinding({

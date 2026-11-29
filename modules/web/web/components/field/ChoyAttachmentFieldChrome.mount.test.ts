@@ -304,6 +304,31 @@ describe('ChoyAttachmentFieldChrome', () => {
     m.unmount();
   });
 
+  test('image presentation + table: width 0 falls back to default thumb', async () => {
+    installButtonStub();
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        width: 0,
+        fit: 'cover',
+        imageClickAction: 'preview',
+        title: 'photo.png',
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar?.style.width).toBe('32px');
+    expect(avatar?.style.height).toBe('32px');
+    m.unmount();
+  });
+
   test('file presentation + table: keeps AttachmentTitle', async () => {
     installButtonStub();
     const m = mountApp(ChoyAttachmentFieldChrome as any, {

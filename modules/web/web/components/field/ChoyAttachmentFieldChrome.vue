@@ -501,7 +501,13 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
 function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
-  return value !== undefined && value !== null && String(value).trim() !== '';
+  if (value === undefined || value === null) return false;
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0;
+  const trimmed = String(value).trim();
+  if (!trimmed) return false;
+  // Numeric strings: reject non-positive so width: 0 / "0" fall back to defaults.
+  if (/^\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed) > 0;
+  return true;
 }
 
 /**
