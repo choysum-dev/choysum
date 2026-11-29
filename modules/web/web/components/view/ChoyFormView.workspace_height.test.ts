@@ -59,10 +59,8 @@ function actionBarLeadingOrder(root: Element): string[] {
       out.push('page-title');
       return;
     }
-    // Title-as-menu trigger: record page-title, skip the whole-button label blob.
+    // Title-adjacent ⋮ overflow trigger — skip so it does not pollute the order labels.
     if (testId === 'page-io-menu-trigger') {
-      const title = node.querySelector('[data-slot="page-title"]');
-      if (title) out.push('page-title');
       return;
     }
     if (node.tagName === 'BUTTON' || node.tagName === 'button') {

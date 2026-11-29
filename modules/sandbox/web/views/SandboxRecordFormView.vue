@@ -23,6 +23,14 @@ SPDX-License-Identifier: Apache-2.0
     -->
     <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
       <ChoyStatusbarButton
+        v-if="!loading"
+        data-testid="sandbox-form-demo-dialog"
+        variant="outline"
+        @execute="openDemoDialog(formData, slotRecordId)"
+      >
+        {{ _t('Open demo dialog') }}
+      </ChoyStatusbarButton>
+      <ChoyStatusbarButton
         v-if="!loading && showMarkOpen(formData, slotRecordId)"
         data-testid="sandbox-mark-open"
         :busy="stateBusy"
@@ -332,6 +340,12 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
   </ChoyFormView>
+
+  <SandboxRecordDemoDialog
+    v-model:open="demoOpen"
+    :record-id="demoRecordId"
+    :summary="demoSummary"
+  />
 </template>
 
 <script setup lang="ts">
@@ -391,11 +405,15 @@ import {
   useFormWorkflowAction,
   type ChoyViewMode as ViewMode,
 } from '@/web';
+import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
 
 defineOptions({ name: 'SandboxRecordFormView', inheritAttrs: true });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordFormView' });
 const linesTab = ref('lines-table');
+const demoOpen = ref(false);
+const demoRecordId = ref('');
+const demoSummary = ref('');
 const formViewRef = ref<{
   reloadDisplay?: () => Promise<void>;
   refresh?: () => Promise<void>;
@@ -456,6 +474,17 @@ async function markState(slotRecordId: string | undefined, next: WorkflowState):
   await runStateWorkflow(async () => {
     await store.UpdateById(id, { State: next, Progress: next } as Partial<SandboxRecord>);
   });
+}
+
+function openDemoDialog(
+  formData: Partial<SandboxRecord> | undefined,
+  slotRecordId: string | undefined,
+): void {
+  demoRecordId.value = String(slotRecordId || '').trim();
+  const title = String(formData?.Title ?? '').trim();
+  const nameChar = String(formData?.NameChar ?? '').trim();
+  demoSummary.value = title || nameChar;
+  demoOpen.value = true;
 }
 
 const defaultLineRecord = computed((): Partial<SandboxLine> => ({

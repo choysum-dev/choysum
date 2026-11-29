@@ -8,7 +8,8 @@ SPDX-License-Identifier: Apache-2.0
     Column host: toolbar row + Vue-owned search-fit row (narrow SearchFit teleports here).
     data-slot=view-action-bar stays on the toolbar so width observers keep measuring it.
 
-    Leading contract: [identity: title menu] [actions: platform → domain] | find | present
+    Leading contract: [identity: title + ⋮] [actions: platform → domain] | find | present
+    (No rule between identity and actions — the ⋮ already marks the boundary.)
   -->
   <div
     class="choy-view-action-bar-host flex min-w-0 w-full flex-col"
@@ -36,7 +37,7 @@ SPDX-License-Identifier: Apache-2.0
         data-slot="view-action-bar-leading"
         :class="
           cn(
-            'flex min-w-0 flex-nowrap items-center gap-3',
+            'flex min-w-0 flex-nowrap items-center gap-1',
             props.layout === 'split' ? 'flex-1' : '',
           )
         "
@@ -44,22 +45,15 @@ SPDX-License-Identifier: Apache-2.0
         <div
           v-if="$slots.identity"
           data-slot="view-action-bar-identity"
-          class="flex min-w-0 shrink-0 items-center gap-2"
+          class="flex min-w-0 shrink-0 items-center gap-0.5"
         >
           <slot name="identity" />
         </div>
 
-        <Separator
-          v-if="$slots.identity && showActionsCluster()"
-          orientation="vertical"
-          data-testid="view-action-bar-identity-sep"
-          class="mx-0 !h-4 w-px shrink-0"
-        />
-
         <div
           v-if="showActionsCluster()"
           data-slot="view-action-bar-actions"
-          class="flex min-w-0 flex-nowrap items-center gap-3"
+          class="flex min-w-0 flex-nowrap items-center gap-2"
         >
           <ChoyActionTray v-if="$slots['system-actions']" :aria-label="props.systemActionsLabel">
             <slot name="system-actions" />

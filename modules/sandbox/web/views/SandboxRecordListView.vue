@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     :has-action="hasAction"
     detail-path="/sandbox/records/:id"
   >
-    <template v-if="showHeader" #header-right>
+    <template #header-right>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"
@@ -24,13 +24,26 @@ SPDX-License-Identifier: Apache-2.0
       />
     </template>
 
-    <!-- Domain bulk workflow → List selection contextual (pairs with Form statusbar). -->
+    <!-- Global (non-selection) CTA after New; hidden while selection owns the actions cluster. -->
+    <template #secondary-actions>
+      <ChoyActionButton
+        type="button"
+        size="default"
+        variant="ghost"
+        data-testid="sandbox-list-demo-dialog"
+        @execute="demoOpen = true"
+      >
+        {{ _t('Open demo dialog') }}
+      </ChoyActionButton>
+    </template>
+
+    <!-- Domain bulk workflow → after Delete in the selection toolbar (pairs with Form statusbar). -->
     <template #contextual-actions="{ selectedItems }">
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('draft', selectedItems).length"
         data-testid="sandbox-list-mark-open"
-        size="sm"
-        variant="outline"
+        size="default"
+        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'open')"
       >
@@ -40,8 +53,8 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('open', selectedItems).length"
         data-testid="sandbox-list-mark-done"
-        size="sm"
-        variant="outline"
+        size="default"
+        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'done')"
       >
@@ -51,8 +64,8 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('done', selectedItems).length"
         data-testid="sandbox-list-reset-draft"
-        size="sm"
-        variant="outline"
+        size="default"
+        variant="ghost"
         :busy="bulkBusy"
         @execute="() => void markSelected(selectedItems, 'draft')"
       >
@@ -75,10 +88,12 @@ SPDX-License-Identifier: Apache-2.0
     </ChoyManyToOneField>
     <ChoyDatetimeField prop="UpdatedAt" mode="datetime" :store="store" />
   </ChoyListView>
+
+  <SandboxRecordDemoDialog v-model:open="demoOpen" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -104,6 +119,7 @@ import {
   type ChoyViewSwitcherOption,
 } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
+import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
 import {
   sandboxWorkflowSourceState,
@@ -113,6 +129,7 @@ import {
 
 defineOptions({ name: 'SandboxRecordListView', inheritAttrs: false });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordListView' });
+const demoOpen = ref(false);
 
 const props = withDefaults(
   defineProps<{
@@ -126,7 +143,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'SandboxRecordListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
-const { showHeader } = props;
 const { hasAction } = usePermission();
 const canWriteRecord = computed(() => hasAction(sandboxRecordActions.edit));
 

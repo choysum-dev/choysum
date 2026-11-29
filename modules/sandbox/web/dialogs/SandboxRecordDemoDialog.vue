@@ -1,0 +1,66 @@
+<!--
+SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+SPDX-License-Identifier: Apache-2.0
+-->
+
+<template>
+  <ChoyDialog v-model:open="open">
+    <ChoyDialogContent
+      class="sandbox-record-demo-dialog max-w-md gap-4 p-5"
+      data-testid="sandbox-record-demo-dialog"
+    >
+      <ChoyDialogHeader class="space-y-1 text-start">
+        <ChoyDialogTitle>{{ _t('Sandbox action dialog') }}</ChoyDialogTitle>
+        <ChoyDialogDescription>
+          {{
+            _t(
+              'Kitchen-sink demo of a local v-model:open dialog opened from List (after New) or Form statusbar.',
+            )
+          }}
+        </ChoyDialogDescription>
+      </ChoyDialogHeader>
+
+      <div class="space-y-2 text-sm text-muted-foreground" data-testid="sandbox-record-demo-dialog-body">
+        <p v-if="recordId">{{ _t('Record: %s', recordId) }}</p>
+        <p v-if="summary">{{ summary }}</p>
+        <p v-else-if="!recordId">{{ _t('No record context (opened from List).') }}</p>
+      </div>
+
+      <ChoyDialogFooter>
+        <ChoyButton type="button" variant="outline" data-testid="sandbox-record-demo-dialog-close" @click="open = false">
+          {{ _t('Close') }}
+        </ChoyButton>
+        <ChoyActionButton type="button" data-testid="sandbox-record-demo-dialog-confirm" @execute="open = false">
+          {{ _t('Confirm') }}
+        </ChoyActionButton>
+      </ChoyDialogFooter>
+    </ChoyDialogContent>
+  </ChoyDialog>
+</template>
+
+<script setup lang="ts">
+import {
+  ChoyActionButton,
+  ChoyButton,
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogDescription,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
+} from '@/web';
+import { createTranslate } from '@/web/web/i18n';
+
+defineOptions({ name: 'SandboxRecordDemoDialog' });
+
+const { _t } = createTranslate('sandbox', { scope: 'web/dialogs/SandboxRecordDemoDialog' });
+
+const open = defineModel<boolean>('open', { default: false });
+
+defineProps<{
+  /** Optional Form record id shown in the body. */
+  recordId?: string;
+  /** Optional one-line summary (e.g. Title / NameChar). */
+  summary?: string;
+}>();
+</script>

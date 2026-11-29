@@ -53,7 +53,7 @@ SPDX-License-Identifier: Apache-2.0
         {{ _t('Discard') }}
       </ChoyActionButton>
 
-      <!-- Selection toolbar lives in the actions cluster; find keeps Search. -->
+      <!-- Selection toolbar owns the actions cluster; Search hides while selected. -->
       <div
         v-if="showActions && hasSelection"
         data-anchor="choy.list.selection-bar"
@@ -90,6 +90,14 @@ SPDX-License-Identifier: Apache-2.0
           <Trash2 class="size-4" aria-hidden="true" />
           {{ _t('Delete') }}
         </ChoyActionButton>
+
+        <!-- Platform Delete | domain bulk (Mark Open / …). -->
+        <Separator
+          v-if="deleteAction && canDelete && hasContextualActionsSlot()"
+          orientation="vertical"
+          class="mx-0 !h-4 w-px shrink-0"
+          data-testid="list-contextual-actions-sep"
+        />
 
         <slot
           name="contextual-actions"
@@ -139,8 +147,8 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" :selected-items="selectedItems" />
     </template>
 
-    <!-- Find zone keeps Search whether or not rows are selected. -->
-    <template #center>
+    <!-- Find zone: hide Search while selection owns the actions cluster. -->
+    <template v-if="!hasSelection" #center>
       <ChoySearchFit v-if="resolvedSearchView">
         <component :is="resolvedSearchView" class="min-w-0 w-full" :store="store" @query-update="onSearch" />
       </ChoySearchFit>
@@ -520,6 +528,11 @@ provide(
 provide(FIELD_ERROR_SPACE_KEY, 'overlay');
 const slots = useSlots();
 
+/** True when the product view fills domain bulk after Delete. */
+function hasContextualActionsSlot(): boolean {
+  return !!(slots['contextual-actions'] || slots['selection-actions'] || slots['user-actions']);
+}
+
 const emit = defineEmits<{
   (e: 'before-load', payload: { query: QueryCondition<T>; page: number; pageSize: number; confirm: () => void; cancel: () => void }): void;
   (e: 'before-refresh', payload: { confirm: () => void; cancel: () => void }): void;
@@ -754,7 +767,7 @@ function selectionRowKey(row: any): string | number | undefined {
 
 const selection = useTableSelection(selectionRowKey, props.selectionMode);
 
-// Selected items; bulk actions live in the actions cluster (find keeps Search).
+// Selected items; bulk actions live in the actions cluster (Search hides while selected).
 const selectedItems = ref<any[]>([]);
 const hasSelection = computed(() => selectedItems.value.length > 0);
 

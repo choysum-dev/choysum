@@ -4,7 +4,13 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoyPage :title="pageTitle" :store="recordStore">
+  <ChoyPage
+    :title="pageTitle"
+    :store="recordStore"
+    action-import
+    action-export
+    :action-import-upload-hint="importUploadHint"
+  >
     <SandboxRecordKanbanView />
   </ChoyPage>
 </template>
@@ -21,6 +27,9 @@ defineOptions({ name: 'SandboxRecordKanbanPage' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/pages/SandboxRecordKanban' });
 const pageTitle = _t('Sandbox Record Kanban');
+const importUploadHint = _t(
+  'Upload a UTF-8 CSV with columns such as NameChar, Title, Code, State, IsActive, Sequence.',
+);
 
 const recordStore = createModelStore<typeof SandboxRecord>('sandbox.SandboxRecord', {
   storeId: 'SandboxRecord_ListKanban',

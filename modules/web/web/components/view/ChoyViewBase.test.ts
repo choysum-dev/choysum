@@ -172,7 +172,7 @@ describe('ChoyViewBase', () => {
     }
   });
 
-  test('mounts page title as overflow menu trigger when showTitleOverflow', async () => {
+  test('mounts plain page title beside a separate ⋮ overflow trigger when showTitleOverflow', async () => {
     setActivePinia(createPinia());
     const mounted = mountApp(ChoyViewBase as any, {
       props: {
@@ -190,13 +190,14 @@ describe('ChoyViewBase', () => {
     await flushPromises();
     expect(mounted.q('.choy-page__title-actions')).not.toBeNull();
     expect(mounted.q('[data-testid=overflow-item]')?.textContent).toBe('Refresh');
-    const trigger = mounted.q('[data-testid=page-io-menu-trigger]') as HTMLElement | null;
-    expect(trigger).not.toBeNull();
-    const title = trigger!.querySelector('[data-slot=page-title]') as HTMLElement | null;
+    const title = mounted.q('[data-slot=page-title]') as HTMLElement | null;
     expect(title?.textContent).toBe('Partners');
     expect(title?.className || '').toContain('max-w-[10rem]');
     expect(title?.className || '').toContain('text-base');
     expect(title?.className || '').toContain('truncate');
+    // Title is identity only; ⋮ is the menu trigger.
+    expect(title?.closest('[data-testid=page-io-menu-trigger]')).toBeNull();
+    expect(mounted.q('[data-testid=page-io-menu-trigger]')).not.toBeNull();
     mounted.unmount();
   });
 
