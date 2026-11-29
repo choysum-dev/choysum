@@ -6,9 +6,16 @@ import {
   useReactiveCollaborationCaps,
   type CollaborationCaps,
 } from '@/web/web/platform/collaborationCaps';
-import type { ChatterTimelineEntry } from './chatterTypes';
+import type {
+  ChatterMessageRow,
+  ChatterTimelineEntry,
+} from './chatterTypes';
 import { getFieldChangeStore, getMessageStore } from './chatterStores';
-import { mergeChatterTimeline } from './mergeChatterTimeline';
+import {
+  compareChatterTimelineEntries,
+  mergeChatterTimeline,
+  parseChatterTimestamp,
+} from './mergeChatterTimeline';
 
 const MESSAGE_FIELDS = ['Id', 'Type', 'Body', 'AuthorUid', 'CreatedAt'] as const;
 const FIELD_CHANGE_FIELDS = ['Id', 'Field', 'Kind', 'OldValue', 'NewValue', 'ActorUid', 'At'] as const;
@@ -38,6 +45,39 @@ export function useInjectedChatterTimeline(
   return (override ?? useChatterTimeline)(model, resId, deps);
 }
 
+function messageRowToEntry(row: ChatterMessageRow): ChatterTimelineEntry | null {
+  const id = String(row?.Id || '').trim();
+  let at = parseChatterTimestamp(row?.CreatedAt);
+  // Local Post rows should always land; fall back when CreatedAt is missing in tests/stubs.
+  if (at == null && id) at = Date.now();
+  if (!id || at == null) return null;
+  return {
+    kind: 'message',
+    id,
+    at,
+    type: String(row?.Type || 'comment').trim() || 'comment',
+    body: String(row?.Body ?? ''),
+    authorUid:
+      row?.AuthorUid == null || String(row.AuthorUid).trim() === ''
+        ? null
+        : String(row.AuthorUid).trim(),
+  };
+}
+
+function upsertTimelineEntry(
+  list: ChatterTimelineEntry[],
+  entry: ChatterTimelineEntry
+): ChatterTimelineEntry[] {
+  const next = list.filter(e => !(e.kind === entry.kind && e.id === entry.id));
+  next.push(entry);
+  next.sort(compareChatterTimelineEntries);
+  return next;
+}
+
+/**
+ * Chatter timeline. Local writes upsert from Post return rows; tip/poll refresh
+ * is for other clients / unknown tip ids (SubscribeThread already fans message + audit tips).
+ */
 export function useChatterTimeline(
   model: Ref<string>,
   resId: Ref<string | undefined>,
@@ -47,6 +87,8 @@ export function useChatterTimeline(
   const loading = ref(false);
   const error = ref<string | null>(null);
   let refreshGeneration = 0;
+  let inFlight: Promise<void> | null = null;
+  let trailingRequested = false;
 
   const capsRef = deps?.caps
     ? computed(() => deps.caps as CollaborationCaps)
@@ -66,7 +108,20 @@ export function useChatterTimeline(
     }
   }
 
-  async function refresh(): Promise<void> {
+  function hasKnownId(knownId: string): boolean {
+    const id = String(knownId || '').trim();
+    if (!id) return false;
+    return entries.value.some(entry => entry.id === id);
+  }
+
+  /** Insert/replace a Message row from Post without a full Search refresh. */
+  function upsertMessageEntry(row: ChatterMessageRow): void {
+    const entry = messageRowToEntry(row);
+    if (!entry) return;
+    entries.value = upsertTimelineEntry(entries.value, entry);
+  }
+
+  async function doRefresh(): Promise<void> {
     const generation = ++refreshGeneration;
     const caps = capsRef.value;
     const threadModel = String(model.value || '').trim();
@@ -105,13 +160,55 @@ export function useChatterTimeline(
     }
   }
 
+  /**
+   * Single-flight refresh with one trailing pass so overlapping tip/poll calls
+   * share work without dropping a late tip. Pass `force` on model/resId changes so
+   * a hung prior Search cannot block the new thread (generation still discards stale results).
+   */
+  async function refresh(opts?: { force?: boolean }): Promise<void> {
+    if (inFlight && !opts?.force) {
+      trailingRequested = true;
+      return inFlight;
+    }
+    const run = async () => {
+      do {
+        trailingRequested = false;
+        await doRefresh();
+      } while (trailingRequested);
+    };
+    const flight = run();
+    inFlight = flight;
+    try {
+      await flight;
+    } finally {
+      if (inFlight === flight) inFlight = null;
+    }
+  }
+
+  /**
+   * Tip-driven refresh: skip when tip entity id is already on the timeline
+   * (local Post upsert). Empty knownId always refreshes.
+   */
+  async function refreshUnlessKnown(knownId?: string | null): Promise<void> {
+    const id = String(knownId || '').trim();
+    if (id && hasKnownId(id)) return;
+    await refresh();
+  }
+
   watch(
     [model, resId, () => capsRef.value.message, () => capsRef.value.audit],
     () => {
-      void refresh();
+      void refresh({ force: true });
     },
     { immediate: true }
   );
 
-  return { entries, loading, error, refresh };
+  return {
+    entries,
+    loading,
+    error,
+    refresh,
+    refreshUnlessKnown,
+    upsertMessageEntry,
+  };
 }

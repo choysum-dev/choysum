@@ -266,6 +266,9 @@ func TestSubscribeThreadFansInAuditFieldChangeTips(t *testing.T) {
 	if got[0].GetModel() != "partner.Partner" || got[0].GetResId() != "p1" {
 		t.Fatalf("unexpected tip locators: %#v", got[0])
 	}
+	if got[0].GetMessageId() != "fc-1" {
+		t.Fatalf("expected fieldChangeId mapped to message_id, got %#v", got[0])
+	}
 
 	if err := inner.Publish(context.Background(), bus.Event{
 		Topic:  bus.TopicMessageThreadChanged,

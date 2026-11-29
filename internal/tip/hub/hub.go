@@ -20,12 +20,13 @@ const (
 	defaultMaxStreamsPerUser = 8
 	tipBufferSize            = 16
 
-	payloadKeyModel       = "model"
-	payloadKeyResID       = "resId"
-	payloadKeyMessageID   = "messageId"
-	payloadKeyUserID      = "userId"
-	payloadKeyJobID       = "jobId"
-	payloadKeyOperationID = "operationId"
+	payloadKeyModel         = "model"
+	payloadKeyResID         = "resId"
+	payloadKeyMessageID     = "messageId"
+	payloadKeyFieldChangeID = "fieldChangeId"
+	payloadKeyUserID        = "userId"
+	payloadKeyJobID         = "jobId"
+	payloadKeyOperationID   = "operationId"
 )
 
 // Hub serves TipHub server-streaming RPCs by subscribing to the host EventBus.
@@ -221,12 +222,17 @@ func (h *Hub) releaseStream(userID string) {
 }
 
 func eventToTip(event bus.Event) *tippb.Tip {
+	// Tip.message_id carries the thread entity id: Message.Id or FieldChange.Id.
+	messageID := payloadString(event, payloadKeyMessageID)
+	if messageID == "" {
+		messageID = payloadString(event, payloadKeyFieldChangeID)
+	}
 	tip := &tippb.Tip{
 		Topic:     event.Topic,
 		Source:    event.Source,
 		Model:     payloadString(event, payloadKeyModel),
 		ResId:     payloadString(event, payloadKeyResID),
-		MessageId: payloadString(event, payloadKeyMessageID),
+		MessageId: messageID,
 		UserId:    payloadString(event, payloadKeyUserID),
 	}
 	if !event.At.IsZero() {

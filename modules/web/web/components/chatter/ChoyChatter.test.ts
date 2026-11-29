@@ -27,13 +27,21 @@ import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
 
 describe('ChoyChatter', () => {
   const refresh = fnRecorder(async () => undefined);
+  const refreshUnlessKnown = fnRecorder(async () => undefined);
+  const upsertMessageEntry = fnRecorder(() => undefined);
   const entries = ref<any[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
   const SearchByRecord = fnRecorder(async () => [] as any[]);
   const Follow = fnRecorder(async () => ({ UserId: 'usr_test' }));
   const Unfollow = fnRecorder(async () => 1);
-  const Post = fnRecorder(async () => ({ Id: 'm1' }));
+  const Post = fnRecorder(async () => ({
+    Id: 'm1',
+    Type: 'comment',
+    Body: 'hello world',
+    AuthorUid: 'usr_test',
+    CreatedAt: '2024-01-01T00:00:00.000Z',
+  }));
   const composerClear = fnRecorder();
   let pinia: ReturnType<typeof createPinia>;
 
@@ -41,6 +49,8 @@ describe('ChoyChatter', () => {
     pinia = createPinia();
     setActivePinia(pinia);
     refresh.mockClear();
+    refreshUnlessKnown.mockClear();
+    upsertMessageEntry.mockClear();
     composerClear.mockClear();
     entries.value = [];
     loading.value = false;
@@ -52,7 +62,13 @@ describe('ChoyChatter', () => {
     SearchByRecord.mockImplementation(async () => []);
     Follow.mockImplementation(async () => ({ UserId: 'usr_test' }));
     Unfollow.mockImplementation(async () => 1);
-    Post.mockImplementation(async () => ({ Id: 'm1' }));
+    Post.mockImplementation(async () => ({
+      Id: 'm1',
+      Type: 'comment',
+      Body: 'hello world',
+      AuthorUid: 'usr_test',
+      CreatedAt: '2024-01-01T00:00:00.000Z',
+    }));
     useAuthStore().currentUser = { Id: 'usr_test', Name: 'Tester' } as any;
 
     stubSfc(ChoyCard as any, {
@@ -131,7 +147,14 @@ describe('ChoyChatter', () => {
   function storeProvide(caps?: { message: boolean; audit: boolean; document: boolean }) {
     return {
       [CollaborationCapsKey]: caps ?? { message: true, audit: true, document: true },
-      [UseChatterTimelineKey]: () => ({ entries, loading, error, refresh }),
+      [UseChatterTimelineKey]: () => ({
+        entries,
+        loading,
+        error,
+        refresh,
+        refreshUnlessKnown,
+        upsertMessageEntry,
+      }),
       [UseChatterThreadTipsKey]: () => undefined,
       [GetMessageStoreKey]: () => ({ Post, SearchByRecord: async () => [] }),
       [GetFollowerStoreKey]: () => ({ SearchByRecord, Follow, Unfollow }),
@@ -329,7 +352,9 @@ describe('ChoyChatter', () => {
       ResId: 'res_1',
       Body: 'hello world',
     });
-    expect(refresh.calls.length).toBeGreaterThanOrEqual(1);
+    expect(refresh.calls.length).toBe(0);
+    expect(upsertMessageEntry.calls.length).toBe(1);
+    expect(upsertMessageEntry.calls[0]?.[0]?.Id).toBe('m1');
     expect(composerClear.calls.length).toBeGreaterThanOrEqual(1);
 
     SearchByRecord.mockImplementation(async () => []);
@@ -382,18 +407,20 @@ describe('ChoyChatter', () => {
     await flushPromises();
     composerClear.mockClear();
     refresh.mockClear();
+    upsertMessageEntry.mockClear();
     mounted.click('.composer-post');
     await nextTick();
     mounted.props.resId = 'res_b';
     await flushPromises();
     // Model/resId watcher clears the composer once on switch.
     const clearsOnSwitch = composerClear.calls.length;
-    resolvePost({ Id: 'm1' });
+    resolvePost({ Id: 'm1', CreatedAt: '2024-01-01T00:00:00.000Z' });
     await flushPromises();
-    // Stale completion must not clear again or assign an error on the new thread.
+    // Stale completion must not clear again, upsert, or assign an error on the new thread.
     expect(composerClear.calls.length).toBe(clearsOnSwitch);
     expect(mounted.q('.composer-error')?.textContent).toBe('');
     expect(refresh.calls.length).toBe(0);
+    expect(upsertMessageEntry.calls.length).toBe(0);
     mounted.unmount();
   });
 

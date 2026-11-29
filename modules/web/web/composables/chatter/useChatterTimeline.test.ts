@@ -252,6 +252,89 @@ describe('useChatterTimeline', () => {
     scope.stop();
   });
 
+  test('upsertMessageEntry inserts without Search and refreshUnlessKnown skips known ids', async () => {
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueueResolved([]);
+    fields.enqueueResolved([]);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    const searchesAfterMount = messages.search.calls.length;
+    timeline.upsertMessageEntry({
+      Id: 'm-local',
+      Type: 'comment',
+      Body: 'hi',
+      AuthorUid: 'u1',
+      CreatedAt: '2024-01-03T00:00:00.000Z',
+    });
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-local']);
+    expect(messages.search.calls.length).toBe(searchesAfterMount);
+
+    messages.enqueueResolved([
+      { Id: 'm-remote', Type: 'comment', Body: 'there', AuthorUid: 'u2', CreatedAt: '2024-01-04T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    await timeline.refreshUnlessKnown('m-local');
+    expect(messages.search.calls.length).toBe(searchesAfterMount);
+
+    await timeline.refreshUnlessKnown('m-unknown');
+    await flush();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-remote']);
+    scope.stop();
+  });
+
+  test('single-flight refresh coalesces overlapping callers with a trailing pass', async () => {
+    let resolveFirst: ((rows: unknown[]) => void) | undefined;
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueue(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        })
+    );
+    messages.enqueueResolved([
+      { Id: 'm-trail', Type: 'comment', Body: 'trail', AuthorUid: 'u1', CreatedAt: '2024-01-05T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    fields.enqueueResolved([]);
+
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+
+    const first = timeline.refresh();
+    const second = timeline.refresh();
+    expect(messages.search.calls.length).toBe(1);
+    resolveFirst?.([
+      { Id: 'm-first', Type: 'comment', Body: 'first', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    await Promise.all([first, second]);
+    await flush();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-trail']);
+    expect(messages.search.calls.length).toBe(2);
+    scope.stop();
+  });
+
   test('ignores stale refresh failures after the record changes', async () => {
     let rejectFirst: ((err: unknown) => void) | undefined;
     const messages = makeSearchQueue();
