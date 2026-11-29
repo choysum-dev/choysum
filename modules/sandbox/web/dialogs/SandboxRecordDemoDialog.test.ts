@@ -123,4 +123,45 @@ describe('SandboxRecordDemoDialog', () => {
     expect(props.modelValue).toBe(false);
     m.unmount();
   });
+
+  test('onSubmit rethrows so FormView can take the action-error path', async () => {
+    const { m, props } = mountDialog({ recordId: 'r-err' });
+    await flushPromises();
+    ChoyMessage.success = (() => {
+      throw new Error('toast boom');
+    }) as unknown as typeof ChoyMessage.success;
+    const ss = m.setupState() as {
+      onSubmit: (ctx: { formData: Record<string, unknown> }) => Promise<unknown>;
+      saving: boolean;
+    };
+    let rejected: unknown;
+    try {
+      await ss.onSubmit({ formData: { Note: 'x' } });
+    } catch (err) {
+      rejected = err;
+    }
+    await flushPromises();
+    expect(rejected instanceof Error && (rejected as Error).message).toBe('toast boom');
+    expect(props.modelValue).toBe(true);
+    expect(ss.saving).toBe(false);
+    m.unmount();
+
+    // Non-Error throw is wrapped so FormView always gets an Error.
+    const again = mountDialog({});
+    await flushPromises();
+    ChoyMessage.success = (() => {
+      throw 'plain fail';
+    }) as unknown as typeof ChoyMessage.success;
+    const againSs = again.m.setupState() as typeof ss;
+    let wrapped: unknown;
+    try {
+      await againSs.onSubmit({ formData: {} });
+    } catch (err) {
+      wrapped = err;
+    }
+    await flushPromises();
+    expect(wrapped instanceof Error && (wrapped as Error).message).toBe('plain fail');
+    expect(again.props.modelValue).toBe(true);
+    again.m.unmount();
+  });
 });
