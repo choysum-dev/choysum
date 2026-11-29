@@ -76,6 +76,13 @@ export interface UseField<T = any, V = any> {
   // Relation model store when the field resolves to a relation.
   relationStore?: ModelStore<any>;
 
+  /**
+   * Store that owns the leaf field metadata. For dotted paths (e.g. Lines.State)
+   * this is the related model store; for top-level fields it matches `store`.
+   * Selection FieldsGet / getFieldMeta must use this, not the root store leaf name.
+   */
+  leafStore?: ModelStore<any>;
+
   // Read-only store passthrough for callers that need the store reference.
   store?: ModelStore<any>;
 
@@ -190,6 +197,7 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
   const relationScope = new ComponentScopeManager();
   const leafMetaRef = ref<WebFieldMetadata | undefined>(undefined);
   const relationStoreRef = ref<ModelStore<any> | undefined>(undefined);
+  const leafStoreRef = ref<ModelStore<any> | undefined>(undefined);
   const storeFactoryRegistryVersion = getStoreFactoryRegistryVersion();
 
   const resolveLeafMetaAndRelationStore = () => {
@@ -208,6 +216,7 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
         } catch {
           // Stop current attempt; watchEffect will retry after factory registry updates.
           leafMeta = undefined;
+          owningStore = undefined;
           break;
         }
       }
@@ -225,6 +234,7 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
 
     leafMetaRef.value = leafMeta;
     relationStoreRef.value = relationStore;
+    leafStoreRef.value = owningStore;
   };
 
   watchEffect(() => {
@@ -486,6 +496,9 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
     get relationStore() {
       return relationStoreRef.value;
     },
+    get leafStore() {
+      return leafStoreRef.value;
+    },
     asView,
     asMutableArray,
     store,
@@ -624,6 +637,7 @@ export function useStandaloneField<V, T = any>(opts: {
     asView,
     asMutableArray,
     relationStore: undefined,
+    leafStore: undefined,
     emitOnchange: async () => null,
   } as UseField<T, V>;
 }

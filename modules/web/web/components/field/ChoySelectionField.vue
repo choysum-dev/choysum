@@ -121,7 +121,7 @@ import type { RuleItem } from 'async-validator';
 import type { BaseModel, FieldPath, FieldPathType } from '@/core/rpc';
 import { runWithLoading } from '@/core/web/client/loadingRegistry';
 import type { TermReference } from '@/core/service/i18n';
-import type { ModelStore } from '@/web/web/stores/modelStore';
+import type { ModelStore, WebFieldMetadata } from '@/web/web/stores/modelStore';
 import type { WritableComputedRef } from 'vue';
 import { ChevronsUpDown, Search, X } from 'lucide-vue-next';
 import { getGlobalComposer } from '@/web/web/i18n/translate';
@@ -260,11 +260,25 @@ const parentChain = computed(() => pathSegs.value.slice(0, pathSegs.value.length
 
 const modelStore = computed(() => (binding.store || props.store) as ModelStore<T> | undefined);
 
+/**
+ * Selection meta for this field. Dotted O2M/M2M paths (e.g. Lines.State) must
+ * use the leaf-owning related store — parent-store getFieldMeta(leaf) collides
+ * with same-named root fields. Dynamic selection also needs FieldsGet on that
+ * related store (static ClientModel meta often only has selectionKind).
+ */
+function resolveSelectionFieldMeta(): WebFieldMetadata | undefined {
+  const leaf = leafKey.value;
+  if (parentChain.value.length > 0) {
+    const leafStore = binding.leafStore as ModelStore<T> | undefined;
+    return ((leaf && leafStore?.getFieldMeta?.(leaf)) || binding.meta) as WebFieldMetadata | undefined;
+  }
+  const store = modelStore.value;
+  return ((leaf && store?.getFieldMeta?.(leaf)) || binding.meta) as WebFieldMetadata | undefined;
+}
+
 /** Field stringText supplies module/scope when re-translating selection msgid echoes. */
 const fieldStringText = computed(() => {
-  const leaf = leafKey.value;
-  const store = modelStore.value;
-  const meta = (leaf && store?.getFieldMeta?.(leaf)) || binding.meta;
+  const meta = resolveSelectionFieldMeta();
   const ref = (meta as { stringText?: TermReference } | undefined)?.stringText;
   return ref && typeof ref.module === 'string' ? ref : undefined;
 });
@@ -276,9 +290,7 @@ const fieldStringText = computed(() => {
  * (same msgid-echo fallback as resolveFieldLabel).
  */
 const metaOptions = computed<MetaOption[]>(() => {
-  const leaf = leafKey.value;
-  const store = modelStore.value;
-  const meta = (leaf && store?.getFieldMeta?.(leaf)) || binding.meta;
+  const meta = resolveSelectionFieldMeta();
   const sel = meta?.selection;
   if (!Array.isArray(sel) || sel.length === 0) return [];
   const composer = getGlobalComposer();
@@ -331,8 +343,12 @@ const baseOptions = computed<MetaOption[]>(() => {
 });
 
 onMounted(() => {
-  const store = modelStore.value;
   const leaf = leafKey.value;
+  // Nested selection: ensure on the related leaf store, never the root store leaf name.
+  const store =
+    parentChain.value.length > 0
+      ? (binding.leafStore as ModelStore<T> | undefined)
+      : modelStore.value;
   if (!store?.ensureFieldsGet || !leaf) return;
 
   // First ensure happens on mount (D14) — not on visible-change.

@@ -251,6 +251,98 @@ describe('SelectionField FieldsGet wiring', () => {
     m.unmount();
   });
 
+  test('dotted O2M path uses leafStore selection, not parent-store leaf', async () => {
+    installFieldBaseStub('edit');
+
+    const lineStateMeta: WebFieldMetadata = {
+      id: 'line-state',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Line state',
+      selectionKind: 'dynamic',
+    };
+    const lineStateFieldsGet: WebFieldMetadata = {
+      ...lineStateMeta,
+      selection: [
+        { value: 'todo', label: 'Todo' },
+        { value: 'doing', label: 'Doing' },
+        { value: 'done', label: 'Done' },
+      ],
+    };
+    const parentStateMeta: WebFieldMetadata = {
+      id: 'parent-state',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'State',
+      selection: [
+        { value: 'draft', label: 'Draft' },
+        { value: 'open', label: 'Open' },
+        { value: 'done', label: 'Done' },
+      ],
+    };
+    const parentEnsureCalls: unknown[][] = [];
+    const leafEnsureCalls: unknown[][] = [];
+    const store = {
+      metadata: { fields: { State: parentStateMeta } },
+      getFieldMeta: (name: string) => (name === 'State' ? parentStateMeta : undefined),
+      ensureFieldsGet: async (...args: any[]) => {
+        parentEnsureCalls.push(args);
+        return {};
+      },
+    };
+    const leafHelpers = createFieldsGetHelpers(
+      {
+        metadata: { fields: { State: lineStateMeta } },
+        FieldsGet: async () => ({ State: lineStateFieldsGet }) as any,
+      },
+      { getLang: () => 'en_US' }
+    );
+    const leafStore = {
+      metadata: { fields: { State: lineStateMeta } },
+      FieldsGet: async () => ({ State: lineStateFieldsGet }) as any,
+      ensureFieldsGet: async (...args: any[]) => {
+        leafEnsureCalls.push(args);
+        return leafHelpers.ensureFieldsGet(...(args as [string[], string[]?]));
+      },
+      getFieldMeta: leafHelpers.getFieldMeta,
+    };
+    const value = ref<string | null>('doing');
+    const binding = {
+      ...makeBinding({
+        prop: 'Lines.State',
+        meta: lineStateMeta,
+        store,
+        isEditMode: true,
+      }),
+      leafStore,
+      fieldRef: () => value as any,
+      fieldRefOf: () => value as any,
+    };
+
+    const m = mountApp(SelectionField as any, {
+      props: { binding, renderMode: 'form' },
+    });
+    await flushPromises();
+    await nextTick();
+
+    expect(parentEnsureCalls).toEqual([]);
+    expect(leafEnsureCalls.length).toBe(1);
+    expect(leafEnsureCalls[0]![0]).toEqual(['State']);
+    const opts = valuedOptions(() => m.setupState());
+    expect(opts.map(o => o.value)).toEqual(['todo', 'doing', 'done']);
+
+    let validatorError: Error | undefined;
+    await new Promise<void>(resolve => {
+      const rule = (m.setupState().mergedRules as Array<{ validator?: Function }>)?.find(r => typeof r.validator === 'function');
+      rule!.validator!({}, 'doing', (err?: Error) => {
+        validatorError = err;
+        resolve();
+      });
+    });
+    expect(validatorError).toBeUndefined();
+    m.unmount();
+  });
+
   test('onchange selection narrows FieldsGet baseline options', async () => {
     installFieldBaseStub('edit');
 
