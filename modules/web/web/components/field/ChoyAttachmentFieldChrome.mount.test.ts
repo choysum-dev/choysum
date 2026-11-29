@@ -306,7 +306,9 @@ describe('ChoyAttachmentFieldChrome', () => {
 
   test('image presentation + table: non-positive sizes fall back to default thumb', async () => {
     installButtonStub();
-    for (const width of [0, '0', '  ', Number.NaN, '-1', '.0', '0px', '-8px', '+0'] as Array<number | string>) {
+    for (const width of [0, '0', '  ', Number.NaN, '-1', '.0', '0px', '-8px', '+0', '+0px', '0vw'] as Array<
+      number | string
+    >) {
       const m = mountApp(ChoyAttachmentFieldChrome as any, {
         props: {
           ...baseLabels,
