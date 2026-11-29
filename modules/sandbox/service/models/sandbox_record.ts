@@ -35,6 +35,7 @@ export default class SandboxRecord extends BaseModel {
     type: 'char',
     size: 64,
     notNull: true,
+    tracking: true,
     string: _lt('Char Name', { scope: 'sandbox.model.SandboxRecord.fields' }),
     help: _lt('Dedicated char column (not varchar) for FieldsGet/Search coverage.', {
       scope: 'sandbox.model.SandboxRecord.fields',
@@ -47,6 +48,7 @@ export default class SandboxRecord extends BaseModel {
     size: 120,
     notNull: true,
     translate: true,
+    tracking: true,
     index: 'trigram',
     string: _lt('Title', { scope: 'sandbox.model.SandboxRecord.fields' }),
     help: _lt('Translatable varchar; use the translation action on the field.', {
@@ -60,6 +62,7 @@ export default class SandboxRecord extends BaseModel {
     size: 40,
     notNull: true,
     unique: true,
+    tracking: true,
     index: true,
     string: _lt('Code', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
@@ -138,6 +141,7 @@ export default class SandboxRecord extends BaseModel {
     type: 'boolean',
     notNull: true,
     default: () => true,
+    tracking: true,
     string: _lt('Active', { scope: 'sandbox.model.SandboxRecord.fields' }),
     help: _lt('Onchange: toggles Category/Tags domain; inactive widens pickers to include inactive rows.', {
       scope: 'sandbox.model.SandboxRecord.fields',
@@ -180,6 +184,7 @@ export default class SandboxRecord extends BaseModel {
     size: 16,
     notNull: true,
     default: () => 'draft',
+    tracking: true,
     index: true,
     string: _lt('State', { scope: 'sandbox.model.SandboxRecord.fields' }),
     help: _lt('Onchange: copies into Progress and disables invalid Progress options.', {

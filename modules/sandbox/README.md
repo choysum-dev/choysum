@@ -78,6 +78,7 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 - [ ] **Action → Dialog (List)** — List **Open demo dialog** after New (`#secondary-actions`) → `openDialog` global stack
 - [ ] **Action → Dialog (Form)** — Form statusbar **Open demo dialog** → same `openDialog` with record context
 - [ ] **List selection chrome** — select rows → Search hides; Delete + bulk CTAs (`#selection-actions`) after the selection chip
+- [ ] **Field tracking / Chatter** — open a SAMPLE row; change Title / State and save; Form Activity (`data-region="chatter"`) shows create/field entries. sys.admin: Settings → audit → Field changes (`/audit/field-changes`) lists the same rows across records.
 
 ## Notes
 

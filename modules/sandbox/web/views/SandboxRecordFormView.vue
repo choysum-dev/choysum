@@ -338,12 +338,20 @@ SPDX-License-Identifier: Apache-2.0
         )
       }}
     </aside>
+
+    <ChoyChatter
+      v-if="chatterResId"
+      :key="chatterResId"
+      bind-store
+      model="sandbox.SandboxRecord"
+      :res-id="chatterResId"
+    />
   </ChoyFormView>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import { useRoute, type RouteLocationRaw } from 'vue-router';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -363,6 +371,7 @@ import {
   ChoyBigintField,
   ChoyBinaryField,
   ChoyBooleanField,
+  ChoyChatter,
   ChoyCharField,
   ChoyCol,
   ChoyDateField,
@@ -437,6 +446,8 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'SandboxRecordFormView');
 const { recordId, initialValues, viewMode, showHeader, createAction } = props;
 const { hasAction } = usePermission();
+const route = useRoute();
+const chatterResId = computed(() => String(recordId || route.params.id || '').trim());
 
 const canWriteRecord = computed(() => hasAction(sandboxRecordActions.edit));
 
