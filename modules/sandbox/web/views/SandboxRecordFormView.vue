@@ -22,14 +22,14 @@ SPDX-License-Identifier: Apache-2.0
       Stage writes in edit: sheet State selection; display: buttons below.
     -->
     <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
-      <ChoyStatusbarButton
+      <ChoyAction
         v-if="!loading"
         data-testid="sandbox-form-demo-dialog"
         @execute="openDemoDialog(formData, slotRecordId)"
       >
         {{ _t('Open demo dialog') }}
-      </ChoyStatusbarButton>
-      <ChoyStatusbarButton
+      </ChoyAction>
+      <ChoyAction
         v-if="!loading && showMarkOpen(formData, slotRecordId)"
         data-testid="sandbox-mark-open"
         :busy="stateBusy"
@@ -37,8 +37,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <ChevronRight class="size-4" aria-hidden="true" />
         {{ _t('Mark Open') }}
-      </ChoyStatusbarButton>
-      <ChoyStatusbarButton
+      </ChoyAction>
+      <ChoyAction
         v-if="!loading && showMarkDone(formData, slotRecordId)"
         data-testid="sandbox-mark-done"
         :busy="stateBusy"
@@ -46,8 +46,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <CircleCheck class="size-4" aria-hidden="true" />
         {{ _t('Mark Done') }}
-      </ChoyStatusbarButton>
-      <ChoyStatusbarButton
+      </ChoyAction>
+      <ChoyAction
         v-if="!loading && showResetDraft(formData, slotRecordId)"
         data-testid="sandbox-reset-draft"
         :busy="stateBusy"
@@ -55,7 +55,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <RotateCcw class="size-4" aria-hidden="true" />
         {{ _t('Reset to Draft') }}
-      </ChoyStatusbarButton>
+      </ChoyAction>
     </template>
 
     <template #statusbar-status>
@@ -359,6 +359,7 @@ import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
+  ChoyAction,
   ChoyBigintField,
   ChoyBinaryField,
   ChoyBooleanField,
@@ -388,7 +389,6 @@ import {
   ChoyPropertiesField,
   ChoySection,
   ChoySelectionField,
-  ChoyStatusbarButton,
   ChoyStatusbarField,
   ChoyTab,
   ChoyTabs,

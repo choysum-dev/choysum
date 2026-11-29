@@ -37,8 +37,8 @@ import { cn, type ClassValue } from '../../lib/utils';
 
 /**
  * Dense Admin Action tray: Button row at control height.
- * Optional zone/chrome provides default variant/size for nested ChoyActionButton
- * (and StatusbarButton); callers may override per button.
+ * Optional zone/chrome provides default variant/size for nested ChoyAction;
+ * callers may override per button.
  * Callers must keep at most one soft-primary Button in a primary tray.
  */
 defineOptions({ name: 'ChoyActionTray' });

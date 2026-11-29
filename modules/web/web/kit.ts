@@ -36,13 +36,9 @@ export { default as ChoyStepper } from './components/layout/ChoyStepper.vue';
 export type { ChoyStepperStep } from './components/layout/ChoyStepper.vue';
 export { default as ChoyButton } from './components/button/ChoyButton.vue';
 export { default as ChoyButtonGroup } from './components/button/ChoyButtonGroup.vue';
-export { default as ChoyActionButton } from './components/button/ChoyActionButton.vue';
-export { default as ChoyStatusbarButton } from './components/button/ChoyStatusbarButton.vue';
-export type {
-  ChoyStatusbarVariant,
-  ChoyStatusbarButtonSize,
-} from './components/button/ChoyStatusbarButton.vue';
-export { default as ChoyActionMenuItem } from './components/button/ChoyActionMenuItem.vue';
+export { default as ChoyAction } from './components/button/ChoyAction.vue';
+export type { ChoyActionAs } from './composables/choyActionAs';
+export { ChoyActionAsKey } from './composables/choyActionAs';
 export type { ChoyActionConfirm } from './composables/useChoyActionPolicy';
 export {
   runViewWorkflowAction,

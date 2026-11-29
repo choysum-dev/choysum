@@ -46,7 +46,7 @@ SPDX-License-Identifier: Apache-2.0
     <template v-if="resolvedShowActions" #primary-actions>
       <!-- Settings chrome: Save/Discard; dirty gates enablement. -->
       <template v-if="isSettingsPresentation && resolvedShowActions">
-        <ChoyActionButton
+        <ChoyAction
           type="button"
           data-testid="settings-save"
           :disabled="!settingsDirty"
@@ -55,8 +55,8 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Check class="size-4" aria-hidden="true" />
           {{ settingsSaveLabel }}
-        </ChoyActionButton>
-        <ChoyActionButton
+        </ChoyAction>
+        <ChoyAction
           type="button"
           variant="ghost"
           data-testid="settings-discard"
@@ -67,15 +67,15 @@ SPDX-License-Identifier: Apache-2.0
         >
           <X class="size-4" aria-hidden="true" />
           {{ settingsDiscardLabel }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
       <!-- Editing: Save/Cancel own the platform tray; domain tray is hidden. -->
       <template v-else-if="isEditing && resolvedShowActions">
-        <ChoyActionButton type="button" :busy="controlsLocked" @execute="onSaveExecute">
+        <ChoyAction type="button" :busy="controlsLocked" @execute="onSaveExecute">
           <Check class="size-4" aria-hidden="true" />
           {{ saveLabel }}
-        </ChoyActionButton>
-        <ChoyActionButton
+        </ChoyAction>
+        <ChoyAction
           type="button"
           variant="ghost"
           :requires-connectivity="false"
@@ -84,11 +84,11 @@ SPDX-License-Identifier: Apache-2.0
         >
           <X class="size-4" aria-hidden="true" />
           {{ _t('Cancel') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </template>
       <!-- Display: platform Edit inherits primary soft-primary; domain CTAs use #statusbar-buttons. -->
       <template v-else-if="resolvedShowActions">
-        <ChoyActionButton
+        <ChoyAction
           v-if="viewMode === 'display' && effectiveRecordId && canEdit"
           type="button"
           data-testid="form-primary-edit"
@@ -98,7 +98,7 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Pencil class="size-4" aria-hidden="true" />
           {{ _t('Edit') }}
-        </ChoyActionButton>
+        </ChoyAction>
         <!-- Optional platform extras only — domain CTAs use #statusbar-buttons. -->
         <slot
           name="primary-actions"
@@ -120,7 +120,7 @@ SPDX-License-Identifier: Apache-2.0
       #title-menu
     >
       <!-- Lifecycle first; platform tools (Reset / Refresh) last — same as List IO then Refresh. -->
-      <ChoyActionMenuItem
+      <ChoyAction
         v-if="showOverflowNew"
         data-testid="form-overflow-new"
         :action-id="actionIds?.create"
@@ -129,8 +129,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <Plus class="size-4" aria-hidden="true" />
         {{ _t('New') }}
-      </ChoyActionMenuItem>
-      <ChoyActionMenuItem
+      </ChoyAction>
+      <ChoyAction
         v-if="showOverflowCopy"
         data-testid="form-overflow-copy"
         :action-id="actionIds?.copy"
@@ -139,8 +139,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <Copy class="size-4" aria-hidden="true" />
         {{ _t('Copy') }}
-      </ChoyActionMenuItem>
-      <ChoyActionMenuItem
+      </ChoyAction>
+      <ChoyAction
         v-if="showOverflowDelete"
         data-testid="form-overflow-delete"
         class="text-destructive focus:text-destructive"
@@ -150,7 +150,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <Trash2 class="size-4" aria-hidden="true" />
         {{ _t('Delete') }}
-      </ChoyActionMenuItem>
+      </ChoyAction>
       <slot name="title-menu" />
       <!-- Match List: separator before platform tools (Reset / Refresh). -->
       <DropdownMenuSeparator
@@ -159,7 +159,7 @@ SPDX-License-Identifier: Apache-2.0
           (showFormLifecycleInOverflow || !!$slots['title-menu'])
         "
       />
-      <ChoyActionMenuItem
+      <ChoyAction
         v-if="showResetInOverflow"
         data-testid="form-overflow-reset"
         :requires-connectivity="false"
@@ -168,7 +168,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <RotateCcw class="size-4" aria-hidden="true" />
         {{ _t('Reset') }}
-      </ChoyActionMenuItem>
+      </ChoyAction>
       <ChoyViewOverflowRefreshItem
         v-if="showRefreshInOverflow"
         test-id="form-overflow-refresh"
@@ -323,8 +323,7 @@ import { nextLocalToken } from '@/web/web/components/view/localToken';
 import { createTranslate } from '@/web/web/i18n';
 import { cn } from '@/web/web/lib/utils';
 import type { UiModelStore } from '@/web/web/stores/uiModelStore';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
-import ChoyActionMenuItem from '@/web/web/components/button/ChoyActionMenuItem.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { DropdownMenuSeparator } from '@/web/web/components/vendor/ui/dropdown-menu';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';

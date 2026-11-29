@@ -5,7 +5,7 @@ import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 
 /**
  * Skip Form save / native submit / settings save while the session is unreachable.
- * Mirrors ChoyActionButton's default connectivity gate for non-button submit paths.
+ * Mirrors ChoyAction's default connectivity gate for non-button submit paths.
  */
 export function runUnlessSessionUnreachable<T>(run: () => T): T | undefined {
   if (isConnectivityUnreachable()) return undefined;

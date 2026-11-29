@@ -8,9 +8,10 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { resolveConfirmChoy, useConfirmChoyStore } from '@/web/web/composables/confirmChoyAction';
 import { setGlobalActionChecker } from '@/web/web/directives/action';
 import { useConnectivityStore } from '@/web/web/stores/connectivityStore';
-import ChoyActionButton from './ChoyActionButton.vue';
+import ChoyAction from './ChoyAction.vue';
+import { ChoyActionAsKey } from '../../composables/choyActionAs';
 
-describe('ChoyActionButton', () => {
+describe('ChoyAction', () => {
   afterEach(() => {
     setGlobalActionChecker(undefined);
     try {
@@ -22,7 +23,7 @@ describe('ChoyActionButton', () => {
 
   test('emits execute on click when allowed', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'act' },
       on: {
         onExecute: () => {
@@ -46,7 +47,7 @@ describe('ChoyActionButton', () => {
   test('prefers run prop over emit execute', async () => {
     let runs = 0;
     let executes = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         'data-testid': 'act-run',
         run: async () => {
@@ -72,9 +73,9 @@ describe('ChoyActionButton', () => {
     }
   });
 
-  test('as=button still stopPropagation when enabled', async () => {
-    const w = mountApp(ChoyActionButton as any, {
-      props: { as: 'button', 'data-testid': 'act-btn' },
+  test('host=button still stopPropagation when enabled', async () => {
+    const w = mountApp(ChoyAction as any, {
+      props: { host: 'button', 'data-testid': 'act-btn' },
       slots: { default: () => 'Go' },
     });
     try {
@@ -95,9 +96,9 @@ describe('ChoyActionButton', () => {
     }
   });
 
-  test('as=span does not stopPropagation when enabled (label file chrome)', async () => {
-    const w = mountApp(ChoyActionButton as any, {
-      props: { as: 'span', 'data-testid': 'act-span' },
+  test('host=span does not stopPropagation when enabled (label file chrome)', async () => {
+    const w = mountApp(ChoyAction as any, {
+      props: { host: 'span', 'data-testid': 'act-span' },
       slots: { default: () => 'Pick' },
     });
     try {
@@ -118,9 +119,9 @@ describe('ChoyActionButton', () => {
     }
   });
 
-  test('as=span stops propagation when disabled', async () => {
-    const w = mountApp(ChoyActionButton as any, {
-      props: { as: 'span', disabled: true, 'data-testid': 'act-span-dis' },
+  test('host=span stops propagation when disabled', async () => {
+    const w = mountApp(ChoyAction as any, {
+      props: { host: 'span', disabled: true, 'data-testid': 'act-span-dis' },
       slots: { default: () => 'Pick' },
     });
     try {
@@ -147,7 +148,7 @@ describe('ChoyActionButton', () => {
 
   test('swallows click when disabled or busy', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { disabled: true, 'data-testid': 'act-dis' },
       on: { onExecute: () => { runs += 1; } },
       slots: { default: () => 'Go' },
@@ -164,7 +165,7 @@ describe('ChoyActionButton', () => {
       /* done */
     }
 
-    const busy = mountApp(ChoyActionButton as any, {
+    const busy = mountApp(ChoyAction as any, {
       props: { busy: true, 'data-testid': 'act-busy' },
       on: { onExecute: () => { runs += 1; } },
       slots: { default: () => 'Go' },
@@ -181,7 +182,7 @@ describe('ChoyActionButton', () => {
 
   test('hides when actionId denied in hide mode', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         actionId: 'denied.action',
         hasAction: () => false,
@@ -210,7 +211,7 @@ describe('ChoyActionButton', () => {
 
   test('disable mode keeps control disabled when ACL denies', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         actionId: 'denied.action',
         hasAction: () => false,
@@ -234,7 +235,7 @@ describe('ChoyActionButton', () => {
 
   test('uses global action checker when hasAction omitted', async () => {
     setGlobalActionChecker((id) => id === 'ok.action');
-    const hidden = mountApp(ChoyActionButton as any, {
+    const hidden = mountApp(ChoyAction as any, {
       props: { actionId: 'nope', 'data-testid': 'g-hide' },
       slots: { default: () => 'Go' },
     });
@@ -246,7 +247,7 @@ describe('ChoyActionButton', () => {
     }
 
     let runs = 0;
-    const shown = mountApp(ChoyActionButton as any, {
+    const shown = mountApp(ChoyAction as any, {
       props: { actionId: 'ok.action', 'data-testid': 'g-ok' },
       on: { onExecute: () => { runs += 1; } },
       slots: { default: () => 'Go' },
@@ -269,7 +270,7 @@ describe('ChoyActionButton', () => {
     useConnectivityStore().markUnreachable();
 
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'act-off' },
       plugins: [pinia],
       on: { onExecute: () => { runs += 1; } },
@@ -294,7 +295,7 @@ describe('ChoyActionButton', () => {
     useConnectivityStore().markUnreachable();
 
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         requiresConnectivity: false,
         'data-testid': 'act-local',
@@ -318,7 +319,7 @@ describe('ChoyActionButton', () => {
   test('without Pinia treats session as reachable', async () => {
     setActivePinia(undefined as any);
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'act-nopinia' },
       on: { onExecute: () => { runs += 1; } },
       slots: { default: () => 'Go' },
@@ -336,7 +337,7 @@ describe('ChoyActionButton', () => {
 
   test('confirm string gates execute until confirmed', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { confirm: 'Sure?', 'data-testid': 'act-conf' },
       on: { onExecute: () => { runs += 1; } },
       slots: { default: () => 'Go' },
@@ -361,7 +362,7 @@ describe('ChoyActionButton', () => {
 
   test('confirm object passes destructive and title', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         confirm: { message: 'Delete?', title: 'Confirm delete', destructive: true },
         'data-testid': 'act-conf-obj',
@@ -387,7 +388,7 @@ describe('ChoyActionButton', () => {
   test('confirm prevents default before dialog and skips run when ACL flips', async () => {
     let runs = 0;
     const gate = { allowed: true };
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         confirm: 'Sure?',
         actionId: 'flip.action',
@@ -425,7 +426,7 @@ describe('ChoyActionButton', () => {
 
   test('confirm dismiss with run does not set pending or call run', async () => {
     let runs = 0;
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         confirm: 'Sure?',
         run: async () => {
@@ -451,7 +452,7 @@ describe('ChoyActionButton', () => {
   });
 
   test('global action checker installed after mount recomputes ACL', async () => {
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         actionId: 'late.action',
         actionMode: 'hide',
@@ -479,7 +480,7 @@ describe('ChoyActionButton', () => {
     const gate = new Promise<void>((r) => {
       release = r;
     });
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: {
         run: () => gate,
         'data-testid': 'act-pend',
@@ -502,13 +503,79 @@ describe('ChoyActionButton', () => {
   });
 
   test('empty actionId does not hide (ungated)', async () => {
-    const w = mountApp(ChoyActionButton as any, {
+    const w = mountApp(ChoyAction as any, {
       props: { actionId: '  ', hasAction: () => false, 'data-testid': 'act-empty-id' },
       slots: { default: () => 'Go' },
     });
     try {
       await flushPromises();
       expect(w.q('[data-testid="act-empty-id"]')).not.toBeNull();
+    } finally {
+      w.unmount();
+    }
+  });
+});
+
+
+describe('ChoyAction menu-item', () => {
+  afterEach(() => {
+    setGlobalActionChecker(undefined);
+    try {
+      useConnectivityStore().resetForTests();
+    } catch {
+      /* pinia may be absent */
+    }
+  });
+
+  test('emits execute on select when allowed', async () => {
+    let runs = 0;
+    const w = mountApp(ChoyAction as any, {
+      props: { as: 'menu-item', 'data-testid': 'ami' },
+      on: {
+        onExecute: () => {
+          runs += 1;
+        },
+      },
+      slots: { default: () => 'Go' },
+    });
+    try {
+      await flushPromises();
+      const onSelect = w.setupState()?.onSelect as ((e: Event) => Promise<void>) | undefined;
+      expect(typeof onSelect).toBe('function');
+      await onSelect?.(new Event('select'));
+      await flushPromises();
+    } finally {
+      w.unmount();
+    }
+    expect(runs).toBe(1);
+  });
+
+  test('inherits menu-item from ChoyActionAsKey provide', async () => {
+    const w = mountApp(ChoyAction as any, {
+      props: { 'data-testid': 'ami-inject' },
+      provide: { [ChoyActionAsKey as any]: 'menu-item' },
+      slots: { default: () => 'Go' },
+    });
+    try {
+      await flushPromises();
+      expect(String(w.setupState()?.resolvedAs)).toBe('menu-item');
+      expect(w.q('[data-slot=dropdown-menu-item]')).not.toBeNull();
+    } finally {
+      w.unmount();
+    }
+  });
+
+  test('explicit as=button wins over menu-item provide', async () => {
+    const w = mountApp(ChoyAction as any, {
+      props: { as: 'button', 'data-testid': 'ami-override' },
+      provide: { [ChoyActionAsKey as any]: 'menu-item' },
+      slots: { default: () => 'Go' },
+    });
+    try {
+      await flushPromises();
+      expect(String(w.setupState()?.resolvedAs)).toBe('button');
+      expect(w.q('[data-slot=button]')).not.toBeNull();
+      expect(w.q('[data-slot=dropdown-menu-item]')).toBeNull();
     } finally {
       w.unmount();
     }

@@ -13,7 +13,7 @@ type ActionMode = 'hide' | 'disable';
  */
 type ActionChecker = (resourceId: string | undefined) => boolean;
 
-/** Reactive so ChoyActionButton ACL recomputes when auth installs the checker after mount. */
+/** Reactive so ChoyAction ACL recomputes when auth installs the checker after mount. */
 const globalActionCheckerRef = shallowRef<ActionChecker | undefined>();
 
 /**
@@ -23,7 +23,7 @@ export function setGlobalActionChecker(checker: ActionChecker | undefined): void
   globalActionCheckerRef.value = checker;
 }
 
-/** Current global ACL checker (used by ChoyActionButton when hasAction prop is omitted). */
+/** Current global ACL checker (used by ChoyAction when hasAction prop is omitted). */
 export function getGlobalActionChecker(): ActionChecker | undefined {
   return globalActionCheckerRef.value;
 }

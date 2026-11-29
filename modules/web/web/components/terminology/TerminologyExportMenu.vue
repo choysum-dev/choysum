@@ -50,14 +50,14 @@ SPDX-License-Identifier: Apache-2.0
         {{ mod }}
       </ChoyDropdownMenuItem>
       <ChoyDropdownMenuSeparator />
-      <ChoyActionMenuItem
+      <ChoyAction
         :disabled="!canDownloadBase || downloading"
         class="text-sm font-normal text-primary focus:text-primary data-[disabled]:text-primary"
         data-testid="terminology-export-download"
         @execute="onDownloadPo"
       >
         {{ downloading ? _t('Downloading…') : _t('Download PO') }}
-      </ChoyActionMenuItem>
+      </ChoyAction>
     </ChoyDropdownMenuContent>
   </ChoyDropdownMenu>
 </template>
@@ -66,7 +66,7 @@ SPDX-License-Identifier: Apache-2.0
 import { computed, ref, watch } from 'vue';
 import { Check, ChevronDown } from 'lucide-vue-next';
 import {
-  ChoyActionMenuItem,
+  ChoyAction,
   ChoyButton,
   ChoyDropdownMenu,
   ChoyDropdownMenuContent,
@@ -106,7 +106,7 @@ const downloading = ref(false);
 let loadGeneration = 0;
 
 const application = computed(() => String(props.application || '').trim());
-/** Local readiness only; connectivity is gated by ChoyActionMenuItem. */
+/** Local readiness only; connectivity is gated by ChoyAction. */
 const canDownloadBase = computed(() =>
   Boolean(
     application.value &&

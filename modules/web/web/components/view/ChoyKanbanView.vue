@@ -41,7 +41,7 @@ SPDX-License-Identifier: Apache-2.0
           Keep New mounted during search/move busy. Hiding it behind
           boardBusy made the action bar flash when switching into Kanban.
         -->
-        <ChoyActionButton
+        <ChoyAction
           v-if="!props.readonly"
           type="button"
           :busy="boardBusy"
@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ resolvedCreateLabel }}
-        </ChoyActionButton>
+        </ChoyAction>
       </slot>
     </template>
 
@@ -270,7 +270,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { Lane } from '@/web/web/query/types';
 import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
-import ChoyActionButton from '../button/ChoyActionButton.vue';
+import ChoyAction from '../button/ChoyAction.vue';
 import type { ActionIdMap } from '@/web/web/components/view/actionVisibility';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import ChoySearchFit from '@/web/web/components/view/ChoySearchFit.vue';

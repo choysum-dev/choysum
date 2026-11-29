@@ -30,9 +30,9 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyButton type="button" variant="outline" data-testid="sandbox-record-demo-dialog-close" @click="visible = false">
           {{ _t('Close') }}
         </ChoyButton>
-        <ChoyActionButton type="button" data-testid="sandbox-record-demo-dialog-confirm" @execute="visible = false">
+        <ChoyAction type="button" data-testid="sandbox-record-demo-dialog-confirm" @execute="visible = false">
           {{ _t('Confirm') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
@@ -41,7 +41,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyButton,
   ChoyDialog,
   ChoyDialogContent,

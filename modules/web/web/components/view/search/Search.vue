@@ -289,7 +289,7 @@ SPDX-License-Identifier: Apache-2.0
                 >
                   <Pencil class="size-3.5" />
                 </ChoyButton>
-                <ChoyActionButton
+                <ChoyAction
                   v-if="it.canDelete"
                   class="choy-search__menu-item-delete"
                   variant="ghost"
@@ -298,7 +298,7 @@ SPDX-License-Identifier: Apache-2.0
                   @execute="onRemoveFavorite(it)"
                 >
                   <X class="size-3.5" />
-                </ChoyActionButton>
+                </ChoyAction>
               </div>
               <div v-if="favoritesLoadError" class="choy-search-menu__status choy-search-menu__status--error">
                 <span>{{ _t('Failed to load favorites') }}</span>
@@ -391,7 +391,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyFormView>
         <ChoyDialogFooter>
           <ChoyButton size="sm" variant="outline" :disabled="saveFavoriteSaving" @click="onFooterCancel">{{ _t('Cancel') }}</ChoyButton>
-          <ChoyActionButton size="sm" variant="default" :busy="saveFavoriteSaving" @execute="onFooterSave">{{ _t('Save') }}</ChoyActionButton>
+          <ChoyAction size="sm" variant="default" :busy="saveFavoriteSaving" @execute="onFooterSave">{{ _t('Save') }}</ChoyAction>
         </ChoyDialogFooter>
       </ChoyDialogContent>
     </ChoyDialog>
@@ -437,7 +437,7 @@ import { useRoute } from 'vue-router';
 import { Search, ChevronDown, Check, Pencil, X, Funnel, Layers, Star } from 'lucide-vue-next';
 import ChoyBadge from '@/web/web/components/layout/ChoyBadge.vue';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 import {
   ChoyDialog,

@@ -3,9 +3,8 @@
 
 import { h } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
-import ChoyStatusbarButton from '@/web/web/components/button/ChoyStatusbarButton.vue';
 import { ChoyActionChromeKey, ChoyActionChromeZones } from './choyActionChrome';
 
 describe('choyActionChrome', () => {
@@ -13,11 +12,11 @@ describe('choyActionChrome', () => {
     expect(ChoyActionChromeZones.primary).toEqual({ variant: 'soft-primary', size: 'default' });
     expect(ChoyActionChromeZones.secondary).toEqual({ variant: 'ghost', size: 'default' });
     expect(ChoyActionChromeZones.selection).toEqual({ variant: 'ghost', size: 'default' });
-    expect(ChoyActionChromeZones.statusbar).toEqual({ variant: 'outline', size: 'sm' });
+    expect(ChoyActionChromeZones.statusbar).toEqual({ variant: 'outline-brand', size: 'sm' });
   });
 
-  test('ActionButton resolvedVariant inherits provide chrome and allows override', async () => {
-    const inherit = mountApp(ChoyActionButton as any, {
+  test('ChoyAction resolvedVariant inherits provide chrome and allows override', async () => {
+    const inherit = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'inherit' },
       provide: { [ChoyActionChromeKey as any]: ChoyActionChromeZones.primary },
       slots: { default: () => 'New' },
@@ -27,7 +26,7 @@ describe('choyActionChrome', () => {
     expect(String(inherit.setupState()?.resolvedSize)).toBe('default');
     inherit.unmount();
 
-    const override = mountApp(ChoyActionButton as any, {
+    const override = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'override', variant: 'ghost' },
       provide: { [ChoyActionChromeKey as any]: ChoyActionChromeZones.primary },
       slots: { default: () => 'Discard' },
@@ -37,9 +36,9 @@ describe('choyActionChrome', () => {
     override.unmount();
   });
 
-  test('ActionButton inherits secondary and selection ghost via provide', async () => {
+  test('ChoyAction inherits secondary and selection ghost via provide', async () => {
     for (const zone of ['secondary', 'selection'] as const) {
-      const w = mountApp(ChoyActionButton as any, {
+      const w = mountApp(ChoyAction as any, {
         props: { 'data-testid': 'btn' },
         provide: { [ChoyActionChromeKey as any]: ChoyActionChromeZones[zone] },
         slots: { default: () => 'Go' },
@@ -50,19 +49,16 @@ describe('choyActionChrome', () => {
     }
   });
 
-  test('ActionTray zone provides chrome to nested ActionButton', async () => {
+  test('ActionTray zone provides chrome to nested ChoyAction', async () => {
     const w = mountApp(ChoyActionTray as any, {
       props: { zone: 'primary' },
       slots: {
         default: () =>
-          h(ChoyActionButton as any, { 'data-testid': 'in-tray' }, { default: () => 'New' }),
+          h(ChoyAction as any, { 'data-testid': 'in-tray' }, { default: () => 'New' }),
       },
     });
     await flushPromises();
     expect(w.q('[data-zone=primary]')).not.toBeNull();
-    // Nested SFC via slot vnode: assert via exposed state on the inner button instance is hard;
-    // soft-primary class may be empty in this harness — trust provide by mounting ActionButton
-    // under the same zone key (covered above) and tray data-zone wiring here.
     const btn = w.q('[data-testid=in-tray]');
     expect(btn).not.toBeNull();
     w.unmount();
@@ -75,7 +71,7 @@ describe('choyActionChrome', () => {
         default: () =>
           h(ChoyActionTray as any, { zone: 'selection', embedded: true }, {
             default: () =>
-              h(ChoyActionButton as any, { 'data-testid': 'sel' }, { default: () => 'Mark' }),
+              h(ChoyAction as any, { 'data-testid': 'sel' }, { default: () => 'Mark' }),
           }),
       },
     });
@@ -88,28 +84,24 @@ describe('choyActionChrome', () => {
     w.unmount();
   });
 
-  test('StatusbarButton resolved look inherits statusbar chrome', async () => {
-    const inherit = mountApp(ChoyStatusbarButton as any, {
+  test('ChoyAction inherits statusbar outline-brand/sm; destructive override wins', async () => {
+    const inherit = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'sb' },
       provide: { [ChoyActionChromeKey as any]: ChoyActionChromeZones.statusbar },
       slots: { default: () => 'Activate' },
     });
     await flushPromises();
-    // Standalone statusbar defaults already cover outline/sm; with provide, class harness
-    // may omit cva — assert the statusbar still renders.
-    expect(inherit.q('[data-testid=sb]')).not.toBeNull();
+    expect(String(inherit.setupState()?.resolvedVariant)).toBe('outline-brand');
+    expect(String(inherit.setupState()?.resolvedSize)).toBe('sm');
     inherit.unmount();
 
-    const danger = mountApp(ChoyStatusbarButton as any, {
+    const danger = mountApp(ChoyAction as any, {
       props: { 'data-testid': 'sb-danger', variant: 'outline-destructive' },
       provide: { [ChoyActionChromeKey as any]: ChoyActionChromeZones.statusbar },
       slots: { default: () => 'Deactivate' },
     });
     await flushPromises();
-    expect(danger.q('[data-testid=sb-danger]')).not.toBeNull();
-    const cls = (danger.q('[data-testid=sb-danger]') as HTMLElement | null)?.className || '';
-    // Prefer destructive token when class harness applies; otherwise presence is enough.
-    if (cls) expect(cls).toContain('destructive');
+    expect(String(danger.setupState()?.resolvedVariant)).toBe('outline-destructive');
     danger.unmount();
   });
 });

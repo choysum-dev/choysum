@@ -23,21 +23,21 @@ SPDX-License-Identifier: Apache-2.0
     >
       <!-- Domain workflow → Form statusbar buttons (read-only form: no platform Edit). -->
       <template #statusbar-buttons>
-        <ChoyStatusbarButton
+        <ChoyAction
           v-if="primaryAction"
           :data-testid="`module-catalog-form-primary-${primaryAction}`"
           @execute="onPrimaryClick"
         >
           {{ primaryActionLabel }}
-        </ChoyStatusbarButton>
-        <ChoyStatusbarButton
+        </ChoyAction>
+        <ChoyAction
           v-if="canUninstallRow && hasAction(moduleUninstallAction)"
           variant="outline-destructive"
           data-testid="module-catalog-form-uninstall"
           @execute="onUninstallClick"
         >
           {{ _t('Uninstall') }}
-        </ChoyStatusbarButton>
+        </ChoyAction>
       </template>
 
       <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-0">
@@ -316,9 +316,9 @@ import { moduleUninstallAction } from './module_catalog_actions';
 import ModuleCatalogOpDialog from '@/meta/web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue';
 import ModuleCatalogOpProgressStrip from './ModuleCatalogOpProgressStrip.vue';
 import {
+  ChoyAction,
   ChoyBadge,
   ChoyBooleanField,
-  ChoyStatusbarButton,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormView,

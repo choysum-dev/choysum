@@ -85,7 +85,7 @@ SPDX-License-Identifier: Apache-2.0
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger as-child>
-                  <ChoyActionButton
+                  <ChoyAction
                     size="sm"
                     variant="ghost"
                     class="size-7 p-0 text-white hover:bg-white/15 hover:text-white"
@@ -95,7 +95,7 @@ SPDX-License-Identifier: Apache-2.0
                     @execute="emit('remove')"
                   >
                     <Trash2 class="size-3.5" aria-hidden="true" />
-                  </ChoyActionButton>
+                  </ChoyAction>
                 </TooltipTrigger>
                 <TooltipContent side="top">{{ removeLabel }}</TooltipContent>
               </Tooltip>
@@ -223,7 +223,7 @@ SPDX-License-Identifier: Apache-2.0
                   {{ replaceLabel }}
                 </ChoyButton>
               </label>
-              <ChoyActionButton
+              <ChoyAction
                 size="sm"
                 variant="ghost"
                 class="h-auto px-1.5 py-0 text-destructive hover:text-destructive"
@@ -232,7 +232,7 @@ SPDX-License-Identifier: Apache-2.0
                 @execute="emit('remove')"
               >
                 {{ removeLabel }}
-              </ChoyActionButton>
+              </ChoyAction>
             </AttachmentActions>
           </AttachmentContent>
         </Attachment>
@@ -355,7 +355,7 @@ SPDX-License-Identifier: Apache-2.0
 import { computed } from 'vue';
 import { Download, RefreshCw, Trash2, Upload } from 'lucide-vue-next';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../vendor/ui/tooltip';
 import Attachment from '../vendor/ui/attachment/Attachment.vue';
 import AttachmentActions from '../vendor/ui/attachment/AttachmentActions.vue';

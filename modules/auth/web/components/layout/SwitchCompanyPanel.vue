@@ -90,14 +90,14 @@ SPDX-License-Identifier: Apache-2.0
         >
           {{ _t('Reset') }}
         </ChoyButton>
-        <ChoyActionButton
+        <ChoyAction
           size="sm"
           :disabled="disabled"
           data-testid="company-switch-confirm"
           @execute="emit('confirm')"
         >
           {{ _t('Confirm') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </div>
     </template>
   </div>
@@ -105,7 +105,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script lang="ts" setup>
 import { Check } from 'lucide-vue-next';
-import { ChoyActionButton, ChoyButton, ChoyCheckbox, ChoyInput } from '@/web';
+import { ChoyAction, ChoyButton, ChoyCheckbox, ChoyInput } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'SwitchCompanyPanel' });

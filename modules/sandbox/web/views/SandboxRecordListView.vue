@@ -26,18 +26,18 @@ SPDX-License-Identifier: Apache-2.0
 
     <!-- Global (non-selection) CTA after New; hidden while selection owns the actions cluster. -->
     <template #secondary-actions>
-      <ChoyActionButton
+      <ChoyAction
         type="button"
         data-testid="sandbox-list-demo-dialog"
         @execute="openDemoDialog"
       >
         {{ _t('Open demo dialog') }}
-      </ChoyActionButton>
+      </ChoyAction>
     </template>
 
     <!-- Domain bulk workflow → after Delete in the selection toolbar (pairs with Form statusbar). -->
     <template #selection-actions="{ selectedItems }">
-      <ChoyActionButton
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('draft', selectedItems).length"
         data-testid="sandbox-list-mark-open"
         :busy="bulkBusy"
@@ -45,8 +45,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <ChevronRight class="size-4" aria-hidden="true" />
         {{ _t('Mark Open') }}
-      </ChoyActionButton>
-      <ChoyActionButton
+      </ChoyAction>
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('open', selectedItems).length"
         data-testid="sandbox-list-mark-done"
         :busy="bulkBusy"
@@ -54,8 +54,8 @@ SPDX-License-Identifier: Apache-2.0
       >
         <CircleCheck class="size-4" aria-hidden="true" />
         {{ _t('Mark Done') }}
-      </ChoyActionButton>
-      <ChoyActionButton
+      </ChoyAction>
+      <ChoyAction
         v-if="canWriteRecord && selectedIdsFor('done', selectedItems).length"
         data-testid="sandbox-list-reset-draft"
         :busy="bulkBusy"
@@ -63,7 +63,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <RotateCcw class="size-4" aria-hidden="true" />
         {{ _t('Reset to Draft') }}
-      </ChoyActionButton>
+      </ChoyAction>
     </template>
 
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -92,7 +92,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { ViewWorkflowPartialError } from '@/web/web/composables/viewWorkflowAction';
 import {
-  ChoyActionButton,
+  ChoyAction,
   ChoyBooleanField,
   ChoyCharField,
   ChoyDatetimeField,

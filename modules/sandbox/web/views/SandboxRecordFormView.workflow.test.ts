@@ -4,7 +4,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { h } from 'vue';
 import { useAuthStore } from '@/auth/web/stores/auth';
-import { ChoyFormView, ChoyStatusbarButton } from '@/web';
+import { ChoyAction, ChoyFormView } from '@/web';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { buildPageMountGlobal } from '@choysum/page-mount';
 import SandboxRecordFormView from './SandboxRecordFormView.vue';
@@ -51,8 +51,8 @@ function makeStore(state: string) {
 }
 
 function stubFormChrome() {
-  stubSfc(ChoyStatusbarButton as any, {
-    name: 'ChoyStatusbarButton',
+  stubSfc(ChoyAction as any, {
+    name: 'ChoyAction',
     inheritAttrs: false,
     emits: ['execute'],
     setup(_: unknown, { slots, attrs, emit }: any) {
@@ -86,7 +86,7 @@ function stubFormChrome() {
 describe('SandboxRecordFormView workflow statusbar', () => {
   afterEach(() => {
     restoreSfc(ChoyFormView as any);
-    restoreSfc(ChoyStatusbarButton as any);
+    restoreSfc(ChoyAction as any);
   });
 
   test('Mark Open updates State/Progress and reloads display', async () => {
@@ -151,8 +151,8 @@ describe('SandboxRecordFormView workflow statusbar', () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     seedSandboxWrite();
-    stubSfc(ChoyStatusbarButton as any, {
-      name: 'ChoyStatusbarButton',
+    stubSfc(ChoyAction as any, {
+      name: 'ChoyAction',
       inheritAttrs: false,
       emits: ['execute'],
       setup(_: unknown, { slots, attrs, emit }: any) {

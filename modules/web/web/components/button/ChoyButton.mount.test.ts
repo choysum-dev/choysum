@@ -167,6 +167,24 @@ describe('ChoyButton mount', () => {
     }
   });
 
+  test('outline-brand keeps input border with brand hover', async () => {
+    const w = mountApp(ChoyButton as any, {
+      props: { variant: 'outline-brand', 'data-testid': 'outline-brand-btn' },
+      slots: { default: () => 'Activate' },
+    });
+    try {
+      await flushPromises();
+      const cls = (w.q('[data-testid="outline-brand-btn"]') as HTMLButtonElement | null)?.className || '';
+      expect(cls).toContain('border-input');
+      expect(cls).toContain('hover:bg-primary/10');
+      expect(cls).toContain('hover:text-primary');
+      expect(cls).not.toContain('border-primary');
+      expect(` ${cls} `.includes(' border-0 ')).toBe(false);
+    } finally {
+      w.unmount();
+    }
+  });
+
   test('soft-primary is borderless primary text (fill only on hover)', async () => {
     const w = mountApp(ChoyButton as any, {
       props: { variant: 'soft-primary', 'data-testid': 'soft-primary-btn' },

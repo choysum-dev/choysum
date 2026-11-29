@@ -5,7 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { h } from 'vue';
 import * as VueRouter from 'vue-router';
 import { useAuthStore } from '@/auth/web/stores/auth';
-import { ChoyActionButton, ChoyListView } from '@/web';
+import { ChoyAction, ChoyListView } from '@/web';
 import { flushPromises, fnRecorder, mountApp, stubSfc, restoreSfc } from '@/web/web/__tests__/mountApp';
 import SandboxRecordListView from './SandboxRecordListView.vue';
 import { sandboxRecordActions } from './sandbox_record_actions';
@@ -74,8 +74,8 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
 
   const softRefresh = fnRecorder(async () => undefined);
   let cleared = 0;
-  stubSfc(ChoyActionButton as any, {
-    name: 'ChoyActionButton',
+  stubSfc(ChoyAction as any, {
+    name: 'ChoyAction',
     inheritAttrs: false,
     emits: ['execute'],
     setup(_: unknown, { slots, attrs, emit }: any) {
@@ -136,7 +136,7 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
 
   mounted.unmount();
   restoreSfc(ChoyListView as any);
-  restoreSfc(ChoyActionButton as any);
+  restoreSfc(ChoyAction as any);
 });
 
 async function mountListWithSelection(opts: {
@@ -157,8 +157,8 @@ async function mountListWithSelection(opts: {
   } as any;
 
   const softRefresh = fnRecorder(async () => undefined);
-  stubSfc(ChoyActionButton as any, {
-    name: 'ChoyActionButton',
+  stubSfc(ChoyAction as any, {
+    name: 'ChoyAction',
     inheritAttrs: false,
     emits: ['execute'],
     setup(_: unknown, { slots, attrs, emit }: any) {
@@ -226,7 +226,7 @@ test('SandboxRecordListView partial bulk update still soft-refreshes', async () 
 
   mounted.unmount();
   restoreSfc(ChoyListView as any);
-  restoreSfc(ChoyActionButton as any);
+  restoreSfc(ChoyAction as any);
 });
 
 test('SandboxRecordListView total bulk failure skips softRefresh', async () => {
@@ -245,5 +245,5 @@ test('SandboxRecordListView total bulk failure skips softRefresh', async () => {
 
   mounted.unmount();
   restoreSfc(ChoyListView as any);
-  restoreSfc(ChoyActionButton as any);
+  restoreSfc(ChoyAction as any);
 });

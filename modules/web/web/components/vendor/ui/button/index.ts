@@ -19,6 +19,9 @@ export const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         // Callers must wrap with cn(...) so border wins over base border-0.
         outline: 'border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+        // Neutral cage + brand hover (Form statusbar domain CTAs; keep outline for dialog Cancel).
+        'outline-brand':
+          'border border-input bg-background text-foreground shadow-xs hover:bg-primary/10 hover:text-primary',
         ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
         destructive: 'bg-destructive text-primary-foreground hover:bg-destructive/90',
         // Branded outline for primary CTAs that stay outline.

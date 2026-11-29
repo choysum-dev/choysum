@@ -3,11 +3,12 @@
 
 import type { ComputedRef, InjectionKey, Ref } from 'vue';
 
-/** Visual tokens ActionButton / StatusbarButton resolve via zone chrome. */
+/** Visual tokens ActionButton resolves via zone chrome. */
 export type ChoyActionChromeVariant =
   | 'default'
   | 'secondary'
   | 'outline'
+  | 'outline-brand'
   | 'outline-primary'
   | 'outline-destructive'
   | 'soft-primary'
@@ -35,7 +36,7 @@ export type ChoyActionChrome = {
 /**
  * Named zones for view chrome trays.
  * primary: soft-primary (New / Edit / Save); secondary + selection: ghost;
- * statusbar: outline sm (Form domain CTAs). Explicit props always win.
+ * statusbar: outline-brand sm (Form domain CTAs). Explicit props always win.
  */
 export type ChoyActionChromeZone = 'primary' | 'secondary' | 'selection' | 'statusbar';
 
@@ -46,7 +47,7 @@ export const ChoyActionChromeZones: Record<
   primary: { variant: 'soft-primary', size: 'default' },
   secondary: { variant: 'ghost', size: 'default' },
   selection: { variant: 'ghost', size: 'default' },
-  statusbar: { variant: 'outline', size: 'sm' },
+  statusbar: { variant: 'outline-brand', size: 'sm' },
 };
 
 export const ChoyActionChromeKey: InjectionKey<

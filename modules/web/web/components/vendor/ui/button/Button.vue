@@ -11,6 +11,7 @@ type ButtonVariant =
   | 'default'
   | 'secondary'
   | 'outline'
+  | 'outline-brand'
   | 'outline-primary'
   | 'outline-destructive'
   | 'soft-primary'
@@ -82,6 +83,9 @@ const variantClass: Record<ButtonVariant, string> = {
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
   // `border` wins over base `border-0` via cn/twMerge.
   outline: 'border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+  // Neutral cage + brand hover (Form statusbar domain CTAs; keep outline for dialog Cancel).
+  'outline-brand':
+    'border border-input bg-background text-foreground shadow-xs hover:bg-primary/10 hover:text-primary',
   ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
   destructive: 'bg-destructive text-primary-foreground hover:bg-destructive/90',
   // Branded outline for primary CTAs that stay outline.

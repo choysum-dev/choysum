@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     class="choy-chatter-follower-bar flex flex-wrap items-center gap-2"
     data-anchor="choy.chatter.follower-bar"
   >
-    <ChoyActionButton
+    <ChoyAction
       size="sm"
       variant="outline"
       :disabled="!enabled"
@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
       @execute="toggle"
     >
       {{ loading ? '…' : following ? resolvedUnfollowLabel : resolvedFollowLabel }}
-    </ChoyActionButton>
+    </ChoyAction>
     <span
       v-if="followerCount > 0"
       class="text-xs text-muted-foreground"
@@ -28,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import ChoyActionButton from '../button/ChoyActionButton.vue';
+import ChoyAction from '../button/ChoyAction.vue';
 import { createTranslate } from '@/web/web/i18n';
 
 /**

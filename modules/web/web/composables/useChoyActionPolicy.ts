@@ -40,8 +40,8 @@ export type ChoyActionActivateOptions = {
 };
 
 /**
- * ACL / connectivity / confirm / busy / run|execute policy shared by
- * ChoyActionButton and ChoyActionMenuItem. Presentation-agnostic.
+ * ACL / connectivity / confirm / busy / run|execute policy for ChoyAction.
+ * Presentation-agnostic (button vs menu-item skins).
  */
 export function useChoyActionPolicy(
   props: ChoyActionPolicyInput,

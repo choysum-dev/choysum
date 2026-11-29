@@ -12,7 +12,7 @@ import { buildPageMountGlobal } from '@choysum/page-mount';
 
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyListView from './ChoyListView.vue';
 import ChoyPagination from './ChoyPagination.vue';
 import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
@@ -75,8 +75,8 @@ function stubListChrome() {
         );
     },
   });
-  stubSfc(ChoyActionButton as any, {
-    name: 'ChoyActionButton',
+  stubSfc(ChoyAction as any, {
+    name: 'ChoyAction',
     inheritAttrs: false,
     props: {
       variant: { type: String, default: 'default' },
@@ -128,7 +128,7 @@ function stubListChrome() {
 
 function restoreListChrome() {
   restoreSfc(ChoyButton as any);
-  restoreSfc(ChoyActionButton as any);
+  restoreSfc(ChoyAction as any);
   restoreSfc(ChoyTableHost);
   restoreSfc(ChoyTableColumn);
   restoreSfc(ChoyPagination);

@@ -33,7 +33,7 @@ SPDX-License-Identifier: Apache-2.0
     <template v-if="showActions" #primary-actions>
       <slot name="primary-actions">
         <!-- Keep New mounted during busy so the action bar does not flash. -->
-        <ChoyActionButton
+        <ChoyAction
           v-if="showCreate"
           type="button"
           :busy="boardBusy"
@@ -43,7 +43,7 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ resolvedCreateLabel }}
-        </ChoyActionButton>
+        </ChoyAction>
       </slot>
     </template>
 
@@ -472,7 +472,7 @@ import type { OrderByState } from '@/web/web/query/state';
 import type { ChoySearchQuery } from './searchViewHelpers';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyButtonGroup from '../button/ChoyButtonGroup.vue';
-import ChoyActionButton from '../button/ChoyActionButton.vue';
+import ChoyAction from '../button/ChoyAction.vue';
 import type { ActionIdMap } from '@/web/web/components/view/actionVisibility';
 import ChoyEmpty from '../layout/ChoyEmpty.vue';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';

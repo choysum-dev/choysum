@@ -29,7 +29,7 @@ SPDX-License-Identifier: Apache-2.0
   >
     <template v-if="showActions || editable" #primary-actions>
       <!-- Keep Save/Discard outside the overridable slot so custom toolbars cannot hide them. -->
-      <ChoyActionButton
+      <ChoyAction
         v-if="editable && isEditing"
         type="button"
         :busy="inlineSaving"
@@ -37,9 +37,9 @@ SPDX-License-Identifier: Apache-2.0
       >
         <Check class="size-4" aria-hidden="true" />
         {{ _t('Save') }}
-      </ChoyActionButton>
+      </ChoyAction>
 
-      <ChoyActionButton
+      <ChoyAction
         v-if="editable && isEditing"
         type="button"
         variant="ghost"
@@ -48,7 +48,7 @@ SPDX-License-Identifier: Apache-2.0
       >
         <X class="size-4" aria-hidden="true" />
         {{ _t('Discard') }}
-      </ChoyActionButton>
+      </ChoyAction>
 
       <!-- Selection toolbar owns the actions cluster; Search hides while selected. -->
       <div
@@ -77,7 +77,7 @@ SPDX-License-Identifier: Apache-2.0
 
         <!-- Embedded tray: zone=selection → ghost; Delete keeps soft-destructive. -->
         <ChoyActionTray zone="selection" embedded>
-          <ChoyActionButton
+          <ChoyAction
             v-if="deleteAction && canDelete"
             variant="soft-destructive"
             :busy="deleteLoading"
@@ -87,7 +87,7 @@ SPDX-License-Identifier: Apache-2.0
           >
             <Trash2 class="size-4" aria-hidden="true" />
             {{ _t('Delete') }}
-          </ChoyActionButton>
+          </ChoyAction>
 
           <!-- Platform Delete | domain bulk (Mark Open / …). -->
           <Separator
@@ -114,7 +114,7 @@ SPDX-License-Identifier: Apache-2.0
         :save="handleInlineSave"
         :discard="handleInlineDiscard"
       >
-        <ChoyActionButton
+        <ChoyAction
           v-if="resolvedCreateAction && canCreate"
           type="button"
           :action-id="actionIds?.create"
@@ -123,7 +123,7 @@ SPDX-License-Identifier: Apache-2.0
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ _t('New') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </slot>
     </template>
 
@@ -236,7 +236,7 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyEmpty class="w-full !gap-3 !p-4 md:!p-6" :description="_t('No data')">
                   <!-- Toolbar New covers the usual chrome; keep empty-state New only when header is hidden. -->
                   <template v-if="!showHeader && showActions && resolvedCreateAction && canCreate" #actions>
-                    <ChoyActionButton
+                    <ChoyAction
                       type="button"
                       size="default"
                       variant="soft-primary"
@@ -246,7 +246,7 @@ SPDX-License-Identifier: Apache-2.0
                     >
                       <Plus class="size-4" aria-hidden="true" />
                       {{ _t('New') }}
-                    </ChoyActionButton>
+                    </ChoyAction>
                   </template>
                 </ChoyEmpty>
               </slot>
@@ -352,7 +352,7 @@ import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCol
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 import { Separator } from '@/web/web/components/vendor/ui/separator';

@@ -86,10 +86,10 @@ SPDX-License-Identifier: Apache-2.0
               {{ _t('Preferences') }}
             </ChoyDropdownMenuItem>
             <ChoyDropdownMenuSeparator />
-            <ChoyActionMenuItem data-testid="auth-user-menu-logout" @execute="onMenuLogout">
+            <ChoyAction data-testid="auth-user-menu-logout" @execute="onMenuLogout">
               <LogOut class="size-4" aria-hidden="true" />
               {{ _t('Log Out') }}
-            </ChoyActionMenuItem>
+            </ChoyAction>
           </ChoyDropdownMenuContent>
         </ChoyDropdownMenu>
       </ChoyCollapsedIdentityTipHost>
@@ -106,7 +106,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Link2Off, LogOut, Settings } from 'lucide-vue-next';
 import {
-  ChoyActionMenuItem,
+  ChoyAction,
   ChoyAvatar,
   ChoyAvatarFallback,
   ChoyAvatarImage,

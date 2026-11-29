@@ -5,11 +5,11 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyButton
-    v-if="aclVisible"
+    v-if="isButton && aclVisible"
     v-bind="$attrs"
     :variant="resolvedVariant"
     :size="resolvedSize"
-    :as="props.as"
+    :as="props.host"
     :class="props.class"
     :disabled="effectiveDisabled"
     :type="props.type"
@@ -17,12 +17,27 @@ SPDX-License-Identifier: Apache-2.0
   >
     <slot />
   </ChoyButton>
+  <DropdownMenuItem
+    v-else-if="aclVisible"
+    v-bind="$attrs"
+    :class="props.class"
+    :disabled="effectiveDisabled"
+    :inset="props.inset"
+    @select="onSelect"
+  >
+    <slot />
+  </DropdownMenuItem>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, unref } from 'vue';
 import ChoyButton from './ChoyButton.vue';
+import DropdownMenuItem from '../vendor/ui/dropdown-menu/DropdownMenuItem.vue';
 import type { ClassValue } from '../../lib/utils';
+import {
+  ChoyActionAsKey,
+  type ChoyActionAs,
+} from '../../composables/choyActionAs';
 import {
   ChoyActionChromeKey,
   type ChoyActionChromeSize,
@@ -34,22 +49,26 @@ import {
   type ChoyActionMode,
 } from '../../composables/useChoyActionPolicy';
 
-export type { ChoyActionConfirm };
+export type { ChoyActionConfirm, ChoyActionAs };
 
 /**
  * L3 action shell: ACL, confirm, busy, offline gate, then run/@execute.
- * Inner surface is always ChoyButton (L1). Does not call model methods by name.
- * When nested under ChoyActionTray zone chrome, omitted variant/size inherit the zone;
- * explicit props always win.
+ * `as=button` (default): ChoyButton skin; tray zone chrome supplies omitted variant/size.
+ * `as=menu-item`: DropdownMenuItem skin (DropdownMenuContent provides this by default).
+ * `host` is the DOM/element host for the button skin only (forwarded to ChoyButton `as`).
  */
-defineOptions({ name: 'ChoyActionButton', inheritAttrs: false });
+defineOptions({ name: 'ChoyAction', inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
+    /** Presentation skin; omitted → inject from DropdownMenuContent, else button. */
+    as?: ChoyActionAs;
+    /** Button-skin DOM host (ChoyButton `as`); ignored for menu-item. */
+    host?: string;
     variant?: ChoyActionChromeVariant;
     size?: ChoyActionChromeSize;
-    as?: string;
     class?: ClassValue;
+    inset?: boolean;
     disabled?: boolean;
     busy?: boolean;
     type?: 'button' | 'submit' | 'reset';
@@ -61,8 +80,9 @@ const props = withDefaults(
     run?: () => void | Promise<void>;
   }>(),
   {
-    // variant/size intentionally omitted: inherit ActionTray zone chrome when present.
-    as: 'button',
+    // as intentionally omitted: inherit DropdownMenuContent provide when present.
+    // variant/size intentionally omitted: inherit ActionTray zone chrome when button.
+    host: 'button',
     type: 'button',
     actionMode: 'hide',
     requiresConnectivity: true,
@@ -73,13 +93,21 @@ const emit = defineEmits<{
   execute: [];
 }>();
 
+const asInject = inject(ChoyActionAsKey, null);
 const chrome = inject(ChoyActionChromeKey, null);
 
+const resolvedAs = computed(
+  (): ChoyActionAs => props.as ?? unref(asInject) ?? 'button',
+);
+const isButton = computed(() => resolvedAs.value === 'button');
+
 const resolvedVariant = computed(
-  (): ChoyActionChromeVariant => props.variant ?? unref(chrome)?.variant ?? 'default',
+  (): ChoyActionChromeVariant =>
+    isButton.value ? (props.variant ?? unref(chrome)?.variant ?? 'default') : 'default',
 );
 const resolvedSize = computed(
-  (): ChoyActionChromeSize => props.size ?? unref(chrome)?.size ?? 'default',
+  (): ChoyActionChromeSize =>
+    isButton.value ? (props.size ?? unref(chrome)?.size ?? 'default') : 'default',
 );
 
 const { pending, aclVisible, offlineBlocked, effectiveDisabled, activate } = useChoyActionPolicy(
@@ -89,18 +117,24 @@ const { pending, aclVisible, offlineBlocked, effectiveDisabled, activate } = use
 
 async function onClick(event: Event) {
   // Nested hosts (kanban cards, list rows) must not receive the same click.
-  // Skip stopPropagation for as=span label chrome so the parent <label> still opens the file picker.
+  // Skip stopPropagation for host=span label chrome so the parent <label> still opens the file picker.
   await activate(event, {
-    stopPropagation: props.as === 'button' || effectiveDisabled.value,
+    stopPropagation: props.host === 'button' || effectiveDisabled.value,
   });
+}
+
+async function onSelect(event: Event) {
+  await activate(event);
 }
 
 defineExpose({
   onClick,
+  onSelect,
   effectiveDisabled,
   aclVisible,
   offlineBlocked,
   pending,
+  resolvedAs,
   resolvedVariant,
   resolvedSize,
 });

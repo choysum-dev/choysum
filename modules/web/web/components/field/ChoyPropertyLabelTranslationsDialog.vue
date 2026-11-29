@@ -47,7 +47,7 @@ SPDX-License-Identifier: Apache-2.0
       </div>
       <ChoyDialogFooter>
         <ChoyButton type="button" variant="outline" @click="onFooterCancel">{{ _t('Cancel') }}</ChoyButton>
-        <ChoyActionButton
+        <ChoyAction
           type="button"
           data-testid="choy-property-label-translations-save"
           :disabled="fieldCodes.length === 0"
@@ -56,7 +56,7 @@ SPDX-License-Identifier: Apache-2.0
           @execute="onFooterSave"
         >
           {{ _t('Save translations') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
@@ -72,7 +72,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoyVarcharField from '@/web/web/components/field/ChoyVarcharField.vue';
 import { useChoyFormDialogShell, type ChoyFormDialogViewApi } from '@/web/web/composables/useChoyFormDialogShell';

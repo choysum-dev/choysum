@@ -47,9 +47,9 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyButton type="button" variant="outline" :disabled="saving" @click="onFooterCancel">{{
           _t('Cancel')
         }}</ChoyButton>
-        <ChoyActionButton type="button" :busy="saving" @execute="onFooterSave">
+        <ChoyAction type="button" :busy="saving" @execute="onFooterSave">
           {{ _t('Save company values') }}
-        </ChoyActionButton>
+        </ChoyAction>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
@@ -65,7 +65,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoyVarcharField from '@/web/web/components/field/ChoyVarcharField.vue';
 import { useChoyFormDialogShell, type ChoyFormDialogViewApi } from '@/web/web/composables/useChoyFormDialogShell';

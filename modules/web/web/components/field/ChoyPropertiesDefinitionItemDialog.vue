@@ -236,7 +236,7 @@ SPDX-License-Identifier: Apache-2.0
           >
             {{ _t('Cancel') }}
           </ChoyButton>
-          <ChoyActionButton
+          <ChoyAction
             type="button"
             size="default"
             variant="default"
@@ -245,7 +245,7 @@ SPDX-License-Identifier: Apache-2.0
             @execute="onApply"
           >
             {{ _t('Apply') }}
-          </ChoyActionButton>
+          </ChoyAction>
         </template>
       </ChoyDialogFooter>
     </ChoyDialogContent>
@@ -277,7 +277,7 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
-import ChoyActionButton from '@/web/web/components/button/ChoyActionButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 import type { ViewMode } from '@/web/web/components/view/viewScopeKeys';
