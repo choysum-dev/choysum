@@ -106,6 +106,30 @@ describe('choyActionChrome', () => {
     w.unmount();
   });
 
+  test('bare nested ActionTray inherits enclosing zone chrome', async () => {
+    const seen: { value: { variant?: string; size?: string } | null } = { value: null };
+    const Probe = defineComponent({
+      setup() {
+        seen.value = unref(inject(ChoyActionChromeKey, null)) as typeof seen.value;
+        return () => h('span', { 'data-testid': 'chrome-inherit' });
+      },
+    });
+    const w = mountApp(ChoyActionTray as any, {
+      props: { zone: 'statusbar' },
+      slots: {
+        default: () =>
+          h(ChoyActionTray as any, { embedded: true }, {
+            default: () => h(Probe),
+          }),
+      },
+    });
+    await flushPromises();
+    expect(seen.value?.variant).toBe('outline-brand');
+    expect(seen.value?.size).toBe('sm');
+    expect(w.q('[data-testid=chrome-inherit]')).not.toBeNull();
+    w.unmount();
+  });
+
   test('nested selection tray marks embedded and overrides zone attr', async () => {
     const w = mountApp(ChoyActionTray as any, {
       props: { zone: 'primary' },

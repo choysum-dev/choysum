@@ -159,11 +159,11 @@ SPDX-License-Identifier: Apache-2.0
         />
       </div>
       <Separator
-        v-if="slots.trailing && showPaginate && canMountPagination"
+        v-if="hasTrailingSlot() && showPaginate && canMountPagination"
         orientation="vertical"
         class="mx-0 !h-4 w-px shrink-0 max-md:hidden"
       />
-      <div v-if="slots.trailing" class="flex items-center gap-1">
+      <div v-if="hasTrailingSlot()" class="flex items-center gap-1">
         <slot name="trailing" />
       </div>
     </template>
@@ -526,6 +526,11 @@ const slots = useSlots();
 /** True when the product view fills domain bulk after Delete. */
 function hasSelectionActionsSlot(): boolean {
   return !!slots['selection-actions'];
+}
+
+/** Render-time slot check (same pattern as selection-actions; not a reactive `slots` read). */
+function hasTrailingSlot(): boolean {
+  return !!slots.trailing;
 }
 
 const emit = defineEmits<{

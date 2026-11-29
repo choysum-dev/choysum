@@ -23,6 +23,8 @@ SPDX-License-Identifier: Apache-2.0
     :class="props.class"
     :disabled="effectiveDisabled || pending"
     :inset="props.inset"
+    :aria-busy="pending || undefined"
+    :data-pending="pending ? 'true' : undefined"
     @select="onSelect"
   >
     <slot />

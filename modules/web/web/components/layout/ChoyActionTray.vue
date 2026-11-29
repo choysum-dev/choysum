@@ -26,7 +26,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, provide } from 'vue';
+import { computed, inject, provide, unref } from 'vue';
 import {
   ChoyActionChromeKey,
   ChoyActionChromeZones,
@@ -54,10 +54,15 @@ const props = defineProps<{
   ariaLabel?: string;
 }>();
 
+// Read parent before provide so a bare nested tray inherits enclosing chrome.
+const parentChrome = inject(ChoyActionChromeKey, null);
+
 const resolvedChrome = computed((): ChoyActionChrome | null => {
-  if (props.chrome) return props.chrome;
-  if (props.zone) return ChoyActionChromeZones[props.zone];
-  return null;
+  // Shallow copies keep zone presets / caller chrome objects immutable.
+  if (props.chrome) return { ...props.chrome };
+  if (props.zone) return { ...ChoyActionChromeZones[props.zone] };
+  const inherited = unref(parentChrome);
+  return inherited ? { ...inherited } : null;
 });
 
 provide(ChoyActionChromeKey, resolvedChrome);
