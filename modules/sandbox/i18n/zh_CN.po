@@ -451,11 +451,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:15
-msgctxt "web/menu/menus"
-msgid "sandbox"
-msgstr "sandbox"
-
 #: web/menu/titles.ts:9
 msgctxt "web/menu/titles"
 msgid "Field Kitchen Sink"

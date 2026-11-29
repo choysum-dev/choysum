@@ -15,7 +15,8 @@ const { _lt } = createTranslate('auth', { scope: 'web/menu/menus' });
  */
 /** Settings → auth: Parameters then platform catalogs. */
 export const authSettingsAppMenu: MenuItem = defineMenu('auth.menu.settings_app', {
-  title: _lt('auth'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'auth',
   sequence: 20,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],

@@ -77,11 +77,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:12
-msgctxt "web/menu/menus"
-msgid "audit"
-msgstr ""
-
 #: web/pages/FieldChangeList.vue:13
 msgctxt "web/pages/FieldChangeList"
 msgid "Field Changes"

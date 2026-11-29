@@ -13,7 +13,8 @@ const { _lt } = createTranslate('meta', { scope: 'web/menu/menus' });
  * Owner=meta MetaModelData admin ledger (read-only List/Form; not per-app).
  */
 export const metaSettingsAppMenu: MenuItem = defineMenu('meta.menu.settings_app', {
-  title: _lt('meta'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'meta',
   sequence: 50,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],

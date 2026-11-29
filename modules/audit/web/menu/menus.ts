@@ -9,7 +9,8 @@ const { _lt } = createTranslate('audit', { scope: 'web/menu/menus' });
 
 /** Settings → audit: Field changes then platform catalogs. */
 export const auditSettingsAppMenu: MenuItem = defineMenu('audit.menu.settings_app', {
-  title: _lt('audit'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'audit',
   sequence: 25,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],

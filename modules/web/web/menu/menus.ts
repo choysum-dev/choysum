@@ -25,7 +25,8 @@ export const menus: MenuItem[] = [
     children: [
       // Pathless folder: core has no business web entry; web hosts its terminology.
       defineMenu('web.menu.settings_app_core', {
-        title: _lt('core'),
+        // Settings app row is the application id; do not wrap in _lt.
+        title: 'core',
         sequence: 10,
         defaultRoles: ['sys.admin'],
         children: [
@@ -38,7 +39,8 @@ export const menus: MenuItem[] = [
         ],
       }),
       defineMenu('web.menu.settings_app_web', {
-        title: _lt('web'),
+        // Settings app row is the application id; do not wrap in _lt.
+        title: 'web',
         sequence: 40,
         defaultRoles: ['sys.admin'],
         children: [

@@ -1410,11 +1410,6 @@ msgctxt "web/menu/menus"
 msgid "User List"
 msgstr ""
 
-#: web/menu/menus.ts:18
-msgctxt "web/menu/menus"
-msgid "auth"
-msgstr ""
-
 #: web/pages/Login.vue:9
 msgctxt "web/pages/Login"
 msgid "Close"

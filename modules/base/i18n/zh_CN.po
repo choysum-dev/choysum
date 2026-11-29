@@ -1276,11 +1276,6 @@ msgctxt "web/menu/menus"
 msgid "Unit of Measure Category"
 msgstr "计量单位类别"
 
-#: web/menu/menus.ts:13
-msgctxt "web/menu/menus"
-msgid "base"
-msgstr "base"
-
 #: web/pages/AddressList.vue:13
 msgctxt "web/pages/AddressList"
 msgid "Address List"

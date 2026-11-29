@@ -10,7 +10,8 @@ const { _lt } = createTranslate('base', { scope: 'web/menu/menus' });
 
 /** Settings → base: Parameters then platform catalogs. */
 export const baseSettingsAppMenu: MenuItem = defineMenu('base.menu.settings_app', {
-  title: _lt('base'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'base',
   sequence: 30,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],

@@ -1290,11 +1290,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:16
-msgctxt "web/menu/menus"
-msgid "meta"
-msgstr ""
-
 #: web/pages/meta_model_data_list_page.ts:30
 msgctxt "web/pages/MetaModelDataList"
 msgid "External IDs"

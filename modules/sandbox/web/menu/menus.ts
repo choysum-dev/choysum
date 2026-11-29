@@ -12,7 +12,8 @@ const { _lt } = createTranslate('sandbox', { scope: 'web/menu/menus' });
 
 /** Settings → sandbox: Settings / Parameters then platform catalogs. */
 export const sandboxSettingsAppMenu: MenuItem = defineMenu('sandbox.menu.settings_app', {
-  title: _lt('sandbox'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'sandbox',
   sequence: 110,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],
