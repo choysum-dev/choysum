@@ -23,7 +23,7 @@ describe('ChoyChartView chrome', () => {
         metrics: [{ alias: 'count', label: 'Count' }],
       },
       slots: {
-        'contextual-actions': () => h('button', { type: 'button', 'data-test': 'user-act' }, 'Extra'),
+        'secondary-actions': () => h('button', { type: 'button', 'data-test': 'user-act' }, 'Extra'),
       },
     });
     await flushPromises();
@@ -34,9 +34,9 @@ describe('ChoyChartView chrome', () => {
     expect(String(bar?.className || '')).toContain('border-b-0');
 
     const trays = mounted.qa('[data-testid=choy-action-tray]');
-    expect(trays.length).toBe(1);
-    expect(trays[0]?.getAttribute('aria-label')).toBe('System actions');
-    expect(mounted.q('[data-testid=chart-contextual-actions]')).not.toBeNull();
+    expect(trays.length).toBe(2);
+    expect(trays[0]?.getAttribute('aria-label')).toBe('Primary actions');
+    expect(trays[1]?.getAttribute('aria-label')).toBe('Secondary actions');
     expect(mounted.q('[data-test=user-act]')).not.toBeNull();
 
     const controls = mounted.q('[data-region=chart-controls]');
@@ -149,7 +149,7 @@ describe('ChoyChartView chrome', () => {
     mounted.unmount();
   });
 
-  test('omits empty contextual center and keeps thirds layout without search', async () => {
+  test('omits empty center without search and keeps thirds layout', async () => {
     const store = makeStore();
     const mounted = mountApp(ChoyChartView as any, {
       props: {
@@ -163,7 +163,7 @@ describe('ChoyChartView chrome', () => {
 
     const trays = mounted.qa('[data-testid=choy-action-tray]');
     expect(trays.length).toBe(1);
-    expect(trays[0]?.getAttribute('aria-label')).toBe('System actions');
+    expect(trays[0]?.getAttribute('aria-label')).toBe('Primary actions');
     expect(mounted.q('[data-slot=view-action-bar]')?.getAttribute('data-layout')).toBe('thirds');
 
     mounted.unmount();

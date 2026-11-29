@@ -5,10 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <div
-    v-if="hasIoMenu || $slots.overflow || $slots.default || menuTitle"
+    v-if="hasIoMenu || $slots['title-menu'] || $slots.default || menuTitle"
     class="choy-page__title-actions flex min-w-0 shrink-0 items-center gap-1"
   >
-    <!-- Title is identity only; IO / overflow open from the adjacent ⋮ trigger. -->
+    <!-- Title is identity only; IO / title-menu open from the adjacent ⋮ trigger. -->
     <h1
       v-if="menuTitle"
       :id="menuTitleId || undefined"
@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
       {{ menuTitle }}
     </h1>
     <ChoyPageIoMenu
-      v-if="hasIoMenu || $slots.overflow"
+      v-if="hasIoMenu || $slots['title-menu']"
       :action-import="hasIoMenu ? actionImport : false"
       :action-export="hasIoMenu ? actionExport : false"
       :action-import-upload-hint="hasIoMenu ? actionImportUploadHint : undefined"
@@ -28,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
       :action-company-id="hasIoMenu ? actionCompanyId : undefined"
       :store="store"
     >
-      <slot name="overflow" />
+      <slot name="title-menu" />
     </ChoyPageIoMenu>
     <slot />
   </div>
@@ -40,8 +40,8 @@ import type { PageIoMenuListRef } from './ChoyPageIoMenu.vue';
 import type { ClassValue } from '../../lib/utils';
 
 /**
- * Shared title + overflow/IO cluster for ChoyPage and view chrome.
- * `#overflow` items land inside the ⋮ menu; default slot stays beside the cluster.
+ * Shared title + ⋮ IO cluster for ChoyPage and view chrome.
+ * `#title-menu` items land inside the ⋮ menu; default slot stays beside the cluster.
  * When `menuTitle` is set (View Action Bar), the title is plain text; the menu
  * uses the default EllipsisVertical trigger next to it.
  */

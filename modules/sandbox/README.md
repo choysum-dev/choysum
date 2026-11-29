@@ -77,7 +77,7 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 - [ ] **Import / Export** — List and Kanban title ⋮ menu → Import / Export panels (`action-import` / `action-export`)
 - [ ] **Action → Dialog (List)** — List **Open demo dialog** after New (`#secondary-actions`) → local `v-model:open` dialog
 - [ ] **Action → Dialog (Form)** — Form statusbar **Open demo dialog** → same dialog with record context
-- [ ] **List selection chrome** — select rows → Search hides; Delete + bulk CTAs (`#contextual-actions`) after the selection chip
+- [ ] **List selection chrome** — select rows → Search hides; Delete + bulk CTAs (`#selection-actions`) after the selection chip
 
 ## Notes
 

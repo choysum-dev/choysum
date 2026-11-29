@@ -30,8 +30,8 @@ SPDX-License-Identifier: Apache-2.0
     @retry="onRetry"
     @cancel="onSurfaceCancel"
   >
-    <template v-if="showActions" #system-actions>
-      <slot name="system-actions">
+    <template v-if="showActions" #primary-actions>
+      <slot name="primary-actions">
         <!-- Keep New mounted during busy so the action bar does not flash. -->
         <ChoyActionButton
           v-if="showCreate"
@@ -49,7 +49,7 @@ SPDX-License-Identifier: Apache-2.0
       </slot>
     </template>
 
-    <template v-if="showRefreshInOverflow || $slots['overflow-actions']" #overflow-actions>
+    <template v-if="showRefreshInOverflow || $slots['title-menu']" #title-menu>
       <ChoyViewOverflowRefreshItem
         v-if="showRefreshInOverflow"
         test-id="chart-overflow-refresh"
@@ -57,32 +57,21 @@ SPDX-License-Identifier: Apache-2.0
         :label="resolvedRefreshLabel"
         @select="onRefresh"
       />
-      <slot name="overflow-actions" />
+      <slot name="title-menu" />
     </template>
 
-    <!-- Chart contextual defaults empty; if provided, park in center (not leading). -->
-    <template
-      v-if="$slots.search || $slots['contextual-actions'] || $slots['user-actions']"
-      #center
-    >
-      <div
-        v-if="$slots['contextual-actions'] || $slots['user-actions']"
-        data-anchor="choy.chart.contextual-actions"
-        data-testid="chart-contextual-actions"
-        class="flex min-w-0 w-full flex-nowrap items-center justify-center gap-2 overflow-x-auto"
-        role="toolbar"
-        :aria-label="_t('Contextual actions')"
-      >
-        <slot name="contextual-actions" />
-        <slot name="user-actions" />
-      </div>
-      <ChoySearchFit v-if="$slots.search">
+    <template v-if="showActions && !!$slots['secondary-actions']" #secondary-actions>
+      <slot name="secondary-actions" />
+    </template>
+
+    <template v-if="$slots.search" #center>
+      <ChoySearchFit>
         <slot name="search" :on-query-update="onSearch" />
       </ChoySearchFit>
     </template>
 
-    <template v-if="$slots['header-right']" #header-right>
-      <slot name="header-right" />
+    <template v-if="$slots.trailing" #trailing>
+      <slot name="trailing" />
     </template>
 
     <template v-if="showChartControls" #header-extra>
@@ -637,7 +626,7 @@ const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
   showRefresh: () => props.showActions && props.showHeader && props.showRefresh,
-  hasOverflowSlot: () => !!slots['overflow-actions'],
+  hasOverflowSlot: () => !!slots['title-menu'],
 });
 
 const resolvedCreateLabel = computed(() => props.createLabel || _t('New'));

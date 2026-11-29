@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     :has-action="hasAction"
     detail-path="/sandbox/records/:id"
   >
-    <template #header-right>
+    <template #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"
@@ -38,7 +38,7 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <!-- Domain bulk workflow → after Delete in the selection toolbar (pairs with Form statusbar). -->
-    <template #contextual-actions="{ selectedItems }">
+    <template #selection-actions="{ selectedItems }">
       <ChoyActionButton
         v-if="canWriteRecord && selectedIdsFor('draft', selectedItems).length"
         data-testid="sandbox-list-mark-open"

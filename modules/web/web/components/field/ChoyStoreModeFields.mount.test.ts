@@ -280,8 +280,8 @@ describe('Choy store-mode field hosts', () => {
         return () =>
           h('div', { 'data-test': 'choy-form-slots' }, [
             slots.breadcrumb ? h('div', { 'data-test': 'slot-crumb' }, slots.breadcrumb()) : null,
-            slots['button-box']
-              ? h('div', { 'data-test': 'slot-bbox' }, slots['button-box']())
+            slots['trailing']
+              ? h('div', { 'data-test': 'slot-bbox' }, slots['trailing']())
               : null,
             slots.default?.(),
           ]);
@@ -296,7 +296,7 @@ describe('Choy store-mode field hosts', () => {
               { store: fakeStore },
               {
                 breadcrumb: () => h('span', 'b'),
-                'button-box': () => h('span', 'bb'),
+                'trailing': () => h('span', 'bb'),
                 default: () => h('span', 'd'),
               },
             );

@@ -96,7 +96,7 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
       const selectedItems = [{ Id: 'd1', State: 'draft' }];
       return () =>
         h('div', { 'data-stub': 'ChoyListView' }, [
-          slots['contextual-actions']?.({ selectedItems }),
+          slots['selection-actions']?.({ selectedItems }),
         ]);
     },
   });
@@ -176,7 +176,7 @@ async function mountListWithSelection(opts: {
       });
       return () =>
         h('div', { 'data-stub': 'ChoyListView' }, [
-          slots['contextual-actions']?.({ selectedItems: opts.selectedItems }),
+          slots['selection-actions']?.({ selectedItems: opts.selectedItems }),
         ]);
     },
   });

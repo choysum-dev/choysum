@@ -17,7 +17,7 @@ SPDX-License-Identifier: Apache-2.0
     :has-action="hasAction"
     :detail-path="detailPathForRow"
   >
-    <template v-if="showSettingsSwitcher" #header-right>
+    <template v-if="showSettingsSwitcher" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"

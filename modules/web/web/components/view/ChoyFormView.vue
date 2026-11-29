@@ -43,7 +43,7 @@ SPDX-License-Identifier: Apache-2.0
       display: platform Edit; domain flow → optional statusbar (#statusbar-buttons | #statusbar-status).
       settings: Save/Discard only (no CRUD / Reset overflow / statusbar).
     -->
-    <template v-if="resolvedShowActions" #system-actions>
+    <template v-if="resolvedShowActions" #primary-actions>
       <!-- Settings chrome: Save/Discard; dirty gates enablement. -->
       <template v-if="isSettingsPresentation && resolvedShowActions">
         <ChoyActionButton
@@ -96,7 +96,7 @@ SPDX-License-Identifier: Apache-2.0
           {{ _t('Cancel') }}
         </ChoyActionButton>
       </template>
-      <!-- Display: platform Edit stays soft-primary; contextual CTAs go to #center. -->
+      <!-- Display: platform Edit stays soft-primary; domain CTAs use #statusbar-buttons. -->
       <template v-else-if="resolvedShowActions">
         <ChoyActionButton
           v-if="viewMode === 'display' && effectiveRecordId && canEdit"
@@ -113,7 +113,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyActionButton>
         <!-- Optional platform extras only — domain CTAs use #statusbar-buttons. -->
         <slot
-          name="system-actions"
+          name="primary-actions"
           :form-data="exposedFormData"
           :record-id="effectiveRecordId"
           :view-mode="viewMode"
@@ -127,9 +127,9 @@ SPDX-License-Identifier: Apache-2.0
         showRefreshInOverflow ||
         showResetInOverflow ||
         showFormLifecycleInOverflow ||
-        $slots['overflow-actions']
+        $slots['title-menu']
       "
-      #overflow-actions
+      #title-menu
     >
       <!-- Lifecycle first; platform tools (Reset / Refresh) last — same as List IO then Refresh. -->
       <ChoyActionMenuItem
@@ -163,12 +163,12 @@ SPDX-License-Identifier: Apache-2.0
         <Trash2 class="size-4" aria-hidden="true" />
         {{ _t('Delete') }}
       </ChoyActionMenuItem>
-      <slot name="overflow-actions" />
+      <slot name="title-menu" />
       <!-- Match List: separator before platform tools (Reset / Refresh). -->
       <DropdownMenuSeparator
         v-if="
           (showResetInOverflow || showRefreshInOverflow) &&
-          (showFormLifecycleInOverflow || !!$slots['overflow-actions'])
+          (showFormLifecycleInOverflow || !!$slots['title-menu'])
         "
       />
       <ChoyActionMenuItem
@@ -215,8 +215,6 @@ SPDX-License-Identifier: Apache-2.0
       cancel/refresh beginDisplay browse selection.
       Slot omitted when editing with buttons only (no empty header-extra gap).
       Omitted when settings or both sides empty.
-      #contextual-actions / #user-actions → buttons (deprecated).
-      #statusbar → status (deprecated).
     -->
     <template
       v-if="!isSettingsPresentation && (hasStatusbarStatus() || (!isEditing && hasStatusbarButtons()))"
@@ -244,21 +242,6 @@ SPDX-License-Identifier: Apache-2.0
             :view-mode="viewMode"
             :loading="loading"
           />
-          <slot
-            name="contextual-actions"
-            :form-data="exposedFormData"
-            :record-id="effectiveRecordId"
-            :view-mode="viewMode"
-            :loading="loading"
-          />
-          <slot
-            v-if="resolvedShowActions"
-            name="user-actions"
-            :form-data="exposedFormData"
-            :record-id="effectiveRecordId"
-            :view-mode="viewMode"
-            :loading="loading"
-          />
         </div>
         <div
           v-if="hasStatusbarStatus()"
@@ -267,12 +250,11 @@ SPDX-License-Identifier: Apache-2.0
           class="ml-auto flex min-w-0 shrink-0 items-center justify-end overflow-x-auto"
         >
           <slot name="statusbar-status" />
-          <slot name="statusbar" />
         </div>
       </div>
     </template>
 
-    <template #header-right>
+    <template #trailing>
       <template v-if="isSettingsPresentation && settingsViewSwitcherOptions.length > 1">
         <ChoyViewSwitcher
           :active="settingsActiveView"
@@ -281,7 +263,6 @@ SPDX-License-Identifier: Apache-2.0
           @select="onSettingsViewSelect"
         />
       </template>
-      <slot v-if="!isSettingsPresentation" name="button-box" />
       <ChoyFormPager
         v-if="!isSettingsPresentation && formRecordPager.visible.value"
         :current="formRecordPager.current.value"
@@ -293,7 +274,7 @@ SPDX-License-Identifier: Apache-2.0
         @next="formRecordPager.goNext()"
         @goto="formRecordPager.goTo($event)"
       />
-      <slot name="header-right" />
+      <slot name="trailing" />
     </template>
 
     <form
@@ -490,12 +471,11 @@ const isSettingsPresentation = computed(() => props.presentation === 'settings')
 // Section 5: Slots declaration
 // =============================
 defineSlots<{
-  breadcrumb(): any;
   /**
    * Optional platform extras after Edit (display). Prefer domain CTAs in #statusbar-buttons.
-   * Hidden while create/edit (Save/Cancel own the platform tray).
+   * Hidden while create/edit (Save/Cancel own the primary tray).
    */
-  'system-actions'(props: {
+  'primary-actions'(props: {
     formData: Partial<ClientModel<T>>;
     recordId?: string;
     viewMode: ViewMode;
@@ -523,31 +503,10 @@ defineSlots<{
    * Status stage ribbon on the Form statusbar (right; stays in edit/create).
    */
   'statusbar-status'(): any;
-  /**
-   * @deprecated Prefer #statusbar-buttons (still rendered on statusbar left).
-   */
-  'contextual-actions'(props: {
-    formData: Partial<ClientModel<T>>;
-    recordId?: string;
-    viewMode: ViewMode;
-    loading: boolean;
-  }): any;
-  /**
-   * @deprecated Alias of #statusbar-buttons / #contextual-actions.
-   */
-  'user-actions'(props: {
-    formData: Partial<ClientModel<T>>;
-    recordId?: string;
-    viewMode: ViewMode;
-    loading: boolean;
-  }): any;
-  /**
-   * @deprecated Prefer #statusbar-status.
-   */
-  statusbar(): any;
-  'button-box'(): any;
-  'header-right'(): any;
-  'overflow-actions'(): any;
+  /** Trailing chrome (ViewSwitcher, pager companions, former button-box). */
+  trailing(): any;
+  /** Extra items inside the title ⋮ menu. */
+  'title-menu'(): any;
   default(props: { formData: Partial<ClientModel<T>>; viewMode: ViewMode; loading: boolean }): any;
 }>();
 
@@ -961,14 +920,10 @@ const isEditing = computed(() => viewMode.value === 'edit' || viewMode.value ===
  * re-evaluate when a parent adds/removes conditional named slots.
  */
 function hasStatusbarButtons(): boolean {
-  return (
-    !!slots['statusbar-buttons'] ||
-    !!slots['contextual-actions'] ||
-    (resolvedShowActions.value && !!slots['user-actions'])
-  );
+  return !!slots['statusbar-buttons'];
 }
 function hasStatusbarStatus(): boolean {
-  return !!slots['statusbar-status'] || !!slots.statusbar;
+  return !!slots['statusbar-status'];
 }
 /** Reset lives in ⋮ during create/edit so the left bar stays [Save][Cancel][title][⋮]. */
 const showResetInOverflow = computed(
@@ -1015,7 +970,7 @@ const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
     viewMode.value === 'display' &&
     !!effectiveRecordId.value,
   showReset: showResetInOverflow,
-  hasOverflowSlot: () => !!slots['overflow-actions'] || showFormLifecycleInOverflow.value,
+  hasOverflowSlot: () => !!slots['title-menu'] || showFormLifecycleInOverflow.value,
   enabled: () => !isSettingsPresentation.value,
 });
 

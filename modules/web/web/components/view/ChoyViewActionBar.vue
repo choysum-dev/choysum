@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     Column host: toolbar row + Vue-owned search-fit row (narrow SearchFit teleports here).
     data-slot=view-action-bar stays on the toolbar so width observers keep measuring it.
 
-    Leading contract: [identity: title + ⋮] [actions: platform → domain] | find | present
+    Leading contract: [identity: title + ⋮] [actions: primary → secondary] | find | trailing
     (No rule between identity and actions — the ⋮ already marks the boundary.)
   -->
   <div
@@ -31,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
         )
       "
     >
-      <!-- Keep the first thirds-grid column even when actions are empty so center/right do not shift. -->
+      <!-- Keep the first thirds-grid column even when actions are empty so center/trailing do not shift. -->
       <div
         v-if="showLeading()"
         data-slot="view-action-bar-leading"
@@ -55,20 +55,20 @@ SPDX-License-Identifier: Apache-2.0
           data-slot="view-action-bar-actions"
           class="flex min-w-0 flex-nowrap items-center gap-2"
         >
-          <ChoyActionTray v-if="$slots['system-actions']" :aria-label="props.systemActionsLabel">
-            <slot name="system-actions" />
+          <ChoyActionTray v-if="$slots['primary-actions']" :aria-label="props.primaryActionsLabel">
+            <slot name="primary-actions" />
           </ChoyActionTray>
-          <template v-if="$slots['system-actions'] && $slots['user-actions']">
+          <template v-if="$slots['primary-actions'] && $slots['secondary-actions']">
             <Separator
               orientation="vertical"
               class="mx-0 !h-4 w-px shrink-0"
             />
           </template>
           <ChoyActionTray
-            v-if="$slots['user-actions']"
-            :aria-label="props.userActionsLabel"
+            v-if="$slots['secondary-actions']"
+            :aria-label="props.secondaryActionsLabel"
           >
-            <slot name="user-actions" />
+            <slot name="secondary-actions" />
           </ChoyActionTray>
           <div
             v-if="$slots['actions-overflow']"
@@ -91,10 +91,11 @@ SPDX-License-Identifier: Apache-2.0
         <slot name="center" />
       </div>
       <div
-        v-if="$slots['header-right']"
+        v-if="$slots.trailing"
         class="flex shrink-0 items-center justify-end gap-3"
+        data-slot="view-action-bar-trailing"
       >
-        <slot name="header-right" />
+        <slot name="trailing" />
       </div>
     </div>
     <div
@@ -119,13 +120,13 @@ const props = withDefaults(
     class?: ClassValue;
     /** split = flex toolbar; thirds = grid with a center column. */
     layout?: 'split' | 'thirds';
-    systemActionsLabel?: string;
-    userActionsLabel?: string;
+    primaryActionsLabel?: string;
+    secondaryActionsLabel?: string;
   }>(),
   {
     layout: 'split',
-    systemActionsLabel: 'System actions',
-    userActionsLabel: 'User actions',
+    primaryActionsLabel: 'Primary actions',
+    secondaryActionsLabel: 'Secondary actions',
   },
 );
 
@@ -135,7 +136,7 @@ const searchFitRowRef = ref<HTMLElement | null>(null);
 provide(ChoySearchFitRowKey, searchFitRowRef as unknown as Ref<HTMLElement | null>);
 
 function showActionsCluster(): boolean {
-  return !!(slots['system-actions'] || slots['user-actions'] || slots['actions-overflow']);
+  return !!(slots['primary-actions'] || slots['secondary-actions'] || slots['actions-overflow']);
 }
 
 function showLeading(): boolean {

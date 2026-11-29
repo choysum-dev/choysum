@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
       @row-click="onRowClick"
     >
       <!-- Tool-list primary CTA replaces New (suppresses default create). -->
-      <template v-if="showHeader" #system-actions>
+      <template v-if="showHeader" #primary-actions>
         <ChoyActionButton
           v-if="hasAction(moduleSyncAction)"
           type="button"
@@ -54,7 +54,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyActionButton>
       </template>
 
-      <template v-if="showHeader" #header-right>
+      <template v-if="showHeader" #trailing>
         <span
           v-if="lastSyncAtLabel"
           class="text-[11px] text-muted-foreground"

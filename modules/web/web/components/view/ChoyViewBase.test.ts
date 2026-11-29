@@ -22,10 +22,10 @@ describe('ChoyViewBase', () => {
         hasSettled: true,
       },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary-new' }, 'New'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary-new' }, 'New'),
         'secondary-actions': () => h('button', { 'data-testid': 'secondary' }, 'More'),
         center: () => h('div', { 'data-testid': 'center' }, 'Search'),
-        'header-right': () => h('div', { 'data-testid': 'right' }, 'Right'),
+        'trailing': () => h('div', { 'data-testid': 'right' }, 'Right'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
     });
@@ -67,7 +67,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showHeader: false, pageTitle: 'Hidden' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
     });
@@ -83,7 +83,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true },
       slots: {
-        'system-actions': () => h('span', 'acts'),
+        'primary-actions': () => h('span', 'acts'),
         'header-extra': () => h('div', { 'data-testid': 'extra' }, 'Controls'),
         default: () => h('div', { 'data-testid': 'body' }, 'Body'),
       },
@@ -182,8 +182,8 @@ describe('ChoyViewBase', () => {
         pageTitleActionsIo: { actionImport: false, actionExport: false },
       },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
-        'overflow-actions': () => h('div', { 'data-testid': 'overflow-item' }, 'Refresh'),
+        'primary-actions': () => h('button', { 'data-testid': 'primary' }, 'New'),
+        'title-menu': () => h('div', { 'data-testid': 'overflow-item' }, 'Refresh'),
         default: () => h('div', 'body'),
       },
     });
@@ -206,7 +206,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true, pageTitle: 'T' },
       slots: {
-        'system-actions': () => h('span', 'a'),
+        'primary-actions': () => h('span', 'a'),
         default: () => h('div', 'body'),
       },
     });
@@ -222,7 +222,7 @@ describe('ChoyViewBase', () => {
     const mounted = mountApp(ChoyViewBase as any, {
       props: { showActions: true, pageTitle: 'T' },
       slots: {
-        'system-actions': () => h('button', { 'data-testid': 'platform' }, 'Edit'),
+        'primary-actions': () => h('button', { 'data-testid': 'platform' }, 'Edit'),
         'secondary-actions': () => h('button', { 'data-testid': 'leading-secondary' }, 'Load Demo'),
         default: () => h('div', 'body'),
       },

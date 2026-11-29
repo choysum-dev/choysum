@@ -27,7 +27,7 @@ SPDX-License-Identifier: Apache-2.0
     @retry="onSurfaceRetry"
     @cancel="onSurfaceCancel"
   >
-    <template v-if="showActions || editable" #system-actions>
+    <template v-if="showActions || editable" #primary-actions>
       <!-- Keep Save/Discard outside the overridable slot so custom toolbars cannot hide them. -->
       <ChoyActionButton
         v-if="editable && isEditing"
@@ -57,10 +57,10 @@ SPDX-License-Identifier: Apache-2.0
       <div
         v-if="showActions && hasSelection"
         data-anchor="choy.list.selection-bar"
-        data-testid="list-contextual-actions"
+        data-testid="list-selection-actions"
         class="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto"
         role="toolbar"
-        :aria-label="_t('Contextual actions')"
+        :aria-label="_t('Selection actions')"
       >
         <div class="flex min-w-0 items-center gap-1">
           <span class="truncate text-sm text-muted-foreground tabular-nums">
@@ -93,25 +93,22 @@ SPDX-License-Identifier: Apache-2.0
 
         <!-- Platform Delete | domain bulk (Mark Open / …). -->
         <Separator
-          v-if="deleteAction && canDelete && hasContextualActionsSlot()"
+          v-if="deleteAction && canDelete && hasSelectionActionsSlot()"
           orientation="vertical"
           class="mx-0 !h-4 w-px shrink-0"
-          data-testid="list-contextual-actions-sep"
+          data-testid="list-selection-actions-sep"
         />
 
         <slot
-          name="contextual-actions"
+          name="selection-actions"
           :selected-items="selectedItems"
           :clear="clearSelection"
         />
-        <!-- Deprecated aliases for #contextual-actions. -->
-        <slot name="selection-actions" :selected-items="selectedItems" :clear="clearSelection" />
-        <slot name="user-actions" :selected-items="selectedItems" :clear="clearSelection" />
       </div>
 
       <slot
         v-else-if="showActions"
-        name="system-actions"
+        name="primary-actions"
         :selected-items="selectedItems"
         :is-editing="isEditing"
         :inline-saving="inlineSaving"
@@ -133,13 +130,13 @@ SPDX-License-Identifier: Apache-2.0
       </slot>
     </template>
 
-    <template v-if="showRefreshInOverflow || !!slots['overflow-actions']" #overflow-actions>
+    <template v-if="showRefreshInOverflow || !!slots['title-menu']" #title-menu>
       <ChoyViewOverflowRefreshItem
         v-if="showRefreshInOverflow"
         test-id="list-overflow-refresh"
         @select="handleRefresh"
       />
-      <slot name="overflow-actions" :selected-items="selectedItems" />
+      <slot name="title-menu" :selected-items="selectedItems" />
     </template>
 
     <!-- Leading secondary (e.g. Load Demo); hide while selection owns the actions cluster. -->
@@ -154,7 +151,7 @@ SPDX-License-Identifier: Apache-2.0
       </ChoySearchFit>
     </template>
 
-    <template #header-right>
+    <template #trailing>
       <div v-if="showPaginate && canMountPagination">
         <ChoyPagination
           class="gap-2"
@@ -165,12 +162,12 @@ SPDX-License-Identifier: Apache-2.0
         />
       </div>
       <Separator
-        v-if="slots['header-right'] && showPaginate && canMountPagination"
+        v-if="slots.trailing && showPaginate && canMountPagination"
         orientation="vertical"
         class="mx-0 !h-4 w-px shrink-0 max-md:hidden"
       />
-      <div v-if="slots['header-right']" class="flex items-center gap-1">
-        <slot name="header-right" />
+      <div v-if="slots.trailing" class="flex items-center gap-1">
+        <slot name="trailing" />
       </div>
     </template>
 
@@ -529,8 +526,8 @@ provide(FIELD_ERROR_SPACE_KEY, 'overlay');
 const slots = useSlots();
 
 /** True when the product view fills domain bulk after Delete. */
-function hasContextualActionsSlot(): boolean {
-  return !!(slots['contextual-actions'] || slots['selection-actions'] || slots['user-actions']);
+function hasSelectionActionsSlot(): boolean {
+  return !!slots['selection-actions'];
 }
 
 const emit = defineEmits<{
@@ -579,7 +576,7 @@ const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
   showRefresh: () => props.showActions && props.refreshAction && canRefresh.value,
-  hasOverflowSlot: () => !!slots['overflow-actions'],
+  hasOverflowSlot: () => !!slots['title-menu'],
 });
 // List controller
 const controller = createListController(store as any);

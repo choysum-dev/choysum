@@ -50,7 +50,7 @@ describe('ChoyPageTitleActions', () => {
         actionExport: false,
       },
       slots: {
-        overflow: () => h('button', { 'data-testid': 'overflow-item' }, 'More'),
+        'title-menu': () => h('button', { 'data-testid': 'overflow-item' }, 'More'),
         default: () => h('button', { 'data-testid': 'inline-action' }, 'New'),
       },
     });
@@ -77,7 +77,7 @@ describe('ChoyPageTitleActions', () => {
         menuTitleClass: 'text-base font-semibold',
       },
       slots: {
-        overflow: () => h('button', { 'data-testid': 'overflow-item' }, 'Refresh'),
+        'title-menu': () => h('button', { 'data-testid': 'overflow-item' }, 'Refresh'),
       },
     });
     await flushPromises();

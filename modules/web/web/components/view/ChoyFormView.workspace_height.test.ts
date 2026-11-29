@@ -196,7 +196,7 @@ describe('ChoyFormView workspace height', () => {
     expect(editIdx).toBeGreaterThan(titleIdx);
     expect(order.indexOf('form-primary-new')).toBe(-1);
     expect(mounted.q('[data-testid=form-overflow-new]')).not.toBeNull();
-    expect(mounted.q('[data-slot=view-action-bar-overflow]')).not.toBeNull();
+    expect(mounted.q('[data-slot=view-action-bar-title-menu]')).not.toBeNull();
 
     mounted.unmount();
   });
@@ -418,7 +418,7 @@ describe('ChoyFormView workspace height', () => {
     expect(cancelIdx).toBeGreaterThan(saveIdx);
     expect(order.includes('form-secondary-reset')).toBe(false);
     expect(mounted.q('[data-testid=page-io-menu-trigger]')).not.toBeNull();
-    expect(mounted.q('[data-slot=view-action-bar-overflow]')).not.toBeNull();
+    expect(mounted.q('[data-slot=view-action-bar-title-menu]')).not.toBeNull();
 
     mounted.unmount();
   });
