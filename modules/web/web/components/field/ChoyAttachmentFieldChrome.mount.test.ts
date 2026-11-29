@@ -219,6 +219,62 @@ describe('ChoyAttachmentFieldChrome', () => {
     }
   });
 
+  test('image presentation + table: dense thumb without AttachmentContent', async () => {
+    installButtonStub();
+    const previews: number[] = [];
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'image',
+        table: true,
+        fit: 'cover',
+        radius: 'md',
+        imageClickAction: 'preview',
+        previewLabel: 'Image preview',
+        title: 'photo.png',
+        onPreview: () => previews.push(1),
+      },
+      slots: {
+        media: () => h('img', { alt: 'preview', src: 'data:image/png;base64,aa' }),
+      },
+    });
+    await flushPromises();
+    const avatar = m.q('button.choy-image-avatar') as HTMLElement | null;
+    expect(avatar).toBeTruthy();
+    expect(avatar?.style.width).toBe('32px');
+    expect(avatar?.style.height).toBe('32px');
+    expect(m.q('[data-slot="attachment-content"]')).toBeFalsy();
+    expect(m.text()).not.toMatch(/photo\.png/);
+    avatar!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(previews.length).toBe(1);
+    m.unmount();
+  });
+
+  test('file presentation + table: keeps AttachmentTitle', async () => {
+    installButtonStub();
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'file',
+        table: true,
+        title: 'report.pdf',
+      },
+      slots: {
+        media: () => h('div', { 'data-testid': 'file-icon' }),
+      },
+    });
+    await flushPromises();
+    expect(m.q('[data-slot="attachment-content"]')).toBeTruthy();
+    expect(m.q('[data-slot="attachment-title"]')?.textContent).toContain('report.pdf');
+    expect(m.q('.choy-image-avatar')).toBeFalsy();
+    m.unmount();
+  });
+
   test('busy valued state marks uploading and ignores file input while disabled', async () => {
     installButtonStub();
     const files: File[] = [];
