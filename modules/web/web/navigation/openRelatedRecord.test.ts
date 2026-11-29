@@ -148,6 +148,28 @@ test('openRelatedRecord pushes the target page under the source menu leaf', asyn
   mounted.unmount();
 });
 
+test('openRelatedRecord clears an unconsumed retain when push succeeds without a path change', async () => {
+  const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
+  const menuStore = useMenuStore();
+  menuStore.setActiveMenu(menuStore.getMenu('record-events')!);
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+
+  openRelatedRecord({
+    router,
+    to: { path: '/audit/record-events/e1', query: { tab: 'details' } },
+  });
+  await flushPromises();
+  await nextTick();
+
+  // Path unchanged → retain must not leak into the next navigation.
+  await router.push('/auth/users');
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  mounted.unmount();
+});
+
 test('openRelatedRecord does not pin the source menu when navigation fails', async () => {
   const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
   const menuStore = useMenuStore();

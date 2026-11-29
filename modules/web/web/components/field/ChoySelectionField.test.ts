@@ -343,6 +343,74 @@ describe('SelectionField FieldsGet wiring', () => {
     m.unmount();
   });
 
+  test('dotted O2M path retries ensure when leafStore appears after mount', async () => {
+    installFieldBaseStub('edit');
+
+    const lineStateMeta: WebFieldMetadata = {
+      id: 'line-state',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Line state',
+      selectionKind: 'dynamic',
+    };
+    const lineStateFieldsGet: WebFieldMetadata = {
+      ...lineStateMeta,
+      selection: [
+        { value: 'todo', label: 'Todo' },
+        { value: 'done', label: 'Done' },
+      ],
+    };
+    const leafEnsureCalls: unknown[][] = [];
+    const store = {
+      metadata: { fields: {} },
+      getFieldMeta: () => undefined,
+      ensureFieldsGet: async () => ({}),
+    };
+    const leafHelpers = createFieldsGetHelpers(
+      {
+        metadata: { fields: { State: lineStateMeta } },
+        FieldsGet: async () => ({ State: lineStateFieldsGet }) as any,
+      },
+      { getLang: () => 'en_US' }
+    );
+    const leafStore = {
+      metadata: { fields: { State: lineStateMeta } },
+      FieldsGet: async () => ({ State: lineStateFieldsGet }) as any,
+      ensureFieldsGet: async (...args: any[]) => {
+        leafEnsureCalls.push(args);
+        return leafHelpers.ensureFieldsGet(...(args as [string[], string[]?]));
+      },
+      getFieldMeta: leafHelpers.getFieldMeta,
+    };
+    const value = ref<string | null>('todo');
+    const { reactive } = await import('vue');
+    const binding = reactive({
+      ...makeBinding({
+        prop: 'Lines.State',
+        meta: lineStateMeta,
+        store,
+        isEditMode: true,
+      }),
+      leafStore: undefined as any,
+      fieldRef: () => value as any,
+      fieldRefOf: () => value as any,
+    });
+
+    const m = mountApp(SelectionField as any, {
+      props: { binding, renderMode: 'form' },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(leafEnsureCalls.length).toBe(0);
+
+    binding.leafStore = leafStore;
+    await flushPromises();
+    await nextTick();
+    expect(leafEnsureCalls.length).toBe(1);
+    expect(leafEnsureCalls[0]![0]).toEqual(['State']);
+    m.unmount();
+  });
+
   test('onchange selection narrows FieldsGet baseline options', async () => {
     installFieldBaseStub('edit');
 

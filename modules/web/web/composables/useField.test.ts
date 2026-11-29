@@ -173,6 +173,7 @@ describe('useField createModelStore for relations', () => {
     const { unmount } = mountApp(Host);
     await flushPromises();
     expect(field).toBeTruthy();
+    expect(field!.leafStore).toBeTruthy();
     unmount();
   });
 });

@@ -22,12 +22,19 @@ export function parseChatterTimestamp(value: unknown): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneRef']);
+
 function formatTrackedDisplay(value: unknown): string | null {
   if (value == null) return null;
   if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'v' in value) {
-    const inner = (value as { v: unknown }).v;
+    const { t, v: inner } = value as { t?: unknown; v: unknown };
     if (inner == null) return null;
-    if (typeof inner === 'object' && inner !== null && 'id' in inner) {
+    if (
+      RELATION_ENVELOPE_TYPES.has(String(t || '')) &&
+      typeof inner === 'object' &&
+      inner !== null &&
+      'id' in inner
+    ) {
       const id = String((inner as { id: unknown }).id ?? '').trim();
       return id || null;
     }

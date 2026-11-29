@@ -102,6 +102,7 @@ const router = useRouter();
 function onActorValueClick(payload: ValueClickPayload) {
   const id = String(payload?.id || '').trim();
   if (!id) return;
+  if (typeof router.hasRoute === 'function' && !router.hasRoute('UserDetail')) return;
   openRelatedRecord({ router, to: { name: 'UserDetail', params: { id } } });
 }
 
@@ -109,6 +110,7 @@ function onActorValueClick(payload: ValueClickPayload) {
 function onCompanyValueClick(payload: ValueClickPayload) {
   const id = String(payload?.id || '').trim();
   if (!id) return;
+  if (typeof router.hasRoute === 'function' && !router.hasRoute('CompanyDetail')) return;
   openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
 }
 </script>

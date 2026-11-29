@@ -241,9 +241,9 @@ test('model delete purges PropertyDefinitions and swallows purge failures', asyn
   }
 });
 
-test('model delete records field tracking before repository delete', async () => {
-  @Model('DeleteTrackedBefore', { application: 'core', softDelete: false })
-  class DeleteTrackedBefore extends BaseModel {
+test('model delete records field tracking after repository delete', async () => {
+  @Model('DeleteTrackedAfter', { application: 'core', softDelete: false })
+  class DeleteTrackedAfter extends BaseModel {
     @Field({ type: 'varchar', size: 32, tracking: true } as any)
     Name!: string;
   }
@@ -273,11 +273,11 @@ test('model delete records field tracking before repository delete', async () =>
   try {
     ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
     ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
-    RepositoryFactory.setRepository(DeleteTrackedBefore as any, repository as any);
+    RepositoryFactory.setRepository(DeleteTrackedAfter as any, repository as any);
 
-    const count = await DeleteOperations.Delete(DeleteTrackedBefore as any, ['Id', '=', 'r1'] as any);
+    const count = await DeleteOperations.Delete(DeleteTrackedAfter as any, ['Id', '=', 'r1'] as any);
     expect(count).toBe(1);
-    expect(order).toEqual(['search', 'append', 'delete']);
+    expect(order).toEqual(['search', 'delete', 'append']);
     expect(appended[0]?.Events?.[0]?.Type).toBe('unlink');
     expect(String(appended[0]?.ResId)).toBe('r1');
   } finally {
@@ -287,7 +287,7 @@ test('model delete records field tracking before repository delete', async () =>
   }
 });
 
-test('model delete aborts when field tracking Append fails', async () => {
+test('model delete propagates field tracking Append failure after delete', async () => {
   @Model('DeleteTrackedFail', { application: 'core', softDelete: false })
   class DeleteTrackedFail extends BaseModel {
     @Field({ type: 'varchar', size: 32, tracking: true } as any)
@@ -324,7 +324,8 @@ test('model delete aborts when field tracking Append fails', async () => {
       err = e;
     }
     expect(String((err as Error)?.message || '')).toContain('append fail');
-    expect(deleted).toBe(false);
+    // Unlink append runs after delete so a rejected delete cannot leave orphan events.
+    expect(deleted).toBe(true);
   } finally {
     __setFieldTrackingAppendForTest(undefined);
     ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;

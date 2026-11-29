@@ -116,7 +116,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts" generic="T extends BaseModel, P extends FieldPath<T, string | null | undefined>, V extends string = FieldPathType<T, P>">
-import { computed, inject, onMounted, ref, type Ref } from 'vue';
+import { computed, inject, onMounted, ref, watch, type Ref } from 'vue';
 import type { RuleItem } from 'async-validator';
 import type { BaseModel, FieldPath, FieldPathType } from '@/core/rpc';
 import { runWithLoading } from '@/core/web/client/loadingRegistry';
@@ -342,16 +342,9 @@ const baseOptions = computed<MetaOption[]>(() => {
   return metaOptions.value;
 });
 
-onMounted(() => {
+function ensureLeafSelectionMeta(store: ModelStore<T> | undefined): void {
   const leaf = leafKey.value;
-  // Nested selection: ensure on the related leaf store, never the root store leaf name.
-  const store =
-    parentChain.value.length > 0
-      ? (binding.leafStore as ModelStore<T> | undefined)
-      : modelStore.value;
   if (!store?.ensureFieldsGet || !leaf) return;
-
-  // First ensure happens on mount (D14) — not on visible-change.
   const request = runWithLoading({ silent: true }, () =>
     store.ensureFieldsGet([leaf], [...FIELD_PRESENTATION_FIELDS_GET_ATTRS]),
   );
@@ -364,7 +357,28 @@ onMounted(() => {
     // Display / readonly: background ensure once; store cache dedupes multi-cell mounts.
     void request;
   }
+}
+
+onMounted(() => {
+  // Nested selection: ensure on the related leaf store, never the root store leaf name.
+  const store =
+    parentChain.value.length > 0
+      ? (binding.leafStore as ModelStore<T> | undefined)
+      : modelStore.value;
+  ensureLeafSelectionMeta(store);
 });
+
+// leafStore may resolve after mount for dotted O2M paths; retry once it appears.
+watch(
+  () =>
+    parentChain.value.length > 0
+      ? (binding.leafStore as ModelStore<T> | undefined)
+      : undefined,
+  (store, prev) => {
+    if (!store || store === prev) return;
+    ensureLeafSelectionMeta(store);
+  },
+);
 
 const rootRecord = computed<any>(() => binding.recordRef().value as any);
 

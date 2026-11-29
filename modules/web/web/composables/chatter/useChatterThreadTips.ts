@@ -56,7 +56,7 @@ export function useChatterThreadTips(
   let tipController: AbortController | null = null;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tipDebounceTimer: ReturnType<typeof setTimeout> | undefined;
-  let pendingTip: Tip | null = null;
+  let pendingTips: Tip[] = [];
 
   function stopPollFallback(): void {
     if (pollTimer != null) {
@@ -72,28 +72,30 @@ export function useChatterThreadTips(
     }, pollFallbackMs);
   }
 
-  function flushPendingTip(): void {
+  function flushPendingTips(): void {
     tipDebounceTimer = undefined;
-    const tip = pendingTip;
-    pendingTip = null;
-    void refresh(tip);
+    const tips = pendingTips;
+    pendingTips = [];
+    if (!tips.length) return;
+    // Single tip keeps the known-id fast path; coalesced bursts force a full refresh.
+    void refresh(tips.length === 1 ? tips[0] : null);
   }
 
   function scheduleTipRefresh(tip: Tip): void {
-    pendingTip = tip;
+    pendingTips.push(tip);
     if (tipDebounceMs <= 0) {
       if (tipDebounceTimer != null) {
         clearTimeout(tipDebounceTimer);
         tipDebounceTimer = undefined;
       }
-      flushPendingTip();
+      flushPendingTips();
       return;
     }
     if (tipDebounceTimer != null) {
       clearTimeout(tipDebounceTimer);
     }
     tipDebounceTimer = setTimeout(() => {
-      flushPendingTip();
+      flushPendingTips();
     }, tipDebounceMs);
   }
 
@@ -105,7 +107,7 @@ export function useChatterThreadTips(
       clearTimeout(tipDebounceTimer);
       tipDebounceTimer = undefined;
     }
-    pendingTip = null;
+    pendingTips = [];
   }
 
   async function startTips(): Promise<void> {

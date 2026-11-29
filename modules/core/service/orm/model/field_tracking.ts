@@ -130,12 +130,15 @@ export function resolveTrackingCompanyField(meta: { companyField?: string } | un
   return configured || 'CompanyId';
 }
 
-function valuesEqual(a: unknown, b: unknown): boolean {
+function valuesEqual(a: unknown, b: unknown, fieldType?: string): boolean {
   if (a === b) return true;
   if (a == null && b == null) return true;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   try {
-    return JSON.stringify(serializeTrackedValue(a)) === JSON.stringify(serializeTrackedValue(b));
+    return (
+      JSON.stringify(serializeTrackedValue(a, fieldType)) ===
+      JSON.stringify(serializeTrackedValue(b, fieldType))
+    );
   } catch {
     return false;
   }
@@ -210,8 +213,8 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
       if (!isTrackableScalar(fm)) continue;
       const before = event.beforeEntity?.[name];
       const after = event.afterEntity?.[name];
-      if (valuesEqual(before, after)) continue;
       const fieldType = String(fm?.type || '');
+      if (valuesEqual(before, after, fieldType)) continue;
       events.push({
         Type: 'update',
         FieldName: name,

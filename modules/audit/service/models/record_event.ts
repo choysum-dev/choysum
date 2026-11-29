@@ -223,8 +223,6 @@ const DEFAULT_APPEND_FIELDS = [
   'TraceId',
 ] as const satisfies FieldSelection<RecordEvent>;
 
-const SCOPE = 'audit.model.RecordEvent.fields';
-
 /**
  * Append-only compliance record-event history.
  * Table: audit_record_event.
@@ -253,7 +251,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     size: 120,
     notNull: true,
     index: 'idx_audit_record_event_model_resid_created',
-    string: _lt('Model', { scope: SCOPE }),
+    string: _lt('Model', { scope: 'audit.model.RecordEvent.fields' }),
   })
   Model: string;
 
@@ -262,7 +260,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     size: 20,
     notNull: true,
     index: 'idx_audit_record_event_model_resid_created',
-    string: _lt('Record', { scope: SCOPE }),
+    string: _lt('Record', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ResId: string;
 
@@ -277,33 +275,33 @@ export default class RecordEvent extends PolymorphicRecordModel {
     size: 16,
     notNull: true,
     index: true,
-    string: _lt('Type', { scope: SCOPE }),
+    string: _lt('Type', { scope: 'audit.model.RecordEvent.fields' }),
   })
   Type: string;
 
   @Field({
     type: 'varchar',
     size: 120,
-    string: _lt('Field Name', { scope: SCOPE }),
+    string: _lt('Field Name', { scope: 'audit.model.RecordEvent.fields' }),
   })
   FieldName: string | null;
 
   @Field({
     type: 'varchar',
     size: 64,
-    string: _lt('Action', { scope: SCOPE }),
+    string: _lt('Action', { scope: 'audit.model.RecordEvent.fields' }),
   })
   Action: string | null;
 
   @Field({
     type: 'jsonobject',
-    string: _lt('Old Value', { scope: SCOPE }),
+    string: _lt('Old Value', { scope: 'audit.model.RecordEvent.fields' }),
   })
   OldValue: Record<string, unknown> | null;
 
   @Field({
     type: 'jsonobject',
-    string: _lt('New Value', { scope: SCOPE }),
+    string: _lt('New Value', { scope: 'audit.model.RecordEvent.fields' }),
   })
   NewValue: Record<string, unknown> | null;
 
@@ -312,7 +310,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     size: 20,
     notNull: true,
     index: true,
-    string: _lt('Change Set', { scope: SCOPE }),
+    string: _lt('Change Set', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ChangeSetId: string;
 
@@ -321,7 +319,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
-    string: _lt('Actor', { scope: SCOPE }),
+    string: _lt('Actor', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ActorId: string | null;
 
@@ -330,21 +328,21 @@ export default class RecordEvent extends PolymorphicRecordModel {
     relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
-    string: _lt('Company', { scope: SCOPE }),
+    string: _lt('Company', { scope: 'audit.model.RecordEvent.fields' }),
   })
   CompanyId: string | null;
 
   @Field({
     type: 'varchar',
     size: 64,
-    string: _lt('Request Id', { scope: SCOPE }),
+    string: _lt('Request Id', { scope: 'audit.model.RecordEvent.fields' }),
   })
   RequestId: string | null;
 
   @Field({
     type: 'varchar',
     size: 64,
-    string: _lt('Trace Id', { scope: SCOPE }),
+    string: _lt('Trace Id', { scope: 'audit.model.RecordEvent.fields' }),
   })
   TraceId: string | null;
 
@@ -408,7 +406,11 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (item && typeof item === 'object') assertNoTrustedIdentityKeys(item);
       assertRecordEventType(item || {});
     }
-    await this.assertPolymorphicTargetReadable(model, resId);
+    // Unlink-only batches append after the target row is deleted; skip the probe.
+    const unlinkOnly = events.every(item => String(item?.Type || '').trim() === 'unlink');
+    if (!unlinkOnly) {
+      await this.assertPolymorphicTargetReadable(model, resId);
+    }
 
     const correlation = resolveCorrelation();
     const actor = stampActorId();
@@ -436,7 +438,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
     });
 
     const returnFields: FieldSelection<RecordEvent> = fields ?? [...DEFAULT_APPEND_FIELDS];
-    const createFields: FieldSelection<RecordEvent> = returnFields.length === 0 ? ['*'] : returnFields;
+    const createFields: FieldSelection<RecordEvent> =
+      returnFields.length === 0
+        ? ['*']
+        : (Array.from(new Set<string>([...returnFields.map(String), 'Id'])) as FieldSelection<RecordEvent>);
     const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
       hint: 'audit.RecordEvent.AppendMany',
     });

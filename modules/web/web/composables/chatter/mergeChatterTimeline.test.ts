@@ -123,6 +123,35 @@ test('mergeChatterTimeline: tie-breaks equal timestamps by kind and id', () => {
   expect(entries.map(entry => entry.id)).toEqual(['m-a', 'm-b']);
 });
 
+test('mergeChatterTimeline: keeps jsonobject envelopes with id keys as JSON', () => {
+  const entries = mergeChatterTimeline(
+    [],
+    [
+      {
+        Id: 'f1',
+        FieldName: 'Payload',
+        Type: 'update',
+        OldValue: { t: 'jsonobject', v: { id: 'item-1', status: 'draft' } },
+        NewValue: { t: 'jsonobject', v: { id: 'item-1', status: 'open' } },
+        CreatedAt: '2024-01-01T00:00:00.000Z',
+      },
+      {
+        Id: 'f2',
+        FieldName: 'CompanyId',
+        Type: 'update',
+        OldValue: { t: 'ManyToOneRef', v: { id: 'co1' } },
+        NewValue: { t: 'ManyToOneRef', v: { id: '' } },
+        CreatedAt: '2024-01-01T01:00:00.000Z',
+      },
+    ]
+  );
+  expect(entries[0]).toMatchObject({
+    oldValue: '{"id":"item-1","status":"draft"}',
+    newValue: '{"id":"item-1","status":"open"}',
+  });
+  expect(entries[1]).toMatchObject({ oldValue: 'co1', newValue: null });
+});
+
 test('mergeChatterTimeline: normalizes actor and field metadata on record-event rows', () => {
   const entries = mergeChatterTimeline(
     [],

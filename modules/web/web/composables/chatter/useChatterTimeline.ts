@@ -129,6 +129,8 @@ export function useChatterTimeline(
     const entry = messageRowToEntry(row);
     if (!entry) return;
     entries.value = upsertTimelineEntry(entries.value, entry);
+    // An in-flight Search must not leave this upsert behind; request a trailing pass.
+    if (inFlight) trailingRequested = true;
   }
 
   async function doRefresh(): Promise<void> {
@@ -180,13 +182,15 @@ export function useChatterTimeline(
       trailingRequested = true;
       return inFlight;
     }
+    let flight!: Promise<void>;
     const run = async () => {
       do {
         trailingRequested = false;
         await doRefresh();
-      } while (trailingRequested);
+        // Only the flight currently referenced by inFlight may start trailing work.
+      } while (trailingRequested && inFlight === flight);
     };
-    const flight = run();
+    flight = run();
     inFlight = flight;
     try {
       await flight;

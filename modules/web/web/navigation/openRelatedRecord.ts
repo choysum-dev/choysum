@@ -42,9 +42,10 @@ export function openRelatedRecord(args: OpenRelatedRecordArgs): void {
   }
   retainSourceMenu();
   Promise.resolve(args.router.push(args.to as string | Record<string, unknown>)).then(
-    (result) => {
-      // vue-router resolves a NavigationFailure when the push does not land.
-      if (result) cancelRetainSourceMenu();
+    () => {
+      // Clear an unconsumed retain (aborted push, or success with no path change).
+      // A retain already consumed by a path change is left alone.
+      cancelRetainSourceMenu();
     },
     () => {
       // Navigation rejected; do not keep the source leaf pinned for a later route.

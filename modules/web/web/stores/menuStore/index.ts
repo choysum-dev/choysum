@@ -32,6 +32,8 @@ export const useMenuStore = defineStore('menu', () => {
   const selectionLocked = ref(false);
   // One-shot: the next path change keeps selectionLocked (related-record open).
   const retainSelectionOnNextPathChange = ref(false);
+  // selectionLocked value before the related-record retain; restored on cancel.
+  let selectionLockedBeforeRetain = false;
 
   // Capture the reactive route during store setup when inject is available.
   // Re-try on later reads so a store created in a router redirect can still
@@ -150,6 +152,7 @@ export const useMenuStore = defineStore('menu', () => {
    */
   function retainActiveMenuAcrossNextNavigation(): void {
     if (!activeMenuId.value) return;
+    selectionLockedBeforeRetain = selectionLocked.value;
     selectionLocked.value = true;
     retainSelectionOnNextPathChange.value = true;
   }
@@ -157,11 +160,12 @@ export const useMenuStore = defineStore('menu', () => {
   /**
    * Drops a retain that never saw a path change (navigation aborted or failed).
    * A retain already consumed by noteRoutePath is left alone.
+   * Restores the lock state from before retain (do not unlock a prior setActiveMenu).
    */
   function cancelRetainActiveMenuAcrossNextNavigation(): void {
     if (!retainSelectionOnNextPathChange.value) return;
     retainSelectionOnNextPathChange.value = false;
-    selectionLocked.value = false;
+    selectionLocked.value = selectionLockedBeforeRetain;
   }
 
   /**
