@@ -5,10 +5,15 @@
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
   },
-  "description": "Compliance audit facts (FieldChange and later security/admin events)",
+  "description": "Compliance audit facts (RecordEvent and later security/admin events)",
   "license": "Apache-2.0",
   "author": "Choysum Team",
   "type": "module",
+  "main": "index.ts",
+  "peerDependencies": {
+    "vue": "^3.5.35",
+    "vue-router": "^5.1.0"
+  },
   "choysum": {
     "moduleName": "audit",
     "application": "audit",
@@ -19,7 +24,8 @@
     ],
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {
-      "service": "./service/index.ts"
+      "service": "./service/index.ts",
+      "web": "./web/index.ts"
     },
     "data": [
       "data/bootstrap.json"

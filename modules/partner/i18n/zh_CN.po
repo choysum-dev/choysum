@@ -291,11 +291,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:15
-msgctxt "web/menu/menus"
-msgid "partner"
-msgstr "partner"
-
 #: web/pages/PartnerList.vue:13
 msgctxt "web/pages/PartnerList"
 msgid "Partner List"

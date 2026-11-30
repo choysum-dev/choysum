@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  getFieldChangeStore,
+  getRecordEventStore,
   getFollowerStore,
   getMessageStore,
   getNotificationStore,
@@ -14,12 +14,12 @@ test('chatterStores resolves typed stores for message, audit, and notification m
   const deps = { createModelStore: createModelStore as any };
 
   expect(getMessageStore(deps)).toEqual({ modelName: 'message.Message' });
-  expect(getFieldChangeStore(deps)).toEqual({ modelName: 'audit.FieldChange' });
+  expect(getRecordEventStore(deps)).toEqual({ modelName: 'audit.RecordEvent' });
   expect(getFollowerStore(deps)).toEqual({ modelName: 'message.Follower' });
   expect(getNotificationStore(deps)).toEqual({ modelName: 'message.Notification' });
   expect(createModelStore.calls.map(call => call[0])).toEqual([
     'message.Message',
-    'audit.FieldChange',
+    'audit.RecordEvent',
     'message.Follower',
     'message.Notification',
   ]);

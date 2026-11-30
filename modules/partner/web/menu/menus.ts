@@ -12,7 +12,8 @@ const { _lt } = createTranslate('partner', { scope: 'web/menu/menus' });
 
 /** Settings → partner: Parameters then platform catalogs. */
 export const partnerSettingsAppMenu: MenuItem = defineMenu('partner.menu.settings_app', {
-  title: _lt('partner'),
+  // Settings app row is the application id; do not wrap in _lt.
+  title: 'partner',
   sequence: 60,
   parentMenu: 'web.menu.settings',
   defaultRoles: ['sys.admin'],

@@ -29,7 +29,8 @@ SPDX-License-Identifier: Apache-2.0
       default-scroll-position="end"
     >
       <MessageScroller class="h-auto max-h-[28rem] min-h-0">
-        <MessageScrollerViewport class="h-auto max-h-[28rem] px-0.5">
+        <!-- overscroll-y-auto: allow scroll chaining to the form when the timeline hits top/bottom (kit default is overscroll-contain). -->
+        <MessageScrollerViewport class="h-auto max-h-[28rem] overscroll-y-auto px-0.5">
           <MessageScrollerContent class="flex flex-col gap-2.5 py-1">
             <MessageScrollerItem
               v-for="entry in entries"
@@ -41,10 +42,10 @@ SPDX-License-Identifier: Apache-2.0
                 :entry="entry"
                 :author-label="resolveAuthorLabel(entry.authorUid)"
               />
-              <ChoyChatterFieldChangeItem
+              <ChoyChatterRecordEventItem
                 v-else
                 :entry="entry"
-                :author-label="resolveAuthorLabel(entry.actorUid)"
+                :author-label="resolveAuthorLabel(entry.actorId)"
               />
             </MessageScrollerItem>
           </MessageScrollerContent>
@@ -57,7 +58,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import type { ChatterTimelineEntry } from './chatterTypes';
 import { resolveChoyChatterAuthorLabel } from './chatterHelpers';
-import ChoyChatterFieldChangeItem from './ChoyChatterFieldChangeItem.vue';
+import ChoyChatterRecordEventItem from './ChoyChatterRecordEventItem.vue';
 import ChoyChatterMessageItem from './ChoyChatterMessageItem.vue';
 import ChoyEmpty from '../layout/ChoyEmpty.vue';
 import ChoySpinner from '../layout/ChoySpinner.vue';

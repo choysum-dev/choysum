@@ -68,7 +68,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
@@ -97,7 +97,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
@@ -107,14 +107,14 @@ describe('useChatterTimeline', () => {
     scope.stop();
   });
 
-  test('skips FieldChange when caps.audit is false', async () => {
+  test('skips RecordEvent when caps.audit is false', async () => {
     const messages = makeSearchQueue();
     const fields = makeSearchQueue();
     messages.enqueueResolved([
       { Id: 'm1', Type: 'comment', Body: 'hello', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
     ]);
     fields.enqueueResolved([
-      { Id: 'f1', Field: 'Name', Kind: 'field', OldValue: 'A', NewValue: 'B', ActorUid: 'u2', At: '2024-01-02T00:00:00.000Z' },
+      { Id: 'f1', FieldName: 'Name', Type: 'update', OldValue: { t: 'varchar', v: 'A' }, NewValue: { t: 'varchar', v: 'B' }, ActorId: 'u2', CreatedAt: '2024-01-02T00:00:00.000Z' },
     ]);
     const model = ref('partner.Partner');
     const resId = ref<string | undefined>('r1');
@@ -123,7 +123,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: { message: true, audit: false, document: true },
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
@@ -143,7 +143,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: { message: false, audit: false, document: false },
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
@@ -161,7 +161,7 @@ describe('useChatterTimeline', () => {
       { Id: 'm1', Type: 'comment', Body: 'hello', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
     ]);
     fields.enqueueResolved([
-      { Id: 'f1', Field: 'Name', Kind: 'field', OldValue: 'A', NewValue: 'B', ActorUid: 'u2', At: '2024-01-02T00:00:00.000Z' },
+      { Id: 'f1', FieldName: 'Name', Type: 'update', OldValue: { t: 'varchar', v: 'A' }, NewValue: { t: 'varchar', v: 'B' }, ActorId: 'u2', CreatedAt: '2024-01-02T00:00:00.000Z' },
     ]);
     const model = ref('partner.Partner');
     const resId = ref<string | undefined>('r1');
@@ -170,12 +170,12 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
     await flush();
-    expect(timeline.entries.value.map(entry => `${entry.kind}:${entry.id}`)).toEqual(['message:m1', 'fieldChange:f1']);
+    expect(timeline.entries.value.map(entry => `${entry.kind}:${entry.id}`)).toEqual(['message:m1', 'recordEvent:f1']);
     expect(timeline.error.value).toBeNull();
     scope.stop();
   });
@@ -195,7 +195,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
@@ -211,7 +211,9 @@ describe('useChatterTimeline', () => {
   test('stores refresh failures', async () => {
     const messages = makeSearchQueue();
     const fields = makeSearchQueue();
-    messages.enqueueRejected(new Error('timeline failed'));
+    messages.enqueueResolved([
+      { Id: 'm-keep', Type: 'comment', Body: 'kept', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
     fields.enqueueResolved([]);
     const model = ref('partner.Partner');
     const resId = ref<string | undefined>('r1');
@@ -220,14 +222,29 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
     await flush();
-    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-keep']);
+
+    messages.enqueueRejected(new Error('timeline failed'));
+    fields.enqueueResolved([]);
+    await timeline.refresh();
+    await flush();
+    // Failed Search keeps prior/local rows visible while surfacing the error.
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-keep']);
     expect(timeline.error.value).toBe('timeline failed');
     expect(timeline.loading.value).toBe(false);
+
+    // Force refresh (thread change) clears previous-thread rows before Search.
+    messages.enqueueRejected(new Error('new thread failed'));
+    fields.enqueueResolved([]);
+    await timeline.refresh({ force: true });
+    await flush();
+    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.error.value).toBe('new thread failed');
     scope.stop();
   });
 
@@ -243,12 +260,95 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');
     await flush();
     expect(timeline.error.value).toBe('boom');
+    scope.stop();
+  });
+
+  test('upsertMessageEntry inserts without Search and refreshUnlessKnown skips known ids', async () => {
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueueResolved([]);
+    fields.enqueueResolved([]);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    const searchesAfterMount = messages.search.calls.length;
+    timeline.upsertMessageEntry({
+      Id: 'm-local',
+      Type: 'comment',
+      Body: 'hi',
+      AuthorUid: 'u1',
+      CreatedAt: '2024-01-03T00:00:00.000Z',
+    });
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-local']);
+    expect(messages.search.calls.length).toBe(searchesAfterMount);
+
+    messages.enqueueResolved([
+      { Id: 'm-remote', Type: 'comment', Body: 'there', AuthorUid: 'u2', CreatedAt: '2024-01-04T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    await timeline.refreshUnlessKnown('m-local');
+    expect(messages.search.calls.length).toBe(searchesAfterMount);
+
+    await timeline.refreshUnlessKnown('m-unknown');
+    await flush();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-remote']);
+    scope.stop();
+  });
+
+  test('single-flight refresh coalesces overlapping callers with a trailing pass', async () => {
+    let resolveFirst: ((rows: unknown[]) => void) | undefined;
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueue(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        })
+    );
+    messages.enqueueResolved([
+      { Id: 'm-trail', Type: 'comment', Body: 'trail', AuthorUid: 'u1', CreatedAt: '2024-01-05T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    fields.enqueueResolved([]);
+
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+
+    const first = timeline.refresh();
+    const second = timeline.refresh();
+    expect(messages.search.calls.length).toBe(1);
+    resolveFirst?.([
+      { Id: 'm-first', Type: 'comment', Body: 'first', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    await Promise.all([first, second]);
+    await flush();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-trail']);
+    expect(messages.search.calls.length).toBe(2);
     scope.stop();
   });
 
@@ -275,7 +375,7 @@ describe('useChatterTimeline', () => {
       useChatterTimeline(model, resId, {
         caps: CAPS_ALL,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
-        getFieldChangeStore: () => ({ SearchByRecord: fields.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
     );
     if (!timeline) throw new Error('timeline missing');

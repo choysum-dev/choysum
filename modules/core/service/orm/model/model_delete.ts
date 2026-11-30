@@ -43,6 +43,22 @@ export class DeleteOperations {
 
     const result = await repository.delete(condition as unknown);
 
+    // Field tracking → audit.RecordEvent (fail-closed). Append after a successful
+    // delete so a rejected delete cannot leave orphan unlink events. Capture the
+    // tracking error so purge / upstream still run, then rethrow.
+    let trackingError: unknown;
+    for (const row of oldRows || []) {
+      try {
+        await recordFieldTrackingEvents({
+          childCtor: ModelCtor,
+          operation: 'delete',
+          beforeEntity: row,
+        });
+      } catch (e) {
+        if (!trackingError) trackingError = e;
+      }
+    }
+
     // DeleteResult reports affected counts, not IDs — purge uses the pre-delete Id snapshot.
     const deletedIds = (oldRows || []).map(row => String((row as Record<string, unknown>)?.Id || '').trim()).filter(Boolean);
     if (deletedIds.length) {
@@ -53,15 +69,6 @@ export class DeleteOperations {
           console.warn('[Delete] PropertyDefinition container purge failed:', e);
         }
       }
-    }
-
-    // Field tracking → audit.FieldChange (fail-closed). Uses pre-delete snapshot.
-    for (const row of oldRows || []) {
-      await recordFieldTrackingEvents({
-        childCtor: ModelCtor,
-        operation: 'delete',
-        beforeEntity: row,
-      });
     }
 
     for (const row of oldRows || []) {
@@ -79,6 +86,7 @@ export class DeleteOperations {
       }
     }
 
+    if (trackingError) throw trackingError;
     return result.length;
   }
 

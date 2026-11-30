@@ -85,7 +85,7 @@ type FieldDecoratorOptionBag = {
   copy?: unknown;
   /** Declarative field readonly; wire still uses isReadonly. */
   readonly?: unknown;
-  /** When true, Write path dials audit.FieldChange. */
+  /** When true, Write path dials audit.RecordEvent. */
   tracking?: unknown;
   /**
    * Odoo-style check_company for ManyToOne / ManyToOneRef (parent↔related CompanyId).

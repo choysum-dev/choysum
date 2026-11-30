@@ -20,12 +20,14 @@ const (
 	defaultMaxStreamsPerUser = 8
 	tipBufferSize            = 16
 
-	payloadKeyModel       = "model"
-	payloadKeyResID       = "resId"
-	payloadKeyMessageID   = "messageId"
-	payloadKeyUserID      = "userId"
-	payloadKeyJobID       = "jobId"
-	payloadKeyOperationID = "operationId"
+	payloadKeyModel         = "model"
+	payloadKeyResID         = "resId"
+	payloadKeyMessageID     = "messageId"
+	payloadKeyRecordEventID = "recordEventId"
+	payloadKeyChangeSetID   = "changeSetId"
+	payloadKeyUserID        = "userId"
+	payloadKeyJobID         = "jobId"
+	payloadKeyOperationID   = "operationId"
 )
 
 // Hub serves TipHub server-streaming RPCs by subscribing to the host EventBus.
@@ -68,8 +70,8 @@ func New(events bus.EventBus, opts ...Option) *Hub {
 }
 
 // SubscribeThread streams tips for one (model, res_id) thread.
-// It fans in message.thread.changed and audit.field_change.appended so Chatter
-// refreshes on both new comments and field-change history.
+// It fans in message.thread.changed and audit.record_event.appended so Chatter
+// refreshes on both new comments and record-event history.
 func (h *Hub) SubscribeThread(req *tippb.SubscribeThreadReq, stream grpc.ServerStreamingServer[tippb.Tip]) error {
 	identity, err := requireIdentity(stream.Context())
 	if err != nil {
@@ -85,7 +87,7 @@ func (h *Hub) SubscribeThread(req *tippb.SubscribeThreadReq, stream grpc.ServerS
 	}
 	return h.serve(stream, identity, []string{
 		bus.TopicMessageThreadChanged,
-		bus.TopicAuditFieldChangeAppended,
+		bus.TopicAuditRecordEventAppended,
 	}, match)
 }
 
@@ -221,12 +223,20 @@ func (h *Hub) releaseStream(userID string) {
 }
 
 func eventToTip(event bus.Event) *tippb.Tip {
+	// Tip.message_id carries the thread entity id: Message.Id or RecordEvent.Id.
+	messageID := payloadString(event, payloadKeyMessageID)
+	if messageID == "" {
+		messageID = payloadString(event, payloadKeyRecordEventID)
+	}
+	if messageID == "" {
+		messageID = payloadString(event, payloadKeyChangeSetID)
+	}
 	tip := &tippb.Tip{
 		Topic:     event.Topic,
 		Source:    event.Source,
 		Model:     payloadString(event, payloadKeyModel),
 		ResId:     payloadString(event, payloadKeyResID),
-		MessageId: payloadString(event, payloadKeyMessageID),
+		MessageId: messageID,
 		UserId:    payloadString(event, payloadKeyUserID),
 	}
 	if !event.At.IsZero() {
