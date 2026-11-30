@@ -62,20 +62,20 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
+import { tokenActions } from './token_actions';
 
 import type Token from '@/auth/service/models/token';
 
 import UserListView from '@/auth/web/views/UserListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'TokenFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/TokenFormView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/TokenFormView' });
 
 const props = withDefaults(
   defineProps<{
@@ -93,5 +93,4 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'TokenFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
 </script>

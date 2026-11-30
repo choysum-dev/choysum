@@ -24,16 +24,16 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { roleActions } from './role_actions';
 
 defineOptions({ name: 'RoleListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/RoleListView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleListView' });
 
 
 
@@ -49,7 +49,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleListView');
 const { showHeader } = props;
-const roleActions = defineModelActions('auth.Role', { entityTitle: _lt('Role') });
 
 /**
  * Open the clicked role record in detail view.

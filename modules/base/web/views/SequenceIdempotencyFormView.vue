@@ -42,19 +42,19 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SequenceIdempotency from '@/base/service/models/sequence_idempotency';
 import SequenceListView from './SequenceListView.vue';
 import CompanyListView from './CompanyListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoyNumberField, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import { sequenceIdempotencyActions } from './sequence_idempotency_actions';
 
 defineOptions({ name: 'SequenceIdempotencyFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyFormView' });
 const props = withDefaults(
   defineProps<{
     store?: ModelStore<SequenceIdempotency>;
@@ -65,7 +65,6 @@ const props = withDefaults(
   }>(),
   { showHeader: true, createTo: undefined }
 );
-const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', { entityTitle: _lt('Sequence Idempotency Record') });
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

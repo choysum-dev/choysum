@@ -24,8 +24,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxCategory from '@/sandbox/service/models/sandbox_category';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
+import { categoryActions } from './sandbox_category_actions';
 import {
   ChoyBooleanField,
   ChoyListView,
@@ -35,16 +34,12 @@ import {
 } from '@/web';
 
 defineOptions({ name: 'SandboxCategoryListView', inheritAttrs: true });
-const { _lt } = createTranslate('sandbox', { scope: 'web/views/SandboxCategoryListView' });
 
 const props = defineProps<{
   store?: ModelStore<SandboxCategory>;
 }>();
 const store = resolvePageStore(props.store, 'SandboxCategoryListView');
 
-const categoryActions = defineModelActions('sandbox.SandboxCategory', {
-  entityTitle: _lt('Sandbox Category'),
-});
 
 const { listRef, expose } = useListViewExpose<SandboxCategory>();
 defineExpose(expose);

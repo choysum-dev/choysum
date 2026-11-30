@@ -31,13 +31,10 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleRecordRule from '@/auth/service/models/role_record_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { recordRuleActions } from './role_record_rule_actions';
 
 defineOptions({ name: 'RoleRecordRuleListView', inheritAttrs: true });
-const { _lt } = createTranslate('auth', { scope: 'web/views/RoleRecordRuleListView' });
-
 
 
 const props = withDefaults(
@@ -52,7 +49,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleRecordRuleListView');
 const { showHeader } = props;
-const recordRuleActions = defineModelActions('auth.RoleRecordRule', { entityTitle: _lt('Record Rule') });
 
 /**
  * Open the clicked record-rule row in detail view.

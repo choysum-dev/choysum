@@ -24,24 +24,23 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type State from '@/base/service/models/state';
 import CountryListView from './CountryListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import { stateActions } from './state_actions';
 
 defineOptions({ name: 'StateFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/StateFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/StateFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = withDefaults(
   defineProps<{ store?: ModelStore<State>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
   { showHeader: true, createTo: undefined }
 );
-const stateActions = defineModelActions('base.State', { entityTitle: _lt('State') });
 const store = resolvePageStore(props.store, 'StateFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

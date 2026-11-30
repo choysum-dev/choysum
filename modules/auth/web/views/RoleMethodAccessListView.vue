@@ -30,13 +30,10 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { methodAccessActions } from './role_method_access_actions';
 
 defineOptions({ name: 'RoleMethodAccessListView', inheritAttrs: true });
-const { _lt } = createTranslate('auth', { scope: 'web/views/RoleMethodAccessListView' });
-
 
 
 const props = withDefaults(
@@ -51,7 +48,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleMethodAccessListView');
 const { showHeader } = props;
-const methodAccessActions = defineModelActions('auth.RoleMethodAccess', { entityTitle: _lt('Method Access') });
 
 /**
  * Open the clicked method-access row in detail view.
