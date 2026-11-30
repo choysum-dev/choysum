@@ -22,19 +22,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Bank from '@/base/service/models/bank';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
+import { bankActions } from './bank_actions';
 
 defineOptions({ name: 'BankListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/BankListView' });
+const { _t } = createTranslate('base', { scope: 'web/views/BankListView' });
 const props = defineProps<{ store?: ModelStore<Bank> }>();
 const store = resolvePageStore(props.store, 'BankListView');
-const bankActions = defineModelActions('base.Bank', { entityTitle: _lt('Bank') });
 const { listRef, expose } = useListViewExpose<Bank>();
 defineExpose(expose);
 </script>

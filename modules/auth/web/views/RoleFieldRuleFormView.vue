@@ -72,18 +72,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { fieldRuleActions } from './role_field_rule_actions';
 
 defineOptions({ name: 'RoleFieldRuleFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleFormView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleFormView' });
 
 const props = withDefaults(
   defineProps<{
@@ -101,6 +101,5 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleFieldRuleFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const fieldRuleActions = defineModelActions('auth.RoleFieldRule', { entityTitle: _lt('Field Rule') });
 </script>
 

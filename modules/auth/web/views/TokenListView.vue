@@ -37,11 +37,12 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Token from '@/auth/service/models/token';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
+import { tokenActions } from './token_actions';
 import {
   ChoyBooleanField,
   ChoyDatetimeField,
@@ -53,10 +54,9 @@ import {
   useChoyViewRouteSwitch,
   type ChoyViewSwitcherOption,
 } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'TokenListView', inheritAttrs: false });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/TokenListView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/TokenListView' });
 
 
 const props = withDefaults(
@@ -72,7 +72,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'TokenListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const { showHeader } = props;
-const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },

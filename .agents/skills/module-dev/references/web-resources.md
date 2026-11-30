@@ -33,6 +33,48 @@ Keep ResourceIds stable; list/form stores and e2e selectors often key off them.
 Partner examples: `modules/partner/web/route/routes.ts`,
 `menu/menus.ts`, `views/partner_actions.ts`.
 
+## Platform CRUD gates (Choy*View)
+
+Standard List/Form/Kanban/Chart chrome uses three independent gates. Do not
+collapse them into one prop or derive slots from `store.modelName` inside the
+kit.
+
+| Gate | Answers | Typical wiring |
+| --- | --- | --- |
+| Slots | Whether platform New/Edit/Delete/Copy appear | `:action-ids` + `defineModelActions` / `defineAction` |
+| Navigation | Where create/detail go | `createTo` / `detailTo` + ModelRouteIndex (omit = index; `false` = off) |
+| ACL | Whether the current user may perform the action | Ambient `canAction` (auth `setActionAclChecker`); domain buttons call `usePermission().canAction(id)` locally |
+
+- **Omit `:action-ids`** (or pass `{}`) = no platform CRUD slots. Custom
+  `#primary-actions` may still use their own action ids.
+- **Do not** use `createTo=false` to mean “no create permission”; that only
+  removes the navigation target. Use missing `actionIds.create` and/or Role
+  grants via ambient ACL.
+- **Do not** pass `:can-action` on product views for standard CRUD; the kit
+  resolves ambient ACL. Keep `usePermission().canAction` only for host-local
+  gates (`canOpenDetail`, custom slots, domain workflow buttons).
+
+### Shared `*_actions.ts`
+
+For each model, declare actions once under `web/views/<model>_actions.ts` and
+import from List/Form/Chart/Kanban:
+
+```ts
+// web/views/country_actions.ts
+export const countryActions = defineModelActions('base.Country', {
+  entityTitle: _lt('Country'),
+});
+```
+
+```vue
+<!-- CountryListView / CountryFormView -->
+:action-ids="{ create: countryActions.create, delete: countryActions.delete }"
+```
+
+Put extra `defineAction` ids (open-detail, sync, …) in the same file. Exemplar:
+`modules/partner/web/views/partner_actions.ts`. Prefer FormView i18n scope for
+`entityTitle` when List and Form share one export.
+
 ## Layering
 
 | Layer | Put here |

@@ -23,19 +23,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyDateField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
+import { exchangeRateActions } from './exchange_rate_actions';
 
 defineOptions({ name: 'ExchangeRateListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/ExchangeRateListView' });
+const { _t } = createTranslate('base', { scope: 'web/views/ExchangeRateListView' });
 const props = defineProps<{ store?: ModelStore<ExchangeRate> }>();
 const store = resolvePageStore(props.store, 'ExchangeRateListView');
-const exchangeRateActions = defineModelActions('base.ExchangeRate', { entityTitle: _lt('Exchange Rate') });
 const { listRef, expose } = useListViewExpose<ExchangeRate>();
 defineExpose(expose);
 </script>

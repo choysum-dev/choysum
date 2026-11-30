@@ -69,14 +69,14 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Company from '@/base/service/models/company';
 import CompanyListView from './CompanyListView.vue';
 import CurrencyListView from './CurrencyListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
+import { companyActions } from './company_actions';
 import {
   ChoyCol,
   ChoyDatetimeField,
@@ -90,7 +90,7 @@ import {
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'CompanyFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/CompanyFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/CompanyFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
 const props = withDefaults(
@@ -108,7 +108,6 @@ const props = withDefaults(
   }
 );
 
-const companyActions = defineModelActions('base.Company', { entityTitle: _lt('Company') });
 const store = resolvePageStore(props.store, 'CompanyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const { initialValues } = props;

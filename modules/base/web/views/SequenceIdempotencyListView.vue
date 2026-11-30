@@ -26,19 +26,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SequenceIdempotency from '@/base/service/models/sequence_idempotency';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
+import { sequenceIdempotencyActions } from './sequence_idempotency_actions';
 
 defineOptions({ name: 'SequenceIdempotencyListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyListView' });
+const { _t } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyListView' });
 const props = defineProps<{ store?: ModelStore<SequenceIdempotency> }>();
 const store = resolvePageStore(props.store, 'SequenceIdempotencyListView');
-const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', { entityTitle: _lt('Sequence Idempotency Record') });
 const { listRef, expose } = useListViewExpose<SequenceIdempotency>();
 defineExpose(expose);
 </script>

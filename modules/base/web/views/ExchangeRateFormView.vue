@@ -34,19 +34,19 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
 import CurrencyListView from './CurrencyListView.vue';
 import CompanyListView from './CompanyListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyCard, ChoyCol, ChoyDateField, ChoyDecimalField, ChoyFormView, ChoyGrid, ChoyManyToOneField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import { exchangeRateActions } from './exchange_rate_actions';
 
 defineOptions({ name: 'ExchangeRateFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/ExchangeRateFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/ExchangeRateFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = withDefaults(
   defineProps<{
@@ -58,7 +58,6 @@ const props = withDefaults(
   }>(),
   { showHeader: true, createTo: undefined }
 );
-const exchangeRateActions = defineModelActions('base.ExchangeRate', { entityTitle: _lt('Exchange Rate') });
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

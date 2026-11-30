@@ -44,20 +44,20 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
 import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import CityListView from './CityListView.vue';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import { addressActions } from './address_actions';
 
 defineOptions({ name: 'AddressFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/AddressFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/AddressFormView' });
 
 const props = withDefaults(
   defineProps<{
@@ -70,7 +70,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 
-const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Address') });
 const store = resolvePageStore(props.store, 'AddressFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>
