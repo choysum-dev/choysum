@@ -630,4 +630,116 @@ describe('ChoyBreadcrumb', () => {
     (globalThis as any).ResizeObserver = PrevRO;
     restoreDropdownStubs();
   });
+
+  test('bindObserver remasures once when ResizeObserver is unavailable', async () => {
+    const PrevRO = (globalThis as any).ResizeObserver;
+    delete (globalThis as any).ResizeObserver;
+
+    const mounted = mountApp(ChoyBreadcrumb as any, {
+      props: {
+        items: [
+          { label: 'A', to: '/a' },
+          { label: 'B', to: '/b' },
+          { label: 'C' },
+        ],
+      },
+    });
+    await flushPromises();
+    await nextTick();
+
+    expect(mounted.q('[data-anchor=choy.breadcrumb]')).not.toBeNull();
+    expect(mounted.text()).toContain('A');
+    expect(mounted.text()).toContain('C');
+
+    mounted.unmount();
+    (globalThis as any).ResizeObserver = PrevRO;
+  });
+
+  test('readWidths clears caches when the measure strip ref is missing', async () => {
+    const PrevRO = (globalThis as any).ResizeObserver;
+    const observers: Array<{ cb: ResizeObserverCallback; el: Element }> = [];
+    (globalThis as any).ResizeObserver = class {
+      private cb: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) {
+        this.cb = cb;
+      }
+      observe(el: Element) {
+        observers.push({ cb: this.cb, el });
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+
+    const mounted = mountApp(ChoyBreadcrumb as any, {
+      props: {
+        items: [
+          { label: 'A', to: '/a' },
+          { label: 'B' },
+        ],
+      },
+    });
+    await flushPromises();
+    await nextTick();
+
+    // setupState auto-unwraps refs: assign null (do not write `.value`).
+    const ss = mounted.setupState() as {
+      measureRef: HTMLElement | null;
+      remasure: () => void;
+      itemWidths: number[];
+      ellipsisWidth: number;
+      separatorWidth: number;
+    };
+    expect(ss?.measureRef).toBeTruthy();
+    ss.measureRef = null;
+    ss.remasure();
+    await flushPromises();
+    await nextTick();
+
+    expect(ss.itemWidths).toEqual([]);
+    expect(ss.ellipsisWidth).toBe(0);
+    expect(ss.separatorWidth).toBe(0);
+
+    mounted.unmount();
+    (globalThis as any).ResizeObserver = PrevRO;
+  });
+
+  test('item prop changes remasure the trail', async () => {
+    const PrevRO = (globalThis as any).ResizeObserver;
+    (globalThis as any).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+
+    const mounted = mountApp(ChoyBreadcrumb as any, {
+      reactiveProps: true,
+      props: {
+        items: [
+          { label: 'A', to: '/a' },
+          { label: 'B', to: '/b' },
+          { label: 'C' },
+        ],
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(mounted.text()).toContain('A');
+
+    (mounted.props as { items: Array<{ label: string; to?: string }> }).items = [
+      { label: 'Home', to: '/' },
+      { label: 'Section', to: '/s' },
+      { label: 'Detail', to: '/d' },
+      { label: 'Leaf' },
+    ];
+    await flushPromises();
+    await nextTick();
+    await nextTick();
+
+    expect(mounted.text()).toContain('Home');
+    expect(mounted.text()).toContain('Leaf');
+    expect(mounted.text()).not.toContain('A');
+
+    mounted.unmount();
+    (globalThis as any).ResizeObserver = PrevRO;
+  });
 });
