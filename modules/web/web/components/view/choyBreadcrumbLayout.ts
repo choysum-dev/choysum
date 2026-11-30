@@ -77,6 +77,8 @@ export function planBreadcrumbCollapse(args: {
 /**
  * Next overflow tail start when the rendered list still overflows its box.
  * Returns null when no further tighten is possible / needed.
+ * Full trails step to tailStart=2 first (hide one middle), then walk toward
+ * the hard floor instead of jumping straight to first+last.
  */
 export function nextOverflowTailStart(args: {
   itemCount: number;
@@ -85,9 +87,10 @@ export function nextOverflowTailStart(args: {
   const n = args.itemCount;
   if (n < 3) return null;
   const plan = args.plan;
-  const tail = plan.showEllipsis
-    ? (plan.visibleIndexes[1] ?? n - 1)
-    : 1;
-  if (tail >= n - 1 && plan.showEllipsis) return null;
-  return plan.showEllipsis ? Math.min(n - 1, tail + 1) : n - 1;
+  if (!plan.showEllipsis) {
+    return 2;
+  }
+  const tail = plan.visibleIndexes[1] ?? n - 1;
+  if (tail >= n - 1) return null;
+  return Math.min(n - 1, tail + 1);
 }

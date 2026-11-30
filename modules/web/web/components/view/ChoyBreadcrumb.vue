@@ -60,7 +60,13 @@ SPDX-License-Identifier: Apache-2.0
         <BreadcrumbSeparator v-if="segIndex > 0">
           <ChevronRight class="rtl:rotate-180" />
         </BreadcrumbSeparator>
-        <BreadcrumbItem class="shrink-0">
+        <BreadcrumbItem
+          :class="
+            seg.type === 'ellipsis'
+              ? 'shrink-0'
+              : 'min-w-0 max-w-[12rem] shrink [&_[data-slot=breadcrumb-page]]:truncate [&_a]:truncate [&_button]:truncate [&_span]:truncate'
+          "
+        >
           <DropdownMenu v-if="seg.type === 'ellipsis'">
             <DropdownMenuTrigger as-child>
               <button

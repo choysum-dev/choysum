@@ -145,7 +145,7 @@ describe('nextOverflowTailStart', () => {
     ).toBeNull();
   });
 
-  test('collapses a full trail to the hard floor on first overflow', () => {
+  test('collapses a full trail by hiding one middle crumb first', () => {
     expect(
       nextOverflowTailStart({
         itemCount: 5,
@@ -155,7 +155,7 @@ describe('nextOverflowTailStart', () => {
           showEllipsis: false,
         },
       }),
-    ).toBe(4);
+    ).toBe(2);
   });
 
   test('steps the contiguous tail forward while ellipsis is showing', () => {
