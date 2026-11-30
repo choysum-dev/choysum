@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{
       create: fieldRuleActions.create,
       edit: fieldRuleActions.edit,
@@ -73,7 +73,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
@@ -85,21 +84,12 @@ import { fieldRuleActions } from './role_field_rule_actions';
 defineOptions({ name: 'RoleFieldRuleFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleFormView' });
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<RoleFieldRule>;
     recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+    viewMode?: ViewMode; }>();
 
 const store = resolvePageStore(props.store, 'RoleFieldRuleFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>
 

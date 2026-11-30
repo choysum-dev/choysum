@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :action-ids="{ create: fieldRuleActions.create, delete: fieldRuleActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -36,18 +35,9 @@ import { fieldRuleActions } from './role_field_rule_actions';
 defineOptions({ name: 'RoleFieldRuleListView', inheritAttrs: true });
 
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<RoleFieldRule>;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<RoleFieldRule> }>();
 
 const store = resolvePageStore(props.store, 'RoleFieldRuleListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked field-rule row in detail view.

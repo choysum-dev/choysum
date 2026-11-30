@@ -75,7 +75,7 @@ describe('ChoyListView workspace height', () => {
         store: makeStore(),
         showHeader: false,
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false,
       },
       plugins,

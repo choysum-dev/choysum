@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ edit: editAction }"
     v-on="$attrs"
     @update-success="onSaved"
@@ -63,16 +63,12 @@ defineOptions({ name: 'TranslationTermFormView', inheritAttrs: true });
 
 const { _t, _lt } = createTranslate('web', { scope: 'web/views/TranslationTermFormView' });
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<any>;
     application: string;
     recordId?: string;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-  }>(),
-  { showHeader: true }
-);
+  }>();
 
 // Shared across apps: extract requires a static resourceId (UI_DECL_005).
 const editAction = defineAction('web.action.translation_term_edit', {
@@ -81,7 +77,7 @@ const editAction = defineAction('web.action.translation_term_edit', {
 });
 
 const store = resolvePageStore(props.store, 'TranslationTermFormView');
-const { recordId, viewMode, showHeader } = props;
+const { recordId, viewMode } = props;
 
 async function onSaved() {
   try {

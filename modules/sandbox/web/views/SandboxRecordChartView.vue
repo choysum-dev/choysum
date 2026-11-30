@@ -16,7 +16,6 @@ SPDX-License-Identifier: Apache-2.0
       class="min-h-0 flex-1"
       :store="store"
       :show-header="showHeader"
-      :show-actions="true"
       :action-ids="{ create: sandboxRecordActions.create }"
       :create-label="_t('New')"
       :default-groups="defaultGroups"

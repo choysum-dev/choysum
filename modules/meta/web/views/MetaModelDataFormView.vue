@@ -10,9 +10,8 @@ SPDX-License-Identifier: Apache-2.0
     Edit/Create/Copy/Delete. Host loaders own the write path.
   -->
   <ChoyFormView
-    v-bind="{ store, recordId: props.recordId, showHeader: props.showHeader }"
+    v-bind="{ store, recordId: props.recordId }"
     view-mode="display"
-    :show-actions="true"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
@@ -77,16 +76,7 @@ import {
 defineOptions({ name: 'MetaModelDataFormView', inheritAttrs: true });
 const { _t } = createTranslate('meta', { scope: 'web/views/MetaModelDataFormView' });
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<any>;
-    recordId?: string;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<any>; recordId?: string; }>();
 
 const store = resolvePageStore(props.store, 'MetaModelDataFormView');
 </script>

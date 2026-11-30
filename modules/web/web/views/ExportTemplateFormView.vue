@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     Prefer ExportPanel deep path for end-user template create/update.
   -->
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, initialValues, viewMode }"
     :action-ids="{
       create: exportTemplateActions.create,
       edit: exportTemplateActions.edit,
@@ -89,7 +89,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
@@ -109,21 +108,12 @@ defineOptions({ name: 'ExportTemplateFormView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/ExportTemplateFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<any>;
     recordId?: string;
     initialValues?: Record<string, unknown>;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+    viewMode?: ViewMode; }>();
 
 const store = resolvePageStore(props.store, 'ExportTemplateFormView');
-const { recordId, initialValues, viewMode, showHeader, createTo } = props;
+const { recordId, initialValues, viewMode } = props;
 </script>

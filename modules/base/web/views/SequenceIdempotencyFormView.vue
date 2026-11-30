@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{
       create: sequenceIdempotencyActions.create,
       edit: sequenceIdempotencyActions.edit,
@@ -43,7 +43,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SequenceIdempotency from '@/base/service/models/sequence_idempotency';
 import SequenceListView from './SequenceListView.vue';
@@ -59,13 +58,10 @@ const props = withDefaults(
   defineProps<{
     store?: ModelStore<SequenceIdempotency>;
     recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  { showHeader: true, createTo: undefined }
+    viewMode?: ViewMode; }>(),
+  {}
 );
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>
 
