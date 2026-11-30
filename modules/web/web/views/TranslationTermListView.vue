@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :keyword-fields="keywordFields"
     :action-ids="{}"
-    :detail-path="detailPathForRow"
+    :detail-to="detailToForRow"
   >
     <!-- Leading secondary (after platform New via ActionBar sep). Nested ⋮ export would nest menus. -->
     <template #secondary-actions>
@@ -55,7 +55,7 @@ const store = resolvePageStore(props.store, 'TranslationTermListView');
 /** Quick-search Src (source) and Value (translation); text fields are not in the char/varchar fallback. */
 const keywordFields = ['Src', 'Value'];
 
-function detailPathForRow(row: Record<string, unknown>) {
+function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();
   const app = application.value;
   if (!id || !app) return null;

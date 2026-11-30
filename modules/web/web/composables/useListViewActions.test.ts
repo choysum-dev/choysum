@@ -16,7 +16,7 @@ const origError = ChoyMessage.error;
 const origWarning = ChoyMessage.warning;
 
 function mountListActions(opts?: {
-  createAction?: string;
+  createTo?: string;
   selectedItems?: any[];
   applyImpl?: () => Promise<void>;
   deleteImpl?: () => Promise<void>;
@@ -48,7 +48,7 @@ function mountListActions(opts?: {
         store: store as any,
         controller: controller as any,
         router,
-        resolvedCreateAction: computed(() => opts?.createAction),
+        resolvedCreateTo: computed(() => opts?.createTo),
         selectedItems,
         items,
         selection,
@@ -119,10 +119,10 @@ describe('useListViewActions', () => {
   });
 
   test('handleCreate no-op and navigation error', async () => {
-    const m = mountListActions({ createAction: undefined });
+    const m = mountListActions({ createTo: undefined });
     await m.api().handleCreate();
 
-    const m2 = mountListActions({ createAction: '/new' });
+    const m2 = mountListActions({ createTo: '/new' });
     m2.router.push = fnRecorder(async () => {
       throw new Error('nav');
     }) as any;
@@ -132,8 +132,8 @@ describe('useListViewActions', () => {
     m2.unmount();
   });
 
-  test('handleCreate pushes resolved create action', async () => {
-    const m = mountListActions({ createAction: '/widgets/new' });
+  test('handleCreate pushes resolved createTo', async () => {
+    const m = mountListActions({ createTo: '/widgets/new' });
     const push = fnRecorder(async () => {});
     m.router.push = push as any;
     await m.api().handleCreate();

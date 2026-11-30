@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     ref="formViewRef"
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: languageActions.create, edit: languageActions.edit, copy: languageActions.copy, delete: languageActions.delete }"
     :has-action="hasAction"
     v-on="$attrs"
@@ -200,13 +200,13 @@ const personNameFormatRules = createPersonNameFormatRules(
   _t('Person name format must include {FirstName} and/or {LastName}')
 );
 const props = withDefaults(
-  defineProps<{ store?: ModelStore<Language>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createAction?: string | RouteLocationRaw }>(),
-  { showHeader: true, createAction: undefined }
+  defineProps<{ store?: ModelStore<Language>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
+  { showHeader: true, createTo: undefined }
 );
 const languageActions = defineModelActions('base.Language', { entityTitle: _lt('Language') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 
 type FormViewApi = {
   reloadDisplay?: () => Promise<void>;

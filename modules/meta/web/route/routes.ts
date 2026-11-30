@@ -45,8 +45,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: [],
-      viewPaths: { ...moduleCatalogViewPaths },
-    },
+      viewPaths: { ...moduleCatalogViewPaths }, pageKind: 'collection', model: 'meta.MetaModuleCatalog',},
   }),
   // Static /list before /:name so "list" is never captured as a module name.
   defineRoute('meta.route.module_catalog_list', {
@@ -68,8 +67,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...moduleCatalogViewPaths },
-    },
+      viewPaths: { ...moduleCatalogViewPaths }, pageKind: 'collection', model: 'meta.MetaModuleCatalog',},
   }),
   // More specific path (operations/:id). Bare /meta/modules/operations still matches :name.
   defineRoute('meta.route.module_operation', {
@@ -115,8 +113,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       // Dynamic name crumb; blank pageTitleText so static Module term does not win.
       pageTitle: (route: RouteLocationNormalized) =>
         String(route.params?.name || '').trim() || 'Module',
-      pageTitleText: '' as any,
-    },
+      pageTitleText: '' as any, pageKind: 'record', model: 'meta.MetaModuleCatalog',},
   }),
 
   defineRoute('meta.route.terminology_list', {
@@ -126,7 +123,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_meta',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'meta' },
+    meta: { requiresAuth: true, terminologyApplication: 'meta', pageKind: 'collection', model: 'meta.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.property_definition_list', {
     sequence: 50,
@@ -135,7 +132,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'PropertyDefinitionList_meta',
     component: propertyDefinitionListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, propertyDefinitionApplication: 'meta' },
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'collection', model: 'meta.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.field_default_list', {
     sequence: 60,
@@ -144,7 +141,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'FieldDefaultList_meta',
     component: fieldDefaultListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, fieldDefaultApplication: 'meta' },
+    meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'collection', model: 'meta.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.app_setting_list', {
     sequence: 70,
@@ -153,7 +150,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'AppSettingList_meta',
     component: appSettingListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, appSettingApplication: 'meta' },
+    meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'collection', model: 'meta.AppSetting', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   // Owner=meta MetaModelData ledger: read-only List + detail (no /new).
   defineRoute('meta.route.external_id_list', {
@@ -164,7 +161,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/MetaModelDataList.vue'),
     actions: [],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', viewKind: 'list',},
   }),
   defineRoute('meta.route.external_id_detail', {
     sequence: 81,
@@ -174,6 +171,6 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/MetaModelData.vue'),
     actions: [],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record',},
   }),
 ];

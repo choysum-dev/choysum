@@ -29,9 +29,7 @@ SPDX-License-Identifier: Apache-2.0
       :flat-lane-label="_t('All')"
       :map-row-to-card="rowToCard"
       :resolve-move-record-id="resolveMoveRecordId"
-      :on-load-error="onLoadError"
-      :on-search-error="onSearchError"
-      :on-load-more-error="onLoadMoreError"
+      @action-error="onKanbanActionError"
       @card-click="onCardClick"
     >
       <template #search="{ onQueryUpdate }">
@@ -147,7 +145,7 @@ import ModuleCatalogKanbanCard from './ModuleCatalogKanbanCard.vue';
 import ModuleCatalogOpDialog from '@/meta/web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue';
 import ModuleCatalogOpProgressStrip from './ModuleCatalogOpProgressStrip.vue';
 import {
-  createModuleCatalogKanbanErrorHandlers,
+  createModuleCatalogKanbanActionErrorHandler,
   moduleCatalogKanbanCardPayload as cardPayload,
   moduleCatalogKanbanResolveMoveRecordId as resolveMoveRecordId,
   moduleCatalogKanbanRowToCard as rowToCard,
@@ -292,7 +290,7 @@ function onCardClick(card: ChoyKanbanCard) {
   toShow(cardPayload(card));
 }
 
-const { onLoadError, onSearchError, onLoadMoreError } = createModuleCatalogKanbanErrorHandlers(
+const onKanbanActionError = createModuleCatalogKanbanActionErrorHandler(
   {
     loadFailed: _t('Failed to load modules'),
     searchFailed: _t('Failed to load modules'),

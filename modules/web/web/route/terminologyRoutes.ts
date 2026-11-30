@@ -27,7 +27,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_core',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'core' },
+    meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'collection', model: 'core.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'core' },},
   }),
   defineRoute('web.route.terminology_list', {
     sequence: 40,
@@ -36,7 +36,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_web',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'web' },
+    meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'collection', model: 'web.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'web' },},
   }),
   defineRoute('web.route.terminology_detail', {
     sequence: 60,
@@ -46,6 +46,6 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['web.action.translation_term_edit'],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record',},
   }),
 ];

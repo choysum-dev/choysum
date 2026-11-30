@@ -8,7 +8,6 @@ SPDX-License-Identifier: Apache-2.0
     <UserFilterFormView
       :store="userFilterStore"
       :initial-values="initialValues"
-      create-action="/web/user-filters/new"
     />
   </ChoyPage>
 </template>

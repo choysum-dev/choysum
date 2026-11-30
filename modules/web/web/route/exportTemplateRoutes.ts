@@ -50,7 +50,7 @@ export const exportTemplateRoutes: RouteRecordRaw[] = [
       'web.action.export_template_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'web.ExportTemplate',},
   }),
   defineRoute('web.route.export_template_detail', {
     sequence: 82,
@@ -65,6 +65,6 @@ export const exportTemplateRoutes: RouteRecordRaw[] = [
       'web.action.export_template_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'web.ExportTemplate',},
   }),
 ];

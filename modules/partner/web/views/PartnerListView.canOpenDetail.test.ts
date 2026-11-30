@@ -7,14 +7,14 @@ import { flushPromises, mountApp, stubSfc, restoreSfc } from '@/web/web/__tests_
 import PartnerListView from './PartnerListView.vue';
 import { ChoyListView } from '@/web';
 
-test('PartnerListView wires detailPath and canOpenDetail onto ChoyListView', async () => {
+test('PartnerListView wires canOpenDetail onto ChoyListView (detail via model-route)', async () => {
   setActivePinia(createPinia());
-  const seen: { detailPath?: unknown; canOpenDetail?: unknown } = {};
+  const seen: { detailTo?: unknown; canOpenDetail?: unknown } = {};
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailPath', 'canOpenDetail', 'searchView', 'actionIds', 'hasAction'],
+    props: ['store', 'detailTo', 'canOpenDetail', 'searchView', 'actionIds', 'hasAction'],
     setup(props: any) {
-      seen.detailPath = props.detailPath;
+      seen.detailTo = props.detailTo;
       seen.canOpenDetail = props.canOpenDetail;
       return () => h('div', { 'data-stub': 'ChoyListView' });
     },
@@ -32,7 +32,7 @@ test('PartnerListView wires detailPath and canOpenDetail onto ChoyListView', asy
   });
   await flushPromises();
 
-  expect(seen.detailPath).toBe('/partner/partners/:id');
+  expect(seen.detailTo).toBeUndefined();
   expect(typeof seen.canOpenDetail).toBe('function');
   expect(typeof (seen.canOpenDetail as () => boolean)()).toBe('boolean');
 

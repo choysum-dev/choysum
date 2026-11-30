@@ -115,7 +115,7 @@ SPDX-License-Identifier: Apache-2.0
         :discard="handleInlineDiscard"
       >
         <ChoyAction
-          v-if="resolvedCreateAction && canCreate"
+          v-if="resolvedCreateTo && canCreate"
           type="button"
           :action-id="actionIds?.create"
           :has-action="hasAction"
@@ -235,7 +235,7 @@ SPDX-License-Identifier: Apache-2.0
               <slot name="empty">
                 <ChoyEmpty class="w-full !gap-3 !p-4 md:!p-6" :description="_t('No data')">
                   <!-- Toolbar New covers the usual chrome; keep empty-state New only when header is hidden. -->
-                  <template v-if="!showHeader && showActions && resolvedCreateAction && canCreate" #actions>
+                  <template v-if="!showHeader && showActions && resolvedCreateTo && canCreate" #actions>
                     <ChoyAction
                       type="button"
                       size="default"
@@ -274,7 +274,6 @@ import {
   useSlots,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ClientModel, BaseModel, QueryCondition, OrderBy } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
@@ -342,12 +341,9 @@ import {
   useHostPageTitleInView,
   useRegisterPageActionTarget,
 } from '@/web/web/composables/usePageContext';
-import { useResolvedCreateAction } from '@/web/web/composables/resolveCreateRoute';
-import {
-  canOpenDetailRow,
-  resolveDetailPath,
-  type DetailPathProp,
-} from '@/web/web/navigation/detailPath';
+import { useResolvedCreateTo, resolveDetailToForRow } from '@/web/web/composables/useResolvedModelNav';
+import { canOpenDetailRow } from '@/web/web/navigation/detailPath';
+import type { CreateToProp, DetailToProp } from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
@@ -386,10 +382,9 @@ const props = withDefaults(
     /* Render search only when a searchView component is provided */
     rowHeight?: number;
     headerHeight?: number;
-    rowKey?: string;
-    showPagination?: boolean;
     viewportGap?: number;
-    createAction?: string | RouteLocationRaw;
+    /** false=off; omit=model-route index; string/route=override. */
+    createTo?: CreateToProp;
     refreshAction?: boolean;
     deleteAction?: boolean;
     actionIds?: ActionIdMap;
@@ -408,7 +403,7 @@ const props = withDefaults(
 
     orderBy?: OrderBy<T> | Array<OrderBy<T>>;
 
-    /* Inject a custom search view that must provide query-update */
+    /* Collection search is host-wired via searchView (ChoySearchView); List does not dual-mount search. */
     searchView?: SearchViewComponent<T> | typeof ChoySearchView;
 
     /* Added: control Pagination visibility on the right side of the header */
@@ -436,8 +431,9 @@ const props = withDefaults(
      * When set, row open seeds the Form record pager and navigates.
      * String templates use `:id` / `{id}`; a factory may return a path or named route.
      */
-    detailPath?: DetailPathProp;
-    /** Gate detailPath navigation (Partner-style ACL). Default true. */
+    /** false=off; omit=model-route index; template/factory=override. */
+    detailTo?: DetailToProp;
+    /** Gate detailTo navigation (Partner-style ACL). Default true. */
     canOpenDetail?: boolean | ((row: Record<string, unknown>) => boolean);
   }>(),
   {
@@ -446,8 +442,6 @@ const props = withDefaults(
     /* Removed: showHeaderRight: true, */
     rowHeight: CHOY_LIST_ROW_HEIGHT,
     headerHeight: CHOY_LIST_HEADER_HEIGHT,
-    rowKey: 'Id',
-    showPagination: true,
     // Shell path uses footer.top; this only applies outside AppShell.
     viewportGap: 12,
     refreshAction: true,
@@ -471,7 +465,7 @@ const props = withDefaults(
     // Keep omitted as undefined (not false) so matching page-store views auto-register.
     registerActionTarget: undefined,
     // Vue Boolean cast would otherwise default a missing canOpenDetail to false and
-    // silently block detailPath navigation.
+    // silently block detailTo navigation.
     canOpenDetail: true,
   }
 );
@@ -505,13 +499,14 @@ const listColumnWidthBucket = computed<ListColumnWidthBucket>(() => ({
 }));
 
 useDetailPathRecordSetHygiene({
-  detailPath: () => props.detailPath,
+  detailTo: () => props.detailTo,
   modelName: () => (store as { modelName?: string })?.modelName,
 });
 // Relation pickers set registerActionTarget=false; do not inherit the host page's Create route.
-const resolvedCreateAction = useResolvedCreateAction(() => props.createAction, {
-  enabled: () => props.registerActionTarget !== false,
-});
+const resolvedCreateTo = useResolvedCreateTo(
+  () => props.createTo,
+  () => (store as { modelName?: string }).modelName,
+);
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
   () => Boolean(props.showHeader && props.hostPageTitle),
 );
@@ -955,7 +950,7 @@ async function softRefreshDetailPathCollection(): Promise<void> {
 
 // KeepAlive return from Form: silent re-apply (stale busy); skips mount activate.
 useDetailPathCollectionSoftRefresh({
-  detailPath: () => props.detailPath,
+  detailTo: () => props.detailTo,
   hasSettled: () => !!controller.vm.hasAppliedOnce || !!firstApplied.value,
   refresh: softRefreshDetailPathCollection,
 });
@@ -1130,7 +1125,7 @@ const { deleteLoading, handleRefresh, handleCreate, handleDelete } = useListView
   store,
   controller,
   router,
-  resolvedCreateAction,
+  resolvedCreateTo,
   selectedItems,
   items,
   selection,
@@ -1212,69 +1207,72 @@ async function onRowClick(p: RowEventHandlerParams) {
 }
 
 function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
-  if (props.detailPath != null) {
-    if (!router) {
-      emit('row-click', payload);
-      return;
-    }
-    const row = (payload.row || {}) as Record<string, unknown>;
-    let to: ReturnType<typeof resolveDetailPath> = null;
-    try {
-      if (!canOpenDetailRow(props.canOpenDetail as any, row)) {
-        emit('row-click', payload);
-        return;
-      }
-      to = resolveDetailPath(props.detailPath, row);
-    } catch {
-      emit('row-click', payload);
-      return;
-    }
-    if (to == null) {
-      emit('row-click', payload);
-      return;
-    }
-    const model = String((store as { modelName?: string }).modelName || '').trim();
-    const id = String(row.Id ?? row.id ?? '').trim();
-    if (!id) {
-      emit('row-click', payload);
-      return;
-    }
-    // Grouped visible windows are not Search offsets — open without a pager session.
-    if (isGroupMode.value) {
-      try {
-        useRecordSetStore().clear();
-      } catch {
-        // Pinia may be unavailable in unit mounts without an app shell.
-      }
-      void router.push(to as any);
-      return;
-    }
-    let entry = null as ReturnType<typeof snapshotFromListStore>;
-    try {
-      entry = snapshotFromListStore(store as any, {
-        model: model || 'unknown',
-        key: `${model || 'unknown'}|${String(route?.path || 'list')}`,
-        rowIndex: payload.rowIndex,
-        recordId: id,
-      });
-    } catch {
-      entry = null;
-    }
-    // Seed only when the opened id is in the known Search window.
-    if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
-      openRecordFromCollection({ router, to, entry });
-    } else {
-      try {
-        useRecordSetStore().clear();
-      } catch {
-        // Pinia may be unavailable in unit mounts without an app shell.
-      }
-      // Still open the record when snapshot is unavailable (no pager session).
-      void router.push(to as any);
-    }
+  if (props.detailTo === false) {
+    emit('row-click', payload);
     return;
   }
-  emit('row-click', payload);
+  if (!router) {
+    emit('row-click', payload);
+    return;
+  }
+  const row = (payload.row || {}) as Record<string, unknown>;
+  const model = String((store as { modelName?: string }).modelName || '').trim();
+  let to: ReturnType<typeof resolveDetailToForRow> = null;
+  try {
+    if (!canOpenDetailRow(props.canOpenDetail as any, row)) {
+      emit('row-click', payload);
+      return;
+    }
+    to = resolveDetailToForRow(props.detailTo, model, row, {
+      meta: route?.meta,
+      routeParams: route?.params as Record<string, unknown> | undefined,
+    });
+  } catch {
+    emit('row-click', payload);
+    return;
+  }
+  if (to == null) {
+    emit('row-click', payload);
+    return;
+  }
+  const id = String(row.Id ?? row.id ?? '').trim();
+  if (!id) {
+    emit('row-click', payload);
+    return;
+  }
+  // Grouped visible windows are not Search offsets — open without a pager session.
+  if (isGroupMode.value) {
+    try {
+      useRecordSetStore().clear();
+    } catch {
+      // Pinia may be unavailable in unit mounts without an app shell.
+    }
+    void router.push(to as any);
+    return;
+  }
+  let entry = null as ReturnType<typeof snapshotFromListStore>;
+  try {
+    entry = snapshotFromListStore(store as any, {
+      model: model || 'unknown',
+      key: `${model || 'unknown'}|${String(route?.path || 'list')}`,
+      rowIndex: payload.rowIndex,
+      recordId: id,
+    });
+  } catch {
+    entry = null;
+  }
+  // Seed only when the opened id is in the known Search window.
+  if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
+    openRecordFromCollection({ router, to, entry });
+  } else {
+    try {
+      useRecordSetStore().clear();
+    } catch {
+      // Pinia may be unavailable in unit mounts without an app shell.
+    }
+    // Still open the record when snapshot is unavailable (no pager session).
+    void router.push(to as any);
+  }
 }
 
 // =============================

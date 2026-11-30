@@ -3,7 +3,10 @@
 
 import { mount, flushPromises } from '@choysum/test-utils';
 import ModuleCatalogKanbanView from './ModuleCatalogKanbanView.vue';
-import { createModuleCatalogKanbanErrorHandlers, moduleCatalogKanbanRowToCard } from './module_catalog_kanban_view';
+import {
+  createModuleCatalogKanbanActionErrorHandler,
+  moduleCatalogKanbanRowToCard,
+} from './module_catalog_kanban_view';
 import { buildPageMountGlobal } from '@choysum/page-mount';
 
 test('ModuleCatalogKanbanView.vue mounts under choysumMount', async () => {
@@ -116,14 +119,14 @@ test('ModuleCatalogKanbanView.vue card helpers label status and navigate on clic
   wrapper.unmount();
 });
 
-test('ModuleCatalogKanbanView.vue wires load error handlers through shared factory', () => {
+test('ModuleCatalogKanbanView.vue wires action-error through shared factory', () => {
   const reported: string[] = [];
-  const handlers = createModuleCatalogKanbanErrorHandlers(
+  const handler = createModuleCatalogKanbanActionErrorHandler(
     { loadFailed: 'a', searchFailed: 'b', loadMoreFailed: 'c' },
     msg => reported.push(msg),
   );
-  handlers.onLoadError('e');
-  handlers.onSearchError('e');
-  handlers.onLoadMoreError('e');
+  handler({ action: 'load', error: new Error('e') });
+  handler({ action: 'search', error: new Error('e') });
+  handler({ action: 'load-more', error: new Error('e') });
   expect(reported).toEqual(['a', 'b', 'c']);
 });

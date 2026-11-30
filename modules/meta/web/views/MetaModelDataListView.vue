@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :detail-path="detailPathForRow"
+    :detail-to="detailToForRow"
   >
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
     <ChoyVarcharField
@@ -71,7 +71,7 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'MetaModelDataListView');
 
-function detailPathForRow(row: Record<string, unknown>) {
+function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();
   if (!id) return null;
   return { name: 'MetaModelDataDetail', params: { id } };

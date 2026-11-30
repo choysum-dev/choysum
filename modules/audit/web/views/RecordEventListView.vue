@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :has-action="hasAction"
-    detail-path="/audit/record-events/:id"
     :can-open-detail="canOpenDetail"
   >
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />

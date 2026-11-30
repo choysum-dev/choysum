@@ -18,7 +18,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/RecordEventList.vue'),
     actions: ['audit.action.record_event_open_detail'],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'audit.RecordEvent', viewKind: 'list',},
   }),
   defineRoute('audit.route.record_event_detail', {
     sequence: 20,
@@ -28,7 +28,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/RecordEvent.vue'),
     actions: ['audit.action.record_event_open_detail'],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'audit.RecordEvent',},
   }),
   defineRoute('audit.route.app_setting_list', {
     sequence: 70,
@@ -37,7 +37,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     name: 'AppSettingList_audit',
     component: appSettingListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, appSettingApplication: 'audit' },
+    meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'collection', model: 'audit.AppSetting', viewKind: 'list', modelRouteScope: { application: 'audit' },},
   }),
   defineRoute('audit.route.terminology_list', {
     sequence: 40,
@@ -46,6 +46,6 @@ export const auditRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_audit',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'audit' },
+    meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'collection', model: 'audit.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'audit' },},
   }),
 ];

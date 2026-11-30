@@ -6,14 +6,14 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { useDetailPathCollectionSoftRefresh } from './useDetailPathCollectionSoftRefresh';
 
 describe('useDetailPathCollectionSoftRefresh', () => {
-  test('soft-refreshes on KeepAlive reactivate when detailPath is set', async () => {
+  test('soft-refreshes on KeepAlive reactivate when detailTo is set', async () => {
     const calls: number[] = [];
     const showCached = ref(true);
     const CachedPage = defineComponent({
       name: 'SoftRefreshPage',
       setup() {
         useDetailPathCollectionSoftRefresh({
-          detailPath: '/sandbox/records/:id',
+          detailTo: '/sandbox/records/:id',
           hasSettled: () => true,
           refresh: () => {
             calls.push(1);
@@ -48,14 +48,14 @@ describe('useDetailPathCollectionSoftRefresh', () => {
     mounted.unmount();
   });
 
-  test('skips soft-refresh when detailPath is null', async () => {
+  test('skips soft-refresh when detailTo is false', async () => {
     const calls: number[] = [];
     const showCached = ref(true);
     const CachedPage = defineComponent({
-      name: 'NoDetailPathPage',
+      name: 'NoDetailToPage',
       setup() {
         useDetailPathCollectionSoftRefresh({
-          detailPath: null,
+          detailTo: false,
           hasSettled: () => true,
           refresh: () => {
             calls.push(1);
@@ -92,7 +92,7 @@ describe('useDetailPathCollectionSoftRefresh', () => {
       name: 'UnsettlePage',
       setup() {
         useDetailPathCollectionSoftRefresh({
-          detailPath: '/sandbox/records/:id',
+          detailTo: '/sandbox/records/:id',
           hasSettled: () => settled.value,
           refresh: () => {
             calls.push(1);

@@ -8,7 +8,6 @@ SPDX-License-Identifier: Apache-2.0
     <ExportTemplateFormView
       :store="exportTemplateStore"
       :initial-values="initialValues"
-      create-action="/web/export-templates/new"
     />
   </ChoyPage>
 </template>

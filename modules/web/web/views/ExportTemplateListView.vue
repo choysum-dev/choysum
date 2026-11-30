@@ -13,13 +13,11 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    create-action="/web/export-templates/new"
     :action-ids="{
       create: exportTemplateActions.create,
       delete: exportTemplateActions.delete,
     }"
     :has-action="hasAction"
-    detail-path="/web/export-templates/:id"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />

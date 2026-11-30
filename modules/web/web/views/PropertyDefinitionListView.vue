@@ -9,13 +9,13 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :create-action="createPath"
+    :create-to="createTo"
     :action-ids="{
       create: propertyDefinitionActions.create,
       delete: propertyDefinitionActions.delete,
     }"
     :has-action="hasAction"
-    :detail-path="detailPathForRow"
+    :detail-to="detailToForRow"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
@@ -73,14 +73,14 @@ const props = defineProps<{
 
 const application = computed(() => String(props.application || '').trim());
 const store = resolvePageStore(props.store, 'PropertyDefinitionListView');
-const createPath = computed(() => {
+const createTo = computed(() => {
   const app = application.value;
-  return app ? `/web/property-definitions/${app}/new` : '';
+  return app ? `/web/property-definitions/${app}/new` : false;
 });
 
 const { hasAction } = usePermission();
 
-function detailPathForRow(row: Record<string, unknown>) {
+function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();
   const app = application.value;
   if (!id || !app) return null;

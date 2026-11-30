@@ -12,7 +12,7 @@ const createFeStubRouter = (VueRouter as any).createFeStubRouter as (overrides?:
   router: { push: (to: unknown) => Promise<unknown>; currentRoute: { value: { path: string } } };
 };
 
-test('SandboxRecordKanbanView wires detailPath onto ChoyKanbanView', async () => {
+test('SandboxRecordKanbanView omits detailTo (model-route resolves detail)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -29,12 +29,12 @@ test('SandboxRecordKanbanView wires detailPath onto ChoyKanbanView', async () =>
       },
     },
   });
-  const seen: { detailPath?: unknown } = {};
+  const seen: { detailTo?: unknown } = {};
   stubSfc(ChoyKanbanView as any, {
     name: 'ChoyKanbanView',
-    props: ['store', 'detailPath', 'showHeader', 'createLabel'],
+    props: ['store', 'detailTo', 'showHeader', 'createLabel'],
     setup(props: any) {
-      seen.detailPath = props.detailPath;
+      seen.detailTo = props.detailTo;
       return () => h('div', { 'data-stub': 'ChoyKanbanView' });
     },
   });
@@ -50,7 +50,7 @@ test('SandboxRecordKanbanView wires detailPath onto ChoyKanbanView', async () =>
     plugins: [pinia, router as any],
   });
   await flushPromises();
-  expect(seen.detailPath).toBe('/sandbox/records/:id');
+  expect(seen.detailTo).toBeUndefined();
   mounted.unmount();
   restoreSfc(ChoyKanbanView as any);
 });

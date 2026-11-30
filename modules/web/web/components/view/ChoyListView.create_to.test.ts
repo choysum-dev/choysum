@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * ListView create-action under QJS.
+ * ListView createTo under QJS.
  * Prefer New-button clicks when painted; otherwise keep progressive density on
- * empty createAction + mounted expose surface.
+ * createTo=false + mounted expose surface.
  */
 
 import { h } from 'vue';
@@ -148,7 +148,7 @@ describe('ListView create action', () => {
     restoreListChrome();
   });
 
-  test('pushes explicit createAction when New is clicked', async () => {
+  test('pushes explicit createTo when New is clicked', async () => {
     const { plugins } = buildPageMountGlobal({
       route: { name: 'PartnerList', path: '/partner/partners', fullPath: '/partner/partners' },
       router: { push },
@@ -156,7 +156,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '/partner/partners/new',
+        createTo: '/partner/partners/new',
         actionIds: { create: 'partner.action.partner_create' },
         hasAction: () => true,
         showHeader: true,
@@ -190,7 +190,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '/partner/partners/new',
+        createTo: '/partner/partners/new',
         actionIds: { create: 'partner.action.partner_create' },
         hasAction: () => true,
         showHeader: true,
@@ -230,7 +230,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '/partner/partners/new',
+        createTo: '/partner/partners/new',
         actionIds: { create: 'partner.action.partner_create' },
         hasAction: () => true,
         showHeader: false,
@@ -247,7 +247,7 @@ describe('ListView create action', () => {
     unmount();
   });
 
-  test('hides New when createAction is set but actionIds.create is omitted', async () => {
+  test('hides New when createTo is set but actionIds.create is omitted', async () => {
     const { plugins } = buildPageMountGlobal({
       route: { name: 'PartnerList', path: '/partner/partners', fullPath: '/partner/partners' },
       router: { push },
@@ -255,7 +255,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '/partner/partners/new',
+        createTo: '/partner/partners/new',
         showHeader: true,
         showActions: true,
         refreshAction: false,
@@ -270,7 +270,7 @@ describe('ListView create action', () => {
     unmount();
   });
 
-  test('hides toolbar New when header is hidden but createAction is empty', async () => {
+  test('hides toolbar New when header is hidden but createTo is false', async () => {
     restoreSfc(ChoyTableHost);
     stubSfc(ChoyTableHost, {
       name: 'ChoyTableHost',
@@ -286,7 +286,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '',
+        createTo: false,
         showHeader: false,
         showActions: true,
         refreshAction: false,
@@ -301,7 +301,7 @@ describe('ListView create action', () => {
     unmount();
   });
 
-  test('hides New when createAction resolves to empty', async () => {
+  test('hides New when createTo is false', async () => {
     const { plugins } = buildPageMountGlobal({
       route: { name: 'PartnerList', path: '/partner/partners', fullPath: '/partner/partners' },
       router: { push },
@@ -309,7 +309,7 @@ describe('ListView create action', () => {
     const { unmount, el, root } = mountApp(ChoyListView as any, {
       props: {
         store: makeStore(),
-        createAction: '',
+        createTo: false,
         showHeader: true,
         showActions: true,
         refreshAction: false,
@@ -335,7 +335,7 @@ describe('ListView create action', () => {
     const { unmount, root } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: true,
         showActions: true,
         refreshAction: false,
@@ -368,7 +368,7 @@ describe('ListView create action', () => {
     const { unmount, root, setupState } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: false,
         showActions: false,
         refreshAction: false,
@@ -431,7 +431,7 @@ describe('ListView create action', () => {
     const { unmount, root } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: true,
         showActions: true,
         refreshAction: false,
@@ -485,8 +485,8 @@ describe('ListView create action', () => {
     const { unmount, setupState } = mountApp(ChoyListView as any, {
       props: {
         store,
-        detailPath: '/partner/partners/:id',
-        createAction: '',
+        detailTo: '/partner/partners/:id',
+        createTo: false,
         showHeader: false,
         showActions: false,
         showPaginate: false,
@@ -514,7 +514,7 @@ describe('ListView create action', () => {
     const { unmount, root } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: true,
         showActions: true,
         refreshAction: false,
@@ -547,7 +547,7 @@ describe('ListView create action', () => {
     const { unmount, setupState } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: false,
         showActions: false,
         showPaginate: false,
@@ -578,7 +578,7 @@ describe('ListView create action', () => {
     const { unmount, root } = mountApp(ChoyListView as any, {
       props: {
         store,
-        createAction: '',
+        createTo: false,
         showHeader: true,
         showActions: false,
         editable: true,

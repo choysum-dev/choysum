@@ -52,7 +52,7 @@ function makeStore() {
   } as any;
 }
 
-test('detailPath row click seeds recordSet and pushes detail path', async () => {
+test('detailTo row click seeds recordSet and pushes detail path', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -83,7 +83,7 @@ test('detailPath row click seeds recordSet and pushes detail path', async () => 
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -112,7 +112,7 @@ test('detailPath row click seeds recordSet and pushes detail path', async () => 
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath grouped List opens without pager seed (visible window ≠ Search offset)', async () => {
+test('detailTo grouped List opens without pager seed (visible window ≠ Search offset)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -151,7 +151,7 @@ test('detailPath grouped List opens without pager seed (visible window ≠ Searc
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store,
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -190,7 +190,7 @@ test('detailPath grouped List opens without pager seed (visible window ≠ Searc
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath clears same-model session on mount and skips seed for missing id window', async () => {
+test('detailTo clears same-model session on mount and skips seed for missing id window', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const rs = useRecordSetStore();
@@ -235,7 +235,7 @@ test('detailPath clears same-model session on mount and skips seed for missing i
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store,
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -259,7 +259,7 @@ test('detailPath clears same-model session on mount and skips seed for missing i
   const blocked = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       canOpenDetail: () => false,
       showHeader: false,
       showPaginate: false,
@@ -281,7 +281,7 @@ test('detailPath clears same-model session on mount and skips seed for missing i
   const throwing = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       canOpenDetail: () => {
         throw new Error('acl boom');
       },
@@ -310,7 +310,7 @@ test('detailPath clears same-model session on mount and skips seed for missing i
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath clear preserves other-model recordSet session', async () => {
+test('detailTo clear preserves other-model recordSet session', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   useRecordSetStore().seed({
@@ -339,7 +339,7 @@ test('detailPath clear preserves other-model recordSet session', async () => {
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -354,7 +354,7 @@ test('detailPath clear preserves other-model recordSet session', async () => {
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath emits row-click for null path / blank id; snapshot throw still opens', async () => {
+test('detailTo emits row-click for null path / blank id; snapshot throw still opens', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -380,7 +380,7 @@ test('detailPath emits row-click for null path / blank id; snapshot throw still 
   const nullPath = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: () => null,
+      detailTo: () => null,
       showHeader: false,
       showPaginate: false,
     },
@@ -402,7 +402,7 @@ test('detailPath emits row-click for null path / blank id; snapshot throw still 
   const blankId = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: () => ({ name: 'CountryDetail', params: {} }),
+      detailTo: () => ({ name: 'CountryDetail', params: {} }),
       showHeader: false,
       showPaginate: false,
     },
@@ -420,7 +420,7 @@ test('detailPath emits row-click for null path / blank id; snapshot throw still 
   expect(clicks.length).toBe(1);
   blankId.unmount();
 
-  // No detailPath → always emit row-click.
+  // Omitted detailTo with no model-index hit → emit row-click.
   clicks.length = 0;
   const noPath = mountApp(ChoyListView as any, {
     props: {
@@ -457,7 +457,7 @@ test('detailPath emits row-click for null path / blank id; snapshot throw still 
   const boom = mountApp(ChoyListView as any, {
     props: {
       store: boomStore,
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -481,7 +481,7 @@ test('detailPath emits row-click for null path / blank id; snapshot throw still 
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath clear catches missing Pinia on mount', async () => {
+test('detailTo clear catches missing Pinia on mount', async () => {
   const { router } = createFeStubRouter({
     route: { path: '/base/countries', fullPath: '/base/countries' },
   });
@@ -495,7 +495,7 @@ test('detailPath clear catches missing Pinia on mount', async () => {
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -510,7 +510,7 @@ test('detailPath clear catches missing Pinia on mount', async () => {
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath without router emits row-click (chrome-style mount)', async () => {
+test('detailTo without router emits row-click (chrome-style mount)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   stubSfc(ChoyTableHost, { name: 'ChoyTableHost', setup: () => () => h('div') });
@@ -521,11 +521,11 @@ test('detailPath without router emits row-click (chrome-style mount)', async () 
     setup: (_p: any, { slots }: any) => () => h('div', slots.default?.()),
   });
   const clicks: unknown[] = [];
-  // No vue-router plugin → useRouter throws and detailPath falls back to emit.
+  // No vue-router plugin → useRouter throws and detailTo falls back to emit.
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       showHeader: false,
       showPaginate: false,
     },
@@ -547,7 +547,7 @@ test('detailPath without router emits row-click (chrome-style mount)', async () 
   restoreSfc(ListInlineEditScope);
 });
 
-test('picker chrome canOpenDetail survives domain detail-path override (no route push)', async () => {
+test('picker chrome canOpenDetail survives domain detailTo override (no route push)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -575,15 +575,15 @@ test('picker chrome canOpenDetail survives domain detail-path override (no route
     setup: (_p: any, { slots }: any) => () => h('div', slots.default?.()),
   });
 
-  // Domain ListViews (e.g. CountryListView) bind detail-path after $attrs, so an
-  // undefined chrome detailPath is overridden. canOpenDetail:false must still win.
+  // Domain ListViews (e.g. CountryListView) bind detailTo after $attrs, so an
+  // undefined chrome detailTo is overridden. canOpenDetail:false must still win.
   // clickToSelect:false isolates that gate from the picker select short-circuit.
   const chrome = choyListPickerChromeProps({ selectionMode: 'single' });
   const mounted = mountApp(ChoyListView as any, {
     props: {
       store: makeStore(),
       ...chrome,
-      detailPath: '/base/countries/:id',
+      detailTo: '/base/countries/:id',
       clickToSelect: false,
       showHeader: false,
       showPaginate: false,
@@ -607,7 +607,7 @@ test('picker chrome canOpenDetail survives domain detail-path override (no route
   restoreSfc(ListInlineEditScope);
 });
 
-test('detailPath KeepAlive reactivate soft-refreshes via useDetailPathCollectionSoftRefresh', async () => {
+test('detailTo KeepAlive reactivate soft-refreshes via useDetailPathCollectionSoftRefresh', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -643,7 +643,7 @@ test('detailPath KeepAlive reactivate soft-refreshes via useDetailPathCollection
       return () =>
         h(ChoyListView as any, {
           store,
-          detailPath: '/base/countries/:id',
+          detailTo: '/base/countries/:id',
           showHeader: false,
           showPaginate: false,
         });

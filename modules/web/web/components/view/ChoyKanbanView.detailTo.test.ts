@@ -30,7 +30,7 @@ function makeStore(rows: unknown[]) {
   } as any;
 }
 
-test('detailPath card click seeds recordSet from unwrapped rows', async () => {
+test('detailTo card click seeds recordSet from unwrapped rows', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -50,7 +50,7 @@ test('detailPath card click seeds recordSet from unwrapped rows', async () => {
         { kind: 'record', payload: { Id: 'b', Name: 'B' } },
       ]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     plugins: [pinia, router as any],
   });
@@ -74,7 +74,7 @@ test('detailPath card click seeds recordSet from unwrapped rows', async () => {
   mounted.unmount();
 });
 
-test('detailPath card click clears session and pushes when id not in window', async () => {
+test('detailTo card click clears session and pushes when id not in window', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const rs = useRecordSetStore();
@@ -102,7 +102,7 @@ test('detailPath card click clears session and pushes when id not in window', as
     props: {
       store: makeStore([{ kind: 'record', payload: { Id: 'a' } }]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     plugins: [pinia, router as any],
   });
@@ -124,7 +124,7 @@ test('detailPath card click clears session and pushes when id not in window', as
   mounted.unmount();
 });
 
-test('detailPath grouped Kanban opens without pager seed (lane order ≠ Search offset)', async () => {
+test('detailTo grouped Kanban opens without pager seed (lane order ≠ Search offset)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -143,7 +143,7 @@ test('detailPath grouped Kanban opens without pager seed (lane order ≠ Search 
     props: {
       store: grouped,
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     plugins: [pinia, router as any],
   });
@@ -187,7 +187,7 @@ test('detailPath grouped Kanban opens without pager seed (lane order ≠ Search 
   mounted.unmount();
 });
 
-test('detailPath respects canOpenDetail gate and emits card-click when blocked', async () => {
+test('detailTo respects canOpenDetail gate and emits card-click when blocked', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -204,7 +204,7 @@ test('detailPath respects canOpenDetail gate and emits card-click when blocked',
     props: {
       store: makeStore([{ Id: 'a' }]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
       canOpenDetail: false,
     },
     on: { onCardClick: (c: ChoyKanbanCard) => clicks.push(c) },
@@ -226,7 +226,7 @@ test('detailPath respects canOpenDetail gate and emits card-click when blocked',
     props: {
       store: makeStore([{ Id: 'a' }]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
       canOpenDetail: () => {
         throw new Error('acl boom');
       },
@@ -242,14 +242,14 @@ test('detailPath respects canOpenDetail gate and emits card-click when blocked',
   throwing.unmount();
 });
 
-test('detailPath without router emits card-click; blank id / null path emit', async () => {
+test('detailTo without router emits card-click; blank id / null path emit', async () => {
   const clicks: ChoyKanbanCard[] = [];
   // No vue-router plugin → router stays null (chrome-style mount).
   const mounted = mountApp(ChoyKanbanView as any, {
     props: {
       store: makeStore([{ Id: 'a' }]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     on: { onCardClick: (c: ChoyKanbanCard) => clicks.push(c) },
   });
@@ -274,7 +274,7 @@ test('detailPath without router emits card-click; blank id / null path emit', as
     props: {
       store: makeStore([{ Id: 'a' }]),
       autoBootstrap: false,
-      detailPath: () => null,
+      detailTo: () => null,
     },
     on: { onCardClick: (c: ChoyKanbanCard) => clicks2.push(c) },
     plugins: [pinia, router as any],
@@ -297,7 +297,7 @@ test('detailPath without router emits card-click; blank id / null path emit', as
     props: {
       store: makeStore([{ Id: 'a' }]),
       autoBootstrap: false,
-      detailPath: () => ({ name: 'RecordDetail', params: {} }),
+      detailTo: () => ({ name: 'RecordDetail', params: {} }),
     },
     on: { onCardClick: (c: ChoyKanbanCard) => clicks3.push(c) },
     plugins: [pinia, router as any],
@@ -311,7 +311,7 @@ test('detailPath without router emits card-click; blank id / null path emit', as
   blankMount.unmount();
 });
 
-test('detailPath flat board preserves Search offset (no pageIds override)', async () => {
+test('detailTo flat board preserves Search offset (no pageIds override)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -333,7 +333,7 @@ test('detailPath flat board preserves Search offset (no pageIds override)', asyn
     props: {
       store,
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     plugins: [pinia, router as any],
   });
@@ -352,16 +352,16 @@ test('detailPath flat board preserves Search offset (no pageIds override)', asyn
   mounted.unmount();
 });
 
-test('detailPath clear catches missing Pinia on mount', async () => {
+test('detailTo clear catches missing Pinia on mount', async () => {
   const { router } = createFeStubRouter({
     route: { path: '/sandbox/records/kanban', fullPath: '/sandbox/records/kanban' },
   });
-  // detailPath set but no pinia → clearRecordSetSessionIfDetailHost catch path.
+  // detailTo set but no pinia → clearRecordSetSessionIfDetailHost catch path.
   const mounted = mountApp(ChoyKanbanView as any, {
     props: {
       store: makeStore([]),
       autoBootstrap: false,
-      detailPath: '/sandbox/records/:id',
+      detailTo: '/sandbox/records/:id',
     },
     plugins: [router as any],
   });

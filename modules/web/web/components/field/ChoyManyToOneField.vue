@@ -145,6 +145,7 @@ import type { ValueClickPayload } from '@/web/web/components/field/manyToOneType
 import { shouldShowNameCreateEntry } from '@/web/web/components/field/nameCreateVisibility';
 import { runNameCreateQuickCreate, trimSearchKeyword } from '@/web/web/components/field/nameCreateQuickCreate';
 import { usePermission } from '@/auth/web/composables/usePermission';
+import { useRelationDisplayOpen } from '@/web/web/composables/useRelationDisplayOpen';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 import {
   mapNameSearchRows,
@@ -282,15 +283,17 @@ async function onNameCreate(getter: () => WritableComputedRef<V | null>) {
   });
 }
 
-const hasValueClickListener = computed<boolean>(() => {
-  const p = (vm?.vnode.props || {}) as Record<string, any>;
-  return Boolean(p.onValueClick || p['onValue-click']);
-});
-
-const isValueClickable = computed<boolean>(() => {
-  if (props.valueClickable === true) return true;
-  if (props.valueClickable === false) return false;
-  return hasValueClickListener.value;
+const relationOpenTargetModel = computed(
+  () =>
+    String(
+      (relationStore as { fullModelName?: string } | undefined)?.fullModelName ||
+        (binding.meta as { relationModel?: string } | undefined)?.relationModel ||
+        '',
+    ).trim() || null,
+);
+const { isValueClickable, hasValueClickListener, tryOpenRelated } = useRelationDisplayOpen({
+  targetModel: relationOpenTargetModel,
+  valueClickable: () => (props.valueClickable === 'auto' ? undefined : props.valueClickable),
 });
 
 function asRelationValue(item: any): RelationValue | null {
@@ -331,7 +334,10 @@ function onDisplayValueClick(val: any, event: MouseEvent) {
   if (!isValueClickable.value) return;
   const id = getDisplayId(val);
   if (!id) return;
-  emit('value-click', { id, item: val && typeof val === 'object' ? val : null, label: getDisplayLabel(val), source: 'display', event });
+  const item = val && typeof val === 'object' ? val : null;
+  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  if (hasValueClickListener.value) return;
+  tryOpenRelated(id, item as Record<string, unknown> | null);
 }
 
 function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
@@ -340,7 +346,10 @@ function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
   event.preventDefault();
   const id = getDisplayId(val);
   if (!id) return;
-  emit('value-click', { id, item: val && typeof val === 'object' ? val : null, label: getDisplayLabel(val), source: 'display', event });
+  const item = val && typeof val === 'object' ? val : null;
+  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  if (hasValueClickListener.value) return;
+  tryOpenRelated(id, item as Record<string, unknown> | null);
 }
 
 const onchangeCtrl = useProvidedOnchange();
