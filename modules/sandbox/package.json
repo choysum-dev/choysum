@@ -22,7 +22,9 @@
       "core",
       "base",
       "auth",
-      "document"
+      "document",
+      "audit",
+      "message"
     ],
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {

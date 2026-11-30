@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Field tracking → audit.FieldChange.
+ * Field tracking → audit.RecordEvent.
  *
- * Failure policy (frozen): audit Append failures **block** the business write
+ * Failure policy (frozen): audit AppendMany failures **block** the business write
  * (fail-closed) so compliance history is not silently dropped. Skip quietly when
- * the model is audit.FieldChange itself (avoid recursion) or when no tracked
+ * the model is audit.RecordEvent itself (avoid recursion) or when no tracked
  * fields participate in the write.
  */
 
@@ -15,46 +15,101 @@ import { MetadataStorage } from '../metadata';
 import type { FieldMetadata } from '../metadata/field';
 import type { ModelCtor } from './types';
 import type { ObjectRecord } from '../../../utils/types';
-import { getActiveCompanyId } from '../../runtime/context';
+import {
+  getActiveCompanyId,
+  getCurrentReq,
+  getOrInitReqServiceState,
+  withBypassDepths,
+} from '../../runtime/context';
 import type { ModelConstructor } from '../../../rpc/types';
 
-const AUDIT_FIELD_CHANGE = 'audit.FieldChange';
+const AUDIT_RECORD_EVENT = 'audit.RecordEvent';
 
-type AppendFn = (req: {
+/** Request-scoped depth: delete tracking may Append unlink after the target row is gone. */
+const UNLINK_APPEND_AFTER_DELETE_DEPTH = 'unlinkAppendAfterDeleteDepth';
+/** Fallback when no request carrier (same QuickJS isolate; shared across dual bundles). */
+const UNLINK_APPEND_AFTER_DELETE_GLOBAL = '__choysumUnlinkAppendAfterDeleteDepth';
+
+export type TrackedValueEnvelope = { t: string; v: unknown };
+
+type AppendEvent = {
+  Type: string;
+  FieldName?: string | null;
+  Action?: string | null;
+  OldValue?: TrackedValueEnvelope | null;
+  NewValue?: TrackedValueEnvelope | null;
+};
+
+type AppendManyFn = (req: {
   Model: string;
   ResId: string;
-  Field?: string | null;
-  Kind: string;
-  OldValue?: string | null;
-  NewValue?: string | null;
   CompanyId?: string | null;
+  ChangeSetId?: string | null;
+  Events: AppendEvent[];
 }) => Promise<unknown>;
 
-type FieldChangeModelStub = ModelConstructor & { Append: AppendFn };
-type DialFn = (fullModelName: string) => { Append?: AppendFn };
+type RecordEventModelStub = ModelConstructor & { AppendMany: AppendManyFn };
+type DialFn = (fullModelName: string) => { AppendMany?: AppendManyFn };
 type ActiveCompanyIdFn = () => string | undefined;
 
-/** Test seam: undefined = live dial; null = force missing; function = stub Append. */
-let appendOverride: AppendFn | null | undefined;
+/** Test seam: undefined = live dial; null = force missing; function = stub AppendMany. */
+let appendManyOverride: AppendManyFn | null | undefined;
 let dialOverride: DialFn | undefined;
 let activeCompanyIdOverride: ActiveCompanyIdFn | undefined;
 
 /**
- * Test-only override for audit Append resolution.
+ * True while field tracking is appending unlink events after a successful delete.
+ * Survives dial serialize/deserialize (unlike payload object marks) and dual-bundle
+ * copies of this module by living on the shared request state / globalThis.
  */
-export function __setFieldTrackingAppendForTest(fn: AppendFn | null | undefined): void {
-  appendOverride = fn;
+export function isUnlinkAppendAfterDelete(): boolean {
+  const state = getOrInitReqServiceState(getCurrentReq());
+  const reqDepth = state?.[UNLINK_APPEND_AFTER_DELETE_DEPTH];
+  if (typeof reqDepth === 'number' && reqDepth > 0) return true;
+  const g = globalThis as Record<string, unknown>;
+  const globalDepth = g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
+  return typeof globalDepth === 'number' && globalDepth > 0;
+}
+
+/** Runs fn with unlink-after-delete AppendMany allowed (request-scoped; globalThis only as fallback). */
+export async function withUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
+  const state = getOrInitReqServiceState(getCurrentReq());
+  if (state) {
+    return withBypassDepths(state, [UNLINK_APPEND_AFTER_DELETE_DEPTH], fn);
+  }
+  // No request carrier (rare / dual-bundle bare isolate): process-local depth on globalThis.
+  const g = globalThis as Record<string, unknown>;
+  const prev = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
+    ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
+    : 0;
+  g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = prev + 1;
+  try {
+    return await fn();
+  } finally {
+    const cur = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
+      ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
+      : 0;
+    if (cur > 1) g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = cur - 1;
+    else delete g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
+  }
 }
 
 /**
- * Test-only override for cross-app dial used when Append override is unset.
+ * Test-only override for audit AppendMany resolution.
+ */
+export function __setFieldTrackingAppendForTest(fn: AppendManyFn | null | undefined): void {
+  appendManyOverride = fn;
+}
+
+/**
+ * Test-only override for cross-app dial used when AppendMany override is unset.
  */
 export function __setFieldTrackingDialForTest(fn: DialFn | undefined): void {
   dialOverride = fn;
 }
 
 /**
- * Test-only override for active-company fallback used in FieldChange.CompanyId.
+ * Test-only override for active-company fallback used in RecordEvent.CompanyId.
  */
 export function __setFieldTrackingActiveCompanyIdForTest(fn: ActiveCompanyIdFn | undefined): void {
   activeCompanyIdOverride = fn;
@@ -82,32 +137,58 @@ function isTrackableScalar(fm: FieldMetadata | undefined): boolean {
   return true;
 }
 
-/** Exported for unit coverage of value serialization branches. */
-export function serializeTrackedValue(value: unknown): string | null {
-  if (value === undefined || value === null) return null;
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
-    return String(value);
+function newChangeSetId(): string {
+  const xid = (globalThis as { $choysum?: { xid?: { New?: () => string } } }).$choysum?.xid?.New?.();
+  const token = typeof xid === 'string' && xid.trim() ? xid.trim() : `${Date.now()}${Math.random()}`;
+  return token.slice(0, 20);
+}
+
+/** Envelope for a tracked field value. Fail-closed on JSON stringify failure. */
+export function serializeTrackedValue(value: unknown, fieldType?: string): TrackedValueEnvelope | null {
+  const t = String(fieldType || '').trim() || 'unknown';
+  if (value === undefined || value === null) {
+    return { t, v: null };
   }
+  if (t === 'ManyToOne' || t === 'ManyToOneRef') {
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      const id = String((value as { Id?: unknown }).Id ?? '').trim();
+      return { t, v: id ? { id } : null };
+    }
+    const id = String(value).trim();
+    return { t, v: id ? { id } : null };
+  }
+  if (value instanceof Date) return { t, v: value.toISOString() };
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return { t, v: value };
+  }
+  if (typeof value === 'bigint') return { t, v: String(value) };
   try {
-    // JSON.stringify can return undefined for functions/symbols/custom toJSON.
-    return JSON.stringify(value) ?? null;
+    const json = JSON.stringify(value);
+    if (json === undefined) return { t, v: null };
+    return { t, v: JSON.parse(json) as unknown };
   } catch {
-    return String(value);
+    throw new Error(`[FieldTracking] failed to serialize tracked value for type ${t}`);
   }
 }
 
-/** Resolves the model company ownership field used for FieldChange.CompanyId. */
+/** Resolves the model company ownership field used for RecordEvent.CompanyId. */
 export function resolveTrackingCompanyField(meta: { companyField?: string } | undefined | null): string {
   const configured = String(meta?.companyField ?? '').trim();
   return configured || 'CompanyId';
 }
 
-function valuesEqual(a: unknown, b: unknown): boolean {
+function valuesEqual(a: unknown, b: unknown, fieldType?: string): boolean {
   if (a === b) return true;
   if (a == null && b == null) return true;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  return serializeTrackedValue(a) === serializeTrackedValue(b);
+  try {
+    return (
+      JSON.stringify(serializeTrackedValue(a, fieldType)) ===
+      JSON.stringify(serializeTrackedValue(b, fieldType))
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Test-only export for valuesEqual branch coverage. */
@@ -115,29 +196,29 @@ export function __valuesEqualForTest(a: unknown, b: unknown): boolean {
   return valuesEqual(a, b);
 }
 
-function resolveAppend(): AppendFn | null {
-  if (appendOverride !== undefined) return appendOverride;
+function resolveAppendMany(): AppendManyFn | null {
+  if (appendManyOverride !== undefined) return appendManyOverride;
   try {
-    const svc: { Append?: AppendFn } = dialOverride
-      ? dialOverride(AUDIT_FIELD_CHANGE)
-      : dial<FieldChangeModelStub>(AUDIT_FIELD_CHANGE);
-    if (typeof svc?.Append !== 'function') return null;
-    return svc.Append.bind(svc);
+    const svc: { AppendMany?: AppendManyFn } = dialOverride
+      ? dialOverride(AUDIT_RECORD_EVENT)
+      : dial<RecordEventModelStub>(AUDIT_RECORD_EVENT);
+    if (typeof svc?.AppendMany !== 'function') return null;
+    return svc.AppendMany.bind(svc);
   } catch {
     return null;
   }
 }
 
 /**
- * After a successful scalar write, append FieldChange rows for tracked fields.
- * Fail-closed: Append errors propagate to the caller.
+ * After a successful scalar write, append RecordEvent rows for tracked fields.
+ * Fail-closed: AppendMany errors propagate to the caller.
  */
 export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent): Promise<void> {
   const ModelCtor = event.childCtor;
   if (!ModelCtor) return;
 
   const trackedModel = fullModelName(ModelCtor);
-  if (!trackedModel || trackedModel === AUDIT_FIELD_CHANGE) return;
+  if (!trackedModel || trackedModel === AUDIT_RECORD_EVENT) return;
 
   const meta = MetadataStorage.instance.getModelMetadata(ModelCtor);
   const fields = meta?.fields;
@@ -162,53 +243,46 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
     }
   })();
 
-  const append = resolveAppend();
-  if (!append) {
-    throw new Error(`[FieldTracking] ${AUDIT_FIELD_CHANGE} is not available but ${trackedModel} has tracking fields`);
+  const appendMany = resolveAppendMany();
+  if (!appendMany) {
+    throw new Error(`[FieldTracking] ${AUDIT_RECORD_EVENT} is not available but ${trackedModel} has tracking fields`);
   }
 
+  const events: AppendEvent[] = [];
   if (event.operation === 'create') {
-    await append({
-      Model: trackedModel,
-      ResId: resId,
-      Field: null,
-      Kind: 'create',
-      OldValue: null,
-      NewValue: null,
-      CompanyId: companyId,
-    });
-    return;
+    events.push({ Type: 'create', FieldName: null, OldValue: null, NewValue: null });
+  } else if (event.operation === 'delete') {
+    events.push({ Type: 'unlink', FieldName: null, OldValue: null, NewValue: null });
+  } else {
+    const changed = event.changedFields || [];
+    for (const name of changed) {
+      const fm = fields.get(name);
+      if (!isTrackableScalar(fm)) continue;
+      const before = event.beforeEntity?.[name];
+      const after = event.afterEntity?.[name];
+      const fieldType = String(fm?.type || '');
+      if (valuesEqual(before, after, fieldType)) continue;
+      events.push({
+        Type: 'update',
+        FieldName: name,
+        OldValue: serializeTrackedValue(before, fieldType),
+        NewValue: serializeTrackedValue(after, fieldType),
+      });
+    }
   }
 
+  if (!events.length) return;
+
+  const payload = {
+    Model: trackedModel,
+    ResId: resId,
+    CompanyId: companyId,
+    ChangeSetId: newChangeSetId(),
+    Events: events,
+  };
   if (event.operation === 'delete') {
-    await append({
-      Model: trackedModel,
-      ResId: resId,
-      Field: null,
-      Kind: 'unlink',
-      OldValue: null,
-      NewValue: null,
-      CompanyId: companyId,
-    });
-    return;
-  }
-
-  // update
-  const changed = event.changedFields || [];
-  for (const name of changed) {
-    const fm = fields.get(name);
-    if (!isTrackableScalar(fm)) continue;
-    const before = event.beforeEntity?.[name];
-    const after = event.afterEntity?.[name];
-    if (valuesEqual(before, after)) continue;
-    await append({
-      Model: trackedModel,
-      ResId: resId,
-      Field: name,
-      Kind: 'field',
-      OldValue: serializeTrackedValue(before),
-      NewValue: serializeTrackedValue(after),
-      CompanyId: companyId,
-    });
+    await withUnlinkAppendAfterDelete(() => appendMany(payload));
+  } else {
+    await appendMany(payload);
   }
 }

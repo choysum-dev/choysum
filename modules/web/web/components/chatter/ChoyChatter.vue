@@ -154,10 +154,16 @@ const {
   entries: storeEntries,
   loading: storeLoading,
   error: storeError,
-  refresh: refreshTimeline,
+  refreshUnlessKnown,
+  upsertMessageEntry,
 } = useInjectedChatterTimeline(boundModel, boundResId);
 
-useInjectedChatterThreadTips(boundModel, boundResId, refreshTimeline);
+/** Tip path: skip Search when tip entity id is already on the timeline (local Post). */
+async function onThreadTip(tip?: { messageId?: string } | null): Promise<void> {
+  await refreshUnlessKnown(tip?.messageId);
+}
+
+useInjectedChatterThreadTips(boundModel, boundResId, onThreadTip);
 
 const storeFollowing = ref(false);
 const storeFollowerCount = ref(0);
@@ -313,15 +319,15 @@ async function onPost(body: string): Promise<void> {
     postingModel.value = targetModel;
     postingResId.value = targetResId;
     try {
-      await messageStore.Post({
+      const created = await messageStore.Post({
         Model: targetModel,
         ResId: targetResId,
         Body: text,
       });
-      // Only clear / refresh when still on the posting context (A→B→A guard).
+      // Local write: upsert from Post return; tip echo skips via refreshUnlessKnown.
       if (isPostingContextCurrent(targetModel, targetResId)) {
         composerRef.value?.clear();
-        await refreshTimeline();
+        upsertMessageEntry(created);
       }
     } catch (err) {
       if (isPostingContextCurrent(targetModel, targetResId)) {

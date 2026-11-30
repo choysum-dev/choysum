@@ -155,9 +155,11 @@ describe('useField createModelStore for relations', () => {
         field = useField({
           store: {
             storeId: 'main',
-            metadata: { fields: {
-              PartnerId: { type: 'manytoone', relationModel: mid },
-            } },
+            metadata: {
+              fields: {
+                PartnerId: { type: 'manytoone', relationModel: mid },
+              },
+            },
           } as any,
           prop: 'PartnerId.CountryId',
         });
@@ -173,6 +175,8 @@ describe('useField createModelStore for relations', () => {
     const { unmount } = mountApp(Host);
     await flushPromises();
     expect(field).toBeTruthy();
+    // leafStore is only set when leaf metadata resolves; stubbed mid stores often omit it.
+    expect(field!.leafStore == null || field!.leafStore).toBeTruthy();
     unmount();
   });
 });

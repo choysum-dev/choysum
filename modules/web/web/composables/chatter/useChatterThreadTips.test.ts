@@ -21,6 +21,7 @@ describe('useChatterThreadTips', () => {
       onTips: onTips as any,
       subscribeThread: subscribeThread as any,
       pollFallbackMs: POLL_MS,
+      tipDebounceMs: 0,
     };
   }
 
@@ -73,8 +74,9 @@ describe('useChatterThreadTips', () => {
   });
 
   test('refreshes when thread tips fire', async () => {
-    onTips.mockImplementation(async (_stream: unknown, callback: () => Promise<void>) => {
-      await callback();
+    const tip = { messageId: 'm-remote' } as any;
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback(tip);
     });
     const refresh = asyncFnRecorder(async () => undefined);
     const model = ref('partner.Partner');
@@ -83,7 +85,58 @@ describe('useChatterThreadTips', () => {
     scope.run(() => useChatterThreadTips(model, resId, refresh, tipDeps()));
     await flushPromises();
     expect(refresh.calls.length).toBeGreaterThan(0);
+    expect(refresh.calls[0]?.[0]).toBe(tip);
     scope.stop();
+  });
+
+  test('debounces burst tips into one full refresh', async () => {
+    const tips = [{ messageId: 'a' }, { messageId: 'b' }] as any[];
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback(tips[0]);
+      await callback(tips[1]);
+    });
+    const refresh = asyncFnRecorder(async () => undefined);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    scope.run(() =>
+      useChatterThreadTips(model, resId, refresh, {
+        ...tipDeps(),
+        tipDebounceMs: 30,
+        // Keep poll far away so it cannot inflate refresh counts.
+        pollFallbackMs: 60_000,
+      })
+    );
+    await flushPromises();
+    expect(refresh.calls.length).toBe(0);
+    await sleep(50);
+    expect(refresh.calls.length).toBe(1);
+    // Coalesced bursts force a full refresh (no single known-id tip).
+    expect(refresh.calls[0]?.[0]).toBeNull();
+    scope.stop();
+  });
+
+  test('stops while a debounce timer is pending without flushing', async () => {
+    const tip = { messageId: 'pending' } as any;
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback(tip);
+    });
+    const refresh = asyncFnRecorder(async () => undefined);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    scope.run(() =>
+      useChatterThreadTips(model, resId, refresh, {
+        ...tipDeps(),
+        tipDebounceMs: 200,
+        pollFallbackMs: 60_000,
+      })
+    );
+    await flushPromises();
+    expect(refresh.calls.length).toBe(0);
+    scope.stop();
+    await sleep(250);
+    expect(refresh.calls.length).toBe(0);
   });
 
   test('stops polling when the thread identity becomes empty', async () => {

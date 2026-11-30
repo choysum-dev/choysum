@@ -1381,11 +1381,6 @@ msgctxt "web/menu/menus"
 msgid "User List"
 msgstr "用户列表"
 
-#: web/menu/menus.ts:18
-msgctxt "web/menu/menus"
-msgid "auth"
-msgstr "auth"
-
 #: web/pages/Login.vue:9
 msgctxt "web/pages/Login"
 msgid "Close"

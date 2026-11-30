@@ -3,11 +3,11 @@
 
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 
-/** Frozen tip topic for Form / Chatter field-change refresh (matches pkg/bus). */
-export const TOPIC_AUDIT_FIELD_CHANGE_APPENDED = 'audit.field_change.appended';
+/** Frozen tip topic for Form / Chatter record-event refresh (matches pkg/bus). */
+export const TOPIC_AUDIT_RECORD_EVENT_APPENDED = 'audit.record_event.appended';
 
-/** Tip source stamped on FieldChange.Append publishes. */
-export const AUDIT_FIELD_CHANGE_TIP_SOURCE = 'audit.FieldChange';
+/** Tip source stamped on RecordEvent.Append publishes. */
+export const AUDIT_RECORD_EVENT_TIP_SOURCE = 'audit.RecordEvent';
 
 export type PublishTipFn = (event: {
   topic: string;
@@ -48,29 +48,36 @@ function parseAtMillis(at: Date | string | number | null | undefined): number | 
 }
 
 /**
- * Best-effort thread tip after a successful FieldChange append. Never throws; tip is not authoritative.
+ * Best-effort thread tip after a successful RecordEvent append. Never throws; tip is not authoritative.
  */
-export async function publishFieldChangeAppendedTip(created: {
+export async function publishRecordEventAppendedTip(created: {
   Id?: string | null;
   Model?: string | null;
   ResId?: string | null;
-  At?: Date | string | number | null;
+  ChangeSetId?: string | null;
+  CreatedAt?: Date | string | number | null;
 }): Promise<void> {
   const publish = resolvePublishTip();
   if (!publish) return;
-  const fieldChangeId = String(created.Id || '').trim();
+  const recordEventId = String(created.Id || '').trim();
   const model = String(created.Model || '').trim();
   const resId = String(created.ResId || '').trim();
-  if (!fieldChangeId || !model || !resId) return;
-  const at = parseAtMillis(created.At);
+  const changeSetId = String(created.ChangeSetId || '').trim();
+  if (!recordEventId || !model || !resId) return;
+  const at = parseAtMillis(created.CreatedAt);
   try {
     await publish({
-      topic: TOPIC_AUDIT_FIELD_CHANGE_APPENDED,
-      source: AUDIT_FIELD_CHANGE_TIP_SOURCE,
+      topic: TOPIC_AUDIT_RECORD_EVENT_APPENDED,
+      source: AUDIT_RECORD_EVENT_TIP_SOURCE,
       ...(at != null ? { at } : {}),
-      payload: { model, resId, fieldChangeId },
+      payload: {
+        model,
+        resId,
+        recordEventId,
+        ...(changeSetId ? { changeSetId } : {}),
+      },
     });
   } catch {
-    // Tip is best-effort; authoritative state remains the FieldChange row.
+    // Tip is best-effort; authoritative state remains the RecordEvent row.
   }
 }

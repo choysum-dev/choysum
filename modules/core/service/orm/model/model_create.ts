@@ -407,7 +407,7 @@ export class CreateOperations {
       }
     }
 
-    // 8) Field tracking → audit.FieldChange (fail-closed).
+    // 8) Field tracking → audit.RecordEvent (fail-closed).
     await recordFieldTrackingEvents({
       childCtor: ModelCtor,
       operation: 'create',
@@ -489,7 +489,7 @@ export class CreateOperations {
       }
     }
 
-    // 6) Field tracking → audit.FieldChange (fail-closed).
+    // 6) Field tracking → audit.RecordEvent (fail-closed).
     const createdRows = parentIds.map((id: string, i: number) => ({
       ...((processedValues[i] as UnknownRecord) || {}),
       Id: id,

@@ -35,7 +35,7 @@ export function resolveCollaborationCaps(
   const set = new Set(registered);
   return {
     message: MESSAGE_MODELS.every(name => set.has(name)),
-    audit: set.has('audit.FieldChange'),
+    audit: set.has('audit.RecordEvent'),
     document: set.has('document.AttachmentBinding'),
   };
 }

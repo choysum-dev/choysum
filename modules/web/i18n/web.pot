@@ -2894,16 +2894,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:28
-msgctxt "web/menu/menus"
-msgid "core"
-msgstr ""
-
-#: web/menu/menus.ts:41
-msgctxt "web/menu/menus"
-msgid "web"
-msgstr ""
-
 #: web/pages/app_setting_list_page.ts:38
 msgctxt "web/pages/AppSettingList"
 msgid "Parameters: %s"

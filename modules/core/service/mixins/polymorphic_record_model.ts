@@ -9,7 +9,7 @@ import type { ModelCtor, RowOf } from '../orm/model/types';
 
 /**
  * Shared SearchByRecord skeleton for models keyed by polymorphic Model + ResId
- * (message.Message / message.Follower, audit.FieldChange, …).
+ * (message.Message / message.Follower, audit.RecordEvent, …).
  *
  * Lives in core so platform apps may `extends` it without cross-Application
  * coupling between message and audit. Subclasses override the protected static
@@ -17,7 +17,7 @@ import type { ModelCtor, RowOf } from '../orm/model/types';
  * so `@Model` classes can `extends` it.
  */
 export default abstract class PolymorphicRecordModel extends BaseModel {
-  /** Order field for SearchByRecord (message uses CreatedAt; audit uses At). */
+  /** Order field for SearchByRecord (message and audit use CreatedAt). */
   protected static polymorphicOrderByField(): string {
     return 'CreatedAt';
   }

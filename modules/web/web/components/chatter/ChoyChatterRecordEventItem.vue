@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <Message
-    class="choy-chatter-field-change"
-    data-anchor="choy.chatter.field-change"
+    class="choy-chatter-record-event"
+    data-anchor="choy.chatter.record-event"
     align="start"
   >
     <MessageAvatar aria-hidden="true">
@@ -30,8 +30,8 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { ChatterFieldChangeEntry } from './chatterTypes';
-import { formatChoyUtcIso, formatFieldChangeSummary, resolveChoyChatterInitials } from './chatterHelpers';
+import type { ChatterRecordEventEntry } from './chatterTypes';
+import { formatChoyUtcIso, formatRecordEventSummary, resolveChoyChatterInitials } from './chatterHelpers';
 import Avatar from '../vendor/ui/avatar/Avatar.vue';
 import AvatarFallback from '../vendor/ui/avatar/AvatarFallback.vue';
 import Bubble from '../vendor/ui/bubble/Bubble.vue';
@@ -43,7 +43,7 @@ import MessageHeader from '../vendor/ui/message/MessageHeader.vue';
 
 const props = withDefaults(
   defineProps<{
-    entry: ChatterFieldChangeEntry;
+    entry: ChatterRecordEventEntry;
     authorLabel: string;
     labels?: {
       created?: string;
@@ -61,7 +61,7 @@ const props = withDefaults(
 const timeLabel = computed(() => formatChoyUtcIso(props.entry.at));
 
 const summary = computed(() =>
-  formatFieldChangeSummary(props.entry, {
+  formatRecordEventSummary(props.entry, {
     created: props.labels.created || 'Record created',
     unlinked: props.labels.unlinked || 'Record removed',
     changed:
