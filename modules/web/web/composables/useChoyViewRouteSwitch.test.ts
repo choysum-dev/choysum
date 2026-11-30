@@ -3,6 +3,7 @@
 
 import { defineComponent, h, nextTick } from 'vue';
 import * as VueRouter from 'vue-router';
+import type { RouteLocationRaw } from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
   clearModelRouteIndex,
@@ -80,13 +81,15 @@ test('locationToViewSwitchProbe covers string/object/empty shapes', () => {
   expect(locationToViewSwitchProbe('/x')).toBe('/x');
   expect(locationToViewSwitchProbe('  /z  ')).toBe('/z');
   expect(locationToViewSwitchProbe({ path: '/y' })).toBe('/y');
-  expect(locationToViewSwitchProbe({ path: '  ', name: 'Named' })).toBe('Named');
+  expect(
+    locationToViewSwitchProbe({ path: '  ', name: 'Named' } as RouteLocationRaw),
+  ).toBe('Named');
   expect(locationToViewSwitchProbe({ name: 'Named' })).toBe('Named');
   expect(locationToViewSwitchProbe({ name: '   ' })).toBe('');
-  expect(locationToViewSwitchProbe({})).toBe('');
+  expect(locationToViewSwitchProbe({} as RouteLocationRaw)).toBe('');
   expect(locationToViewSwitchProbe(null)).toBe('');
   expect(locationToViewSwitchProbe(undefined)).toBe('');
-  expect(locationToViewSwitchProbe(42 as unknown as string)).toBe('');
+  expect(locationToViewSwitchProbe(42 as unknown as RouteLocationRaw)).toBe('');
 });
 
 test('tryChoyViewRouter returns null outside a routed setup', () => {
