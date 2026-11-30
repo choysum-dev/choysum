@@ -36,7 +36,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="RoleId"
             :search-view="RoleListView"
             :search-view-title="_t('Select Role')"
-            @value-click="onRoleValueClick"
           />
         </ChoyCol>
         <ChoyCol :span="6">
@@ -74,13 +73,9 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
-import type Role from '@/auth/service/models/role';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { defineModelActions } from '@/core/web/resource';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -88,7 +83,6 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
-import { roleIdFromValueClick } from '@/auth/web/views/role_value_click';
 
 defineOptions({ name: 'RoleFieldRuleFormView', inheritAttrs: true });
 const { _t, _lt } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleFormView' });
@@ -111,15 +105,5 @@ const store = resolvePageStore(props.store, 'RoleFieldRuleFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const fieldRuleActions = defineModelActions('auth.RoleFieldRule', { entityTitle: _lt('Field Rule') });
 const { hasAction } = usePermission();
-const router = useRouter();
-
-/**
- * Open the referenced role from the field-rule form.
- */
-function onRoleValueClick(payload: ManyToOneValueClickPayload<Role>) {
-  const id = roleIdFromValueClick(payload);
-  if (!id) return;
-  openRelatedRecord({ router, to: `/auth/roles/${id}` });
-}
 </script>
 

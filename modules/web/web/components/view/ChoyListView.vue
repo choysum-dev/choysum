@@ -343,7 +343,11 @@ import {
 } from '@/web/web/composables/usePageContext';
 import { useResolvedCreateTo, resolveDetailToForRow } from '@/web/web/composables/useResolvedModelNav';
 import { canOpenDetailRow } from '@/web/web/navigation/detailPath';
-import type { CreateToProp, DetailToProp } from '@/web/web/navigation/modelRouteIndex';
+import {
+  modelRouteKeyFromStore,
+  type CreateToProp,
+  type DetailToProp,
+} from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
@@ -503,7 +507,7 @@ const listColumnWidthBucket = computed<ListColumnWidthBucket>(() => ({
 
 useDetailPathRecordSetHygiene({
   detailTo: () => props.detailTo,
-  modelName: () => (store as { modelName?: string })?.modelName,
+  modelName: () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
   canOpenDetail: () => props.canOpenDetail,
 });
 // Explicit createTo wins; pickers (registerActionTarget=false) skip index fallback.
@@ -513,7 +517,7 @@ const resolvedCreateTo = useResolvedCreateTo(
     if (props.registerActionTarget === false) return false;
     return undefined;
   },
-  () => (store as { modelName?: string }).modelName,
+  () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
 );
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
   () => Boolean(props.showHeader && props.hostPageTitle),
@@ -1224,7 +1228,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
     return;
   }
   const row = (payload.row || {}) as Record<string, unknown>;
-  const model = String((store as { modelName?: string }).modelName || '').trim();
+  const model = modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string });
   let to: ReturnType<typeof resolveDetailToForRow> = null;
   try {
     if (!canOpenDetailRow(props.canOpenDetail as any, row)) {

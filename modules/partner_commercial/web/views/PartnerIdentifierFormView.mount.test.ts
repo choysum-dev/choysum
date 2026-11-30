@@ -17,12 +17,6 @@ test('PartnerIdentifierFormView mount coverage', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter();
-  const pushes: unknown[] = [];
-  const orig = router.push.bind(router);
-  router.push = (to: unknown) => {
-    pushes.push(to);
-    return orig(to);
-  };
 
   const store = { $id: 'fe-stub-id-store', records: {}, modelName: 'partner.Identifier' };
   const mounted = mountApp(PartnerIdentifierFormView as any, {
@@ -31,14 +25,6 @@ test('PartnerIdentifierFormView mount coverage', async () => {
   });
   await flushPromises();
   expect(mounted.el != null).toBe(true);
-
-  const ss = mounted.setupState() as {
-    onCountryValueClick?: (payload: { id?: string }) => void;
-  };
-  ss.onCountryValueClick?.({ id: '' });
-  ss.onCountryValueClick?.({ id: 'country-1' });
-  await flushPromises();
-  expect(pushes.some(p => JSON.stringify(p).includes('country-1'))).toBe(true);
 
   mounted.unmount();
 });

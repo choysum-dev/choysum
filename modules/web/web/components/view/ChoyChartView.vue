@@ -499,6 +499,7 @@ import TooltipTrigger from '../vendor/ui/tooltip/TooltipTrigger.vue';
 import { createChartController } from '@/web/web/controllers/chartController';
 import { useRouter } from 'vue-router';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
+import { modelRouteKeyFromStore } from '@/web/web/navigation/modelRouteIndex';
 import {
   resolvePageStore,
   useHostPageTitleInView,
@@ -637,7 +638,7 @@ const resolvedCreateTo = useResolvedCreateTo(
     if (props.registerActionTarget === false) return false;
     return undefined;
   },
-  () => (store as { modelName?: string }).modelName,
+  () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
 );
 const firstFrame = useSearchFirstFrameHost(store, {
   // Search lives under the showHeader chrome; do not defer when it cannot mount.

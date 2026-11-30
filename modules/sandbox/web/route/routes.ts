@@ -5,20 +5,12 @@ import type { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
 import { createTranslate } from '@/web/web/i18n';
 import {
-  appSettingListComponent,
   fieldDefaultListComponent,
   propertyDefinitionListComponent,
   terminologyListComponent,
 } from '@/web/web/route';
 
 const { _lt } = createTranslate('sandbox', { scope: 'web/route/routes' });
-
-/** Sibling paths for SandboxRecord list / kanban / chart ViewSwitcher. */
-const sandboxRecordViewPaths = {
-  list: '/sandbox/records',
-  kanban: '/sandbox/records/kanban',
-  chart: '/sandbox/records/chart',
-} as const;
 
 /** Route table for the sandbox kitchen-sink pages. */
 export const sandboxRoutes: RouteRecordRaw[] = [
@@ -39,7 +31,9 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
+      pageKind: 'collection',
+      model: 'sandbox.SandboxRecord',
+    },
   }),
   defineRoute('sandbox.route.record_kanban', {
     sequence: 20,
@@ -58,7 +52,9 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: ['State'],
-      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
+      pageKind: 'collection',
+      model: 'sandbox.SandboxRecord',
+    },
   }),
   defineRoute('sandbox.route.record_chart', {
     sequence: 30,
@@ -77,7 +73,9 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'chart',
       defaultGroups: ['State', 'IsActive'],
-      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
+      pageKind: 'collection',
+      model: 'sandbox.SandboxRecord',
+    },
   }),
   // Static `/new` before `/:id` so create is never captured as a record id.
   defineRoute('sandbox.route.record_create', {
@@ -170,16 +168,16 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     title: _lt('Parameters'),
     path: 'web/app-settings/sandbox',
     name: 'AppSettingList_sandbox',
-    component: appSettingListComponent,
+    component: () => import('../pages/SandboxAppSettingList.vue'),
     defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       appSettingApplication: 'sandbox',
       viewKind: 'list',
-      viewPaths: {
-        settings: '/sandbox/settings',
-        list: '/web/app-settings/sandbox',
-      }, pageKind: 'collection', model: 'sandbox.AppSetting', modelRouteScope: { application: 'sandbox' },},
+      pageKind: 'collection',
+      model: 'sandbox.AppSetting',
+      modelRouteScope: { application: 'sandbox' },
+    },
   }),
   defineRoute('sandbox.route.settings', {
     sequence: 71,
@@ -192,10 +190,6 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       keepAlive: true,
       requiresAuth: true,
       viewKind: 'settings',
-      viewPaths: {
-        settings: '/sandbox/settings',
-        list: '/web/app-settings/sandbox',
-      },
     },
   }),
 ];

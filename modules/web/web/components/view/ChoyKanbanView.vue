@@ -317,7 +317,11 @@ import {
 } from './kanbanVirtualHelpers';
 import { canOpenDetailRow } from '@/web/web/navigation/detailPath';
 import { resolveDetailToForRow, useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
-import type { CreateToProp, DetailToProp } from '@/web/web/navigation/modelRouteIndex';
+import {
+  modelRouteKeyFromStore,
+  type CreateToProp,
+  type DetailToProp,
+} from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
@@ -440,7 +444,7 @@ const resolvedCreateTo = useResolvedCreateTo(
     if (props.registerActionTarget === false) return false;
     return undefined;
   },
-  () => (boundStore as { modelName?: string }).modelName,
+  () => modelRouteKeyFromStore(boundStore as { fullModelName?: string; modelName?: string }),
 );
 // Chrome unit mounts use mountApp without vue-router; keep setup resilient.
 let router: ReturnType<typeof useRouter> | null = null;
@@ -454,7 +458,7 @@ try {
 }
 useDetailPathRecordSetHygiene({
   detailTo: () => props.detailTo,
-  modelName: () => (boundStore as { modelName?: string }).modelName,
+  modelName: () => modelRouteKeyFromStore(boundStore as { fullModelName?: string; modelName?: string }),
   canOpenDetail: () => props.canOpenDetail,
 });
 
@@ -600,7 +604,7 @@ function onCardClick(card: ChoyKanbanCard): void {
     return;
   }
   const row = (card.payload || {}) as Record<string, unknown>;
-  const model = String((boundStore as { modelName?: string }).modelName || '').trim();
+  const model = modelRouteKeyFromStore(boundStore as { fullModelName?: string; modelName?: string });
   let to: ReturnType<typeof resolveDetailToForRow> = null;
   try {
     if (!canOpenDetailRow(props.canOpenDetail as any, row)) {

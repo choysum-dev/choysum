@@ -54,6 +54,16 @@ function trimModel(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
+/**
+ * ModelRouteIndex keys are qualified (`base.Country`). Prefer store.fullModelName;
+ * fall back to modelName for stubs that only set one field.
+ */
+export function modelRouteKeyFromStore(
+  store: { fullModelName?: string; modelName?: string } | null | undefined,
+): string {
+  return trimModel(store?.fullModelName) || trimModel(store?.modelName);
+}
+
 function asScope(raw: unknown): ModelRouteScope | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: ModelRouteScope = {};
@@ -204,27 +214,42 @@ function fillPathParams(template: string, params: Record<string, string>): strin
   return out;
 }
 
-/**
- * Resolve create navigation target from the model index (no prop override).
- */
-export function resolveModelCreateLocation(
-  model: string,
+function mergeNavParams(
   opts?: ResolveModelNavParams & { meta?: unknown; routeParams?: Record<string, unknown> },
-): RouteLocationRaw | null {
-  const ref = lookupModelCreate(model, opts?.scope);
-  if (!ref) return null;
-  const params: Record<string, string> = {
+): Record<string, string> {
+  return {
     ...paramsFromRouteMeta(opts?.meta),
     ...Object.fromEntries(
       Object.entries(opts?.routeParams || {}).map(([k, v]) => [k, String(v ?? '').trim()]),
     ),
     ...(opts?.params || {}),
   };
-  // Prefer named route when path has no dynamic segments left after fill.
+}
+
+/** Scope for index lookup: explicit opts, else meta.modelRouteScope, else application param. */
+function scopeForLookup(
+  opts?: ResolveModelNavParams & { meta?: unknown; routeParams?: Record<string, unknown> },
+): ModelRouteScope | undefined {
+  if (opts?.scope && Object.keys(opts.scope).length) return opts.scope;
+  const fromMeta = asScope(
+    opts?.meta && typeof opts.meta === 'object'
+      ? (opts.meta as Record<string, unknown>).modelRouteScope
+      : undefined,
+  );
+  if (fromMeta) return fromMeta;
+  const params = mergeNavParams(opts);
+  const app = String(params.application || '').trim();
+  return app ? { application: app } : undefined;
+}
+
+function locationFromRef(
+  ref: ModelRouteRef,
+  params: Record<string, string>,
+): RouteLocationRaw | null {
   const filled = fillPathParams(ref.path, params);
   if (!filled) return null;
   if (ref.name != null && ref.name !== '' && !/:([A-Za-z_][\w]*)/.test(filled)) {
-    // Only forward params that the create path template declares (avoid leaking :id).
+    // Only forward params that the path template declares (avoid leaking :id).
     const pathKeys = new Set(
       (ref.path.match(/:([A-Za-z_][\w]*)/g) || []).map((token) => token.slice(1)),
     );
@@ -239,6 +264,55 @@ export function resolveModelCreateLocation(
 }
 
 /**
+ * Resolve create navigation target from the model index (no prop override).
+ */
+export function resolveModelCreateLocation(
+  model: string,
+  opts?: ResolveModelNavParams & { meta?: unknown; routeParams?: Record<string, unknown> },
+): RouteLocationRaw | null {
+  const ref = lookupModelCreate(model, scopeForLookup(opts));
+  if (!ref) return null;
+  return locationFromRef(ref, mergeNavParams(opts));
+}
+
+/**
+ * Resolve a collection surface (list / kanban / chart) from the model index.
+ */
+export function resolveModelCollectionLocation(
+  model: string,
+  viewKind: ModelRouteViewKind | string,
+  opts?: ResolveModelNavParams & { meta?: unknown; routeParams?: Record<string, unknown> },
+): RouteLocationRaw | null {
+  const vk = String(viewKind || '').trim();
+  if (vk !== 'list' && vk !== 'kanban' && vk !== 'chart') return null;
+  const ref = lookupModelCollection(model, vk, scopeForLookup(opts));
+  if (!ref) return null;
+  return locationFromRef(ref, mergeNavParams(opts));
+}
+
+/**
+ * ViewSwitcher index target for a kind (list / kanban / chart).
+ * Escape paths belong on ChoyViewSwitcherOption.to, not route meta.
+ */
+export function resolveViewSwitchTo(
+  meta: unknown,
+  kind: string,
+  opts?: ResolveModelNavParams & { routeParams?: Record<string, unknown> },
+): RouteLocationRaw | undefined {
+  if (!meta || typeof meta !== 'object') return undefined;
+  const model = trimModel((meta as Record<string, unknown>).model);
+  if (!model) return undefined;
+  return (
+    resolveModelCollectionLocation(model, kind, {
+      meta,
+      routeParams: opts?.routeParams,
+      scope: opts?.scope,
+      params: opts?.params,
+    }) ?? undefined
+  );
+}
+
+/**
  * Resolve detail target for a row / id from the model index.
  */
 export function resolveModelDetailTarget(
@@ -246,7 +320,7 @@ export function resolveModelDetailTarget(
   rowOrId: Record<string, unknown> | string | null | undefined,
   opts?: ResolveModelNavParams & { meta?: unknown; routeParams?: Record<string, unknown> },
 ): DetailPathTarget | null {
-  const ref = lookupModelDetail(model, opts?.scope);
+  const ref = lookupModelDetail(model, scopeForLookup(opts));
   if (!ref) return null;
   const row =
     typeof rowOrId === 'string'
@@ -256,14 +330,7 @@ export function resolveModelDetailTarget(
         : null;
   const id = String(row?.Id ?? row?.id ?? (typeof rowOrId === 'string' ? rowOrId : '')).trim();
   if (!id) return null;
-  const params: Record<string, string> = {
-    ...paramsFromRouteMeta(opts?.meta),
-    ...Object.fromEntries(
-      Object.entries(opts?.routeParams || {}).map(([k, v]) => [k, String(v ?? '').trim()]),
-    ),
-    ...(opts?.params || {}),
-    id,
-  };
+  const params = { ...mergeNavParams(opts), id };
   const filled = fillPathParams(ref.path, params);
   if (!filled) return null;
   return applyIdToPathTemplate(filled, id);

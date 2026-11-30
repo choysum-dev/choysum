@@ -20,10 +20,6 @@ test('SandboxSettings page mounts with injected AppSetting store', async () => {
           name: 'SandboxSettings',
           meta: {
             viewKind: 'settings',
-            viewPaths: {
-              settings: '/sandbox/settings',
-              list: '/web/app-settings/sandbox',
-            },
           },
         },
       }),

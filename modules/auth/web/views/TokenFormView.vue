@@ -21,7 +21,6 @@ SPDX-License-Identifier: Apache-2.0
               prop="UserId"
               :search-view="UserListView"
               :search-view-title="_t('Select User')"
-              @value-click="onUserValueClick"
             />
           </ChoyCol>
           <ChoyCol :span="6">
@@ -64,16 +63,12 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 
 import type Token from '@/auth/service/models/token';
 
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import UserListView from '@/auth/web/views/UserListView.vue';
-import type User from '@/auth/service/models/user/user';
 import { defineModelActions } from '@/core/web/resource';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -102,14 +97,4 @@ const store = resolvePageStore(props.store, 'TokenFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
 const { hasAction } = usePermission();
-const router = useRouter();
-
-/**
- * Open the referenced user record from the token form.
- */
-function onUserValueClick(payload: ManyToOneValueClickPayload<User>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'UserDetail', params: { id } } });
-}
 </script>

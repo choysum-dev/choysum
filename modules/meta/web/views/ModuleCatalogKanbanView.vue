@@ -150,6 +150,7 @@ import {
   moduleCatalogKanbanResolveMoveRecordId as resolveMoveRecordId,
   moduleCatalogKanbanRowToCard as rowToCard,
 } from './module_catalog_kanban_view';
+import { moduleCatalogViewSwitcherOptions } from './module_catalog_view_switcher';
 import {
   ChoyAction,
   ChoyKanbanView,
@@ -159,7 +160,6 @@ import {
   ChoyVirtualField,
   useChoyViewRouteSwitch,
   type ChoyKanbanCard,
-  type ChoyViewSwitcherOption,
 } from '@/web';
 import type { GroupBySpec } from '@/web/web/query/types';
 
@@ -192,10 +192,12 @@ const defaultGroups = computed(
   () => routeGroups.value as GroupBySpec<MetaModuleCatalog>[],
 );
 
-const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'list', label: _t('List View') },
-]);
+const viewSwitcherOptions = computed(() =>
+  moduleCatalogViewSwitcherOptions(route.meta as { model?: unknown }, {
+    kanban: _t('Kanban View'),
+    list: _t('List View'),
+  }),
+);
 
 const {
   drawerOpen,

@@ -16,7 +16,7 @@ test('module-views: mounts real ModuleCatalogKanban.vue under choysumMount', asy
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),

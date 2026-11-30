@@ -23,7 +23,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="AddressId"
             :search-view="AddressListView"
             :search-view-title="_t('Select Address')"
-            @value-click="onAddressValueClick"
         /></ChoyCol>
         <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" /></ChoyCol>
       </ChoyGrid>
@@ -33,13 +32,9 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Bank from '@/base/service/models/bank';
-import type Address from '@/base/service/models/address';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CountryListView from './CountryListView.vue';
 import AddressListView from './AddressListView.vue';
 import { defineModelActions } from '@/core/web/resource';
@@ -60,12 +55,5 @@ const bankActions = defineModelActions('base.Bank', { entityTitle: _lt('Bank') }
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'BankFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const router = useRouter();
-
-function onAddressValueClick(payload: ManyToOneValueClickPayload<Address>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'AddressDetail', params: { id } } });
-}
 </script>
 

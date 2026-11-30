@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
   New view type checklist:
   1. registerViewKind({ id, fieldPresentation, defaultMode })
-  2. page meta.viewKind / viewPaths (+ optional ChoyViewSwitcher)
+  2. page meta.viewKind (+ model/pageKind for index ViewSwitcher; option.to for escapes)
   3. wrap with ChoyViewBase; fill #primary-actions / #secondary-actions / #center / default body
   4. useProvideViewScope({ kind })
   5. wire busy / error / hasFrame / hasSettled / @retry / @cancel

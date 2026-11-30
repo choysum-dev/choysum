@@ -16,7 +16,7 @@ test('ModuleCatalogList.vue mounts under choysumMount', async () => {
         meta: {
           viewKind: 'list',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),

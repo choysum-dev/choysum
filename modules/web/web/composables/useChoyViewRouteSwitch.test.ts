@@ -3,15 +3,22 @@
 
 import { defineComponent, h, nextTick } from 'vue';
 import * as VueRouter from 'vue-router';
+import type { RouteLocationRaw } from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
+  clearModelRouteIndex,
+  rebuildModelRouteIndex,
+} from '@/web/web/navigation/modelRouteIndex';
+import {
   applyChoyViewRouteGroups,
+  locationToViewSwitchProbe,
   normalizeChoyViewRoutePath,
   resetChoyViewRoutePaginationOffset,
   resolveChoyViewRouteDefaultGroups,
   resolveChoyViewRouteKind,
   resolveChoyViewRoutePath,
   routeShouldKeepAlive,
+  tryChoyViewRouter,
   useChoyViewRouteSwitch,
 } from './useChoyViewRouteSwitch';
 
@@ -38,18 +45,115 @@ test('resolveChoyViewRouteDefaultGroups copies string groups only', () => {
   expect(resolveChoyViewRouteDefaultGroups(null)).toEqual([]);
 });
 
-test('resolveChoyViewRoutePath looks up viewPaths by kind', () => {
-  const meta = {
-    viewPaths: {
-      list: '/sandbox/records',
-      kanban: '/sandbox/records/kanban',
-      chart: '  /sandbox/records/chart  ',
+test('resolveChoyViewRoutePath uses model-route index only', () => {
+  clearModelRouteIndex();
+  rebuildModelRouteIndex([
+    {
+      path: '/sandbox/records',
+      name: 'SandboxRecordList',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+      children: [],
+      components: {},
+      instances: {},
     },
-  };
-  expect(resolveChoyViewRoutePath(meta, 'list')).toBe('/sandbox/records');
-  expect(resolveChoyViewRoutePath(meta, 'chart')).toBe('/sandbox/records/chart');
-  expect(resolveChoyViewRoutePath(meta, 'board')).toBe('');
+    {
+      path: '/sandbox/records/kanban',
+      name: 'SandboxRecordKanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+      children: [],
+      components: {},
+      instances: {},
+    },
+  ] as any);
+
+  expect(
+    resolveChoyViewRoutePath(
+      { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+      'kanban',
+    ),
+  ).toBe('SandboxRecordKanban');
   expect(resolveChoyViewRoutePath({}, 'list')).toBe('');
+  expect(resolveChoyViewRoutePath({ model: 'sandbox.SandboxRecord' }, 'settings')).toBe('');
+  clearModelRouteIndex();
+});
+
+test('locationToViewSwitchProbe covers string/object/empty shapes', () => {
+  expect(locationToViewSwitchProbe('/x')).toBe('/x');
+  expect(locationToViewSwitchProbe('  /z  ')).toBe('/z');
+  expect(locationToViewSwitchProbe({ path: '/y' })).toBe('/y');
+  expect(
+    locationToViewSwitchProbe({ path: '  ', name: 'Named' } as RouteLocationRaw),
+  ).toBe('Named');
+  expect(locationToViewSwitchProbe({ name: 'Named' })).toBe('Named');
+  expect(locationToViewSwitchProbe({ name: '   ' })).toBe('');
+  expect(locationToViewSwitchProbe({} as RouteLocationRaw)).toBe('');
+  expect(locationToViewSwitchProbe(null)).toBe('');
+  expect(locationToViewSwitchProbe(undefined)).toBe('');
+  expect(locationToViewSwitchProbe(42 as unknown as RouteLocationRaw)).toBe('');
+});
+
+test('tryChoyViewRouter returns null outside a routed setup', () => {
+  expect(tryChoyViewRouter()).toBeNull();
+});
+
+test('useChoyViewRouteSwitch selectView syncs index and pushes collection target', async () => {
+  clearModelRouteIndex();
+  const pushes: unknown[] = [];
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records',
+      params: {},
+      meta: {
+        model: 'sandbox.SandboxRecord',
+        pageKind: 'collection',
+        viewKind: 'list',
+        defaultGroups: [] as string[],
+      },
+    },
+  });
+  (router as any).getRoutes = () => [
+    {
+      path: '/sandbox/records',
+      name: 'SandboxRecordList',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+    },
+    {
+      path: '/sandbox/records/kanban',
+      name: 'SandboxRecordKanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+    },
+  ];
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+
+  let api: ReturnType<typeof useChoyViewRouteSwitch> | null = null;
+  let routerInSetup: ReturnType<typeof tryChoyViewRouter> = null;
+  const Host = defineComponent({
+    name: 'ViewSwitchSelectHost',
+    setup() {
+      routerInSetup = tryChoyViewRouter();
+      api = useChoyViewRouteSwitch();
+      return () => h('div', 'ok');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  expect(api).not.toBeNull();
+  expect(routerInSetup).not.toBeNull();
+  api!.selectView('kanban');
+  await flushPromises();
+  expect(pushes.length).toBe(1);
+  expect(pushes[0]).toEqual({ name: 'SandboxRecordKanban', params: {} });
+  // Unknown kind: resolveViewSwitchTo returns null — no extra push.
+  api!.selectView('settings');
+  await flushPromises();
+  expect(pushes.length).toBe(1);
+  mounted.unmount();
+  clearModelRouteIndex();
 });
 
 test('applyChoyViewRouteGroups overwrites appliedGroups and preserves siblings', () => {
@@ -97,8 +201,6 @@ test('routeShouldKeepAlive honors keepAlive and pageKind collection', () => {
   expect(routeShouldKeepAlive({ pageKind: 'collection' })).toBe(true);
   expect(routeShouldKeepAlive({ pageKind: '  collection  ' })).toBe(true);
   expect(routeShouldKeepAlive({ pageKind: 'record' })).toBe(false);
-  // viewPaths alone must not imply KeepAlive.
-  expect(routeShouldKeepAlive({ viewPaths: { list: '/a', kanban: '/b' } })).toBe(false);
   expect(routeShouldKeepAlive({})).toBe(false);
   expect(routeShouldKeepAlive(null)).toBe(false);
   expect(normalizeChoyViewRoutePath('/x/')).toBe('/x');

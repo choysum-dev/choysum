@@ -36,6 +36,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter, type Router } from 'vue-router';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyButtonGroup from '../button/ChoyButtonGroup.vue';
 import Tooltip from '../vendor/ui/tooltip/Tooltip.vue';
@@ -61,6 +62,7 @@ const props = withDefaults(
     /**
      * Ordered view options (list / kanban / chart / …).
      * Icons resolve from builtins when omitted; unknown kinds need `icon`.
+     * Optional `to` escapes to an explicit route (Switcher pushes).
      */
     options: ChoyViewSwitcherOption[];
     ariaLabel?: string;
@@ -79,8 +81,22 @@ const emit = defineEmits<{
 
 const resolved = computed(() => resolveChoyViewSwitcherOptions(props.options));
 
+let router: Router | null = null;
+try {
+  router = useRouter();
+} catch {
+  router = null;
+}
+
 function onSelect(opt: ChoyViewSwitcherResolvedOption) {
   if (opt.disabled) return;
+  const raw = props.options.find((o) => String(o.value ?? '').trim() === opt.value);
+  const to = raw?.to;
+  // Escape destinations navigate here only — skip select so hosts do not also push index targets.
+  if (to != null) {
+    if (router) void router.push(to as any);
+    return;
+  }
   emit('select', opt.value);
 }
 </script>

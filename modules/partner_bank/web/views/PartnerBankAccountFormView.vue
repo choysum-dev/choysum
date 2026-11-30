@@ -23,7 +23,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="BankId"
             :searchView="BankListView"
             :search-view-title="_t('Select Bank')"
-            @value-click="onBankValueClick"
           />
         </ChoyCol>
         <ChoyCol :span="6">
@@ -78,11 +77,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type Bank from '@/base/service/models/bank';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import BankListView from '@/base/web/views/BankListView.vue';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -117,20 +112,10 @@ const props = withDefaults(
 );
 
 const { store, recordId, initialValues, viewMode, showHeader, showActions, showMessages } = props;
-const router = useRouter();
 
 /**
  * Account type options supported by partner bank accounts.
  */
 const accountTypeOptions = ['checking', 'savings', 'corporate', 'other'];
-
-/**
- * Opens the selected bank record from the bank account form.
- */
-function onBankValueClick(payload: ManyToOneValueClickPayload<Bank>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'BankDetail', params: { id } } });
-}
 </script>
 

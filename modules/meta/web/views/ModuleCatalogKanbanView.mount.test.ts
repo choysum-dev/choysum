@@ -27,7 +27,34 @@ test('ModuleCatalogKanbanView.vue mounts under choysumMount', async () => {
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
+        },
+      },
+    }),
+  });
+  await flushPromises();
+  expect(wrapper.find('[data-testid="module-catalog-view"]').exists()).toBe(true);
+  wrapper.unmount();
+});
+
+test('ModuleCatalogKanbanView.vue escape option.to when route meta has no model', async () => {
+  const store = {
+    $id: 'fe-stub-module-catalog-kanban-escape',
+    records: {},
+    state: { result: { rows: [] }, loading: false },
+    RequestSync: async () => ({ Id: 'op-sync' }),
+  };
+  const wrapper = mount(ModuleCatalogKanbanView as any, {
+    props: { store },
+    global: buildPageMountGlobal({
+      route: {
+        path: '/meta/modules/ops/op-1',
+        fullPath: '/meta/modules/ops/op-1',
+        name: 'MetaModuleCatalogOp',
+        params: { operationId: 'op-1' },
+        meta: {
+          viewKind: 'kanban',
+          defaultGroups: [],
         },
       },
     }),
@@ -58,7 +85,7 @@ test('ModuleCatalogKanbanView.vue expose openDrawer closeDrawer and boots operat
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -89,7 +116,7 @@ test('ModuleCatalogKanbanView.vue card helpers label status and navigate on clic
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
       router: {

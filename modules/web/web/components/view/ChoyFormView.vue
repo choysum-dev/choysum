@@ -308,7 +308,10 @@ import {
 } from '@/web/web/components/view/actionVisibility';
 import { resolvePageStore, useHostPageTitleInView, useRegisterPageActionTarget } from '@/web/web/composables/usePageContext';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
-import type { CreateToProp } from '@/web/web/navigation/modelRouteIndex';
+import {
+  modelRouteKeyFromStore,
+  type CreateToProp,
+} from '@/web/web/navigation/modelRouteIndex';
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
@@ -649,7 +652,7 @@ const resolvedCreateTo = useResolvedCreateTo(
     if (isEmbedded.value || isSettingsPresentation.value) return false;
     return undefined;
   },
-  () => (store as { modelName?: string }).modelName,
+  () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
 );
 const slots = useSlots();
 const { pageTitle: hostedPageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(resolvedShowHeader);
@@ -775,7 +778,7 @@ const {
 });
 
 const formRecordPager = useFormRecordPager({
-  model: () => String((store as { modelName?: string }).modelName || '').trim() || undefined,
+  model: () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }) || undefined,
   recordId: () => effectiveRecordId.value,
   isCreate: () => viewMode.value === 'create',
   router,

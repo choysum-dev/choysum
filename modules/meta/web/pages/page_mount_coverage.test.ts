@@ -32,7 +32,7 @@ test('meta page mount: every ChoyPage host mounts under choysumMount', async () 
                 : {
                     viewKind: name === 'ModuleCatalogList' ? 'list' : 'kanban',
                     defaultGroups: [],
-                    viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+                    model: 'meta.MetaModuleCatalog', pageKind: 'collection',
                   },
           },
         }),

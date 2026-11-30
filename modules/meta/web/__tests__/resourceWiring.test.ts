@@ -33,14 +33,9 @@ test('meta resource wiring: catalog/show/operation routes declare §6.3 actions'
   expect((byName.MetaModuleCatalog?.meta as any)?.keepAlive).toBe(true);
   expect((byName.MetaModuleCatalogList?.meta as any)?.keepAlive).toBe(true);
   expect((byName.MetaModuleOperationDeepLink?.meta as any)?.keepAlive).toBeUndefined();
-  expect((byName.MetaModuleCatalog?.meta as any)?.viewPaths).toEqual({
-    kanban: '/meta/modules',
-    list: '/meta/modules/list',
-  });
-  expect((byName.MetaModuleCatalogList?.meta as any)?.viewPaths).toEqual({
-    kanban: '/meta/modules',
-    list: '/meta/modules/list',
-  });
+  expect((byName.MetaModuleCatalog?.meta as any)?.model).toBe('meta.MetaModuleCatalog');
+  expect((byName.MetaModuleCatalogList?.meta as any)?.model).toBe('meta.MetaModuleCatalog');
+  expect((byName.MetaModuleOperationDeepLink?.meta as any)?.model).toBeUndefined();
 
   expect(getRouteActionsFromMeta(byName.MetaModuleCatalog?.meta as any)).toEqual(MODULE_ACTIONS);
   expect(getRouteActionsFromMeta(byName.MetaModuleCatalogList?.meta as any)).toEqual(MODULE_ACTIONS);

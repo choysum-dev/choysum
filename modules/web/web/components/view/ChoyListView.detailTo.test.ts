@@ -726,3 +726,72 @@ test('explicit detailTo false emits row-click without navigation', async () => {
   restoreSfc(ChoyPagination);
   restoreSfc(ListInlineEditScope);
 });
+
+test('omitted detailTo uses fullModelName for ModelRouteIndex (not short modelName)', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/countries',
+      fullPath: '/base/countries',
+      meta: { model: 'base.Country', pageKind: 'collection', viewKind: 'list' },
+    },
+  });
+  (router as any).getRoutes = () => [
+    {
+      path: '/base/countries/:id',
+      name: 'CountryDetail',
+      meta: { model: 'base.Country', pageKind: 'record' },
+    },
+  ];
+  const pushes: unknown[] = [];
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+
+  stubSfc(ChoyTableHost, {
+    name: 'ChoyTableHost',
+    emits: ['row-click'],
+    setup: () => () => h('div', { 'data-stub': 'ChoyTableHost' }),
+  });
+  stubSfc(ChoyTableColumn, { name: 'ChoyTableColumn', setup: () => () => null });
+  stubSfc(ChoyPagination, {
+    name: 'ChoyPagination',
+    setup: () => () => h('div', { 'data-stub': 'Pagination' }),
+  });
+  stubSfc(ListInlineEditScope, {
+    name: 'ListInlineEditScope',
+    setup: (_p: any, { slots }: any) => () => h('div', slots.default?.()),
+  });
+
+  const store = makeStore();
+  // Real ModelStore: short modelName + qualified fullModelName.
+  store.modelName = 'Country';
+  store.fullModelName = 'base.Country';
+
+  const mounted = mountApp(ChoyListView as any, {
+    props: {
+      store,
+      showHeader: false,
+      showPaginate: false,
+    },
+    plugins: [pinia, router as any],
+  });
+  await flushPromises();
+
+  await (mounted.setupState() as any).onRowClick({
+    rowData: { kind: 'record', key: 'b', payload: { Id: 'b', Name: 'B' } },
+    rowIndex: 1,
+    rowKey: 'b',
+  });
+  await flushPromises();
+
+  expect(pushes).toEqual(['/base/countries/b']);
+  mounted.unmount();
+  restoreSfc(ChoyTableHost);
+  restoreSfc(ChoyTableColumn);
+  restoreSfc(ChoyPagination);
+  restoreSfc(ListInlineEditScope);
+});

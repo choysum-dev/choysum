@@ -16,12 +16,7 @@ test('SandboxRecordListView.vue mounts under choysumMount and runs script setup'
         meta: {
           viewKind: 'list',
           defaultGroups: [],
-          viewPaths: {
-            list: '/sandbox/records',
-            kanban: '/sandbox/records/kanban',
-            chart: '/sandbox/records/chart',
-          },
-        },
+          model: 'sandbox.SandboxRecord', pageKind: 'collection',},
       },
     }),
   });

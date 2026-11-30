@@ -67,8 +67,8 @@ const pageTitle = computed(() => _t('Settings: sandbox'));
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch();
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'settings', label: _t('Settings View') },
-  { value: 'list', label: _t('Parameters View') },
+  { value: 'settings', label: _t('Settings View'), to: '/sandbox/settings' },
+  { value: 'list', label: _t('Parameters View'), to: '/web/app-settings/sandbox' },
 ]);
 
 const { formStore, loading, contentLoading, dirty, load, onSave, onDiscard } = useSandboxSettingsPage({
