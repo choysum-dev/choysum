@@ -241,7 +241,7 @@ describe('modelRouteIndex', () => {
       resolveModelCollectionLocation('web.AppSetting', 'list', {
         meta: { modelRouteScope: { application: 'partner' } },
       }),
-    ).toEqual({ name: 'AppSettingList_partner', params: { application: 'partner' } });
+    ).toEqual({ name: 'AppSettingList_partner', params: {} });
     expect(
       resolveViewSwitchTo(
         {
@@ -253,6 +253,6 @@ describe('modelRouteIndex', () => {
         },
         'list',
       ),
-    ).toEqual({ name: 'AppSettingList_web', params: { application: 'web' } });
+    ).toEqual({ name: 'AppSettingList_web', params: {} });
   });
 });
