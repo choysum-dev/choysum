@@ -231,6 +231,26 @@ describe('useFormViewLifecycle', () => {
     m.unmount();
   });
 
+  test('still loads explicit recordId on a foreign model route', async () => {
+    const m = mountLifecycle({
+      resolveRecordIdFromRoute: true,
+      formModel: 'auth.User',
+      identity: { recordId: 'u1' },
+      route: {
+        name: 'CompanyDetail',
+        path: '/web/base/companies/c1',
+        fullPath: '/web/base/companies/c1',
+        params: { id: 'c1' },
+        query: {},
+        meta: { model: 'base.Company', pageKind: 'record' },
+      },
+    });
+    await flushPromises();
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).toContain('u1');
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).not.toContain('c1');
+    m.unmount();
+  });
+
   test('still reloads when same-model create route drops the id', async () => {
     const m = mountLifecycle({
       resolveRecordIdFromRoute: true,

@@ -420,6 +420,13 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       });
   }
 
+  /** Route-owned identity only: explicit recordId must still load on a foreign route. */
+  function shouldSkipForeignRouteReload(): boolean {
+    if (!opts.resolvedResolveRecordIdFromRoute.value) return false;
+    if (normalizeRecordId(opts.identity.recordId)) return false;
+    return !routeBelongsToForm();
+  }
+
   function watchFormIdentity(onAfterInit?: () => void) {
     watch(
       () =>
@@ -439,11 +446,15 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
         ] as const,
       async () => {
         bumpInitializeSeq();
-        // Leaving for another model's route: cancel in-flight init; do not Browse the foreign id.
-        if (opts.resolvedResolveRecordIdFromRoute.value && !routeBelongsToForm()) {
+        // Leaving for another model's route with route-derived id: cancel; do not Browse foreign id.
+        if (shouldSkipForeignRouteReload()) {
           return;
         }
         await nextTick();
+        // Re-check after await: a queued continuation must not init on a newly foreign route.
+        if (shouldSkipForeignRouteReload()) {
+          return;
+        }
         await initializeForm();
         if ((opts.identity.viewMode as any) === 'edit') opts.controller.beginEdit();
         onAfterInit?.();
