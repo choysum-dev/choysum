@@ -16,8 +16,8 @@ declare module 'vue-router' {
      * Whether the component instance should be cached with keep-alive.
      * Explicit true/false wins. When omitted: defineRoute defaults true for
      * *_list / *_kanban / *_chart ids (other browse surfaces set keepAlive
-     * explicitly); otherwise pageKind === 'collection' also caches. viewPaths
-     * does not imply KeepAlive. Cached instances live only within the current
+     * explicitly); otherwise pageKind === 'collection' also caches.
+     * Cached instances live only within the current
      * leaf menu + company scope (App shell keepAliveScopeKey). Guest shell
      * ignores this flag.
      * @default false (unless defineRoute collection default or pageKind)
@@ -62,9 +62,6 @@ declare module 'vue-router' {
 
     /** Default store appliedGroups for this management view. */
     defaultGroups?: string[];
-
-    /** Absolute paths keyed by view kind for ViewSwitcher sibling navigation. */
-    viewPaths?: Record<string, string>;
 
     /**
      * Keep nav chrome until content owns it, until the route lands, or not at all.

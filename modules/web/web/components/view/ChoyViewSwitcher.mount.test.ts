@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import * as VueRouter from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import ChoyViewSwitcher from './ChoyViewSwitcher.vue';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
 describe('ChoyViewSwitcher mount', () => {
   test('renders multi-view options from presets with pressed + tip labels', async () => {
@@ -86,6 +89,40 @@ describe('ChoyViewSwitcher mount', () => {
     };
     state.onSelect({ value: 'list', disabled: false, label: 'List View', icon: {} });
     state.onSelect({ value: 'kanban', disabled: true, label: 'Kanban View', icon: {} });
+    expect(selected).toEqual(['list']);
+    mounted.unmount();
+  });
+
+  test('option.to pushes then emits select', async () => {
+    const selected: string[] = [];
+    const pushes: unknown[] = [];
+    const { router } = createFeStubRouter({
+      route: { path: '/sandbox/settings', fullPath: '/sandbox/settings' },
+    });
+    const origPush = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return origPush(to);
+    };
+    const mounted = mountApp(ChoyViewSwitcher as any, {
+      props: {
+        active: 'settings',
+        options: [
+          { value: 'settings', label: 'Settings View', to: '/sandbox/settings' },
+          { value: 'list', label: 'Parameters View', to: '/web/app-settings/sandbox' },
+        ],
+      },
+      plugins: [router],
+      on: {
+        onSelect: (value: string) => selected.push(value),
+      },
+    });
+    await flushPromises();
+    const state = mounted.setupState() as {
+      onSelect: (opt: { value: string; disabled: boolean; label: string; icon: unknown }) => void;
+    };
+    state.onSelect({ value: 'list', disabled: false, label: 'Parameters View', icon: {} });
+    expect(pushes).toEqual(['/web/app-settings/sandbox']);
     expect(selected).toEqual(['list']);
     mounted.unmount();
   });

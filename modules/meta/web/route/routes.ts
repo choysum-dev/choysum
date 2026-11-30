@@ -13,12 +13,6 @@ import {
 
 const { _lt } = createTranslate('meta', { scope: 'web/route/routes' });
 
-/** Sibling paths for Module catalog kanban / list ViewSwitcher. */
-const moduleCatalogViewPaths = {
-  kanban: '/meta/modules',
-  list: '/meta/modules/list',
-} as const;
-
 /**
  * Route table for the meta module management surfaces.
  * Catalog kanban + list + show + operation deep-link.
@@ -45,7 +39,9 @@ export const metaRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: [],
-      viewPaths: { ...moduleCatalogViewPaths }, pageKind: 'collection', model: 'meta.MetaModuleCatalog',},
+      pageKind: 'collection',
+      model: 'meta.MetaModuleCatalog',
+    },
   }),
   // Static /list before /:name so "list" is never captured as a module name.
   defineRoute('meta.route.module_catalog_list', {
@@ -67,7 +63,9 @@ export const metaRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...moduleCatalogViewPaths }, pageKind: 'collection', model: 'meta.MetaModuleCatalog',},
+      pageKind: 'collection',
+      model: 'meta.MetaModuleCatalog',
+    },
   }),
   // More specific path (operations/:id). Bare /meta/modules/operations still matches :name.
   defineRoute('meta.route.module_operation', {
@@ -89,7 +87,8 @@ export const metaRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: [],
-      viewPaths: { ...moduleCatalogViewPaths },
+      // No model/pageKind (would duplicate catalog kanban in the index).
+      // ViewSwitcher escape: ModuleCatalogKanbanView option.to when !meta.model.
     },
   }),
   defineRoute('meta.route.module_show', {

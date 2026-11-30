@@ -2,19 +2,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { computed, getCurrentInstance, onActivated, watch, type ComputedRef } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter, type RouteLocationRaw, type Router } from 'vue-router';
+import {
+  resolveViewSwitchTo,
+  syncModelRouteIndexFromRouter,
+} from '@/web/web/navigation/modelRouteIndex';
 
 /**
  * Route meta fields for multi-view management pages (list / kanban / chart / …).
- * Declared on sibling routes; consumed by useChoyViewRouteSwitch.
+ * Consumed by useChoyViewRouteSwitch. Sibling escape paths use ChoyViewSwitcherOption.to.
  */
 export type ChoyViewRouteMeta = {
   /** Active view kind for this route (e.g. list, kanban, chart). */
   viewKind?: string;
   /** Default store appliedGroups for this view. */
   defaultGroups?: string[];
-  /** Absolute paths keyed by view kind for ViewSwitcher navigation. */
-  viewPaths?: Record<string, string>;
+  /** Model qualified name for index-backed ViewSwitcher (with pageKind collection). */
+  model?: string;
 };
 
 export type UseChoyViewRouteSwitchOptions = {
@@ -58,21 +62,31 @@ export function resolveChoyViewRouteDefaultGroups(meta: unknown): string[] {
   return groups.filter((g): g is string => typeof g === 'string');
 }
 
-/** Resolve a sibling path for kind from meta.viewPaths. */
+/** Probe string for index-backed ViewSwitcher targets (tests / diagnostics). */
+export function locationToViewSwitchProbe(to: RouteLocationRaw | undefined | null): string {
+  if (to == null) return '';
+  if (typeof to === 'string') return to.trim();
+  if (typeof to !== 'object') return '';
+  const path = (to as { path?: unknown }).path;
+  if (typeof path === 'string' && path.trim()) return path.trim();
+  const name = (to as { name?: unknown }).name;
+  if (name != null && String(name).trim()) return String(name).trim();
+  return '';
+}
+
+/**
+ * Resolve a sibling collection target for kind from the model-route index.
+ * Escape paths use ChoyViewSwitcherOption.to (not this helper).
+ */
 export function resolveChoyViewRoutePath(meta: unknown, kind: string): string {
-  if (!meta || typeof meta !== 'object') return '';
-  const paths = (meta as ChoyViewRouteMeta).viewPaths;
-  if (!paths || typeof paths !== 'object') return '';
-  const raw = paths[kind];
-  return typeof raw === 'string' ? raw.trim() : '';
+  return locationToViewSwitchProbe(resolveViewSwitchTo(meta, kind));
 }
 
 /**
  * Whether App shell should KeepAlive this route (Guest never KeepAlive).
  * Explicit meta.keepAlive wins (defineRoute already defaults true for
  * collection route ids). When omitted at runtime, pageKind === 'collection'
- * is cached. viewPaths is ViewSwitcher-only and does not imply KeepAlive.
- * Instance lifetime is further scoped by the shell keepAliveScopeKey
+ * is cached. Instance lifetime is further scoped by the shell keepAliveScopeKey
  * (company + sticky activeMenuId).
  */
 export function routeShouldKeepAlive(meta: unknown): boolean {
@@ -121,17 +135,26 @@ export function resetChoyViewRoutePaginationOffset(store: unknown): void {
 /** Last viewKind applied per shared store (survives sibling KeepAlive remounts). */
 const lastViewKindByStore = new WeakMap<object, string>();
 
+function tryRouter(): Router | null {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Bind ViewSwitcher navigation and default groupby to the current route meta.
  * Applies defaultGroups on setup and again when a KeepAlive view is reactivated
  * so sibling views sharing a store do not keep another view's grouping.
  * When viewKind changes for the same store, pagination offset is cleared (keep limit).
+ * selectView: ModelRouteIndex collection only (option.to escapes live on ChoyViewSwitcher).
  */
 export function useChoyViewRouteSwitch(
   options: UseChoyViewRouteSwitchOptions = {},
 ): UseChoyViewRouteSwitchResult {
   const route = useRoute();
-  const router = useRouter();
+  const router = tryRouter();
 
   const active = computed(() => resolveChoyViewRouteKind(route.meta));
   const defaultGroups = computed(() => resolveChoyViewRouteDefaultGroups(route.meta));
@@ -170,8 +193,11 @@ export function useChoyViewRouteSwitch(
   }
 
   function selectView(kind: string): void {
-    const path = resolveChoyViewRoutePath(route.meta, kind);
-    if (path) router.push(path);
+    if (router) syncModelRouteIndexFromRouter(router);
+    const to = resolveViewSwitchTo(route.meta, kind, {
+      routeParams: route.params as Record<string, unknown>,
+    });
+    if (to != null && router) void router.push(to as any);
   }
 
   return { active, defaultGroups, selectView };
