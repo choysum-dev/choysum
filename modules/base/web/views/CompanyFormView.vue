@@ -96,7 +96,8 @@ const props = defineProps<{
     store?: ModelStore<Company>;
     recordId?: string;
     initialValues?: Partial<Company>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'CompanyFormView');
 const { recordId, viewMode } = props;

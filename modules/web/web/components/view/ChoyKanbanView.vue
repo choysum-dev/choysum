@@ -70,7 +70,7 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <!-- Prefer #search (custom); else searchView prop (same contract as List). -->
-    <template v-if="slots.search || resolvedSearchView" #center>
+    <template v-if="showHeader && (slots.search || resolvedSearchView)" #center>
       <ChoySearchFit>
         <slot v-if="slots.search" name="search" :on-query-update="engine.applySearch" />
         <component
@@ -282,6 +282,7 @@ import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyAction from '../button/ChoyAction.vue';
 import {
+  canShowAction,
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
@@ -308,6 +309,7 @@ import {
 } from '@/web/web/composables/usePageContext';
 import { useChoyKanbanStoreEngine } from '@/web/web/composables/useChoyKanbanStoreEngine';
 import { useSearchFirstFrameHost } from '@/web/web/components/view/search/searchFirstFrame';
+import { shouldDeferToSearchFirstFrame } from '@/web/web/components/view/viewFirstFrame';
 import { createTranslate } from '@/web/web/i18n';
 import {
   applyChoyKanbanMove,
@@ -442,9 +444,11 @@ const resolvedSearchView = computed(() => {
   return view ? markRaw(toRaw(view as object)) : null;
 });
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(() => props.showHeader);
+const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
-  showRefresh: () => props.showActions && props.showHeader && props.showRefresh,
+  showRefresh: () =>
+    props.showActions && props.showHeader && props.showRefresh && canRefresh.value,
   hasOverflowSlot: () => !!slots['title-menu'],
 });
 
@@ -500,8 +504,13 @@ function emitActionError(action: KanbanActionErrorAction, error: unknown): void 
 }
 
 const firstFrame = useSearchFirstFrameHost(boundStore, {
-  // Header (and search outlet) only mounts when showHeader is true.
-  expectFirstFrame: () => !!props.showHeader && (!!slots.search || !!resolvedSearchView.value),
+  // Match List: only canonical ChoySearchView owns the first-frame gate.
+  expectFirstFrame: () =>
+    !!props.showHeader &&
+    shouldDeferToSearchFirstFrame({
+      searchView: resolvedSearchView.value,
+      canonicalSearchView: ChoySearchView,
+    }),
 });
 
 const engine = useChoyKanbanStoreEngine({

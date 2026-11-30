@@ -291,7 +291,8 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 const props = defineProps<{
     store?: ModelStore<Role>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode } = props;

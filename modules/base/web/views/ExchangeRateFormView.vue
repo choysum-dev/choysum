@@ -51,7 +51,8 @@ const props = withDefaults(
   defineProps<{
     store?: ModelStore<ExchangeRate>;
     recordId?: string;
-    viewMode?: ViewMode; }>(),
+    viewMode?: ViewMode;
+}>(),
   {}
 );
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');

@@ -87,7 +87,8 @@ const { _t } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleFormView
 const props = defineProps<{
     store?: ModelStore<RoleFieldRule>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'RoleFieldRuleFormView');
 const { recordId, viewMode } = props;

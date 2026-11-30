@@ -58,7 +58,8 @@ const props = withDefaults(
   defineProps<{
     store?: ModelStore<SequenceIdempotency>;
     recordId?: string;
-    viewMode?: ViewMode; }>(),
+    viewMode?: ViewMode;
+}>(),
   {}
 );
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');

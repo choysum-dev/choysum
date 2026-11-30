@@ -62,7 +62,8 @@ const props = withDefaults(
   defineProps<{
     store?: ModelStore<Address>;
     recordId?: string;
-    viewMode?: ViewMode; }>(),
+    viewMode?: ViewMode;
+}>(),
   {}
 );
 

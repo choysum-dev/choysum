@@ -90,7 +90,8 @@ const { _t } = createTranslate('auth', { scope: 'web/views/RoleMethodAccessFormV
 const props = defineProps<{
     store?: ModelStore<RoleMethodAccess>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'RoleMethodAccessFormView');
 const { recordId, viewMode } = props;

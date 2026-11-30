@@ -79,7 +79,8 @@ const { _t } = createTranslate('auth', { scope: 'web/views/TokenFormView' });
 const props = defineProps<{
     store?: ModelStore<Token>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'TokenFormView');
 const { recordId, viewMode } = props;

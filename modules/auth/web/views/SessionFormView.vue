@@ -70,7 +70,8 @@ const { _t } = createTranslate('auth', { scope: 'web/views/SessionFormView' });
 const props = defineProps<{
     store?: ModelStore<Session>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'SessionFormView');
 const { recordId, viewMode } = props;

@@ -53,7 +53,8 @@ const props = defineProps<{
     store?: ModelStore<SandboxTag>;
     recordId?: string;
     initialValues?: Partial<SandboxTag>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const tagActions = sandboxTagActions;
 const store = resolvePageStore(props.store, 'SandboxTagFormView');

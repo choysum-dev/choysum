@@ -78,7 +78,8 @@ const { _t } = createTranslate('auth', { scope: 'web/views/RoleUiResourceFormVie
 const props = defineProps<{
     store?: ModelStore<RoleUiResource>;
     recordId?: string;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'RoleUiResourceFormView');
 const { recordId, viewMode } = props;

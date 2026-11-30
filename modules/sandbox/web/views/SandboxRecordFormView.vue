@@ -431,7 +431,8 @@ const props = defineProps<{
     store?: ModelStore<SandboxRecord>;
     recordId?: string;
     initialValues?: Partial<SandboxRecord>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'SandboxRecordFormView');
 const { recordId, initialValues, viewMode } = props;

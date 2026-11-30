@@ -128,7 +128,8 @@ const props = defineProps<{
     store?: ModelStore<any>;
     recordId?: string;
     initialValues?: Record<string, unknown>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'UserFilterFormView');
 const { recordId, initialValues, viewMode } = props;

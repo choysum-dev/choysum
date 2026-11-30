@@ -253,7 +253,8 @@ const props = defineProps<{
     store?: ModelStore<Partner>;
     recordId?: string;
     initialValues?: Partial<Partner>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'PartnerFormView');
 const { recordId, initialValues, viewMode } = props;

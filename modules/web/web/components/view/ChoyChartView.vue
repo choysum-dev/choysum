@@ -63,7 +63,7 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <!-- Prefer #search (custom); else searchView prop (same contract as List). -->
-    <template v-if="$slots.search || resolvedSearchView" #center>
+    <template v-if="showHeader && ($slots.search || resolvedSearchView)" #center>
       <ChoySearchFit>
         <slot v-if="$slots.search" name="search" :on-query-update="onSearch" />
         <component
@@ -484,6 +484,7 @@ import ChoyButton from '../button/ChoyButton.vue';
 import ChoyButtonGroup from '../button/ChoyButtonGroup.vue';
 import ChoyAction from '../button/ChoyAction.vue';
 import {
+  canShowAction,
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
@@ -659,6 +660,7 @@ try {
 const canCreate = computed(() =>
   canShowDeclaredAction(props.actionIds?.create, props.canAction),
 );
+const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
 const resolvedCreateTo = useResolvedCreateTo(
   () => {
     if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
@@ -668,16 +670,21 @@ const resolvedCreateTo = useResolvedCreateTo(
   () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
 );
 const firstFrame = useSearchFirstFrameHost(store, {
-  // Search lives under the showHeader chrome; do not defer when it cannot mount.
+  // Match List: only canonical ChoySearchView owns the first-frame gate.
   expectFirstFrame: () =>
-    !!props.showHeader && (!!slots.search || !!resolvedSearchView.value),
+    !!props.showHeader &&
+    shouldDeferToSearchFirstFrame({
+      searchView: resolvedSearchView.value,
+      canonicalSearchView: ChoySearchView,
+    }),
 });
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
   () => props.showHeader,
 );
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
-  showRefresh: () => props.showActions && props.showHeader && props.showRefresh,
+  showRefresh: () =>
+    props.showActions && props.showHeader && props.showRefresh && canRefresh.value,
   hasOverflowSlot: () => !!slots['title-menu'],
 });
 

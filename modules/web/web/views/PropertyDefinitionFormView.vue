@@ -82,7 +82,8 @@ const props = defineProps<{
     application: string;
     recordId?: string;
     initialValues?: Record<string, unknown>;
-    viewMode?: ViewMode; }>();
+    viewMode?: ViewMode;
+}>();
 
 const store = resolvePageStore(props.store, 'PropertyDefinitionFormView');
 const { recordId, initialValues, viewMode } = props;
