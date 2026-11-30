@@ -7,6 +7,7 @@ import {
   lookupModelCollection,
   lookupModelCreate,
   lookupModelDetail,
+  modelRouteKeyFromStore,
   rebuildModelRouteIndex,
   resolveCreateTo,
   resolveDetailTo,
@@ -27,6 +28,14 @@ function route(
 }
 
 describe('modelRouteIndex', () => {
+  test('modelRouteKeyFromStore prefers fullModelName over short modelName', () => {
+    expect(modelRouteKeyFromStore({ modelName: 'Country', fullModelName: 'base.Country' })).toBe(
+      'base.Country',
+    );
+    expect(modelRouteKeyFromStore({ modelName: 'base.Country' })).toBe('base.Country');
+    expect(modelRouteKeyFromStore({})).toBe('');
+  });
+
   afterEach(() => {
     clearModelRouteIndex();
   });

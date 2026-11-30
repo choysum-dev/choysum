@@ -54,6 +54,16 @@ function trimModel(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
+/**
+ * ModelRouteIndex keys are qualified (`base.Country`). Prefer store.fullModelName;
+ * fall back to modelName for stubs that only set one field.
+ */
+export function modelRouteKeyFromStore(
+  store: { fullModelName?: string; modelName?: string } | null | undefined,
+): string {
+  return trimModel(store?.fullModelName) || trimModel(store?.modelName);
+}
+
 function asScope(raw: unknown): ModelRouteScope | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: ModelRouteScope = {};
