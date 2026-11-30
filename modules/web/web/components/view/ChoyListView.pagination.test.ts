@@ -84,7 +84,7 @@ describe('ListView pagination models', () => {
         searchView: markRaw(ChoySearchView),
         // Keep ChoyPagination out of the tree (host crash under FE-QJS); drive exposed models.
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins,
@@ -147,7 +147,7 @@ describe('ListView pagination models', () => {
         store,
         searchView: markRaw(ChoySearchView),
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins

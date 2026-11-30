@@ -94,7 +94,7 @@ describe('ListView', () => {
         editable: false,
         showHandle: true,
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins
@@ -112,7 +112,7 @@ describe('ListView', () => {
       props: {
         store: makeStore(),
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins
@@ -136,7 +136,7 @@ describe('ListView', () => {
         store,
         orderBy: [{ field: 'Name', direction: 'desc' }],
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false,
         showHeader: false,
       },
@@ -181,7 +181,7 @@ describe('ListView', () => {
         showHandle: true,
         handleField: 'Sequence',
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false,
         showHeader: false,
       },
@@ -211,7 +211,7 @@ describe('ListView', () => {
       props: {
         store: makeStore(),
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: true
       },
       plugins
@@ -239,7 +239,7 @@ describe('ListView', () => {
       props: {
         store: makeStore(),
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: true,
         actionIds: { delete: 'test.action.delete' },
         canAction: () => true,
@@ -276,7 +276,7 @@ describe('ListView', () => {
             showHeader: false,
             showActions: false,
             showPaginate: false,
-            refreshAction: false,
+            showRefresh: false,
             deleteAction: false
           })
       }

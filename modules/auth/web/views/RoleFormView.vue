@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
     v-on="$attrs"
   >
@@ -249,7 +249,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { roleActions } from './role_actions';
@@ -289,22 +288,13 @@ const UserListView = loadPickerView(() => import('./UserListView.vue'));
 const RoleListView = loadPickerView(() => import('./RoleListView.vue'));
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<Role>;
     recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+    viewMode?: ViewMode; }>();
 
 const store = resolvePageStore(props.store, 'RoleFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 const composer = useI18n({ useScope: 'global' });
 
 type UiResourceRow = {

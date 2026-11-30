@@ -97,7 +97,7 @@ describe('ListView first-frame load', () => {
         // Same component reference ListView closes over as SearchView.
         searchView: ChoySearchView,
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins
@@ -121,7 +121,7 @@ describe('ListView first-frame load', () => {
         store: makeStore(search),
         searchView: SearchStub,
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins
@@ -138,7 +138,7 @@ describe('ListView first-frame load', () => {
       props: {
         store: makeStore(search),
         showPaginate: false,
-        refreshAction: false,
+        showRefresh: false,
         deleteAction: false
       },
       plugins

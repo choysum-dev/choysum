@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: tokenActions.create, edit: tokenActions.edit, copy: tokenActions.copy, delete: tokenActions.delete }"
     v-on="$attrs"
   >
@@ -63,7 +63,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { tokenActions } from './token_actions';
 
@@ -77,20 +76,11 @@ import type { ChoyViewMode as ViewMode } from '@/web';
 defineOptions({ name: 'TokenFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenFormView' });
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<Token>;
     recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+    viewMode?: ViewMode; }>();
 
 const store = resolvePageStore(props.store, 'TokenFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, initialValues, viewMode }"
     :action-ids="{
       create: tagActions.create,
       edit: tagActions.edit,
@@ -31,7 +31,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxTag from '@/sandbox/service/models/sandbox_tag';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -50,22 +49,13 @@ import { sandboxTagActions } from './sandbox_tag_actions';
 defineOptions({ name: 'SandboxTagFormView', inheritAttrs: true });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxTagFormView' });
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<SandboxTag>;
     recordId?: string;
     initialValues?: Partial<SandboxTag>;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  },
-);
+    viewMode?: ViewMode; }>();
 
 const tagActions = sandboxTagActions;
 const store = resolvePageStore(props.store, 'SandboxTagFormView');
-const { recordId, initialValues, viewMode, showHeader, createTo } = props;
+const { recordId, initialValues, viewMode } = props;
 </script>

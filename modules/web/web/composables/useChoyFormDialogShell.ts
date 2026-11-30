@@ -21,9 +21,6 @@ export type ChoyFormDialogViewApi = {
 /** Chrome props for embedded FormView inside ChoyDialog (no page header/actions/messages). */
 export const CHOY_FORM_DIALOG_EMBEDDED_CHROME = {
   embedded: true,
-  showHeader: false,
-  showActions: false,
-  showMessages: false,
   resolveRecordIdFromRoute: false,
 } as const;
 

@@ -45,16 +45,9 @@ defineOptions({ name: 'UserListView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserListView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<User>;
-    showHeader?: boolean;
-  }>(),
-  { showHeader: true }
-);
+const props = defineProps<{ store?: ModelStore<User> }>();
 
 const store = resolvePageStore(props.store, 'UserListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked user record in detail view.

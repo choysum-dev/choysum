@@ -35,9 +35,6 @@ SPDX-License-Identifier: Apache-2.0
           :store="formStore"
           view-mode="create"
           embedded
-          :show-header="false"
-          :show-actions="false"
-          :show-messages="false"
           :resolve-record-id-from-route="false"
           :initial-values="loginInitialValues"
           :submit-handler="onLoginSubmit"

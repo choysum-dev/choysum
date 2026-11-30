@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo: props.createTo }"
+    v-bind="{ store, recordId, viewMode, createTo: props.createTo }"
     view-mode="display"
     v-on="$attrs"
   >
@@ -78,19 +78,13 @@ import {
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<RecordEvent>;
-    recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-  },
-);
+const props = defineProps<{
+  store?: ModelStore<RecordEvent>;
+  recordId?: string;
+  viewMode?: ViewMode;
+  createTo?: string | RouteLocationRaw | false;
+}>();
 
 const store = resolvePageStore(props.store, 'RecordEventFormView');
-const { recordId, viewMode, showHeader } = props;
+const { recordId, viewMode } = props;
 </script>

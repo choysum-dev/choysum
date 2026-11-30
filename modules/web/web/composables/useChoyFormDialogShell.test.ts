@@ -18,9 +18,6 @@ describe('useChoyFormDialogShell', () => {
     });
     expect(shell.embeddedFormChrome).toEqual(CHOY_FORM_DIALOG_EMBEDDED_CHROME);
     expect(shell.embeddedFormChrome.embedded).toBe(true);
-    expect(shell.embeddedFormChrome.showHeader).toBe(false);
-    expect(shell.embeddedFormChrome.showActions).toBe(false);
-    expect(shell.embeddedFormChrome.showMessages).toBe(false);
     expect(shell.embeddedFormChrome.resolveRecordIdFromRoute).toBe(false);
   });
 
