@@ -16,14 +16,12 @@ SPDX-License-Identifier: Apache-2.0
             prop="CurrencyId"
             :search-view="CurrencyListView"
             :search-view-title="_t('Select Currency')"
-            @value-click="onCurrencyValueClick"
         /></ChoyCol>
         <ChoyCol :span="4"><ChoyManyToOneField
             :store="store"
             prop="CompanyId"
             :search-view="CompanyListView"
             :search-view-title="_t('Select Company')"
-            @value-click="onCompanyValueClick"
         /></ChoyCol>
         <ChoyCol :span="4"><ChoyDateField :store="store" prop="Date" /></ChoyCol>
       </ChoyGrid>
@@ -37,14 +35,9 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
-import type Currency from '@/base/service/models/currency';
-import type Company from '@/base/service/models/company';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CurrencyListView from './CurrencyListView.vue';
 import CompanyListView from './CompanyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
@@ -71,18 +64,5 @@ const exchangeRateActions = defineModelActions('base.ExchangeRate', { entityTitl
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const router = useRouter();
-
-function onCurrencyValueClick(payload: ManyToOneValueClickPayload<Currency>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CurrencyDetail', params: { id } } });
-}
-
-function onCompanyValueClick(payload: ManyToOneValueClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
 </script>
 

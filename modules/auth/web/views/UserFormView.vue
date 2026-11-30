@@ -50,7 +50,7 @@ SPDX-License-Identifier: Apache-2.0
             />
           </ChoyCol>
           <ChoyCol :span="6">
-            <ChoyManyToOneRefField :store="store" prop="CompanyId" @value-click="onCompanyValueClick" />
+            <ChoyManyToOneRefField :store="store" prop="CompanyId" />
           </ChoyCol>
           <ChoyCol :span="6">
             <ChoySelectionField :store="store" prop="Theme" />
@@ -59,7 +59,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoySelectionField :store="store" prop="Density" />
           </ChoyCol>
           <ChoyCol :span="6">
-            <ChoyManyToOneRefField :store="store" prop="ActiveCompanyId" @value-click="onCompanyValueClick" />
+            <ChoyManyToOneRefField :store="store" prop="ActiveCompanyId" />
           </ChoyCol>
         </ChoyGrid>
 
@@ -143,7 +143,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import type Company from '@/base/service/models/company';
 
-import type { ValueClickPayload as ManyToOneRefValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { defineModelActions } from '@/core/web/resource';
@@ -202,15 +201,6 @@ const userActions = defineModelActions('auth.User', { entityTitle: _lt('User') }
 const { hasAction } = usePermission();
 
 const router = useRouter();
-
-/**
- * Open the primary company record from the user form.
- */
-function onCompanyValueClick(payload: ManyToOneRefValueClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
 
 /**
  * Open a company record from the accessible-company tag list.

@@ -27,7 +27,6 @@ SPDX-License-Identifier: Apache-2.0
                 :searchView="CompanyListView"
                 :search-view-title="_t('Select Company')"
                 :rules="requiredRules"
-                @value-click="onCompanyValueClick"
               />
             </ChoyCol>
             <ChoyCol :span="3">
@@ -108,7 +107,6 @@ SPDX-License-Identifier: Apache-2.0
                 :store="store"
                 prop="DefaultContactId"
                 :readonly="true"
-                @value-click="onDefaultContactValueClick"
               >
                 <ChoyVarcharField :store="store" prop="DefaultContactId.Name" />
               </ChoyManyToOneField>
@@ -118,7 +116,6 @@ SPDX-License-Identifier: Apache-2.0
                 :store="store"
                 prop="DefaultBillingAddressId"
                 :readonly="true"
-                @value-click="onDefaultBillingAddressValueClick"
               >
                 <ChoyVarcharField :store="store" prop="DefaultBillingAddressId.Name" />
               </ChoyManyToOneField>
@@ -128,7 +125,6 @@ SPDX-License-Identifier: Apache-2.0
                 :store="store"
                 prop="DefaultShippingAddressId"
                 :readonly="true"
-                @value-click="onDefaultShippingAddressValueClick"
               >
                 <ChoyVarcharField :store="store" prop="DefaultShippingAddressId.Name" />
               </ChoyManyToOneField>
@@ -215,14 +211,9 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Partner from '@/partner/service/models/partner';
-import type Company from '@/base/service/models/company';
-import type Address from '@/base/service/models/address';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CompanyListView from '@/base/web/views/CompanyListView.vue';
 import LanguageListView from '@/base/web/views/LanguageListView.vue';
 import CurrencyListView from '@/base/web/views/CurrencyListView.vue';
@@ -278,7 +269,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'PartnerFormView');
 const { recordId, initialValues, viewMode, showHeader, createTo } = props;
 const { hasAction } = usePermission();
-const router = useRouter();
 const activeTab = ref('contacts');
 
 /**
@@ -341,42 +331,6 @@ function getContactRoleLabel(value?: string) {
     default:
       return value || '-';
   }
-}
-
-/**
- * Opens the selected company record from the partner form.
- */
-function onCompanyValueClick(payload: ManyToOneValueClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
-
-/**
- * Opens the derived default contact record.
- */
-function onDefaultContactValueClick(payload: ManyToOneValueClickPayload<Partner>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'PartnerDetail', params: { id } } });
-}
-
-/**
- * Opens the derived default billing address record.
- */
-function onDefaultBillingAddressValueClick(payload: ManyToOneValueClickPayload<Address>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'AddressDetail', params: { id } } });
-}
-
-/**
- * Opens the derived default shipping address record.
- */
-function onDefaultShippingAddressValueClick(payload: ManyToOneValueClickPayload<Address>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'AddressDetail', params: { id } } });
 }
 </script>
 

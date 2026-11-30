@@ -30,10 +30,10 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Action" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneRefField :store="store" prop="ActorId" @value-click="onActorValueClick" />
+          <ChoyManyToOneRefField :store="store" prop="ActorId" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneRefField :store="store" prop="CompanyId" @value-click="onCompanyValueClick" />
+          <ChoyManyToOneRefField :store="store" prop="CompanyId" />
         </ChoyCol>
         <ChoyCol>
           <ChoyCharField :store="store" prop="ChangeSetId" />
@@ -57,13 +57,10 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
-import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
-import type { ValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
 import {
   ChoyCharField,
   ChoyCol,
@@ -96,21 +93,4 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RecordEventFormView');
 const { recordId, viewMode, showHeader } = props;
-const router = useRouter();
-
-/** Open the actor user from the read-only record-event form. */
-function onActorValueClick(payload: ValueClickPayload) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  if (typeof router.hasRoute === 'function' && !router.hasRoute('UserDetail')) return;
-  openRelatedRecord({ router, to: { name: 'UserDetail', params: { id } } });
-}
-
-/** Open the company from the read-only record-event form. */
-function onCompanyValueClick(payload: ValueClickPayload) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  if (typeof router.hasRoute === 'function' && !router.hasRoute('CompanyDetail')) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
 </script>

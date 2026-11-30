@@ -31,7 +31,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="CountryId"
             :searchView="CountryListView"
             :search-view-title="_t('Select Country')"
-            @value-click="onCountryValueClick"
           />
         </ChoyCol>
         <ChoyCol :span="6">
@@ -61,11 +60,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type Country from '@/base/service/models/country';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CountryListView from '@/base/web/views/CountryListView.vue';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -100,15 +95,5 @@ const props = withDefaults(
 );
 
 const { store, recordId, initialValues, viewMode, showHeader, showActions, showMessages } = props;
-const router = useRouter();
-
-/**
- * Opens the selected country record from the identifier form.
- */
-function onCountryValueClick(payload: ManyToOneValueClickPayload<Country>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CountryDetail', params: { id } } });
-}
 </script>
 

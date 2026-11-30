@@ -42,7 +42,6 @@ SPDX-License-Identifier: Apache-2.0
               :rules="requiredRules"
               :search-view="CurrencyListView"
               :search-view-title="_t('Select Currency')"
-              @value-click="onCurrencyValueClick"
             />
           </ChoyCol>
         </ChoyGrid>
@@ -53,7 +52,6 @@ SPDX-License-Identifier: Apache-2.0
               prop="ParentId"
               :search-view="CompanyListView"
               :search-view-title="_t('Select Parent Company')"
-              @value-click="onParentCompanyValueClick"
             />
           </ChoyCol>
         </ChoyGrid>
@@ -72,14 +70,9 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Company from '@/base/service/models/company';
-import type Currency from '@/base/service/models/currency';
-
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CompanyListView from './CompanyListView.vue';
 import CurrencyListView from './CurrencyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
@@ -122,17 +115,4 @@ const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CompanyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const { initialValues } = props;
-const router = useRouter();
-
-function onParentCompanyValueClick(payload: ManyToOneValueClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
-
-function onCurrencyValueClick(payload: ManyToOneValueClickPayload<Currency>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CurrencyDetail', params: { id } } });
-}
 </script>

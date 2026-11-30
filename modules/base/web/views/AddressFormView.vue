@@ -19,7 +19,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="CountryId"
             :search-view="CountryListView"
             :search-view-title="_t('Select Country')"
-            @value-click="onCountryValueClick"
           />
         </ChoyCol>
       </ChoyGrid>
@@ -33,14 +32,12 @@ SPDX-License-Identifier: Apache-2.0
             prop="StateId"
             :search-view="StateListView"
             :search-view-title="_t('Select State/Province')"
-            @value-click="onStateValueClick"
         /></ChoyCol>
         <ChoyCol :span="4"><ChoyManyToOneField
             :store="store"
             prop="CityId"
             :search-view="CityListView"
             :search-view-title="_t('Select City')"
-            @value-click="onCityValueClick"
         /></ChoyCol>
       </ChoyGrid>
     </ChoyCard>
@@ -48,15 +45,9 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
-import type Country from '@/base/service/models/country';
-import type State from '@/base/service/models/state';
-import type City from '@/base/service/models/city';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import CityListView from './CityListView.vue';
@@ -85,24 +76,4 @@ const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Ad
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'AddressFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const router = useRouter();
-
-function onCountryValueClick(payload: ManyToOneValueClickPayload<Country>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CountryDetail', params: { id } } });
-}
-
-function onStateValueClick(payload: ManyToOneValueClickPayload<State>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'StateDetail', params: { id } } });
-}
-
-function onCityValueClick(payload: ManyToOneValueClickPayload<City>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CityDetail', params: { id } } });
-}
 </script>
-
