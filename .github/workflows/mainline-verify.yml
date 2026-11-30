@@ -192,8 +192,12 @@ jobs:
           fi
           python3 scripts/ci/go_test_shards.py merge-coverprofiles \
             --require-all-shards \
-            -o .choysum/coverage/main/go.out "${inputs[@]}"
-          ls -la .choysum/coverage/main/go.out
+            -o .choysum/coverage/main/go.raw.out "${inputs[@]}"
+          # Align Codecov Go upload with handwritten KPI (drop *.pb.go / Code generated).
+          python3 scripts/ci/go_test_shards.py filter-handwritten-coverprofile \
+            -i .choysum/coverage/main/go.raw.out \
+            -o .choysum/coverage/main/go.out
+          ls -la .choysum/coverage/main/go.raw.out .choysum/coverage/main/go.out
 
       - name: Upload Go coverage to Codecov
         continue-on-error: true
@@ -202,6 +206,7 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           files: .choysum/coverage/main/go.out
+          flags: go
           name: mainline-go
           use_oidc: true
           verbose: true
@@ -284,6 +289,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -327,6 +333,37 @@ jobs:
           echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
           exit 0
 
+      - name: Collect module lcov paths
+        id: collect_lcov
+        if: ${{ !cancelled() }}
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          coverage_files=""
+          while IFS= read -r f; do
+            if [[ -n "$coverage_files" ]]; then
+              coverage_files="${coverage_files},${f}"
+            else
+              coverage_files="${f}"
+            fi
+          done < <(find ".choysum/coverage/main/unit/${MODULE}" -type f -name 'lcov.info' -size +0c 2>/dev/null | sort || true)
+          echo "coverage_files=${coverage_files}" >> "$GITHUB_OUTPUT"
+
+      # Per-module flag so impacted-only PRs carry forward other modules' baselines.
+      - name: Upload module unit coverage to Codecov
+        if: ${{ !cancelled() && steps.collect_lcov.outputs.coverage_files != '' }}
+        continue-on-error: true
+        uses: codecov/codecov-action@v7
+        with:
+          disable_search: true
+          fail_ci_if_error: false
+          files: ${{ steps.collect_lcov.outputs.coverage_files }}
+          flags: unit-${{ matrix.module }}
+          name: mainline-unit-${{ matrix.module }}
+          use_oidc: true
+          verbose: true
+
       # Upload the unit/ parent so merge-multiple keeps per-module directories.
       - name: Upload unit coverage artifact
         if: ${{ !cancelled() }}
@@ -365,6 +402,8 @@ jobs:
         if: ${{ needs.discover-modules.outputs.modules_json == '[]' }}
         run: 'echo "unit skipped: no modules discovered"'
 
+      # Coverage uploads happen per unit-shard (flag unit-<module>) for carryforward.
+      # unit-all only aggregates JUnit for Codecov test results.
       # Codecov path-matching needs the commit tree on disk; without checkout
       # the uploader reports NoVersioningSystem and marks the report unusable.
       - name: Checkout
@@ -372,15 +411,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Download unit coverage artifacts
-        if: ${{ needs.discover-modules.outputs.modules_json != '[]' && needs.unit-shard.result != 'skipped' }}
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          pattern: main-unit-cover-*
-          path: .choysum/coverage/main/unit
-          merge-multiple: true
 
       - name: Download unit junit artifacts
         if: ${{ needs.discover-modules.outputs.modules_json != '[]' && needs.unit-shard.result != 'skipped' }}
@@ -391,20 +421,11 @@ jobs:
           path: .choysum/test-results/main/unit
           merge-multiple: true
 
-      - name: Collect unit coverage and junit paths
+      - name: Collect unit junit paths
         id: collect_codecov
         if: ${{ needs.discover-modules.outputs.modules_json != '[]' && needs.unit-shard.result != 'skipped' }}
         run: |
           set -euo pipefail
-          coverage_files=""
-          while IFS= read -r f; do
-            if [[ -n "$coverage_files" ]]; then
-              coverage_files="${coverage_files},${f}"
-            else
-              coverage_files="${f}"
-            fi
-          done < <(find .choysum/coverage/main/unit -type f -name 'lcov.info' -size +0c 2>/dev/null | sort || true)
-
           test_result_files=""
           while IFS= read -r f; do
             if [[ -n "$test_result_files" ]]; then
@@ -413,25 +434,7 @@ jobs:
               test_result_files="${f}"
             fi
           done < <(find .choysum/test-results/main/unit -type f -name '*.junit.xml' 2>/dev/null | sort || true)
-
-          if [[ -z "$coverage_files" ]]; then
-            echo "::warning title=unit coverage::no lcov.info collected although modules were discovered (Codecov upload will be skipped)"
-          fi
-
-          echo "coverage_files=${coverage_files}" >> "$GITHUB_OUTPUT"
           echo "test_result_files=${test_result_files}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload unit coverage to Codecov
-        if: ${{ needs.discover-modules.outputs.modules_json != '[]' && needs.unit-shard.result != 'skipped' && steps.collect_codecov.outputs.coverage_files != '' }}
-        continue-on-error: true
-        uses: codecov/codecov-action@v7
-        with:
-          disable_search: true
-          fail_ci_if_error: false
-          files: ${{ steps.collect_codecov.outputs.coverage_files }}
-          name: mainline-unit
-          use_oidc: true
-          verbose: true
 
       - name: Upload unit test results to Codecov
         if: ${{ needs.discover-modules.outputs.modules_json != '[]' && needs.unit-shard.result != 'skipped' && steps.collect_codecov.outputs.test_result_files != '' }}

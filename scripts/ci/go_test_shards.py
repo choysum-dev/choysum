@@ -132,6 +132,113 @@ def check_partition(cwd: pathlib.Path = REPO_ROOT) -> dict[str, list[str]]:
     return shards
 
 
+def read_go_module_path(repo_root: pathlib.Path) -> str:
+    """Read the Go module path from go.mod (same role as coverage.ReadGoModulePath)."""
+    go_mod = repo_root / "go.mod"
+    try:
+        text = go_mod.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit(f"filter-handwritten-coverprofile: open go.mod: {exc}") from exc
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("module "):
+            module_path = line[len("module ") :].strip()
+            if not module_path:
+                raise SystemExit("filter-handwritten-coverprofile: empty module path in go.mod")
+            return module_path
+    raise SystemExit("filter-handwritten-coverprofile: module directive not found in go.mod")
+
+
+def normalize_coverprofile_file_path(file_path: str, module_path: str) -> str:
+    """Strip the module prefix and normalize to a repo-relative slash path."""
+    file_path = file_path.strip().replace("\\", "/")
+    module_prefix = module_path.strip()
+    if module_prefix:
+        prefix = module_prefix.rstrip("/") + "/"
+        if file_path.startswith(prefix):
+            file_path = file_path[len(prefix) :]
+    return pathlib.PurePosixPath(file_path).as_posix()
+
+
+def is_generated_go_coverage_file(repo_root: pathlib.Path, rel_path: str) -> bool:
+    """Match FilterHandwrittenGoCoverProfile: *.pb.go or Code generated / DO NOT EDIT header."""
+    if not rel_path.endswith(".go"):
+        return False
+    if rel_path.endswith(".pb.go"):
+        return True
+    if "/vendor/" in f"/{rel_path}":
+        return False
+    abs_path = repo_root / pathlib.Path(*rel_path.split("/"))
+    try:
+        with abs_path.open("rb") as handle:
+            header = handle.read(2048).decode("utf-8", errors="replace")
+    except OSError:
+        return False
+    return "Code generated" in header or "DO NOT EDIT" in header
+
+
+def filter_handwritten_coverprofile(
+    repo_root: pathlib.Path,
+    raw_profile: str,
+) -> tuple[str, list[str]]:
+    """Drop generated Go files from a coverprofile.
+
+    Rules mirror internal/testing/coverage.FilterHandwrittenGoCoverProfile so Codecov
+    uploads align with the local handwritten Go KPI.
+    """
+    normalized = raw_profile.replace("\r\n", "\n")
+    lines = normalized.rstrip("\n").split("\n")
+    if not lines or not lines[0].startswith("mode: "):
+        raise SystemExit(
+            "filter-handwritten-coverprofile: invalid coverprofile: missing mode header"
+        )
+
+    module_path = read_go_module_path(repo_root)
+    filtered: list[str] = [lines[0]]
+    excluded_set: set[str] = set()
+    generated_cache: dict[str, bool] = {}
+
+    for line in lines[1:]:
+        line = line.strip()
+        if not line:
+            continue
+        file_part, sep, _rest = line.partition(":")
+        if not sep:
+            raise SystemExit(
+                f"filter-handwritten-coverprofile: invalid coverprofile line: {line}"
+            )
+        rel_path = normalize_coverprofile_file_path(file_part, module_path)
+        generated = generated_cache.get(rel_path)
+        if generated is None:
+            generated = is_generated_go_coverage_file(repo_root, rel_path)
+            generated_cache[rel_path] = generated
+        if generated:
+            excluded_set.add(rel_path)
+            continue
+        filtered.append(line)
+
+    excluded = sorted(excluded_set)
+    body = "\n".join(filtered) + "\n"
+    return body, excluded
+
+
+def write_handwritten_coverprofile(
+    repo_root: pathlib.Path,
+    input_path: pathlib.Path,
+    output_path: pathlib.Path,
+) -> list[str]:
+    """Read input coverprofile, filter generated files, write output; return excluded paths."""
+    if not input_path.is_file():
+        raise SystemExit(
+            f"filter-handwritten-coverprofile: missing input file: {input_path}"
+        )
+    raw = input_path.read_text(encoding="utf-8")
+    filtered, excluded = filter_handwritten_coverprofile(repo_root, raw)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(filtered, encoding="utf-8")
+    return excluded
+
+
 def merge_coverprofiles(
     inputs: list[pathlib.Path],
     output: pathlib.Path,
@@ -217,6 +324,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     merge.add_argument("inputs", nargs="+", type=pathlib.Path)
 
+    filt = sub.add_parser(
+        "filter-handwritten-coverprofile",
+        help=(
+            "Drop generated Go files (*.pb.go / Code generated|DO NOT EDIT) from a "
+            "coverprofile; mirrors internal/testing/coverage.FilterHandwrittenGoCoverProfile"
+        ),
+    )
+    filt.add_argument("--input", "-i", required=True, type=pathlib.Path)
+    filt.add_argument("--output", "-o", required=True, type=pathlib.Path)
+    filt.add_argument(
+        "--repo-root",
+        type=pathlib.Path,
+        default=REPO_ROOT,
+        help="Repository root containing go.mod (default: inferred from this script)",
+    )
+
     return parser
 
 
@@ -255,6 +378,17 @@ def main(argv: list[str] | None = None) -> int:
             require_all_shards=args.require_all_shards,
         )
         print(f"merged {len(args.inputs)} profiles -> {args.output}")
+        return 0
+
+    if args.command == "filter-handwritten-coverprofile":
+        repo_root = args.repo_root.resolve()
+        excluded = write_handwritten_coverprofile(repo_root, args.input, args.output)
+        print(
+            f"filtered handwritten coverprofile -> {args.output} "
+            f"(excluded {len(excluded)} generated file(s))"
+        )
+        for rel in excluded:
+            print(f"  excluded: {rel}")
         return 0
 
     parser.error(f"unknown command: {args.command}")
