@@ -316,37 +316,37 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr "写"
 
-#: service/models/role_ui_resource.ts:42
+#: service/models/role_ui_resource.ts:44
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_ui_resource.ts:49
+#: service/models/role_ui_resource.ts:51
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources; deny hides them even if inherited."
 msgstr "允许显示 UI 资源；即使资源来自继承，拒绝也会将其隐藏。"
 
-#: service/models/role_ui_resource.ts:64
+#: service/models/role_ui_resource.ts:66
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr "应用范围"
 
-#: service/models/role_ui_resource.ts:43
+#: service/models/role_ui_resource.ts:45
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Deny"
 msgstr "拒绝"
 
-#: service/models/role_ui_resource.ts:48
+#: service/models/role_ui_resource.ts:50
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Mode"
 msgstr "模式"
 
-#: service/models/role_ui_resource.ts:32
+#: service/models/role_ui_resource.ts:34
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_ui_resource.ts:82
+#: service/models/role_ui_resource.ts:85
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr "界面资源"
@@ -1006,7 +1006,7 @@ msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
 
-#: web/components/layout/AuthSidebarUserMenu.vue:81
+#: web/components/layout/AuthSidebarUserMenu.vue:82
 msgctxt "web/components/layout/ChoyAppShell"
 msgid "Account"
 msgstr "账户"
@@ -1016,7 +1016,7 @@ msgctxt "web/components/layout/ChoyAppShell"
 msgid "Checking…"
 msgstr "检查中…"
 
-#: web/components/layout/AuthSidebarUserMenu.vue:100
+#: web/components/layout/AuthSidebarUserMenu.vue:101
 msgctxt "web/components/layout/ChoyAppShell"
 msgid "Connection lost"
 msgstr "连接已断开"
@@ -1036,7 +1036,7 @@ msgctxt "web/components/layout/ChoyAppShell"
 msgid "Retry connection"
 msgstr "重试连接"
 
-#: web/components/layout/AuthSidebarUserMenu.vue:100 web/components/layout/AuthSidebarUserMenu.vue:102
+#: web/components/layout/AuthSidebarUserMenu.vue:101 web/components/layout/AuthSidebarUserMenu.vue:103
 msgctxt "web/components/layout/ChoyAppShell"
 msgid "User menu"
 msgstr "用户菜单"
@@ -1106,22 +1106,22 @@ msgctxt "web/components/layout/SwitchCompany"
 msgid "Workspace"
 msgstr "工作区"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:23
+#: web/dialogs/change-password/ChangePasswordDialog.vue:22
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:91
+#: web/dialogs/change-password/ChangePasswordDialog.vue:106
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cannot change password: missing username"
 msgstr "无法更改密码：缺少用户名"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:26 web/dialogs/change-password/ChangePasswordDialog.vue:5
+#: web/dialogs/change-password/ChangePasswordDialog.vue:25 web/dialogs/change-password/ChangePasswordDialog.vue:5
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Change password"
 msgstr "更改密码"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:18
+#: web/dialogs/change-password/ChangePasswordDialog.vue:17
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Confirm new password"
 msgstr "确认新密码"
@@ -1131,7 +1131,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Confirm new password is required"
 msgstr "请确认新密码"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:16
+#: web/dialogs/change-password/ChangePasswordDialog.vue:15
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Current password"
 msgstr "当前密码"
@@ -1141,12 +1141,12 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:111
+#: web/dialogs/change-password/ChangePasswordDialog.vue:126
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:17
+#: web/dialogs/change-password/ChangePasswordDialog.vue:16
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password"
 msgstr "新密码"
@@ -1161,7 +1161,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:107
+#: web/dialogs/change-password/ChangePasswordDialog.vue:122
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Password changed"
 msgstr "密码已更改"
@@ -1191,7 +1191,7 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:225
+#: web/dialogs/preferences/PreferencesDialog.vue:259
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cannot update preferences: missing user id"
 msgstr "无法更新偏好设置：缺少用户 ID"
@@ -1211,12 +1211,12 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr "显示时区；为空时首次登录会使用浏览器时区。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:287
+#: web/dialogs/preferences/PreferencesDialog.vue:321
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Failed to update preferences"
 msgstr "更新偏好设置失败"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:118
+#: web/dialogs/preferences/PreferencesDialog.vue:152
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "First name"
 msgstr "名"
@@ -1236,7 +1236,7 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Language for the UI and terminology."
 msgstr "界面与术语使用的语言。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:119
+#: web/dialogs/preferences/PreferencesDialog.vue:153
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Last name"
 msgstr "姓"
@@ -1256,12 +1256,12 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:281
+#: web/dialogs/preferences/PreferencesDialog.vue:315
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences updated"
 msgstr "偏好设置已更新"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:11 web/dialogs/preferences/PreferencesDialog.vue:85
+#: web/dialogs/preferences/PreferencesDialog.vue:11 web/dialogs/preferences/PreferencesDialog.vue:86
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Save"
 msgstr "保存"
@@ -1311,72 +1311,72 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Using current session language"
 msgstr "当前使用会话语言"
 
-#: web/menu/menus.ts:52
+#: web/menu/menus.ts:53
 msgctxt "web/menu/menus"
 msgid "Access Control"
 msgstr "访问控制"
 
-#: web/menu/menus.ts:68
+#: web/menu/menus.ts:69
 msgctxt "web/menu/menus"
 msgid "Access Rules"
 msgstr "授权规则"
 
-#: web/menu/menus.ts:42
+#: web/menu/menus.ts:43
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:77
+#: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/menu/menus.ts:82
+#: web/menu/menus.ts:83
 msgctxt "web/menu/menus"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: web/menu/menus.ts:24
+#: web/menu/menus.ts:25
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:36
+#: web/menu/menus.ts:37
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:72
+#: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/menu/menus.ts:62
+#: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
 msgid "Role List"
 msgstr "角色列表"
 
-#: web/menu/menus.ts:94
+#: web/menu/menus.ts:95
 msgctxt "web/menu/menus"
 msgid "Session List"
 msgstr "会话列表"
 
-#: web/menu/menus.ts:99
+#: web/menu/menus.ts:100
 msgctxt "web/menu/menus"
 msgid "Token List"
 msgstr "令牌列表"
 
-#: web/menu/menus.ts:30
+#: web/menu/menus.ts:31
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:87
+#: web/menu/menus.ts:88
 msgctxt "web/menu/menus"
 msgid "UI Resource Grants"
 msgstr "UI 资源授权"
 
-#: web/menu/menus.ts:57
+#: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
 msgid "User List"
 msgstr "用户列表"
@@ -1386,17 +1386,17 @@ msgctxt "web/pages/Login"
 msgid "Close"
 msgstr "关闭"
 
-#: web/pages/Login.vue:38
+#: web/pages/Login.vue:37
 msgctxt "web/pages/Login"
 msgid "Don't have an account?"
 msgstr "还没有账号？"
 
-#: web/pages/Login.vue:29
+#: web/pages/Login.vue:28
 msgctxt "web/pages/Login"
 msgid "Enter password"
 msgstr "请输入密码"
 
-#: web/pages/Login.vue:26
+#: web/pages/Login.vue:25
 msgctxt "web/pages/Login"
 msgid "Enter username"
 msgstr "请输入用户名"
@@ -1411,7 +1411,7 @@ msgctxt "web/pages/Login"
 msgid "Initial setup is complete. Sign in with your new account."
 msgstr "初始设置已完成，请使用新账号登录。"
 
-#: web/pages/Login.vue:35
+#: web/pages/Login.vue:34
 msgctxt "web/pages/Login"
 msgid "Log In"
 msgstr "登录"
@@ -1421,17 +1421,17 @@ msgctxt "web/pages/Login"
 msgid "Login failed. Please try again later."
 msgstr "登录失败，请稍后重试。"
 
-#: web/pages/Login.vue:29
+#: web/pages/Login.vue:28
 msgctxt "web/pages/Login"
 msgid "Password"
 msgstr "密码"
 
-#: web/pages/Login.vue:31
+#: web/pages/Login.vue:30
 msgctxt "web/pages/Login"
 msgid "Remember me"
 msgstr "记住我"
 
-#: web/pages/Login.vue:40
+#: web/pages/Login.vue:39
 msgctxt "web/pages/Login"
 msgid "Sign up now"
 msgstr "立即注册"
@@ -1441,7 +1441,7 @@ msgctxt "web/pages/Login"
 msgid "User Login"
 msgstr "用户登录"
 
-#: web/pages/Login.vue:26
+#: web/pages/Login.vue:25
 msgctxt "web/pages/Login"
 msgid "Username"
 msgstr "用户名"
@@ -1651,7 +1651,7 @@ msgctxt "web/pages/SessionList"
 msgid "Session List"
 msgstr "会话列表"
 
-#: web/pages/Setup.vue:76
+#: web/pages/Setup.vue:78
 msgctxt "web/pages/Setup"
 msgid "Administrator Info"
 msgstr "管理员信息"
@@ -1666,12 +1666,12 @@ msgctxt "web/pages/Setup"
 msgid "Close"
 msgstr "关闭"
 
-#: web/pages/Setup.vue:39
+#: web/pages/Setup.vue:38
 msgctxt "web/pages/Setup"
 msgid "Complete Setup"
 msgstr "完成设置"
 
-#: web/pages/Setup.vue:83
+#: web/pages/Setup.vue:85
 msgctxt "web/pages/Setup"
 msgid "Create the administrator account"
 msgstr "创建管理员账号"
@@ -1701,12 +1701,12 @@ msgctxt "web/pages/Setup"
 msgid "Enter username"
 msgstr "请输入用户名"
 
-#: web/pages/Setup.vue:390 web/pages/Setup.vue:48
+#: web/pages/Setup.vue:395 web/pages/Setup.vue:50
 msgctxt "web/pages/Setup"
 msgid "Failed to load demo data. You can retry from Modules later."
 msgstr "演示数据加载失败，可稍后在「模块」中重试。"
 
-#: web/pages/Setup.vue:155
+#: web/pages/Setup.vue:157
 msgctxt "web/pages/Setup"
 msgid "Failed to load setup options. Please try again."
 msgstr "加载设置选项失败，请重试。"
@@ -1716,7 +1716,7 @@ msgctxt "web/pages/Setup"
 msgid "Initial Setup"
 msgstr "初始设置"
 
-#: web/pages/Setup.vue:363 web/pages/Setup.vue:404
+#: web/pages/Setup.vue:368 web/pages/Setup.vue:409
 msgctxt "web/pages/Setup"
 msgid "Initial setup failed. Please try again later."
 msgstr "初始设置失败，请稍后重试。"
@@ -1731,7 +1731,7 @@ msgctxt "web/pages/Setup"
 msgid "Next"
 msgstr "下一步"
 
-#: web/pages/Setup.vue:77
+#: web/pages/Setup.vue:79
 msgctxt "web/pages/Setup"
 msgid "Organization Info"
 msgstr "组织信息"
@@ -1761,12 +1761,12 @@ msgctxt "web/pages/Setup"
 msgid "Retry"
 msgstr "重试"
 
-#: web/pages/Setup.vue:78
+#: web/pages/Setup.vue:80
 msgctxt "web/pages/Setup"
 msgid "Review"
 msgstr "确认"
 
-#: web/pages/Setup.vue:82
+#: web/pages/Setup.vue:84
 msgctxt "web/pages/Setup"
 msgid "Review the settings and finish setup"
 msgstr "确认设置并完成初始化"
@@ -1781,12 +1781,12 @@ msgctxt "web/pages/Setup"
 msgid "Select a business timezone"
 msgstr "请选择业务时区"
 
-#: web/pages/Setup.vue:81
+#: web/pages/Setup.vue:83
 msgctxt "web/pages/Setup"
 msgid "Set up your organization basics"
 msgstr "设置组织基本信息"
 
-#: web/pages/Setup.vue:376 web/pages/Setup.vue:414
+#: web/pages/Setup.vue:381 web/pages/Setup.vue:419
 msgctxt "web/pages/Setup"
 msgid "Setup is complete, but the page could not open. Please open login manually."
 msgstr "初始设置已完成，但页面未能打开，请手动打开登录页。"
@@ -1966,287 +1966,287 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr "用户名"
 
-#: web/route/routes.ts:288
+#: web/route/routes.ts:284
 msgctxt "web/route/routes"
 msgid "Create Field Rule"
 msgstr "创建字段规则"
 
-#: web/route/routes.ts:331
+#: web/route/routes.ts:327
 msgctxt "web/route/routes"
 msgid "Create Method Access"
 msgstr "创建方法访问"
 
-#: web/route/routes.ts:245
+#: web/route/routes.ts:241
 msgctxt "web/route/routes"
 msgid "Create Record Rule"
 msgstr "创建记录规则"
 
-#: web/route/routes.ts:117
+#: web/route/routes.ts:110
 msgctxt "web/route/routes"
 msgid "Create Role"
 msgstr "新建角色"
 
-#: web/route/routes.ts:144
+#: web/route/routes.ts:137
 msgctxt "web/route/routes"
 msgid "Create Session"
 msgstr "新建会话"
 
-#: web/route/routes.ts:178
+#: web/route/routes.ts:172
 msgctxt "web/route/routes"
 msgid "Create Token"
 msgstr "新建令牌"
 
-#: web/route/routes.ts:374
+#: web/route/routes.ts:370
 msgctxt "web/route/routes"
 msgid "Create UI Resource Grant"
 msgstr "创建 UI 资源授权"
 
-#: web/route/routes.ts:88
+#: web/route/routes.ts:81
 msgctxt "web/route/routes"
 msgid "Create User"
 msgstr "新建用户"
 
-#: web/route/routes.ts:407
+#: web/route/routes.ts:403
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:274
+#: web/route/routes.ts:270
 msgctxt "web/route/routes"
 msgid "Field Rule Details"
 msgstr "字段规则详情"
 
-#: web/route/routes.ts:260
+#: web/route/routes.ts:256
 msgctxt "web/route/routes"
 msgid "Field Rule List"
 msgstr "字段规则列表"
 
-#: web/route/routes.ts:41
+#: web/route/routes.ts:34
 msgctxt "web/route/routes"
 msgid "Initial Setup"
 msgstr "初始设置"
 
-#: web/route/routes.ts:29
+#: web/route/routes.ts:22
 msgctxt "web/route/routes"
 msgid "Login"
 msgstr "登录"
 
-#: web/route/routes.ts:53
+#: web/route/routes.ts:46
 msgctxt "web/route/routes"
 msgid "Logout"
 msgstr "退出登录"
 
-#: web/route/routes.ts:317
+#: web/route/routes.ts:313
 msgctxt "web/route/routes"
 msgid "Method Access Details"
 msgstr "方法访问详情"
 
-#: web/route/routes.ts:303
+#: web/route/routes.ts:299
 msgctxt "web/route/routes"
 msgid "Method Access List"
 msgstr "方法访问列表"
 
-#: web/route/routes.ts:416
+#: web/route/routes.ts:412
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:398
+#: web/route/routes.ts:394
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:231
+#: web/route/routes.ts:227
 msgctxt "web/route/routes"
 msgid "Record Rule Details"
 msgstr "记录规则详情"
 
-#: web/route/routes.ts:217
+#: web/route/routes.ts:213
 msgctxt "web/route/routes"
 msgid "Record Rule List"
 msgstr "记录规则列表"
 
-#: web/route/routes.ts:433
+#: web/route/routes.ts:428
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr "注册"
 
-#: web/route/routes.ts:108
+#: web/route/routes.ts:101
 msgctxt "web/route/routes"
 msgid "Role Details"
 msgstr "角色详情"
 
-#: web/route/routes.ts:99
+#: web/route/routes.ts:92
 msgctxt "web/route/routes"
 msgid "Role Management"
 msgstr "角色管理"
 
-#: web/route/routes.ts:135
+#: web/route/routes.ts:128
 msgctxt "web/route/routes"
 msgid "Session Details"
 msgstr "会话详情"
 
-#: web/route/routes.ts:126
+#: web/route/routes.ts:119
 msgctxt "web/route/routes"
 msgid "Session Management"
 msgstr "会话管理"
 
-#: web/route/routes.ts:187
+#: web/route/routes.ts:181
 msgctxt "web/route/routes"
 msgid "Token Board"
 msgstr "令牌看板"
 
-#: web/route/routes.ts:201
+#: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "Token Chart"
 msgstr "令牌图表"
 
-#: web/route/routes.ts:169
+#: web/route/routes.ts:163
 msgctxt "web/route/routes"
 msgid "Token Details"
 msgstr "令牌详情"
 
-#: web/route/routes.ts:155
+#: web/route/routes.ts:148
 msgctxt "web/route/routes"
 msgid "Token Management"
 msgstr "令牌管理"
 
-#: web/route/routes.ts:389
+#: web/route/routes.ts:385
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:360
+#: web/route/routes.ts:356
 msgctxt "web/route/routes"
 msgid "UI Resource Grant Details"
 msgstr "UI 资源授权详情"
 
-#: web/route/routes.ts:346
+#: web/route/routes.ts:342
 msgctxt "web/route/routes"
 msgid "UI Resource Grant List"
 msgstr "UI 资源授权列表"
 
-#: web/route/routes.ts:79
+#: web/route/routes.ts:72
 msgctxt "web/route/routes"
 msgid "User Details"
 msgstr "用户详情"
 
-#: web/route/routes.ts:70
+#: web/route/routes.ts:63
 msgctxt "web/route/routes"
 msgid "User List"
 msgstr "用户列表"
 
-#: web/stores/auth/actions.ts:572
+#: web/stores/auth/actions.ts:582
 msgctxt "web/stores/auth/actions"
 msgid "Cannot load user details: missing userId"
 msgstr "无法加载用户详情：缺少 userId"
 
-#: web/stores/auth/actions.ts:292
+#: web/stores/auth/actions.ts:302
 msgctxt "web/stores/auth/actions"
 msgid "CompleteInitialSetup returned an invalid response"
 msgstr "CompleteInitialSetup 返回了无效响应"
 
-#: web/stores/auth/actions.ts:721
+#: web/stores/auth/actions.ts:731
 msgctxt "web/stores/auth/actions"
 msgid "Failed to initialize auth"
 msgstr "初始化认证失败"
 
-#: web/stores/auth/actions.ts:267
+#: web/stores/auth/actions.ts:277
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup options"
 msgstr "加载初始设置选项失败"
 
-#: web/stores/auth/actions.ts:235
+#: web/stores/auth/actions.ts:245
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup state"
 msgstr "加载初始设置状态失败"
 
-#: web/stores/auth/actions.ts:159
+#: web/stores/auth/actions.ts:169
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load permission state"
 msgstr "加载权限状态失败"
 
-#: web/stores/auth/actions.ts:641
+#: web/stores/auth/actions.ts:651
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load user details"
 msgstr "加载用户详情失败"
 
-#: web/stores/auth/actions.ts:552
+#: web/stores/auth/actions.ts:562
 msgctxt "web/stores/auth/actions"
 msgid "Failed to refresh token"
 msgstr "刷新令牌失败"
 
-#: web/stores/auth/actions.ts:208
+#: web/stores/auth/actions.ts:218
 msgctxt "web/stores/auth/actions"
 msgid "Failed to switch company scope"
 msgstr "切换公司范围失败"
 
-#: web/stores/auth/actions.ts:259
+#: web/stores/auth/actions.ts:269
 msgctxt "web/stores/auth/actions"
 msgid "GetInitialSetupOptions returned an invalid response"
 msgstr "GetInitialSetupOptions 返回了无效响应"
 
-#: web/stores/auth/actions.ts:303
+#: web/stores/auth/actions.ts:313
 msgctxt "web/stores/auth/actions"
 msgid "Initial setup failed"
 msgstr "初始设置失败"
 
-#: web/stores/auth/actions.ts:392
+#: web/stores/auth/actions.ts:402
 msgctxt "web/stores/auth/actions"
 msgid "Invalid login response"
 msgstr "登录响应无效"
 
-#: web/stores/auth/actions.ts:421
+#: web/stores/auth/actions.ts:431
 msgctxt "web/stores/auth/actions"
 msgid "Login failed"
 msgstr "登录失败"
 
-#: web/stores/auth/actions.ts:458
+#: web/stores/auth/actions.ts:468
 msgctxt "web/stores/auth/actions"
 msgid "Logout failed, but local state was cleared"
 msgstr "退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:482
+#: web/stores/auth/actions.ts:492
 msgctxt "web/stores/auth/actions"
 msgid "No refresh token is available"
 msgstr "没有可用的刷新令牌"
 
-#: web/stores/auth/actions.ts:172
+#: web/stores/auth/actions.ts:182
 msgctxt "web/stores/auth/actions"
 msgid "Not authenticated; cannot switch company scope"
 msgstr "未登录，无法切换公司范围"
 
-#: web/stores/auth/actions.ts:510
+#: web/stores/auth/actions.ts:520
 msgctxt "web/stores/auth/actions"
 msgid "RefreshTokens returned an invalid response"
 msgstr "刷新令牌返回了无效响应"
 
-#: web/stores/auth/actions.ts:338
+#: web/stores/auth/actions.ts:348
 msgctxt "web/stores/auth/actions"
 msgid "Register returned an invalid response"
 msgstr "注册返回了无效响应"
 
-#: web/stores/auth/actions.ts:345
+#: web/stores/auth/actions.ts:355
 msgctxt "web/stores/auth/actions"
 msgid "Registration failed"
 msgstr "注册失败"
 
-#: web/stores/auth/actions.ts:447
+#: web/stores/auth/actions.ts:457
 msgctxt "web/stores/auth/actions"
 msgid "Server-side logout failed, but local state was cleared"
 msgstr "服务端退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:183
+#: web/stores/auth/actions.ts:193
 msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Copy Field Rule"
 msgstr "复制字段规则"
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Create Field Rule"
 msgstr "创建字段规则"
@@ -2256,17 +2256,17 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Cross-role field rule editor"
 msgstr "跨角色字段规则编辑"
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Delete Field Rule"
 msgstr "删除字段规则"
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Edit Field Rule"
 msgstr "编辑字段规则"
 
-#: web/views/RoleFieldRuleFormView.vue:37 web/views/RoleFieldRuleFormView.vue:8
+#: web/views/RoleFieldRuleFormView.vue:8 web/views/role_field_rule_actions.ts:11
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field Rule"
 msgstr "字段规则"
@@ -2285,31 +2285,6 @@ msgstr "选择角色"
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "System Information"
 msgstr "系统信息"
-
-#: web/views/RoleFieldRuleListView.vue:28
-msgctxt "web/views/RoleFieldRuleListView"
-msgid "Copy Field Rule"
-msgstr "复制字段规则"
-
-#: web/views/RoleFieldRuleListView.vue:28
-msgctxt "web/views/RoleFieldRuleListView"
-msgid "Create Field Rule"
-msgstr "创建字段规则"
-
-#: web/views/RoleFieldRuleListView.vue:28
-msgctxt "web/views/RoleFieldRuleListView"
-msgid "Delete Field Rule"
-msgstr "删除字段规则"
-
-#: web/views/RoleFieldRuleListView.vue:28
-msgctxt "web/views/RoleFieldRuleListView"
-msgid "Edit Field Rule"
-msgstr "编辑字段规则"
-
-#: web/views/RoleFieldRuleListView.vue:28
-msgctxt "web/views/RoleFieldRuleListView"
-msgid "Field Rule"
-msgstr "字段规则"
 
 #: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
@@ -2336,22 +2311,22 @@ msgctxt "web/views/RoleFormView"
 msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
 msgstr "在 deny-default 下配置记录/字段/RPC 授权。UI 资源树不会派生 Record/Field 规则；高级模式是数据权与方法权的主配置面。"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Copy Role"
 msgstr "复制角色"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr "新建角色"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Delete Role"
 msgstr "删除角色"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
@@ -2406,7 +2381,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Related Data"
 msgstr "关联数据"
 
-#: web/views/RoleFormView.vue:42
+#: web/views/RoleFormView.vue:40
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr "必填"
@@ -2416,7 +2391,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Requires → derived Method RPCs"
 msgstr "Requires → 派生 Method RPC"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/role_actions.ts:11
 msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
@@ -2456,7 +2431,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Details (manual bypass)"
 msgstr "界面资源明细（手动旁路）"
 
-#: web/views/RoleFormView.vue:24
+#: web/views/RoleFormView.vue:22
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -2476,37 +2451,12 @@ msgctxt "web/views/RoleFormView"
 msgid "Without a matching grant, records are invisible or not writable (deny-default)."
 msgstr "没有 matching grant 时，记录不可见或不可写（deny-default）。"
 
-#: web/views/RoleListView.vue:28
-msgctxt "web/views/RoleListView"
-msgid "Copy Role"
-msgstr "复制角色"
-
-#: web/views/RoleListView.vue:28
-msgctxt "web/views/RoleListView"
-msgid "Create Role"
-msgstr "新建角色"
-
-#: web/views/RoleListView.vue:28
-msgctxt "web/views/RoleListView"
-msgid "Delete Role"
-msgstr "删除角色"
-
-#: web/views/RoleListView.vue:28
-msgctxt "web/views/RoleListView"
-msgid "Edit Role"
-msgstr "编辑角色"
-
-#: web/views/RoleListView.vue:28
-msgctxt "web/views/RoleListView"
-msgid "Role"
-msgstr "角色"
-
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Copy Method Access"
 msgstr "复制方法访问"
 
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Create Method Access"
 msgstr "创建方法访问"
@@ -2516,17 +2466,17 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Cross-role method access editor"
 msgstr "跨角色方法访问编辑"
 
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Delete Method Access"
 msgstr "删除方法访问"
 
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Edit Method Access"
 msgstr "编辑方法访问"
 
-#: web/views/RoleMethodAccessFormView.vue:37 web/views/RoleMethodAccessFormView.vue:8
+#: web/views/RoleMethodAccessFormView.vue:8 web/views/role_method_access_actions.ts:11
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method Access"
 msgstr "方法访问"
@@ -2545,31 +2495,6 @@ msgstr "选择角色"
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "System Information"
 msgstr "系统信息"
-
-#: web/views/RoleMethodAccessListView.vue:28
-msgctxt "web/views/RoleMethodAccessListView"
-msgid "Copy Method Access"
-msgstr "复制方法访问"
-
-#: web/views/RoleMethodAccessListView.vue:28
-msgctxt "web/views/RoleMethodAccessListView"
-msgid "Create Method Access"
-msgstr "创建方法访问"
-
-#: web/views/RoleMethodAccessListView.vue:28
-msgctxt "web/views/RoleMethodAccessListView"
-msgid "Delete Method Access"
-msgstr "删除方法访问"
-
-#: web/views/RoleMethodAccessListView.vue:28
-msgctxt "web/views/RoleMethodAccessListView"
-msgid "Edit Method Access"
-msgstr "编辑方法访问"
-
-#: web/views/RoleMethodAccessListView.vue:28
-msgctxt "web/views/RoleMethodAccessListView"
-msgid "Method Access"
-msgstr "方法访问"
 
 #: web/views/RoleRecordRuleAudienceHints.vue:4
 msgctxt "web/views/RoleRecordRuleAudienceHints"
@@ -2591,27 +2516,27 @@ msgctxt "web/views/RoleRecordRuleAudienceHints"
 msgid "Wide-open grant for all users"
 msgstr "面向全体用户的宽开授权"
 
-#: web/views/RoleRecordRuleFormView.vue:39
+#: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Copy Record Rule"
 msgstr "复制记录规则"
 
-#: web/views/RoleRecordRuleFormView.vue:39
+#: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Create Record Rule"
 msgstr "创建记录规则"
 
-#: web/views/RoleRecordRuleFormView.vue:39
+#: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Delete Record Rule"
 msgstr "删除记录规则"
 
-#: web/views/RoleRecordRuleFormView.vue:39
+#: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Edit Record Rule"
 msgstr "编辑记录规则"
 
-#: web/views/RoleRecordRuleFormView.vue:39 web/views/RoleRecordRuleFormView.vue:8
+#: web/views/RoleRecordRuleFormView.vue:8 web/views/role_record_rule_actions.ts:11
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Record Rule"
 msgstr "记录规则"
@@ -2626,37 +2551,12 @@ msgctxt "web/views/RoleRecordRuleFormView"
 msgid "System Information"
 msgstr "系统信息"
 
-#: web/views/RoleRecordRuleListView.vue:28
-msgctxt "web/views/RoleRecordRuleListView"
-msgid "Copy Record Rule"
-msgstr "复制记录规则"
-
-#: web/views/RoleRecordRuleListView.vue:28
-msgctxt "web/views/RoleRecordRuleListView"
-msgid "Create Record Rule"
-msgstr "创建记录规则"
-
-#: web/views/RoleRecordRuleListView.vue:28
-msgctxt "web/views/RoleRecordRuleListView"
-msgid "Delete Record Rule"
-msgstr "删除记录规则"
-
-#: web/views/RoleRecordRuleListView.vue:28
-msgctxt "web/views/RoleRecordRuleListView"
-msgid "Edit Record Rule"
-msgstr "编辑记录规则"
-
-#: web/views/RoleRecordRuleListView.vue:28
-msgctxt "web/views/RoleRecordRuleListView"
-msgid "Record Rule"
-msgstr "记录规则"
-
-#: web/views/RoleUiResourceFormView.vue:37
+#: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Copy UI Resource Grant"
 msgstr "复制 UI 资源授权"
 
-#: web/views/RoleUiResourceFormView.vue:37
+#: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Create UI Resource Grant"
 msgstr "创建 UI 资源授权"
@@ -2666,12 +2566,12 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Cross-role UI resource grant editor"
 msgstr "跨角色 UI 资源授权编辑"
 
-#: web/views/RoleUiResourceFormView.vue:37
+#: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Delete UI Resource Grant"
 msgstr "删除 UI 资源授权"
 
-#: web/views/RoleUiResourceFormView.vue:37
+#: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Edit UI Resource Grant"
 msgstr "编辑 UI 资源授权"
@@ -2691,52 +2591,27 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "System Information"
 msgstr "系统信息"
 
-#: web/views/RoleUiResourceFormView.vue:37 web/views/RoleUiResourceFormView.vue:8
+#: web/views/RoleUiResourceFormView.vue:8 web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Grant"
 msgstr "UI 资源授权"
 
-#: web/views/RoleUiResourceListView.vue:28
-msgctxt "web/views/RoleUiResourceListView"
-msgid "Copy UI Resource Grant"
-msgstr "复制 UI 资源授权"
-
-#: web/views/RoleUiResourceListView.vue:28
-msgctxt "web/views/RoleUiResourceListView"
-msgid "Create UI Resource Grant"
-msgstr "创建 UI 资源授权"
-
-#: web/views/RoleUiResourceListView.vue:28
-msgctxt "web/views/RoleUiResourceListView"
-msgid "Delete UI Resource Grant"
-msgstr "删除 UI 资源授权"
-
-#: web/views/RoleUiResourceListView.vue:28
-msgctxt "web/views/RoleUiResourceListView"
-msgid "Edit UI Resource Grant"
-msgstr "编辑 UI 资源授权"
-
-#: web/views/RoleUiResourceListView.vue:28
-msgctxt "web/views/RoleUiResourceListView"
-msgid "UI Resource Grant"
-msgstr "UI 资源授权"
-
-#: web/views/SessionFormView.vue:37
+#: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Copy Session"
 msgstr "复制会话"
 
-#: web/views/SessionFormView.vue:37
+#: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Create Session"
 msgstr "新建会话"
 
-#: web/views/SessionFormView.vue:37
+#: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Delete Session"
 msgstr "删除会话"
 
-#: web/views/SessionFormView.vue:37
+#: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Edit Session"
 msgstr "编辑会话"
@@ -2746,7 +2621,7 @@ msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/SessionFormView.vue:37
+#: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Session"
 msgstr "会话"
@@ -2761,52 +2636,27 @@ msgctxt "web/views/SessionFormView"
 msgid "System Information"
 msgstr "系统信息"
 
-#: web/views/SessionListView.vue:28
-msgctxt "web/views/SessionListView"
-msgid "Copy Session"
-msgstr "复制会话"
-
-#: web/views/SessionListView.vue:28
-msgctxt "web/views/SessionListView"
-msgid "Create Session"
-msgstr "新建会话"
-
-#: web/views/SessionListView.vue:28
-msgctxt "web/views/SessionListView"
-msgid "Delete Session"
-msgstr "删除会话"
-
-#: web/views/SessionListView.vue:28
-msgctxt "web/views/SessionListView"
-msgid "Edit Session"
-msgstr "编辑会话"
-
-#: web/views/SessionListView.vue:28
-msgctxt "web/views/SessionListView"
-msgid "Session"
-msgstr "会话"
-
-#: web/views/TokenChartView.vue:47
+#: web/views/TokenChartView.vue:43
 msgctxt "web/views/TokenChartView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/TokenChartView.vue:40
+#: web/views/TokenChartView.vue:38
 msgctxt "web/views/TokenChartView"
 msgid "Count"
 msgstr "计数"
 
-#: web/views/TokenChartView.vue:62 web/views/TokenChartView.vue:67
+#: web/views/TokenChartView.vue:59
 msgctxt "web/views/TokenChartView"
 msgid "Failed to load chart"
 msgstr "图表加载失败"
 
-#: web/views/TokenChartView.vue:46
+#: web/views/TokenChartView.vue:42
 msgctxt "web/views/TokenChartView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/TokenChartView.vue:45
+#: web/views/TokenChartView.vue:41
 msgctxt "web/views/TokenChartView"
 msgid "List View"
 msgstr "列表视图"
@@ -2816,12 +2666,12 @@ msgctxt "web/views/TokenChartView"
 msgid "New"
 msgstr "新建"
 
-#: web/views/TokenChartView.vue:53
+#: web/views/TokenChartView.vue:49
 msgctxt "web/views/TokenChartView"
 msgid "Not Revoked"
 msgstr "未撤销"
 
-#: web/views/TokenChartView.vue:52
+#: web/views/TokenChartView.vue:48
 msgctxt "web/views/TokenChartView"
 msgid "Revoked"
 msgstr "已撤销"
@@ -2831,22 +2681,22 @@ msgctxt "web/views/TokenChartView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/TokenFormView.vue:38
+#: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Copy Token"
 msgstr "复制令牌"
 
-#: web/views/TokenFormView.vue:38
+#: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Create Token"
 msgstr "新建令牌"
 
-#: web/views/TokenFormView.vue:38
+#: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Delete Token"
 msgstr "删除令牌"
 
-#: web/views/TokenFormView.vue:38
+#: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Token"
 msgstr "编辑令牌"
@@ -2861,7 +2711,7 @@ msgctxt "web/views/TokenFormView"
 msgid "System Information"
 msgstr "系统信息"
 
-#: web/views/TokenFormView.vue:38
+#: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
 msgid "Token"
 msgstr "令牌"
@@ -2881,7 +2731,7 @@ msgctxt "web/views/TokenKanbanView"
 msgid "All"
 msgstr "全部"
 
-#: web/views/TokenKanbanView.vue:47
+#: web/views/TokenKanbanView.vue:44
 msgctxt "web/views/TokenKanbanView"
 msgid "Chart View"
 msgstr "图表视图"
@@ -2891,27 +2741,27 @@ msgctxt "web/views/TokenKanbanView"
 msgid "Expires"
 msgstr "过期"
 
-#: web/views/TokenKanbanView.vue:78 web/views/TokenKanbanView.vue:83
+#: web/views/TokenKanbanView.vue:85
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load kanban"
 msgstr "看板加载失败"
 
-#: web/views/TokenKanbanView.vue:88
+#: web/views/TokenKanbanView.vue:81
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load more tokens"
 msgstr "加载更多令牌失败"
 
-#: web/views/TokenKanbanView.vue:46
+#: web/views/TokenKanbanView.vue:43
 msgctxt "web/views/TokenKanbanView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/TokenKanbanView.vue:45
+#: web/views/TokenKanbanView.vue:42
 msgctxt "web/views/TokenKanbanView"
 msgid "List View"
 msgstr "列表视图"
 
-#: web/views/TokenKanbanView.vue:93
+#: web/views/TokenKanbanView.vue:83
 msgctxt "web/views/TokenKanbanView"
 msgid "Move failed; refreshed to recover"
 msgstr "移动失败；已刷新以恢复"
@@ -2926,12 +2776,12 @@ msgctxt "web/views/TokenKanbanView"
 msgid "No tokens in this lane"
 msgstr "此列暂无令牌"
 
-#: web/views/TokenKanbanView.vue:71 web/views/TokenKanbanView.vue:73
+#: web/views/TokenKanbanView.vue:68 web/views/TokenKanbanView.vue:70
 msgctxt "web/views/TokenKanbanView"
 msgid "Not Revoked"
 msgstr "未撤销"
 
-#: web/views/TokenKanbanView.vue:70 web/views/TokenKanbanView.vue:72
+#: web/views/TokenKanbanView.vue:67 web/views/TokenKanbanView.vue:69
 msgctxt "web/views/TokenKanbanView"
 msgid "Revoked"
 msgstr "已撤销"
@@ -2946,45 +2796,20 @@ msgctxt "web/views/TokenKanbanView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/TokenListView.vue:45
+#: web/views/TokenListView.vue:42
 msgctxt "web/views/TokenListView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/TokenListView.vue:39
-msgctxt "web/views/TokenListView"
-msgid "Copy Token"
-msgstr "复制令牌"
-
-#: web/views/TokenListView.vue:39
-msgctxt "web/views/TokenListView"
-msgid "Create Token"
-msgstr "新建令牌"
-
-#: web/views/TokenListView.vue:39
-msgctxt "web/views/TokenListView"
-msgid "Delete Token"
-msgstr "删除令牌"
-
-#: web/views/TokenListView.vue:39
-msgctxt "web/views/TokenListView"
-msgid "Edit Token"
-msgstr "编辑令牌"
-
-#: web/views/TokenListView.vue:44
+#: web/views/TokenListView.vue:41
 msgctxt "web/views/TokenListView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/TokenListView.vue:43
+#: web/views/TokenListView.vue:40
 msgctxt "web/views/TokenListView"
 msgid "List View"
 msgstr "列表视图"
-
-#: web/views/TokenListView.vue:39
-msgctxt "web/views/TokenListView"
-msgid "Token"
-msgstr "令牌"
 
 #: web/views/TokenListView.vue:5
 msgctxt "web/views/TokenListView"
@@ -3001,22 +2826,22 @@ msgctxt "web/views/UserFormView"
 msgid "Account Information"
 msgstr "账户信息"
 
-#: web/views/UserFormView.vue:66
+#: web/views/user_actions.ts:10
 msgctxt "web/views/UserFormView"
 msgid "Copy User"
 msgstr "复制用户"
 
-#: web/views/UserFormView.vue:66
+#: web/views/user_actions.ts:10
 msgctxt "web/views/UserFormView"
 msgid "Create User"
 msgstr "新建用户"
 
-#: web/views/UserFormView.vue:66
+#: web/views/user_actions.ts:10
 msgctxt "web/views/UserFormView"
 msgid "Delete User"
 msgstr "删除用户"
 
-#: web/views/UserFormView.vue:66
+#: web/views/user_actions.ts:10
 msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
@@ -3026,7 +2851,7 @@ msgctxt "web/views/UserFormView"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
-#: web/views/UserFormView.vue:48
+#: web/views/UserFormView.vue:45
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
@@ -3061,38 +2886,13 @@ msgctxt "web/views/UserFormView"
 msgid "Tokens"
 msgstr "令牌"
 
-#: web/views/UserFormView.vue:29
+#: web/views/UserFormView.vue:26
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
 
-#: web/views/UserFormView.vue:66
+#: web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
-msgid "User"
-msgstr "用户"
-
-#: web/views/UserListView.vue:28
-msgctxt "web/views/UserListView"
-msgid "Copy User"
-msgstr "复制用户"
-
-#: web/views/UserListView.vue:28
-msgctxt "web/views/UserListView"
-msgid "Create User"
-msgstr "新建用户"
-
-#: web/views/UserListView.vue:28
-msgctxt "web/views/UserListView"
-msgid "Delete User"
-msgstr "删除用户"
-
-#: web/views/UserListView.vue:28
-msgctxt "web/views/UserListView"
-msgid "Edit User"
-msgstr "编辑用户"
-
-#: web/views/UserListView.vue:28
-msgctxt "web/views/UserListView"
 msgid "User"
 msgstr "用户"
 
@@ -3314,10 +3114,170 @@ msgstr "启用"
 #~ msgid "Settings: auth"
 #~ msgstr "设置：auth"
 
+#~ msgctxt "web/views/RoleFieldRuleListView"
+#~ msgid "Copy Field Rule"
+#~ msgstr "复制字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleListView"
+#~ msgid "Create Field Rule"
+#~ msgstr "创建字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleListView"
+#~ msgid "Delete Field Rule"
+#~ msgstr "删除字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleListView"
+#~ msgid "Edit Field Rule"
+#~ msgstr "编辑字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleListView"
+#~ msgid "Field Rule"
+#~ msgstr "字段规则"
+
+#~ msgctxt "web/views/RoleListView"
+#~ msgid "Copy Role"
+#~ msgstr "复制角色"
+
+#~ msgctxt "web/views/RoleListView"
+#~ msgid "Create Role"
+#~ msgstr "新建角色"
+
+#~ msgctxt "web/views/RoleListView"
+#~ msgid "Delete Role"
+#~ msgstr "删除角色"
+
+#~ msgctxt "web/views/RoleListView"
+#~ msgid "Edit Role"
+#~ msgstr "编辑角色"
+
+#~ msgctxt "web/views/RoleListView"
+#~ msgid "Role"
+#~ msgstr "角色"
+
+#~ msgctxt "web/views/RoleMethodAccessListView"
+#~ msgid "Copy Method Access"
+#~ msgstr "复制方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessListView"
+#~ msgid "Create Method Access"
+#~ msgstr "创建方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessListView"
+#~ msgid "Delete Method Access"
+#~ msgstr "删除方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessListView"
+#~ msgid "Edit Method Access"
+#~ msgstr "编辑方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessListView"
+#~ msgid "Method Access"
+#~ msgstr "方法访问"
+
+#~ msgctxt "web/views/RoleRecordRuleListView"
+#~ msgid "Copy Record Rule"
+#~ msgstr "复制记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleListView"
+#~ msgid "Create Record Rule"
+#~ msgstr "创建记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleListView"
+#~ msgid "Delete Record Rule"
+#~ msgstr "删除记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleListView"
+#~ msgid "Edit Record Rule"
+#~ msgstr "编辑记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleListView"
+#~ msgid "Record Rule"
+#~ msgstr "记录规则"
+
+#~ msgctxt "web/views/RoleUiResourceListView"
+#~ msgid "Copy UI Resource Grant"
+#~ msgstr "复制 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceListView"
+#~ msgid "Create UI Resource Grant"
+#~ msgstr "创建 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceListView"
+#~ msgid "Delete UI Resource Grant"
+#~ msgstr "删除 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceListView"
+#~ msgid "Edit UI Resource Grant"
+#~ msgstr "编辑 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceListView"
+#~ msgid "UI Resource Grant"
+#~ msgstr "UI 资源授权"
+
+#~ msgctxt "web/views/SessionListView"
+#~ msgid "Copy Session"
+#~ msgstr "复制会话"
+
+#~ msgctxt "web/views/SessionListView"
+#~ msgid "Create Session"
+#~ msgstr "新建会话"
+
+#~ msgctxt "web/views/SessionListView"
+#~ msgid "Delete Session"
+#~ msgstr "删除会话"
+
+#~ msgctxt "web/views/SessionListView"
+#~ msgid "Edit Session"
+#~ msgstr "编辑会话"
+
+#~ msgctxt "web/views/SessionListView"
+#~ msgid "Session"
+#~ msgstr "会话"
+
 #~ msgctxt "web/views/TokenKanbanView"
 #~ msgid "Icon View"
 #~ msgstr "图标视图"
 
 #~ msgctxt "web/views/TokenListView"
+#~ msgid "Copy Token"
+#~ msgstr "复制令牌"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "Create Token"
+#~ msgstr "新建令牌"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "Delete Token"
+#~ msgstr "删除令牌"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "Edit Token"
+#~ msgstr "编辑令牌"
+
+#~ msgctxt "web/views/TokenListView"
 #~ msgid "Icon View"
 #~ msgstr "图标视图"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "Token"
+#~ msgstr "令牌"
+
+#~ msgctxt "web/views/UserListView"
+#~ msgid "Copy User"
+#~ msgstr "复制用户"
+
+#~ msgctxt "web/views/UserListView"
+#~ msgid "Create User"
+#~ msgstr "新建用户"
+
+#~ msgctxt "web/views/UserListView"
+#~ msgid "Delete User"
+#~ msgstr "删除用户"
+
+#~ msgctxt "web/views/UserListView"
+#~ msgid "Edit User"
+#~ msgstr "编辑用户"
+
+#~ msgctxt "web/views/UserListView"
+#~ msgid "User"
+#~ msgstr "用户"

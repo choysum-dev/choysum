@@ -62,272 +62,272 @@ msgctxt "sandbox.model.SandboxLine.fields"
 msgid "State"
 msgstr ""
 
-#: service/models/sandbox_record.ts:141
+#: service/models/sandbox_record.ts:145
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/sandbox_record.ts:130
+#: service/models/sandbox_record.ts:133
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Amount"
 msgstr ""
 
-#: service/models/sandbox_record.ts:226
+#: service/models/sandbox_record.ts:231
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "App-level properties container (no parent definition field)."
 msgstr ""
 
-#: service/models/sandbox_record.ts:207
+#: service/models/sandbox_record.ts:212
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Attachment"
 msgstr ""
 
-#: service/models/sandbox_record.ts:95
+#: service/models/sandbox_record.ts:98
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Bigint Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:78
+#: service/models/sandbox_record.ts:81
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Body HTML"
 msgstr ""
 
-#: service/models/sandbox_record.ts:322
+#: service/models/sandbox_record.ts:327
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Categories"
 msgstr ""
 
-#: service/models/sandbox_record.ts:260
+#: service/models/sandbox_record.ts:265
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/sandbox_record.ts:271
+#: service/models/sandbox_record.ts:276
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Name"
 msgstr ""
 
-#: service/models/sandbox_record.ts:353
+#: service/models/sandbox_record.ts:358
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Path"
 msgstr ""
 
-#: service/models/sandbox_record.ts:280
+#: service/models/sandbox_record.ts:285
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Ref"
 msgstr ""
 
-#: service/models/sandbox_record.ts:38
+#: service/models/sandbox_record.ts:39
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Char Name"
 msgstr ""
 
-#: service/models/sandbox_record.ts:64
+#: service/models/sandbox_record.ts:67
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/sandbox_record.ts:250
+#: service/models/sandbox_record.ts:255
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/sandbox_record.ts:237
+#: service/models/sandbox_record.ts:242
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company Note"
 msgstr ""
 
-#: service/models/sandbox_record.ts:371
+#: service/models/sandbox_record.ts:376
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Computed from Lines; not edited by hand."
 msgstr ""
 
-#: service/models/sandbox_record.ts:388
+#: service/models/sandbox_record.ts:393
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Computed: first line by Sequence then Id."
 msgstr ""
 
-#: service/models/sandbox_record.ts:118
+#: service/models/sandbox_record.ts:121
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Currency"
 msgstr ""
 
-#: service/models/sandbox_record.ts:160
+#: service/models/sandbox_record.ts:164
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Date Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:166
+#: service/models/sandbox_record.ts:170
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Datetime Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:108
+#: service/models/sandbox_record.ts:111
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Decimal Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:39
+#: service/models/sandbox_record.ts:40
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Dedicated char column (not varchar) for FieldsGet/Search coverage."
 msgstr ""
 
-#: service/models/sandbox_record.ts:213
+#: service/models/sandbox_record.ts:218
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Image"
 msgstr ""
 
-#: service/models/sandbox_record.ts:86
+#: service/models/sandbox_record.ts:89
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Int Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:219
+#: service/models/sandbox_record.ts:224
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "JSON Payload"
 msgstr ""
 
-#: service/models/sandbox_record.ts:370
+#: service/models/sandbox_record.ts:375
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Line Count"
 msgstr ""
 
-#: service/models/sandbox_record.ts:363
+#: service/models/sandbox_record.ts:368
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Lines"
 msgstr ""
 
-#: service/models/sandbox_record.ts:333
+#: service/models/sandbox_record.ts:338
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "ManyToManyRef bound with the Tags widget in Form."
 msgstr ""
 
-#: service/models/sandbox_record.ts:343
+#: service/models/sandbox_record.ts:348
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "ManyToManyRef bound with the list/table widget in Form."
 msgstr ""
 
-#: service/models/sandbox_record.ts:354
+#: service/models/sandbox_record.ts:359
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "ManyToManyRef bound with the tree widget in Form."
 msgstr ""
 
-#: service/models/sandbox_record.ts:72
+#: service/models/sandbox_record.ts:75
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Notes"
 msgstr ""
 
-#: service/models/sandbox_record.ts:101
+#: service/models/sandbox_record.ts:104
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Number Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:131
+#: service/models/sandbox_record.ts:134
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Onchange with Currency: cleared when currency is empty; defaults to 10 when currency is set and amount is empty."
 msgstr ""
 
-#: service/models/sandbox_record.ts:119
+#: service/models/sandbox_record.ts:122
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Onchange: clearing currency clears Amount; setting currency with empty Amount sets 10."
 msgstr ""
 
-#: service/models/sandbox_record.ts:185
+#: service/models/sandbox_record.ts:190
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Onchange: copies into Progress and disables invalid Progress options."
 msgstr ""
 
-#: service/models/sandbox_record.ts:87
+#: service/models/sandbox_record.ts:90
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Onchange: negative values raise a field error (inline; can block save)."
 msgstr ""
 
-#: service/models/sandbox_record.ts:142
+#: service/models/sandbox_record.ts:146
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Onchange: toggles Category/Tags domain; inactive widens pickers to include inactive rows."
 msgstr ""
 
-#: service/models/sandbox_record.ts:238
+#: service/models/sandbox_record.ts:243
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Per-company varchar; Category onchange may write \"Category: …\" here for hand tests."
 msgstr ""
 
-#: service/models/sandbox_record.ts:387
+#: service/models/sandbox_record.ts:392
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Primary Line"
 msgstr ""
 
-#: service/models/sandbox_record.ts:197
+#: service/models/sandbox_record.ts:202
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Progress"
 msgstr ""
 
-#: service/models/sandbox_record.ts:225
+#: service/models/sandbox_record.ts:230
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr ""
 
-#: service/models/sandbox_record.ts:198
+#: service/models/sandbox_record.ts:203
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Same selection options as State; Form hosts ChoyStatusbarField in #statusbar-status."
 msgstr ""
 
-#: service/models/sandbox_record.ts:307
+#: service/models/sandbox_record.ts:312
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Same-app ManyToMany bound with the Tags widget in Form."
 msgstr ""
 
-#: service/models/sandbox_record.ts:323
+#: service/models/sandbox_record.ts:328
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Same-app ManyToMany bound with the Tree widget in Form."
 msgstr ""
 
-#: service/models/sandbox_record.ts:153
+#: service/models/sandbox_record.ts:157
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Sequence"
 msgstr ""
 
-#: service/models/sandbox_record.ts:184
+#: service/models/sandbox_record.ts:189
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "State"
 msgstr ""
 
-#: service/models/sandbox_record.ts:261
+#: service/models/sandbox_record.ts:266
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Static domain is active-only; IsActive onchange can widen it. Category onchange writes CompanyNote."
 msgstr ""
 
-#: service/models/sandbox_record.ts:306
+#: service/models/sandbox_record.ts:311
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Chips"
 msgstr ""
 
-#: service/models/sandbox_record.ts:342
+#: service/models/sandbox_record.ts:347
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Ref Table"
 msgstr ""
 
-#: service/models/sandbox_record.ts:332
+#: service/models/sandbox_record.ts:337
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Refs"
 msgstr ""
 
-#: service/models/sandbox_record.ts:293
+#: service/models/sandbox_record.ts:298
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tags"
 msgstr ""
 
-#: service/models/sandbox_record.ts:172
+#: service/models/sandbox_record.ts:176
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Time Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:51
+#: service/models/sandbox_record.ts:53
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Title"
 msgstr ""
 
-#: service/models/sandbox_record.ts:52
+#: service/models/sandbox_record.ts:54
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Translatable varchar; use the translation action on the field."
 msgstr ""
@@ -432,27 +432,27 @@ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Sandbox action dialog"
 msgstr ""
 
-#: web/menu/menus.ts:45
+#: web/menu/menus.ts:46
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:27
+#: web/menu/menus.ts:28
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:39
+#: web/menu/menus.ts:40
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:21
+#: web/menu/menus.ts:22
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr ""
 
-#: web/menu/menus.ts:33
+#: web/menu/menus.ts:34
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -465,6 +465,16 @@ msgstr ""
 #: web/menu/titles.ts:8
 msgctxt "web/menu/titles"
 msgid "Sandbox"
+msgstr ""
+
+#: web/pages/SandboxAppSettingList.vue:23
+msgctxt "web/pages/SandboxAppSettingList"
+msgid "Parameters View"
+msgstr ""
+
+#: web/pages/SandboxAppSettingList.vue:22
+msgctxt "web/pages/SandboxAppSettingList"
+msgid "Settings View"
 msgstr ""
 
 #: web/pages/SandboxRecordChart.vue:12
@@ -547,88 +557,88 @@ msgctxt "web/pages/SandboxSettings"
 msgid "Turn sandbox demo mode on or off."
 msgstr ""
 
-#: web/route/routes.ts:164
+#: web/route/routes.ts:159
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:88
+#: web/route/routes.ts:83
 msgctxt "web/route/routes"
 msgid "New Sandbox Record"
 msgstr ""
 
-#: web/route/routes.ts:118
+#: web/route/routes.ts:113
 msgctxt "web/route/routes"
 msgid "New Sandbox Tag"
 msgstr ""
 
-#: web/route/routes.ts:173
+#: web/route/routes.ts:168
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:155
+#: web/route/routes.ts:150
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:67
+#: web/route/routes.ts:61
 msgctxt "web/route/routes"
 msgid "Sandbox Record Chart"
 msgstr ""
 
-#: web/route/routes.ts:103
+#: web/route/routes.ts:98
 msgctxt "web/route/routes"
 msgid "Sandbox Record Detail"
 msgstr ""
 
-#: web/route/routes.ts:47
+#: web/route/routes.ts:40
 msgctxt "web/route/routes"
 msgid "Sandbox Record Kanban"
 msgstr ""
 
-#: web/route/routes.ts:27
+#: web/route/routes.ts:19
 msgctxt "web/route/routes"
 msgid "Sandbox Record List"
 msgstr ""
 
-#: web/route/routes.ts:132
+#: web/route/routes.ts:127
 msgctxt "web/route/routes"
 msgid "Sandbox Tag Detail"
 msgstr ""
 
-#: web/route/routes.ts:190
+#: web/route/routes.ts:184
 msgctxt "web/route/routes"
 msgid "Settings: sandbox"
 msgstr ""
 
-#: web/route/routes.ts:146
+#: web/route/routes.ts:141
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/SandboxCategoryListView.vue:25
-msgctxt "web/views/SandboxCategoryListView"
+#: web/views/sandbox_category_actions.ts:10
+msgctxt "web/views/SandboxCategoryFormView"
 msgid "Copy Sandbox Category"
 msgstr ""
 
-#: web/views/SandboxCategoryListView.vue:25
-msgctxt "web/views/SandboxCategoryListView"
+#: web/views/sandbox_category_actions.ts:10
+msgctxt "web/views/SandboxCategoryFormView"
 msgid "Create Sandbox Category"
 msgstr ""
 
-#: web/views/SandboxCategoryListView.vue:25
-msgctxt "web/views/SandboxCategoryListView"
+#: web/views/sandbox_category_actions.ts:10
+msgctxt "web/views/SandboxCategoryFormView"
 msgid "Delete Sandbox Category"
 msgstr ""
 
-#: web/views/SandboxCategoryListView.vue:25
-msgctxt "web/views/SandboxCategoryListView"
+#: web/views/sandbox_category_actions.ts:10
+msgctxt "web/views/SandboxCategoryFormView"
 msgid "Edit Sandbox Category"
 msgstr ""
 
-#: web/views/SandboxCategoryListView.vue:26
-msgctxt "web/views/SandboxCategoryListView"
+#: web/views/sandbox_category_actions.ts:11
+msgctxt "web/views/SandboxCategoryFormView"
 msgid "Sandbox Category"
 msgstr ""
 
@@ -652,28 +662,27 @@ msgctxt "web/views/SandboxLinesVirtTools"
 msgid "Short Lines stay content-sized. Open VIRT-LINES or fill rows to exercise capped table / kanban virtualize (not saved until you Save)."
 msgstr ""
 
-#: web/views/SandboxRecordChartView.vue:43
+#: web/views/SandboxRecordChartView.vue:40
 msgctxt "web/views/SandboxRecordChartView"
 msgid "Chart View"
 msgstr ""
 
-#: web/views/SandboxRecordChartView.vue:37
+#: web/views/SandboxRecordChartView.vue:35
 msgctxt "web/views/SandboxRecordChartView"
 msgid "Count"
 msgstr ""
 
-#: web/views/SandboxRecordChartView.vue:51
-#: web/views/SandboxRecordChartView.vue:56
+#: web/views/SandboxRecordChartView.vue:49
 msgctxt "web/views/SandboxRecordChartView"
 msgid "Failed to load chart"
 msgstr ""
 
-#: web/views/SandboxRecordChartView.vue:42
+#: web/views/SandboxRecordChartView.vue:39
 msgctxt "web/views/SandboxRecordChartView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/SandboxRecordChartView.vue:41
+#: web/views/SandboxRecordChartView.vue:38
 msgctxt "web/views/SandboxRecordChartView"
 msgid "List View"
 msgstr ""
@@ -728,7 +737,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Sandbox Record"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:74
+#: web/views/SandboxRecordFormView.vue:75
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Failed to update state"
 msgstr ""
@@ -869,7 +878,7 @@ msgid "%s more"
 msgstr ""
 
 #: web/views/SandboxRecordKanbanView.vue:12
-#: web/views/SandboxRecordKanbanView.vue:53
+#: web/views/SandboxRecordKanbanView.vue:51
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "All"
 msgstr ""
@@ -879,33 +888,32 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Category"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:43
+#: web/views/SandboxRecordKanbanView.vue:41
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Chart View"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:52
+#: web/views/SandboxRecordKanbanView.vue:50
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Done"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:50
+#: web/views/SandboxRecordKanbanView.vue:48
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Draft"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:109
-#: web/views/SandboxRecordKanbanView.vue:114
+#: web/views/SandboxRecordKanbanView.vue:113
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to load kanban"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:119
+#: web/views/SandboxRecordKanbanView.vue:109
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to load more"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:124
+#: web/views/SandboxRecordKanbanView.vue:111
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to move card"
 msgstr ""
@@ -915,12 +923,12 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Inactive"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:42
+#: web/views/SandboxRecordKanbanView.vue:40
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:41
+#: web/views/SandboxRecordKanbanView.vue:39
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "List View"
 msgstr ""
@@ -935,7 +943,7 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "No records in this lane"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:51
+#: web/views/SandboxRecordKanbanView.vue:49
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Open"
 msgstr ""
@@ -945,7 +953,7 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Seq"
 msgstr ""
 
-#: web/views/SandboxRecordKanbanView.vue:84
+#: web/views/SandboxRecordKanbanView.vue:82
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Untitled"
 msgstr ""

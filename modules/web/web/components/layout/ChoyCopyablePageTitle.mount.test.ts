@@ -41,8 +41,16 @@ describe('ChoyCopyablePageTitle', () => {
       expect(writeText.calls.length).toBe(1);
       expect(writeText.calls[0]?.[0]).toBe('User List');
       expect(success.calls.length).toBe(1);
+      expect(root?.getAttribute('title')).toBe('User List');
+      expect(root?.getAttribute('aria-label') || '').toContain('User List');
       expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).not.toBeNull();
       expect(mounted.q('[data-testid=choy-copyable-page-title-copy]')).toBeNull();
+
+      // Rapid re-click while already copied must not stack another toast.
+      root!.click();
+      await flushPromises();
+      expect(writeText.calls.length).toBe(2);
+      expect(success.calls.length).toBe(1);
       mounted.unmount();
     } finally {
       g.navigator = prevNav;
@@ -125,9 +133,20 @@ describe('ChoyCopyablePageTitle', () => {
 
   test('unmount clears pending success timer', async () => {
     const writeText = fnRecorder(async () => undefined);
-    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const g = globalThis as {
+      navigator?: { clipboard?: { writeText?: unknown } };
+      clearTimeout: typeof clearTimeout;
+      setTimeout: typeof setTimeout;
+    };
     const prevNav = g.navigator;
+    const realClearTimeout = g.clearTimeout.bind(globalThis);
+    const realSetTimeout = g.setTimeout.bind(globalThis);
+    const cleared = fnRecorder((_id?: unknown) => {});
     g.navigator = { clipboard: { writeText } };
+    g.clearTimeout = ((id: ReturnType<typeof setTimeout>) => {
+      cleared(id);
+      return realClearTimeout(id);
+    }) as typeof clearTimeout;
     const prevSuccess = ChoyMessage.success;
     ChoyMessage.success = fnRecorder((_m?: string) => {}) as typeof ChoyMessage.success;
     try {
@@ -138,11 +157,13 @@ describe('ChoyCopyablePageTitle', () => {
       (mounted.q('[data-testid=choy-copyable-page-title]') as HTMLElement).click();
       await flushPromises();
       expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).not.toBeNull();
+      const clearsBeforeUnmount = cleared.calls.length;
       mounted.unmount();
-      await new Promise<void>((resolve) => setTimeout(resolve, 1600));
-      await flushPromises();
+      expect(cleared.calls.length).toBeGreaterThan(clearsBeforeUnmount);
     } finally {
       g.navigator = prevNav;
+      g.clearTimeout = realClearTimeout;
+      g.setTimeout = realSetTimeout;
       ChoyMessage.success = prevSuccess;
     }
   });

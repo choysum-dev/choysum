@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
     data-testid="choy-copyable-page-title"
     tabindex="0"
     :aria-label="ariaLabel"
-    :title="ariaLabel"
+    :title="displayText"
     :class="
       cn(
         'choy-copyable-page-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5',
@@ -88,7 +88,12 @@ const copied = ref(false);
 let successTimer: ReturnType<typeof setTimeout> | undefined;
 
 const iconVisible = computed(() => hovering.value || copied.value);
-const ariaLabel = computed(() => (copied.value ? _t('Copied') : _t('Copy')));
+// Keep the page title in the accessible name; append copy/copied as the action hint.
+const ariaLabel = computed(() =>
+  copied.value
+    ? `${displayText.value}. ${_t('Copied')}`
+    : `${displayText.value}. ${_t('Copy')}`,
+);
 
 function clearSuccessTimer(): void {
   if (successTimer != null) {
@@ -101,13 +106,16 @@ async function onCopy(): Promise<void> {
   if (!canCopy.value) return;
   try {
     await copyTextToClipboard(displayText.value);
+    const alreadyCopied = copied.value;
     copied.value = true;
     clearSuccessTimer();
     successTimer = setTimeout(() => {
       copied.value = false;
       successTimer = undefined;
     }, 1500);
-    ChoyMessage.success(_t('Copied'));
+    if (!alreadyCopied) {
+      ChoyMessage.success(_t('Copied'));
+    }
   } catch {
     clearSuccessTimer();
     copied.value = false;
