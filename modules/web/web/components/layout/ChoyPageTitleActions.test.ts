@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { h } from 'vue';
-import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyPageIoMenu from './ChoyPageIoMenu.vue';
 import ChoyPageTitleActions from './ChoyPageTitleActions.vue';
 
@@ -89,6 +89,19 @@ describe('ChoyPageTitleActions', () => {
     const trigger = mounted.q('[data-testid=page-io-menu-trigger]') as HTMLElement | null;
     expect(trigger).not.toBeNull();
     expect(mounted.q('[data-testid=overflow-item]')?.textContent).toBe('Refresh');
+
+    const writeText = fnRecorder(async () => undefined);
+    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const prevNav = g.navigator;
+    g.navigator = { clipboard: { writeText } };
+    try {
+      title!.click();
+      await flushPromises();
+      expect(writeText.calls.length).toBe(1);
+      expect(writeText.calls[0]?.[0]).toBe('Country list');
+    } finally {
+      g.navigator = prevNav;
+    }
     mounted.unmount();
   });
 });

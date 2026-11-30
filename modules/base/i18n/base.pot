@@ -1202,92 +1202,92 @@ msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr ""
 
-#: web/menu/menus.ts:52
+#: web/menu/menus.ts:53
 msgctxt "web/menu/menus"
 msgid "Address Management"
 msgstr ""
 
-#: web/menu/menus.ts:53
+#: web/menu/menus.ts:54
 msgctxt "web/menu/menus"
 msgid "Bank Management"
 msgstr ""
 
-#: web/menu/menus.ts:56
+#: web/menu/menus.ts:57
 msgctxt "web/menu/menus"
 msgid "City Management"
 msgstr ""
 
-#: web/menu/menus.ts:51
+#: web/menu/menus.ts:52
 msgctxt "web/menu/menus"
 msgid "Company Management"
 msgstr ""
 
-#: web/menu/menus.ts:54
+#: web/menu/menus.ts:55
 msgctxt "web/menu/menus"
 msgid "Country Management"
 msgstr ""
 
-#: web/menu/menus.ts:57
+#: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
 msgid "Currency Management"
 msgstr ""
 
-#: web/menu/menus.ts:58
+#: web/menu/menus.ts:59
 msgctxt "web/menu/menus"
 msgid "Exchange Rate Management"
 msgstr ""
 
-#: web/menu/menus.ts:37
+#: web/menu/menus.ts:38
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:59
+#: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
 msgid "Language Management"
 msgstr ""
 
-#: web/menu/menus.ts:47
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "Master Data"
 msgstr ""
 
-#: web/menu/menus.ts:19
+#: web/menu/menus.ts:20
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:31
+#: web/menu/menus.ts:32
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:62
 msgctxt "web/menu/menus"
 msgid "Sequence Idempotency Record"
 msgstr ""
 
-#: web/menu/menus.ts:60
+#: web/menu/menus.ts:61
 msgctxt "web/menu/menus"
 msgid "Sequence Management"
 msgstr ""
 
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:56
 msgctxt "web/menu/menus"
 msgid "State Management"
 msgstr ""
 
-#: web/menu/menus.ts:25
+#: web/menu/menus.ts:26
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:63
+#: web/menu/menus.ts:64
 msgctxt "web/menu/menus"
 msgid "Unit of Measure"
 msgstr ""
 
-#: web/menu/menus.ts:62
+#: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
 msgid "Unit of Measure Category"
 msgstr ""
@@ -1572,7 +1572,7 @@ msgctxt "web/route/routes"
 msgid "Unit of Measure List"
 msgstr ""
 
-#: web/views/AddressFormView.vue:34
+#: web/views/address_actions.ts:11
 msgctxt "web/views/AddressFormView"
 msgid "Address"
 msgstr ""
@@ -1582,22 +1582,22 @@ msgctxt "web/views/AddressFormView"
 msgid "Address Information"
 msgstr ""
 
-#: web/views/AddressFormView.vue:34
+#: web/views/address_actions.ts:10
 msgctxt "web/views/AddressFormView"
 msgid "Copy Address"
 msgstr ""
 
-#: web/views/AddressFormView.vue:34
+#: web/views/address_actions.ts:10
 msgctxt "web/views/AddressFormView"
 msgid "Create Address"
 msgstr ""
 
-#: web/views/AddressFormView.vue:34
+#: web/views/address_actions.ts:10
 msgctxt "web/views/AddressFormView"
 msgid "Delete Address"
 msgstr ""
 
-#: web/views/AddressFormView.vue:34
+#: web/views/address_actions.ts:10
 msgctxt "web/views/AddressFormView"
 msgid "Edit Address"
 msgstr ""
@@ -1617,32 +1617,7 @@ msgctxt "web/views/AddressFormView"
 msgid "Select State/Province"
 msgstr ""
 
-#: web/views/AddressListView.vue:17
-msgctxt "web/views/AddressListView"
-msgid "Address"
-msgstr ""
-
-#: web/views/AddressListView.vue:17
-msgctxt "web/views/AddressListView"
-msgid "Copy Address"
-msgstr ""
-
-#: web/views/AddressListView.vue:17
-msgctxt "web/views/AddressListView"
-msgid "Create Address"
-msgstr ""
-
-#: web/views/AddressListView.vue:17
-msgctxt "web/views/AddressListView"
-msgid "Delete Address"
-msgstr ""
-
-#: web/views/AddressListView.vue:17
-msgctxt "web/views/AddressListView"
-msgid "Edit Address"
-msgstr ""
-
-#: web/views/BankFormView.vue:25
+#: web/views/bank_actions.ts:11
 msgctxt "web/views/BankFormView"
 msgid "Bank"
 msgstr ""
@@ -1652,27 +1627,27 @@ msgctxt "web/views/BankFormView"
 msgid "Bank Information"
 msgstr ""
 
-#: web/views/BankFormView.vue:25
+#: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Copy Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:25
+#: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Create Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:25
+#: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Delete Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:25
+#: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Edit Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:20
+#: web/views/BankFormView.vue:15
 msgctxt "web/views/BankFormView"
 msgid "Required"
 msgstr ""
@@ -1687,32 +1662,7 @@ msgctxt "web/views/BankFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/BankListView.vue:17
-msgctxt "web/views/BankListView"
-msgid "Bank"
-msgstr ""
-
-#: web/views/BankListView.vue:17
-msgctxt "web/views/BankListView"
-msgid "Copy Bank"
-msgstr ""
-
-#: web/views/BankListView.vue:17
-msgctxt "web/views/BankListView"
-msgid "Create Bank"
-msgstr ""
-
-#: web/views/BankListView.vue:17
-msgctxt "web/views/BankListView"
-msgid "Delete Bank"
-msgstr ""
-
-#: web/views/BankListView.vue:17
-msgctxt "web/views/BankListView"
-msgid "Edit Bank"
-msgstr ""
-
-#: web/views/CityFormView.vue:26
+#: web/views/city_actions.ts:11
 msgctxt "web/views/CityFormView"
 msgid "City"
 msgstr ""
@@ -1722,27 +1672,27 @@ msgctxt "web/views/CityFormView"
 msgid "City Information"
 msgstr ""
 
-#: web/views/CityFormView.vue:26
+#: web/views/city_actions.ts:10
 msgctxt "web/views/CityFormView"
 msgid "Copy City"
 msgstr ""
 
-#: web/views/CityFormView.vue:26
+#: web/views/city_actions.ts:10
 msgctxt "web/views/CityFormView"
 msgid "Create City"
 msgstr ""
 
-#: web/views/CityFormView.vue:26
+#: web/views/city_actions.ts:10
 msgctxt "web/views/CityFormView"
 msgid "Delete City"
 msgstr ""
 
-#: web/views/CityFormView.vue:26
+#: web/views/city_actions.ts:10
 msgctxt "web/views/CityFormView"
 msgid "Edit City"
 msgstr ""
 
-#: web/views/CityFormView.vue:21
+#: web/views/CityFormView.vue:15
 msgctxt "web/views/CityFormView"
 msgid "Required"
 msgstr ""
@@ -1757,62 +1707,37 @@ msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr ""
 
-#: web/views/CityListView.vue:17
-msgctxt "web/views/CityListView"
-msgid "City"
-msgstr ""
-
-#: web/views/CityListView.vue:17
-msgctxt "web/views/CityListView"
-msgid "Copy City"
-msgstr ""
-
-#: web/views/CityListView.vue:17
-msgctxt "web/views/CityListView"
-msgid "Create City"
-msgstr ""
-
-#: web/views/CityListView.vue:17
-msgctxt "web/views/CityListView"
-msgid "Delete City"
-msgstr ""
-
-#: web/views/CityListView.vue:17
-msgctxt "web/views/CityListView"
-msgid "Edit City"
-msgstr ""
-
 #: web/views/CompanyFormView.vue:6
 msgctxt "web/views/CompanyFormView"
 msgid "Basic Information"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:47
+#: web/views/company_actions.ts:11
 msgctxt "web/views/CompanyFormView"
 msgid "Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:47
+#: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Copy Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:47
+#: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Create Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:47
+#: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Delete Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:47
+#: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:30
+#: web/views/CompanyFormView.vue:24
 msgctxt "web/views/CompanyFormView"
 msgid "Required"
 msgstr ""
@@ -1832,42 +1757,17 @@ msgctxt "web/views/CompanyFormView"
 msgid "Select a time zone"
 msgstr ""
 
-#: web/views/CompanyListView.vue:22
-msgctxt "web/views/CompanyListView"
-msgid "Company"
-msgstr ""
-
-#: web/views/CompanyListView.vue:22
-msgctxt "web/views/CompanyListView"
-msgid "Copy Company"
-msgstr ""
-
-#: web/views/CompanyListView.vue:22
-msgctxt "web/views/CompanyListView"
-msgid "Create Company"
-msgstr ""
-
-#: web/views/CompanyListView.vue:22
-msgctxt "web/views/CompanyListView"
-msgid "Delete Company"
-msgstr ""
-
-#: web/views/CompanyListView.vue:22
-msgctxt "web/views/CompanyListView"
-msgid "Edit Company"
-msgstr ""
-
 #: web/views/CompanyListView.vue:9
 msgctxt "web/views/CompanyListView"
 msgid "Name"
 msgstr ""
 
-#: web/views/CountryFormView.vue:21
+#: web/views/country_actions.ts:10
 msgctxt "web/views/CountryFormView"
 msgid "Copy Country"
 msgstr ""
 
-#: web/views/CountryFormView.vue:21
+#: web/views/country_actions.ts:11
 msgctxt "web/views/CountryFormView"
 msgid "Country"
 msgstr ""
@@ -1877,22 +1777,22 @@ msgctxt "web/views/CountryFormView"
 msgid "Country Information"
 msgstr ""
 
-#: web/views/CountryFormView.vue:21
+#: web/views/country_actions.ts:10
 msgctxt "web/views/CountryFormView"
 msgid "Create Country"
 msgstr ""
 
-#: web/views/CountryFormView.vue:21
+#: web/views/country_actions.ts:10
 msgctxt "web/views/CountryFormView"
 msgid "Delete Country"
 msgstr ""
 
-#: web/views/CountryFormView.vue:21
+#: web/views/country_actions.ts:10
 msgctxt "web/views/CountryFormView"
 msgid "Edit Country"
 msgstr ""
 
-#: web/views/CountryFormView.vue:16
+#: web/views/CountryFormView.vue:14
 msgctxt "web/views/CountryFormView"
 msgid "Required"
 msgstr ""
@@ -1902,47 +1802,22 @@ msgctxt "web/views/CountryFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/CountryListView.vue:17
-msgctxt "web/views/CountryListView"
-msgid "Copy Country"
-msgstr ""
-
-#: web/views/CountryListView.vue:17
-msgctxt "web/views/CountryListView"
-msgid "Country"
-msgstr ""
-
-#: web/views/CountryListView.vue:17
-msgctxt "web/views/CountryListView"
-msgid "Create Country"
-msgstr ""
-
 #: web/views/CountryListView.vue:8
 msgctxt "web/views/CountryListView"
 msgid "Currency"
 msgstr ""
 
-#: web/views/CountryListView.vue:17
-msgctxt "web/views/CountryListView"
-msgid "Delete Country"
-msgstr ""
-
-#: web/views/CountryListView.vue:17
-msgctxt "web/views/CountryListView"
-msgid "Edit Country"
-msgstr ""
-
-#: web/views/CurrencyFormView.vue:20
+#: web/views/currency_actions.ts:10
 msgctxt "web/views/CurrencyFormView"
 msgid "Copy Currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:20
+#: web/views/currency_actions.ts:10
 msgctxt "web/views/CurrencyFormView"
 msgid "Create Currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:20
+#: web/views/currency_actions.ts:11
 msgctxt "web/views/CurrencyFormView"
 msgid "Currency"
 msgstr ""
@@ -1952,67 +1827,42 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Currency Information"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:20
+#: web/views/currency_actions.ts:10
 msgctxt "web/views/CurrencyFormView"
 msgid "Delete Currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:20
+#: web/views/currency_actions.ts:10
 msgctxt "web/views/CurrencyFormView"
 msgid "Edit Currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:15
+#: web/views/CurrencyFormView.vue:13
 msgctxt "web/views/CurrencyFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/CurrencyListView.vue:17
-msgctxt "web/views/CurrencyListView"
-msgid "Copy Currency"
-msgstr ""
-
-#: web/views/CurrencyListView.vue:17
-msgctxt "web/views/CurrencyListView"
-msgid "Create Currency"
-msgstr ""
-
-#: web/views/CurrencyListView.vue:17
-msgctxt "web/views/CurrencyListView"
-msgid "Currency"
-msgstr ""
-
-#: web/views/CurrencyListView.vue:17
-msgctxt "web/views/CurrencyListView"
-msgid "Delete Currency"
-msgstr ""
-
-#: web/views/CurrencyListView.vue:17
-msgctxt "web/views/CurrencyListView"
-msgid "Edit Currency"
-msgstr ""
-
-#: web/views/ExchangeRateFormView.vue:32
+#: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Copy Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:32
+#: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Create Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:32
+#: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Delete Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:32
+#: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Edit Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:32
+#: web/views/exchange_rate_actions.ts:11
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate"
 msgstr ""
@@ -2022,7 +1872,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate Information"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:21
+#: web/views/ExchangeRateFormView.vue:15
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Required"
 msgstr ""
@@ -2037,119 +1887,92 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/ExchangeRateListView.vue:17
-msgctxt "web/views/ExchangeRateListView"
-msgid "Copy Exchange Rate"
-msgstr ""
-
-#: web/views/ExchangeRateListView.vue:17
-msgctxt "web/views/ExchangeRateListView"
-msgid "Create Exchange Rate"
-msgstr ""
-
-#: web/views/ExchangeRateListView.vue:17
-msgctxt "web/views/ExchangeRateListView"
-msgid "Delete Exchange Rate"
-msgstr ""
-
-#: web/views/ExchangeRateListView.vue:17
-msgctxt "web/views/ExchangeRateListView"
-msgid "Edit Exchange Rate"
-msgstr ""
-
-#: web/views/ExchangeRateListView.vue:17
-msgctxt "web/views/ExchangeRateListView"
-msgid "Exchange Rate"
-msgstr ""
-
-#: web/views/LanguageFormView.vue:6
+#: web/views/LanguageFormView.vue:7
 msgctxt "web/views/LanguageFormView"
 msgid "Activate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:161
-#: web/views/LanguageFormView.vue:175
+#: web/views/LanguageFormView.vue:165
 msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:31
+#: web/views/LanguageFormView.vue:32
 msgctxt "web/views/LanguageFormView"
 msgid "Controls text direction (dir) for UI that follows this language."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:49
+#: web/views/language_actions.ts:10
 msgctxt "web/views/LanguageFormView"
 msgid "Copy Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:49
+#: web/views/language_actions.ts:10
 msgctxt "web/views/LanguageFormView"
 msgid "Create Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:72
+#: web/views/LanguageFormView.vue:73
 msgctxt "web/views/LanguageFormView"
 msgid "Currency & Person Name"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:57
+#: web/views/LanguageFormView.vue:58
 msgctxt "web/views/LanguageFormView"
 msgid "Date & Time"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:10
+#: web/views/LanguageFormView.vue:11
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:193
-#: web/views/LanguageFormView.vue:207
+#: web/views/LanguageFormView.vue:187
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate failed"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:49
+#: web/views/language_actions.ts:10
 msgctxt "web/views/LanguageFormView"
 msgid "Delete Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:49
+#: web/views/language_actions.ts:10
 msgctxt "web/views/LanguageFormView"
 msgid "Edit Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:36
+#: web/views/LanguageFormView.vue:37
 msgctxt "web/views/LanguageFormView"
 msgid "Enabling a language makes it selectable. It does not install PO / terminology packs. Use Activate / Deactivate in the header after create."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:49
+#: web/views/language_actions.ts:11
 msgctxt "web/views/LanguageFormView"
 msgid "Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:21
+#: web/views/LanguageFormView.vue:22
 msgctxt "web/views/LanguageFormView"
 msgid "Language Information"
 msgstr ""
 
-#: web/views/languageFormHelpers.ts:234
+#: web/views/languageFormHelpers.ts:237
 msgctxt "web/views/LanguageFormView"
 msgid "No packaged translations found for %s"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:42
+#: web/views/LanguageFormView.vue:43
 msgctxt "web/views/LanguageFormView"
 msgid "Number Format"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:27
+#: web/views/LanguageFormView.vue:28
 msgctxt "web/views/LanguageFormView"
 msgid "POSIX locale code (e.g. en_US). Catalog languages already exist — open them from the list to activate or edit."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:28
+#: web/views/LanguageFormView.vue:29
 msgctxt "web/views/LanguageFormView"
 msgid "POSIX locale code cannot be changed after create."
 msgstr ""
@@ -2164,83 +1987,57 @@ msgctxt "web/views/LanguageFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/languageFormHelpers.ts:235
+#: web/views/languageFormHelpers.ts:238
 msgctxt "web/views/LanguageFormView"
 msgid "Scanned %s installed modules; none provide i18n/%s.po."
 msgstr ""
 
-#: web/views/languageFormHelpers.ts:221
+#: web/views/languageFormHelpers.ts:224
 msgctxt "web/views/LanguageFormView"
 msgid "Synced packaged translations for %s: %s terms from %s/%s modules"
 msgstr ""
 
-#: web/views/languageFormHelpers.ts:215
+#: web/views/languageFormHelpers.ts:218
 msgctxt "web/views/LanguageFormView"
 msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:14
+#: web/views/LanguageFormView.vue:15
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:228
-#: web/views/LanguageFormView.vue:261
+#: web/views/LanguageFormView.vue:212
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:27
+#: web/views/LanguageFormView.vue:28
 msgctxt "web/views/LanguageFormView"
 msgid "e.g. en_US"
 msgstr ""
 
-#: web/views/LanguageListView.vue:17
-msgctxt "web/views/LanguageListView"
-msgid "Copy Language"
-msgstr ""
-
-#: web/views/LanguageListView.vue:17
-msgctxt "web/views/LanguageListView"
-msgid "Create Language"
-msgstr ""
-
-#: web/views/LanguageListView.vue:17
-msgctxt "web/views/LanguageListView"
-msgid "Delete Language"
-msgstr ""
-
-#: web/views/LanguageListView.vue:17
-msgctxt "web/views/LanguageListView"
-msgid "Edit Language"
-msgstr ""
-
-#: web/views/LanguageListView.vue:17
-msgctxt "web/views/LanguageListView"
-msgid "Language"
-msgstr ""
-
-#: web/views/SequenceFormView.vue:21
+#: web/views/sequence_actions.ts:10
 msgctxt "web/views/SequenceFormView"
 msgid "Copy Sequence"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:21
+#: web/views/sequence_actions.ts:10
 msgctxt "web/views/SequenceFormView"
 msgid "Create Sequence"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:21
+#: web/views/sequence_actions.ts:10
 msgctxt "web/views/SequenceFormView"
 msgid "Delete Sequence"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:21
+#: web/views/sequence_actions.ts:10
 msgctxt "web/views/SequenceFormView"
 msgid "Edit Sequence"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:16
+#: web/views/SequenceFormView.vue:14
 msgctxt "web/views/SequenceFormView"
 msgid "Required"
 msgstr ""
@@ -2250,7 +2047,7 @@ msgctxt "web/views/SequenceFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:21
+#: web/views/sequence_actions.ts:11
 msgctxt "web/views/SequenceFormView"
 msgid "Sequence"
 msgstr ""
@@ -2260,22 +2057,22 @@ msgctxt "web/views/SequenceFormView"
 msgid "Sequence Configuration"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:26
+#: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Copy Sequence Idempotency Record"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:26
+#: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Create Sequence Idempotency Record"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:26
+#: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Delete Sequence Idempotency Record"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:26
+#: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Edit Sequence Idempotency Record"
 msgstr ""
@@ -2290,83 +2087,33 @@ msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Select Sequence"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:26
 #: web/views/SequenceIdempotencyFormView.vue:8
+#: web/views/sequence_idempotency_actions.ts:11
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Sequence Idempotency Record"
 msgstr ""
 
-#: web/views/SequenceIdempotencyListView.vue:17
-msgctxt "web/views/SequenceIdempotencyListView"
-msgid "Copy Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceIdempotencyListView.vue:17
-msgctxt "web/views/SequenceIdempotencyListView"
-msgid "Create Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceIdempotencyListView.vue:17
-msgctxt "web/views/SequenceIdempotencyListView"
-msgid "Delete Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceIdempotencyListView.vue:17
-msgctxt "web/views/SequenceIdempotencyListView"
-msgid "Edit Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceIdempotencyListView.vue:17
-msgctxt "web/views/SequenceIdempotencyListView"
-msgid "Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceListView.vue:17
-msgctxt "web/views/SequenceListView"
-msgid "Copy Sequence"
-msgstr ""
-
-#: web/views/SequenceListView.vue:17
-msgctxt "web/views/SequenceListView"
-msgid "Create Sequence"
-msgstr ""
-
-#: web/views/SequenceListView.vue:17
-msgctxt "web/views/SequenceListView"
-msgid "Delete Sequence"
-msgstr ""
-
-#: web/views/SequenceListView.vue:17
-msgctxt "web/views/SequenceListView"
-msgid "Edit Sequence"
-msgstr ""
-
-#: web/views/SequenceListView.vue:17
-msgctxt "web/views/SequenceListView"
-msgid "Sequence"
-msgstr ""
-
-#: web/views/StateFormView.vue:21
+#: web/views/state_actions.ts:10
 msgctxt "web/views/StateFormView"
 msgid "Copy State"
 msgstr ""
 
-#: web/views/StateFormView.vue:21
+#: web/views/state_actions.ts:10
 msgctxt "web/views/StateFormView"
 msgid "Create State"
 msgstr ""
 
-#: web/views/StateFormView.vue:21
+#: web/views/state_actions.ts:10
 msgctxt "web/views/StateFormView"
 msgid "Delete State"
 msgstr ""
 
-#: web/views/StateFormView.vue:21
+#: web/views/state_actions.ts:10
 msgctxt "web/views/StateFormView"
 msgid "Edit State"
 msgstr ""
 
-#: web/views/StateFormView.vue:16
+#: web/views/StateFormView.vue:14
 msgctxt "web/views/StateFormView"
 msgid "Required"
 msgstr ""
@@ -2376,7 +2123,7 @@ msgctxt "web/views/StateFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/StateFormView.vue:21
+#: web/views/state_actions.ts:11
 msgctxt "web/views/StateFormView"
 msgid "State"
 msgstr ""
@@ -2386,108 +2133,58 @@ msgctxt "web/views/StateFormView"
 msgid "State/Province Information"
 msgstr ""
 
-#: web/views/StateListView.vue:17
-msgctxt "web/views/StateListView"
-msgid "Copy State"
-msgstr ""
-
-#: web/views/StateListView.vue:17
-msgctxt "web/views/StateListView"
-msgid "Create State"
-msgstr ""
-
-#: web/views/StateListView.vue:17
-msgctxt "web/views/StateListView"
-msgid "Delete State"
-msgstr ""
-
-#: web/views/StateListView.vue:17
-msgctxt "web/views/StateListView"
-msgid "Edit State"
-msgstr ""
-
-#: web/views/StateListView.vue:17
-msgctxt "web/views/StateListView"
-msgid "State"
-msgstr ""
-
-#: web/views/UoMCategoryFormView.vue:26
+#: web/views/uom_category_actions.ts:10
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Copy Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:26
+#: web/views/uom_category_actions.ts:10
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Create Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:26
+#: web/views/uom_category_actions.ts:10
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Delete Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:26
+#: web/views/uom_category_actions.ts:10
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Edit Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:15
+#: web/views/UoMCategoryFormView.vue:13
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:26
 #: web/views/UoMCategoryFormView.vue:3
+#: web/views/uom_category_actions.ts:11
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryListView.vue:17
-msgctxt "web/views/UoMCategoryListView"
-msgid "Copy Unit of Measure Category"
-msgstr ""
-
-#: web/views/UoMCategoryListView.vue:17
-msgctxt "web/views/UoMCategoryListView"
-msgid "Create Unit of Measure Category"
-msgstr ""
-
-#: web/views/UoMCategoryListView.vue:17
-msgctxt "web/views/UoMCategoryListView"
-msgid "Delete Unit of Measure Category"
-msgstr ""
-
-#: web/views/UoMCategoryListView.vue:17
-msgctxt "web/views/UoMCategoryListView"
-msgid "Edit Unit of Measure Category"
-msgstr ""
-
-#: web/views/UoMCategoryListView.vue:17
-msgctxt "web/views/UoMCategoryListView"
-msgid "Unit of Measure Category"
-msgstr ""
-
-#: web/views/UoMFormView.vue:21
+#: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Copy Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:21
+#: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Create Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:21
+#: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Delete Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:21
+#: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:16
+#: web/views/UoMFormView.vue:14
 msgctxt "web/views/UoMFormView"
 msgid "Required"
 msgstr ""
@@ -2497,7 +2194,7 @@ msgctxt "web/views/UoMFormView"
 msgid "Select Category"
 msgstr ""
 
-#: web/views/UoMFormView.vue:21
+#: web/views/uom_actions.ts:11
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure"
 msgstr ""
@@ -2505,30 +2202,5 @@ msgstr ""
 #: web/views/UoMFormView.vue:3
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure Information"
-msgstr ""
-
-#: web/views/UoMListView.vue:17
-msgctxt "web/views/UoMListView"
-msgid "Copy Unit of Measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:17
-msgctxt "web/views/UoMListView"
-msgid "Create Unit of Measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:17
-msgctxt "web/views/UoMListView"
-msgid "Delete Unit of Measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:17
-msgctxt "web/views/UoMListView"
-msgid "Edit Unit of Measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:17
-msgctxt "web/views/UoMListView"
-msgid "Unit of Measure"
 msgstr ""
 

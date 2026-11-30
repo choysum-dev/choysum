@@ -9,15 +9,12 @@ SPDX-License-Identifier: Apache-2.0
     class="choy-page__title-actions flex min-w-0 shrink-0 items-center gap-1"
   >
     <!-- Title is identity only; IO / title-menu open from the adjacent ⋮ trigger. -->
-    <h1
+    <ChoyCopyablePageTitle
       v-if="menuTitle"
       :id="menuTitleId || undefined"
-      data-slot="page-title"
-      :title="menuTitle"
+      :text="menuTitle"
       :class="menuTitleClass"
-    >
-      {{ menuTitle }}
-    </h1>
+    />
     <ChoyPageIoMenu
       v-if="hasIoMenu || $slots['title-menu']"
       :action-import="hasIoMenu ? actionImport : false"
@@ -35,6 +32,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import ChoyCopyablePageTitle from './ChoyCopyablePageTitle.vue';
 import ChoyPageIoMenu from './ChoyPageIoMenu.vue';
 import type { PageIoMenuListRef } from './ChoyPageIoMenu.vue';
 import type { ClassValue } from '../../lib/utils';
@@ -42,7 +40,7 @@ import type { ClassValue } from '../../lib/utils';
 /**
  * Shared title + ⋮ IO cluster for ChoyPage and view chrome.
  * `#title-menu` items land inside the ⋮ menu; default slot stays beside the cluster.
- * When `menuTitle` is set (View Action Bar), the title is plain text; the menu
+ * When `menuTitle` is set (View Action Bar), the title is click-to-copy; the menu
  * uses the default EllipsisVertical trigger next to it.
  */
 defineProps<{
