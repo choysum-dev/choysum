@@ -8,7 +8,6 @@ SPDX-License-Identifier: Apache-2.0
     ref="formViewRef"
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: languageActions.create, edit: languageActions.edit, copy: languageActions.copy, delete: languageActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
     @update-success="reloadActiveLanguagesAfterLanguageSave"
     @create-success="reloadActiveLanguagesAfterLanguageSave"
@@ -204,7 +203,7 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const languageActions = defineModelActions('base.Language', { entityTitle: _lt('Language') });
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 
@@ -231,7 +230,7 @@ const { busy: reloadBusy, run: runReloadTerminologyWorkflow } = useFormWorkflowA
   reload: 'none',
 });
 
-const canWriteLanguage = computed(() => hasAction(languageActions.edit));
+const canWriteLanguage = computed(() => canAction(languageActions.edit));
 
 function resolveRowFields(
   formData: Record<string, unknown> | undefined,

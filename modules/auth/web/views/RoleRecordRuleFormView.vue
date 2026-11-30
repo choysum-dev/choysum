@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
       copy: recordRuleActions.copy,
       delete: recordRuleActions.delete,
     }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Record Rule')" class="mb-3.5">
@@ -74,7 +73,6 @@ import type RoleRecordRule from '@/auth/service/models/role_record_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import RoleRecordRuleAudienceHints from '@/auth/web/views/RoleRecordRuleAudienceHints.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -100,6 +98,5 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleRecordRuleFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const recordRuleActions = defineModelActions('auth.RoleRecordRule', { entityTitle: _lt('Record Rule') });
-const { hasAction } = usePermission();
 </script>
 

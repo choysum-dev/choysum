@@ -10,7 +10,7 @@ import { setupAppMenu } from './menu';
 import { watch } from 'vue';
 import { applyPermissionToMenus } from './menu/applyPermissionToMenus';
 import { hasAction as hasActionRaw } from '@/auth/web/permission';
-import { setGlobalActionChecker } from '@/web/web/directives/action';
+import { setActionAclChecker } from '@/web/web/actionAcl/checker';
 import { setupTokenProvider } from './setup_token_provider';
 
 export { setupTokenProvider } from './setup_token_provider';
@@ -23,7 +23,7 @@ export { setupTokenProvider } from './setup_token_provider';
 export function setupApp(app: ChoysumWebApp): void {
   const authStore = useAuthStore();
 
-  setGlobalActionChecker((resourceId: string | undefined) => {
+  setActionAclChecker((resourceId: string | undefined) => {
     const meta = (authStore.identity as any)?.metadata as any;
     return hasActionRaw(resourceId, authStore.permissionState, {
       activeCompanyId: meta?.activeCompanyId,
@@ -81,7 +81,7 @@ export function setupApp(app: ChoysumWebApp): void {
   // Clear auth-owned global state during unmount.
   app.unmount = () => {
     authStore.clearAuth();
-    setGlobalActionChecker(undefined);
+    setActionAclChecker(undefined);
 
     if (import.meta.env.DEV) {
       console.debug('[Auth] Cleared auth state during app unmount');

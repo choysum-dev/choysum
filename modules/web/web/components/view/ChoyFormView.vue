@@ -93,7 +93,7 @@ SPDX-License-Identifier: Apache-2.0
           type="button"
           data-testid="form-primary-edit"
           :action-id="actionIds?.edit"
-          :has-action="hasAction"
+          :can-action="canAction"
           @execute="handleEdit"
         >
           <Pencil class="size-4" aria-hidden="true" />
@@ -124,7 +124,7 @@ SPDX-License-Identifier: Apache-2.0
         v-if="showOverflowNew"
         data-testid="form-overflow-new"
         :action-id="actionIds?.create"
-        :has-action="hasAction"
+        :can-action="canAction"
         @execute="handleCreate"
       >
         <Plus class="size-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ SPDX-License-Identifier: Apache-2.0
         v-if="showOverflowCopy"
         data-testid="form-overflow-copy"
         :action-id="actionIds?.copy"
-        :has-action="hasAction"
+        :can-action="canAction"
         @execute="handleCopy"
       >
         <Copy class="size-4" aria-hidden="true" />
@@ -145,7 +145,7 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="form-overflow-delete"
         class="text-destructive focus:text-destructive"
         :action-id="actionIds?.delete"
-        :has-action="hasAction"
+        :can-action="canAction"
         @execute="handleDelete"
       >
         <Trash2 class="size-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ const props = withDefaults(
     showActions?: boolean;
     createTo?: CreateToProp;
     actionIds?: ActionIdMap;
-    hasAction?: (actionId: string | undefined) => boolean;
+    canAction?: (actionId: string | undefined) => boolean;
     showMessages?: boolean;
     onchangeSessionId?: string;
     onchangeDebounceMs?: number;
@@ -537,11 +537,11 @@ const { emitCancelable } = useCancelableEmit(emit as any);
 // =============================
 const formRef = ref<HTMLFormElement | null>(null);
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
-const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.hasAction));
-const canEdit = computed(() => canShowDeclaredAction(props.actionIds?.edit, props.hasAction));
-const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.hasAction));
-const canCopy = computed(() => canShowDeclaredAction(props.actionIds?.copy, props.hasAction));
-const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.hasAction));
+const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
+const canEdit = computed(() => canShowDeclaredAction(props.actionIds?.edit, props.canAction));
+const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
+const canCopy = computed(() => canShowDeclaredAction(props.actionIds?.copy, props.canAction));
+const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
 // Form controller.
 const controller = createFormController(store as any);
 const viewMode = computed<ViewMode>(() => {

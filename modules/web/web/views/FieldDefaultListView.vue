@@ -14,7 +14,6 @@ SPDX-License-Identifier: Apache-2.0
       create: fieldDefaultActions.create,
       delete: fieldDefaultActions.delete,
     }"
-    :has-action="hasAction"
     :detail-to="detailToForRow"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -52,7 +51,6 @@ import { computed } from 'vue';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyJsonField,
@@ -78,7 +76,6 @@ const createTo = computed(() => {
   return app ? `/web/field-defaults/${app}/new` : false;
 });
 
-const { hasAction } = usePermission();
 
 function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();

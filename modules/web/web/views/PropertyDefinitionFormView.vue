@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
       copy: propertyDefinitionActions.copy,
       delete: propertyDefinitionActions.delete,
     }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
@@ -62,7 +61,6 @@ SPDX-License-Identifier: Apache-2.0
 import { computed } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -96,7 +94,6 @@ const props = withDefaults(
   }
 );
 
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'PropertyDefinitionFormView');
 const { recordId, initialValues, viewMode, showHeader, createTo } = props;
 </script>

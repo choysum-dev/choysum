@@ -13,7 +13,6 @@ SPDX-License-Identifier: Apache-2.0
       copy: sandboxRecordActions.copy,
       delete: sandboxRecordActions.delete,
     }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <!--
@@ -445,11 +444,11 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'SandboxRecordFormView');
 const { recordId, initialValues, viewMode, showHeader, createTo } = props;
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const route = useRoute();
 const chatterResId = computed(() => String(recordId || route.params.id || '').trim());
 
-const canWriteRecord = computed(() => hasAction(sandboxRecordActions.edit));
+const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));
 
 function resolveWorkflowState(formData: Partial<SandboxRecord> | undefined): WorkflowState {
   const raw = String(formData?.State ?? formData?.Progress ?? 'draft').trim() || 'draft';

@@ -2,38 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Directive, DirectiveBinding } from 'vue';
-import { shallowRef } from 'vue';
 import { normalizeOptionalString } from '@/core/service/utils/normalization';
+import {
+  resolveActionAclChecker,
+  type ActionAclChecker,
+} from '@/web/web/actionAcl/checker';
 
 type BoolOperator = 'or' | 'and';
 type ActionMode = 'hide' | 'disable';
-
-/**
- * Checks whether a resource action is allowed.
- */
-type ActionChecker = (resourceId: string | undefined) => boolean;
-
-/** Reactive so ChoyAction ACL recomputes when auth installs the checker after mount. */
-const globalActionCheckerRef = shallowRef<ActionChecker | undefined>();
-
-/**
- * Installs the default permission checker used by the action directive.
- */
-export function setGlobalActionChecker(checker: ActionChecker | undefined): void {
-  globalActionCheckerRef.value = checker;
-}
-
-/** Current global ACL checker (used by ChoyAction when hasAction prop is omitted). */
-export function getGlobalActionChecker(): ActionChecker | undefined {
-  return globalActionCheckerRef.value;
-}
 
 /**
  * Object syntax supported by the action directive.
  */
 export interface ActionBindingObject {
   ids?: string | string[];
-  hasAction?: ActionChecker;
+  canAction?: ActionAclChecker;
   mode?: ActionMode;
   operator?: BoolOperator;
 }
@@ -45,7 +28,7 @@ export type ActionBindingValue = string | string[] | ActionBindingObject;
 
 interface NormalizedBinding {
   ids: string[];
-  hasAction?: ActionChecker;
+  canAction?: ActionAclChecker;
   mode: ActionMode;
   operator: BoolOperator;
 }
@@ -69,31 +52,31 @@ function normalizeBinding(binding: DirectiveBinding<ActionBindingValue>): Normal
   const obj = (isObjectValue ? binding.value : null) as ActionBindingObject | null;
 
   const ids = normalizeIds(obj?.ids ?? (Array.isArray(binding.value) || typeof binding.value === 'string' ? binding.value : undefined));
-  const hasAction = obj?.hasAction ?? globalActionCheckerRef.value;
+  const canAction = resolveActionAclChecker(obj?.canAction);
 
   const mode: ActionMode = obj?.mode ?? (binding.modifiers.disable ? 'disable' : 'hide');
   const operator: BoolOperator = obj?.operator ?? (binding.modifiers.and ? 'and' : 'or');
 
-  return { ids, hasAction, mode, operator };
+  return { ids, canAction, mode, operator };
 }
 
 /**
  * Evaluates whether the binding grants access to the current element.
  */
 function evaluatePermission(normalized: NormalizedBinding): boolean {
-  const { ids, hasAction, operator } = normalized;
+  const { ids, canAction, operator } = normalized;
 
   if (ids.length === 0) {
     return true;
   }
-  if (typeof hasAction !== 'function') {
+  if (typeof canAction !== 'function') {
     return false;
   }
 
   if (operator === 'and') {
-    return ids.every(id => hasAction(id));
+    return ids.every(id => canAction(id));
   }
-  return ids.some(id => hasAction(id));
+  return ids.some(id => canAction(id));
 }
 
 /**

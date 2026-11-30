@@ -50,12 +50,12 @@ export function shouldShowNameCreateEntry(opts: {
   hasKeyword: boolean;
   relationQualifiedName?: string | null;
   createActionId?: string;
-  hasAction?: ActionPredicate;
+  canAction?: ActionPredicate;
 }): boolean {
   if (!opts.allowCreate) return false;
   if (!opts.hasKeyword) return false;
   const actionId = resolveNameCreateActionId(opts.relationQualifiedName, opts.createActionId);
   // Unresolved id (no target / invalid qn) → hide. Explicit '' still skips ACL via canShowAction.
   if (actionId === undefined) return false;
-  return canShowAction(actionId, opts.hasAction);
+  return canShowAction(actionId, opts.canAction);
 }

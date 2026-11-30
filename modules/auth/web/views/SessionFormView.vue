@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: sessionActions.create, edit: sessionActions.edit, copy: sessionActions.copy, delete: sessionActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Session Information')" class="mb-3.5">
@@ -61,7 +60,6 @@ import type Session from '@/auth/service/models/session';
 
 import UserListView from '@/auth/web/views/UserListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyTextField, ChoyVarcharField } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -87,6 +85,5 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'SessionFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const sessionActions = defineModelActions('auth.Session', { entityTitle: _lt('Session') });
-const { hasAction } = usePermission();
 </script>
 

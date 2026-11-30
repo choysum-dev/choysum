@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: uomCategoryActions.create, edit: uomCategoryActions.edit, copy: uomCategoryActions.copy, delete: uomCategoryActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Unit of Measure Category')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -25,7 +24,6 @@ import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoMCategory from '@/base/service/models/uom_category';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyVarcharField} from '@/web';
@@ -45,7 +43,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const uomCategoryActions = defineModelActions('base.UoMCategory', { entityTitle: _lt('Unit of Measure Category') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'UoMCategoryFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

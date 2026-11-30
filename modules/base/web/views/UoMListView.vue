@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: uomActions.create, delete: uomActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -32,7 +31,6 @@ import type UoM from '@/base/service/models/uom';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
 
@@ -41,7 +39,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/UoMListView' });
 const props = defineProps<{ store?: ModelStore<UoM> }>();
 const store = resolvePageStore(props.store, 'UoMListView');
 const uomActions = defineModelActions('base.UoM', { entityTitle: _lt('Unit of Measure') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<UoM>();
 defineExpose(expose);
 </script>

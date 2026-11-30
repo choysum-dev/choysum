@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: addressActions.create, delete: addressActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -31,7 +30,6 @@ import type Address from '@/base/service/models/address';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
 
@@ -40,7 +38,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/AddressListView'
 const props = defineProps<{ store?: ModelStore<Address> }>();
 const store = resolvePageStore(props.store, 'AddressListView');
 const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Address') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<Address>();
 defineExpose(expose);
 </script>

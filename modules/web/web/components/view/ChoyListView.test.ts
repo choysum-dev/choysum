@@ -242,7 +242,7 @@ describe('ListView', () => {
         refreshAction: false,
         deleteAction: true,
         actionIds: { delete: 'test.action.delete' },
-        hasAction: () => true,
+        canAction: () => true,
       },
       plugins,
       slots: {

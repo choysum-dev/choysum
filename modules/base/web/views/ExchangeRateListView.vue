@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: exchangeRateActions.create, delete: exchangeRateActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -29,7 +28,6 @@ import type ExchangeRate from '@/base/service/models/exchange_rate';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyDateField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
 
@@ -38,7 +36,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/ExchangeRateList
 const props = defineProps<{ store?: ModelStore<ExchangeRate> }>();
 const store = resolvePageStore(props.store, 'ExchangeRateListView');
 const exchangeRateActions = defineModelActions('base.ExchangeRate', { entityTitle: _lt('Exchange Rate') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<ExchangeRate>();
 defineExpose(expose);
 </script>

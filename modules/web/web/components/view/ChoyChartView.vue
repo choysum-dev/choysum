@@ -34,11 +34,11 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="primary-actions">
         <!-- Keep New mounted during busy so the action bar does not flash. -->
         <ChoyAction
-          v-if="resolvedCreateTo"
+          v-if="resolvedCreateTo && canCreate"
           type="button"
           :busy="boardBusy"
           :action-id="actionIds?.create"
-          :has-action="hasAction"
+          :can-action="canAction"
           @execute="onCreate"
         >
           <Plus class="size-4" aria-hidden="true" />
@@ -474,7 +474,10 @@ import type { ChoySearchQuery } from './searchViewHelpers';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyButtonGroup from '../button/ChoyButtonGroup.vue';
 import ChoyAction from '../button/ChoyAction.vue';
-import type { ActionIdMap } from '@/web/web/components/view/actionVisibility';
+import {
+  canShowDeclaredAction,
+  type ActionIdMap,
+} from '@/web/web/components/view/actionVisibility';
 import ChoyEmpty from '../layout/ChoyEmpty.vue';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import ChoySearchFit from '@/web/web/components/view/ChoySearchFit.vue';
@@ -594,7 +597,7 @@ const props = withDefaults(
     createTo?: import('@/web/web/navigation/modelRouteIndex').CreateToProp;
     showRefresh?: boolean;
     actionIds?: ActionIdMap;
-    hasAction?: (actionId: string | undefined) => boolean;
+    canAction?: (actionId: string | undefined) => boolean;
     autoBootstrap?: boolean;
     beforeBootstrap?: () => Promise<void>;
     /** Optional remap for category / series labels after group snapshot mapping. */
@@ -632,6 +635,9 @@ try {
 } catch {
   chartRouter = null;
 }
+const canCreate = computed(() =>
+  canShowDeclaredAction(props.actionIds?.create, props.canAction),
+);
 const resolvedCreateTo = useResolvedCreateTo(
   () => {
     if (props.createTo !== undefined && props.createTo !== null) return props.createTo;

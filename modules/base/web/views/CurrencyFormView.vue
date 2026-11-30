@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: currencyActions.create, edit: currencyActions.edit, copy: currencyActions.copy, delete: currencyActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Currency Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -30,7 +29,6 @@ import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Currency from '@/base/service/models/currency';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDecimalField, ChoyFormView, ChoyGrid, ChoyVarcharField, ChoyIntField} from '@/web';
@@ -44,7 +42,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const currencyActions = defineModelActions('base.Currency', { entityTitle: _lt('Currency') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CurrencyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

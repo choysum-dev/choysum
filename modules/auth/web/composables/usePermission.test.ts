@@ -32,7 +32,7 @@ test('usePermission: computes ctx from identity.metadata', () => {
   });
 });
 
-test('usePermission: delegates canRoute/canMenu/hasAction to real permission helpers', () => {
+test('usePermission: delegates canRoute/canMenu/canAction to real permission helpers', () => {
   const permissionState = makeState(['auth.route.other'], ['auth.menu.user_list'], ['auth.action.user_edit']);
   const mockAuthStore = {
     identity: {
@@ -48,6 +48,6 @@ test('usePermission: delegates canRoute/canMenu/hasAction to real permission hel
 
   expect(perm.canRoute('auth.route.user_list')).toBe(false);
   expect(perm.canMenu('auth.menu.user_list')).toBe(true);
-  expect(perm.hasAction('auth.action.user_edit')).toBe(true);
+  expect(perm.canAction('auth.action.user_edit')).toBe(true);
   expect(perm.permissionState).toBe(permissionState);
 });

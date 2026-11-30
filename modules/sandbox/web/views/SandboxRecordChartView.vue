@@ -18,7 +18,6 @@ SPDX-License-Identifier: Apache-2.0
       :show-header="showHeader"
       :show-actions="true"
       :action-ids="{ create: sandboxRecordActions.create }"
-      :has-action="hasAction"
       :create-label="_t('New')"
       :default-groups="defaultGroups"
       :metrics="chartMetrics"
@@ -52,7 +51,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
   ChoyChartView,
@@ -80,7 +78,6 @@ const props = withDefaults(
 );
 const store = resolvePageStore(props.store, 'SandboxRecordChartView');
 const { showHeader } = props;
-const { hasAction } = usePermission();
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });

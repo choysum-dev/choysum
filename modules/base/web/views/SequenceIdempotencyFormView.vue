@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
       copy: sequenceIdempotencyActions.copy,
       delete: sequenceIdempotencyActions.delete,
     }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Sequence Idempotency Record')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -49,7 +48,6 @@ import type SequenceIdempotency from '@/base/service/models/sequence_idempotency
 import SequenceListView from './SequenceListView.vue';
 import CompanyListView from './CompanyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoyNumberField, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
@@ -68,7 +66,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', { entityTitle: _lt('Sequence Idempotency Record') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>
