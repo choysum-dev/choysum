@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :action-ids="{ create: uiResourceGrantActions.create, delete: uiResourceGrantActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -33,18 +32,9 @@ import { uiResourceGrantActions } from './role_ui_resource_actions';
 defineOptions({ name: 'RoleUiResourceListView', inheritAttrs: true });
 
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<RoleUiResource>;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<RoleUiResource> }>();
 
 const store = resolvePageStore(props.store, 'RoleUiResourceListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked UI-resource grant row in detail view.

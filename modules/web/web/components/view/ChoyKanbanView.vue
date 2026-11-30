@@ -11,6 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     :show-header="
       showHeader &&
       (!!slots.search ||
+        !!resolvedSearchView ||
         !!slots.trailing ||
         showActions ||
         !!pageTitle ||
@@ -68,10 +69,17 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" />
     </template>
 
-    <!-- Collection search is host-wired via #search (ChoySearchView); Kanban does not dual-mount search. -->
-    <template v-if="slots.search" #center>
+    <!-- Prefer #search (custom); else searchView prop (same contract as List). -->
+    <template v-if="showHeader && (slots.search || resolvedSearchView)" #center>
       <ChoySearchFit>
-        <slot name="search" :on-query-update="engine.applySearch" />
+        <slot v-if="slots.search" name="search" :on-query-update="engine.applySearch" />
+        <component
+          :is="resolvedSearchView"
+          v-else
+          class="min-w-0 w-full"
+          :store="boundStore"
+          @query-update="engine.applySearch"
+        />
       </ChoySearchFit>
     </template>
 
@@ -264,15 +272,17 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, ref, useSlots, watch, type PropType } from 'vue';
+import { computed, defineComponent, h, markRaw, ref, toRaw, useSlots, watch, type PropType } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import type { ClassValue } from '../../lib/utils';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type { Lane } from '@/web/web/query/types';
+import type { Lane, SearchViewComponent } from '@/web/web/query/types';
+import ChoySearchView from '@/web/web/components/view/ChoySearchView.vue';
 import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyAction from '../button/ChoyAction.vue';
 import {
+  canShowAction,
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
@@ -299,6 +309,7 @@ import {
 } from '@/web/web/composables/usePageContext';
 import { useChoyKanbanStoreEngine } from '@/web/web/composables/useChoyKanbanStoreEngine';
 import { useSearchFirstFrameHost } from '@/web/web/components/view/search/searchFirstFrame';
+import { shouldDeferToSearchFirstFrame } from '@/web/web/components/view/viewFirstFrame';
 import { createTranslate } from '@/web/web/i18n';
 import {
   applyChoyKanbanMove,
@@ -361,11 +372,19 @@ const props = withDefaults(
     store?: ModelStore<any>;
     showHeader?: boolean;
     showActions?: boolean;
+    /** When false, omit overflow Refresh (independent of showHeader/showActions). */
+    showRefresh?: boolean;
     createLabel?: string;
     /** false=off; omit=model-route index; string/route=override. */
     createTo?: CreateToProp;
     actionIds?: ActionIdMap;
     canAction?: (actionId: string | undefined) => boolean;
+    /**
+     * Collection search component (same contract as ChoyListView).
+     * When set and `#search` is omitted, mounts inside the header center.
+     * `#search` still wins for custom Search (e.g. default-groups).
+     */
+    searchView?: SearchViewComponent<any> | typeof ChoySearchView;
     readonly?: boolean;
     /**
      * Card drag behavior. `readonly` forces `none`.
@@ -403,6 +422,7 @@ const props = withDefaults(
   {
     showHeader: true,
     showActions: true,
+    showRefresh: true,
     createLabel: undefined,
     readonly: false,
     dragMode: 'lane',
@@ -419,10 +439,16 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
+const resolvedSearchView = computed(() => {
+  const view = props.searchView;
+  return view ? markRaw(toRaw(view as object)) : null;
+});
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(() => props.showHeader);
+const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
-  showRefresh: () => props.showActions && props.showHeader,
+  showRefresh: () =>
+    props.showActions && props.showHeader && props.showRefresh && canRefresh.value,
   hasOverflowSlot: () => !!slots['title-menu'],
 });
 
@@ -478,8 +504,13 @@ function emitActionError(action: KanbanActionErrorAction, error: unknown): void 
 }
 
 const firstFrame = useSearchFirstFrameHost(boundStore, {
-  // Header (and search slot outlet) only mounts when showHeader is true.
-  expectFirstFrame: () => !!props.showHeader && !!slots.search,
+  // Match List: only canonical ChoySearchView owns the first-frame gate.
+  expectFirstFrame: () =>
+    !!props.showHeader &&
+    shouldDeferToSearchFirstFrame({
+      searchView: resolvedSearchView.value,
+      canonicalSearchView: ChoySearchView,
+    }),
 });
 
 const engine = useChoyKanbanStoreEngine({

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
     v-on="$attrs"
   >
@@ -136,7 +136,6 @@ SPDX-License-Identifier: Apache-2.0
 import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ClientModel, BaseModel } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions } from './user_actions';
@@ -179,22 +178,14 @@ const CompanyListView = loadPickerView(() => import('@/base/web/views/CompanyLis
 const userDetailTab = ref('roles');
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<User>;
     recordId?: string;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+}>();
 
 const store = resolvePageStore(props.store, 'UserFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 
 const router = useRouter();
 

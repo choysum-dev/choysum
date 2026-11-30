@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, initialValues, viewMode }"
     :action-ids="{ create: partnerActions.create, edit: partnerActions.edit, copy: partnerActions.copy, delete: partnerActions.delete }"
     v-on="$attrs"
   >
@@ -210,7 +210,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Partner from '@/partner/service/models/partner';
 import CompanyListView from '@/base/web/views/CompanyListView.vue';
@@ -250,23 +249,15 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 /**
  * Props consumed by the partner form view.
  */
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<Partner>;
     recordId?: string;
     initialValues?: Partial<Partner>;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+}>();
 
 const store = resolvePageStore(props.store, 'PartnerFormView');
-const { recordId, initialValues, viewMode, showHeader, createTo } = props;
+const { recordId, initialValues, viewMode } = props;
 const { canAction } = usePermission();
 const activeTab = ref('contacts');
 

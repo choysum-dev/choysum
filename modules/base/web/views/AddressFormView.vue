@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: addressActions.create, edit: addressActions.edit, copy: addressActions.copy, delete: addressActions.delete }"
     v-on="$attrs"
   >
@@ -45,7 +45,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
 import CountryListView from './CountryListView.vue';
@@ -64,12 +63,10 @@ const props = withDefaults(
     store?: ModelStore<Address>;
     recordId?: string;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  { showHeader: true, createTo: undefined }
+}>(),
+  {}
 );
 
 const store = resolvePageStore(props.store, 'AddressFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: currencyActions.create, edit: currencyActions.edit, copy: currencyActions.copy, delete: currencyActions.delete }"
     v-on="$attrs"
   >
@@ -26,7 +26,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Currency from '@/base/service/models/currency';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -37,11 +36,8 @@ import { currencyActions } from './currency_actions';
 defineOptions({ name: 'CurrencyFormView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/CurrencyFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
-const props = withDefaults(
-  defineProps<{ store?: ModelStore<Currency>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
-  { showHeader: true, createTo: undefined }
-);
+const props = defineProps<{ store?: ModelStore<Currency>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'CurrencyFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>
 

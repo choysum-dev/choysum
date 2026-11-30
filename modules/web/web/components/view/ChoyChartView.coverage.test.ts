@@ -4,6 +4,7 @@
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { nextTick } from 'vue';
 import ChoyChartView from './ChoyChartView.vue';
+import ChoySearchView from './ChoySearchView.vue';
 
 function makeStore(groups: unknown[] = ['CreatedAt:month']) {
   return {
@@ -281,16 +282,14 @@ describe('ChoyChartView coverage', () => {
     mounted.unmount();
   });
 
-  test('bootstrap with search slot defers empty apply to first-frame onSearch', async () => {
+  test('bootstrap with ChoySearchView defers empty apply to first-frame onSearch', async () => {
     let applyCalls = 0;
     const mounted = mountApp(ChoyChartView as any, {
       props: {
         store: makeStore(['TokenType']),
         autoBootstrap: false,
         metrics: [{ alias: 'count', label: 'Count' }],
-      },
-      slots: {
-        search: () => null,
+        searchView: ChoySearchView,
       },
     });
     await flushPromises();

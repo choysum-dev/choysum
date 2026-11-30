@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, initialValues, viewMode }"
     :action-ids="{
       create: fieldDefaultActions.create,
       edit: fieldDefaultActions.edit,
@@ -64,7 +64,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
@@ -83,22 +82,14 @@ defineOptions({ name: 'FieldDefaultFormView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/FieldDefaultFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<any>;
     application: string;
     recordId?: string;
     initialValues?: Record<string, unknown>;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  }
-);
+}>();
 
 const store = resolvePageStore(props.store, 'FieldDefaultFormView');
-const { recordId, initialValues, viewMode, showHeader, createTo } = props;
+const { recordId, initialValues, viewMode } = props;
 </script>

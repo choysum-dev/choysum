@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
       :store="store"
       :searchView="ChoySearchView"
       :show-header="showHeader"
-      :show-actions="true"
       data-testid="module-catalog-table"
       @row-click="onRowClick"
     >

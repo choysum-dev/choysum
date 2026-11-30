@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     ref="formViewRef"
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, initialValues, viewMode }"
     :action-ids="{
       create: sandboxRecordActions.create,
       edit: sandboxRecordActions.edit,
@@ -350,7 +350,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute, type RouteLocationRaw } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -427,23 +427,15 @@ const { busy: stateBusy, run: runStateWorkflow } = useFormWorkflowAction({
 
 type WorkflowState = 'draft' | 'open' | 'done';
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<SandboxRecord>;
     recordId?: string;
     initialValues?: Partial<SandboxRecord>;
     viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-    createTo: undefined,
-  },
-);
+}>();
 
 const store = resolvePageStore(props.store, 'SandboxRecordFormView');
-const { recordId, initialValues, viewMode, showHeader, createTo } = props;
+const { recordId, initialValues, viewMode } = props;
 const { canAction } = usePermission();
 const route = useRoute();
 const chatterResId = computed(() => String(recordId || route.params.id || '').trim());

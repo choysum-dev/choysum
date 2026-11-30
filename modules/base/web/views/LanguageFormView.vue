@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     ref="formViewRef"
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: languageActions.create, edit: languageActions.edit, copy: languageActions.copy, delete: languageActions.delete }"
     v-on="$attrs"
     @update-success="reloadActiveLanguagesAfterLanguageSave"
@@ -156,7 +156,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import { CircleCheck, CircleOff, Languages } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Language from '@/base/service/models/language';
@@ -198,13 +197,10 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 const personNameFormatRules = createPersonNameFormatRules(
   _t('Person name format must include {FirstName} and/or {LastName}')
 );
-const props = withDefaults(
-  defineProps<{ store?: ModelStore<Language>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
-  { showHeader: true, createTo: undefined }
-);
+const props = defineProps<{ store?: ModelStore<Language>; recordId?: string; viewMode?: ViewMode }>();
 const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 
 type FormViewApi = {
   reloadDisplay?: () => Promise<void>;

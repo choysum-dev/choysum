@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :action-ids="{ create: methodAccessActions.create, delete: methodAccessActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -36,18 +35,9 @@ import { methodAccessActions } from './role_method_access_actions';
 defineOptions({ name: 'RoleMethodAccessListView', inheritAttrs: true });
 
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<RoleMethodAccess>;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<RoleMethodAccess> }>();
 
 const store = resolvePageStore(props.store, 'RoleMethodAccessListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked method-access row in detail view.
