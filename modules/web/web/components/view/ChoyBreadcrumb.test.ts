@@ -441,4 +441,193 @@ describe('ChoyBreadcrumb', () => {
     (globalThis as any).ResizeObserver = PrevRO;
     restoreDropdownStubs();
   });
+
+  test('soft maxItems collapses deep trails on mid-width hosts that still fit pixels', async () => {
+    installDropdownStubs();
+    const PrevRO = (globalThis as any).ResizeObserver;
+    const observers: Array<{ cb: ResizeObserverCallback; el: Element }> = [];
+    (globalThis as any).ResizeObserver = class {
+      private cb: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) {
+        this.cb = cb;
+      }
+      observe(el: Element) {
+        observers.push({ cb: this.cb, el });
+        this.cb([], this as any);
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(ChoyBreadcrumb as any, {
+            maxItems: 4,
+            items: [
+              { label: 'A', to: '/a' },
+              { label: 'B', to: '/b' },
+              { label: 'C', to: '/c' },
+              { label: 'D', to: '/d' },
+              { label: 'E' },
+            ],
+          });
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    await nextTick();
+
+    const root = mounted.q('[data-anchor=choy.breadcrumb]') as HTMLElement | null;
+    // Under the 720 soft-cap threshold, but wide enough that raw pixels fit.
+    Object.defineProperty(root!, 'clientWidth', { configurable: true, get: () => 500 });
+
+    const measure = mounted.q('[data-testid=choy-breadcrumb-measure]') as HTMLElement | null;
+    measure!.querySelectorAll('[data-measure-index]').forEach((node) => {
+      Object.defineProperty(node, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          width: 20,
+          height: 16,
+          top: 0,
+          left: 0,
+          bottom: 16,
+          right: 20,
+          x: 0,
+          y: 0,
+          toJSON() {
+            return {};
+          },
+        }),
+      });
+    });
+    for (const sel of ['[data-measure=ellipsis]', '[data-measure=sep]']) {
+      const node = measure!.querySelector(sel) as HTMLElement | null;
+      if (!node) continue;
+      Object.defineProperty(node, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          width: 10,
+          height: 16,
+          top: 0,
+          left: 0,
+          bottom: 16,
+          right: 10,
+          x: 0,
+          y: 0,
+          toJSON() {
+            return {};
+          },
+        }),
+      });
+    }
+
+    observers[0]?.cb([], observers[0]!.el as any);
+    await flushPromises();
+    await nextTick();
+
+    expect(mounted.q('[data-testid=choy-breadcrumb-ellipsis]')).not.toBeNull();
+    expect(visibleTrailLabels(root)).toEqual(['A', 'D', 'E']);
+
+    mounted.unmount();
+    (globalThis as any).ResizeObserver = PrevRO;
+    restoreDropdownStubs();
+  });
+
+  test('estimates crumb widths when measure rects are zero and tightens on overflow', async () => {
+    installDropdownStubs();
+    const PrevRO = (globalThis as any).ResizeObserver;
+    const observers: Array<{ cb: ResizeObserverCallback; el: Element }> = [];
+    (globalThis as any).ResizeObserver = class {
+      private cb: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) {
+        this.cb = cb;
+      }
+      observe(el: Element) {
+        observers.push({ cb: this.cb, el });
+        this.cb([], this as any);
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(ChoyBreadcrumb as any, {
+            maxItems: 6,
+            items: [
+              { label: '访问', to: '/a' },
+              { label: '用户', to: '/b' },
+              { label: '详情', to: '/c' },
+              { label: '公司', to: '/d' },
+              { label: '币种' },
+            ],
+          });
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    await nextTick();
+
+    const root = mounted.q('[data-anchor=choy.breadcrumb]') as HTMLElement | null;
+    Object.defineProperty(root!, 'clientWidth', { configurable: true, get: () => 400 });
+
+    const measure = mounted.q('[data-testid=choy-breadcrumb-measure]') as HTMLElement | null;
+    measure!.querySelectorAll('[data-measure-index]').forEach((node) => {
+      Object.defineProperty(node, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON() {
+            return {};
+          },
+        }),
+      });
+    });
+    for (const sel of ['[data-measure=ellipsis]', '[data-measure=sep]']) {
+      const node = measure!.querySelector(sel) as HTMLElement | null;
+      if (!node) continue;
+      Object.defineProperty(node, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON() {
+            return {};
+          },
+        }),
+      });
+    }
+
+    const list = mounted.q('[data-testid=choy-breadcrumb-list]') as HTMLElement | null;
+    expect(list).not.toBeNull();
+    Object.defineProperty(list!, 'clientWidth', { configurable: true, get: () => 200 });
+    Object.defineProperty(list!, 'scrollWidth', { configurable: true, get: () => 400 });
+
+    observers[0]?.cb([], observers[0]!.el as any);
+    await flushPromises();
+    await nextTick();
+    await nextTick();
+
+    expect(mounted.q('[data-testid=choy-breadcrumb-ellipsis]')).not.toBeNull();
+    expect(visibleTrailLabels(root).length).toBeGreaterThanOrEqual(2);
+
+    mounted.unmount();
+    (globalThis as any).ResizeObserver = PrevRO;
+    restoreDropdownStubs();
+  });
 });
