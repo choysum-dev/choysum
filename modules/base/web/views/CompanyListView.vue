@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: companyActions.create, delete: companyActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -32,7 +31,6 @@ import type Company from '@/base/service/models/company';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
 
@@ -45,7 +43,6 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'CompanyListView');
 
 const companyActions = defineModelActions('base.Company', { entityTitle: _lt('Company') });
-const { hasAction } = usePermission();
 
 
 const { listRef, expose } = useListViewExpose<Company>();

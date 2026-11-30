@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :action-ids="{ create: fieldRuleActions.create, delete: fieldRuleActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -32,7 +31,6 @@ import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -54,7 +52,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleFieldRuleListView');
 const { showHeader } = props;
 const fieldRuleActions = defineModelActions('auth.RoleFieldRule', { entityTitle: _lt('Field Rule') });
-const { hasAction } = usePermission();
 
 /**
  * Open the clicked field-rule row in detail view.

@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :action-ids="{ create: roleActions.create, delete: roleActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -30,7 +29,6 @@ import type Role from '@/auth/service/models/role';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -52,7 +50,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleListView');
 const { showHeader } = props;
 const roleActions = defineModelActions('auth.Role', { entityTitle: _lt('Role') });
-const { hasAction } = usePermission();
 
 /**
  * Open the clicked role record in detail view.

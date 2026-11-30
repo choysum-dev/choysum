@@ -119,7 +119,7 @@ export default defineComponent({
     const baseSetup = PartnerFormView?.setup?.(props, ctx) || {};
     const store = (baseSetup as { store: ModelStore<Partner> }).store;
     const { _t } = createTranslate('partner_bank', { scope: 'web/views/PartnerFormView' });
-    const { hasAction } = usePermission();
+    const { canAction } = usePermission();
 
     /**
      * Builds the default related bank account row.
@@ -138,7 +138,7 @@ export default defineComponent({
      * Reports whether the current actor can edit bank account rows.
      */
     function canEditBankAccounts() {
-      return hasAction(bankAccountActions.edit);
+      return canAction(bankAccountActions.edit);
     }
 
     /**
@@ -163,7 +163,6 @@ export default defineComponent({
       ...baseSetup,
       store,
       _t,
-      hasAction,
       bankAccountActions,
       PartnerBankAccountFormView,
       PARTNER_DETAIL_TAB_PANELS_XPATH,

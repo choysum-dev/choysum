@@ -178,7 +178,7 @@ describe('ChoyFormView workspace height', () => {
                     create: 'auth.action.token_create',
                     edit: 'auth.action.token_edit',
                   },
-                  hasAction: () => true,
+                  canAction: () => true,
                 }),
             },
           );
@@ -231,7 +231,7 @@ describe('ChoyFormView workspace height', () => {
                       copy: 'meta.action.copy',
                       delete: 'meta.action.delete',
                     },
-                    hasAction: () => true,
+                    canAction: () => true,
                   },
                   {
                     'statusbar-buttons': () =>
@@ -304,7 +304,7 @@ describe('ChoyFormView workspace height', () => {
                     showHeader: true,
                     showActions: true,
                     showMessages: false,
-                    hasAction: () => true,
+                    canAction: () => true,
                   },
                   {
                     'statusbar-buttons': () =>
@@ -357,7 +357,7 @@ describe('ChoyFormView workspace height', () => {
                     showHeader: true,
                     showActions: true,
                     showMessages: false,
-                    hasAction: () => true,
+                    canAction: () => true,
                   },
                   {
                     'statusbar-buttons': () =>

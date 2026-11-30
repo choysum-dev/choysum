@@ -1,35 +1,41 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  resolveActionAclChecker,
+  type ActionAclChecker,
+} from '@/web/web/actionAcl/checker';
+
 /**
  * Standard action slots supported by common web views.
  */
 export type ActionIdMap = Partial<Record<'create' | 'edit' | 'delete' | 'copy' | 'refresh', string>>;
 
 /**
- * Predicate used to determine whether an action id is available.
+ * Optional ACL override; when omitted, {@link resolveActionAclChecker} uses ambient.
  */
-export type ActionPredicate = ((actionId: string | undefined) => boolean) | undefined;
+export type ActionPredicate = ActionAclChecker | undefined;
 
 /**
  * ACL gate for a UI action id.
  *
  * - Empty / missing id → true (ungated): used by tool slots such as Refresh, and by
  *   callers that intentionally skip ACL with an explicit empty string.
- * - Non-empty id → consult `hasAction` when provided; missing predicate → allow.
+ * - Non-empty id → `override ?? ambient`; missing checker → false (fail-closed).
  *
  * Form/List mutating toolbar slots (create/edit/copy/delete) must use
  * {@link canShowDeclaredAction} so omitting an id hides the button (opt-in).
  */
-export function canShowAction(actionId: string | undefined, hasAction: ActionPredicate): boolean {
+export function canShowAction(actionId: string | undefined, canAction?: ActionPredicate): boolean {
   const id = String(actionId ?? '').trim();
   if (!id) {
     return true;
   }
-  if (typeof hasAction !== 'function') {
-    return true;
+  const checker = resolveActionAclChecker(canAction);
+  if (typeof checker !== 'function') {
+    return false;
   }
-  return !!hasAction(id);
+  return !!checker(id);
 }
 
 /**
@@ -38,11 +44,11 @@ export function canShowAction(actionId: string | undefined, hasAction: ActionPre
  */
 export function canShowDeclaredAction(
   actionId: string | undefined,
-  hasAction: ActionPredicate
+  canAction?: ActionPredicate
 ): boolean {
   const id = String(actionId ?? '').trim();
   if (!id) {
     return false;
   }
-  return canShowAction(id, hasAction);
+  return canShowAction(id, canAction);
 }

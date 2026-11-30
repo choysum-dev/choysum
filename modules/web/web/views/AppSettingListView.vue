@@ -14,7 +14,6 @@ SPDX-License-Identifier: Apache-2.0
       create: appSettingActions.create,
       delete: appSettingActions.delete,
     }"
-    :has-action="hasAction"
     :detail-to="detailToForRow"
   >
     <template v-if="showSettingsSwitcher" #trailing>
@@ -45,7 +44,6 @@ import { computed } from 'vue';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyListView,
@@ -79,7 +77,6 @@ const createTo = computed(() => {
   return app ? `/web/app-settings/${app}/new` : false;
 });
 
-const { hasAction } = usePermission();
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch();
 
 const resolvedViewSwitcherOptions = computed(() => props.viewSwitcherOptions || []);

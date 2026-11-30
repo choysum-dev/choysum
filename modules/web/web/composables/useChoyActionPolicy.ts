@@ -4,7 +4,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 
 import { confirmChoyAction } from './confirmChoyAction';
-import { getGlobalActionChecker } from '../directives/action';
+import { resolveActionAclChecker, type ActionAclChecker } from '../actionAcl/checker';
 import { isConnectivityUnreachable } from '../stores/connectivityStore';
 
 export type ChoyActionMode = 'hide' | 'disable';
@@ -24,7 +24,8 @@ export type ChoyActionPolicyInput = {
   disabled?: boolean;
   busy?: boolean;
   actionId?: string;
-  hasAction?: (id: string | undefined) => boolean;
+  /** Optional ACL override; omitted → ambient {@link resolveActionAclChecker}. */
+  canAction?: ActionAclChecker;
   actionMode?: ChoyActionMode;
   requiresConnectivity?: boolean;
   confirm?: ChoyActionConfirm;
@@ -61,8 +62,8 @@ export function useChoyActionPolicy(
   function isActionAllowedNow(): boolean {
     const id = actionIdTrimmed.value;
     if (!id) return true;
-    const checker = props.hasAction ?? getGlobalActionChecker();
-    if (typeof checker !== 'function') return true;
+    const checker = resolveActionAclChecker(props.canAction);
+    if (typeof checker !== 'function') return false;
     return !!checker(id);
   }
 

@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :action-ids="{ create: uiResourceGrantActions.create, delete: uiResourceGrantActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -29,7 +28,6 @@ import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -51,7 +49,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleUiResourceListView');
 const { showHeader } = props;
 const uiResourceGrantActions = defineModelActions('auth.RoleUiResource', { entityTitle: _lt('UI Resource Grant') });
-const { hasAction } = usePermission();
 
 /**
  * Open the clicked UI-resource grant row in detail view.

@@ -44,7 +44,7 @@ SPDX-License-Identifier: Apache-2.0
       <!-- Tool-list primary CTA (Kanban is readonly — no default New). -->
       <template v-if="showHeader" #primary-actions>
         <ChoyAction
-          v-if="hasAction(moduleSyncAction)"
+          v-if="canAction(moduleSyncAction)"
           type="button"
           variant="ghost"
           data-testid="module-catalog-sync"
@@ -63,7 +63,7 @@ SPDX-License-Identifier: Apache-2.0
 
       <template v-if="showHeader" #secondary-actions>
         <ChoyAction
-          v-if="hasAction(moduleLoadDemoAction) && hasPendingDemo"
+          v-if="canAction(moduleLoadDemoAction) && hasPendingDemo"
           type="button"
           data-testid="module-catalog-load-demo"
           @execute="onLoadDemo"
@@ -99,7 +99,7 @@ SPDX-License-Identifier: Apache-2.0
           :status-variant="statusBadgeVariant(cardPayload(card))"
           :primary-action="primaryActionFor(cardPayload(card))"
           :primary-label="primaryActionLabel(primaryActionFor(cardPayload(card)))"
-          :show-uninstall="canUninstall(cardPayload(card)) && hasAction(moduleUninstallAction)"
+          :show-uninstall="canUninstall(cardPayload(card)) && canAction(moduleUninstallAction)"
           @primary="onPrimaryAction(cardPayload(card))"
           @uninstall="onUninstall(cardPayload(card))"
         />
@@ -168,7 +168,7 @@ defineOptions({ name: 'ModuleCatalogKanbanView', inheritAttrs: false });
 const { _t } = createTranslate('meta', { scope: 'web/views/ModuleCatalogKanbanView' });
 const router = useRouter();
 const route = useRoute();
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 
 const props = withDefaults(
   defineProps<{

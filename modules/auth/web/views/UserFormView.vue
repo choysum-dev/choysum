@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
@@ -146,7 +145,6 @@ import type Company from '@/base/service/models/company';
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyChatter, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyImageField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySection, ChoySelectionField, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneRefField, ChoyManyToManyRefTagsField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -198,7 +196,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'UserFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const userActions = defineModelActions('auth.User', { entityTitle: _lt('User') });
-const { hasAction } = usePermission();
 
 const router = useRouter();
 

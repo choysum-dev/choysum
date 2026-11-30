@@ -115,7 +115,7 @@ export default defineComponent({
     const baseSetup = PartnerFormView?.setup?.(props, ctx) || {};
     const store = (baseSetup as any)?.store as any;
     const { _t } = createTranslate('partner_commercial', { scope: 'web/views/PartnerFormView' });
-    const { hasAction } = usePermission();
+    const { canAction } = usePermission();
 
     /**
      * Builds the default related identifier row.
@@ -131,7 +131,7 @@ export default defineComponent({
      * Reports whether the current actor can edit identifier rows.
      */
     function canEditIdentifiers() {
-      return hasAction(partnerIdentifierActions.edit);
+      return canAction(partnerIdentifierActions.edit);
     }
 
     /**
@@ -162,7 +162,6 @@ export default defineComponent({
       ...baseSetup,
       store,
       _t,
-      hasAction,
       partnerIdentifierActions,
       PartnerIdentifierFormView,
       PARTNER_DETAIL_TAB_PANELS_XPATH,

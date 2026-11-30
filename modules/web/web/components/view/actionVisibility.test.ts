@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { syncFnRecorder } from '@/web/web/__tests__/mountApp';
+import { setActionAclChecker } from '@/web/web/actionAcl/checker';
 import { canShowAction, canShowDeclaredAction } from './actionVisibility';
 
 describe('canShowAction', () => {
@@ -12,8 +13,16 @@ describe('canShowAction', () => {
     expect(checker.calls.length).toBe(0);
   });
 
-  test('returns true when checker is missing', () => {
-    expect(canShowAction('auth.action.user_create', undefined)).toBe(true);
+  test('returns false when checker is missing (fail-closed)', () => {
+    setActionAclChecker(undefined);
+    expect(canShowAction('auth.action.user_create', undefined)).toBe(false);
+  });
+
+  test('uses ambient checker when override omitted', () => {
+    setActionAclChecker((id?: string) => id === 'auth.action.user_create');
+    expect(canShowAction('auth.action.user_create')).toBe(true);
+    expect(canShowAction('auth.action.user_delete')).toBe(false);
+    setActionAclChecker(undefined);
   });
 
   test('delegates to checker when both are provided', () => {
@@ -37,6 +46,7 @@ describe('canShowDeclaredAction', () => {
     const checker = syncFnRecorder((id: string | undefined) => id === 'auth.action.user_edit');
     expect(canShowDeclaredAction('auth.action.user_edit', checker)).toBe(true);
     expect(canShowDeclaredAction('auth.action.user_delete', checker)).toBe(false);
-    expect(canShowDeclaredAction('auth.action.user_edit', undefined)).toBe(true);
+    setActionAclChecker(undefined);
+    expect(canShowDeclaredAction('auth.action.user_edit', undefined)).toBe(false);
   });
 });

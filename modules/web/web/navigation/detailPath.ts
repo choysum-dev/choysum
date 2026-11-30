@@ -75,7 +75,7 @@ export function canOpenDetailRow(
 ): boolean {
   if (canOpenDetail == null) return true;
   if (typeof canOpenDetail === 'function') {
-    // Parameterless ACL getters (e.g. () => hasAction(...)) still run when row is missing.
+    // Parameterless ACL getters (e.g. () => canAction(...)) still run when row is missing.
     return !!canOpenDetail(row ?? {});
   }
   return !!canOpenDetail;

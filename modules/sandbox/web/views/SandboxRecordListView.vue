@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :action-ids="{ create: sandboxRecordActions.create, delete: sandboxRecordActions.delete }"
-    :has-action="hasAction"
   >
     <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher
@@ -136,8 +135,8 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'SandboxRecordListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
-const { hasAction } = usePermission();
-const canWriteRecord = computed(() => hasAction(sandboxRecordActions.edit));
+const { canAction } = usePermission();
+const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },

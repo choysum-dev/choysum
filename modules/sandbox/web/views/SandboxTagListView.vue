@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: tagActions.create, delete: tagActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
@@ -25,7 +24,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxTag from '@/sandbox/service/models/sandbox_tag';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import {
   ChoyBooleanField,
   ChoyListView,
@@ -43,7 +41,6 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'SandboxTagListView');
 
 const tagActions = sandboxTagActions;
-const { hasAction } = usePermission();
 
 const { listRef, expose } = useListViewExpose<SandboxTag>();
 defineExpose(expose);

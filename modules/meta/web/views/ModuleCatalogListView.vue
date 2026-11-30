@@ -16,14 +16,13 @@ SPDX-License-Identifier: Apache-2.0
       :searchView="ChoySearchView"
       :show-header="showHeader"
       :show-actions="true"
-      :has-action="hasAction"
       data-testid="module-catalog-table"
       @row-click="onRowClick"
     >
       <!-- Tool-list primary CTA replaces New (suppresses default create). -->
       <template v-if="showHeader" #primary-actions>
         <ChoyAction
-          v-if="hasAction(moduleSyncAction)"
+          v-if="canAction(moduleSyncAction)"
           type="button"
           variant="ghost"
           data-testid="module-catalog-sync"
@@ -42,7 +41,7 @@ SPDX-License-Identifier: Apache-2.0
 
       <template v-if="showHeader" #secondary-actions>
         <ChoyAction
-          v-if="hasAction(moduleLoadDemoAction) && hasPendingDemo"
+          v-if="canAction(moduleLoadDemoAction) && hasPendingDemo"
           type="button"
           data-testid="module-catalog-load-demo"
           @execute="onLoadDemo"
@@ -109,7 +108,7 @@ SPDX-License-Identifier: Apache-2.0
               {{ primaryActionLabel(primaryActionFor(row)) }}
             </ChoyAction>
             <ChoyAction
-              v-if="canUninstall(row) && hasAction(moduleUninstallAction)"
+              v-if="canUninstall(row) && canAction(moduleUninstallAction)"
               type="button"
               size="xs"
               variant="soft-destructive"
@@ -178,7 +177,7 @@ defineOptions({ name: 'ModuleCatalogListView', inheritAttrs: false });
 const { _t } = createTranslate('meta', { scope: 'web/views/ModuleCatalogListView' });
 const router = useRouter();
 const route = useRoute();
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 
 const props = withDefaults(
   defineProps<{

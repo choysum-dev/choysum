@@ -12,7 +12,7 @@ test('PartnerListView wires canOpenDetail onto ChoyListView (detail via model-ro
   const seen: { detailTo?: unknown; canOpenDetail?: unknown } = {};
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailTo', 'canOpenDetail', 'searchView', 'actionIds', 'hasAction'],
+    props: ['store', 'detailTo', 'canOpenDetail', 'searchView', 'actionIds', 'canAction'],
     setup(props: any) {
       seen.detailTo = props.detailTo;
       seen.canOpenDetail = props.canOpenDetail;

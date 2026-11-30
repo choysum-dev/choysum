@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: partnerActions.create, delete: partnerActions.delete }"
-    :has-action="hasAction"
     :can-open-detail="canOpenPartnerDetail"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -53,10 +52,10 @@ const props = defineProps<{
 }>();
 
 const store = resolvePageStore(props.store, 'PartnerListView');
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 
 function canOpenPartnerDetail() {
-  return hasAction(partnerOpenDetailAction);
+  return canAction(partnerOpenDetailAction);
 }
 
 const { listRef, expose } = useListViewExpose<Partner>();

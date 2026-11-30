@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :show-header="showHeader"
     :action-ids="{ create: tokenActions.create, delete: tokenActions.delete }"
-    :has-action="hasAction"
   >
     <!-- View-mode toggles only; ListView keeps pagination at the trailing edge. -->
     <template v-if="showHeader" #trailing>
@@ -43,7 +42,6 @@ import type Token from '@/auth/service/models/token';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import {
   ChoyBooleanField,
   ChoyDatetimeField,
@@ -75,7 +73,6 @@ const store = resolvePageStore(props.store, 'TokenListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const { showHeader } = props;
 const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
-const { hasAction } = usePermission();
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },

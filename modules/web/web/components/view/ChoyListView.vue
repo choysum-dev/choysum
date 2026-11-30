@@ -82,7 +82,7 @@ SPDX-License-Identifier: Apache-2.0
             variant="soft-destructive"
             :busy="deleteLoading"
             :action-id="actionIds?.delete"
-            :has-action="hasAction"
+            :can-action="canAction"
             @execute="handleDelete"
           >
             <Trash2 class="size-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ SPDX-License-Identifier: Apache-2.0
           v-if="resolvedCreateTo && canCreate"
           type="button"
           :action-id="actionIds?.create"
-          :has-action="hasAction"
+          :can-action="canAction"
           @execute="handleCreate"
         >
           <Plus class="size-4" aria-hidden="true" />
@@ -241,7 +241,7 @@ SPDX-License-Identifier: Apache-2.0
                       size="default"
                       variant="soft-primary"
                       :action-id="actionIds?.create"
-                      :has-action="hasAction"
+                      :can-action="canAction"
                       @execute="handleCreate"
                     >
                       <Plus class="size-4" aria-hidden="true" />
@@ -392,7 +392,7 @@ const props = withDefaults(
     refreshAction?: boolean;
     deleteAction?: boolean;
     actionIds?: ActionIdMap;
-    hasAction?: (actionId: string | undefined) => boolean;
+    canAction?: (actionId: string | undefined) => boolean;
     selectionMode?: 'multiple' | 'single';
     clickToSelect?: boolean;
     /**
@@ -579,9 +579,9 @@ const firstFrame = useSearchFirstFrameHost(store, {
     }),
 });
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
-const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.hasAction));
-const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.hasAction));
-const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.hasAction));
+const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
+const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
+const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
 const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,

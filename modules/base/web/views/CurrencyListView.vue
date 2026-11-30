@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: currencyActions.create, delete: currencyActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -29,7 +28,6 @@ import type Currency from '@/base/service/models/currency';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField} from '@/web';
 
@@ -38,7 +36,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/CurrencyListView
 const props = defineProps<{ store?: ModelStore<Currency> }>();
 const store = resolvePageStore(props.store, 'CurrencyListView');
 const currencyActions = defineModelActions('base.Currency', { entityTitle: _lt('Currency') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<Currency>();
 defineExpose(expose);
 </script>

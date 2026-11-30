@@ -75,7 +75,8 @@ const props = withDefaults(
     busy?: boolean;
     type?: 'button' | 'submit' | 'reset';
     actionId?: string;
-    hasAction?: (id: string | undefined) => boolean;
+    /** Optional ACL override; omitted → ambient action ACL checker. */
+    canAction?: (id: string | undefined) => boolean;
     actionMode?: ChoyActionMode;
     requiresConnectivity?: boolean;
     confirm?: ChoyActionConfirm;
