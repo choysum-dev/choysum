@@ -6,7 +6,10 @@ import { useRoute } from 'vue-router';
 import { defineStore } from 'pinia';
 import { MenuSymbol, getInstalledMenu } from '@/core/web/menu';
 import type { Menu, MenuItem } from '@/core/web/menu';
-import { breadcrumbTrailContainsPath } from '../breadcrumbTrailPaths';
+import {
+  breadcrumbTrailContainsPath,
+  syncBreadcrumbTrailPaths,
+} from '../breadcrumbTrailPaths';
 
 /**
  * Resolves the live Menu registry.
@@ -239,10 +242,14 @@ export const useMenuStore = defineStore('menu', () => {
 
   /**
    * Sets the active menu id, or clears it when null.
+   * Explicit menu selection leaves any related-record tour; drop mirrored trail
+   * paths until breadcrumbStore rebuilds for the new leaf (avoids sticky lock
+   * on stale module-level paths when the breadcrumb store is absent).
    */
   function setActiveMenu(menu: MenuItem | null) {
     activeMenuId.value = menu ? menu.id : null;
     selectionLocked.value = !!menu;
+    syncBreadcrumbTrailPaths([]);
   }
 
   /**

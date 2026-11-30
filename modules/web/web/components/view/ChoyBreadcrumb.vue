@@ -12,28 +12,37 @@ SPDX-License-Identifier: Apache-2.0
     <!--
       Off-flow measure strip (visibility:hidden still lays out).
       Do not use h-0/overflow-hidden — that zeroes getBoundingClientRect widths.
+      inert + aria-hidden keep duplicated labels out of AT / text extraction.
     -->
     <div
       ref="measureRef"
       aria-hidden="true"
+      inert
       class="pointer-events-none invisible absolute start-0 top-0 -z-10 flex whitespace-nowrap"
       data-testid="choy-breadcrumb-measure"
+      role="presentation"
     >
       <span
         v-for="(item, index) in items"
         :key="`m-${index}-${item.label}`"
         class="inline-flex items-center px-0 text-sm"
         :data-measure-index="index"
+        aria-hidden="true"
       >
         {{ item.label }}
       </span>
       <span
         class="inline-flex size-control items-center justify-center"
         data-measure="ellipsis"
+        aria-hidden="true"
       >
         <MoreHorizontal class="size-4" />
       </span>
-      <span class="inline-flex items-center" data-measure="sep">
+      <span
+        class="inline-flex items-center"
+        data-measure="sep"
+        aria-hidden="true"
+      >
         <ChevronRight class="size-3.5" />
       </span>
     </div>
@@ -133,11 +142,11 @@ import {
   DropdownMenuTrigger,
 } from '../vendor/ui/dropdown-menu';
 import {
-  collapseBreadcrumbAtTailStart,
-  collapseBreadcrumbByBudget,
-  collapseBreadcrumbByCount,
-  type BreadcrumbCollapsePlan,
-} from './collapseBreadcrumb';
+  estimateBreadcrumbLabelWidth,
+  nextOverflowTailStart,
+  planBreadcrumbCollapse,
+} from './choyBreadcrumbLayout';
+import type { BreadcrumbCollapsePlan } from './collapseBreadcrumb';
 
 export type ChoyBreadcrumbItem = {
   label: string;
@@ -154,11 +163,6 @@ const { _t } = createTranslate('web', {
   scope: 'web/components/view/ChoyBreadcrumb',
 });
 const moreLabel = computed(() => _t('More'));
-
-/** Leave air so a barely-fitting trail still collapses instead of packing edge-to-edge. */
-const BUDGET_SAFETY_PX = 48;
-/** Below this host width, also enforce maxItems so deep trails collapse on phones. */
-const SOFT_MAX_ITEMS_BELOW_PX = 720;
 
 /**
  * Breadcrumb nav over vendor Breadcrumb* (shadcn / sidebar-09 look).
@@ -202,7 +206,8 @@ try {
 }
 
 let resizeObserver: ResizeObserver | null = null;
-let overflowPasses = 0;
+let measureGen = 0;
+let unmounted = false;
 
 function resolveEl(raw: unknown): HTMLElement | null {
   if (!raw) return null;
@@ -219,13 +224,6 @@ function resolveListEl(): HTMLElement | null {
   return resolveEl(listRef.value);
 }
 
-function estimateLabelWidth(label: string): number {
-  const units = Array.from(label || '').reduce((sum, ch) => {
-    return sum + (/[\u3400-\u9fff\uf900-\ufaff]/.test(ch) ? 14 : 8);
-  }, 0);
-  return Math.max(12, units);
-}
-
 function readWidths() {
   const measureRoot = measureRef.value;
   if (!measureRoot) {
@@ -239,10 +237,16 @@ function readWidths() {
   for (let i = 0; i < items.value.length; i += 1) {
     const el = crumbEls[i] as HTMLElement | undefined;
     const measured = el ? Math.ceil(el.getBoundingClientRect().width) : 0;
-    widths.push(measured > 0 ? measured : estimateLabelWidth(items.value[i]?.label || ''));
+    widths.push(
+      measured > 0
+        ? measured
+        : estimateBreadcrumbLabelWidth(items.value[i]?.label || ''),
+    );
   }
   itemWidths.value = widths;
-  const ellipsisEl = measureRoot.querySelector('[data-measure=ellipsis]') as HTMLElement | null;
+  const ellipsisEl = measureRoot.querySelector(
+    '[data-measure=ellipsis]',
+  ) as HTMLElement | null;
   const sepEl = measureRoot.querySelector('[data-measure=sep]') as HTMLElement | null;
   const ellipsisMeasured = ellipsisEl
     ? Math.ceil(ellipsisEl.getBoundingClientRect().width)
@@ -261,49 +265,29 @@ function readAvailableWidth() {
 }
 
 function remasure() {
+  if (unmounted) return;
+  measureGen += 1;
+  const gen = measureGen;
   overflowTailStart.value = null;
-  overflowPasses = 0;
   readAvailableWidth();
   readWidths();
   void nextTick(() => {
-    tightenForOverflow();
+    if (unmounted || gen !== measureGen) return;
+    tightenForOverflow(gen);
   });
 }
 
-const collapsePlan = computed((): BreadcrumbCollapsePlan => {
-  const list = items.value;
-  const n = list.length;
-  if (!n) {
-    return { visibleIndexes: [], hiddenIndexes: [], showEllipsis: false };
-  }
-
-  if (overflowTailStart.value != null) {
-    return collapseBreadcrumbAtTailStart(n, overflowTailStart.value);
-  }
-
-  const budget = availableWidth.value;
-  const widths = itemWidths.value;
-  const countPlan = collapseBreadcrumbByCount(n, props.maxItems || 4);
-  if (budget > 0 && widths.length === n) {
-    // List gap applies on both sides of each separator flex child.
-    const listGap = 6;
-    const widthPlan = collapseBreadcrumbByBudget({
-      itemWidths: widths,
-      availableWidth: Math.max(0, budget - BUDGET_SAFETY_PX),
-      ellipsisWidth: ellipsisWidth.value || 28,
-      separatorWidth: (separatorWidth.value || 16) + 2 * listGap,
-    });
-    // Narrow hosts: keep the stricter of count vs width so 5-level tours
-    // collapse even when short CJK labels still "fit" pixel-wise.
-    if (budget < SOFT_MAX_ITEMS_BELOW_PX) {
-      return widthPlan.visibleIndexes.length <= countPlan.visibleIndexes.length
-        ? widthPlan
-        : countPlan;
-    }
-    return widthPlan;
-  }
-  return countPlan;
-});
+const collapsePlan = computed((): BreadcrumbCollapsePlan =>
+  planBreadcrumbCollapse({
+    itemCount: items.value.length,
+    availableWidth: availableWidth.value,
+    itemWidths: itemWidths.value,
+    ellipsisWidth: ellipsisWidth.value,
+    separatorWidth: separatorWidth.value,
+    maxItems: props.maxItems || 4,
+    overflowTailStart: overflowTailStart.value,
+  }),
+);
 
 const hiddenItems = computed(() =>
   collapsePlan.value.hiddenIndexes.map((i) => items.value[i]!).filter(Boolean),
@@ -338,36 +322,33 @@ function activateHidden(item: ChoyBreadcrumbItem) {
     return;
   }
   if (item.to && router) {
-    void router.push(item.to);
+    void Promise.resolve(router.push(item.to)).catch(() => {
+      // Navigation aborted or rejected; ignore.
+    });
   }
 }
 
-function currentTailStart(plan: BreadcrumbCollapsePlan, n: number): number {
-  if (!plan.showEllipsis) return 1;
-  // visible = [0, tailStart, ..., n-1]
-  return plan.visibleIndexes[1] ?? n - 1;
-}
-
-function tightenForOverflow() {
+function tightenForOverflow(gen: number) {
+  if (unmounted || gen !== measureGen) return;
   const listEl = resolveListEl();
   const n = items.value.length;
-  if (!listEl || n < 3 || overflowPasses > n) return;
-  // fe-qjs / detached nodes often report undefined; never treat that as overflow.
+  if (!listEl || n < 3) return;
   const clientW = listEl.clientWidth;
   const scrollW = listEl.scrollWidth;
   if (!Number.isFinite(clientW) || clientW < 64) return;
   if (!Number.isFinite(scrollW) || scrollW <= clientW + 1) return;
-  // Only refine after a real width budget was established.
   if (availableWidth.value < 64) return;
 
-  const plan = collapsePlan.value;
-  const tail = currentTailStart(plan, n);
-  if (tail >= n - 1 && plan.showEllipsis) return;
+  const next = nextOverflowTailStart({
+    itemCount: n,
+    plan: collapsePlan.value,
+  });
+  if (next == null) return;
 
-  overflowPasses += 1;
-  overflowTailStart.value = plan.showEllipsis ? Math.min(n - 1, tail + 1) : n - 1;
+  overflowTailStart.value = next;
   void nextTick(() => {
-    tightenForOverflow();
+    if (unmounted || gen !== measureGen) return;
+    tightenForOverflow(gen);
   });
 }
 
@@ -375,8 +356,8 @@ function bindObserver() {
   resizeObserver?.disconnect();
   resizeObserver = null;
   const root = resolveRootEl();
-  const parent = root?.parentElement ?? null;
-  const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+  const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver })
+    .ResizeObserver;
   if (!root || typeof Observer !== 'function') {
     remasure();
     return;
@@ -385,28 +366,32 @@ function bindObserver() {
     remasure();
   });
   resizeObserver.observe(root);
-  if (parent) resizeObserver.observe(parent);
   remasure();
 }
 
 onMounted(() => {
+  unmounted = false;
   void nextTick(() => {
     bindObserver();
   });
 });
 
 onBeforeUnmount(() => {
+  unmounted = true;
+  measureGen += 1;
   resizeObserver?.disconnect();
   resizeObserver = null;
 });
 
 watch(
-  items,
+  () =>
+    items.value
+      .map((it) => `${it.label}\0${String(it.to ?? '')}\0${it.onSelect ? '1' : '0'}`)
+      .join('\n'),
   () => {
     void nextTick(() => {
       remasure();
     });
   },
-  { deep: true },
 );
 </script>
