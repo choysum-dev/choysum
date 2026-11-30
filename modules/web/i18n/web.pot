@@ -391,8 +391,8 @@ msgctxt "web/components/field/ChoyHtmlField"
 msgid "Write rich text…"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:116
-#: web/components/field/ChoyImageField.vue:415
+#: web/components/field/ChoyImageField.vue:115
+#: web/components/field/ChoyImageField.vue:414
 msgctxt "web/components/field/ChoyImageField"
 msgid "Document module is not installed; image upload is unavailable."
 msgstr ""
@@ -403,7 +403,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Download"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:252
+#: web/components/field/ChoyImageField.vue:251
 msgctxt "web/components/field/ChoyImageField"
 msgid "Drop image here or click to upload"
 msgstr ""
@@ -418,9 +418,9 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image height exceeds maximum (%s px)"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:137
+#: web/components/field/ChoyImageField.vue:136
 #: web/components/field/ChoyImageField.vue:14
-#: web/components/field/ChoyImageField.vue:261
+#: web/components/field/ChoyImageField.vue:260
 msgctxt "web/components/field/ChoyImageField"
 msgid "Image preview"
 msgstr ""
@@ -430,7 +430,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image width exceeds maximum (%s px)"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:240
+#: web/components/field/ChoyImageField.vue:239
 msgctxt "web/components/field/ChoyImageField"
 msgid "Only raster image files are supported."
 msgstr ""
@@ -441,12 +441,12 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Remove"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:254
+#: web/components/field/ChoyImageField.vue:253
 msgctxt "web/components/field/ChoyImageField"
 msgid "Replace image"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:250
+#: web/components/field/ChoyImageField.vue:249
 msgctxt "web/components/field/ChoyImageField"
 msgid "Upload image"
 msgstr ""
@@ -701,12 +701,12 @@ msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:153
+#: web/components/field/ChoyManyToOneField.vue:154
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:162
+#: web/components/field/ChoyManyToOneField.vue:163
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create failed"
 msgstr ""
@@ -716,12 +716,12 @@ msgctxt "web/components/field/ChoyManyToOneField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:123
+#: web/components/field/ChoyManyToOneField.vue:124
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Please select..."
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:124
+#: web/components/field/ChoyManyToOneField.vue:125
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Select record"
 msgstr ""
@@ -731,12 +731,12 @@ msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneRefField.vue:168
+#: web/components/field/ChoyManyToOneRefField.vue:169
 msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToOneRefField.vue:177
+#: web/components/field/ChoyManyToOneRefField.vue:178
 msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Create failed"
 msgstr ""
@@ -746,12 +746,12 @@ msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneRefField.vue:124
+#: web/components/field/ChoyManyToOneRefField.vue:125
 msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Please select..."
 msgstr ""
 
-#: web/components/field/ChoyManyToOneRefField.vue:125
+#: web/components/field/ChoyManyToOneRefField.vue:126
 msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Select record"
 msgstr ""
@@ -1140,7 +1140,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Clear"
 msgstr ""
 
-#: web/components/field/ChoySelectionField.vue:413
+#: web/components/field/ChoySelectionField.vue:443
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Invalid option value: %s"
 msgstr ""
@@ -1170,7 +1170,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Show options"
 msgstr ""
 
-#: web/components/field/ChoySelectionField.vue:411
+#: web/components/field/ChoySelectionField.vue:441
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Value must be a string"
 msgstr ""
@@ -1542,6 +1542,22 @@ msgctxt "web/components/layout/ChoyConnectivityPill"
 msgid "Retry connection"
 msgstr ""
 
+#: web/components/layout/ChoyCopyablePageTitle.vue:36
+#: web/components/layout/ChoyCopyablePageTitle.vue:55
+msgctxt "web/components/layout/ChoyCopyablePageTitle"
+msgid "Copied"
+msgstr ""
+
+#: web/components/layout/ChoyCopyablePageTitle.vue:36
+msgctxt "web/components/layout/ChoyCopyablePageTitle"
+msgid "Copy"
+msgstr ""
+
+#: web/components/layout/ChoyCopyablePageTitle.vue:59
+msgctxt "web/components/layout/ChoyCopyablePageTitle"
+msgid "Copy failed"
+msgstr ""
+
 #: web/components/layout/ChoyGuestHeader.vue:67
 msgctxt "web/components/layout/ChoyGuestHeader"
 msgid "Home"
@@ -1562,7 +1578,7 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Mark all read"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:140
+#: web/components/layout/ChoyNotificationBell.vue:139
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "New notification"
 msgstr ""
@@ -1578,7 +1594,7 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:138
+#: web/components/layout/ChoyNotificationBell.vue:137
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Update on %s (%s)"
 msgstr ""
@@ -1698,7 +1714,7 @@ msgctxt "web/components/layout/NavigationHandoff"
 msgid "Loading..."
 msgstr ""
 
-#: web/components/layout/ChoyPage.vue:92
+#: web/components/layout/ChoyPage.vue:93
 msgctxt "web/components/layout/Page"
 msgid "Loading..."
 msgstr ""
@@ -1739,23 +1755,23 @@ msgctxt "web/components/terminology/TerminologyExportMenu"
 msgid "PO download failed"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:697
+#: web/components/view/ChoyChartView.vue:788
 msgctxt "web/components/view/ChartView"
 msgid "Bar"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:85
+#: web/components/view/ChoyChartView.vue:87
 msgctxt "web/components/view/ChartView"
 msgid "Chart type"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:299
+#: web/components/view/ChoyChartView.vue:379
 msgctxt "web/components/view/ChartView"
 msgid "Count"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:55
-#: web/components/view/ChoyChartView.vue:56
+#: web/components/view/ChoyChartView.vue:57
+#: web/components/view/ChoyChartView.vue:58
 msgctxt "web/components/view/ChartView"
 msgid "Cumulative"
 msgstr ""
@@ -1765,71 +1781,76 @@ msgctxt "web/components/view/ChartView"
 msgid "Failed to load"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:698
+#: web/components/view/ChoyChartView.vue:789
 msgctxt "web/components/view/ChartView"
 msgid "Line"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:283
-#: web/components/view/ChoyChartView.vue:38
+#: web/components/view/ChoyChartView.vue:363
+#: web/components/view/ChoyChartView.vue:40
 msgctxt "web/components/view/ChartView"
 msgid "Metric"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:38
+#: web/components/view/ChoyChartView.vue:40
 msgctxt "web/components/view/ChartView"
 msgid "Metric selection"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:198
+#: web/components/view/ChoyChartView.vue:251
 msgctxt "web/components/view/ChartView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:201
+#: web/components/view/ChoyChartView.vue:254
 msgctxt "web/components/view/ChartView"
 msgid "No data or grouping not configured"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:703
+#: web/components/view/ChoyChartView.vue:794
 msgctxt "web/components/view/ChartView"
 msgid "No sort"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:699
+#: web/components/view/ChoyChartView.vue:790
 msgctxt "web/components/view/ChartView"
 msgid "Pie"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:199
+#: web/components/view/ChoyChartView.vue:252
 msgctxt "web/components/view/ChartView"
 msgid "Refresh"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:70
+#: web/components/view/ChoyChartView.vue:72
 msgctxt "web/components/view/ChartView"
 msgid "Sort"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:704
+#: web/components/view/ChoyChartView.vue:795
 msgctxt "web/components/view/ChartView"
 msgid "Sort ascending"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:705
+#: web/components/view/ChoyChartView.vue:796
 msgctxt "web/components/view/ChartView"
 msgid "Sort descending"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:63
-#: web/components/view/ChoyChartView.vue:64
+#: web/components/view/ChoyChartView.vue:65
+#: web/components/view/ChoyChartView.vue:66
 msgctxt "web/components/view/ChartView"
 msgid "Stack"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:1265
+#: web/components/view/ChoyChartView.vue:1356
 msgctxt "web/components/view/ChartView"
 msgid "Total"
+msgstr ""
+
+#: web/components/view/ChoyBreadcrumb.vue:40
+msgctxt "web/components/view/ChoyBreadcrumb"
+msgid "More"
 msgstr ""
 
 #: web/components/view/ChoyFormPager.vue:71
@@ -1878,12 +1899,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:62
+#: web/components/view/ChoyFormView.vue:77
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:554
+#: web/components/view/ChoyFormView.vue:564
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -1924,8 +1945,8 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:547
-#: web/components/view/ChoyFormView.vue:552
+#: web/components/view/ChoyFormView.vue:555
+#: web/components/view/ChoyFormView.vue:562
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -1936,8 +1957,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:547
-#: web/components/view/ChoyFormView.vue:552
+#: web/components/view/ChoyFormView.vue:555
+#: web/components/view/ChoyFormView.vue:562
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -1947,61 +1968,56 @@ msgctxt "web/components/view/FormView"
 msgid "Status bar"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:114
+#: web/components/view/ChoyFormView.vue:116
 msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:104
-#: web/components/view/ChoyKanbanView.vue:71
+#: web/components/view/ChoyKanbanView.vue:107
+#: web/components/view/ChoyKanbanView.vue:74
 msgctxt "web/components/view/KanbanView"
 msgid "%s more"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:9
+#: web/components/view/ChoyKanbanView.vue:10
 msgctxt "web/components/view/KanbanView"
 msgid "Failed to load"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:191
-msgctxt "web/components/view/KanbanView"
-msgid "Failed to move card"
-msgstr ""
-
-#: web/components/view/ChoyKanbanView.vue:54
-#: web/components/view/ChoyKanbanView.vue:78
+#: web/components/view/ChoyKanbanView.vue:57
+#: web/components/view/ChoyKanbanView.vue:81
 msgctxt "web/components/view/KanbanView"
 msgid "Kanban board"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:90
+#: web/components/view/ChoyKanbanView.vue:93
 msgctxt "web/components/view/KanbanView"
 msgid "Move to %s"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:90
+#: web/components/view/ChoyKanbanView.vue:93
 msgctxt "web/components/view/KanbanView"
 msgid "Move to lane"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:286
+#: web/components/view/ChoyKanbanView.vue:329
 msgctxt "web/components/view/KanbanView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:63
-#: web/components/view/ChoyKanbanView.vue:90
-#: web/components/view/ChoyKanbanView.vue:97
+#: web/components/view/ChoyKanbanView.vue:100
+#: web/components/view/ChoyKanbanView.vue:66
+#: web/components/view/ChoyKanbanView.vue:93
 msgctxt "web/components/view/KanbanView"
 msgid "No cards"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:111
+#: web/components/view/ChoyKanbanView.vue:114
 msgctxt "web/components/view/KanbanView"
 msgid "No lanes"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:44
+#: web/components/view/ChoyKanbanView.vue:47
 msgctxt "web/components/view/KanbanView"
 msgid "Select lane"
 msgstr ""
@@ -2016,12 +2032,12 @@ msgctxt "web/components/view/ListView"
 msgid "Clear selection"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:88
+#: web/components/view/ChoyListView.vue:91
 msgctxt "web/components/view/ListView"
 msgid "Click to load more (%s remaining)"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:28
+#: web/components/view/ChoyListView.vue:30
 msgctxt "web/components/view/ListView"
 msgid "Delete"
 msgstr ""
@@ -2031,34 +2047,34 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:393
+#: web/components/view/ChoyListView.vue:406
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:2
-#: web/components/view/ChoyListView.vue:752
+#: web/components/view/ChoyListView.vue:765
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:459
+#: web/components/view/ChoyListView.vue:472
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:459
+#: web/components/view/ChoyListView.vue:472
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:102
-#: web/components/view/ChoyListView.vue:40
+#: web/components/view/ChoyListView.vue:105
+#: web/components/view/ChoyListView.vue:43
 msgctxt "web/components/view/ListView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:97
+#: web/components/view/ChoyListView.vue:100
 msgctxt "web/components/view/ListView"
 msgid "No data"
 msgstr ""
@@ -2073,7 +2089,7 @@ msgctxt "web/components/view/ListView"
 msgid "Selection actions"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:81
+#: web/components/view/ChoyListView.vue:84
 msgctxt "web/components/view/ListView"
 msgid "Toggle group %s"
 msgstr ""
@@ -2103,12 +2119,12 @@ msgctxt "web/components/view/ViewBase"
 msgid "Actions"
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:99
+#: web/components/view/ChoyViewBase.vue:100
 msgctxt "web/components/view/ViewBase"
 msgid "Primary actions"
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:100
+#: web/components/view/ChoyViewBase.vue:101
 msgctxt "web/components/view/ViewBase"
 msgid "Secondary actions"
 msgstr ""
@@ -2559,22 +2575,22 @@ msgctxt "web/composables/search/useSearch"
 msgid "Not configured"
 msgstr ""
 
-#: web/composables/useChoyFormDialogShell.ts:58
+#: web/composables/useChoyFormDialogShell.ts:55
 msgctxt "web/composables/useChoyFormDialogShell"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useChoyFormDialogShell.ts:57
+#: web/composables/useChoyFormDialogShell.ts:54
 msgctxt "web/composables/useChoyFormDialogShell"
 msgid "Discard"
 msgstr ""
 
-#: web/composables/useChoyFormDialogShell.ts:54
+#: web/composables/useChoyFormDialogShell.ts:51
 msgctxt "web/composables/useChoyFormDialogShell"
 msgid "Unsaved changes"
 msgstr ""
 
-#: web/composables/useChoyFormDialogShell.ts:53
+#: web/composables/useChoyFormDialogShell.ts:50
 msgctxt "web/composables/useChoyFormDialogShell"
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
@@ -2599,22 +2615,22 @@ msgctxt "web/composables/useChoyMessage"
 msgid "Warning"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:126
+#: web/composables/useFormViewLifecycle.ts:145
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:125
+#: web/composables/useFormViewLifecycle.ts:144
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Discard"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:122
+#: web/composables/useFormViewLifecycle.ts:141
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Unsaved changes"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:121
+#: web/composables/useFormViewLifecycle.ts:140
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
@@ -2858,27 +2874,27 @@ msgctxt "web/import/ImportPanel"
 msgid "Upload a UTF-8 CSV. Map columns to importable fields from the catalog."
 msgstr ""
 
-#: web/menu/menus.ts:76
+#: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
 msgid "Export Templates"
 msgstr ""
 
-#: web/menu/menus.ts:64
+#: web/menu/menus.ts:66
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:46
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:58
+#: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:70
+#: web/menu/menus.ts:72
 msgctxt "web/menu/menus"
 msgid "Saved Filters"
 msgstr ""
@@ -2888,8 +2904,8 @@ msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr ""
 
-#: web/menu/menus.ts:33
-#: web/menu/menus.ts:52
+#: web/menu/menus.ts:34
+#: web/menu/menus.ts:54
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -3177,12 +3193,12 @@ msgctxt "web/route/userFilterRoutes"
 msgid "Saved Filters"
 msgstr ""
 
-#: web/stores/breadcrumbStore/index.ts:20
+#: web/stores/breadcrumbStore/index.ts:21
 msgctxt "web/stores/breadcrumbStore"
 msgid "Details"
 msgstr ""
 
-#: web/stores/breadcrumbStore/index.ts:19
+#: web/stores/breadcrumbStore/index.ts:20
 msgctxt "web/stores/breadcrumbStore"
 msgid "Page"
 msgstr ""
@@ -3223,7 +3239,7 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:21
+#: web/views/AppSettingFormView.vue:19
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
@@ -3236,16 +3252,6 @@ msgstr ""
 #: web/views/AppSettingListView.vue:11
 msgctxt "web/views/AppSettingListView"
 msgid "Key"
-msgstr ""
-
-#: web/views/AppSettingListView.vue:48
-msgctxt "web/views/AppSettingListView"
-msgid "Parameters View"
-msgstr ""
-
-#: web/views/AppSettingListView.vue:47
-msgctxt "web/views/AppSettingListView"
-msgid "Settings View"
 msgstr ""
 
 #: web/views/AppSettingListView.vue:12
@@ -3328,7 +3334,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:22
+#: web/views/ExportTemplateFormView.vue:20
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
 msgstr ""
@@ -3413,7 +3419,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:21
+#: web/views/FieldDefaultFormView.vue:19
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr ""
@@ -3508,7 +3514,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:19
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr ""
@@ -3548,7 +3554,7 @@ msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
 msgstr ""
 
-#: web/views/TranslationTermFormView.vue:35
+#: web/views/TranslationTermFormView.vue:30
 msgctxt "web/views/TranslationTermFormView"
 msgid "Edit Translation Term"
 msgstr ""
@@ -3623,7 +3629,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:22
+#: web/views/UserFilterFormView.vue:20
 msgctxt "web/views/UserFilterFormView"
 msgid "Required"
 msgstr ""

@@ -81,14 +81,12 @@ SPDX-License-Identifier: Apache-2.0
             class="choy-page__title-row flex min-h-control items-start justify-between gap-3"
           >
             <div v-if="showPageTitle || description" class="min-w-0 flex-1 space-y-1">
-              <h1
+              <ChoyCopyablePageTitle
                 v-if="showPageTitle"
                 :id="pageTitleId"
-                data-slot="page-title"
+                :text="effectiveTitle"
                 class="choy-page__title min-w-0 truncate text-lg font-semibold text-foreground"
-              >
-                {{ effectiveTitle }}
-              </h1>
+              />
               <p
                 v-if="description"
                 data-slot="page-description"
@@ -176,6 +174,7 @@ import {
 } from '../../composables/usePageContext';
 import type { ModelStore } from '../../stores/modelStore';
 import { blurFocusedDescendant } from './choy_page_loading_focus';
+import ChoyCopyablePageTitle from './ChoyCopyablePageTitle.vue';
 import ChoyPageTitleActions from './ChoyPageTitleActions.vue';
 import ChoySpinner from './ChoySpinner.vue';
 import type { PageIoMenuListRef } from './ChoyPageIoMenu.vue';

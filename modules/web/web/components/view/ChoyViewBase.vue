@@ -57,15 +57,12 @@ SPDX-License-Identifier: Apache-2.0
                 </template>
               </ChoyPageTitleActions>
             </div>
-            <h1
+            <ChoyCopyablePageTitle
               v-else-if="pageTitle"
               :id="pageTitleId || undefined"
-              data-slot="page-title"
-              :title="pageTitle"
+              :text="pageTitle"
               :class="resolvedPageTitleClass"
-            >
-              {{ pageTitle }}
-            </h1>
+            />
           </template>
 
           <template v-if="showPrimaryTray()" #primary-actions>
@@ -126,6 +123,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from 'vue';
 import { cn, type ClassValue } from '../../lib/utils';
+import ChoyCopyablePageTitle from '@/web/web/components/layout/ChoyCopyablePageTitle.vue';
 import ChoyPageTitleActions from '@/web/web/components/layout/ChoyPageTitleActions.vue';
 import ChoyViewContainer from '@/web/web/components/view/ChoyViewContainer.vue';
 import ChoyViewActionBar from '@/web/web/components/view/ChoyViewActionBar.vue';

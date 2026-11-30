@@ -47,6 +47,19 @@ describe('ChoyViewBase', () => {
     expect(mounted.q('[data-testid=body]')?.textContent).toBe('Body');
     expect(mounted.q('[data-slot=view-body-host]')).not.toBeNull();
 
+    const writeText = fnRecorder(async () => undefined);
+    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const prevNav = g.navigator;
+    g.navigator = { clipboard: { writeText } };
+    try {
+      (mounted.q('[data-slot=page-title]') as HTMLElement).click();
+      await flushPromises();
+      expect(writeText.calls.length).toBe(1);
+      expect(writeText.calls[0]?.[0]).toBe('Partners');
+    } finally {
+      g.navigator = prevNav;
+    }
+
     // Identity before actions: title precedes primary / secondary in the leading column.
     const leading = mounted.q('[data-slot=view-action-bar-leading]') as HTMLElement | null;
     expect(leading).not.toBeNull();

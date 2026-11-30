@@ -3,7 +3,7 @@
 
 import { defineComponent, h, onMounted } from 'vue';
 import * as VueRouter from 'vue-router';
-import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountApp';
 import ChoyPage from './ChoyPage.vue';
 import {
   useHostPageTitleInView,
@@ -96,6 +96,19 @@ describe('ChoyPage title hosting', () => {
     expect(root?.className || '').toContain('choy-inset-pad');
     expect(root?.className || '').not.toContain('choy-inset-pad-no-top');
     expect(root?.className || '').toContain('max-w-4xl');
+
+    const writeText = fnRecorder(async () => undefined);
+    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const prevNav = g.navigator;
+    g.navigator = { clipboard: { writeText } };
+    try {
+      (wrapper.q('[data-slot=page-title]') as HTMLElement).click();
+      await flushPromises();
+      expect(writeText.calls.length).toBe(1);
+      expect(writeText.calls[0]?.[0]).toBe('Company list');
+    } finally {
+      g.navigator = prevNav;
+    }
     wrapper.unmount();
   });
 
