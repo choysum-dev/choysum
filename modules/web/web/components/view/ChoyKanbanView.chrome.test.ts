@@ -59,6 +59,8 @@ describe('ChoyKanbanView chrome', () => {
         autoBootstrap: false,
         createTo: '/cards/new',
         createLabel: 'Create card',
+        actionIds: { create: 'sandbox.action.card_create' },
+        canAction: () => true,
       },
       slots: {
         'secondary-actions': () => h('button', { type: 'button', 'data-test': 'user-act' }, 'Extra'),
@@ -196,6 +198,8 @@ describe('ChoyKanbanView chrome', () => {
         store: makeStore(),
         autoBootstrap: false,
         createTo: '/cards/new',
+        actionIds: { create: 'sandbox.action.card_create' },
+        canAction: () => true,
       },
       on: {
         onCreate: () => creates.push(1),

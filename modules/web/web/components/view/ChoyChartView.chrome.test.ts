@@ -29,6 +29,8 @@ describe('ChoyChartView chrome', () => {
         store,
         autoBootstrap: false,
         createTo: '/x/new',
+        actionIds: { create: 'sandbox.action.chart_create' },
+        canAction: () => true,
         metrics: [{ alias: 'count', label: 'Count' }],
       },
       slots: {
