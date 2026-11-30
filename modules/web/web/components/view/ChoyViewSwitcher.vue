@@ -92,8 +92,10 @@ function onSelect(opt: ChoyViewSwitcherResolvedOption) {
   if (opt.disabled) return;
   const raw = props.options.find((o) => String(o.value ?? '').trim() === opt.value);
   const to = raw?.to;
-  if (to != null && router) {
-    void router.push(to as any);
+  // Escape destinations navigate here only — skip select so hosts do not also push index targets.
+  if (to != null) {
+    if (router) void router.push(to as any);
+    return;
   }
   emit('select', opt.value);
 }

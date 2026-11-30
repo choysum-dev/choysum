@@ -93,7 +93,7 @@ describe('ChoyViewSwitcher mount', () => {
     mounted.unmount();
   });
 
-  test('option.to pushes then emits select', async () => {
+  test('option.to pushes and does not emit select', async () => {
     const selected: string[] = [];
     const pushes: unknown[] = [];
     const { router } = createFeStubRouter({
@@ -123,7 +123,7 @@ describe('ChoyViewSwitcher mount', () => {
     };
     state.onSelect({ value: 'list', disabled: false, label: 'Parameters View', icon: {} });
     expect(pushes).toEqual(['/web/app-settings/sandbox']);
-    expect(selected).toEqual(['list']);
+    expect(selected).toEqual([]);
     mounted.unmount();
   });
 });
