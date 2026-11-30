@@ -67,6 +67,12 @@ export type UseFormViewLifecycleOpts<T extends BaseModel> = {
   externalDirty?: () => boolean | undefined;
   /** When true, block non-auth navigation (e.g. Settings Save in flight). */
   leaveBlocked?: () => boolean;
+  /**
+   * Form model key (e.g. auth.User). When set and the active route meta.model differs,
+   * route-backed identity peeks and reloads are skipped so M2O navigation to another
+   * model's detail does not Browse the foreign id on this store.
+   */
+  formModel?: () => string | undefined;
 };
 
 function normalizeRecordId(raw: unknown): string | undefined {
@@ -76,10 +82,23 @@ function normalizeRecordId(raw: unknown): string | undefined {
 }
 
 export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifecycleOpts<T>) {
+  /** True when the active route still belongs to this form's model (or meta.model is unset). */
+  function routeBelongsToForm(): boolean {
+    const routeModel = String(
+      opts.route.meta && typeof opts.route.meta === 'object'
+        ? (opts.route.meta as { model?: unknown }).model ?? ''
+        : '',
+    ).trim();
+    const formModel = String(opts.formModel?.() ?? '').trim();
+    if (!routeModel || !formModel) return true;
+    return routeModel === formModel;
+  }
+
   function peekRouteRecordId(): string | undefined {
     if (!opts.resolvedResolveRecordIdFromRoute.value) {
       return undefined;
     }
+    if (!routeBelongsToForm()) return undefined;
     const route = opts.route;
     return normalizeRecordId(
       route.params.recordId ?? route.params.id ?? route.params.Id ?? route.query.recordId ?? route.query.id ?? route.query.Id
@@ -401,6 +420,13 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       });
   }
 
+  /** Route-owned identity only: explicit recordId must still load on a foreign route. */
+  function shouldSkipForeignRouteReload(): boolean {
+    if (!opts.resolvedResolveRecordIdFromRoute.value) return false;
+    if (normalizeRecordId(opts.identity.recordId)) return false;
+    return !routeBelongsToForm();
+  }
+
   function watchFormIdentity(onAfterInit?: () => void) {
     watch(
       () =>
@@ -409,11 +435,26 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
           opts.identity.viewMode,
           opts.identity.onchangeSessionId,
           opts.resolvedResolveRecordIdFromRoute.value ? String(opts.route.name ?? '') : '',
+          opts.resolvedResolveRecordIdFromRoute.value
+            ? String(
+                opts.route.meta && typeof opts.route.meta === 'object'
+                  ? (opts.route.meta as { model?: unknown }).model ?? ''
+                  : '',
+              )
+            : '',
           opts.resolvedResolveRecordIdFromRoute.value ? peekRouteRecordId() ?? '' : '',
         ] as const,
       async () => {
         bumpInitializeSeq();
+        // Leaving for another model's route with route-derived id: cancel; do not Browse foreign id.
+        if (shouldSkipForeignRouteReload()) {
+          return;
+        }
         await nextTick();
+        // Re-check after await: a queued continuation must not init on a newly foreign route.
+        if (shouldSkipForeignRouteReload()) {
+          return;
+        }
         await initializeForm();
         if ((opts.identity.viewMode as any) === 'edit') opts.controller.beginEdit();
         onAfterInit?.();

@@ -87,6 +87,8 @@ type MountOpts = {
   onAfterInit?: () => void;
   watchIdentity?: boolean;
   cancelHandler?: () => void | Promise<void>;
+  /** When set, foreign route.meta.model must not trigger Browse. */
+  formModel?: string;
 };
 
 function mountLifecycle(opts: MountOpts = {}) {
@@ -141,6 +143,7 @@ function mountLifecycle(opts: MountOpts = {}) {
         emit,
         _t: (k: string) => k,
         cancelHandler: opts.cancelHandler,
+        formModel: opts.formModel ? () => opts.formModel : undefined,
       });
       if (opts.watchIdentity !== false) {
         api.watchFormIdentity(opts.onAfterInit);
@@ -196,6 +199,82 @@ describe('useFormViewLifecycle', () => {
     expect(m.api().effectiveRecordId.value).toBe('rec-1');
     m.identity.recordId = 'prop-id';
     expect(m.api().effectiveRecordId.value).toBe('prop-id');
+    m.unmount();
+  });
+
+  test('skips route reload when active route meta.model differs from formModel', async () => {
+    const m = mountLifecycle({
+      resolveRecordIdFromRoute: true,
+      formModel: 'auth.User',
+      route: {
+        name: 'UserDetail',
+        path: '/web/auth/users/u1',
+        fullPath: '/web/auth/users/u1',
+        params: { id: 'u1' },
+        query: {},
+        meta: { model: 'auth.User', pageKind: 'record' },
+      },
+    });
+    await flushPromises();
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).toContain('u1');
+    const afterUser = m.controller.beginDisplay.calls.length;
+
+    m.route.name = 'CompanyDetail';
+    m.route.params = { id: 'c1' };
+    m.route.path = '/web/base/companies/c1';
+    m.route.fullPath = '/web/base/companies/c1';
+    m.route.meta = { model: 'base.Company', pageKind: 'record' };
+    await flushPromises();
+
+    expect(m.controller.beginDisplay.calls.length).toBe(afterUser);
+    expect(m.api().effectiveRecordId.value).toBeUndefined();
+    m.unmount();
+  });
+
+  test('still loads explicit recordId on a foreign model route', async () => {
+    const m = mountLifecycle({
+      resolveRecordIdFromRoute: true,
+      formModel: 'auth.User',
+      identity: { recordId: 'u1' },
+      route: {
+        name: 'CompanyDetail',
+        path: '/web/base/companies/c1',
+        fullPath: '/web/base/companies/c1',
+        params: { id: 'c1' },
+        query: {},
+        meta: { model: 'base.Company', pageKind: 'record' },
+      },
+    });
+    await flushPromises();
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).toContain('u1');
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).not.toContain('c1');
+    m.unmount();
+  });
+
+  test('still reloads when same-model create route drops the id', async () => {
+    const m = mountLifecycle({
+      resolveRecordIdFromRoute: true,
+      formModel: 'demo.Widget',
+      route: {
+        name: 'WidgetDetail',
+        path: '/demo/widgets/1',
+        fullPath: '/demo/widgets/1',
+        params: { id: '1' },
+        query: {},
+        meta: { model: 'demo.Widget', pageKind: 'record' },
+      },
+    });
+    await flushPromises();
+    expect(m.controller.beginDisplay.calls.map((c: any[]) => c[0])).toContain('1');
+
+    m.route.name = 'WidgetCreate';
+    m.route.params = {};
+    m.route.path = '/demo/widgets/new';
+    m.route.fullPath = '/demo/widgets/new';
+    m.route.meta = { model: 'demo.Widget', pageKind: 'create' };
+    await flushPromises();
+
+    expect(m.controller.beginCreate.calls.length).toBeGreaterThan(0);
     m.unmount();
   });
 
