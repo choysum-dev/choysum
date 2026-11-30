@@ -22,7 +22,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Language from '@/base/service/models/language';
 import { useListViewExpose } from '@/web/web/composables/useListView';
@@ -31,7 +30,6 @@ import { ChoyBooleanField, ChoyListView, ChoySearchView, ChoySelectionField, Cho
 import { languageActions } from './language_actions';
 
 defineOptions({ name: 'LanguageListView', inheritAttrs: true });
-const { _t } = createTranslate('base', { scope: 'web/views/LanguageListView' });
 const props = defineProps<{ store?: ModelStore<Language> }>();
 const store = resolvePageStore(props.store, 'LanguageListView');
 const { listRef, expose } = useListViewExpose<Language>();
