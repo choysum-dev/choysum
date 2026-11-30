@@ -37,6 +37,33 @@ test('ModuleCatalogKanbanView.vue mounts under choysumMount', async () => {
   wrapper.unmount();
 });
 
+test('ModuleCatalogKanbanView.vue escape option.to when route meta has no model', async () => {
+  const store = {
+    $id: 'fe-stub-module-catalog-kanban-escape',
+    records: {},
+    state: { result: { rows: [] }, loading: false },
+    RequestSync: async () => ({ Id: 'op-sync' }),
+  };
+  const wrapper = mount(ModuleCatalogKanbanView as any, {
+    props: { store },
+    global: buildPageMountGlobal({
+      route: {
+        path: '/meta/modules/ops/op-1',
+        fullPath: '/meta/modules/ops/op-1',
+        name: 'MetaModuleCatalogOp',
+        params: { operationId: 'op-1' },
+        meta: {
+          viewKind: 'kanban',
+          defaultGroups: [],
+        },
+      },
+    }),
+  });
+  await flushPromises();
+  expect(wrapper.find('[data-testid="module-catalog-view"]').exists()).toBe(true);
+  wrapper.unmount();
+});
+
 test('ModuleCatalogKanbanView.vue expose openDrawer closeDrawer and boots operation progress', async () => {
   const wrapper = mount(ModuleCatalogKanbanView as any, {
     props: {

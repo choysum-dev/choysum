@@ -10,12 +10,14 @@ import {
 } from '@/web/web/navigation/modelRouteIndex';
 import {
   applyChoyViewRouteGroups,
+  locationToViewSwitchProbe,
   normalizeChoyViewRoutePath,
   resetChoyViewRoutePaginationOffset,
   resolveChoyViewRouteDefaultGroups,
   resolveChoyViewRouteKind,
   resolveChoyViewRoutePath,
   routeShouldKeepAlive,
+  tryChoyViewRouter,
   useChoyViewRouteSwitch,
 } from './useChoyViewRouteSwitch';
 
@@ -71,6 +73,83 @@ test('resolveChoyViewRoutePath uses model-route index only', () => {
   ).toBe('SandboxRecordKanban');
   expect(resolveChoyViewRoutePath({}, 'list')).toBe('');
   expect(resolveChoyViewRoutePath({ model: 'sandbox.SandboxRecord' }, 'settings')).toBe('');
+  clearModelRouteIndex();
+});
+
+test('locationToViewSwitchProbe covers string/object/empty shapes', () => {
+  expect(locationToViewSwitchProbe('/x')).toBe('/x');
+  expect(locationToViewSwitchProbe('  /z  ')).toBe('/z');
+  expect(locationToViewSwitchProbe({ path: '/y' })).toBe('/y');
+  expect(locationToViewSwitchProbe({ path: '  ', name: 'Named' })).toBe('Named');
+  expect(locationToViewSwitchProbe({ name: 'Named' })).toBe('Named');
+  expect(locationToViewSwitchProbe({ name: '   ' })).toBe('');
+  expect(locationToViewSwitchProbe({})).toBe('');
+  expect(locationToViewSwitchProbe(null)).toBe('');
+  expect(locationToViewSwitchProbe(undefined)).toBe('');
+  expect(locationToViewSwitchProbe(42 as unknown as string)).toBe('');
+});
+
+test('tryChoyViewRouter returns null outside a routed setup', () => {
+  expect(tryChoyViewRouter()).toBeNull();
+});
+
+test('useChoyViewRouteSwitch selectView syncs index and pushes collection target', async () => {
+  clearModelRouteIndex();
+  const pushes: unknown[] = [];
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records',
+      params: {},
+      meta: {
+        model: 'sandbox.SandboxRecord',
+        pageKind: 'collection',
+        viewKind: 'list',
+        defaultGroups: [] as string[],
+      },
+    },
+  });
+  (router as any).getRoutes = () => [
+    {
+      path: '/sandbox/records',
+      name: 'SandboxRecordList',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+    },
+    {
+      path: '/sandbox/records/kanban',
+      name: 'SandboxRecordKanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+    },
+  ];
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+
+  let api: ReturnType<typeof useChoyViewRouteSwitch> | null = null;
+  let routerInSetup: ReturnType<typeof tryChoyViewRouter> = null;
+  const Host = defineComponent({
+    name: 'ViewSwitchSelectHost',
+    setup() {
+      routerInSetup = tryChoyViewRouter();
+      api = useChoyViewRouteSwitch();
+      return () => h('div', 'ok');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  expect(api).not.toBeNull();
+  expect(routerInSetup).not.toBeNull();
+  api!.selectView('kanban');
+  await flushPromises();
+  expect(pushes.length).toBe(1);
+  expect(pushes[0]).toEqual({ name: 'SandboxRecordKanban', params: {} });
+  // Unknown kind: resolveViewSwitchTo returns null — no extra push.
+  api!.selectView('settings');
+  await flushPromises();
+  expect(pushes.length).toBe(1);
+  mounted.unmount();
   clearModelRouteIndex();
 });
 

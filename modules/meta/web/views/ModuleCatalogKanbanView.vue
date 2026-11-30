@@ -150,6 +150,7 @@ import {
   moduleCatalogKanbanResolveMoveRecordId as resolveMoveRecordId,
   moduleCatalogKanbanRowToCard as rowToCard,
 } from './module_catalog_kanban_view';
+import { moduleCatalogViewSwitcherOptions } from './module_catalog_view_switcher';
 import {
   ChoyAction,
   ChoyKanbanView,
@@ -159,7 +160,6 @@ import {
   ChoyVirtualField,
   useChoyViewRouteSwitch,
   type ChoyKanbanCard,
-  type ChoyViewSwitcherOption,
 } from '@/web';
 import type { GroupBySpec } from '@/web/web/query/types';
 
@@ -192,28 +192,12 @@ const defaultGroups = computed(
   () => routeGroups.value as GroupBySpec<MetaModuleCatalog>[],
 );
 
-const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => {
-  // Operation deep-link has no meta.model — option.to escapes; catalog kanban uses the index.
-  const escape =
-    !String((route.meta as { model?: unknown })?.model ?? '').trim()
-      ? ({
-          kanban: '/meta/modules',
-          list: '/meta/modules/list',
-        } as const)
-      : null;
-  return [
-    {
-      value: 'kanban',
-      label: _t('Kanban View'),
-      ...(escape ? { to: escape.kanban } : {}),
-    },
-    {
-      value: 'list',
-      label: _t('List View'),
-      ...(escape ? { to: escape.list } : {}),
-    },
-  ];
-});
+const viewSwitcherOptions = computed(() =>
+  moduleCatalogViewSwitcherOptions(route.meta as { model?: unknown }, {
+    kanban: _t('Kanban View'),
+    list: _t('List View'),
+  }),
+);
 
 const {
   drawerOpen,

@@ -135,7 +135,8 @@ export function resetChoyViewRoutePaginationOffset(store: unknown): void {
 /** Last viewKind applied per shared store (survives sibling KeepAlive remounts). */
 const lastViewKindByStore = new WeakMap<object, string>();
 
-function tryRouter(): Router | null {
+/** useRouter when injection is available; null outside a routed setup. */
+export function tryChoyViewRouter(): Router | null {
   try {
     return useRouter();
   } catch {
@@ -154,7 +155,7 @@ export function useChoyViewRouteSwitch(
   options: UseChoyViewRouteSwitchOptions = {},
 ): UseChoyViewRouteSwitchResult {
   const route = useRoute();
-  const router = tryRouter();
+  const router = tryChoyViewRouter();
 
   const active = computed(() => resolveChoyViewRouteKind(route.meta));
   const defaultGroups = computed(() => resolveChoyViewRouteDefaultGroups(route.meta));

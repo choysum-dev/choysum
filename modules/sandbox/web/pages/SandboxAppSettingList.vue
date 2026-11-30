@@ -20,8 +20,9 @@ import { useRoute } from 'vue-router';
 import AppSettingListView from '@/web/web/views/AppSettingListView.vue';
 import { useAppSettingListPage } from '@/web/web/pages/app_setting_list_page';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
-import { ChoyPage, type ChoyViewSwitcherOption } from '@/web';
+import { ChoyPage } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
+import { sandboxAppSettingViewSwitcherOptions } from './sandbox_app_setting_list_switcher';
 
 defineOptions({ name: 'SandboxAppSettingListPage' });
 
@@ -32,8 +33,10 @@ const { application, pageTitle, appSettingStore } = useAppSettingListPage({
   scopeManager: useScopeManager().menuScopeManager,
 });
 
-const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'settings', label: _t('Settings View'), to: '/sandbox/settings' },
-  { value: 'list', label: _t('Parameters View'), to: '/web/app-settings/sandbox' },
-]);
+const viewSwitcherOptions = computed(() =>
+  sandboxAppSettingViewSwitcherOptions({
+    settings: _t('Settings View'),
+    list: _t('Parameters View'),
+  }),
+);
 </script>
