@@ -769,6 +769,7 @@ const {
   watchFormIdentity,
 } = useFormViewLifecycle({
   ...lifecycleDeps,
+  formModel: () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }) || undefined,
   get cancelHandler() {
     return props.cancelHandler;
   },

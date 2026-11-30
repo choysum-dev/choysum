@@ -84,19 +84,58 @@ describe('FormView reloads when route identity changes', () => {
   }
 
   test('reloads display when route params.id changes', async () => {
-    const { wrapper, route, store } = mountForm();
+    const { wrapper, route, store } = mountForm({
+      route: {
+        name: 'WidgetDetail',
+        path: '/demo/widgets/1',
+        fullPath: '/demo/widgets/1',
+        params: { id: '1' },
+        query: {},
+        meta: { model: 'demo.Widget', pageKind: 'record' },
+      },
+    });
     await flushPromises();
     expect(store.Browse.calls.map((c: any[]) => c[0])).toContain('1');
 
     route.params = { id: '2' };
     route.path = '/demo/widgets/2';
     route.fullPath = '/demo/widgets/2';
+    route.meta = { model: 'demo.Widget', pageKind: 'record' };
     await flushPromises();
 
     const ids = store.Browse.calls.map((c: any[]) => c[0]);
     expect(ids).toContain('1');
     expect(ids).toContain('2');
     expect(wrapper.setupState().controller.vm.draft).toMatchObject({ Id: '2' });
+    wrapper.unmount();
+  });
+
+  test('does not Browse when navigating to a foreign model detail route', async () => {
+    const store = fakeStore();
+    const { wrapper, route } = mountForm({
+      store,
+      route: {
+        name: 'WidgetDetail',
+        path: '/demo/widgets/1',
+        fullPath: '/demo/widgets/1',
+        params: { id: '1' },
+        query: {},
+        meta: { model: 'demo.Widget', pageKind: 'record' },
+      },
+    });
+    await flushPromises();
+    expect(store.Browse.calls.map((c: any[]) => c[0])).toContain('1');
+    const afterMount = store.Browse.calls.length;
+
+    route.name = 'CompanyDetail';
+    route.params = { id: 'company-9' };
+    route.path = '/web/base/companies/company-9';
+    route.fullPath = '/web/base/companies/company-9';
+    route.meta = { model: 'base.Company', pageKind: 'record' };
+    await flushPromises();
+
+    expect(store.Browse.calls.length).toBe(afterMount);
+    expect(store.Browse.calls.map((c: any[]) => c[0])).not.toContain('company-9');
     wrapper.unmount();
   });
 
