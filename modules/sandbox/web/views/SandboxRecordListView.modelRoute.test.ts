@@ -24,12 +24,7 @@ test('SandboxRecordListView omits detailTo (model-route resolves detail)', async
       fullPath: '/sandbox/records',
       meta: {
         viewKind: 'list',
-        viewPaths: {
-          list: '/sandbox/records',
-          kanban: '/sandbox/records/kanban',
-          chart: '/sandbox/records/chart',
-        },
-      },
+        model: 'sandbox.SandboxRecord', pageKind: 'collection',},
     },
   });
   const seen: { detailTo?: unknown } = {};
@@ -117,8 +112,7 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
       fullPath: '/sandbox/records',
       meta: {
         viewKind: 'list',
-        viewPaths: { list: '/sandbox/records' },
-      },
+        model: 'sandbox.SandboxRecord', pageKind: 'collection',},
     },
   });
 
@@ -193,7 +187,7 @@ async function mountListWithSelection(opts: {
     route: {
       path: '/sandbox/records',
       fullPath: '/sandbox/records',
-      meta: { viewKind: 'list', viewPaths: { list: '/sandbox/records' } },
+      meta: { viewKind: 'list', model: 'sandbox.SandboxRecord', pageKind: 'collection',},
     },
   });
   const mounted = mountApp(SandboxRecordListView as any, {
@@ -280,7 +274,7 @@ test('SandboxRecordListView open demo dialog uses openDialog stack', async () =>
     route: {
       path: '/sandbox/records',
       fullPath: '/sandbox/records',
-      meta: { viewKind: 'list', viewPaths: { list: '/sandbox/records' } },
+      meta: { viewKind: 'list', model: 'sandbox.SandboxRecord', pageKind: 'collection',},
     },
   });
   const mounted = mountApp(SandboxRecordListView as any, {

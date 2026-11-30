@@ -192,10 +192,28 @@ const defaultGroups = computed(
   () => routeGroups.value as GroupBySpec<MetaModuleCatalog>[],
 );
 
-const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'list', label: _t('List View') },
-]);
+const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => {
+  // Operation deep-link has no meta.model — option.to escapes; catalog kanban uses the index.
+  const escape =
+    !String((route.meta as { model?: unknown })?.model ?? '').trim()
+      ? ({
+          kanban: '/meta/modules',
+          list: '/meta/modules/list',
+        } as const)
+      : null;
+  return [
+    {
+      value: 'kanban',
+      label: _t('Kanban View'),
+      ...(escape ? { to: escape.kanban } : {}),
+    },
+    {
+      value: 'list',
+      label: _t('List View'),
+      ...(escape ? { to: escape.list } : {}),
+    },
+  ];
+});
 
 const {
   drawerOpen,

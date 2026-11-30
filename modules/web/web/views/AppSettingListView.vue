@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"
-        :options="viewSwitcherOptions"
+        :options="resolvedViewSwitcherOptions"
         @select="onViewSelect"
       />
     </template>
@@ -42,7 +42,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -55,7 +54,6 @@ import {
   ChoyTextField,
   ChoyVarcharField,
   ChoyViewSwitcher,
-  resolveChoyViewRoutePath,
   useChoyViewRouteSwitch,
   type ChoyViewSwitcherOption,
 } from '@/web';
@@ -64,11 +62,14 @@ import { appSettingActions } from './app_setting_actions';
 defineOptions({ name: 'AppSettingListView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/AppSettingListView' });
 
-const route = useRoute();
-
 const props = defineProps<{
   store?: ModelStore<any>;
   application: string;
+  /**
+   * Optional ViewSwitcher options (include option.to for Settings ↔ Parameters).
+   * When omitted or fewer than two visible options, the switcher is hidden.
+   */
+  viewSwitcherOptions?: ChoyViewSwitcherOption[];
 }>();
 
 const application = computed(() => String(props.application || '').trim());
@@ -81,14 +82,8 @@ const createTo = computed(() => {
 const { hasAction } = usePermission();
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch();
 
-const showSettingsSwitcher = computed(
-  () => resolveChoyViewRoutePath(route.meta, 'settings') !== '',
-);
-
-const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'settings', label: _t('Settings View') },
-  { value: 'list', label: _t('Parameters View') },
-]);
+const resolvedViewSwitcherOptions = computed(() => props.viewSwitcherOptions || []);
+const showSettingsSwitcher = computed(() => resolvedViewSwitcherOptions.value.length > 1);
 
 function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();

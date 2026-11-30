@@ -23,7 +23,7 @@ test('ModuleCatalogListView.vue mounts under choysumMount', async () => {
         meta: {
           viewKind: 'list',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -55,7 +55,7 @@ test('ModuleCatalogListView.vue expose openDrawer and boots from initialOperatio
         meta: {
           viewKind: 'list',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -85,7 +85,7 @@ test('ModuleCatalogListView.vue versionLineFor formats list row versions', async
         meta: {
           viewKind: 'list',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),

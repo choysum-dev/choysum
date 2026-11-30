@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Component } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 import { BarChart3, LayoutGrid, List, SlidersHorizontal } from 'lucide-vue-next';
 
 /**
@@ -27,6 +28,11 @@ export type ChoyViewSwitcherOption = {
   disabled?: boolean;
   /** Dropped from the rendered group (permission / feature flags). */
   hidden?: boolean;
+  /**
+   * Escape navigation target. When set, ChoyViewSwitcher pushes on select;
+   * omit for index-backed switches (host selectView → ModelRouteIndex).
+   */
+  to?: RouteLocationRaw;
 };
 
 /** Resolved option ready for the button group (icon + label required). */

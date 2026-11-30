@@ -5,6 +5,10 @@ import { defineComponent, h, nextTick } from 'vue';
 import * as VueRouter from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
+  clearModelRouteIndex,
+  rebuildModelRouteIndex,
+} from '@/web/web/navigation/modelRouteIndex';
+import {
   applyChoyViewRouteGroups,
   normalizeChoyViewRoutePath,
   resetChoyViewRoutePaginationOffset,
@@ -38,18 +42,36 @@ test('resolveChoyViewRouteDefaultGroups copies string groups only', () => {
   expect(resolveChoyViewRouteDefaultGroups(null)).toEqual([]);
 });
 
-test('resolveChoyViewRoutePath looks up viewPaths by kind', () => {
-  const meta = {
-    viewPaths: {
-      list: '/sandbox/records',
-      kanban: '/sandbox/records/kanban',
-      chart: '  /sandbox/records/chart  ',
+test('resolveChoyViewRoutePath uses model-route index only', () => {
+  clearModelRouteIndex();
+  rebuildModelRouteIndex([
+    {
+      path: '/sandbox/records',
+      name: 'SandboxRecordList',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+      children: [],
+      components: {},
+      instances: {},
     },
-  };
-  expect(resolveChoyViewRoutePath(meta, 'list')).toBe('/sandbox/records');
-  expect(resolveChoyViewRoutePath(meta, 'chart')).toBe('/sandbox/records/chart');
-  expect(resolveChoyViewRoutePath(meta, 'board')).toBe('');
+    {
+      path: '/sandbox/records/kanban',
+      name: 'SandboxRecordKanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+      children: [],
+      components: {},
+      instances: {},
+    },
+  ] as any);
+
+  expect(
+    resolveChoyViewRoutePath(
+      { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+      'kanban',
+    ),
+  ).toBe('SandboxRecordKanban');
   expect(resolveChoyViewRoutePath({}, 'list')).toBe('');
+  expect(resolveChoyViewRoutePath({ model: 'sandbox.SandboxRecord' }, 'settings')).toBe('');
+  clearModelRouteIndex();
 });
 
 test('applyChoyViewRouteGroups overwrites appliedGroups and preserves siblings', () => {
@@ -97,8 +119,6 @@ test('routeShouldKeepAlive honors keepAlive and pageKind collection', () => {
   expect(routeShouldKeepAlive({ pageKind: 'collection' })).toBe(true);
   expect(routeShouldKeepAlive({ pageKind: '  collection  ' })).toBe(true);
   expect(routeShouldKeepAlive({ pageKind: 'record' })).toBe(false);
-  // viewPaths alone must not imply KeepAlive.
-  expect(routeShouldKeepAlive({ viewPaths: { list: '/a', kanban: '/b' } })).toBe(false);
   expect(routeShouldKeepAlive({})).toBe(false);
   expect(routeShouldKeepAlive(null)).toBe(false);
   expect(normalizeChoyViewRoutePath('/x/')).toBe('/x');

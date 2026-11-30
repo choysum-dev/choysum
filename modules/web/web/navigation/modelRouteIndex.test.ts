@@ -3,13 +3,16 @@
 
 import {
   clearModelRouteIndex,
+  lookupModelCollection,
   lookupModelCreate,
   lookupModelDetail,
   rebuildModelRouteIndex,
   resolveCreateTo,
   resolveDetailTo,
+  resolveModelCollectionLocation,
   resolveModelCreateLocation,
   resolveModelDetailTarget,
+  resolveViewSwitchTo,
 } from './modelRouteIndex';
 import type { RouteRecordNormalized } from 'vue-router';
 
@@ -112,5 +115,69 @@ describe('modelRouteIndex', () => {
     ]);
     expect(lookupModelCreate('web.AppSetting')).toBeNull();
     expect(lookupModelCreate('web.AppSetting', { application: 'a' })?.path).toBe('/a/:application/new');
+  });
+
+  test('collection location and view switch use model-route index only', () => {
+    rebuildModelRouteIndex([
+      route('/auth/tokens', { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' }, 'TokenList'),
+      route('/auth/tokens/kanban', { model: 'auth.Token', pageKind: 'collection', viewKind: 'kanban' }, 'TokenKanban'),
+      route('/auth/tokens/chart', { model: 'auth.Token', pageKind: 'collection', viewKind: 'chart' }, 'TokenChart'),
+    ]);
+    expect(lookupModelCollection('auth.Token', 'kanban')?.path).toBe('/auth/tokens/kanban');
+    expect(resolveModelCollectionLocation('auth.Token', 'chart')).toEqual({
+      name: 'TokenChart',
+      params: {},
+    });
+    expect(
+      resolveViewSwitchTo(
+        { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+        'kanban',
+      ),
+    ).toEqual({ name: 'TokenKanban', params: {} });
+    expect(resolveViewSwitchTo({ model: 'auth.Token' }, 'settings')).toBeUndefined();
+    expect(resolveViewSwitchTo({}, 'kanban')).toBeUndefined();
+  });
+
+  test('scoped collection lists: need scope; ambiguous without', () => {
+    rebuildModelRouteIndex([
+      route(
+        '/web/app-settings/web',
+        {
+          model: 'web.AppSetting',
+          pageKind: 'collection',
+          viewKind: 'list',
+          modelRouteScope: { application: 'web' },
+        },
+        'AppSettingList_web',
+      ),
+      route(
+        '/web/app-settings/partner',
+        {
+          model: 'web.AppSetting',
+          pageKind: 'collection',
+          viewKind: 'list',
+          modelRouteScope: { application: 'partner' },
+        },
+        'AppSettingList_partner',
+      ),
+    ]);
+    expect(resolveModelCollectionLocation('web.AppSetting', 'list')).toBeNull();
+    expect(
+      resolveModelCollectionLocation('web.AppSetting', 'list', {
+        meta: { modelRouteScope: { application: 'partner' } },
+      }),
+    ).toEqual({ name: 'AppSettingList_partner', params: { application: 'partner' } });
+    expect(
+      resolveViewSwitchTo(
+        {
+          model: 'web.AppSetting',
+          pageKind: 'collection',
+          viewKind: 'list',
+          modelRouteScope: { application: 'web' },
+          appSettingApplication: 'web',
+        },
+        'list',
+      ),
+    ).toEqual({ name: 'AppSettingList_web', params: { application: 'web' } });
   });
 });

@@ -16,7 +16,7 @@ test('ModuleCatalogKanban.vue mounts under choysumMount', async () => {
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -41,7 +41,7 @@ test('ModuleCatalogKanban.vue passes deep-link operation id to kanban view', asy
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),

@@ -22,12 +22,6 @@ const tagActions = [
   'sandbox.action.sandbox_tag_copy',
 ];
 
-const viewPaths = {
-  list: '/sandbox/records',
-  kanban: '/sandbox/records/kanban',
-  chart: '/sandbox/records/chart',
-};
-
 test('sandbox resource wiring: each record route declares expected actions', () => {
   const byName = Object.fromEntries(sandboxRoutes.map(route => [String(route.name), route]));
 
@@ -73,17 +67,20 @@ test('sandbox resource wiring: list/kanban/chart routes expose view switcher met
   expect(byName.SandboxRecordList?.meta).toMatchObject({
     viewKind: 'list',
     defaultGroups: [],
-    viewPaths,
+    pageKind: 'collection',
+    model: 'sandbox.SandboxRecord',
   });
   expect(byName.SandboxRecordKanban?.meta).toMatchObject({
     viewKind: 'kanban',
     defaultGroups: ['State'],
-    viewPaths,
+    pageKind: 'collection',
+    model: 'sandbox.SandboxRecord',
   });
   expect(byName.SandboxRecordChart?.meta).toMatchObject({
     viewKind: 'chart',
     defaultGroups: ['State', 'IsActive'],
-    viewPaths,
+    pageKind: 'collection',
+    model: 'sandbox.SandboxRecord',
   });
 });
 

@@ -21,12 +21,7 @@ test('SandboxRecordKanbanView omits detailTo (model-route resolves detail)', asy
       fullPath: '/sandbox/records/kanban',
       meta: {
         viewKind: 'kanban',
-        viewPaths: {
-          list: '/sandbox/records',
-          kanban: '/sandbox/records/kanban',
-          chart: '/sandbox/records/chart',
-        },
-      },
+        model: 'sandbox.SandboxRecord', pageKind: 'collection',},
     },
   });
   const seen: { detailTo?: unknown } = {};

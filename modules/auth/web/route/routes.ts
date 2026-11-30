@@ -13,13 +13,6 @@ import {
 
 const { _lt } = createTranslate('auth', { scope: 'web/route/routes' });
 
-/** Sibling paths for Token list / kanban / chart ViewSwitcher. */
-const tokenViewPaths = {
-  list: '/auth/tokens',
-  kanban: '/auth/tokens/kanban',
-  chart: '/auth/tokens/chart',
-} as const;
-
 /**
  * Auth-only routes that do not require the main application layout.
  */
@@ -161,7 +154,9 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
+      pageKind: 'collection',
+      model: 'auth.Token',
+    },
   }),
   defineRoute('auth.route.token_detail', {
     sequence: 20,
@@ -192,7 +187,9 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: ['Revoked'],
-      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
+      pageKind: 'collection',
+      model: 'auth.Token',
+    },
   }),
   defineRoute('auth.route.token_chart', {
     sequence: 50,
@@ -205,7 +202,9 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'chart',
       defaultGroups: ['TokenType', 'Revoked'],
-      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
+      pageKind: 'collection',
+      model: 'auth.Token',
+    },
   }),
 
   // Access Rules (PR-C-5): flat paths under /auth/* — no /auth/access-rules prefix.

@@ -27,7 +27,7 @@ test('ModuleCatalogKanbanView.vue mounts under choysumMount', async () => {
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -58,7 +58,7 @@ test('ModuleCatalogKanbanView.vue expose openDrawer closeDrawer and boots operat
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
     }),
@@ -89,7 +89,7 @@ test('ModuleCatalogKanbanView.vue card helpers label status and navigate on clic
         meta: {
           viewKind: 'kanban',
           defaultGroups: [],
-          viewPaths: { kanban: '/meta/modules', list: '/meta/modules/list' },
+          model: 'meta.MetaModuleCatalog', pageKind: 'collection',
         },
       },
       router: {
