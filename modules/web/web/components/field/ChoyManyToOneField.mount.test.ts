@@ -334,7 +334,7 @@ describe('ChoyManyToOneField mount coverage', () => {
   function mountField(
     props: Record<string, unknown>,
     on?: Record<string, (...args: any[]) => void>,
-    extraPlugins: unknown[] = [],
+    extraPlugins: any[] = [],
   ) {
     stubSfc(RelationCombobox as any, RelationComboboxStub as any);
     return mountApp(ChoyManyToOneField as any, {

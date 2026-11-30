@@ -610,7 +610,7 @@ function onCardClick(card: ChoyKanbanCard): void {
     to = resolveDetailToForRow(props.detailTo, model, row, {
       meta: route?.meta,
       routeParams: route?.params as Record<string, unknown> | undefined,
-      router: router ?? undefined,
+      router,
     });
   } catch {
     emit('card-click', card);

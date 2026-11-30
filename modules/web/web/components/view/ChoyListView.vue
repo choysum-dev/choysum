@@ -1234,7 +1234,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
     to = resolveDetailToForRow(props.detailTo, model, row, {
       meta: route?.meta,
       routeParams: route?.params as Record<string, unknown> | undefined,
-      router: router ?? undefined,
+      router,
     });
   } catch {
     emit('row-click', payload);
