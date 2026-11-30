@@ -90,4 +90,57 @@ describe('ChoyCopyablePageTitle', () => {
     expect(icon?.className || '').toContain('opacity-100');
     mounted.unmount();
   });
+
+  test('success icon returns to copy after timer and Enter copies', async () => {
+    const writeText = fnRecorder(async () => undefined);
+    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const prevNav = g.navigator;
+    g.navigator = { clipboard: { writeText } };
+    const prevSuccess = ChoyMessage.success;
+    ChoyMessage.success = fnRecorder((_m?: string) => {}) as typeof ChoyMessage.success;
+    try {
+      const mounted = mountApp(ChoyCopyablePageTitle as any, {
+        props: { text: 'Companies' },
+      });
+      await flushPromises();
+      const root = mounted.q('[data-testid=choy-copyable-page-title]') as HTMLElement;
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await flushPromises();
+      expect(writeText.calls.length).toBe(1);
+      expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).not.toBeNull();
+
+      await new Promise<void>((resolve) => setTimeout(resolve, 1600));
+      await flushPromises();
+      expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).toBeNull();
+      expect(mounted.q('[data-testid=choy-copyable-page-title-copy]')).not.toBeNull();
+      mounted.unmount();
+    } finally {
+      g.navigator = prevNav;
+      ChoyMessage.success = prevSuccess;
+    }
+  });
+
+  test('unmount clears pending success timer', async () => {
+    const writeText = fnRecorder(async () => undefined);
+    const g = globalThis as { navigator?: { clipboard?: { writeText?: unknown } } };
+    const prevNav = g.navigator;
+    g.navigator = { clipboard: { writeText } };
+    const prevSuccess = ChoyMessage.success;
+    ChoyMessage.success = fnRecorder((_m?: string) => {}) as typeof ChoyMessage.success;
+    try {
+      const mounted = mountApp(ChoyCopyablePageTitle as any, {
+        props: { text: 'Tokens' },
+      });
+      await flushPromises();
+      (mounted.q('[data-testid=choy-copyable-page-title]') as HTMLElement).click();
+      await flushPromises();
+      expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).not.toBeNull();
+      mounted.unmount();
+      await new Promise<void>((resolve) => setTimeout(resolve, 1600));
+      await flushPromises();
+    } finally {
+      g.navigator = prevNav;
+      ChoyMessage.success = prevSuccess;
+    }
+  });
 });
