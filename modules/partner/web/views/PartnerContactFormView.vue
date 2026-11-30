@@ -34,7 +34,6 @@ SPDX-License-Identifier: Apache-2.0
             prop="AddressId"
             :searchView="AddressListView"
             :search-view-title="_t('Select Address')"
-            @value-click="onAddressValueClick"
           />
         </ChoyCol>
       </ChoyGrid>
@@ -70,11 +69,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type Address from '@/base/service/models/address';
-import type { ValueClickPayload as ManyToOneValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import AddressListView from '@/base/web/views/AddressListView.vue';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -110,7 +105,6 @@ const props = withDefaults(
 );
 
 const { store, recordId, initialValues, viewMode, showHeader, showActions, showMessages } = props;
-const router = useRouter();
 
 /**
  * Address type options supported by partner contacts.
@@ -121,14 +115,5 @@ const addressTypeOptions = ['billing', 'shipping', 'office', 'registered', 'othe
  * Contact role options supported by partner contacts.
  */
 const contactRoleOptions = ['general', 'billing', 'shipping', 'procurement', 'sales', 'finance', 'legal'];
-
-/**
- * Opens the selected address record from the contact form.
- */
-function onAddressValueClick(payload: ManyToOneValueClickPayload<Address>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'AddressDetail', params: { id } } });
-}
 </script>
 
