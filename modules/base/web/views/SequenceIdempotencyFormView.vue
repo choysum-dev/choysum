@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{
       create: sequenceIdempotencyActions.create,
       edit: sequenceIdempotencyActions.edit,
@@ -63,13 +63,13 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
-  { showHeader: true, createAction: undefined }
+  { showHeader: true, createTo: undefined }
 );
 const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', { entityTitle: _lt('Sequence Idempotency Record') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 </script>
 

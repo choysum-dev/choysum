@@ -72,7 +72,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
     sequence: 20,
@@ -81,7 +81,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {
     sequence: 30,
@@ -90,7 +90,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserCreate',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.User',},
   }),
 
   // Role routes.
@@ -101,7 +101,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleList',
     component: () => import('../pages/RoleList.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Role', viewKind: 'list',},
   }),
   defineRoute('auth.route.role_detail', {
     sequence: 20,
@@ -110,7 +110,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleDetail',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Role',},
   }),
   defineRoute('auth.route.role_create', {
     sequence: 30,
@@ -119,7 +119,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleCreate',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Role',},
   }),
   defineRoute('auth.route.session_list', {
     sequence: 10,
@@ -128,7 +128,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionList',
     component: () => import('../pages/SessionList.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Session', viewKind: 'list',},
   }),
   defineRoute('auth.route.session_detail', {
     sequence: 20,
@@ -137,7 +137,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionDetail',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Session',},
   }),
   defineRoute('auth.route.session_create', {
     sequence: 30,
@@ -146,7 +146,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionCreate',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Session',},
   }),
 
   // Token routes.
@@ -161,8 +161,7 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...tokenViewPaths },
-    },
+      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_detail', {
     sequence: 20,
@@ -171,7 +170,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenDetail',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_create', {
     sequence: 30,
@@ -180,7 +179,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenCreate',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_kanban', {
     sequence: 40,
@@ -193,8 +192,7 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: ['Revoked'],
-      viewPaths: { ...tokenViewPaths },
-    },
+      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_chart', {
     sequence: 50,
@@ -207,8 +205,7 @@ export const appRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'chart',
       defaultGroups: ['TokenType', 'Revoked'],
-      viewPaths: { ...tokenViewPaths },
-    },
+      viewPaths: { ...tokenViewPaths }, pageKind: 'collection', model: 'auth.Token',},
   }),
 
   // Access Rules (PR-C-5): flat paths under /auth/* — no /auth/access-rules prefix.
@@ -224,7 +221,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_delete',
       'auth.action.role_record_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleRecordRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.record_rule_detail', {
     sequence: 20,
@@ -238,7 +235,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_delete',
       'auth.action.role_record_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleRecordRule',},
   }),
   defineRoute('auth.route.record_rule_create', {
     sequence: 30,
@@ -252,7 +249,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_delete',
       'auth.action.role_record_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleRecordRule',},
   }),
 
   defineRoute('auth.route.field_rule_list', {
@@ -267,7 +264,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_delete',
       'auth.action.role_field_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleFieldRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.field_rule_detail', {
     sequence: 20,
@@ -281,7 +278,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_delete',
       'auth.action.role_field_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleFieldRule',},
   }),
   defineRoute('auth.route.field_rule_create', {
     sequence: 30,
@@ -295,7 +292,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_delete',
       'auth.action.role_field_rule_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleFieldRule',},
   }),
 
   defineRoute('auth.route.method_access_list', {
@@ -310,7 +307,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_delete',
       'auth.action.role_method_access_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleMethodAccess', viewKind: 'list',},
   }),
   defineRoute('auth.route.method_access_detail', {
     sequence: 20,
@@ -324,7 +321,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_delete',
       'auth.action.role_method_access_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleMethodAccess',},
   }),
   defineRoute('auth.route.method_access_create', {
     sequence: 30,
@@ -338,7 +335,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_delete',
       'auth.action.role_method_access_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleMethodAccess',},
   }),
 
   defineRoute('auth.route.ui_resource_grant_list', {
@@ -353,7 +350,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_delete',
       'auth.action.role_ui_resource_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleUiResource', viewKind: 'list',},
   }),
   defineRoute('auth.route.ui_resource_grant_detail', {
     sequence: 20,
@@ -367,7 +364,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_delete',
       'auth.action.role_ui_resource_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleUiResource',},
   }),
   defineRoute('auth.route.ui_resource_grant_create', {
     sequence: 30,
@@ -381,7 +378,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_delete',
       'auth.action.role_ui_resource_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleUiResource',},
   }),
 
   defineRoute('auth.route.terminology_list', {
@@ -391,7 +388,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_auth',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'auth' },
+    meta: { requiresAuth: true, terminologyApplication: 'auth', pageKind: 'collection', model: 'auth.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.property_definition_list', {
     sequence: 50,
@@ -400,7 +397,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'PropertyDefinitionList_auth',
     component: propertyDefinitionListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, propertyDefinitionApplication: 'auth' },
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'auth', pageKind: 'collection', model: 'auth.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.field_default_list', {
     sequence: 60,
@@ -409,7 +406,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'FieldDefaultList_auth',
     component: fieldDefaultListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, fieldDefaultApplication: 'auth' },
+    meta: { requiresAuth: true, fieldDefaultApplication: 'auth', pageKind: 'collection', model: 'auth.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.app_setting_list', {
     sequence: 70,
@@ -421,8 +418,7 @@ export const appRoutes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: true,
       appSettingApplication: 'auth',
-      viewKind: 'list',
-    },
+      viewKind: 'list', pageKind: 'collection', model: 'auth.AppSetting', modelRouteScope: { application: 'auth' },},
   }),
 ];
 

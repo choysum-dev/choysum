@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
     :show-header="showHeader"
     :action-ids="{ create: sessionActions.create, delete: sessionActions.delete }"
     :has-action="hasAction"
-    detail-path="/auth/sessions/:id"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />

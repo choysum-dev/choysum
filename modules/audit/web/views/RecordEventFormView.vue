@@ -87,7 +87,7 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
   {
     showHeader: true,

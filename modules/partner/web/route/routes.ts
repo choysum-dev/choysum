@@ -30,7 +30,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.partner_copy',
       'partner.action.partner_open_detail',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'partner.Partner', viewKind: 'list',},
   }),
   defineRoute('partner.route.partner_detail', {
     sequence: 20,
@@ -39,7 +39,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerDetail',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.partner_create', {
     sequence: 30,
@@ -48,7 +48,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerCreate',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_copy'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.terminology_list', {
     sequence: 40,
@@ -57,7 +57,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_partner',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'partner' },
+    meta: { requiresAuth: true, terminologyApplication: 'partner', pageKind: 'collection', model: 'partner.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.property_definition_list', {
     sequence: 50,
@@ -66,7 +66,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PropertyDefinitionList_partner',
     component: propertyDefinitionListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, propertyDefinitionApplication: 'partner' },
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'collection', model: 'partner.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.field_default_list', {
     sequence: 60,
@@ -75,7 +75,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'FieldDefaultList_partner',
     component: fieldDefaultListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, fieldDefaultApplication: 'partner' },
+    meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'collection', model: 'partner.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.app_setting_list', {
     sequence: 70,
@@ -84,6 +84,6 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'AppSettingList_partner',
     component: appSettingListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, appSettingApplication: 'partner' },
+    meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'collection', model: 'partner.AppSetting', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
 ];

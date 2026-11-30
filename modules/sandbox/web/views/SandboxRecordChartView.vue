@@ -17,7 +17,8 @@ SPDX-License-Identifier: Apache-2.0
       :store="store"
       :show-header="showHeader"
       :show-actions="true"
-      :show-create="hasAction('sandbox.action.sandbox_record_create')"
+      :action-ids="{ create: sandboxRecordActions.create }"
+      :has-action="hasAction"
       :create-label="_t('New')"
       :default-groups="defaultGroups"
       :metrics="chartMetrics"
@@ -25,9 +26,7 @@ SPDX-License-Identifier: Apache-2.0
       chart-type="bar"
       :stacked="true"
       metric-alias="count"
-      :on-load-error="onLoadError"
-      :on-search-error="onSearchError"
-      @create="onCreate"
+      @action-error="onActionError"
     >
       <template #search="{ onQueryUpdate }">
         <ChoySearchView
@@ -52,7 +51,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import type { ModelStore } from '@/web/web/stores/modelStore';
@@ -68,6 +66,7 @@ import {
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec } from '@/web/web/query/types';
+import { sandboxRecordActions } from './sandbox_record_actions';
 
 defineOptions({ name: 'SandboxRecordChartView' });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordChartView' });
@@ -87,7 +86,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
   useChoyViewRouteSwitch({ store });
 const defaultGroups = routeGroups.value as GroupBySpec<SandboxRecord>[];
 const chartMetrics = computed(() => [{ alias: 'count', label: _t('Count') }]);
-const router = useRouter();
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },
@@ -95,17 +93,13 @@ const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'chart', label: _t('Chart View') },
 ]);
 
-function onCreate() {
-  router.push('/sandbox/records/new');
-}
+type ChartActionError = {
+  action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+  error: Error;
+};
 
-function onLoadError(e: unknown) {
+function onActionError({ action, error }: ChartActionError) {
   ChoyMessage.error(_t('Failed to load chart'));
-  console.error('Sandbox chart load failed:', e);
-}
-
-function onSearchError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load chart'));
-  console.error('Sandbox chart search failed:', e);
+  console.error(`Sandbox chart ${action} failed:`, error);
 }
 </script>

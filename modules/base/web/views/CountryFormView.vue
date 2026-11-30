@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: countryActions.create, edit: countryActions.edit, copy: countryActions.copy, delete: countryActions.delete }"
     :has-action="hasAction"
     v-on="$attrs"
@@ -50,12 +50,12 @@ defineOptions({ name: 'CountryFormView', inheritAttrs: true });
 const { _t, _lt } = createTranslate('base', { scope: 'web/views/CountryFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = withDefaults(
-  defineProps<{ store?: ModelStore<Country>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createAction?: string | RouteLocationRaw }>(),
-  { showHeader: true, createAction: undefined }
+  defineProps<{ store?: ModelStore<Country>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
+  { showHeader: true, createTo: undefined }
 );
 const countryActions = defineModelActions('base.Country', { entityTitle: _lt('Country') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CountryFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 </script>
 

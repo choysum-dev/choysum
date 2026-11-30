@@ -19,7 +19,7 @@ test('PartnerListView.vue mounts under choysumMount and runs script setup', asyn
       wrapper.find('[data-testid="fe-stub-choy-page"]').exists(),
   ).toBe(true);
 
-  // Row→detail is owned by ChoyListView detailPath (no local onRowClick expose).
+  // Row→detail is owned by ChoyListView model-route / detailTo (no local onRowClick expose).
   const vm = wrapper.vm as { onRowClick?: unknown };
   expect(vm.onRowClick).toBeUndefined();
 

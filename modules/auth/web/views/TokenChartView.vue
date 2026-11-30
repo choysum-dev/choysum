@@ -18,7 +18,8 @@ SPDX-License-Identifier: Apache-2.0
       :store="store"
       :show-header="showHeader"
       :show-actions="true"
-      :show-create="hasAction('auth.action.token_create')"
+      :action-ids="{ create: tokenActions.create }"
+      :has-action="hasAction"
       :create-label="_t('New')"
       :default-groups="defaultGroups"
       :format-label="formatChartLabel"
@@ -27,9 +28,7 @@ SPDX-License-Identifier: Apache-2.0
       chart-type="bar"
       :stacked="true"
       metric-alias="count"
-      :on-load-error="onLoadError"
-      :on-search-error="onSearchError"
-      @create="onCreate"
+      @action-error="onActionError"
     >
       <template #search="{ onQueryUpdate }">
         <ChoySearchView
@@ -54,9 +53,9 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type Token from '@/auth/service/models/token';
 import { usePermission } from '@/auth/web/composables/usePermission';
+import { defineModelActions } from '@/core/web/resource';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
   ChoyChartView,
@@ -73,13 +72,14 @@ import type { GroupBySpec } from '@/web/web/query/types';
 import { formatTokenRevokedChartLabel } from './token_chart_labels';
 
 defineOptions({ name: 'TokenChartView' });
-const { _t } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
+const { _t, _lt } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
 
 const props = withDefaults(defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(), {
   showHeader: true,
 });
 const store = resolvePageStore(props.store, 'TokenChartView');
 const { showHeader } = props;
+const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
 const { hasAction } = usePermission();
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
@@ -92,8 +92,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
 
 const chartMetrics = computed(() => [{ alias: 'count', label: _t('Count') }]);
-
-const router = useRouter();
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },
@@ -108,17 +106,13 @@ function formatChartLabel(label: string): string {
   });
 }
 
-function onCreate() {
-  router.push('/auth/tokens/new');
-}
+type ChartActionError = {
+  action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+  error: Error;
+};
 
-function onLoadError(e: unknown) {
+function onActionError({ action, error }: ChartActionError) {
   ChoyMessage.error(_t('Failed to load chart'));
-  console.error('Token chart load failed:', e);
-}
-
-function onSearchError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load chart'));
-  console.error('Token chart search failed:', e);
+  console.error(`Token chart ${action} failed:`, error);
 }
 </script>

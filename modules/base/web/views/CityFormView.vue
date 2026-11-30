@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: cityActions.create, edit: cityActions.edit, copy: cityActions.copy, delete: cityActions.delete }"
     :has-action="hasAction"
     v-on="$attrs"
@@ -58,13 +58,13 @@ defineOptions({ name: 'CityFormView', inheritAttrs: true });
 const { _t, _lt } = createTranslate('base', { scope: 'web/views/CityFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = withDefaults(
-  defineProps<{ store?: ModelStore<City>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createAction?: string | RouteLocationRaw }>(),
-  { showHeader: true, createAction: undefined }
+  defineProps<{ store?: ModelStore<City>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
+  { showHeader: true, createTo: undefined }
 );
 const cityActions = defineModelActions('base.City', { entityTitle: _lt('City') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CityFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 const router = useRouter();
 
 function onCountryValueClick(payload: ManyToOneValueClickPayload<Country>) {

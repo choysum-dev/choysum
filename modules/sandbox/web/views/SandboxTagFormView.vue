@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
     :action-ids="{
       create: tagActions.create,
       edit: tagActions.edit,
@@ -59,16 +59,16 @@ const props = withDefaults(
     initialValues?: Partial<SandboxTag>;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
   {
     showHeader: true,
-    createAction: undefined,
+    createTo: undefined,
   },
 );
 
 const tagActions = sandboxTagActions;
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'SandboxTagFormView');
-const { recordId, initialValues, viewMode, showHeader, createAction } = props;
+const { recordId, initialValues, viewMode, showHeader, createTo } = props;
 </script>
