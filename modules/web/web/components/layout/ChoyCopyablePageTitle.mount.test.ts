@@ -104,7 +104,10 @@ describe('ChoyCopyablePageTitle', () => {
       });
       await flushPromises();
       const root = mounted.q('[data-testid=choy-copyable-page-title]') as HTMLElement;
-      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      // QuickJS has no KeyboardEvent; attach key onto a cancelable Event.
+      const enter = new Event('keydown', { bubbles: true, cancelable: true });
+      Object.defineProperty(enter, 'key', { value: 'Enter' });
+      root.dispatchEvent(enter);
       await flushPromises();
       expect(writeText.calls.length).toBe(1);
       expect(mounted.q('[data-testid=choy-copyable-page-title-check]')).not.toBeNull();
