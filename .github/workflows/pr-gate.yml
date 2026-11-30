@@ -300,8 +300,12 @@ jobs:
           fi
           python3 scripts/ci/go_test_shards.py merge-coverprofiles \
             --require-all-shards \
-            -o .choysum/coverage/pr/go.out "${inputs[@]}"
-          ls -la .choysum/coverage/pr/go.out
+            -o .choysum/coverage/pr/go.raw.out "${inputs[@]}"
+          # Align Codecov Go upload with handwritten KPI (drop *.pb.go / Code generated).
+          python3 scripts/ci/go_test_shards.py filter-handwritten-coverprofile \
+            -i .choysum/coverage/pr/go.raw.out \
+            -o .choysum/coverage/pr/go.out
+          ls -la .choysum/coverage/pr/go.raw.out .choysum/coverage/pr/go.out
 
       - name: Upload Go coverage to Codecov
         if: ${{ needs.discover-impact.result == 'success' && needs.discover-impact.outputs.run_go_test == 'true' }}
@@ -311,6 +315,7 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           files: .choysum/coverage/pr/go.out
+          flags: go
           name: pr-gate-go
           use_oidc: true
           verbose: true
@@ -538,6 +543,7 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           files: ${{ steps.collect_codecov.outputs.coverage_files }}
+          flags: unit
           name: pr-gate-unit
           use_oidc: true
           verbose: true

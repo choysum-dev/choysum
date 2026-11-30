@@ -192,8 +192,12 @@ jobs:
           fi
           python3 scripts/ci/go_test_shards.py merge-coverprofiles \
             --require-all-shards \
-            -o .choysum/coverage/main/go.out "${inputs[@]}"
-          ls -la .choysum/coverage/main/go.out
+            -o .choysum/coverage/main/go.raw.out "${inputs[@]}"
+          # Align Codecov Go upload with handwritten KPI (drop *.pb.go / Code generated).
+          python3 scripts/ci/go_test_shards.py filter-handwritten-coverprofile \
+            -i .choysum/coverage/main/go.raw.out \
+            -o .choysum/coverage/main/go.out
+          ls -la .choysum/coverage/main/go.raw.out .choysum/coverage/main/go.out
 
       - name: Upload Go coverage to Codecov
         continue-on-error: true
@@ -202,6 +206,7 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           files: .choysum/coverage/main/go.out
+          flags: go
           name: mainline-go
           use_oidc: true
           verbose: true
@@ -429,6 +434,7 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           files: ${{ steps.collect_codecov.outputs.coverage_files }}
+          flags: unit
           name: mainline-unit
           use_oidc: true
           verbose: true

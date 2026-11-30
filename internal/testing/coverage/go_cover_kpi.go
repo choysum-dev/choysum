@@ -45,6 +45,8 @@ func ReadGoModulePath(repoRoot string) (string, error) {
 
 // FilterHandwrittenGoCoverProfile removes generated Go files from a coverprofile.
 // It excludes *.pb.go and any Go source file whose header contains common generated markers.
+// CI Codecov uploads apply the same rules via
+// scripts/ci/go_test_shards.py filter-handwritten-coverprofile.
 func FilterHandwrittenGoCoverProfile(repoRoot string, rawProfile []byte) ([]byte, []string, error) {
 	repoRoot = strings.TrimSpace(repoRoot)
 	if repoRoot == "" {
