@@ -321,6 +321,46 @@ class GoTestShardsTest(unittest.TestCase):
                 mod.filter_handwritten_coverprofile(root, "not-a-coverprofile\n")
             self.assertIn("missing mode header", str(cm.exception))
 
+    def test_filter_handwritten_edge_cases(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "go.mod").write_text("module example.com/edge\n", encoding="utf-8")
+            (root / "pkg").mkdir()
+            (root / "pkg/ok.go").write_text("package pkg\n", encoding="utf-8")
+            (root / "vendor").mkdir()
+            (root / "vendor/dep.go").write_text(
+                "// Code generated. DO NOT EDIT.\npackage dep\n", encoding="utf-8"
+            )
+
+            # CRLF + repo-relative path (no module prefix) keep handwritten lines.
+            filtered, excluded = mod.filter_handwritten_coverprofile(
+                root,
+                "mode: set\r\npkg/ok.go:1.1,2.2 1 1\r\n",
+            )
+            self.assertIn("pkg/ok.go", filtered)
+            self.assertEqual(excluded, [])
+
+            # vendor/ paths are not treated as generated (matches Go KPI helper).
+            filtered, excluded = mod.filter_handwritten_coverprofile(
+                root,
+                "mode: set\nexample.com/edge/vendor/dep.go:1.1,2.2 1 1\n",
+            )
+            self.assertIn("vendor/dep.go", filtered)
+            self.assertEqual(excluded, [])
+
+            # Missing source file: keep the line (same as Go OSError → not generated).
+            filtered, excluded = mod.filter_handwritten_coverprofile(
+                root,
+                "mode: set\nexample.com/edge/pkg/missing.go:1.1,2.2 1 1\n",
+            )
+            self.assertIn("pkg/missing.go", filtered)
+            self.assertEqual(excluded, [])
+
+            with self.assertRaises(SystemExit) as cm:
+                mod.filter_handwritten_coverprofile(root, "mode: set\nbad-line-without-colon\n")
+            self.assertIn("invalid coverprofile line", str(cm.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
