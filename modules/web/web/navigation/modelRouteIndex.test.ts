@@ -4,6 +4,7 @@
 import {
   clearModelRouteIndex,
   getModelRouteEntry,
+  lookupModelCollection,
   lookupModelCreate,
   lookupModelDetail,
   rebuildModelRouteIndex,
@@ -125,9 +126,14 @@ describe('modelRouteIndex', () => {
         viewKind: 'list',
         modelRouteScope: { application: 'a' },
       }),
+      route('/items/board', { model: 'demo.Item', pageKind: 'collection', viewKind: 'kanban' }, 'ItemKanban'),
     ]);
     expect(getModelRouteEntry('demo.Item')?.collection.list?.some((r) => r.path === '/items')).toBe(true);
     expect(lookupModelCreate('demo.Item')).toBeNull();
+    expect(lookupModelCollection('demo.Item')?.path).toBe('/items');
+    expect(lookupModelCollection('demo.Item', 'kanban')?.path).toBe('/items/board');
+    expect(lookupModelCollection('demo.Missing')).toBeNull();
+    expect(lookupModelCollection('demo.Item', 'chart')).toBeNull();
   });
 
   test('create without route name returns filled path string', () => {
@@ -153,25 +159,25 @@ describe('modelRouteIndex', () => {
     ).toEqual({ name: 'AppSettingCreate', params: { application: 'web' } });
   });
 
-  test('syncModelRouteIndexFromRouter rebuilds on count change and guards bad routers', () => {
+  test('syncModelRouteIndexFromRouter rebuilds on signature change and guards bad routers', () => {
     const routesA = [
       route('/a/new', { model: 'demo.A', pageKind: 'create' }, 'ACreate'),
     ];
     syncModelRouteIndexFromRouter({ getRoutes: () => routesA } as unknown as Router);
     expect(lookupModelCreate('demo.A')?.path).toBe('/a/new');
 
-    // Same count → keep cached index (intentionally stale by count).
+    // Same count but different name/path → rebuild.
     syncModelRouteIndexFromRouter({
       getRoutes: () => [
         route('/b/new', { model: 'demo.B', pageKind: 'create' }, 'BCreate'),
       ],
     } as unknown as Router);
-    expect(lookupModelCreate('demo.A')?.path).toBe('/a/new');
-    expect(lookupModelCreate('demo.B')).toBeNull();
+    expect(lookupModelCreate('demo.A')).toBeNull();
+    expect(lookupModelCreate('demo.B')?.path).toBe('/b/new');
 
+    // Identical signature → keep cache (no throw / no wipe).
     syncModelRouteIndexFromRouter({
       getRoutes: () => [
-        ...routesA,
         route('/b/new', { model: 'demo.B', pageKind: 'create' }, 'BCreate'),
       ],
     } as unknown as Router);

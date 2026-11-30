@@ -657,11 +657,14 @@ function onCardClick(card: ChoyKanbanCard): void {
   }
 }
 
-function onCreate(): void {
+async function onCreate(): Promise<void> {
   emit('create');
   const to = resolvedCreateTo.value;
-  if (to && router) {
-    void router.push(to as any).catch((error: unknown) => emitActionError('create', error));
+  if (!to || !router) return;
+  try {
+    await router.push(to as any);
+  } catch (error) {
+    emitActionError('create', error);
   }
 }
 

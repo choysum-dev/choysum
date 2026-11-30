@@ -39,7 +39,12 @@ export type ResolveModelNavParams = {
 };
 
 const index = new Map<string, ModelRouteEntry>();
-let cachedRouteCount = -1;
+/** Invalidates when route count or name/path set changes (not count-only). */
+let cachedRouteSignature = '';
+
+function routeTableSignature(routes: readonly RouteRecordNormalized[]): string {
+  return `${routes.length}\n${routes.map((r) => `${String(r.name ?? '')}|${r.path}`).join('\n')}`;
+}
 
 function emptyEntry(): ModelRouteEntry {
   return { collection: {}, create: [], detail: [] };
@@ -74,7 +79,7 @@ function pickRef(refs: ModelRouteRef[], scope?: ModelRouteScope): ModelRouteRef 
   const scoped = scope && Object.keys(scope).length ? refs.filter(r => scopeMatches(r, scope)) : [];
   if (scoped.length === 1) return scoped[0]!;
   if (scoped.length > 1) return null; // ambiguous — caller must pass an explicit prop
-  const unscoped = refs.filter(r => !r.scope || !Object.keys(r.scope).length);
+  const unscoped = refs.filter(r => scopeMatches(r, undefined));
   if (unscoped.length === 1) return unscoped[0]!;
   if (unscoped.length > 1) return null;
   // No unscoped entry: if exactly one ref total and no scope requested, use it.
@@ -82,10 +87,9 @@ function pickRef(refs: ModelRouteRef[], scope?: ModelRouteScope): ModelRouteRef 
   return null;
 }
 
-function viewKindOf(meta: Record<string, unknown>, pageKind: string): ModelRouteViewKind {
+function viewKindOf(meta: Record<string, unknown>): ModelRouteViewKind {
   const raw = typeof meta.viewKind === 'string' ? meta.viewKind.trim() : '';
   if (raw === 'kanban' || raw === 'chart' || raw === 'list') return raw;
-  if (pageKind === 'collection') return 'list';
   return 'list';
 }
 
@@ -113,19 +117,19 @@ export function rebuildModelRouteIndex(routes: readonly RouteRecordNormalized[])
     } else if (pageKind === 'record') {
       entry.detail.push(ref);
     } else {
-      const vk = viewKindOf(meta, pageKind);
+      const vk = viewKindOf(meta);
       const list = entry.collection[vk] || (entry.collection[vk] = []);
       list.push(ref);
     }
     index.set(model, entry);
   }
-  cachedRouteCount = routes.length;
+  cachedRouteSignature = routeTableSignature(routes);
 }
 
 /** Drop the index (tests). */
 export function clearModelRouteIndex(): void {
   index.clear();
-  cachedRouteCount = -1;
+  cachedRouteSignature = '';
 }
 
 /** Snapshot for tests / debugging. */
@@ -135,13 +139,14 @@ export function getModelRouteEntry(model: string): ModelRouteEntry | undefined {
 }
 
 /**
- * Sync index from a live router when route count changes (modules add routes over time).
+ * Sync index from a live router when the route table signature changes
+ * (count or name/path set; modules add/replace routes over time).
  */
 export function syncModelRouteIndexFromRouter(router: Router): void {
   if (!router || typeof router.getRoutes !== 'function') return;
   const routes = router.getRoutes();
   if (!Array.isArray(routes)) return;
-  if (routes.length !== cachedRouteCount) {
+  if (routeTableSignature(routes) !== cachedRouteSignature) {
     rebuildModelRouteIndex(routes);
   }
 }

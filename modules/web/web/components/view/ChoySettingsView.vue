@@ -87,16 +87,21 @@ const chromeStore = createUiModelStore({
 
 const resolvedStore = computed(() => props.localStore || chromeStore);
 
-const formSettings = computed<ChoyFormSettingsBag>(() => ({
-  dirty: props.dirty,
-  contentLoading: props.contentLoading,
-  controlBusy: props.loading,
-  pageTitle: props.pageTitle,
-  saveLabel: props.saveLabel,
-  discardLabel: props.discardLabel,
-  activeView: props.activeView,
-  viewSwitcherOptions: props.viewSwitcherOptions,
-}));
+const formSettings = computed<ChoyFormSettingsBag>(() => {
+  // Omit dirty when unset so FormView keeps controller-draft dirty fallback
+  // (hasOwnProperty('dirty') distinguishes omitted vs explicit false).
+  const bag: ChoyFormSettingsBag = {
+    contentLoading: props.contentLoading,
+    controlBusy: props.loading,
+    pageTitle: props.pageTitle,
+    saveLabel: props.saveLabel,
+    discardLabel: props.discardLabel,
+    activeView: props.activeView,
+    viewSwitcherOptions: props.viewSwitcherOptions,
+  };
+  if (props.dirty !== undefined) bag.dirty = props.dirty;
+  return bag;
+});
 
 function onCancelHandler() {
   emit('discard');
