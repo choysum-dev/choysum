@@ -237,6 +237,14 @@ describe('useChatterTimeline', () => {
     expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-keep']);
     expect(timeline.error.value).toBe('timeline failed');
     expect(timeline.loading.value).toBe(false);
+
+    // Force refresh (thread change) clears previous-thread rows before Search.
+    messages.enqueueRejected(new Error('new thread failed'));
+    fields.enqueueResolved([]);
+    await timeline.refresh({ force: true });
+    await flush();
+    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.error.value).toBe('new thread failed');
     scope.stop();
   });
 

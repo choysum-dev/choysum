@@ -186,6 +186,10 @@ export function useChatterTimeline(
       // Invalidate in-flight Search results before yielding so a queued
       // continuation for the previous thread cannot write entries.
       refreshGeneration += 1;
+      // Drop previous-thread rows immediately; tip-refresh failures still keep
+      // current-thread entries because they call refresh() without force.
+      entries.value = [];
+      error.value = null;
     }
     let flight!: Promise<void>;
     const run = async () => {

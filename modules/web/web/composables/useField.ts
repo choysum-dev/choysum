@@ -216,7 +216,6 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
         } catch {
           // Stop current attempt; watchEffect will retry after factory registry updates.
           leafMeta = undefined;
-          owningStore = undefined;
           break;
         }
       }
@@ -234,7 +233,8 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
 
     leafMetaRef.value = leafMeta;
     relationStoreRef.value = relationStore;
-    leafStoreRef.value = owningStore;
+    // Only expose a leaf store when the walk resolved leaf metadata.
+    leafStoreRef.value = leafMeta ? owningStore : undefined;
   };
 
   watchEffect(() => {

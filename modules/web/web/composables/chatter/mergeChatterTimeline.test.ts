@@ -147,8 +147,8 @@ test('mergeChatterTimeline: keeps jsonobject envelopes with id keys as JSON', ()
         Id: 'f3',
         FieldName: 'Note',
         Type: 'update',
-        OldValue: 'plain-old',
-        NewValue: 42,
+        OldValue: 'plain-old' as any,
+        NewValue: 42 as any,
         CreatedAt: '2024-01-01T02:00:00.000Z',
       },
     ]
