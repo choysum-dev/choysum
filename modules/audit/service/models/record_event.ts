@@ -13,6 +13,7 @@ import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import { assertTargetRecordReadable } from '../target_record';
 import { publishRecordEventAppendedTip } from '../tips';
+import { isUnlinkAppendAfterDelete } from '@/core/service/orm/model/field_tracking';
 
 /** RecordEvent.Type closed set. */
 export const RECORD_EVENT_TYPES = ['create', 'update', 'unlink', 'action'] as const;
@@ -406,9 +407,17 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (item && typeof item === 'object') assertNoTrustedIdentityKeys(item);
       assertRecordEventType(item || {});
     }
-    // Unlink-only batches append after the target row is deleted; skip the probe.
+    // Unlink-only batches after delete skip the probe (target row is gone).
+    // Public unlink-only AppendMany is rejected so callers cannot forge unlink events.
     const unlinkOnly = events.every(item => String(item?.Type || '').trim() === 'unlink');
-    if (!unlinkOnly) {
+    if (unlinkOnly) {
+      if (!isUnlinkAppendAfterDelete()) {
+        throw newAuditError({
+          code: AuditErrCode.INVALID_ARGUMENT,
+          message: 'unlink AppendMany is reserved for delete tracking',
+        });
+      }
+    } else {
       await this.assertPolymorphicTargetReadable(model, resId);
     }
 

@@ -226,10 +226,24 @@ test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation m
     const withPascal = await RecordEvent.Append({
       Model: 'base.UoM',
       ResId: uid('uom'),
-      Type: 'unlink',
+      Type: 'action',
+      Action: 'pascal',
     } as any, ['RequestId', 'TraceId'] as any);
     expect(String((withPascal as any).RequestId)).toBe('REQ_PASCAL');
     expect(String((withPascal as any).TraceId)).toBe('TR_PASCAL');
+
+    let publicUnlinkErr: unknown;
+    try {
+      await RecordEvent.AppendMany({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Events: [{ Type: 'unlink' }],
+      });
+    } catch (e) {
+      publicUnlinkErr = e;
+    }
+    expect((publicUnlinkErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+    expect(String((publicUnlinkErr as Error)?.message || '')).toMatch(/delete tracking/);
 
     const withCompany = await RecordEvent.Append({
       Model: 'base.UoM',

@@ -34,6 +34,9 @@ export const useMenuStore = defineStore('menu', () => {
   const retainSelectionOnNextPathChange = ref(false);
   // selectionLocked value before the related-record retain; restored on cancel.
   let selectionLockedBeforeRetain = false;
+  // Monotonic attempt id so overlapping related opens cancel only their own retain.
+  let retainAttemptSeq = 0;
+  let pendingRetainAttempt = 0;
 
   // Capture the reactive route during store setup when inject is available.
   // Re-try on later reads so a store created in a router redirect can still
@@ -138,6 +141,7 @@ export const useMenuStore = defineStore('menu', () => {
     if (routePath.value === next) return;
     if (retainSelectionOnNextPathChange.value) {
       retainSelectionOnNextPathChange.value = false;
+      pendingRetainAttempt = 0;
     } else {
       selectionLocked.value = false;
     }
@@ -148,23 +152,32 @@ export const useMenuStore = defineStore('menu', () => {
    * Keeps the current leaf across the next path change.
    * Related-record opens use this so the breadcrumb can push a page under the
    * source menu instead of rebuilding the destination app trail.
-   * No-op when nothing is selected.
+   * Returns an attempt token (0 when nothing is selected). Overlapping retains
+   * keep the original lock snapshot; only the latest attempt owns cancellation.
    */
-  function retainActiveMenuAcrossNextNavigation(): void {
-    if (!activeMenuId.value) return;
-    selectionLockedBeforeRetain = selectionLocked.value;
+  function retainActiveMenuAcrossNextNavigation(): number {
+    if (!activeMenuId.value) return 0;
+    if (!retainSelectionOnNextPathChange.value) {
+      selectionLockedBeforeRetain = selectionLocked.value;
+    }
     selectionLocked.value = true;
     retainSelectionOnNextPathChange.value = true;
+    retainAttemptSeq += 1;
+    pendingRetainAttempt = retainAttemptSeq;
+    return pendingRetainAttempt;
   }
 
   /**
    * Drops a retain that never saw a path change (navigation aborted or failed).
    * A retain already consumed by noteRoutePath is left alone.
-   * Restores the lock state from before retain (do not unlock a prior setActiveMenu).
+   * When `attempt` is set, only that attempt may cancel (overlapping opens).
+   * Restores the lock state from before the first retain in the chain.
    */
-  function cancelRetainActiveMenuAcrossNextNavigation(): void {
+  function cancelRetainActiveMenuAcrossNextNavigation(attempt?: number): void {
     if (!retainSelectionOnNextPathChange.value) return;
+    if (attempt != null && attempt !== pendingRetainAttempt) return;
     retainSelectionOnNextPathChange.value = false;
+    pendingRetainAttempt = 0;
     selectionLocked.value = selectionLockedBeforeRetain;
   }
 

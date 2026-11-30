@@ -46,6 +46,26 @@ type ActiveCompanyIdFn = () => string | undefined;
 let appendManyOverride: AppendManyFn | null | undefined;
 let dialOverride: DialFn | undefined;
 let activeCompanyIdOverride: ActiveCompanyIdFn | undefined;
+/** Nested depth: delete tracking may Append unlink after the target row is gone. */
+let unlinkAppendAfterDeleteDepth = 0;
+
+/**
+ * True while field tracking is appending unlink events after a successful delete.
+ * audit.RecordEvent.AppendMany uses this to skip the target-readability probe
+ * without opening that path to public callers.
+ */
+export function isUnlinkAppendAfterDelete(): boolean {
+  return unlinkAppendAfterDeleteDepth > 0;
+}
+
+async function runUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
+  unlinkAppendAfterDeleteDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    unlinkAppendAfterDeleteDepth -= 1;
+  }
+}
 
 /**
  * Test-only override for audit AppendMany resolution.
@@ -226,11 +246,16 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
 
   if (!events.length) return;
 
-  await appendMany({
+  const payload = {
     Model: trackedModel,
     ResId: resId,
     CompanyId: companyId,
     ChangeSetId: newChangeSetId(),
     Events: events,
-  });
+  };
+  if (event.operation === 'delete') {
+    await runUnlinkAppendAfterDelete(() => appendMany(payload));
+  } else {
+    await appendMany(payload);
+  }
 }

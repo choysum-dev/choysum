@@ -44,14 +44,20 @@ export class DeleteOperations {
     const result = await repository.delete(condition as unknown);
 
     // Field tracking → audit.RecordEvent (fail-closed). Append after a successful
-    // delete so a rejected delete cannot leave orphan unlink events. Unlink-only
-    // AppendMany skips the target-readability probe because the row is already gone.
+    // delete so a rejected delete cannot leave orphan unlink events. Capture the
+    // tracking error so purge / upstream still run, then rethrow.
+    let trackingError: unknown;
     for (const row of oldRows || []) {
-      await recordFieldTrackingEvents({
-        childCtor: ModelCtor,
-        operation: 'delete',
-        beforeEntity: row,
-      });
+      try {
+        await recordFieldTrackingEvents({
+          childCtor: ModelCtor,
+          operation: 'delete',
+          beforeEntity: row,
+        });
+      } catch (e) {
+        trackingError = e;
+        break;
+      }
     }
 
     // DeleteResult reports affected counts, not IDs — purge uses the pre-delete Id snapshot.
@@ -81,6 +87,7 @@ export class DeleteOperations {
       }
     }
 
+    if (trackingError) throw trackingError;
     return result.length;
   }
 

@@ -13,17 +13,18 @@ export type OpenRelatedRecordArgs = {
   to: string | Record<string, unknown>;
 };
 
-function retainSourceMenu(): void {
+function retainSourceMenu(): number {
   try {
-    useMenuStore().retainActiveMenuAcrossNextNavigation();
+    return useMenuStore().retainActiveMenuAcrossNextNavigation();
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
+    return 0;
   }
 }
 
-function cancelRetainSourceMenu(): void {
+function cancelRetainSourceMenu(attempt?: number): void {
   try {
-    useMenuStore().cancelRetainActiveMenuAcrossNextNavigation();
+    useMenuStore().cancelRetainActiveMenuAcrossNextNavigation(attempt);
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
   }
@@ -40,16 +41,24 @@ export function openRelatedRecord(args: OpenRelatedRecordArgs): void {
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
   }
-  retainSourceMenu();
-  Promise.resolve(args.router.push(args.to as string | Record<string, unknown>)).then(
+  const attempt = retainSourceMenu();
+  let pushed: unknown;
+  try {
+    pushed = args.router.push(args.to as string | Record<string, unknown>);
+  } catch (err) {
+    // Named-route resolution can throw synchronously; do not leave retain armed.
+    cancelRetainSourceMenu(attempt);
+    throw err;
+  }
+  Promise.resolve(pushed).then(
     () => {
       // Clear an unconsumed retain (aborted push, or success with no path change).
       // A retain already consumed by a path change is left alone.
-      cancelRetainSourceMenu();
+      cancelRetainSourceMenu(attempt);
     },
     () => {
       // Navigation rejected; do not keep the source leaf pinned for a later route.
-      cancelRetainSourceMenu();
+      cancelRetainSourceMenu(attempt);
     },
   );
 }

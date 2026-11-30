@@ -297,6 +297,7 @@ test('model delete propagates field tracking Append failure after delete', async
   const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
   const originalTrigger = ComputeCascadeEngine.triggerUpstream;
   let deleted = false;
+  let upstreamRan = false;
 
   const repository = {
     async search() {
@@ -314,7 +315,9 @@ test('model delete propagates field tracking Append failure after delete', async
 
   try {
     ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
-    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => {
+      upstreamRan = true;
+    }) as any;
     RepositoryFactory.setRepository(DeleteTrackedFail as any, repository as any);
 
     let err: unknown;
@@ -326,6 +329,8 @@ test('model delete propagates field tracking Append failure after delete', async
     expect(String((err as Error)?.message || '')).toContain('append fail');
     // Unlink append runs after delete so a rejected delete cannot leave orphan events.
     expect(deleted).toBe(true);
+    // Purge / upstream still run when tracking fails after delete.
+    expect(upstreamRan).toBe(true);
   } finally {
     __setFieldTrackingAppendForTest(undefined);
     ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;

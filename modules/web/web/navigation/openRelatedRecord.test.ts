@@ -170,6 +170,68 @@ test('openRelatedRecord clears an unconsumed retain when push succeeds without a
   mounted.unmount();
 });
 
+test('openRelatedRecord cancels retain when router.push throws synchronously', async () => {
+  const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
+  const menuStore = useMenuStore();
+  menuStore.setActiveMenu(menuStore.getMenu('record-events')!);
+
+  const push = router.push.bind(router);
+  router.push = () => {
+    throw new Error('No match for UserDetail');
+  };
+  expect(() =>
+    openRelatedRecord({
+      router,
+      to: { name: 'UserDetail', params: { id: 'u1' } },
+    }),
+  ).toThrow(/UserDetail/);
+
+  router.push = push;
+  await router.push('/auth/users');
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  mounted.unmount();
+});
+
+test('openRelatedRecord overlapping opens cancel only their own retain attempt', async () => {
+  const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
+  const menuStore = useMenuStore();
+  menuStore.setActiveMenu(menuStore.getMenu('record-events')!);
+
+  let resolveFirst: ((v?: unknown) => void) | undefined;
+  const firstPush = new Promise(resolve => {
+    resolveFirst = resolve;
+  });
+  const push = router.push.bind(router);
+  let call = 0;
+  router.push = (to: unknown) => {
+    call += 1;
+    if (call === 1) return firstPush;
+    return push(to);
+  };
+
+  openRelatedRecord({ router, to: '/auth/users/u1' });
+  openRelatedRecord({ router, to: '/auth/users/u2' });
+  await flushPromises();
+  expect(router.currentRoute.value.path).toBe('/auth/users/u2');
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+
+  resolveFirst?.();
+  await flushPromises();
+  // Settling the superseded first open must not unlock the consumed second retain.
+  expect(menuStore.activeMenu?.id).toBe('record-events');
+
+  router.push = push;
+  await router.push('/auth/users');
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  mounted.unmount();
+});
+
 test('openRelatedRecord does not pin the source menu when navigation fails', async () => {
   const { router, mounted } = await mountMenuShell('/audit/record-events/e1');
   const menuStore = useMenuStore();
