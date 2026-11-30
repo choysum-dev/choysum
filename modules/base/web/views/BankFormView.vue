@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
+    v-bind="{ store, recordId, viewMode }"
     :action-ids="{ create: bankActions.create, edit: bankActions.edit, copy: bankActions.copy, delete: bankActions.delete }"
     v-on="$attrs"
   >
@@ -32,7 +32,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Bank from '@/base/service/models/bank';
 import CountryListView from './CountryListView.vue';
@@ -45,11 +44,8 @@ import { bankActions } from './bank_actions';
 defineOptions({ name: 'BankFormView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/BankFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
-const props = withDefaults(
-  defineProps<{ store?: ModelStore<Bank>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
-  { showHeader: true, createTo: undefined }
-);
+const props = defineProps<{ store?: ModelStore<Bank>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'BankFormView');
-const { recordId, viewMode, showHeader, createTo } = props;
+const { recordId, viewMode } = props;
 </script>
 

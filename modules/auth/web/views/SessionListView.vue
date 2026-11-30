@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :action-ids="{ create: sessionActions.create, delete: sessionActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -37,18 +36,9 @@ const { _t } = createTranslate('auth', { scope: 'web/views/SessionListView' });
 
 
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<Session>;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<Session> }>();
 
 const store = resolvePageStore(props.store, 'SessionListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked session record in detail view.

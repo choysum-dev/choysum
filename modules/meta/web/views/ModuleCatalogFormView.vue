@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <ChoyFormView
-      v-bind="{ store, recordId, viewMode: 'display' as const, showHeader }"
+      v-bind="{ store, recordId, viewMode: 'display' as const }"
     >
       <!-- Domain workflow → Form statusbar buttons (read-only form: no platform Edit). -->
       <template #statusbar-buttons>
@@ -344,14 +344,12 @@ const props = withDefaults(
     store?: ModelStore<MetaModuleCatalog>;
     operationStore?: ModelStore<MetaModuleOperation> | null;
     recordId?: string;
-    showHeader?: boolean;
   }>(),
-  { showHeader: true, operationStore: null },
+  { operationStore: null },
 );
 
 const store = resolvePageStore(props.store, 'ModuleCatalogFormView');
 const recordId = toRef(props, 'recordId');
-const showHeader = toRef(props, 'showHeader');
 
 const drawerOpen = ref(false);
 const drawerOperationId = ref('');

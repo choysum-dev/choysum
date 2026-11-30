@@ -24,7 +24,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyKanbanView
       :store="store"
       :show-header="showHeader"
-      :show-actions="true"
       readonly
       :flat-lane-label="_t('All')"
       :map-row-to-card="rowToCard"

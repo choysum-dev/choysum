@@ -385,7 +385,7 @@ const props = withDefaults(
     viewportGap?: number;
     /** false=off; omit=model-route index; string/route=override. */
     createTo?: CreateToProp;
-    refreshAction?: boolean;
+    showRefresh?: boolean;
     deleteAction?: boolean;
     actionIds?: ActionIdMap;
     canAction?: (actionId: string | undefined) => boolean;
@@ -444,7 +444,7 @@ const props = withDefaults(
     headerHeight: CHOY_LIST_HEADER_HEIGHT,
     // Shell path uses footer.top; this only applies outside AppShell.
     viewportGap: 12,
-    refreshAction: true,
+    showRefresh: true,
     deleteAction: true,
     selectionMode: 'multiple',
     clickToSelect: false,
@@ -573,7 +573,7 @@ const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, 
 const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
-  showRefresh: () => props.showActions && props.refreshAction && canRefresh.value,
+  showRefresh: () => props.showActions && props.showRefresh && canRefresh.value,
   hasOverflowSlot: () => !!slots['title-menu'],
 });
 // List controller

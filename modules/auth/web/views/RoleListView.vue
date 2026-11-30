@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :action-ids="{ create: roleActions.create, delete: roleActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -37,18 +36,9 @@ const { _t } = createTranslate('auth', { scope: 'web/views/RoleListView' });
 
 
 
-const props = withDefaults(
-  defineProps<{
-    store?: ModelStore<Role>;
-    showHeader?: boolean;
-  }>(),
-  {
-    showHeader: true,
-  }
-);
+const props = defineProps<{ store?: ModelStore<Role> }>();
 
 const store = resolvePageStore(props.store, 'RoleListView');
-const { showHeader } = props;
 
 /**
  * Open the clicked role record in detail view.

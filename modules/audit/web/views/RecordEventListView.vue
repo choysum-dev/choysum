@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :show-header="showHeader"
     :can-open-detail="canOpenDetail"
   >
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
@@ -54,7 +53,6 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'RecordEventListView');
-const { showHeader } = props;
 const { canAction } = usePermission();
 
 function canOpenDetail() {

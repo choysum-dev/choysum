@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader }"
+    v-bind="{ store, recordId, viewMode }"
     view-mode="display"
     v-on="$attrs"
   >
@@ -56,7 +56,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -78,19 +77,11 @@ import {
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
 
-const props = withDefaults(
-  defineProps<{
+const props = defineProps<{
     store?: ModelStore<RecordEvent>;
     recordId?: string;
-    viewMode?: ViewMode;
-    showHeader?: boolean;
-    createTo?: string | RouteLocationRaw | false;
-  }>(),
-  {
-    showHeader: true,
-  },
-);
+    viewMode?: ViewMode; }>();
 
 const store = resolvePageStore(props.store, 'RecordEventFormView');
-const { recordId, viewMode, showHeader } = props;
+const { recordId, viewMode } = props;
 </script>

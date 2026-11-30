@@ -62,10 +62,17 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" />
     </template>
 
-    <!-- Collection search is host-wired via #search (ChoySearchView); Chart does not dual-mount search. -->
-    <template v-if="$slots.search" #center>
+    <!-- Prefer #search (custom); else searchView prop (same contract as List). -->
+    <template v-if="$slots.search || resolvedSearchView" #center>
       <ChoySearchFit>
-        <slot name="search" :on-query-update="onSearch" />
+        <slot v-if="$slots.search" name="search" :on-query-update="onSearch" />
+        <component
+          :is="resolvedSearchView"
+          v-else
+          class="min-w-0 w-full"
+          :store="store"
+          @query-update="onSearch"
+        />
       </ChoySearchFit>
     </template>
 
@@ -434,10 +441,12 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import {
   computed,
+  markRaw,
   nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
+  toRaw,
   useSlots,
   watch,
   type Component,
@@ -481,7 +490,9 @@ import {
 import ChoyEmpty from '../layout/ChoyEmpty.vue';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import ChoySearchFit from '@/web/web/components/view/ChoySearchFit.vue';
+import ChoySearchView from '@/web/web/components/view/ChoySearchView.vue';
 import ChoyViewOverflowRefreshItem from '@/web/web/components/view/ChoyViewOverflowRefreshItem.vue';
+import type { SearchViewComponent } from '@/web/web/query/types';
 import { useProvideViewScope } from '@/web/web/components/view/viewScopeKeys';
 import { useViewTitleOverflow } from '@/web/web/components/view/useViewTitleOverflow';
 import { useCollectionBusyMode } from '@/web/web/components/view/useCollectionBusyMode';
@@ -597,6 +608,12 @@ const props = withDefaults(
     showRefresh?: boolean;
     actionIds?: ActionIdMap;
     canAction?: (actionId: string | undefined) => boolean;
+    /**
+     * Collection search component (same contract as ChoyListView).
+     * When set and `#search` is omitted, mounts inside the header center.
+     * `#search` still wins for custom Search (e.g. default-groups).
+     */
+    searchView?: SearchViewComponent<any> | typeof ChoySearchView;
     autoBootstrap?: boolean;
     beforeBootstrap?: () => Promise<void>;
     /** Optional remap for category / series labels after group snapshot mapping. */
@@ -626,6 +643,10 @@ const props = withDefaults(
 
 const slots = useSlots();
 const store = resolvePageStore(props.store, 'ChoyChartView');
+const resolvedSearchView = computed(() => {
+  const view = props.searchView;
+  return view ? markRaw(toRaw(view as object)) : null;
+});
 let chartRouter: ReturnType<typeof useRouter> | null = null;
 try {
   chartRouter = useRouter();
@@ -641,7 +662,8 @@ const resolvedCreateTo = useResolvedCreateTo(
 );
 const firstFrame = useSearchFirstFrameHost(store, {
   // Search lives under the showHeader chrome; do not defer when it cannot mount.
-  expectFirstFrame: () => !!props.showHeader && !!slots.search,
+  expectFirstFrame: () =>
+    !!props.showHeader && (!!slots.search || !!resolvedSearchView.value),
 });
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
   () => props.showHeader,

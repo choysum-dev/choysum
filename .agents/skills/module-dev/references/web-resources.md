@@ -75,6 +75,18 @@ Put extra `defineAction` ids (open-detail, sync, …) in the same file. Exemplar
 `modules/partner/web/views/partner_actions.ts`. Prefer FormView i18n scope for
 `entityTitle` when List and Form share one export.
 
+### Shared chrome / search / refresh (List · Kanban · Chart · Form)
+
+| Concern | Guidance |
+| --- | --- |
+| `showHeader` / `showActions` | Collection defaults `true`. Form: omit on page hosts; `embedded` (or inject) turns both off. Pass only when overriding. |
+| List `hostPageTitle` | Only List; `false` for picker chrome (`choyListPickerChrome`) so Search stays without claiming page title IO. |
+| `searchView` | Preferred for plain `ChoySearchView`. List always uses the prop. Kanban/Chart accept the same prop; `#search` still wins for custom Search (e.g. `:default-groups`). |
+| `showRefresh` | Overflow Refresh gate (default `true`) on List / Kanban / Chart. Independent of `actionIds.refresh` ACL. |
+| `registerActionTarget` | Tri-state: omit = page-store auto-register; `false` = embedded/picker opt-out. |
+
+Do not pass `:show-actions="true"` or default-true `showHeader` wrappers on standard CRUD pages.
+
 ## Layering
 
 | Layer | Put here |
