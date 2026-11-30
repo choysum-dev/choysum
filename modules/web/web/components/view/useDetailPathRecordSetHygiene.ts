@@ -9,6 +9,12 @@ export type UseDetailPathRecordSetHygieneOptions = {
   detailTo: MaybeRefOrGetter<unknown>;
   /** Collection model name; skips clear when active session is another model. */
   modelName: MaybeRefOrGetter<string | undefined | null>;
+  /**
+   * Relation pickers omit detailTo and set canOpenDetail=false; skip clear so a
+   * same-model picker does not wipe the host Form pager. Indexed collection hosts
+   * keep the default (canOpenDetail true / omitted) and still clear.
+   */
+  canOpenDetail?: MaybeRefOrGetter<boolean | ((row: Record<string, unknown>) => boolean) | undefined>;
 };
 
 /**
@@ -21,6 +27,7 @@ export function useDetailPathRecordSetHygiene(opts: UseDetailPathRecordSetHygien
 } {
   function clearRecordSetSessionIfDetailHost(): void {
     if (toValue(opts.detailTo) === false) return;
+    if (opts.canOpenDetail !== undefined && toValue(opts.canOpenDetail) === false) return;
     try {
       const rs = useRecordSetStore();
       const active = rs.active;

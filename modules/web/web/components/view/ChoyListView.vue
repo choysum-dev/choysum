@@ -464,6 +464,9 @@ const props = withDefaults(
     showHandle: true,
     // Keep omitted as undefined (not false) so matching page-store views auto-register.
     registerActionTarget: undefined,
+    // Vue Boolean cast would otherwise set an omitted createTo / detailTo to false.
+    createTo: undefined,
+    detailTo: undefined,
     // Vue Boolean cast would otherwise default a missing canOpenDetail to false and
     // silently block detailTo navigation.
     canOpenDetail: true,
@@ -501,10 +504,15 @@ const listColumnWidthBucket = computed<ListColumnWidthBucket>(() => ({
 useDetailPathRecordSetHygiene({
   detailTo: () => props.detailTo,
   modelName: () => (store as { modelName?: string })?.modelName,
+  canOpenDetail: () => props.canOpenDetail,
 });
-// Relation pickers set registerActionTarget=false; do not inherit the host page's Create route.
+// Explicit createTo wins; pickers (registerActionTarget=false) skip index fallback.
 const resolvedCreateTo = useResolvedCreateTo(
-  () => props.createTo,
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    return undefined;
+  },
   () => (store as { modelName?: string }).modelName,
 );
 const { pageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(
@@ -1226,6 +1234,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
     to = resolveDetailToForRow(props.detailTo, model, row, {
       meta: route?.meta,
       routeParams: route?.params as Record<string, unknown> | undefined,
+      router: router ?? undefined,
     });
   } catch {
     emit('row-click', payload);

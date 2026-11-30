@@ -369,3 +369,36 @@ test('detailTo clear catches missing Pinia on mount', async () => {
   expect(mounted.q('[data-anchor="choy.kanban-view"]') || mounted.el).toBeTruthy();
   mounted.unmount();
 });
+
+test('detailTo false emits card-click; create push reports action-error on reject', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path: '/sandbox/records/kanban', fullPath: '/sandbox/records/kanban' },
+  });
+  const clicks: unknown[] = [];
+  const errors: unknown[] = [];
+  const mounted = mountApp(ChoyKanbanView as any, {
+    props: {
+      store: makeStore([{ Id: 'a' }]),
+      autoBootstrap: false,
+      detailTo: false,
+      createTo: '/sandbox/records/new',
+    },
+    on: {
+      onCardClick: (c: unknown) => clicks.push(c),
+      onActionError: (p: unknown) => errors.push(p),
+    },
+    plugins: [pinia, router as any],
+  });
+  await flushPromises();
+  const card = { id: 'a', title: 'A', laneKey: 'todo', payload: { Id: 'a' } };
+  (mounted.setupState() as any).onCardClick(card);
+  expect(clicks).toEqual([card]);
+
+  router.push = () => Promise.reject(new Error('nav boom'));
+  await (mounted.setupState() as any).onCreate();
+  await flushPromises();
+  expect(errors.some((e: any) => e?.action === 'create')).toBe(true);
+  mounted.unmount();
+});

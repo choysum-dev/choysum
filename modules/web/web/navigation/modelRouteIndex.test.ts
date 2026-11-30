@@ -3,6 +3,7 @@
 
 import {
   clearModelRouteIndex,
+  getModelRouteEntry,
   lookupModelCreate,
   lookupModelDetail,
   rebuildModelRouteIndex,
@@ -10,8 +11,9 @@ import {
   resolveDetailTo,
   resolveModelCreateLocation,
   resolveModelDetailTarget,
+  syncModelRouteIndexFromRouter,
 } from './modelRouteIndex';
-import type { RouteRecordNormalized } from 'vue-router';
+import type { RouteRecordNormalized, Router } from 'vue-router';
 
 function route(
   path: string,
@@ -112,5 +114,73 @@ describe('modelRouteIndex', () => {
     ]);
     expect(lookupModelCreate('web.AppSetting')).toBeNull();
     expect(lookupModelCreate('web.AppSetting', { application: 'a' })?.path).toBe('/a/:application/new');
+  });
+
+  test('collection without viewKind defaults to list; unscoped prefers unscoped refs', () => {
+    rebuildModelRouteIndex([
+      route('/items', { model: 'demo.Item', pageKind: 'collection' }, 'ItemList'),
+      route('/items/scoped', {
+        model: 'demo.Item',
+        pageKind: 'collection',
+        viewKind: 'list',
+        modelRouteScope: { application: 'a' },
+      }),
+    ]);
+    expect(getModelRouteEntry('demo.Item')?.collection.list?.some((r) => r.path === '/items')).toBe(true);
+    expect(lookupModelCreate('demo.Item')).toBeNull();
+  });
+
+  test('create without route name returns filled path string', () => {
+    rebuildModelRouteIndex([
+      route('/items/new', { model: 'demo.Item', pageKind: 'create' }),
+    ]);
+    expect(resolveModelCreateLocation('demo.Item')).toBe('/items/new');
+  });
+
+  test('named create drops leaked route params not in the path template', () => {
+    rebuildModelRouteIndex([
+      route(
+        '/web/app-settings/:application/new',
+        { model: 'web.AppSetting', pageKind: 'create' },
+        'AppSettingCreate',
+      ),
+    ]);
+    expect(
+      resolveModelCreateLocation('web.AppSetting', {
+        meta: { appSettingApplication: 'web' },
+        routeParams: { id: 'leak', application: 'web' },
+      }),
+    ).toEqual({ name: 'AppSettingCreate', params: { application: 'web' } });
+  });
+
+  test('syncModelRouteIndexFromRouter rebuilds on count change and guards bad routers', () => {
+    const routesA = [
+      route('/a/new', { model: 'demo.A', pageKind: 'create' }, 'ACreate'),
+    ];
+    syncModelRouteIndexFromRouter({ getRoutes: () => routesA } as unknown as Router);
+    expect(lookupModelCreate('demo.A')?.path).toBe('/a/new');
+
+    // Same count → keep cached index (intentionally stale by count).
+    syncModelRouteIndexFromRouter({
+      getRoutes: () => [
+        route('/b/new', { model: 'demo.B', pageKind: 'create' }, 'BCreate'),
+      ],
+    } as unknown as Router);
+    expect(lookupModelCreate('demo.A')?.path).toBe('/a/new');
+    expect(lookupModelCreate('demo.B')).toBeNull();
+
+    syncModelRouteIndexFromRouter({
+      getRoutes: () => [
+        ...routesA,
+        route('/b/new', { model: 'demo.B', pageKind: 'create' }, 'BCreate'),
+      ],
+    } as unknown as Router);
+    expect(lookupModelCreate('demo.B')?.path).toBe('/b/new');
+
+    expect(() => syncModelRouteIndexFromRouter(null as unknown as Router)).not.toThrow();
+    expect(() =>
+      syncModelRouteIndexFromRouter({ getRoutes: () => null } as unknown as Router),
+    ).not.toThrow();
+    expect(() => syncModelRouteIndexFromRouter({} as unknown as Router)).not.toThrow();
   });
 });

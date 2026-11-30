@@ -55,8 +55,11 @@ export function resolveDetailToForRow(
   propDetailTo: DetailToProp,
   model: string | null | undefined,
   row: Record<string, unknown> | null | undefined,
-  opts?: { meta?: unknown; routeParams?: Record<string, unknown> },
+  opts?: { meta?: unknown; routeParams?: Record<string, unknown>; router?: Router },
 ): DetailPathTarget | null {
+  // Collection hosts that hide create never evaluate resolvedCreateTo; sync here
+  // so an omitted detailTo can still resolve from the live route table.
+  if (opts?.router) syncModelRouteIndexFromRouter(opts.router);
   return resolveDetailTo({
     prop: propDetailTo,
     model,

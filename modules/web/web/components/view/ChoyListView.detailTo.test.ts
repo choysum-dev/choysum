@@ -677,3 +677,52 @@ test('detailTo KeepAlive reactivate soft-refreshes via useDetailPathCollectionSo
   restoreSfc(ChoyPagination);
   restoreSfc(ListInlineEditScope);
 });
+
+test('explicit detailTo false emits row-click without navigation', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path: '/base/countries', fullPath: '/base/countries' },
+  });
+  const pushes: unknown[] = [];
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return Promise.resolve(to);
+  };
+  stubSfc(ChoyTableHost, {
+    name: 'ChoyTableHost',
+    setup: () => () => h('div', { 'data-stub': 'ChoyTableHost' }),
+  });
+  stubSfc(ChoyTableColumn, { name: 'ChoyTableColumn', setup: () => () => null });
+  stubSfc(ChoyPagination, { name: 'ChoyPagination', setup: () => () => h('div') });
+  stubSfc(ListInlineEditScope, {
+    name: 'ListInlineEditScope',
+    setup: (_p: any, { slots }: any) => () => h('div', slots.default?.()),
+  });
+
+  const clicks: unknown[] = [];
+  const mounted = mountApp(ChoyListView as any, {
+    props: {
+      store: makeStore(),
+      detailTo: false,
+      showHeader: false,
+      showPaginate: false,
+    },
+    on: { onRowClick: (p: unknown) => clicks.push(p) },
+    plugins: [pinia, router as any],
+  });
+  await flushPromises();
+  await (mounted.setupState() as any).openDetailOrEmitRowClick({
+    row: { Id: 'a', Name: 'A' },
+    rowIndex: 0,
+    rowKey: 'a',
+  });
+  await flushPromises();
+  expect(pushes).toEqual([]);
+  expect(clicks.length).toBe(1);
+  mounted.unmount();
+  restoreSfc(ChoyTableHost);
+  restoreSfc(ChoyTableColumn);
+  restoreSfc(ChoyPagination);
+  restoreSfc(ListInlineEditScope);
+});

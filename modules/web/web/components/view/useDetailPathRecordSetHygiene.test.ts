@@ -119,6 +119,26 @@ describe('useDetailPathRecordSetHygiene', () => {
     mounted.unmount();
   });
 
+  test('skips clear when canOpenDetail is false (picker host)', async () => {
+    setActivePinia(createPinia());
+    const rs = useRecordSetStore();
+    rs.seed(sampleEntry());
+    const Host = defineComponent({
+      setup() {
+        useDetailPathRecordSetHygiene({
+          detailTo: undefined,
+          modelName: 'partner.Partner',
+          canOpenDetail: false,
+        });
+        return () => h('div');
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    expect(rs.active?.model).toBe('partner.Partner');
+    mounted.unmount();
+  });
+
   test('clearRecordSetSessionIfDetailHost swallows store errors', async () => {
     setActivePinia(createPinia());
     let clearFn: (() => void) | null = null;

@@ -403,6 +403,9 @@ const props = withDefaults(
     autoBootstrap: true,
     // Keep omitted as undefined (not false) so matching page-store views auto-register.
     registerActionTarget: undefined,
+    // Vue Boolean cast would otherwise set an omitted createTo / detailTo to false.
+    createTo: undefined,
+    detailTo: undefined,
     // Vue Boolean cast would otherwise default a missing canOpenDetail to false.
     canOpenDetail: true,
   },
@@ -432,7 +435,11 @@ const emit = defineEmits<{
 const pageStore = useOptionalPageStore<ModelStore<any>>();
 const boundStore = resolvePageStore(props.store ?? pageStore.value, 'ChoyKanbanView');
 const resolvedCreateTo = useResolvedCreateTo(
-  () => props.createTo,
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    return undefined;
+  },
   () => (boundStore as { modelName?: string }).modelName,
 );
 // Chrome unit mounts use mountApp without vue-router; keep setup resilient.
@@ -448,6 +455,7 @@ try {
 useDetailPathRecordSetHygiene({
   detailTo: () => props.detailTo,
   modelName: () => (boundStore as { modelName?: string }).modelName,
+  canOpenDetail: () => props.canOpenDetail,
 });
 
 type KanbanActionErrorAction = 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
@@ -602,6 +610,7 @@ function onCardClick(card: ChoyKanbanCard): void {
     to = resolveDetailToForRow(props.detailTo, model, row, {
       meta: route?.meta,
       routeParams: route?.params as Record<string, unknown> | undefined,
+      router: router ?? undefined,
     });
   } catch {
     emit('card-click', card);
@@ -652,7 +661,7 @@ function onCreate(): void {
   emit('create');
   const to = resolvedCreateTo.value;
   if (to && router) {
-    void router.push(to as any);
+    void router.push(to as any).catch((error: unknown) => emitActionError('create', error));
   }
 }
 

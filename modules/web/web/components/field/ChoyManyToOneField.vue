@@ -60,12 +60,12 @@ SPDX-License-Identifier: Apache-2.0
       <span
         class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
         :class="
-          isValueClickable
+          isDisplayOpenable(fieldValue().value)
             ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
             : 'text-foreground'
         "
-        :role="isValueClickable ? 'button' : undefined"
-        :tabindex="isValueClickable ? 0 : undefined"
+        :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
+        :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
         @click="onDisplayValueClick(fieldValue().value as any, $event)"
         @keydown="onDisplayValueKeydown(fieldValue().value as any, $event)"
       >
@@ -319,6 +319,11 @@ function getDisplayId(val: any): string {
   const id = val?.Id;
   if (id == null) return '';
   return String(id).trim();
+}
+
+/** Button semantics only when the display value has a non-empty id. */
+function isDisplayOpenable(val: any): boolean {
+  return isValueClickable.value && !!getDisplayId(val);
 }
 
 function getDisplayLabel(val: any): string {

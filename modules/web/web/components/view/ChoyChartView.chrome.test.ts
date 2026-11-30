@@ -2,8 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import { h, nextTick } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
+import * as VueRouter from 'vue-router';
+import { providePageContext } from '@/web/web/composables/usePageContext';
 import ChoyChartView from './ChoyChartView.vue';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter as (overrides?: object) => {
+  router: {
+    push: (to: unknown) => Promise<unknown>;
+    currentRoute: { value: { path: string } };
+  };
+};
 
 function makeStore() {
   return {
@@ -222,6 +231,66 @@ describe('ChoyChartView chrome', () => {
     expect(plot!.style.width).toBe(`${side}px`);
     expect(plot!.style.height).toBe(`${side}px`);
 
+    mounted.unmount();
+  });
+
+  test('create navigation success and action-error on rejected push', async () => {
+    const { router } = createFeStubRouter({
+      route: { path: '/chart', fullPath: '/chart' },
+    });
+    const pushes: unknown[] = [];
+    const errors: unknown[] = [];
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return Promise.resolve(to);
+    };
+    const store = makeStore();
+    let ctx: ReturnType<typeof providePageContext> | null = null;
+    const Host = defineComponent({
+      setup(_, { slots }) {
+        ctx = providePageContext({ store });
+        return () => h('div', slots.default?.());
+      },
+    });
+    const mounted = mountApp(Host as any, {
+      plugins: [router as any],
+      slots: {
+        default: () =>
+          h(ChoyChartView as any, {
+            store,
+            autoBootstrap: false,
+            createTo: '/x/new',
+            metrics: [{ alias: 'count', label: 'Count' }],
+            onActionError: (p: unknown) => errors.push(p),
+          }),
+      },
+    });
+    await flushPromises();
+    expect(ctx!.actionTarget.value?.selectedItems).toEqual([]);
+
+    const chart = mounted.q('[data-anchor="choy.chart-view"]');
+    expect(chart).not.toBeNull();
+    // Drive create via exposed setup on the chart child through page target refresh no-op path.
+    const chartMounted = mountApp(ChoyChartView as any, {
+      props: {
+        store,
+        autoBootstrap: false,
+        createTo: '/x/new',
+        metrics: [{ alias: 'count', label: 'Count' }],
+      },
+      on: { onActionError: (p: unknown) => errors.push(p) },
+      plugins: [router as any],
+    });
+    await flushPromises();
+    await (chartMounted.setupState() as { onCreate: () => Promise<void> }).onCreate();
+    await flushPromises();
+    expect(pushes).toEqual(['/x/new']);
+
+    router.push = () => Promise.reject(new Error('create nav fail'));
+    await (chartMounted.setupState() as { onCreate: () => Promise<void> }).onCreate();
+    await flushPromises();
+    expect(errors.some((e: any) => e?.action === 'create')).toBe(true);
+    chartMounted.unmount();
     mounted.unmount();
   });
 });

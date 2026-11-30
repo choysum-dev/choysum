@@ -618,6 +618,8 @@ const props = withDefaults(
     autoBootstrap: true,
     // Keep omitted as undefined (not false) so matching page-store views auto-register.
     registerActionTarget: undefined,
+    // Vue Boolean cast would otherwise set an omitted createTo to false.
+    createTo: undefined,
   },
 );
 
@@ -630,7 +632,11 @@ try {
   chartRouter = null;
 }
 const resolvedCreateTo = useResolvedCreateTo(
-  () => props.createTo,
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    return undefined;
+  },
   () => (store as { modelName?: string }).modelName,
 );
 const firstFrame = useSearchFirstFrameHost(store, {
@@ -865,11 +871,14 @@ async function onRefresh(): Promise<void> {
   }
 }
 
-function onCreate(): void {
+async function onCreate(): Promise<void> {
   emit('create');
   const to = resolvedCreateTo.value;
-  if (to && chartRouter) {
-    void chartRouter.push(to as any);
+  if (!to || !chartRouter) return;
+  try {
+    await chartRouter.push(to as any);
+  } catch (error) {
+    emitActionError('create', error);
   }
 }
 

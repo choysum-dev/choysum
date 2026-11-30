@@ -60,13 +60,6 @@ function asScope(raw: unknown): ModelRouteScope | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-function scopeEquals(a?: ModelRouteScope, b?: ModelRouteScope): boolean {
-  const ak = a ? Object.keys(a).sort() : [];
-  const bk = b ? Object.keys(b).sort() : [];
-  if (ak.length !== bk.length) return false;
-  return ak.every(k => a![k] === b![k]);
-}
-
 function scopeMatches(ref: ModelRouteRef, want?: ModelRouteScope): boolean {
   if (!want || !Object.keys(want).length) {
     // Unscoped lookup prefers unscoped refs; scoped-only models still match later via pickRef.
@@ -226,7 +219,16 @@ export function resolveModelCreateLocation(
   const filled = fillPathParams(ref.path, params);
   if (!filled) return null;
   if (ref.name != null && ref.name !== '' && !/:([A-Za-z_][\w]*)/.test(filled)) {
-    return { name: ref.name as string, params: { ...params } };
+    // Only forward params that the create path template declares (avoid leaking :id).
+    const pathKeys = new Set(
+      (ref.path.match(/:([A-Za-z_][\w]*)/g) || []).map((token) => token.slice(1)),
+    );
+    const namedParams: Record<string, string> = {};
+    for (const key of pathKeys) {
+      const val = params[key];
+      if (val != null && val !== '') namedParams[key] = val;
+    }
+    return { name: ref.name as string, params: namedParams };
   }
   return filled;
 }

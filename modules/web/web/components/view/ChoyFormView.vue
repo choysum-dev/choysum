@@ -644,8 +644,8 @@ const formSheetHostClass = computed(() =>
 // Explicit createTo (incl. false) always wins. Embedded / settings / picker skip index fallback.
 const resolvedCreateTo = useResolvedCreateTo(
   () => {
-    if (props.registerActionTarget === false) return false;
     if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
     if (isEmbedded.value || isSettingsPresentation.value) return false;
     return undefined;
   },

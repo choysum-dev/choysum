@@ -173,15 +173,18 @@ def patch_file(path: Path) -> bool:
         if not matches:
             continue
         for m in matches:
-            # Search forward for meta: within ~800 chars
+            # Stay inside this route's options object: stop before the next name / defineRoute.
             start = m.start()
-            window = text[start : start + 1200]
+            rest = text[m.end() :]
+            bound = len(rest)
+            for pat in (r"\bname:\s*'", r"defineRoute\s*\("):
+                nxt = re.search(pat, rest)
+                if nxt:
+                    bound = min(bound, nxt.start())
+            window = text[start : m.end() + bound]
             meta_m = re.search(r"meta:\s*(\{)", window)
             if not meta_m:
-                # Insert meta before closing of defineRoute options — look for `}),` after name
-                # Insert after name line
-                insert_at = start + m.end() - start
-                # find end of name line in full text
+                # Insert meta after the name line when this route has no meta object.
                 line_end = text.find("\n", m.end())
                 extras = [f"pageKind: '{kind}'"]
                 if model:
@@ -192,9 +195,7 @@ def patch_file(path: Path) -> bool:
                     scope_lit = ", ".join(f"{k}: '{v}'" for k, v in scope.items())
                     extras.append(f"modelRouteScope: {{ {scope_lit} }}")
                 meta_block = "    meta: { requiresAuth: true, " + ", ".join(extras) + " },\n"
-                # Only if no meta later in the same defineRoute — check until next defineRoute
-                next_def = text.find("defineRoute(", m.end())
-                chunk = text[m.end() : next_def if next_def != -1 else m.end() + 800]
+                chunk = text[m.end() : m.end() + bound]
                 if "meta:" in chunk:
                     continue
                 text = text[: line_end + 1] + meta_block + text[line_end + 1 :]
