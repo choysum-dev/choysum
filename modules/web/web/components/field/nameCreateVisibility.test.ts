@@ -45,7 +45,7 @@ test('nameCreateVisibility > hides when allowCreate false or no keyword', () => 
       allowCreate: false,
       hasKeyword: true,
       relationQualifiedName: 'partner.Partner',
-      hasAction: () => true,
+      canAction: () => true,
     })
   ).toBe(false);
   expect(
@@ -53,18 +53,18 @@ test('nameCreateVisibility > hides when allowCreate false or no keyword', () => 
       allowCreate: true,
       hasKeyword: false,
       relationQualifiedName: 'partner.Partner',
-      hasAction: () => true,
+      canAction: () => true,
     })
   ).toBe(false);
 });
 
-test('nameCreateVisibility > requires hasAction for derived create action', () => {
+test('nameCreateVisibility > requires canAction for derived create action', () => {
   expect(
     shouldShowNameCreateEntry({
       allowCreate: true,
       hasKeyword: true,
       relationQualifiedName: 'partner.Partner',
-      hasAction: id => id === 'partner.action.partner_create',
+      canAction: id => id === 'partner.action.partner_create',
     })
   ).toBe(true);
   expect(
@@ -72,17 +72,17 @@ test('nameCreateVisibility > requires hasAction for derived create action', () =
       allowCreate: true,
       hasKeyword: true,
       relationQualifiedName: 'partner.Partner',
-      hasAction: () => false,
+      canAction: () => false,
     })
   ).toBe(false);
-  // Missing hasAction predicate → canShowAction allows non-empty action ids.
+  // Missing canAction and ambient checker → fail-closed for non-empty action ids.
   expect(
     shouldShowNameCreateEntry({
       allowCreate: true,
       hasKeyword: true,
       relationQualifiedName: 'partner.Partner',
     })
-  ).toBe(true);
+  ).toBe(false);
 });
 
 test('nameCreateVisibility > createActionId empty string skips ACL', () => {
@@ -91,7 +91,7 @@ test('nameCreateVisibility > createActionId empty string skips ACL', () => {
       allowCreate: true,
       hasKeyword: true,
       createActionId: '',
-      hasAction: () => false,
+      canAction: () => false,
     })
   ).toBe(true);
 });
@@ -102,7 +102,7 @@ test('nameCreateVisibility > hides when create action id cannot be resolved', ()
       allowCreate: true,
       hasKeyword: true,
       relationQualifiedName: '',
-      hasAction: () => true,
+      canAction: () => true,
     })
   ).toBe(false);
   expect(
@@ -110,7 +110,7 @@ test('nameCreateVisibility > hides when create action id cannot be resolved', ()
       allowCreate: true,
       hasKeyword: true,
       relationQualifiedName: 'invalid',
-      hasAction: () => true,
+      canAction: () => true,
     })
   ).toBe(false);
 });

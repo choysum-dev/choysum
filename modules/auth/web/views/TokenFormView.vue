@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: tokenActions.create, edit: tokenActions.edit, copy: tokenActions.copy, delete: tokenActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
@@ -70,7 +69,6 @@ import type Token from '@/auth/service/models/token';
 
 import UserListView from '@/auth/web/views/UserListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -96,5 +94,4 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'TokenFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
-const { hasAction } = usePermission();
 </script>

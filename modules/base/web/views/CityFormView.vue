@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: cityActions.create, edit: cityActions.edit, copy: cityActions.copy, delete: cityActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('City Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -41,7 +40,6 @@ import type City from '@/base/service/models/city';
 import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField} from '@/web';
@@ -55,7 +53,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const cityActions = defineModelActions('base.City', { entityTitle: _lt('City') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CityFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

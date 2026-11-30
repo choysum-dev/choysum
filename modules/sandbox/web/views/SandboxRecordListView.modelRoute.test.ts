@@ -30,7 +30,7 @@ test('SandboxRecordListView omits detailTo (model-route resolves detail)', async
   const seen: { detailTo?: unknown } = {};
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'canAction', 'showHeader'],
     setup(props: any) {
       seen.detailTo = props.detailTo;
       return () => h('div', { 'data-stub': 'ChoyListView' });
@@ -81,7 +81,7 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'canAction', 'showHeader'],
     setup(_: unknown, { slots, expose }: any) {
       expose({
         softRefresh,
@@ -163,7 +163,7 @@ async function mountListWithSelection(opts: {
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'canAction', 'showHeader'],
     setup(_: unknown, { slots, expose }: any) {
       expose({
         softRefresh,
@@ -258,7 +258,7 @@ test('SandboxRecordListView open demo dialog uses openDialog stack', async () =>
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'canAction', 'showHeader'],
     setup(_: unknown, { slots }: any) {
       return () =>
         h('div', { 'data-stub': 'ChoyListView' }, [slots['secondary-actions']?.()]);

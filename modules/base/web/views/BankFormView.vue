@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: bankActions.create, edit: bankActions.edit, copy: bankActions.copy, delete: bankActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Bank Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -38,7 +37,6 @@ import type Bank from '@/base/service/models/bank';
 import CountryListView from './CountryListView.vue';
 import AddressListView from './AddressListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField} from '@/web';
@@ -52,7 +50,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const bankActions = defineModelActions('base.Bank', { entityTitle: _lt('Bank') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'BankFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

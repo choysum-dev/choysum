@@ -340,14 +340,14 @@ function onShellClick(event: MouseEvent) {
 }
 
 const hasKeyword = computed(() => trimSearchKeyword(searchKeyword.value).length > 0);
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const showNameCreateEntry = computed(() =>
   shouldShowNameCreateEntry({
     allowCreate: props.allowCreate === true,
     hasKeyword: hasKeyword.value,
     relationQualifiedName: relationStore.value?.fullModelName,
     createActionId: props.createActionId,
-    hasAction,
+    canAction,
   })
 );
 const nameCreateLabel = computed(() => _t('Create "%s"', trimSearchKeyword(searchKeyword.value)));

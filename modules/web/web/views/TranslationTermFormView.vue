@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader }"
     :action-ids="{ edit: editAction }"
-    :has-action="hasAction"
     v-on="$attrs"
     @update-success="onSaved"
   >
@@ -47,7 +46,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { defineAction } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
@@ -83,7 +81,6 @@ const editAction = defineAction('web.action.translation_term_edit', {
 });
 
 const store = resolvePageStore(props.store, 'TranslationTermFormView');
-const { hasAction } = usePermission();
 const { recordId, viewMode, showHeader } = props;
 
 async function onSaved() {

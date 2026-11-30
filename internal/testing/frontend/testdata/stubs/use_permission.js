@@ -4,7 +4,7 @@
 /** FE unit stub for `@/auth/web/composables/usePermission`. */
 export function usePermission() {
   return {
-    hasAction: function () {
+    canAction: function () {
       return true;
     },
     canRoute: function () {

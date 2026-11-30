@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
     :action-ids="{ create: partnerActions.create, edit: partnerActions.edit, copy: partnerActions.copy, delete: partnerActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <div data-region="partner-detail-root">
@@ -268,7 +267,7 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'PartnerFormView');
 const { recordId, initialValues, viewMode, showHeader, createTo } = props;
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const activeTab = ref('contacts');
 
 /**
@@ -286,7 +285,7 @@ function defaultContactRecord() {
  * Reports whether the current actor can edit related contact rows.
  */
 function canEditContacts() {
-  return hasAction(partnerActions.edit);
+  return canAction(partnerActions.edit);
 }
 
 /**

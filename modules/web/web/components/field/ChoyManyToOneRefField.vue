@@ -270,14 +270,14 @@ const searchQuery = ref('');
 const isSearching = computed(() => trimSearchKeyword(searchQuery.value).length > 0);
 const vm = getCurrentInstance();
 
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const showNameCreateEntry = computed(() =>
   shouldShowNameCreateEntry({
     allowCreate: props.allowCreate === true,
     hasKeyword: isSearching.value,
     relationQualifiedName: relationStore.value?.fullModelName,
     createActionId: props.createActionId,
-    hasAction,
+    canAction,
   })
 );
 const nameCreateLabel = computed(() => _t('Create "%s"', trimSearchKeyword(searchQuery.value)));

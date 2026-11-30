@@ -6,14 +6,14 @@ import { nextTick } from 'vue';
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { resolveConfirmChoy, useConfirmChoyStore } from '@/web/web/composables/confirmChoyAction';
-import { setGlobalActionChecker } from '@/web/web/directives/action';
+import { setActionAclChecker } from '@/web/web/actionAcl/checker';
 import { useConnectivityStore } from '@/web/web/stores/connectivityStore';
 import ChoyAction from './ChoyAction.vue';
 import { ChoyActionAsKey } from '../../composables/choyActionAs';
 
 describe('ChoyAction', () => {
   afterEach(() => {
-    setGlobalActionChecker(undefined);
+    setActionAclChecker(undefined);
     try {
       useConnectivityStore().resetForTests();
     } catch {
@@ -185,7 +185,7 @@ describe('ChoyAction', () => {
     const w = mountApp(ChoyAction as any, {
       props: {
         actionId: 'denied.action',
-        hasAction: () => false,
+        canAction: () => false,
         actionMode: 'hide',
         'data-testid': 'act-hide',
       },
@@ -214,7 +214,7 @@ describe('ChoyAction', () => {
     const w = mountApp(ChoyAction as any, {
       props: {
         actionId: 'denied.action',
-        hasAction: () => false,
+        canAction: () => false,
         actionMode: 'disable',
         'data-testid': 'act-acl-dis',
       },
@@ -233,8 +233,8 @@ describe('ChoyAction', () => {
     }
   });
 
-  test('uses global action checker when hasAction omitted', async () => {
-    setGlobalActionChecker((id) => id === 'ok.action');
+  test('uses global action checker when canAction omitted', async () => {
+    setActionAclChecker((id) => id === 'ok.action');
     const hidden = mountApp(ChoyAction as any, {
       props: { actionId: 'nope', 'data-testid': 'g-hide' },
       slots: { default: () => 'Go' },
@@ -392,7 +392,7 @@ describe('ChoyAction', () => {
       props: {
         confirm: 'Sure?',
         actionId: 'flip.action',
-        hasAction: (id?: string) => id === 'flip.action' && gate.allowed,
+        canAction: (id?: string) => id === 'flip.action' && gate.allowed,
         actionMode: 'disable',
         run: async () => {
           runs += 1;
@@ -462,14 +462,14 @@ describe('ChoyAction', () => {
     });
     try {
       await flushPromises();
-      // No checker yet → ungated allow.
+      // No checker yet → fail-closed hide for non-empty actionId.
+      expect(w.setupState()?.aclVisible).toBe(false);
+      setActionAclChecker(() => true);
+      await nextTick();
       expect(w.setupState()?.aclVisible).toBe(true);
-      setGlobalActionChecker(() => false);
+      setActionAclChecker(() => false);
       await nextTick();
       expect(w.setupState()?.aclVisible).toBe(false);
-      setGlobalActionChecker(() => true);
-      await nextTick();
-      expect(w.setupState()?.aclVisible).toBe(true);
     } finally {
       w.unmount();
     }
@@ -504,7 +504,7 @@ describe('ChoyAction', () => {
 
   test('empty actionId does not hide (ungated)', async () => {
     const w = mountApp(ChoyAction as any, {
-      props: { actionId: '  ', hasAction: () => false, 'data-testid': 'act-empty-id' },
+      props: { actionId: '  ', canAction: () => false, 'data-testid': 'act-empty-id' },
       slots: { default: () => 'Go' },
     });
     try {
@@ -519,7 +519,7 @@ describe('ChoyAction', () => {
 
 describe('ChoyAction menu-item', () => {
   afterEach(() => {
-    setGlobalActionChecker(undefined);
+    setActionAclChecker(undefined);
     try {
       useConnectivityStore().resetForTests();
     } catch {

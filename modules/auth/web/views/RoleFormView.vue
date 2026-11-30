@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <template #trailing>
@@ -257,7 +256,6 @@ import type Role from '@/auth/service/models/role';
 import { CircleHelp, GitBranch, Menu, Settings, User } from 'lucide-vue-next';
 
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { useI18n } from 'vue-i18n';
 import { ChoyBooleanField, ChoyStatBox, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySelectionField, ChoyStatInfo, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneRefField, ChoyManyToManyRefTreeField} from '@/web';
@@ -308,7 +306,6 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const roleActions = defineModelActions('auth.Role', { entityTitle: _lt('Role') });
-const { hasAction } = usePermission();
 const composer = useI18n({ useScope: 'global' });
 
 type UiResourceRow = {

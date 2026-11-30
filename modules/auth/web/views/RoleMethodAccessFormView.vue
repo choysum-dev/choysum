@@ -12,7 +12,6 @@ SPDX-License-Identifier: Apache-2.0
       copy: methodAccessActions.copy,
       delete: methodAccessActions.delete,
     }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Method Access')" class="mb-3.5">
@@ -81,7 +80,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -107,6 +105,5 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'RoleMethodAccessFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const methodAccessActions = defineModelActions('auth.RoleMethodAccess', { entityTitle: _lt('Method Access') });
-const { hasAction } = usePermission();
 </script>
 

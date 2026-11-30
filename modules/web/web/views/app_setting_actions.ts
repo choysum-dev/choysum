@@ -9,7 +9,7 @@ const { _lt } = createTranslate('web', { scope: 'web/views/AppSettingFormView' }
 /**
  * Shared CRUD action ids for the Settings AppSetting (Parameters) UI.
  * Model ACL remains per-app via AppSetting logical packs; these ids are
- * the UI resource grants checked by hasAction.
+ * the UI resource grants checked by canAction.
  */
 export const appSettingActions = defineModelActions('web.AppSetting', {
   entityTitle: _lt('Parameter'),

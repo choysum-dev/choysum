@@ -35,15 +35,16 @@ export function usePermission(deps?: UsePermissionDeps) {
   const canMenu = (resourceId: string | undefined): boolean => canMenuRaw(resourceId, authStore.permissionState, ctx.value);
 
   /**
-   * Check whether the current user has an action resource.
+   * Check whether the current user can perform an action resource.
    */
-  const hasAction = (resourceId: string | undefined): boolean => hasActionRaw(resourceId, authStore.permissionState, ctx.value);
+  const canAction = (resourceId: string | undefined): boolean =>
+    hasActionRaw(resourceId, authStore.permissionState, ctx.value);
 
   return {
     ctx,
     permissionState: authStore.permissionState,
     canRoute,
     canMenu,
-    hasAction,
+    canAction,
   };
 }

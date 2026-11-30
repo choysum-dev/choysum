@@ -42,11 +42,11 @@ SPDX-License-Identifier: Apache-2.0
           boardBusy made the action bar flash when switching into Kanban.
         -->
         <ChoyAction
-          v-if="!props.readonly && resolvedCreateTo"
+          v-if="!props.readonly && resolvedCreateTo && canCreate"
           type="button"
           :busy="boardBusy"
           :action-id="actionIds?.create"
-          :has-action="hasAction"
+          :can-action="canAction"
           @execute="onCreate"
         >
           <Plus class="size-4" aria-hidden="true" />
@@ -272,7 +272,10 @@ import type { Lane } from '@/web/web/query/types';
 import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyAction from '../button/ChoyAction.vue';
-import type { ActionIdMap } from '@/web/web/components/view/actionVisibility';
+import {
+  canShowDeclaredAction,
+  type ActionIdMap,
+} from '@/web/web/components/view/actionVisibility';
 import ChoyViewBase from '@/web/web/components/view/ChoyViewBase.vue';
 import ChoySearchFit from '@/web/web/components/view/ChoySearchFit.vue';
 import ChoyViewOverflowRefreshItem from '@/web/web/components/view/ChoyViewOverflowRefreshItem.vue';
@@ -358,7 +361,7 @@ const props = withDefaults(
     /** false=off; omit=model-route index; string/route=override. */
     createTo?: CreateToProp;
     actionIds?: ActionIdMap;
-    hasAction?: (actionId: string | undefined) => boolean;
+    canAction?: (actionId: string | undefined) => boolean;
     readonly?: boolean;
     /**
      * Card drag behavior. `readonly` forces `none`.
@@ -434,6 +437,9 @@ const boundStore = resolvePageStore(props.store ?? pageStore.value, 'ChoyKanbanV
 const resolvedCreateTo = useResolvedCreateTo(
   () => props.createTo,
   () => (boundStore as { modelName?: string }).modelName,
+);
+const canCreate = computed(() =>
+  canShowDeclaredAction(props.actionIds?.create, props.canAction),
 );
 // Chrome unit mounts use mountApp without vue-router; keep setup resilient.
 let router: ReturnType<typeof useRouter> | null = null;

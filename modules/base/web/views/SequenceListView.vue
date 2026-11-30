@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: sequenceActions.create, delete: sequenceActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -31,7 +30,6 @@ import type Sequence from '@/base/service/models/sequence';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
 
@@ -40,7 +38,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/SequenceListView
 const props = defineProps<{ store?: ModelStore<Sequence> }>();
 const store = resolvePageStore(props.store, 'SequenceListView');
 const sequenceActions = defineModelActions('base.Sequence', { entityTitle: _lt('Sequence') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<Sequence>();
 defineExpose(expose);
 </script>

@@ -17,7 +17,6 @@ SPDX-License-Identifier: Apache-2.0
       create: exportTemplateActions.create,
       delete: exportTemplateActions.delete,
     }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
@@ -58,7 +57,6 @@ SPDX-License-Identifier: Apache-2.0
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyBooleanField,
@@ -79,7 +77,6 @@ const props = defineProps<{
 }>();
 
 const store = resolvePageStore(props.store, 'ExportTemplateListView');
-const { hasAction } = usePermission();
 
 
 const { listRef, expose } = useListViewExpose<any>();

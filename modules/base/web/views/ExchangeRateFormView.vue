@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: exchangeRateActions.create, edit: exchangeRateActions.edit, copy: exchangeRateActions.copy, delete: exchangeRateActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Exchange Rate Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -41,7 +40,6 @@ import type ExchangeRate from '@/base/service/models/exchange_rate';
 import CurrencyListView from './CurrencyListView.vue';
 import CompanyListView from './CompanyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyCard, ChoyCol, ChoyDateField, ChoyDecimalField, ChoyFormView, ChoyGrid, ChoyManyToOneField} from '@/web';
@@ -61,7 +59,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const exchangeRateActions = defineModelActions('base.ExchangeRate', { entityTitle: _lt('Exchange Rate') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

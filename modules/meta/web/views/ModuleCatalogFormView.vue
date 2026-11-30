@@ -31,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
           {{ primaryActionLabel }}
         </ChoyAction>
         <ChoyAction
-          v-if="canUninstallRow && hasAction(moduleUninstallAction)"
+          v-if="canUninstallRow && canAction(moduleUninstallAction)"
           variant="outline-destructive"
           data-testid="module-catalog-form-uninstall"
           @execute="onUninstallClick"
@@ -336,7 +336,7 @@ import {
 defineOptions({ name: 'ModuleCatalogFormView', inheritAttrs: true });
 
 const { _t } = createTranslate('meta', { scope: 'web/views/ModuleCatalogFormView' });
-const { hasAction } = usePermission();
+const { canAction } = usePermission();
 const router = useRouter();
 
 const props = withDefaults(

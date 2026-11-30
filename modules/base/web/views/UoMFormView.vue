@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: uomActions.create, edit: uomActions.edit, copy: uomActions.copy, delete: uomActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Unit of Measure Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -33,7 +32,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoM from '@/base/service/models/uom';
 import UoMCategoryListView from './UoMCategoryListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDecimalField, ChoyFormView, ChoyGrid, ChoyVarcharField, ChoyManyToOneField} from '@/web';
@@ -47,7 +45,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const uomActions = defineModelActions('base.UoM', { entityTitle: _lt('Unit of Measure') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'UoMFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: sequenceActions.create, edit: sequenceActions.edit, copy: sequenceActions.copy, delete: sequenceActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Sequence Configuration')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -36,7 +35,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Sequence from '@/base/service/models/sequence';
 import CompanyListView from './CompanyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyNumberField, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
@@ -50,7 +48,6 @@ const props = withDefaults(
   { showHeader: true, createTo: undefined }
 );
 const sequenceActions = defineModelActions('base.Sequence', { entityTitle: _lt('Sequence') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'SequenceFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

@@ -19,7 +19,6 @@ SPDX-License-Identifier: Apache-2.0
       :show-header="showHeader"
       :show-actions="true"
       :action-ids="{ create: tokenActions.create }"
-      :has-action="hasAction"
       :create-label="_t('New')"
       :default-groups="defaultGroups"
       :format-label="formatChartLabel"
@@ -54,7 +53,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import type Token from '@/auth/service/models/token';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { defineModelActions } from '@/core/web/resource';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
@@ -80,7 +78,6 @@ const props = withDefaults(defineProps<{ store?: ModelStore<Token>; showHeader?:
 const store = resolvePageStore(props.store, 'TokenChartView');
 const { showHeader } = props;
 const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
-const { hasAction } = usePermission();
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });

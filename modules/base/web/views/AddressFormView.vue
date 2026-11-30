@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: addressActions.create, edit: addressActions.edit, copy: addressActions.copy, delete: addressActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <ChoyCard :title="_t('Address Information')" class="mb-3.5"><ChoyGrid :cols="12">
@@ -52,7 +51,6 @@ import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import CityListView from './CityListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField} from '@/web';
@@ -73,7 +71,6 @@ const props = withDefaults(
 );
 
 const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Address') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'AddressFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 </script>

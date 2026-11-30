@@ -10,7 +10,6 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :action-ids="{ create: countryActions.create, delete: countryActions.delete }"
-    :has-action="hasAction"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -32,7 +31,6 @@ import type Country from '@/base/service/models/country';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
 
@@ -41,7 +39,6 @@ const { _t, _lt } = createTranslate('base', { scope: 'web/views/CountryListView'
 const props = defineProps<{ store?: ModelStore<Country> }>();
 const store = resolvePageStore(props.store, 'CountryListView');
 const countryActions = defineModelActions('base.Country', { entityTitle: _lt('Country') });
-const { hasAction } = usePermission();
 const { listRef, expose } = useListViewExpose<Country>();
 defineExpose(expose);
 </script>

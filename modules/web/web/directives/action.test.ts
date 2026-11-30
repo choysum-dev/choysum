@@ -3,7 +3,11 @@
 
 import type { DirectiveBinding } from 'vue';
 import { syncFnRecorder } from '@/web/web/__tests__/mountApp';
-import { getGlobalActionChecker, setGlobalActionChecker, vAction, type ActionBindingValue } from './action';
+import {
+  getActionAclChecker,
+  setActionAclChecker,
+} from '@/web/web/actionAcl/checker';
+import { vAction, type ActionBindingValue } from './action';
 
 function bindDirective(value: ActionBindingValue, modifiers: Record<string, boolean> = {}): HTMLButtonElement {
   const el = document.createElement('button');
@@ -17,21 +21,27 @@ function updateDirective(el: HTMLButtonElement, value: ActionBindingValue, modif
   (vAction as any).updated?.(el, binding);
 }
 
-describe('v-action directive', () => {
+describe('action ACL checker registry', () => {
   afterEach(() => {
-    setGlobalActionChecker(undefined);
+    setActionAclChecker(undefined);
   });
 
-  test('getGlobalActionChecker mirrors setGlobalActionChecker', () => {
-    expect(getGlobalActionChecker()).toBeUndefined();
+  test('getActionAclChecker mirrors setActionAclChecker', () => {
+    expect(getActionAclChecker()).toBeUndefined();
     const checker = () => true;
-    setGlobalActionChecker(checker);
-    expect(getGlobalActionChecker()).toBe(checker);
+    setActionAclChecker(checker);
+    expect(getActionAclChecker()).toBe(checker);
+  });
+});
+
+describe('v-action directive', () => {
+  afterEach(() => {
+    setActionAclChecker(undefined);
   });
 
   test('hides element by default when permission is denied', () => {
     const checker = syncFnRecorder(() => false);
-    const el = bindDirective({ ids: 'auth.action.user_export', hasAction: checker });
+    const el = bindDirective({ ids: 'auth.action.user_export', canAction: checker });
 
     expect(checker.calls).toEqual([['auth.action.user_export']]);
     expect(el.style.display).toBe('none');
@@ -39,7 +49,7 @@ describe('v-action directive', () => {
 
   test('disables element when using disable modifier', () => {
     const checker = syncFnRecorder(() => false);
-    const el = bindDirective({ ids: 'auth.action.user_export', hasAction: checker }, { disable: true });
+    const el = bindDirective({ ids: 'auth.action.user_export', canAction: checker }, { disable: true });
 
     expect(el.disabled).toBe(true);
     expect(el.getAttribute('aria-disabled')).toBe('true');
@@ -47,14 +57,14 @@ describe('v-action directive', () => {
 
   test('supports OR mode for arrays by default', () => {
     const checker = syncFnRecorder((id?: string) => id === 'auth.action.user_edit');
-    const el = bindDirective({ ids: ['auth.action.user_delete', 'auth.action.user_edit'], hasAction: checker });
+    const el = bindDirective({ ids: ['auth.action.user_delete', 'auth.action.user_edit'], canAction: checker });
 
     expect(el.style.display).not.toBe('none');
   });
 
   test('supports AND mode for arrays', () => {
     const checker = syncFnRecorder((id?: string) => id === 'auth.action.user_edit');
-    const el = bindDirective({ ids: ['auth.action.user_delete', 'auth.action.user_edit'], hasAction: checker }, { and: true });
+    const el = bindDirective({ ids: ['auth.action.user_delete', 'auth.action.user_edit'], canAction: checker }, { and: true });
 
     expect(el.style.display).toBe('none');
   });
@@ -62,19 +72,19 @@ describe('v-action directive', () => {
   test('reacts to permission changes on update', () => {
     let allowed = false;
     const checker = syncFnRecorder(() => allowed);
-    const el = bindDirective({ ids: 'auth.action.user_edit', hasAction: checker });
+    const el = bindDirective({ ids: 'auth.action.user_edit', canAction: checker });
 
     expect(el.style.display).toBe('none');
 
     allowed = true;
-    updateDirective(el, { ids: 'auth.action.user_edit', hasAction: checker });
+    updateDirective(el, { ids: 'auth.action.user_edit', canAction: checker });
 
     expect(el.style.display).toBe('');
   });
 
-  test('uses global checker when binding checker is omitted', () => {
+  test('uses ambient checker when binding checker is omitted', () => {
     const checker = syncFnRecorder(() => false);
-    setGlobalActionChecker(checker);
+    setActionAclChecker(checker);
 
     const el = bindDirective('auth.action.user_export');
 
@@ -82,15 +92,15 @@ describe('v-action directive', () => {
     expect(el.style.display).toBe('none');
   });
 
-  test('prefers binding checker over global checker', () => {
-    const globalChecker = syncFnRecorder(() => false);
+  test('prefers binding checker over ambient checker', () => {
+    const ambientChecker = syncFnRecorder(() => false);
     const localChecker = syncFnRecorder(() => true);
-    setGlobalActionChecker(globalChecker);
+    setActionAclChecker(ambientChecker);
 
-    const el = bindDirective({ ids: 'auth.action.user_export', hasAction: localChecker });
+    const el = bindDirective({ ids: 'auth.action.user_export', canAction: localChecker });
 
     expect(localChecker.calls).toEqual([['auth.action.user_export']]);
-    expect(globalChecker.calls.length).toBe(0);
+    expect(ambientChecker.calls.length).toBe(0);
     expect(el.style.display).toBe('');
   });
 });

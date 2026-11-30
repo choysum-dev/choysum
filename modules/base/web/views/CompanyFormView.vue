@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode, showHeader, createTo }"
     :action-ids="{ create: companyActions.create, edit: companyActions.edit, copy: companyActions.copy, delete: companyActions.delete }"
-    :has-action="hasAction"
     v-on="$attrs"
   >
     <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
@@ -76,7 +75,6 @@ import type Company from '@/base/service/models/company';
 import CompanyListView from './CompanyListView.vue';
 import CurrencyListView from './CurrencyListView.vue';
 import { defineModelActions } from '@/core/web/resource';
-import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -111,7 +109,6 @@ const props = withDefaults(
 );
 
 const companyActions = defineModelActions('base.Company', { entityTitle: _lt('Company') });
-const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'CompanyFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
 const { initialValues } = props;
