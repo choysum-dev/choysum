@@ -32,11 +32,15 @@ test('SandboxRecordListView omits detailTo (model-route resolves detail)', async
       },
     },
   });
-  const seen: { detailTo?: unknown } = {};
+  const seen: { detailTo: unknown; rendered: boolean } = {
+    detailTo: Symbol('unset'),
+    rendered: false,
+  };
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
     props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
     setup(props: any) {
+      seen.rendered = true;
       seen.detailTo = props.detailTo;
       return () => h('div', { 'data-stub': 'ChoyListView' });
     },
@@ -54,6 +58,8 @@ test('SandboxRecordListView omits detailTo (model-route resolves detail)', async
   });
   await flushPromises();
 
+  expect(seen.rendered).toBe(true);
+  expect(mounted.q('[data-stub=ChoyListView]')).not.toBeNull();
   expect(seen.detailTo).toBeUndefined();
   mounted.unmount();
   restoreSfc(ChoyListView as any);

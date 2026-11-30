@@ -29,11 +29,15 @@ test('SandboxRecordKanbanView omits detailTo (model-route resolves detail)', asy
       },
     },
   });
-  const seen: { detailTo?: unknown } = {};
+  const seen: { detailTo: unknown; rendered: boolean } = {
+    detailTo: Symbol('unset'),
+    rendered: false,
+  };
   stubSfc(ChoyKanbanView as any, {
     name: 'ChoyKanbanView',
     props: ['store', 'detailTo', 'showHeader', 'createLabel'],
     setup(props: any) {
+      seen.rendered = true;
       seen.detailTo = props.detailTo;
       return () => h('div', { 'data-stub': 'ChoyKanbanView' });
     },
@@ -50,7 +54,18 @@ test('SandboxRecordKanbanView omits detailTo (model-route resolves detail)', asy
     plugins: [pinia, router as any],
   });
   await flushPromises();
+  expect(seen.rendered).toBe(true);
+  expect(mounted.q('[data-stub=ChoyKanbanView]')).not.toBeNull();
   expect(seen.detailTo).toBeUndefined();
+
+  // Cover host action-error mapping (load-more / move / default).
+  const ss = mounted.setupState() as {
+    onActionError: (p: { action: string; error: Error }) => void;
+  };
+  ss.onActionError({ action: 'load-more', error: new Error('more') });
+  ss.onActionError({ action: 'move', error: new Error('move') });
+  ss.onActionError({ action: 'create', error: new Error('create') });
+
   mounted.unmount();
   restoreSfc(ChoyKanbanView as any);
 });
