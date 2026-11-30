@@ -25,10 +25,22 @@ declare module 'vue-router' {
     keepAlive?: boolean;
 
     /**
-     * Page role for shell policies. collection → KeepAlive when keepAlive omitted.
-     * record / create / other → not cached unless keepAlive is true.
+     * Page role for shell policies and model-route index.
+     * collection → KeepAlive when keepAlive omitted; also indexes list/kanban/chart.
+     * record → detail open target; create → New target.
      */
     pageKind?: 'collection' | 'record' | 'create' | string;
+
+    /**
+     * Full model name for model-route navigation (e.g. partner.Partner).
+     * Paired with pageKind so List/Form/fields resolve create/detail without host props.
+     */
+    model?: string;
+
+    /**
+     * Optional scope for multi-screen models (e.g. { application: 'partner' } on AppSetting lists).
+     */
+    modelRouteScope?: Record<string, string>;
 
     /**
      * Browser title override.

@@ -94,11 +94,9 @@ describe('ChoyChartView coverage', () => {
         ],
         formatLabel: (s: string) => `L:${s}`,
         defaultGroups: { field: 'TokenType' } as any,
-        onLoadError: (e: unknown) => {
-          loadErr = e;
-        },
-        onSearchError: (e: unknown) => {
-          searchErr = e;
+        onActionError: (p: { action: string; error: Error }) => {
+          if (p.action === 'load' || p.action === 'refresh') loadErr = p.error;
+          if (p.action === 'search') searchErr = p.error;
         },
       },
     });
@@ -257,14 +255,14 @@ describe('ChoyChartView coverage', () => {
   });
 
   test('autoBootstrap catches load errors', async () => {
-    const errors: unknown[] = [];
+    const errors: Error[] = [];
     let bootCalls = 0;
     const mounted = mountApp(ChoyChartView as any, {
       props: {
         store: makeStore(['TokenType']),
         autoBootstrap: true,
         metrics: [],
-        onLoadError: (e: unknown) => errors.push(e),
+        onActionError: (p: { action: string; error: Error }) => errors.push(p.error),
         beforeBootstrap: async () => {
           bootCalls += 1;
           if (bootCalls === 1) throw new Error('before boom');

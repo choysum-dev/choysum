@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
       :application="application"
       :store="definitionStore"
       :initial-values="initialValues"
-      :create-action="createPath"
+      :create-to="createTo"
     />
   </ChoyPage>
 </template>
@@ -31,9 +31,9 @@ const { application, definitionStore } = usePropertyDefinitionDetailPage({
   scopeManager: useScopeManager().menuScopeManager,
 });
 
-const createPath = computed(() => {
+const createTo = computed(() => {
   const app = application.value;
-  return app ? `/web/property-definitions/${app}/new` : '';
+  return app ? `/web/property-definitions/${app}/new` : false;
 });
 
 // Leave scope empty on New: prefilling a concrete properties scope can collide

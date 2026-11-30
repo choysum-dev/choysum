@@ -22,7 +22,7 @@ test('TranslationTermListView passes Src/Value as keywordFields', async () => {
       searchView: { type: [Object, Function], required: false },
       keywordFields: { type: Array, required: false },
       actionIds: { type: Object, required: false },
-      detailPath: { type: [Function, String], required: false },
+      detailTo: { type: [Function, String], required: false },
     },
     setup(props: any, { slots }: any) {
       seenKeywordFields = props.keywordFields;

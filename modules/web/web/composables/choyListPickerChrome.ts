@@ -26,8 +26,8 @@ export type ChoyListPickerChromeProps = {
   containerSelector: string;
   selectionMode: ChoyListPickerSelectionMode;
   /**
-   * Domain ListViews often set a static detail-path after v-bind="$attrs", which
-   * overrides an undefined detailPath. canOpenDetail false still blocks navigation.
+   * Domain ListViews may set an explicit detail-to after v-bind="$attrs".
+   * canOpenDetail false still blocks navigation even when detail-to is present.
    */
   canOpenDetail: false;
   showSelectionColumn?: false;

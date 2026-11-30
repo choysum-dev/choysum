@@ -9,13 +9,13 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :create-action="createPath"
+    :create-to="createTo"
     :action-ids="{
       create: appSettingActions.create,
       delete: appSettingActions.delete,
     }"
     :has-action="hasAction"
-    :detail-path="detailPathForRow"
+    :detail-to="detailToForRow"
   >
     <template v-if="showSettingsSwitcher" #trailing>
       <ChoyViewSwitcher
@@ -73,9 +73,9 @@ const props = defineProps<{
 
 const application = computed(() => String(props.application || '').trim());
 const store = resolvePageStore(props.store, 'AppSettingListView');
-const createPath = computed(() => {
+const createTo = computed(() => {
   const app = application.value;
-  return app ? `/web/app-settings/${app}/new` : '';
+  return app ? `/web/app-settings/${app}/new` : false;
 });
 
 const { hasAction } = usePermission();
@@ -90,7 +90,7 @@ const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('Parameters View') },
 ]);
 
-function detailPathForRow(row: Record<string, unknown>) {
+function detailToForRow(row: Record<string, unknown>) {
   const id = String(row?.Id ?? '').trim();
   const app = application.value;
   if (!id || !app) return null;

@@ -19,7 +19,7 @@ describe('ChoyChartView chrome', () => {
       props: {
         store,
         autoBootstrap: false,
-        showCreate: true,
+        createTo: '/x/new',
         metrics: [{ alias: 'count', label: 'Count' }],
       },
       slots: {
@@ -155,7 +155,7 @@ describe('ChoyChartView chrome', () => {
       props: {
         store,
         autoBootstrap: false,
-        showCreate: false,
+        createTo: false,
         metrics: [{ alias: 'count', label: 'Count' }],
       },
     });

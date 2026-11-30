@@ -16,7 +16,7 @@ export type UseListViewActionsOpts<T extends BaseModel> = {
   store: ModelStore<T>;
   controller: ListController;
   router: Router | null;
-  resolvedCreateAction: ComputedRef<RouteLocationRaw | string | undefined>;
+  resolvedCreateTo: ComputedRef<RouteLocationRaw | string | undefined>;
   selectedItems: Ref<any[]>;
   items: ComputedRef<any[]>;
   selection: { clear: () => void };
@@ -50,11 +50,11 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
   }
 
   async function handleCreate() {
-    if (!opts.resolvedCreateAction.value || !opts.router) return;
+    if (!opts.resolvedCreateTo.value || !opts.router) return;
     try {
       closeRelationPicker?.();
       await nextTick();
-      await opts.router.push(opts.resolvedCreateAction.value);
+      await opts.router.push(opts.resolvedCreateTo.value);
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'create', error: err });

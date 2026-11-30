@@ -5,14 +5,14 @@ import { onActivated, onMounted, toValue, type MaybeRefOrGetter } from 'vue';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 
 export type UseDetailPathRecordSetHygieneOptions = {
-  /** When null/undefined, this host does not own Form pager sessions. */
-  detailPath: MaybeRefOrGetter<unknown>;
+  /** When false, this host does not own Form pager sessions (picker / embed). */
+  detailTo: MaybeRefOrGetter<unknown>;
   /** Collection model name; skips clear when active session is another model. */
   modelName: MaybeRefOrGetter<string | undefined | null>;
 };
 
 /**
- * Collection detailPath hosts (List / Kanban / future Calendar…): clear the
+ * Collection detailTo hosts (List / Kanban / future Calendar…): clear the
  * record-set session when returning to this surface so a stale pager does not
  * leak across KeepAlive remounts. Form (the detail target) must not call this.
  */
@@ -20,7 +20,7 @@ export function useDetailPathRecordSetHygiene(opts: UseDetailPathRecordSetHygien
   clearRecordSetSessionIfDetailHost: () => void;
 } {
   function clearRecordSetSessionIfDetailHost(): void {
-    if (toValue(opts.detailPath) == null) return;
+    if (toValue(opts.detailTo) === false) return;
     try {
       const rs = useRecordSetStore();
       const active = rs.active;

@@ -173,7 +173,7 @@ describe('ChoyFormView workspace height', () => {
                   showHeader: true,
                   showActions: true,
                   showMessages: false,
-                  createAction: '/tokens/new',
+                  createTo: '/tokens/new',
                   actionIds: {
                     create: 'auth.action.token_create',
                     edit: 'auth.action.token_edit',
@@ -224,7 +224,7 @@ describe('ChoyFormView workspace height', () => {
                     showHeader: true,
                     showActions: true,
                     showMessages: false,
-                    createAction: '/modules/new',
+                    createTo: '/modules/new',
                     actionIds: {
                       create: 'meta.action.create',
                       edit: 'meta.action.edit',

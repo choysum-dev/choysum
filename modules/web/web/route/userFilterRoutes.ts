@@ -51,7 +51,7 @@ export const userFilterRoutes: RouteRecordRaw[] = [
       'web.action.user_filter_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'web.UserFilter',},
   }),
   defineRoute('web.route.user_filter_detail', {
     sequence: 72,
@@ -66,6 +66,6 @@ export const userFilterRoutes: RouteRecordRaw[] = [
       'web.action.user_filter_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'web.UserFilter',},
   }),
 ];
