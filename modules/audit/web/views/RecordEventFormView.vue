@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo: props.createTo }"
     view-mode="display"
     v-on="$attrs"
   >
@@ -87,7 +87,7 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
   {
     showHeader: true,

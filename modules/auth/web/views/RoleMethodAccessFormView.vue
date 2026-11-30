@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{
       create: methodAccessActions.create,
       edit: methodAccessActions.edit,
@@ -102,16 +102,16 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
   {
     showHeader: true,
-    createAction: undefined,
+    createTo: undefined,
   }
 );
 
 const store = resolvePageStore(props.store, 'RoleMethodAccessFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 const methodAccessActions = defineModelActions('auth.RoleMethodAccess', { entityTitle: _lt('Method Access') });
 const { hasAction } = usePermission();
 const router = useRouter();

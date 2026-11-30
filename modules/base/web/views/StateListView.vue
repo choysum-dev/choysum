@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :searchView="ChoySearchView"
     :action-ids="{ create: stateActions.create, delete: stateActions.delete }"
     :has-action="hasAction"
-    detail-path="/base/states/:id"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{
       create: uiResourceGrantActions.create,
       edit: uiResourceGrantActions.edit,
@@ -90,16 +90,16 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
   {
     showHeader: true,
-    createAction: undefined,
+    createTo: undefined,
   }
 );
 
 const store = resolvePageStore(props.store, 'RoleUiResourceFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 const uiResourceGrantActions = defineModelActions('auth.RoleUiResource', { entityTitle: _lt('UI Resource Grant') });
 const { hasAction } = usePermission();
 const router = useRouter();

@@ -13,7 +13,6 @@ SPDX-License-Identifier: Apache-2.0
     :show-header="showHeader"
     :action-ids="{ create: tokenActions.create, delete: tokenActions.delete }"
     :has-action="hasAction"
-    detail-path="/auth/tokens/:id"
   >
     <!-- View-mode toggles only; ListView keeps pagination at the trailing edge. -->
     <template v-if="showHeader" #trailing>

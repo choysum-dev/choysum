@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyPage :store="tagStore">
-    <SandboxTagFormView :initial-values="initialValues" :create-action="'/sandbox/tags/new'" />
+    <SandboxTagFormView :initial-values="initialValues" />
   </ChoyPage>
 </template>
 

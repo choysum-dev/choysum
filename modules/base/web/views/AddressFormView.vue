@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: addressActions.create, edit: addressActions.edit, copy: addressActions.copy, delete: addressActions.delete }"
     :has-action="hasAction"
     v-on="$attrs"
@@ -76,15 +76,15 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     showHeader?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: string | RouteLocationRaw | false;
   }>(),
-  { showHeader: true, createAction: undefined }
+  { showHeader: true, createTo: undefined }
 );
 
 const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Address') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'AddressFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 const router = useRouter();
 
 function onCountryValueClick(payload: ManyToOneValueClickPayload<Country>) {

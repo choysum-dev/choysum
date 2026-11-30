@@ -75,22 +75,25 @@ export type ModuleCatalogKanbanErrorMessages = {
   loadMoreFailed: string;
 };
 
-export function createModuleCatalogKanbanErrorHandlers(
+export type ModuleCatalogKanbanActionError = {
+  action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+  error: Error;
+};
+
+export function createModuleCatalogKanbanActionErrorHandler(
   msgs: ModuleCatalogKanbanErrorMessages,
   reportError: (message: string) => void,
 ) {
-  return {
-    onLoadError(e: unknown) {
-      reportError(msgs.loadFailed);
-      console.error('Module catalog kanban load failed:', e);
-    },
-    onSearchError(e: unknown) {
-      reportError(msgs.searchFailed);
-      console.error('Module catalog kanban search failed:', e);
-    },
-    onLoadMoreError(e: unknown) {
-      reportError(msgs.loadMoreFailed);
-      console.error('Module catalog kanban load-more failed:', e);
-    },
+  return ({ action, error }: ModuleCatalogKanbanActionError) => {
+    const message =
+      action === 'load-more'
+        ? msgs.loadMoreFailed
+        : action === 'search'
+          ? msgs.searchFailed
+          : msgs.loadFailed;
+    reportError(message);
+    const label =
+      action === 'load-more' ? 'load-more' : action === 'search' ? 'search' : 'load';
+    console.error(`Module catalog kanban ${label} failed:`, error);
   };
 }

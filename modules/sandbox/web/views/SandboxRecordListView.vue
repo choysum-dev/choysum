@@ -13,7 +13,6 @@ SPDX-License-Identifier: Apache-2.0
     :show-header="showHeader"
     :action-ids="{ create: sandboxRecordActions.create, delete: sandboxRecordActions.delete }"
     :has-action="hasAction"
-    detail-path="/sandbox/records/:id"
   >
     <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher

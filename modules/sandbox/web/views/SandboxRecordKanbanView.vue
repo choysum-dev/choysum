@@ -23,12 +23,7 @@ SPDX-License-Identifier: Apache-2.0
       :lane-label="laneLabel"
       :map-row-to-card="rowToCard"
       :resolve-move-record-id="resolveMoveRecordId"
-      :on-load-error="onLoadError"
-      :on-search-error="onSearchError"
-      :on-load-more-error="onLoadMoreError"
-      :on-move-error="onMoveError"
-      detail-path="/sandbox/records/:id"
-      @create="onCreate"
+      @action-error="onActionError"
     >
       <template #search="{ onQueryUpdate }">
         <ChoySearchView
@@ -89,7 +84,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
@@ -124,7 +118,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
   useChoyViewRouteSwitch({ store });
 
 const defaultGroups = routeGroups.value as GroupBySpec<SandboxRecord>[];
-const router = useRouter();
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },
@@ -190,27 +183,19 @@ function cardCategory(card: ChoyKanbanCard): string {
   return String(cat?.Name || '').trim();
 }
 
-function onCreate() {
-  router.push('/sandbox/records/new');
-}
+type KanbanActionError = {
+  action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+  error: Error;
+};
 
-function onLoadError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load kanban'));
-  console.error('Sandbox kanban load failed:', e);
-}
-
-function onSearchError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load kanban'));
-  console.error('Sandbox kanban search failed:', e);
-}
-
-function onLoadMoreError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load more'));
-  console.error('Sandbox kanban load-more failed:', e);
-}
-
-function onMoveError(e: unknown) {
-  ChoyMessage.error(_t('Failed to move card'));
-  console.error('Sandbox kanban move failed:', e);
+function onActionError({ action, error }: KanbanActionError) {
+  if (action === 'load-more') {
+    ChoyMessage.error(_t('Failed to load more'));
+  } else if (action === 'move') {
+    ChoyMessage.error(_t('Failed to move card'));
+  } else {
+    ChoyMessage.error(_t('Failed to load kanban'));
+  }
+  console.error(`Sandbox kanban ${action} failed:`, error);
 }
 </script>

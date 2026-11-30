@@ -15,7 +15,7 @@ const createFeStubRouter = (VueRouter as any).createFeStubRouter as (overrides?:
   router: { push: (to: unknown) => Promise<unknown>; currentRoute: { value: { path: string } } };
 };
 
-test('SandboxRecordListView wires detailPath onto ChoyListView', async () => {
+test('SandboxRecordListView omits detailTo (model-route resolves detail)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -32,12 +32,16 @@ test('SandboxRecordListView wires detailPath onto ChoyListView', async () => {
       },
     },
   });
-  const seen: { detailPath?: unknown } = {};
+  const seen: { detailTo: unknown; rendered: boolean } = {
+    detailTo: Symbol('unset'),
+    rendered: false,
+  };
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailPath', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
     setup(props: any) {
-      seen.detailPath = props.detailPath;
+      seen.rendered = true;
+      seen.detailTo = props.detailTo;
       return () => h('div', { 'data-stub': 'ChoyListView' });
     },
   });
@@ -54,7 +58,9 @@ test('SandboxRecordListView wires detailPath onto ChoyListView', async () => {
   });
   await flushPromises();
 
-  expect(seen.detailPath).toBe('/sandbox/records/:id');
+  expect(seen.rendered).toBe(true);
+  expect(mounted.q('[data-stub=ChoyListView]')).not.toBeNull();
+  expect(seen.detailTo).toBeUndefined();
   mounted.unmount();
   restoreSfc(ChoyListView as any);
 });
@@ -86,7 +92,7 @@ test('SandboxRecordListView contextual workflow marks draft rows', async () => {
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailPath', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
     setup(_: unknown, { slots, expose }: any) {
       expose({
         softRefresh,
@@ -169,7 +175,7 @@ async function mountListWithSelection(opts: {
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailPath', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
     setup(_: unknown, { slots, expose }: any) {
       expose({
         softRefresh,
@@ -264,7 +270,7 @@ test('SandboxRecordListView open demo dialog uses openDialog stack', async () =>
   });
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
-    props: ['store', 'detailPath', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
+    props: ['store', 'detailTo', 'searchView', 'actionIds', 'hasAction', 'showHeader'],
     setup(_: unknown, { slots }: any) {
       return () =>
         h('div', { 'data-stub': 'ChoyListView' }, [slots['secondary-actions']?.()]);

@@ -23,12 +23,7 @@ SPDX-License-Identifier: Apache-2.0
       :lane-label="laneLabel"
       :map-row-to-card="rowToCard"
       :resolve-move-record-id="resolveMoveRecordId"
-      :on-load-error="onLoadError"
-      :on-search-error="onSearchError"
-      :on-load-more-error="onLoadMoreError"
-      :on-move-error="onMoveError"
-      detail-path="/auth/tokens/:id"
-      @create="onCreate"
+      @action-error="onActionError"
     >
       <template #search="{ onQueryUpdate }">
         <ChoySearchView
@@ -93,7 +88,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
@@ -132,8 +126,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
 /** Board lanes follow revoked state (List shows the same column); clearable like Module. */
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
 
-const router = useRouter();
-
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },
   { value: 'kanban', label: _t('Kanban View') },
@@ -167,28 +159,20 @@ function laneLabel(lane: Pick<ChoyKanbanLane, 'key' | 'label'> | Lane): string {
   return label || key;
 }
 
-function onLoadError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load kanban'));
-  console.error('Token kanban load failed:', e);
-}
+type KanbanActionError = {
+  action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+  error: Error;
+};
 
-function onSearchError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load kanban'));
-  console.error('Token kanban search failed:', e);
-}
-
-function onLoadMoreError(e: unknown) {
-  ChoyMessage.error(_t('Failed to load more tokens'));
-  console.error('Token kanban load-more failed:', e);
-}
-
-function onMoveError(e: unknown) {
-  ChoyMessage.error(_t('Move failed; refreshed to recover'));
-  console.error('Token kanban move failed:', e);
-}
-
-function onCreate() {
-  router.push('/auth/tokens/new');
+function onActionError({ action, error }: KanbanActionError) {
+  if (action === 'load-more') {
+    ChoyMessage.error(_t('Failed to load more tokens'));
+  } else if (action === 'move') {
+    ChoyMessage.error(_t('Move failed; refreshed to recover'));
+  } else {
+    ChoyMessage.error(_t('Failed to load kanban'));
+  }
+  console.error(`Token kanban ${action} failed:`, error);
 }
 
 function payloadOf(card: ChoyKanbanCard): Record<string, unknown> {

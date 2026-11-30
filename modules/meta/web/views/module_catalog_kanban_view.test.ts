@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  createModuleCatalogKanbanErrorHandlers,
+  createModuleCatalogKanbanActionErrorHandler,
   moduleCatalogKanbanCardAuthor,
   moduleCatalogKanbanCardLicense,
   moduleCatalogKanbanCardPayload,
@@ -50,9 +50,9 @@ test('moduleCatalogKanban card chrome helpers read payload fields', () => {
   );
 });
 
-test('createModuleCatalogKanbanErrorHandlers reports localized messages', () => {
+test('createModuleCatalogKanbanActionErrorHandler reports localized messages', () => {
   const reported: string[] = [];
-  const handlers = createModuleCatalogKanbanErrorHandlers(
+  const handler = createModuleCatalogKanbanActionErrorHandler(
     {
       loadFailed: 'load-fail',
       searchFailed: 'search-fail',
@@ -60,8 +60,8 @@ test('createModuleCatalogKanbanErrorHandlers reports localized messages', () => 
     },
     msg => reported.push(msg),
   );
-  handlers.onLoadError(new Error('x'));
-  handlers.onSearchError(new Error('y'));
-  handlers.onLoadMoreError(new Error('z'));
+  handler({ action: 'load', error: new Error('x') });
+  handler({ action: 'search', error: new Error('y') });
+  handler({ action: 'load-more', error: new Error('z') });
   expect(reported).toEqual(['load-fail', 'search-fail', 'more-fail']);
 });

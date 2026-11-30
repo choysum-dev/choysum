@@ -39,8 +39,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'list',
       defaultGroups: [],
-      viewPaths: { ...sandboxRecordViewPaths },
-    },
+      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.record_kanban', {
     sequence: 20,
@@ -59,8 +58,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'kanban',
       defaultGroups: ['State'],
-      viewPaths: { ...sandboxRecordViewPaths },
-    },
+      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.record_chart', {
     sequence: 30,
@@ -79,8 +77,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       requiresAuth: true,
       viewKind: 'chart',
       defaultGroups: ['State', 'IsActive'],
-      viewPaths: { ...sandboxRecordViewPaths },
-    },
+      viewPaths: { ...sandboxRecordViewPaths }, pageKind: 'collection', model: 'sandbox.SandboxRecord',},
   }),
   // Static `/new` before `/:id` so create is never captured as a record id.
   defineRoute('sandbox.route.record_create', {
@@ -96,7 +93,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.record_detail', {
     sequence: 50,
@@ -111,7 +108,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.tag_create', {
     sequence: 60,
@@ -125,7 +122,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_delete',
       'sandbox.action.sandbox_tag_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.tag_detail', {
     sequence: 70,
@@ -139,7 +136,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_delete',
       'sandbox.action.sandbox_tag_copy',
     ],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.terminology_list', {
     sequence: 40,
@@ -148,7 +145,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     name: 'TranslationTermList_sandbox',
     component: terminologyListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'sandbox' },
+    meta: { requiresAuth: true, terminologyApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.property_definition_list', {
     sequence: 50,
@@ -157,7 +154,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     name: 'PropertyDefinitionList_sandbox',
     component: propertyDefinitionListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, propertyDefinitionApplication: 'sandbox' },
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.field_default_list', {
     sequence: 60,
@@ -166,7 +163,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     name: 'FieldDefaultList_sandbox',
     component: fieldDefaultListComponent,
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, fieldDefaultApplication: 'sandbox' },
+    meta: { requiresAuth: true, fieldDefaultApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.app_setting_list', {
     sequence: 70,
@@ -182,8 +179,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       viewPaths: {
         settings: '/sandbox/settings',
         list: '/web/app-settings/sandbox',
-      },
-    },
+      }, pageKind: 'collection', model: 'sandbox.AppSetting', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.settings', {
     sequence: 71,

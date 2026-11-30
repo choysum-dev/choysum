@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode, showHeader, createAction }"
+    v-bind="{ store, recordId, viewMode, showHeader, createTo }"
     :action-ids="{ create: sequenceActions.create, edit: sequenceActions.edit, copy: sequenceActions.copy, delete: sequenceActions.delete }"
     :has-action="hasAction"
     v-on="$attrs"
@@ -46,12 +46,12 @@ defineOptions({ name: 'SequenceFormView', inheritAttrs: true });
 const { _t, _lt } = createTranslate('base', { scope: 'web/views/SequenceFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = withDefaults(
-  defineProps<{ store?: ModelStore<Sequence>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createAction?: string | RouteLocationRaw }>(),
-  { showHeader: true, createAction: undefined }
+  defineProps<{ store?: ModelStore<Sequence>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
+  { showHeader: true, createTo: undefined }
 );
 const sequenceActions = defineModelActions('base.Sequence', { entityTitle: _lt('Sequence') });
 const { hasAction } = usePermission();
 const store = resolvePageStore(props.store, 'SequenceFormView');
-const { recordId, viewMode, showHeader, createAction } = props;
+const { recordId, viewMode, showHeader, createTo } = props;
 </script>
 
