@@ -81,7 +81,7 @@ type MountOpts = {
   identity?: Partial<MutableIdentity>;
   route?: Record<string, unknown>;
   resolveRecordIdFromRoute?: boolean;
-  createAction?: string;
+  createTo?: string;
   showMessages?: boolean;
   viewMode?: ViewMode;
   onAfterInit?: () => void;
@@ -132,7 +132,7 @@ function mountLifecycle(opts: MountOpts = {}) {
         controller: controller as any,
         resolvedResolveRecordIdFromRoute: computed(() => opts.resolveRecordIdFromRoute ?? true),
         resolvedShowMessages: computed(() => opts.showMessages ?? false),
-        resolvedCreateAction: computed(() => opts.createAction),
+        resolvedCreateTo: computed(() => opts.createTo),
         viewMode: computed(() => identity.viewMode ?? 'display'),
         exposedFormData: exposedFormData as any,
         onchangeCtrl: onchangeCtrl as any,
@@ -228,12 +228,12 @@ describe('useFormViewLifecycle', () => {
     m.unmount();
   });
 
-  test('handleCreate no-op without action; pushes when set', async () => {
-    const m = mountLifecycle({ watchIdentity: false, createAction: undefined });
+  test('handleCreate no-op without createTo; pushes when set', async () => {
+    const m = mountLifecycle({ watchIdentity: false, createTo: undefined });
     await m.api().handleCreate();
     m.unmount();
 
-    const m2 = mountLifecycle({ watchIdentity: false, createAction: '/new' });
+    const m2 = mountLifecycle({ watchIdentity: false, createTo: '/new' });
     const push = fnRecorder(async () => {});
     m2.router.push = push as any;
     await m2.api().handleCreate();
@@ -590,12 +590,12 @@ describe('useFormViewLifecycle', () => {
     m.unmount();
   });
 
-  test('handleCreate no-op without create action; push emits action-error on failure', async () => {
-    const m = mountLifecycle({ watchIdentity: false, createAction: undefined });
+  test('handleCreate no-op without createTo; push emits action-error on failure', async () => {
+    const m = mountLifecycle({ watchIdentity: false, createTo: undefined });
     await m.api().handleCreate();
     expect(m.router.push).toBeDefined();
 
-    const m2 = mountLifecycle({ watchIdentity: false, createAction: '/new' });
+    const m2 = mountLifecycle({ watchIdentity: false, createTo: '/new' });
     const push = fnRecorder(async (_to: any) => {});
     m2.router.push = push as any;
     await m2.api().handleCreate();
@@ -788,7 +788,7 @@ describe('useFormViewLifecycle', () => {
             controller: controller as any,
             resolvedResolveRecordIdFromRoute: computed(() => false),
             resolvedShowMessages: computed(() => false),
-            resolvedCreateAction: computed(() => undefined),
+            resolvedCreateTo: computed(() => undefined),
             viewMode: computed(() => 'display'),
             exposedFormData: computed(() => ({})),
             onchangeCtrl: { reset: () => {} } as any,

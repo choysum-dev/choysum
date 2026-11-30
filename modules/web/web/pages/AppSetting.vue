@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
       :application="application"
       :store="appSettingStore"
       :initial-values="initialValues"
-      :create-action="createPath"
+      :create-to="createTo"
     />
   </ChoyPage>
 </template>
@@ -31,9 +31,9 @@ const { application, appSettingStore } = useAppSettingDetailPage({
   scopeManager: useScopeManager().menuScopeManager,
 });
 
-const createPath = computed(() => {
+const createTo = computed(() => {
   const app = application.value;
-  return app ? `/web/app-settings/${app}/new` : '';
+  return app ? `/web/app-settings/${app}/new` : false;
 });
 
 // Management Form uses standard CRUD (align FieldDefault); program path uses Get/Set.

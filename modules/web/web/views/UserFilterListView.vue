@@ -14,13 +14,11 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    create-action="/web/user-filters/new"
     :action-ids="{
       create: userFilterActions.create,
       delete: userFilterActions.delete,
     }"
     :has-action="hasAction"
-    detail-path="/web/user-filters/:id"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />

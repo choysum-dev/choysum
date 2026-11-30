@@ -331,12 +331,16 @@ describe('ChoyManyToOneField mount coverage', () => {
     restoreSfc(RelationCombobox as any);
   });
 
-  function mountField(props: Record<string, unknown>, on?: Record<string, (...args: any[]) => void>) {
+  function mountField(
+    props: Record<string, unknown>,
+    on?: Record<string, (...args: any[]) => void>,
+    extraPlugins: any[] = [],
+  ) {
     stubSfc(RelationCombobox as any, RelationComboboxStub as any);
     return mountApp(ChoyManyToOneField as any, {
       props: { renderMode: 'form', ...props },
       on,
-      plugins: [pinia],
+      plugins: [pinia, ...extraPlugins],
       provide: { lastOnchangeResult },
     });
   }
@@ -783,6 +787,65 @@ describe('ChoyManyToOneField mount coverage', () => {
     await flushPromises();
     expect(NameSearch3.calls.length).toBe(1);
     m3.unmount();
+  });
+
+  test('display openRelated without value-click listener uses model route index', async () => {
+    const VueRouter = await import('vue-router');
+    const routes = [
+      {
+        path: '/partner/partners/:id',
+        name: 'PartnerDetail',
+        meta: { model: 'partner.Partner', pageKind: 'record' },
+        children: [],
+        components: {},
+        instances: {},
+      },
+    ];
+    const { router } = (VueRouter as any).createFeStubRouter({
+      route: { path: '/form', fullPath: '/form' },
+      router: { getRoutes: () => routes },
+    });
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const { rebuildModelRouteIndex, clearModelRouteIndex } = await import(
+      '@/web/web/navigation/modelRouteIndex'
+    );
+    rebuildModelRouteIndex(routes as any);
+    const { binding } = makeBinding({
+      value: { Id: 'p42', DisplayName: 'Open Me' },
+      relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'partner.Partner' },
+    });
+    // No onValueClick → tryOpenRelated path.
+    const m = mountField({ binding, valueClickable: 'auto' }, undefined, [router as any]);
+    await nextTick();
+    const display = m.q('.choy-field-display-text') as HTMLElement;
+    expect(display.getAttribute('role')).toBe('button');
+    display.click();
+    await flushPromises();
+    expect(pushes.some((p) => String(p).includes('p42') || JSON.stringify(p).includes('p42'))).toBe(
+      true,
+    );
+    const ss = m.setupState();
+    ss.onDisplayValueKeydown(
+      { Id: 'p42', DisplayName: 'Open Me' },
+      { key: 'Enter', preventDefault: fnRecorder() },
+    );
+    await flushPromises();
+    // Empty value stays non-interactive.
+    const { binding: emptyB } = makeBinding({
+      value: null,
+      relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'partner.Partner' },
+    });
+    const mEmpty = mountField({ binding: emptyB, valueClickable: 'auto' }, undefined, [router as any]);
+    await nextTick();
+    expect((mEmpty.q('.choy-field-display-text') as HTMLElement).getAttribute('role')).toBeNull();
+    mEmpty.unmount();
+    m.unmount();
+    clearModelRouteIndex();
   });
 
   test('display keydown with blank id is ignored; auto clickable follows listener', async () => {

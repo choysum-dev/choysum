@@ -209,4 +209,66 @@ describe('ChoyManyToOneRefField display hydrate', () => {
     expect((create!.textContent || '').includes('yen')).toBe(true);
     m.unmount();
   });
+
+  test('display openRelated without value-click listener uses model route index', async () => {
+    const VueRouter = await import('vue-router');
+    const routes = [
+      {
+        path: '/base/currencies/:id',
+        name: 'CurrencyDetail',
+        meta: { model: 'base.Currency', pageKind: 'record' },
+        children: [],
+        components: {},
+        instances: {},
+      },
+    ];
+    const { router } = (VueRouter as any).createFeStubRouter({
+      route: { path: '/form', fullPath: '/form' },
+      router: { getRoutes: () => routes },
+    });
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const { rebuildModelRouteIndex, clearModelRouteIndex } = await import(
+      '@/web/web/navigation/modelRouteIndex'
+    );
+    rebuildModelRouteIndex(routes as any);
+    const { binding } = makeBinding({
+      value: { Id: 'cur-1', DisplayName: 'CNY' },
+      relationStore: {
+        NameSearch: fnRecorder(async () => []),
+        fullModelName: 'base.Currency',
+        storeId: 'base.Currency:1',
+      },
+    });
+    const m = mountApp(ChoyManyToOneRefField as any, {
+      props: { binding, renderMode: 'form', valueClickable: 'auto' },
+      plugins: [createPinia(), router as any],
+    });
+    await nextTick();
+    const display = m.q('.choy-field-display-text') as HTMLElement;
+    expect(display.getAttribute('role')).toBe('button');
+    display.click();
+    await flushPromises();
+    expect(pushes.some((p) => String(p).includes('cur-1') || JSON.stringify(p).includes('cur-1'))).toBe(
+      true,
+    );
+    const ss = m.setupState() as {
+      onDisplayValueKeydown: (val: unknown, evt: { key: string; preventDefault: () => void }) => void;
+      onDisplayValueClick: (val: unknown, evt: unknown) => void;
+    };
+    ss.onDisplayValueKeydown(
+      { Id: 'cur-1', DisplayName: 'CNY' },
+      { key: 'Enter', preventDefault: () => {} },
+    );
+    await flushPromises();
+    // String id resolves via options / resolveDisplayItem.
+    ss.onDisplayValueClick('cur-1', { type: 'click' });
+    await flushPromises();
+    m.unmount();
+    clearModelRouteIndex();
+  });
 });

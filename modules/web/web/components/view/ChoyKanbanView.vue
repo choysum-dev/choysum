@@ -42,7 +42,7 @@ SPDX-License-Identifier: Apache-2.0
           boardBusy made the action bar flash when switching into Kanban.
         -->
         <ChoyAction
-          v-if="!props.readonly"
+          v-if="!props.readonly && resolvedCreateTo"
           type="button"
           :busy="boardBusy"
           :action-id="actionIds?.create"
@@ -68,6 +68,7 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" />
     </template>
 
+    <!-- Collection search is host-wired via #search (ChoySearchView); Kanban does not dual-mount search. -->
     <template v-if="slots.search" #center>
       <ChoySearchFit>
         <slot name="search" :on-query-update="engine.applySearch" />
@@ -295,7 +296,6 @@ import {
 } from '@/web/web/composables/usePageContext';
 import { useChoyKanbanStoreEngine } from '@/web/web/composables/useChoyKanbanStoreEngine';
 import { useSearchFirstFrameHost } from '@/web/web/components/view/search/searchFirstFrame';
-import { ChoyMessage } from '../../composables/useChoyMessage';
 import { createTranslate } from '@/web/web/i18n';
 import {
   applyChoyKanbanMove,
@@ -315,11 +315,9 @@ import {
   type ChoyKanbanDragMode,
   type ChoyKanbanVirtualizeMode,
 } from './kanbanVirtualHelpers';
-import {
-  canOpenDetailRow,
-  resolveDetailPath,
-  type DetailPathProp,
-} from '@/web/web/navigation/detailPath';
+import { canOpenDetailRow } from '@/web/web/navigation/detailPath';
+import { resolveDetailToForRow, useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
+import type { CreateToProp, DetailToProp } from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
@@ -357,6 +355,8 @@ const props = withDefaults(
     showHeader?: boolean;
     showActions?: boolean;
     createLabel?: string;
+    /** false=off; omit=model-route index; string/route=override. */
+    createTo?: CreateToProp;
     actionIds?: ActionIdMap;
     hasAction?: (actionId: string | undefined) => boolean;
     readonly?: boolean;
@@ -384,17 +384,13 @@ const props = withDefaults(
     ) => string;
     beforeBootstrap?: () => Promise<void>;
     autoBootstrap?: boolean;
-    onLoadError?: (error: unknown) => void;
-    onSearchError?: (error: unknown) => void;
-    onLoadMoreError?: (error: unknown) => void;
-    onMoveError?: (error: unknown) => void;
     /** Opt out of page IO action-target registration (embedded boards). */
     registerActionTarget?: boolean;
     /**
      * When set, card open seeds the Form record pager and navigates.
-     * Same contract as ChoyListView `detailPath`.
+     * Same contract as ChoyListView `detailTo`.
      */
-    detailPath?: DetailPathProp;
+    detailTo?: DetailToProp;
     canOpenDetail?: boolean | ((row: Record<string, unknown>) => boolean);
   }>(),
   {
@@ -407,6 +403,9 @@ const props = withDefaults(
     autoBootstrap: true,
     // Keep omitted as undefined (not false) so matching page-store views auto-register.
     registerActionTarget: undefined,
+    // Vue Boolean cast would otherwise set an omitted createTo / detailTo to false.
+    createTo: undefined,
+    detailTo: undefined,
     // Vue Boolean cast would otherwise default a missing canOpenDetail to false.
     canOpenDetail: true,
   },
@@ -425,10 +424,24 @@ const emit = defineEmits<{
   'card-move': [move: ChoyKanbanMove];
   'lane-load-more': [payload: ChoyKanbanLoadMore];
   create: [];
+  'action-error': [
+    payload: {
+      action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+      error: Error;
+    },
+  ];
 }>();
 
 const pageStore = useOptionalPageStore<ModelStore<any>>();
 const boundStore = resolvePageStore(props.store ?? pageStore.value, 'ChoyKanbanView');
+const resolvedCreateTo = useResolvedCreateTo(
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    return undefined;
+  },
+  () => (boundStore as { modelName?: string }).modelName,
+);
 // Chrome unit mounts use mountApp without vue-router; keep setup resilient.
 let router: ReturnType<typeof useRouter> | null = null;
 let route: ReturnType<typeof useRoute> | null = null;
@@ -440,20 +453,18 @@ try {
   route = null;
 }
 useDetailPathRecordSetHygiene({
-  detailPath: () => props.detailPath,
+  detailTo: () => props.detailTo,
   modelName: () => (boundStore as { modelName?: string }).modelName,
+  canOpenDetail: () => props.canOpenDetail,
 });
 
-function handleMoveError(error: unknown): void {
-  if (props.onMoveError) {
-    props.onMoveError(error);
-    return;
-  }
-  const message =
-    error instanceof Error && error.message
-      ? error.message
-      : _t('Failed to move card');
-  ChoyMessage.error(message);
+type KanbanActionErrorAction = 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+
+function emitActionError(action: KanbanActionErrorAction, error: unknown): void {
+  emit('action-error', {
+    action,
+    error: error instanceof Error ? error : new Error(String(error)),
+  });
 }
 
 const firstFrame = useSearchFirstFrameHost(boundStore, {
@@ -474,15 +485,15 @@ const engine = useChoyKanbanStoreEngine({
   beforeBootstrap: props.beforeBootstrap,
   autoBootstrap: props.autoBootstrap,
   firstFrameGate: firstFrame,
-  onLoadError: props.onLoadError,
-  onSearchError: props.onSearchError,
-  onLoadMoreError: props.onLoadMoreError,
-  onMoveError: handleMoveError,
+  onLoadError: (e) => emitActionError('load', e),
+  onSearchError: (e) => emitActionError('search', e),
+  onLoadMoreError: (e) => emitActionError('load-more', e),
+  onMoveError: (e) => emitActionError('move', e),
 });
 
 // KeepAlive return from Form: silent board refresh; skips mount activate.
 useDetailPathCollectionSoftRefresh({
-  detailPath: () => props.detailPath,
+  detailTo: () => props.detailTo,
   hasSettled: () => !!engine.controller.vm.hasAppliedOnce,
   refresh: () => engine.refresh(),
 });
@@ -580,70 +591,81 @@ function otherLanes(fromKey: string): ChoyKanbanLane[] {
 }
 
 function onCardClick(card: ChoyKanbanCard): void {
-  if (props.detailPath != null) {
-    if (!router) {
-      emit('card-click', card);
-      return;
-    }
-    const row = (card.payload || {}) as Record<string, unknown>;
-    let to: ReturnType<typeof resolveDetailPath> = null;
-    try {
-      if (!canOpenDetailRow(props.canOpenDetail as any, row)) {
-        emit('card-click', card);
-        return;
-      }
-      to = resolveDetailPath(props.detailPath, row);
-    } catch {
-      emit('card-click', card);
-      return;
-    }
-    if (to == null) {
-      emit('card-click', card);
-      return;
-    }
-    const model = String((boundStore as { modelName?: string }).modelName || '').trim();
-    const id = String(row.Id ?? row.id ?? card.id ?? '').trim();
-    if (!id) {
-      emit('card-click', card);
-      return;
-    }
-    // Grouped lane cards are not Search offsets — open without a pager session.
-    // Flat boards keep Search pagination offset via snapshotFromListStore.
-    const isGrouped =
-      (boundStore as { state?: { result?: { kind?: string } } }).state?.result?.kind === 'group';
-    if (isGrouped) {
-      try {
-        useRecordSetStore().clear();
-      } catch {
-        // Pinia may be unavailable in unit mounts without an app shell.
-      }
-      void router.push(to as any);
-      return;
-    }
-    const entry = snapshotFromListStore(boundStore as any, {
-      model: model || 'unknown',
-      key: `${model || 'unknown'}|${String(route?.path || 'kanban')}`,
-      rowIndex: 0,
-      recordId: id,
-    });
-    // Seed only when the opened id is in the known Search window.
-    if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
-      openRecordFromCollection({ router, to, entry });
-    } else {
-      try {
-        useRecordSetStore().clear();
-      } catch {
-        // Pinia may be unavailable in unit mounts without an app shell.
-      }
-      void router.push(to as any);
-    }
+  if (props.detailTo === false) {
+    emit('card-click', card);
     return;
   }
-  emit('card-click', card);
+  if (!router) {
+    emit('card-click', card);
+    return;
+  }
+  const row = (card.payload || {}) as Record<string, unknown>;
+  const model = String((boundStore as { modelName?: string }).modelName || '').trim();
+  let to: ReturnType<typeof resolveDetailToForRow> = null;
+  try {
+    if (!canOpenDetailRow(props.canOpenDetail as any, row)) {
+      emit('card-click', card);
+      return;
+    }
+    to = resolveDetailToForRow(props.detailTo, model, row, {
+      meta: route?.meta,
+      routeParams: route?.params as Record<string, unknown> | undefined,
+      router,
+    });
+  } catch {
+    emit('card-click', card);
+    return;
+  }
+  if (to == null) {
+    emit('card-click', card);
+    return;
+  }
+  const id = String(row.Id ?? row.id ?? card.id ?? '').trim();
+  if (!id) {
+    emit('card-click', card);
+    return;
+  }
+  // Grouped lane cards are not Search offsets — open without a pager session.
+  // Flat boards keep Search pagination offset via snapshotFromListStore.
+  const isGrouped =
+    (boundStore as { state?: { result?: { kind?: string } } }).state?.result?.kind === 'group';
+  if (isGrouped) {
+    try {
+      useRecordSetStore().clear();
+    } catch {
+      // Pinia may be unavailable in unit mounts without an app shell.
+    }
+    void router.push(to as any);
+    return;
+  }
+  const entry = snapshotFromListStore(boundStore as any, {
+    model: model || 'unknown',
+    key: `${model || 'unknown'}|${String(route?.path || 'kanban')}`,
+    rowIndex: 0,
+    recordId: id,
+  });
+  // Seed only when the opened id is in the known Search window.
+  if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
+    openRecordFromCollection({ router, to, entry });
+  } else {
+    try {
+      useRecordSetStore().clear();
+    } catch {
+      // Pinia may be unavailable in unit mounts without an app shell.
+    }
+    void router.push(to as any);
+  }
 }
 
-function onCreate(): void {
+async function onCreate(): Promise<void> {
   emit('create');
+  const to = resolvedCreateTo.value;
+  if (!to || !router) return;
+  try {
+    await router.push(to as any);
+  } catch (error) {
+    emitActionError('create', error);
+  }
 }
 
 function onRefresh(): void {
@@ -742,6 +764,7 @@ defineExpose({
   applySearch: engine.applySearch,
   syncLanes: () => engine.syncLanesFromController(),
   boardBusy,
+  emitActionError,
 });
 </script>
 

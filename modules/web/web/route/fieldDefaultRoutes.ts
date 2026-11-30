@@ -39,7 +39,7 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, fieldDefaultApplication: 'web' },
+    meta: { requiresAuth: true, fieldDefaultApplication: 'web', pageKind: 'collection', model: 'web.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'web' },},
   }),
   // Register /new before /:id so "new" is not captured as an id.
   defineRoute('web.route.field_default_create', {
@@ -55,7 +55,7 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create',},
   }),
   defineRoute('web.route.field_default_detail', {
     sequence: 62,
@@ -70,6 +70,6 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record',},
   }),
 ];

@@ -34,12 +34,12 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="primary-actions">
         <!-- Keep New mounted during busy so the action bar does not flash. -->
         <ChoyAction
-          v-if="showCreate"
+          v-if="resolvedCreateTo"
           type="button"
           :busy="boardBusy"
           :action-id="actionIds?.create"
           :has-action="hasAction"
-          @execute="emit('create')"
+          @execute="onCreate"
         >
           <Plus class="size-4" aria-hidden="true" />
           {{ resolvedCreateLabel }}
@@ -62,6 +62,7 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="secondary-actions" />
     </template>
 
+    <!-- Collection search is host-wired via #search (ChoySearchView); Chart does not dual-mount search. -->
     <template v-if="$slots.search" #center>
       <ChoySearchFit>
         <slot name="search" :on-query-update="onSearch" />
@@ -496,7 +497,13 @@ import TooltipContent from '../vendor/ui/tooltip/TooltipContent.vue';
 import TooltipProvider from '../vendor/ui/tooltip/TooltipProvider.vue';
 import TooltipTrigger from '../vendor/ui/tooltip/TooltipTrigger.vue';
 import { createChartController } from '@/web/web/controllers/chartController';
-import { resolvePageStore, useHostPageTitleInView } from '@/web/web/composables/usePageContext';
+import { useRouter } from 'vue-router';
+import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
+import {
+  resolvePageStore,
+  useHostPageTitleInView,
+  useRegisterPageActionTarget,
+} from '@/web/web/composables/usePageContext';
 import { awaitFieldSelection } from '@/web/web/query/utils/registry/fieldReady';
 import { shouldDeferToSearchFirstFrame } from '@/web/web/components/view/viewFirstFrame';
 import { useSearchFirstFrameHost } from '@/web/web/components/view/search/searchFirstFrame';
@@ -582,7 +589,8 @@ const props = withDefaults(
     showChartControls?: boolean;
     createLabel?: string;
     refreshLabel?: string;
-    showCreate?: boolean;
+    /** false=off; omit=model-route index; string/route=override. */
+    createTo?: import('@/web/web/navigation/modelRouteIndex').CreateToProp;
     showRefresh?: boolean;
     actionIds?: ActionIdMap;
     hasAction?: (actionId: string | undefined) => boolean;
@@ -590,8 +598,8 @@ const props = withDefaults(
     beforeBootstrap?: () => Promise<void>;
     /** Optional remap for category / series labels after group snapshot mapping. */
     formatLabel?: (label: string) => string;
-    onLoadError?: (error: unknown) => void;
-    onSearchError?: (error: unknown) => void;
+    /** Opt out of page IO action-target registration (embedded charts). */
+    registerActionTarget?: boolean;
   }>(),
   {
     metrics: () => [],
@@ -606,14 +614,31 @@ const props = withDefaults(
     showHeader: true,
     showActions: true,
     showChartControls: true,
-    showCreate: false,
     showRefresh: true,
     autoBootstrap: true,
+    // Keep omitted as undefined (not false) so matching page-store views auto-register.
+    registerActionTarget: undefined,
+    // Vue Boolean cast would otherwise set an omitted createTo to false.
+    createTo: undefined,
   },
 );
 
 const slots = useSlots();
 const store = resolvePageStore(props.store, 'ChoyChartView');
+let chartRouter: ReturnType<typeof useRouter> | null = null;
+try {
+  chartRouter = useRouter();
+} catch {
+  chartRouter = null;
+}
+const resolvedCreateTo = useResolvedCreateTo(
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    return undefined;
+  },
+  () => (store as { modelName?: string }).modelName,
+);
 const firstFrame = useSearchFirstFrameHost(store, {
   // Search lives under the showHeader chrome; do not defer when it cannot mount.
   expectFirstFrame: () => !!props.showHeader && !!slots.search,
@@ -643,9 +668,36 @@ const emit = defineEmits<{
   refresh: [];
   create: [];
   'query-update': [query: ChoySearchQuery];
+  'action-error': [
+    payload: {
+      action: 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+      error: Error;
+    },
+  ];
 }>();
 
+type ChartActionErrorAction = 'load' | 'search' | 'load-more' | 'move' | 'create' | 'refresh';
+
+function emitActionError(action: ChartActionErrorAction, error: unknown): void {
+  emit('action-error', {
+    action,
+    error: error instanceof Error ? error : new Error(String(error)),
+  });
+}
+
 const controller = createChartController(store as ModelStore<BaseModel>);
+
+useRegisterPageActionTarget({
+  store,
+  enabled: () => props.registerActionTarget,
+  target: {
+    get selectedItems() {
+      // Chart has no row selection chrome; IO export uses an empty selection.
+      return [] as Array<{ Id?: string }>;
+    },
+    refresh: () => onRefresh(),
+  },
+});
 
 const categories = ref<string[]>([]);
 const seriesMatrix = ref<ChoyChartSeries[]>([]);
@@ -796,12 +848,12 @@ async function bootstrap(): Promise<void> {
     try {
       await applyQuery();
     } catch (error) {
-      props.onLoadError?.(error);
+      emitActionError('load', error);
     }
   } catch (error) {
     // Prep failed before apply: keep an on-screen error (Retry re-runs bootstrap).
     prepError.value = error;
-    props.onLoadError?.(error);
+    emitActionError('load', error);
   } finally {
     bootstrapping.value = false;
   }
@@ -815,7 +867,18 @@ async function onRefresh(): Promise<void> {
       keyword: (store.state as any)?.queryState?.keyword,
     });
   } catch (error) {
-    props.onLoadError?.(error);
+    emitActionError('refresh', error);
+  }
+}
+
+async function onCreate(): Promise<void> {
+  emit('create');
+  const to = resolvedCreateTo.value;
+  if (!to || !chartRouter) return;
+  try {
+    await chartRouter.push(to as any);
+  } catch (error) {
+    emitActionError('create', error);
   }
 }
 
@@ -842,7 +905,7 @@ function onSearch(query: ChoySearchQuery): void {
     appliedFilters: query.appliedFilters as any,
     appliedGroups: query.appliedGroups as any,
   }).catch((error) => {
-    props.onSearchError?.(error);
+    emitActionError('search', error);
   });
 }
 
@@ -1850,7 +1913,7 @@ onMounted(() => {
     initMetricOptions();
     return;
   }
-  void bootstrap().catch((error) => props.onLoadError?.(error));
+  void bootstrap().catch((error) => emitActionError('load', error));
 });
 
 onBeforeUnmount(() => {

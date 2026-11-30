@@ -15,14 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     :resolve-record-id-from-route="false"
     :register-action-target="false"
     view-mode="edit"
-    :dirty="dirty"
-    :content-loading="contentLoading"
-    :control-busy="loading"
-    :page-title="pageTitle"
-    :save-label="saveLabel"
-    :discard-label="discardLabel"
-    :active-view="activeView"
-    :view-switcher-options="viewSwitcherOptions"
+    :settings="formSettings"
     :cancel-handler="onCancelHandler"
     @save="emit('save')"
     @view-select="emit('view-select', $event)"
@@ -34,7 +27,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
-import ChoyFormView from './ChoyFormView.vue';
+import ChoyFormView, { type ChoyFormSettingsBag } from './ChoyFormView.vue';
 import type { ChoyViewSwitcherOption } from './ChoyViewSwitcher.vue';
 
 defineOptions({ name: 'ChoySettingsView' });
@@ -93,6 +86,22 @@ const chromeStore = createUiModelStore({
 });
 
 const resolvedStore = computed(() => props.localStore || chromeStore);
+
+const formSettings = computed<ChoyFormSettingsBag>(() => {
+  // Omit dirty when unset so FormView keeps controller-draft dirty fallback
+  // (hasOwnProperty('dirty') distinguishes omitted vs explicit false).
+  const bag: ChoyFormSettingsBag = {
+    contentLoading: props.contentLoading,
+    controlBusy: props.loading,
+    pageTitle: props.pageTitle,
+    saveLabel: props.saveLabel,
+    discardLabel: props.discardLabel,
+    activeView: props.activeView,
+    viewSwitcherOptions: props.viewSwitcherOptions,
+  };
+  if (props.dirty !== undefined) bag.dirty = props.dirty;
+  return bag;
+});
 
 function onCancelHandler() {
   emit('discard');

@@ -22,7 +22,7 @@ function sampleEntry(over: Partial<RecordSetEntry> = {}): RecordSetEntry {
 }
 
 describe('useDetailPathRecordSetHygiene', () => {
-  test('clears active session when detailPath host matches model', async () => {
+  test('clears active session when detailTo host matches model', async () => {
     setActivePinia(createPinia());
     const rs = useRecordSetStore();
     rs.seed(sampleEntry());
@@ -30,7 +30,7 @@ describe('useDetailPathRecordSetHygiene', () => {
       name: 'HygieneHost',
       setup() {
         useDetailPathRecordSetHygiene({
-          detailPath: '/partner/:id',
+          detailTo: '/partner/:id',
           modelName: 'partner.Partner',
         });
         return () => h('div');
@@ -43,14 +43,14 @@ describe('useDetailPathRecordSetHygiene', () => {
     mounted.unmount();
   });
 
-  test('no-ops when detailPath is null', async () => {
+  test('no-ops when detailTo is false', async () => {
     setActivePinia(createPinia());
     const rs = useRecordSetStore();
     rs.seed(sampleEntry());
     const Host = defineComponent({
       setup() {
         useDetailPathRecordSetHygiene({
-          detailPath: null,
+          detailTo: false,
           modelName: 'partner.Partner',
         });
         return () => h('div');
@@ -69,7 +69,7 @@ describe('useDetailPathRecordSetHygiene', () => {
     const Host = defineComponent({
       setup() {
         useDetailPathRecordSetHygiene({
-          detailPath: '/partner/:id',
+          detailTo: '/partner/:id',
           modelName: 'partner.Partner',
         });
         return () => h('div');
@@ -88,7 +88,7 @@ describe('useDetailPathRecordSetHygiene', () => {
     const Host = defineComponent({
       setup() {
         useDetailPathRecordSetHygiene({
-          detailPath: '/partner/:id',
+          detailTo: '/partner/:id',
           modelName: '',
         });
         return () => h('div');
@@ -107,7 +107,7 @@ describe('useDetailPathRecordSetHygiene', () => {
     const Host = defineComponent({
       setup() {
         useDetailPathRecordSetHygiene({
-          detailPath: '/partner/:id',
+          detailTo: '/partner/:id',
           modelName: 'partner.Partner',
         });
         return () => h('div');
@@ -119,13 +119,33 @@ describe('useDetailPathRecordSetHygiene', () => {
     mounted.unmount();
   });
 
+  test('skips clear when canOpenDetail is false (picker host)', async () => {
+    setActivePinia(createPinia());
+    const rs = useRecordSetStore();
+    rs.seed(sampleEntry());
+    const Host = defineComponent({
+      setup() {
+        useDetailPathRecordSetHygiene({
+          detailTo: undefined,
+          modelName: 'partner.Partner',
+          canOpenDetail: false,
+        });
+        return () => h('div');
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    expect(rs.active?.model).toBe('partner.Partner');
+    mounted.unmount();
+  });
+
   test('clearRecordSetSessionIfDetailHost swallows store errors', async () => {
     setActivePinia(createPinia());
     let clearFn: (() => void) | null = null;
     const Host = defineComponent({
       setup() {
         const api = useDetailPathRecordSetHygiene({
-          detailPath: '/partner/:id',
+          detailTo: '/partner/:id',
           modelName: 'partner.Partner',
         });
         clearFn = api.clearRecordSetSessionIfDetailHost;

@@ -39,7 +39,7 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, appSettingApplication: 'web' },
+    meta: { requiresAuth: true, appSettingApplication: 'web', pageKind: 'collection', model: 'web.AppSetting', viewKind: 'list', modelRouteScope: { application: 'web' },},
   }),
   // Register /new before /:id so "new" is not captured as an id.
   defineRoute('web.route.app_setting_create', {
@@ -55,7 +55,7 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create',},
   }),
   defineRoute('web.route.app_setting_detail', {
     sequence: 72,
@@ -70,6 +70,6 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record',},
   }),
 ];

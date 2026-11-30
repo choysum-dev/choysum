@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
       :application="application"
       :store="fieldDefaultStore"
       :initial-values="initialValues"
-      :create-action="createPath"
+      :create-to="createTo"
     />
   </ChoyPage>
 </template>
@@ -31,9 +31,9 @@ const { application, fieldDefaultStore } = useFieldDefaultDetailPage({
   scopeManager: useScopeManager().menuScopeManager,
 });
 
-const createPath = computed(() => {
+const createTo = computed(() => {
   const app = application.value;
-  return app ? `/web/field-defaults/${app}/new` : '';
+  return app ? `/web/field-defaults/${app}/new` : false;
 });
 
 // Empty UserId/CompanyId = global scope dimensions (align Set semantics).

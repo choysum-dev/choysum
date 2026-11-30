@@ -60,12 +60,12 @@ SPDX-License-Identifier: Apache-2.0
       <span
         class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
         :class="
-          isValueClickable
+          isDisplayOpenable(fieldValue().value)
             ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
             : 'text-foreground'
         "
-        :role="isValueClickable ? 'button' : undefined"
-        :tabindex="isValueClickable ? 0 : undefined"
+        :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
+        :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
         @click="onDisplayValueClick(fieldValue().value as any, $event)"
         @keydown="onDisplayValueKeydown(fieldValue().value as any, $event)"
       >
@@ -145,6 +145,7 @@ import type { ValueClickPayload } from '@/web/web/components/field/manyToOneType
 import { shouldShowNameCreateEntry } from '@/web/web/components/field/nameCreateVisibility';
 import { runNameCreateQuickCreate, trimSearchKeyword } from '@/web/web/components/field/nameCreateQuickCreate';
 import { usePermission } from '@/auth/web/composables/usePermission';
+import { useRelationDisplayOpen } from '@/web/web/composables/useRelationDisplayOpen';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 import {
   mapNameSearchRows,
@@ -297,15 +298,18 @@ async function onNameCreate(getter: () => WritableComputedRef<V | null>) {
   });
 }
 
-const hasValueClickListener = computed<boolean>(() => {
-  const p = (vm?.vnode.props || {}) as Record<string, any>;
-  return Boolean(p.onValueClick || p['onValue-click']);
-});
-
-const isValueClickable = computed<boolean>(() => {
-  if (props.valueClickable === true) return true;
-  if (props.valueClickable === false) return false;
-  return hasValueClickListener.value;
+const relationOpenTargetModel = computed(
+  () =>
+    String(
+      relationStore.value?.fullModelName ||
+        (binding.meta as { relationModel?: string } | undefined)?.relationModel ||
+        props.targetModel ||
+        '',
+    ).trim() || null,
+);
+const { isValueClickable, hasValueClickListener, tryOpenRelated } = useRelationDisplayOpen({
+  targetModel: relationOpenTargetModel,
+  valueClickable: () => (props.valueClickable === 'auto' ? undefined : props.valueClickable),
 });
 
 function labelFromRecord(item: any): string {
@@ -394,6 +398,11 @@ function getDisplayId(val: any): string {
   return '';
 }
 
+/** Button semantics only when the display value has a non-empty id. */
+function isDisplayOpenable(val: any): boolean {
+  return isValueClickable.value && !!getDisplayId(val);
+}
+
 function resolveDisplayItem(val: any): any | null {
   if (val && typeof val === 'object') return val;
   if (typeof val === 'string') {
@@ -407,7 +416,10 @@ function onDisplayValueClick(val: any, event: MouseEvent) {
   if (!isValueClickable.value) return;
   const id = getDisplayId(val);
   if (!id) return;
-  emit('value-click', { id, item: resolveDisplayItem(val), label: getDisplayLabel(val), source: 'display', event });
+  const item = resolveDisplayItem(val);
+  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  if (hasValueClickListener.value) return;
+  tryOpenRelated(id, item as Record<string, unknown> | null);
 }
 
 function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
@@ -416,7 +428,10 @@ function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
   event.preventDefault();
   const id = getDisplayId(val);
   if (!id) return;
-  emit('value-click', { id, item: resolveDisplayItem(val), label: getDisplayLabel(val), source: 'display', event });
+  const item = resolveDisplayItem(val);
+  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  if (hasValueClickListener.value) return;
+  tryOpenRelated(id, item as Record<string, unknown> | null);
 }
 
 // Cross-app: load DisplayName via relation store into local options only (do not rewrite draft).

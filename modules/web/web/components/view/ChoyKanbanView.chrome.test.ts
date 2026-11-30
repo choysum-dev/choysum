@@ -3,7 +3,6 @@
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { computed, h, nextTick, shallowRef } from 'vue';
-import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import { PageContextKey, type PageActionTarget } from '@/web/web/composables/usePageContext';
 import ChoyKanbanView from './ChoyKanbanView.vue';
 import type { ChoyKanbanCard, ChoyKanbanLane, ChoyKanbanMove } from './kanbanViewHelpers';
@@ -46,7 +45,7 @@ type KanbanSetup = {
   onCreate: () => void;
   onLaneLoadMore: (lane: ChoyKanbanLane) => void;
   onMobileLaneChange: (value: unknown) => void;
-  handleMoveError: (error: unknown) => void;
+  emitActionError: (action: string, error: unknown) => void;
   mobileLaneKey: string;
   otherLanes: (fromKey: string) => ChoyKanbanLane[];
 };
@@ -58,6 +57,7 @@ describe('ChoyKanbanView chrome', () => {
       props: {
         store,
         autoBootstrap: false,
+        createTo: '/cards/new',
         createLabel: 'Create card',
       },
       slots: {
@@ -71,6 +71,7 @@ describe('ChoyKanbanView chrome', () => {
     expect(trays[0]?.getAttribute('aria-label')).toBe('Primary actions');
     expect(trays[1]?.getAttribute('aria-label')).toBe('Secondary actions');
     expect(mounted.text()).toContain('Create card');
+
     expect(mounted.q('[data-test=user-act]')).not.toBeNull();
     expect(mounted.q('[data-anchor="choy.kanban.view-chrome"]')).not.toBeNull();
     expect(mounted.q('[data-anchor="choy.kanban-view"]')).not.toBeNull();
@@ -194,6 +195,7 @@ describe('ChoyKanbanView chrome', () => {
       props: {
         store: makeStore(),
         autoBootstrap: false,
+        createTo: '/cards/new',
       },
       on: {
         onCreate: () => creates.push(1),
@@ -449,44 +451,26 @@ describe('ChoyKanbanView chrome', () => {
     mounted.unmount();
   });
 
-  test('handleMoveError uses onMoveError or default ChoyMessage', async () => {
-    const custom: unknown[] = [];
-    const withCustom = mountApp(ChoyKanbanView as any, {
+  test('emitActionError emits action-error with normalized Error', async () => {
+    const payloads: Array<{ action: string; error: Error }> = [];
+    const mounted = mountApp(ChoyKanbanView as any, {
       props: {
         store: makeStore(),
         autoBootstrap: false,
         showActions: false,
-        onMoveError: (e: unknown) => custom.push(e),
+        onActionError: (p: { action: string; error: Error }) => payloads.push(p),
       },
     });
     await flushPromises();
-    (withCustom.setupState() as KanbanSetup).handleMoveError(new Error('boom'));
-    expect(custom.length).toBe(1);
-    withCustom.unmount();
-
-    const errors: string[] = [];
-    const orig = ChoyMessage.error;
-    ChoyMessage.error = ((msg: string) => {
-      errors.push(msg);
-    }) as typeof ChoyMessage.error;
-    try {
-      const def = mountApp(ChoyKanbanView as any, {
-        props: {
-          store: makeStore(),
-          autoBootstrap: false,
-          showActions: false,
-        },
-      });
-      await flushPromises();
-      const ss = def.setupState() as KanbanSetup;
-      ss.handleMoveError(new Error('persist failed'));
-      ss.handleMoveError('not-an-error');
-      expect(errors).toContain('persist failed');
-      expect(errors).toContain('Failed to move card');
-      def.unmount();
-    } finally {
-      ChoyMessage.error = orig;
-    }
+    const ex = mounted.root as KanbanSetup;
+    ex.emitActionError('move', new Error('persist failed'));
+    ex.emitActionError('load', 'not-an-error');
+    expect(payloads.length).toBe(2);
+    expect(payloads[0]?.action).toBe('move');
+    expect(payloads[0]?.error.message).toBe('persist failed');
+    expect(payloads[1]?.action).toBe('load');
+    expect(payloads[1]?.error.message).toBe('not-an-error');
+    mounted.unmount();
   });
 
   test('lane with remain shows load-more button and scroll sentinel', async () => {

@@ -12,8 +12,8 @@ import {
 } from 'vue';
 
 export type UseDetailPathCollectionSoftRefreshOptions = {
-  /** When null/undefined, this host is not a Form detailPath owner — no soft refresh. */
-  detailPath: MaybeRefOrGetter<unknown>;
+  /** When false, this host is not a Form detail owner — no soft refresh. */
+  detailTo: MaybeRefOrGetter<unknown>;
   /** True after the collection has applied at least once (skip empty first paint races). */
   hasSettled: () => boolean;
   /** Silent re-apply / engine.refresh; KeepAlive reactivate uses stale busy when content exists. */
@@ -21,12 +21,12 @@ export type UseDetailPathCollectionSoftRefreshOptions = {
 };
 
 /**
- * DetailPath collection hosts (List / Kanban): soft-refresh rows when KeepAlive
+ * DetailTo collection hosts (List / Kanban): soft-refresh rows when KeepAlive
  * reactivates after visiting Form (or another sibling). Instance cache ≠ data
  * freshness — without this, breadcrumb back shows pre-edit Search rows.
  *
  * Skips the first KeepAlive activate (same tick as mount bootstrap) via
- * onDeactivated → onActivated; relation pickers without detailPath are no-ops.
+ * onDeactivated → onActivated; relation pickers with detailTo=false are no-ops.
  */
 export function useDetailPathCollectionSoftRefresh(
   opts: UseDetailPathCollectionSoftRefreshOptions
@@ -45,7 +45,7 @@ export function useDetailPathCollectionSoftRefresh(
   }
 
   function tryRefresh(): void {
-    if (toValue(opts.detailPath) == null) return;
+    if (toValue(opts.detailTo) === false) return;
     if (!opts.hasSettled()) {
       pendingRefreshAfterSettle.value = true;
       return;
@@ -55,7 +55,7 @@ export function useDetailPathCollectionSoftRefresh(
   }
 
   function softRefreshIfDetailHost(): void {
-    if (toValue(opts.detailPath) == null) return;
+    if (toValue(opts.detailTo) === false) return;
     if (!wasDeactivated) return;
     wasDeactivated = false;
     tryRefresh();
@@ -71,7 +71,7 @@ export function useDetailPathCollectionSoftRefresh(
       if (!opts.hasSettled()) return;
       // Clear before runRefresh so this effect does not re-enter tryRefresh.
       pendingRefreshAfterSettle.value = false;
-      if (toValue(opts.detailPath) == null) return;
+      if (toValue(opts.detailTo) === false) return;
       runRefresh();
     });
   }

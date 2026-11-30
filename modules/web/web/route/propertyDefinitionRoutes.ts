@@ -39,7 +39,7 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, propertyDefinitionApplication: 'web' },
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'web', pageKind: 'collection', model: 'web.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'web' },},
   }),
   // Register /new before /:id so "new" is not captured as an id.
   defineRoute('web.route.property_definition_create', {
@@ -55,7 +55,7 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'create',},
   }),
   defineRoute('web.route.property_definition_detail', {
     sequence: 52,
@@ -70,6 +70,6 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_copy',
     ],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, pageKind: 'record',},
   }),
 ];

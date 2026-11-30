@@ -307,7 +307,8 @@ import {
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
 import { resolvePageStore, useHostPageTitleInView, useRegisterPageActionTarget } from '@/web/web/composables/usePageContext';
-import { useResolvedCreateAction } from '@/web/web/composables/resolveCreateRoute';
+import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
+import type { CreateToProp } from '@/web/web/navigation/modelRouteIndex';
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
@@ -342,6 +343,17 @@ import type {
 
 export type FormPresentation = 'record' | 'settings';
 
+export type ChoyFormSettingsBag = {
+  dirty?: boolean;
+  contentLoading?: boolean;
+  controlBusy?: boolean;
+  pageTitle?: string;
+  saveLabel?: string;
+  discardLabel?: string;
+  activeView?: string;
+  viewSwitcherOptions?: ChoyViewSwitcherOption[];
+};
+
 defineOptions({ name: 'ChoyFormView' });
 
 /**
@@ -373,7 +385,7 @@ const props = withDefaults(
     embedded?: boolean;
     showHeader?: boolean;
     showActions?: boolean;
-    createAction?: string | RouteLocationRaw;
+    createTo?: CreateToProp;
     actionIds?: ActionIdMap;
     hasAction?: (actionId: string | undefined) => boolean;
     showMessages?: boolean;
@@ -401,26 +413,13 @@ const props = withDefaults(
      * When set, takes precedence over `draft` for getField/setField.
      */
     localStore?: UiModelStore | null;
-    /**
-     * Page-level dirty override (Settings). When the prop is passed, leave/Cancel and
-     * Save/Discard enablement use this instead of controller draft vs original.
-     */
-    dirty?: boolean;
-    /** Settings first-load / refresh surface busy (skeleton). */
-    contentLoading?: boolean;
-    /** Settings Save in flight (control); locks chrome without masking the sheet. */
-    controlBusy?: boolean;
-    /** Optional title override (Settings mounts without relying solely on ChoyPage). */
-    pageTitle?: string;
-    saveLabel?: string;
-    discardLabel?: string;
-    activeView?: string;
-    viewSwitcherOptions?: ChoyViewSwitcherOption[];
+    /** Settings presentation chrome; prefer this bag over scattering flat props. */
+    settings?: ChoyFormSettingsBag;
     /** Form-level autocomplete; default off. Individual controls may still override. */
     autocomplete?: string;
   }>(),
   {
-    createAction: undefined,
+    createTo: undefined,
     onchangeSessionId: undefined,
     onchangeDebounceMs: 150,
     onchangeImmediateFirst: false,
@@ -430,10 +429,6 @@ const props = withDefaults(
     registerActionTarget: undefined,
     presentation: 'record',
     localStore: null,
-    contentLoading: false,
-    controlBusy: false,
-    activeView: 'settings',
-    viewSwitcherOptions: () => [],
     autocomplete: 'off',
   }
 );
@@ -447,9 +442,10 @@ const hasShowHeaderProp = hasExplicitProp('showHeader', 'show-header');
 const hasShowActionsProp = hasExplicitProp('showActions', 'show-actions');
 const hasShowMessagesProp = hasExplicitProp('showMessages', 'show-messages');
 const hasResolveRecordIdFromRouteProp = hasExplicitProp('resolveRecordIdFromRoute', 'resolve-record-id-from-route');
-const hasDirtyProp = hasExplicitProp('dirty');
-
 const isSettingsPresentation = computed(() => props.presentation === 'settings');
+const hasSettingsDirty = computed(
+  () => props.settings != null && Object.prototype.hasOwnProperty.call(props.settings, 'dirty'),
+);
 
 // =============================
 // Section 4: View layout notes
@@ -645,13 +641,20 @@ const formViewBaseClass = computed(() =>
 const formSheetHostClass = computed(() =>
   cn('min-h-0 flex-1 overflow-y-auto', !isEmbedded.value && 'choy-form-view__sheet'),
 );
-const resolvedCreateAction = useResolvedCreateAction(() => props.createAction, {
-  enabled: () => !isEmbedded.value && !isSettingsPresentation.value,
-});
+// Explicit createTo (incl. false) always wins. Embedded / settings / picker skip index fallback.
+const resolvedCreateTo = useResolvedCreateTo(
+  () => {
+    if (props.createTo !== undefined && props.createTo !== null) return props.createTo;
+    if (props.registerActionTarget === false) return false;
+    if (isEmbedded.value || isSettingsPresentation.value) return false;
+    return undefined;
+  },
+  () => (store as { modelName?: string }).modelName,
+);
 const slots = useSlots();
 const { pageTitle: hostedPageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(resolvedShowHeader);
 const chromeTitle = computed(() => {
-  const override = String(props.pageTitle || '').trim();
+  const override = String(props.settings?.pageTitle || '').trim();
   if (override) return override;
   return String(hostedPageTitle.value || '').trim();
 });
@@ -737,7 +740,7 @@ const lifecycleDeps = {
   controller,
   resolvedResolveRecordIdFromRoute,
   resolvedShowMessages,
-  resolvedCreateAction,
+  resolvedCreateTo,
   viewMode,
   exposedFormData,
   onchangeCtrl,
@@ -766,8 +769,9 @@ const {
   get cancelHandler() {
     return props.cancelHandler;
   },
-  externalDirty: () => (hasDirtyProp ? props.dirty === true : undefined),
-  leaveBlocked: () => isSettingsPresentation.value && (props.controlBusy === true || submitting.value),
+  externalDirty: () => (hasSettingsDirty.value ? props.settings?.dirty === true : undefined),
+  leaveBlocked: () =>
+    isSettingsPresentation.value && (props.settings?.controlBusy === true || submitting.value),
 });
 
 const formRecordPager = useFormRecordPager({
@@ -815,12 +819,12 @@ provide('form-submitting', submitting);
 const formBusyTarget = computed(() => `form:${String((store as any)?.storeId ?? (store as any)?.model ?? 'default')}`);
 const formControlBusy = useControlBusy(formBusyTarget);
 const settingsControlBusy = computed(
-  () => props.controlBusy === true || submitting.value || formControlBusy.value.busy,
+  () => props.settings?.controlBusy === true || submitting.value || formControlBusy.value.busy,
 );
 /** Surface load only — submit/delete/settings Save are control (no content spinner mask). */
 const overlayBusy = computed<boolean>(() => {
   if (isSettingsPresentation.value) {
-    return props.contentLoading === true;
+    return props.settings?.contentLoading === true;
   }
   return loading.value && !submitting.value && !formControlBusy.value.busy;
 });
@@ -837,15 +841,17 @@ const controlsLocked = computed<boolean>(() => {
 const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const saveLabel = computed(() => (submitting.value ? _t('Saving...') : _t('Save')));
 // Explicit dirty=false stays false; omitted dirty falls back to controller draft dirty.
-const settingsDirty = computed(() => (hasDirtyProp ? props.dirty === true : isFormDirty()));
+const settingsDirty = computed(() =>
+  hasSettingsDirty.value ? props.settings?.dirty === true : isFormDirty(),
+);
 const settingsSaveLabel = computed(() => {
-  if (props.saveLabel) return props.saveLabel;
+  if (props.settings?.saveLabel) return props.settings.saveLabel;
   return settingsControlBusy.value ? _t('Saving...') : _t('Save');
 });
-const settingsDiscardLabel = computed(() => props.discardLabel || _t('Discard'));
-const settingsActiveView = computed(() => props.activeView || 'settings');
+const settingsDiscardLabel = computed(() => props.settings?.discardLabel || _t('Discard'));
+const settingsActiveView = computed(() => props.settings?.activeView || 'settings');
 const settingsViewSwitcherOptions = computed(() => {
-  const opts = props.viewSwitcherOptions || [];
+  const opts = props.settings?.viewSwitcherOptions || [];
   if (!controlsLocked.value) return opts;
   return opts.map((opt) => ({ ...opt, disabled: true }));
 });
@@ -928,7 +934,7 @@ const showOverflowNew = computed(
     !isSettingsPresentation.value &&
     resolvedShowActions.value &&
     viewMode.value === 'display' &&
-    !!resolvedCreateAction.value &&
+    !!resolvedCreateTo.value &&
     canCreate.value,
 );
 const showOverflowCopy = computed(
