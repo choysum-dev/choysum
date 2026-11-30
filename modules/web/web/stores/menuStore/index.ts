@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router';
 import { defineStore } from 'pinia';
 import { MenuSymbol, getInstalledMenu } from '@/core/web/menu';
 import type { Menu, MenuItem } from '@/core/web/menu';
+import { breadcrumbTrailContainsPath } from '../breadcrumbTrailPaths';
 
 /**
  * Resolves the live Menu registry.
@@ -27,10 +28,11 @@ function resolveMenuManager(): Menu | null {
 export const useMenuStore = defineStore('menu', () => {
   const activeMenuId = ref<string | null>(null);
   const routePath = ref('');
-  // True after setActiveMenu, and across one related-record path change.
-  // A later path change clears it so Back and menu clicks follow the route again.
+  // True after setActiveMenu / related-record retain. Cleared on path changes
+  // that leave the breadcrumb trail (unless a one-shot retain is armed).
   const selectionLocked = ref(false);
-  // One-shot: the next path change keeps selectionLocked (related-record open).
+  // One-shot: the next path change keeps selectionLocked (related-record open
+  // onto a URL not yet on the trail).
   const retainSelectionOnNextPathChange = ref(false);
   // selectionLocked value before the related-record retain; restored on cancel.
   let selectionLockedBeforeRetain = false;
@@ -134,15 +136,18 @@ export const useMenuStore = defineStore('menu', () => {
   }
 
   /**
-   * Applies a route path. A retained related-record open keeps the source leaf
-   * for that one change; every other path change unlocks so the route match wins.
+   * Applies a route path.
+   * - One-shot related-record retain keeps the source leaf for that change.
+   * - Otherwise, a locked selection stays pinned when `next` is still on the
+   *   breadcrumb trail (middle crumb / Back within a related-record tour).
+   * - Paths off the trail unlock so route matching updates the rail.
    */
   function noteRoutePath(next: string): void {
     if (routePath.value === next) return;
     if (retainSelectionOnNextPathChange.value) {
       retainSelectionOnNextPathChange.value = false;
       pendingRetainAttempt = 0;
-    } else {
+    } else if (!(selectionLocked.value && breadcrumbTrailContainsPath(next))) {
       selectionLocked.value = false;
     }
     routePath.value = next;
@@ -183,8 +188,9 @@ export const useMenuStore = defineStore('menu', () => {
 
   /**
    * Active menu synchronized from routing with upward path fallback.
-   * A live route match wins so Back/forward and non-navigateTo pushes
-   * update the rail; a retained related-record open keeps the source leaf.
+   * When unlocked, a live route match wins so off-trail navigations update the
+   * rail; a locked related-record tour (retain or in-trail sticky) keeps the
+   * source leaf.
    */
   const activeMenu = computed(() => {
     const path = currentRoutePath();

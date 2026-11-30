@@ -14,6 +14,7 @@ import {
   isMenuNavigatedCrumb,
   resolveAppRoot,
 } from './breadcrumb_helpers';
+import { syncBreadcrumbTrailPaths } from '../breadcrumbTrailPaths';
 
 const { _lt } = createTranslate('web', { scope: 'web/stores/breadcrumbStore' });
 const pageFallback = _lt('Page');
@@ -50,6 +51,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   const routerGuardInstalled = ref(false);
   /** One-shot mode for the next same-leaf page sync; defaults to push when unset. */
   const pendingPageMode = ref<BreadcrumbPageMode | null>(null);
+  // Drop any mirrored paths left by a previous Pinia app / test.
+  syncBreadcrumbTrailPaths([]);
 
   /**
    * Installs the router guard that maintains breadcrumbs.
@@ -218,6 +221,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     breadcrumbStack.value.forEach((item, i) => {
       item.clickable = i < n - 1;
     });
+    syncBreadcrumbTrailPaths(breadcrumbStack.value.map((item) => item.path));
   }
 
   /** Count of non-page crumbs (app + intermediate folders + leaf). */
@@ -437,6 +441,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     currentMenuId.value = null;
     currentAppId.value = null;
     pendingPageMode.value = null;
+    syncBreadcrumbTrailPaths([]);
   }
 
   installRouterGuard();

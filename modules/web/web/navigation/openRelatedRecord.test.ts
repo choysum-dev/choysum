@@ -256,3 +256,120 @@ test('openRelatedRecord does not pin the source menu when navigation fails', asy
 
   mounted.unmount();
 });
+
+function installAuthBaseMenus() {
+  const menuPlugin = createMenuPlugin();
+  menuPlugin.manager.addMenu({
+    id: 'auth',
+    title: 'Access Control',
+    children: [{ id: 'users', title: 'User List', path: '/auth/users' }],
+  } as any);
+  menuPlugin.manager.addMenu({
+    id: 'base',
+    title: 'Master Data',
+    children: [
+      { id: 'company', title: 'Company', path: '/base/companies' },
+      { id: 'currency', title: 'Currency', path: '/base/currencies' },
+    ],
+  } as any);
+  return menuPlugin;
+}
+
+async function mountAuthBaseShell(path: string, pageTitle = 'Details') {
+  const menuPlugin = installAuthBaseMenus();
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path, fullPath: path, meta: { pageTitle } },
+  });
+  const Host = defineComponent({
+    setup() {
+      useMenuStore().bindRouteFromInjection();
+      useBreadcrumbStore();
+      return () => h('div');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [menuPlugin, pinia, router] });
+  await flushPromises();
+  await nextTick();
+  return { router, mounted };
+}
+
+test('in-trail breadcrumb/back keeps source leaf after cross-menu related opens', async () => {
+  const { router, mounted } = await mountAuthBaseShell('/auth/users/u1', 'User');
+  const menuStore = useMenuStore();
+  const crumbs = useBreadcrumbStore();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  openRelatedRecord({
+    router,
+    to: { path: '/base/companies/c1', meta: { pageTitle: 'Company' } },
+  });
+  await flushPromises();
+  await nextTick();
+  openRelatedRecord({
+    router,
+    to: { path: '/base/currencies/cur1', meta: { pageTitle: 'Currency' } },
+  });
+  await flushPromises();
+  await nextTick();
+
+  expect(menuStore.activeMenu?.id).toBe('users');
+  expect(crumbs.breadcrumbStack.map((item) => item.path)).toEqual([
+    '',
+    '/auth/users',
+    '/auth/users/u1',
+    '/base/companies/c1',
+    '/base/currencies/cur1',
+  ]);
+
+  // Plain path navigation to a middle trail page (breadcrumb / Back) must not
+  // rematch Master Data → Company.
+  await router.push('/base/companies/c1');
+  await flushPromises();
+  await nextTick();
+
+  expect(router.currentRoute.value.path).toBe('/base/companies/c1');
+  expect(menuStore.activeMenu?.id).toBe('users');
+  expect(crumbs.breadcrumbStack.map((item) => item.kind)).toEqual([
+    'app',
+    'menu',
+    'page',
+    'page',
+  ]);
+  expect(crumbs.breadcrumbStack[0]?.menuId).toBe('auth');
+  expect(crumbs.breadcrumbStack[1]?.menuId).toBe('users');
+  expect(crumbs.breadcrumbStack.map((item) => item.path)).toEqual([
+    '',
+    '/auth/users',
+    '/auth/users/u1',
+    '/base/companies/c1',
+  ]);
+  expect(crumbs.breadcrumbStack.map((item) => item.title)).not.toContain('Master Data');
+
+  mounted.unmount();
+});
+
+test('plain navigation off the related-record trail rematches the destination menu', async () => {
+  const { router, mounted } = await mountAuthBaseShell('/auth/users/u1', 'User');
+  const menuStore = useMenuStore();
+  const crumbs = useBreadcrumbStore();
+
+  openRelatedRecord({
+    router,
+    to: { path: '/base/companies/c1', meta: { pageTitle: 'Company' } },
+  });
+  await flushPromises();
+  await nextTick();
+  expect(menuStore.activeMenu?.id).toBe('users');
+
+  // Company list is not on the trail (only /base/companies/c1 is) → unlock.
+  await router.push('/base/companies');
+  await flushPromises();
+  await nextTick();
+
+  expect(menuStore.activeMenu?.id).toBe('company');
+  expect(crumbs.breadcrumbStack.map((item) => item.menuId)).toEqual(['base', 'company']);
+
+  mounted.unmount();
+});
