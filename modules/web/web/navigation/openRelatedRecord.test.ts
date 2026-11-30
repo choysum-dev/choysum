@@ -48,7 +48,8 @@ test('openRelatedRecord accepts a string path', () => {
 });
 
 test('openRelatedRecord still pushes when Pinia is unavailable', () => {
-  // No active Pinia — clear must not block navigation.
+  // Clear any leftover Pinia from prior tests so retain/clear catch paths run.
+  setActivePinia(undefined as any);
   const pushed: unknown[] = [];
   openRelatedRecord({
     router: { push: to => pushed.push(to) },

@@ -336,6 +336,35 @@ describe('ChoyChatter', () => {
     mounted.unmount();
   });
 
+  test('bindStore: tip refresh routes through refreshUnlessKnown', async () => {
+    let tipRefresh: ((tip?: { messageId?: string } | null) => void | Promise<void>) | undefined;
+    const mounted = mountApp(ChoyChatter as any, {
+      props: {
+        model: 'partner.Partner',
+        resId: 'res_1',
+        bindStore: true,
+      },
+      reactiveProps: true,
+      plugins: [pinia],
+      provide: {
+        ...storeProvide(),
+        [UseChatterThreadTipsKey]: (
+          _model: unknown,
+          _resId: unknown,
+          refresh: (tip?: { messageId?: string } | null) => void | Promise<void>
+        ) => {
+          tipRefresh = refresh;
+        },
+      },
+    });
+    await flushPromises();
+    refreshUnlessKnown.mockClear();
+    await tipRefresh?.({ messageId: 'tip-msg' });
+    expect(refreshUnlessKnown.calls.length).toBe(1);
+    expect(refreshUnlessKnown.calls[0]?.[0]).toBe('tip-msg');
+    mounted.unmount();
+  });
+
   test('bindStore: loads followers, posts, follows, and unfollows', async () => {
     SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }, { UserId: 'usr_2' }]);
     const mounted = mountBound();

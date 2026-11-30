@@ -176,6 +176,46 @@ describe('useField createModelStore for relations', () => {
     expect(field!.leafStore).toBeTruthy();
     unmount();
   });
+
+  test('stops walking when intermediate createModelStore throws', async () => {
+    const mid = 'demo.UseFieldRelMidThrow';
+    const restore = replaceStoreFactory(mid, () => {
+      throw new Error('factory not ready');
+    });
+    try {
+      let field: ReturnType<typeof useField> | undefined;
+      const Probe = defineComponent({
+        setup() {
+          field = useField({
+            store: {
+              storeId: 'main',
+              metadata: {
+                fields: {
+                  PartnerId: { type: 'manytoone', relationModel: mid },
+                },
+              },
+            } as any,
+            prop: 'PartnerId.CountryId',
+          });
+          return () => h('span');
+        },
+      });
+      const Host = defineComponent({
+        setup() {
+          useProvideViewScope({ kind: 'Form', mode: 'edit' });
+          return () => h(Probe);
+        },
+      });
+      const { unmount } = mountApp(Host);
+      await flushPromises();
+      expect(field).toBeTruthy();
+      // Intermediate failure clears the walk; leaf relation store is unset.
+      expect(field!.meta).toBeUndefined();
+      unmount();
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe('useField useStandaloneField env', () => {

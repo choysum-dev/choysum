@@ -71,18 +71,19 @@ export function isUnlinkAppendAfterDelete(): boolean {
   return typeof globalDepth === 'number' && globalDepth > 0;
 }
 
-/** Runs fn with unlink-after-delete AppendMany allowed (request-scoped + globalThis depth). */
+/** Runs fn with unlink-after-delete AppendMany allowed (request-scoped; globalThis only as fallback). */
 export async function withUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
+  const state = getOrInitReqServiceState(getCurrentReq());
+  if (state) {
+    return withBypassDepths(state, [UNLINK_APPEND_AFTER_DELETE_DEPTH], fn);
+  }
+  // No request carrier (rare / dual-bundle bare isolate): process-local depth on globalThis.
   const g = globalThis as Record<string, unknown>;
   const prev = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
     ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
     : 0;
   g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = prev + 1;
   try {
-    const state = getOrInitReqServiceState(getCurrentReq());
-    if (state) {
-      return await withBypassDepths(state, [UNLINK_APPEND_AFTER_DELETE_DEPTH], fn);
-    }
     return await fn();
   } finally {
     const cur = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'

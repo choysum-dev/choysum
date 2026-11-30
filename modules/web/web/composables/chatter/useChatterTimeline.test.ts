@@ -211,7 +211,9 @@ describe('useChatterTimeline', () => {
   test('stores refresh failures', async () => {
     const messages = makeSearchQueue();
     const fields = makeSearchQueue();
-    messages.enqueueRejected(new Error('timeline failed'));
+    messages.enqueueResolved([
+      { Id: 'm-keep', Type: 'comment', Body: 'kept', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
     fields.enqueueResolved([]);
     const model = ref('partner.Partner');
     const resId = ref<string | undefined>('r1');
@@ -225,7 +227,14 @@ describe('useChatterTimeline', () => {
     );
     if (!timeline) throw new Error('timeline missing');
     await flush();
-    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-keep']);
+
+    messages.enqueueRejected(new Error('timeline failed'));
+    fields.enqueueResolved([]);
+    await timeline.refresh();
+    await flush();
+    // Failed Search keeps prior/local rows visible while surfacing the error.
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m-keep']);
     expect(timeline.error.value).toBe('timeline failed');
     expect(timeline.loading.value).toBe(false);
     scope.stop();

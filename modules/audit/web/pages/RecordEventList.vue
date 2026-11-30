@@ -17,6 +17,7 @@ import { useScopeManager } from '@/web/web/stores/storeScopeManager';
 import { createTranslate } from '@/web/web/i18n';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { ChoyPage } from '@/web';
+import { applyRecordEventListDefaultOrder } from './recordEventListOrder';
 
 defineOptions({ name: 'RecordEventListPage' });
 
@@ -28,8 +29,5 @@ const recordEventStore = createModelStore<typeof RecordEvent>('audit.RecordEvent
   storeId: `RecordEvent_List_${route.fullPath}`,
   scopeManager: useScopeManager().menuScopeManager,
 });
-const queryState = recordEventStore.state?.queryState;
-if (queryState) {
-  queryState.orderBy = [{ field: 'CreatedAt', direction: 'desc' }];
-}
+applyRecordEventListDefaultOrder(recordEventStore);
 </script>

@@ -165,7 +165,7 @@ export function useChatterTimeline(
       entries.value = mergeChatterTimeline(messages, recordEvents);
     } catch (err) {
       if (generation !== refreshGeneration) return;
-      entries.value = [];
+      // Keep local upserts / prior rows visible when Search fails.
       error.value = err instanceof Error ? err.message : String(err);
     } finally {
       if (generation === refreshGeneration) loading.value = false;
@@ -181,6 +181,11 @@ export function useChatterTimeline(
     if (inFlight && !opts?.force) {
       trailingRequested = true;
       return inFlight;
+    }
+    if (opts?.force) {
+      // Invalidate in-flight Search results before yielding so a queued
+      // continuation for the previous thread cannot write entries.
+      refreshGeneration += 1;
     }
     let flight!: Promise<void>;
     const run = async () => {

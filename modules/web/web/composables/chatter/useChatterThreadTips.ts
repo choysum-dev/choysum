@@ -84,10 +84,7 @@ export function useChatterThreadTips(
   function scheduleTipRefresh(tip: Tip): void {
     pendingTips.push(tip);
     if (tipDebounceMs <= 0) {
-      if (tipDebounceTimer != null) {
-        clearTimeout(tipDebounceTimer);
-        tipDebounceTimer = undefined;
-      }
+      // Debounce disabled: flush immediately (no timer is armed in this mode).
       flushPendingTips();
       return;
     }

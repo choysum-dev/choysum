@@ -143,6 +143,14 @@ test('mergeChatterTimeline: keeps jsonobject envelopes with id keys as JSON', ()
         NewValue: { t: 'ManyToOneRef', v: { id: '' } },
         CreatedAt: '2024-01-01T01:00:00.000Z',
       },
+      {
+        Id: 'f3',
+        FieldName: 'Note',
+        Type: 'update',
+        OldValue: 'plain-old',
+        NewValue: 42,
+        CreatedAt: '2024-01-01T02:00:00.000Z',
+      },
     ]
   );
   expect(entries[0]).toMatchObject({
@@ -150,6 +158,7 @@ test('mergeChatterTimeline: keeps jsonobject envelopes with id keys as JSON', ()
     newValue: '{"id":"item-1","status":"open"}',
   });
   expect(entries[1]).toMatchObject({ oldValue: 'co1', newValue: null });
+  expect(entries[2]).toMatchObject({ oldValue: 'plain-old', newValue: '42' });
 });
 
 test('mergeChatterTimeline: normalizes actor and field metadata on record-event rows', () => {
