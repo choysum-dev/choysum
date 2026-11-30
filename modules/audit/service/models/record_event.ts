@@ -407,10 +407,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (item && typeof item === 'object') assertNoTrustedIdentityKeys(item);
       assertRecordEventType(item || {});
     }
-    // Unlink-only batches after delete skip the probe (target row is gone).
-    // Public unlink-only AppendMany is rejected so callers cannot forge unlink events.
-    const unlinkOnly = events.every(item => String(item?.Type || '').trim() === 'unlink');
-    if (unlinkOnly) {
+    // Any unlink event requires the delete-tracking depth flag (request-scoped).
+    // Mixed public batches cannot forge unlink alongside update/create/action.
+    const hasUnlink = events.some(item => String(item?.Type || '').trim() === 'unlink');
+    if (hasUnlink) {
       if (!isUnlinkAppendAfterDelete()) {
         throw newAuditError({
           code: AuditErrCode.INVALID_ARGUMENT,

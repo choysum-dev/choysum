@@ -3,6 +3,7 @@
 
 import RecordEvent, { assertRecordEventType, __setRecordEventCorrelationReqReaderForTest } from '../models/record_event';
 import { MetadataStorage } from '@/core/service/api/metadata';
+import { withUnlinkAppendAfterDelete } from '@/core/service/orm/model/field_tracking';
 import { AuditErrCode, isAuditError } from '../error';
 import { __setFieldChangeTargetAuthForTest } from '../target_record';
 import {
@@ -244,6 +245,32 @@ test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation m
     }
     expect((publicUnlinkErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
     expect(String((publicUnlinkErr as Error)?.message || '')).toMatch(/delete tracking/);
+
+    let mixedUnlinkErr: unknown;
+    try {
+      await RecordEvent.AppendMany({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Events: [{ Type: 'update', FieldName: 'Name', OldValue: { t: 'varchar', v: 'a' }, NewValue: { t: 'varchar', v: 'b' } }, { Type: 'unlink' }],
+      });
+    } catch (e) {
+      mixedUnlinkErr = e;
+    }
+    expect((mixedUnlinkErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+    expect(String((mixedUnlinkErr as Error)?.message || '')).toMatch(/delete tracking/);
+
+    const trackedUnlink = await withUnlinkAppendAfterDelete(() =>
+      RecordEvent.AppendMany(
+        {
+          Model: 'base.UoM',
+          ResId: uid('uom'),
+          Events: [{ Type: 'unlink' }],
+        },
+        ['Id', 'Type'] as any
+      )
+    );
+    expect(trackedUnlink).toHaveLength(1);
+    expect(String((trackedUnlink[0] as any).Type)).toBe('unlink');
 
     const withCompany = await RecordEvent.Append({
       Model: 'base.UoM',

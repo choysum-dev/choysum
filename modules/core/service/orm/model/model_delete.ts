@@ -55,8 +55,7 @@ export class DeleteOperations {
           beforeEntity: row,
         });
       } catch (e) {
-        trackingError = e;
-        break;
+        if (!trackingError) trackingError = e;
       }
     }
 

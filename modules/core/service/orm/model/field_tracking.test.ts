@@ -8,9 +8,11 @@ import {
   __setFieldTrackingActiveCompanyIdForTest,
   __setFieldTrackingAppendForTest,
   __setFieldTrackingDialForTest,
+  isUnlinkAppendAfterDelete,
   recordFieldTrackingEvents,
   resolveTrackingCompanyField,
   serializeTrackedValue,
+  withUnlinkAppendAfterDelete,
   __valuesEqualForTest,
 } from './field_tracking';
 
@@ -414,5 +416,55 @@ test('resolveAppend uses dial override, missing Append, and dial errors', async 
     expect(String((liveDialErr as Error)?.message || '')).toMatch(/not available/);
   } finally {
     resetTrackingTestSeams();
+  }
+});
+
+test('withUnlinkAppendAfterDelete toggles isUnlinkAppendAfterDelete and clears on throw', async () => {
+  expect(isUnlinkAppendAfterDelete()).toBe(false);
+  let seen = false;
+  await withUnlinkAppendAfterDelete(async () => {
+    expect(isUnlinkAppendAfterDelete()).toBe(true);
+    seen = true;
+  });
+  expect(seen).toBe(true);
+  expect(isUnlinkAppendAfterDelete()).toBe(false);
+
+  let throwErr: unknown;
+  try {
+    await withUnlinkAppendAfterDelete(async () => {
+      expect(isUnlinkAppendAfterDelete()).toBe(true);
+      throw new Error('unlink-depth-boom');
+    });
+  } catch (e) {
+    throwErr = e;
+  }
+  expect(String((throwErr as Error)?.message || '')).toMatch(/unlink-depth-boom/);
+  expect(isUnlinkAppendAfterDelete()).toBe(false);
+
+  // Nested depth: outer remains armed while inner completes.
+  await withUnlinkAppendAfterDelete(async () => {
+    await withUnlinkAppendAfterDelete(async () => {
+      expect(isUnlinkAppendAfterDelete()).toBe(true);
+    });
+    expect(isUnlinkAppendAfterDelete()).toBe(true);
+  });
+  expect(isUnlinkAppendAfterDelete()).toBe(false);
+
+  // No request carrier → globalThis depth path (dual-bundle / bare isolate).
+  const root: any = (globalThis as any).$choysum ?? {};
+  const jsCtx = root.request?.context;
+  const prevReq = jsCtx?.req;
+  try {
+    if (jsCtx) delete jsCtx.req;
+    expect(isUnlinkAppendAfterDelete()).toBe(false);
+    await withUnlinkAppendAfterDelete(async () => {
+      expect(isUnlinkAppendAfterDelete()).toBe(true);
+    });
+    expect(isUnlinkAppendAfterDelete()).toBe(false);
+  } finally {
+    if (jsCtx && prevReq !== undefined) jsCtx.req = prevReq;
+    else if (jsCtx && prevReq === undefined) {
+      // leave deleted
+    }
   }
 });

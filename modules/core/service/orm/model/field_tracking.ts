@@ -15,10 +15,20 @@ import { MetadataStorage } from '../metadata';
 import type { FieldMetadata } from '../metadata/field';
 import type { ModelCtor } from './types';
 import type { ObjectRecord } from '../../../utils/types';
-import { getActiveCompanyId } from '../../runtime/context';
+import {
+  getActiveCompanyId,
+  getCurrentReq,
+  getOrInitReqServiceState,
+  withBypassDepths,
+} from '../../runtime/context';
 import type { ModelConstructor } from '../../../rpc/types';
 
 const AUDIT_RECORD_EVENT = 'audit.RecordEvent';
+
+/** Request-scoped depth: delete tracking may Append unlink after the target row is gone. */
+const UNLINK_APPEND_AFTER_DELETE_DEPTH = 'unlinkAppendAfterDeleteDepth';
+/** Fallback when no request carrier (same QuickJS isolate; shared across dual bundles). */
+const UNLINK_APPEND_AFTER_DELETE_GLOBAL = '__choysumUnlinkAppendAfterDeleteDepth';
 
 export type TrackedValueEnvelope = { t: string; v: unknown };
 
@@ -46,24 +56,40 @@ type ActiveCompanyIdFn = () => string | undefined;
 let appendManyOverride: AppendManyFn | null | undefined;
 let dialOverride: DialFn | undefined;
 let activeCompanyIdOverride: ActiveCompanyIdFn | undefined;
-/** Nested depth: delete tracking may Append unlink after the target row is gone. */
-let unlinkAppendAfterDeleteDepth = 0;
 
 /**
  * True while field tracking is appending unlink events after a successful delete.
- * audit.RecordEvent.AppendMany uses this to skip the target-readability probe
- * without opening that path to public callers.
+ * Survives dial serialize/deserialize (unlike payload object marks) and dual-bundle
+ * copies of this module by living on the shared request state / globalThis.
  */
 export function isUnlinkAppendAfterDelete(): boolean {
-  return unlinkAppendAfterDeleteDepth > 0;
+  const state = getOrInitReqServiceState(getCurrentReq());
+  const reqDepth = state?.[UNLINK_APPEND_AFTER_DELETE_DEPTH];
+  if (typeof reqDepth === 'number' && reqDepth > 0) return true;
+  const g = globalThis as Record<string, unknown>;
+  const globalDepth = g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
+  return typeof globalDepth === 'number' && globalDepth > 0;
 }
 
-async function runUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
-  unlinkAppendAfterDeleteDepth += 1;
+/** Runs fn with unlink-after-delete AppendMany allowed (request-scoped + globalThis depth). */
+export async function withUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
+  const g = globalThis as Record<string, unknown>;
+  const prev = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
+    ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
+    : 0;
+  g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = prev + 1;
   try {
+    const state = getOrInitReqServiceState(getCurrentReq());
+    if (state) {
+      return await withBypassDepths(state, [UNLINK_APPEND_AFTER_DELETE_DEPTH], fn);
+    }
     return await fn();
   } finally {
-    unlinkAppendAfterDeleteDepth -= 1;
+    const cur = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
+      ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
+      : 0;
+    if (cur > 1) g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = cur - 1;
+    else delete g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
   }
 }
 
@@ -254,7 +280,7 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
     Events: events,
   };
   if (event.operation === 'delete') {
-    await runUnlinkAppendAfterDelete(() => appendMany(payload));
+    await withUnlinkAppendAfterDelete(() => appendMany(payload));
   } else {
     await appendMany(payload);
   }

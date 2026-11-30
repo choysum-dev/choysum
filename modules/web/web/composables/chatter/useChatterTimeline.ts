@@ -184,6 +184,8 @@ export function useChatterTimeline(
     }
     let flight!: Promise<void>;
     const run = async () => {
+      // Yield so inFlight is assigned before the trailing guard is evaluated.
+      await Promise.resolve();
       do {
         trailingRequested = false;
         await doRefresh();
