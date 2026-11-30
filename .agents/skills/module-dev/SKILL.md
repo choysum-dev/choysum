@@ -29,7 +29,7 @@ the reference that owns the question.
 | Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend |
 | Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers |
 | Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership |
-| Web resources + XPath | [web-resources](./references/web-resources.md) | Routes, menus, actions, Form/View extend |
+| Web resources + XPath | [web-resources](./references/web-resources.md) | Routes, menus, actions, CRUD gates (`actionIds` / nav / `canAction`), `*_actions.ts`, Form/View extend |
 | i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; `choysum test …` |
 
 ## Checklist (new or extending a module)

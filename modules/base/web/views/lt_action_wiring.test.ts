@@ -1,41 +1,31 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineModelActions } from '@/core/web/resource';
-import { createTermReference } from '@/core/service/i18n';
+import { companyActions } from './company_actions';
+import { currencyActions } from './currency_actions';
+import { languageActions } from './language_actions';
+import { uomActions } from './uom_actions';
 
 test('base view action wiring: defineModelActions yields ids for Company', () => {
-  const actions = defineModelActions('base.Company', {
-    entityTitle: createTermReference('base', 'Company', { scope: 'test' }),
-  });
-  expect(actions.create).toBeTruthy();
-  expect(actions.delete).toBeTruthy();
-  expect(actions.edit).toBeTruthy();
+  expect(companyActions.create).toBeTruthy();
+  expect(companyActions.delete).toBeTruthy();
+  expect(companyActions.edit).toBeTruthy();
 });
 
 test('base view action wiring: defineModelActions yields ids for Language', () => {
-  const actions = defineModelActions('base.Language', {
-    entityTitle: createTermReference('base', 'Language', { scope: 'test' }),
-  });
-  expect(actions.create).toBeTruthy();
-  expect(actions.delete).toBeTruthy();
-  expect(actions.edit).toBeTruthy();
+  expect(languageActions.create).toBeTruthy();
+  expect(languageActions.delete).toBeTruthy();
+  expect(languageActions.edit).toBeTruthy();
 });
 
 test('base view action wiring: defineModelActions yields ids for Currency', () => {
-  const actions = defineModelActions('base.Currency', {
-    entityTitle: createTermReference('base', 'Currency', { scope: 'test' }),
-  });
-  expect(actions.create).toBeTruthy();
-  expect(actions.delete).toBeTruthy();
-  expect(actions.edit).toBeTruthy();
+  expect(currencyActions.create).toBeTruthy();
+  expect(currencyActions.delete).toBeTruthy();
+  expect(currencyActions.edit).toBeTruthy();
 });
 
 test('base view action wiring: defineModelActions yields ids for UoM', () => {
-  const actions = defineModelActions('base.UoM', {
-    entityTitle: createTermReference('base', 'Unit of Measure', { scope: 'test' }),
-  });
-  expect(actions.create).toBeTruthy();
-  expect(actions.delete).toBeTruthy();
-  expect(actions.edit).toBeTruthy();
+  expect(uomActions.create).toBeTruthy();
+  expect(uomActions.delete).toBeTruthy();
+  expect(uomActions.edit).toBeTruthy();
 });

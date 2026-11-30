@@ -30,13 +30,10 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { fieldRuleActions } from './role_field_rule_actions';
 
 defineOptions({ name: 'RoleFieldRuleListView', inheritAttrs: true });
-const { _lt } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleListView' });
-
 
 
 const props = withDefaults(
@@ -51,7 +48,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleFieldRuleListView');
 const { showHeader } = props;
-const fieldRuleActions = defineModelActions('auth.RoleFieldRule', { entityTitle: _lt('Field Rule') });
 
 /**
  * Open the clicked field-rule row in detail view.

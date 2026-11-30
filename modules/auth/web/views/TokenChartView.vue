@@ -52,9 +52,10 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
-import { defineModelActions } from '@/core/web/resource';
 import type { ModelStore } from '@/web/web/stores/modelStore';
+import { tokenActions } from './token_actions';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -65,19 +66,17 @@ import {
   type ChoyViewSwitcherOption,
 } from '@/web';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec } from '@/web/web/query/types';
 import { formatTokenRevokedChartLabel } from './token_chart_labels';
 
 defineOptions({ name: 'TokenChartView' });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
 
 const props = withDefaults(defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(), {
   showHeader: true,
 });
 const store = resolvePageStore(props.store, 'TokenChartView');
 const { showHeader } = props;
-const tokenActions = defineModelActions('auth.Token', { entityTitle: _lt('Token') });
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });

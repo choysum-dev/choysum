@@ -24,16 +24,16 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Session from '@/auth/service/models/session';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyDatetimeField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { sessionActions } from './session_actions';
 
 defineOptions({ name: 'SessionListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/SessionListView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/SessionListView' });
 
 
 
@@ -49,7 +49,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'SessionListView');
 const { showHeader } = props;
-const sessionActions = defineModelActions('auth.Session', { entityTitle: _lt('Session') });
 
 /**
  * Open the clicked session record in detail view.

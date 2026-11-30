@@ -23,19 +23,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Currency from '@/base/service/models/currency';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField} from '@/web';
+import { currencyActions } from './currency_actions';
 
 defineOptions({ name: 'CurrencyListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/CurrencyListView' });
+const { _t } = createTranslate('base', { scope: 'web/views/CurrencyListView' });
 const props = defineProps<{ store?: ModelStore<Currency> }>();
 const store = resolvePageStore(props.store, 'CurrencyListView');
-const currencyActions = defineModelActions('base.Currency', { entityTitle: _lt('Currency') });
 const { listRef, expose } = useListViewExpose<Currency>();
 defineExpose(expose);
 </script>

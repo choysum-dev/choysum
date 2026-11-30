@@ -155,16 +155,16 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { CircleCheck, CircleOff, Languages } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Language from '@/base/service/models/language';
-import { defineModelActions } from '@/core/web/resource';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
+import { languageActions } from './language_actions';
 import {
   ChoyAction,
   ChoyBooleanField,
@@ -193,7 +193,7 @@ import {
 } from './languageFormHelpers';
 
 defineOptions({ name: 'LanguageFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/LanguageFormView' });
+const { _t } = createTranslate('base', { scope: 'web/views/LanguageFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const personNameFormatRules = createPersonNameFormatRules(
   _t('Person name format must include {FirstName} and/or {LastName}')
@@ -202,7 +202,6 @@ const props = withDefaults(
   defineProps<{ store?: ModelStore<Language>; recordId?: string; viewMode?: ViewMode; showHeader?: boolean; createTo?: string | RouteLocationRaw | false }>(),
   { showHeader: true, createTo: undefined }
 );
-const languageActions = defineModelActions('base.Language', { entityTitle: _lt('Language') });
 const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
 const { recordId, viewMode, showHeader, createTo } = props;

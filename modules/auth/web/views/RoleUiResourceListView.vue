@@ -27,13 +27,10 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
-import { createTranslate } from '@/web/web/i18n';
+import { uiResourceGrantActions } from './role_ui_resource_actions';
 
 defineOptions({ name: 'RoleUiResourceListView', inheritAttrs: true });
-const { _lt } = createTranslate('auth', { scope: 'web/views/RoleUiResourceListView' });
-
 
 
 const props = withDefaults(
@@ -48,7 +45,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleUiResourceListView');
 const { showHeader } = props;
-const uiResourceGrantActions = defineModelActions('auth.RoleUiResource', { entityTitle: _lt('UI Resource Grant') });
 
 /**
  * Open the clicked UI-resource grant row in detail view.

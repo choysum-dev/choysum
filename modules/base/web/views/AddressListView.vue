@@ -25,19 +25,18 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
+import { addressActions } from './address_actions';
 
 defineOptions({ name: 'AddressListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/AddressListView' });
+const { _t } = createTranslate('base', { scope: 'web/views/AddressListView' });
 const props = defineProps<{ store?: ModelStore<Address> }>();
 const store = resolvePageStore(props.store, 'AddressListView');
-const addressActions = defineModelActions('base.Address', { entityTitle: _lt('Address') });
 const { listRef, expose } = useListViewExpose<Address>();
 defineExpose(expose);
 </script>

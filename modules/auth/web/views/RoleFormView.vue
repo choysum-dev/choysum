@@ -252,10 +252,10 @@ import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
+import { roleActions } from './role_actions';
 
 import { CircleHelp, GitBranch, Menu, Settings, User } from 'lucide-vue-next';
 
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { useI18n } from 'vue-i18n';
 import { ChoyBooleanField, ChoyStatBox, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySelectionField, ChoyStatInfo, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneRefField, ChoyManyToManyRefTreeField} from '@/web';
@@ -265,7 +265,7 @@ import type { TermReference } from '@/core/service/i18n';
 import { selectInspectedUiResource, getInspectedUiResourceId, getInspectedUiResourceRequires, isInspectedUiResourceRow } from '@/auth/web/views/role_ui_requires_explain';
 
 defineOptions({ name: 'RoleFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/RoleFormView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleFormView' });
 const pickerLoadError = defineComponent({
   name: 'PickerLoadError',
   setup() {
@@ -305,7 +305,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const roleActions = defineModelActions('auth.Role', { entityTitle: _lt('Role') });
 const composer = useI18n({ useScope: 'global' });
 
 type UiResourceRow = {

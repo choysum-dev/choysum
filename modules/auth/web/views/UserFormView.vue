@@ -135,25 +135,25 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { createTranslate } from '@/web/web/i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ClientModel, BaseModel } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
+import { userActions } from './user_actions';
 
 import type User from '@/auth/service/models/user/user';
 import type Company from '@/base/service/models/company';
 
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
-import { defineModelActions } from '@/core/web/resource';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyChatter, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyImageField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySection, ChoySelectionField, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneRefField, ChoyManyToManyRefTagsField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/UserFormView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 const pickerLoadError = defineComponent({
   name: 'PickerLoadError',
@@ -195,7 +195,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'UserFormView');
 const { recordId, viewMode, showHeader, createTo } = props;
-const userActions = defineModelActions('auth.User', { entityTitle: _lt('User') });
 
 const router = useRouter();
 

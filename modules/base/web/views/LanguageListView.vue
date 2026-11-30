@@ -26,15 +26,12 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Language from '@/base/service/models/language';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
-import { createTranslate } from '@/web/web/i18n';
 import { ChoyBooleanField, ChoyListView, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField } from '@/web';
+import { languageActions } from './language_actions';
 
 defineOptions({ name: 'LanguageListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('base', { scope: 'web/views/LanguageListView' });
 const props = defineProps<{ store?: ModelStore<Language> }>();
 const store = resolvePageStore(props.store, 'LanguageListView');
-const languageActions = defineModelActions('base.Language', { entityTitle: _lt('Language') });
 const { listRef, expose } = useListViewExpose<Language>();
 defineExpose(expose);
 </script>

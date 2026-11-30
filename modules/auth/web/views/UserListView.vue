@@ -30,19 +30,19 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { defineModelActions } from '@/core/web/resource';
 import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
-import { createTranslate } from '@/web/web/i18n';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
+import { userActions } from './user_actions';
 
 
 defineOptions({ name: 'UserListView', inheritAttrs: true });
-const { _t, _lt } = createTranslate('auth', { scope: 'web/views/UserListView' });
+const { _t } = createTranslate('auth', { scope: 'web/views/UserListView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 
 const props = withDefaults(
@@ -55,7 +55,6 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'UserListView');
 const { showHeader } = props;
-const userActions = defineModelActions('auth.User', { entityTitle: _lt('User') });
 
 /**
  * Open the clicked user record in detail view.
