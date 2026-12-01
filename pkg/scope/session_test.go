@@ -6,6 +6,7 @@ package scope
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"gorm.io/driver/sqlite"
@@ -38,10 +39,17 @@ func TestSessionNilSavepointHelpers(t *testing.T) {
 
 func openSQLiteSession(t *testing.T) *Session {
 	t.Helper()
-	db, err := gorm.Open(sqlite.Open("file:scope-session-test?mode=memory&cache=shared"), &gorm.Config{})
+	// Unique per-test DSN avoids shared-cache collisions across parallel tests.
+	dsn := fmt.Sprintf("file:scope-session-%s?mode=memory&cache=shared", t.Name())
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("gorm.Open: %v", err)
 	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatalf("db.DB: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	return &Session{DB: db}
 }
 
@@ -108,7 +116,6 @@ func TestSessionForScopeAndDBForScope(t *testing.T) {
 		t.Fatal("DBForScope empty session ok = true")
 	}
 
-	// Session present but DB nil → DBForScope false.
 	if _, ok := DBForScope(context.Background(), &runSessionTestScope{session: &Session{}}); ok {
 		t.Fatal("DBForScope session without DB ok = true")
 	}
@@ -141,24 +148,33 @@ func TestRunSessionTransactionNilHelpersAndDoGuards(t *testing.T) {
 		t.Fatalf("Do(nil fn) = %v", err)
 	}
 
-	// Default empty propagation uses Required path via Run.
 	called := false
 	sess := openSQLiteSession(t)
 	scope := &runSessionTestScope{ctx: context.Background(), session: sess}
-	if err := NewRunSessionTransactor(scope).Do(nil, TransactionOptions{}, func(txScope Scope, tx Transaction) error {
+	if err := NewRunSessionTransactor(scope).Do(context.Background(), TransactionOptions{}, func(txScope Scope, tx Transaction) error {
 		called = true
-		if err := tx.Savepoint("inner"); !errors.Is(err, ErrSessionUnavailable) && err != nil {
-			// Session has DB; Savepoint may succeed or fail depending on dialect txn state.
-			_ = err
+		if tx.Session() != sess {
+			t.Fatalf("tx.Session() = %#v", tx.Session())
 		}
-		// Force helpers through session without an open transaction name when DB is present.
-		_ = tx.Session()
-		_ = tx.Context()
+		if tx.Context() == nil {
+			t.Fatal("tx.Context() = nil")
+		}
 		return nil
 	}); err != nil {
 		t.Fatalf("Do(empty propagation) = %v", err)
 	}
 	if !called {
 		t.Fatal("expected callback")
+	}
+
+	bare := &runSessionTransaction{ctx: context.Background(), session: nil}
+	if err := bare.Savepoint("sp"); !errors.Is(err, ErrSessionUnavailable) {
+		t.Fatalf("bare Savepoint = %v", err)
+	}
+	if err := bare.RollbackToSavepoint("sp"); !errors.Is(err, ErrSessionUnavailable) {
+		t.Fatalf("bare RollbackToSavepoint = %v", err)
+	}
+	if err := bare.ReleaseSavepoint("sp"); !errors.Is(err, ErrSessionUnavailable) {
+		t.Fatalf("bare ReleaseSavepoint = %v", err)
 	}
 }
