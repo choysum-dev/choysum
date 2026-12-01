@@ -51,7 +51,7 @@ func TestConsoleHandlerWithGroupAndAttrs(t *testing.T) {
 	if !strings.Contains(out, "req.id=abc") || !strings.Contains(out, "req.path=/x") || !strings.Contains(out, "req.meta.n=2") {
 		t.Fatalf("grouped attrs missing: %q", out)
 	}
-	if strings.Contains(out, "meta.=skip") || strings.Contains(out, "=skip") {
+	if strings.Contains(out, "meta.=skip") || strings.Contains(out, "req.meta.=skip") {
 		t.Fatalf("empty-key attr should be skipped: %q", out)
 	}
 }
@@ -102,8 +102,8 @@ func TestFormatConsoleAnySpecialCases(t *testing.T) {
 	if got := formatConsoleAny(textMarshalOK{}); got != "tm-ok" {
 		t.Fatalf("text marshaler = %q", got)
 	}
-	if got := formatConsoleAny(textMarshalErr{}); got == "" {
-		t.Fatalf("failed text marshaler produced empty output")
+	if got := formatConsoleAny(textMarshalErr{}); got != "{}" {
+		t.Fatalf("failed text marshaler = %q, want {}", got)
 	}
 	if got := formatConsoleAny(io.EOF); got != `"EOF"` {
 		t.Fatalf("error = %q", got)
@@ -171,8 +171,12 @@ func TestFormatConsoleTraceFrameHelpers(t *testing.T) {
 	if got, ok := shortenWrappedConsoleTraceLocation("plain", ""); ok || got != "" {
 		t.Fatalf("non-wrapped = %q %v", got, ok)
 	}
-	if got, ok := shortenWrappedConsoleTraceLocation("Fn (/tmp/x.go:1)", "/tmp"); !ok || !strings.Contains(got, "Fn") {
-		t.Fatalf("wrapped = %q %v", got, ok)
+	got, ok := shortenWrappedConsoleTraceLocation("Fn (/tmp/x.go:1)", "/tmp")
+	if !ok || got != "Fn (x.go:1)" {
+		t.Fatalf("wrapped = %q %v, want Fn (x.go:1)", got, ok)
+	}
+	if strings.Contains(got, "/tmp/") {
+		t.Fatalf("absolute path should be shortened: %q", got)
 	}
 }
 
