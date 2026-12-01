@@ -48,8 +48,9 @@ test('auth.User DefaultGet preserves explicit null Theme and Density', async () 
 
 test('auth.User Create without Theme/Density persists field defaults', async () => {
   await withFieldRulesSkipped(async () => {
-    const CompanyService = createServiceByModel<any>('base.Company');
-    const companies = await CompanyService.Search(['Code', '=', 'MAIN'] as any, {
+    type Company = typeof import('@/base/service/models/company').default;
+    const CompanyService = createServiceByModel<Company>('base.Company');
+    const companies = await (CompanyService as any).Search(['Code', '=', 'MAIN'] as any, {
       fields: ['Id'],
       limit: 1,
     } as any);
@@ -71,11 +72,11 @@ test('auth.User Create without Theme/Density persists field defaults', async () 
       ['Id', 'Theme', 'Density'] as any,
     );
 
-    expect((created as any).Theme).toBe('light');
-    expect((created as any).Density).toBe('comfortable');
+    expect(String((created as any).Theme || '')).toBe('light');
+    expect(String((created as any).Density || '')).toBe('comfortable');
 
     const browsed = await User.Browse((created as any).Id, ['Id', 'Theme', 'Density'] as any);
-    expect((browsed as any).Theme).toBe('light');
-    expect((browsed as any).Density).toBe('comfortable');
+    expect(String((browsed as any).Theme || '')).toBe('light');
+    expect(String((browsed as any).Density || '')).toBe('comfortable');
   });
 });
