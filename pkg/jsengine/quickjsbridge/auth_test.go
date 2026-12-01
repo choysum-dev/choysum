@@ -225,13 +225,13 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("refreshExpiresAt = %d", refreshExp)
 	}
 
-	// null/undefined metadata should skip unmarshal and pass empty map.
+	// null/undefined metadata should skip unmarshal and yield empty metadata.
 	_ = evalString(t, engine, `$choysum.auth.createTokens("u2", null).accessToken`)
-	if authn.lastCreateMeta == nil || len(authn.lastCreateMeta) != 0 {
+	if len(authn.lastCreateMeta) != 0 {
 		t.Fatalf("createTokens(null meta) = %#v", authn.lastCreateMeta)
 	}
 	_ = evalString(t, engine, `$choysum.auth.createTokens("u3", undefined).accessToken`)
-	if authn.lastCreateMeta == nil || len(authn.lastCreateMeta) != 0 {
+	if len(authn.lastCreateMeta) != 0 {
 		t.Fatalf("createTokens(undefined meta) = %#v", authn.lastCreateMeta)
 	}
 
@@ -254,8 +254,8 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	if !evalBool(t, engine, `$choysum.auth.revokeToken("tok2", null) === true`) {
 		t.Fatal("revokeToken(null reason) should return true")
 	}
-	if authn.lastRevokeReason != "" {
-		t.Fatalf("revokeToken(null reason) = %q", authn.lastRevokeReason)
+	if authn.lastRevokeTok != "tok2" || authn.lastRevokeReason != "" {
+		t.Fatalf("revokeToken(null reason) tok=%q reason=%q", authn.lastRevokeTok, authn.lastRevokeReason)
 	}
 
 	count := evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", "keep", "rotate")`)
@@ -263,8 +263,8 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("revokeAll = %d uid=%q except=%q reason=%q", count, authn.lastRevokeAllUID, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
 	count = evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", null, undefined)`)
-	if count != 3 || authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
-		t.Fatalf("revokeAll null args = count=%d except=%q reason=%q", count, authn.lastExceptID, authn.lastRevokeAllReason)
+	if count != 3 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
+		t.Fatalf("revokeAll null args = count=%d uid=%q except=%q reason=%q", count, authn.lastRevokeAllUID, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
 
 	userID := evalString(t, engine, `$choysum.auth.validateToken("at", "access", true).userId`)
