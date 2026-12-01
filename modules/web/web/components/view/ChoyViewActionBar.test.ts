@@ -91,6 +91,49 @@ describe('ChoyViewActionBar', () => {
     // Hairline air (pb-2) is only added when the bottom border is present.
     expect(` ${bar?.className || ''} `).not.toContain(' pb-2 ');
     mounted.unmount();
+
+    const important = mountApp(ChoyViewActionBar as any, {
+      props: { class: '!border-b-0' },
+    });
+    await flushPromises();
+    expect(` ${(important.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
+      ' pb-2 ',
+    );
+    important.unmount();
+
+    const arbitrary = mountApp(ChoyViewActionBar as any, {
+      props: { class: '[border-bottom-width:0px]' },
+    });
+    await flushPromises();
+    expect(` ${(arbitrary.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
+      ' pb-2 ',
+    );
+    arbitrary.unmount();
+
+    const fromArray = mountApp(ChoyViewActionBar as any, {
+      props: { class: ['px-2', 'border-b-0'] },
+    });
+    await flushPromises();
+    expect(` ${(fromArray.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
+      ' pb-2 ',
+    );
+    fromArray.unmount();
+
+    const fromObject = mountApp(ChoyViewActionBar as any, {
+      props: { class: { 'border-b-0': true, 'px-2': false } },
+    });
+    await flushPromises();
+    expect(` ${(fromObject.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
+      ' pb-2 ',
+    );
+    fromObject.unmount();
+
+    const kept = mountApp(ChoyViewActionBar as any, {
+      props: { class: 0 as any },
+    });
+    await flushPromises();
+    expect(` ${(kept.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).toContain(' pb-2 ');
+    kept.unmount();
   });
 
   test('identity (title + ⋯) precedes actions cluster', async () => {

@@ -315,6 +315,17 @@ describe('columnsToColumnDefs', () => {
     expect(
       resolveColumnSizePx(typed, { indexDisplayMaxText: '12345', textMeasure: null }).size,
     ).toBeGreaterThan(44);
+
+    // Empty sample rows yield no digit budget (rowCount 0 → '').
+    expect(resolveIndexDisplayMaxText({ baseIndex: 5, sampleRows: [] })).toBe('');
+    expect(resolveIndexDisplayMaxText({ baseIndex: Number.NaN as any })).toBe('');
+    expect(resolveIndexDisplayMaxText({ indexDisplayMaxText: ' 42 ' })).toBe('42');
+
+    // Legacy __select key and selection/handle types stay system columns.
+    const selectAlias: Column = { key: '__select', title: '' };
+    const handleTyped: Column = { key: 'drag', type: 'handle', title: '' };
+    expect(listColumnIsResizable(selectAlias)).toBe(false);
+    expect(listColumnIsResizable(handleTyped)).toBe(false);
   });
 });
 

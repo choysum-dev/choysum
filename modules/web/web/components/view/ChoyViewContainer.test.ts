@@ -72,6 +72,39 @@ describe('ChoyViewContainer', () => {
     // Axis-specific gap must not suppress the container default.
     expect(axisOnly.q('[data-slot=view-container]')?.className || '').toContain('gap-3');
     axisOnly.unmount();
+
+    const responsive = mountApp(ChoyViewContainer as any, {
+      props: { class: 'md:gap-8' },
+      slots: { default: () => h('div') },
+    });
+    await flushPromises();
+    expect(responsive.q('[data-slot=view-container]')?.className || '').toContain('md:gap-8');
+    expect(responsive.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    responsive.unmount();
+
+    const fromArray = mountApp(ChoyViewContainer as any, {
+      props: { class: ['px-2', 'gap-4'] },
+      slots: { default: () => h('div') },
+    });
+    await flushPromises();
+    expect(fromArray.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    fromArray.unmount();
+
+    const fromObject = mountApp(ChoyViewContainer as any, {
+      props: { class: { 'gap-5': true, 'gap-x-2': true } },
+      slots: { default: () => h('div') },
+    });
+    await flushPromises();
+    expect(fromObject.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    fromObject.unmount();
+
+    const numeric = mountApp(ChoyViewContainer as any, {
+      props: { class: 1 as any },
+      slots: { default: () => h('div') },
+    });
+    await flushPromises();
+    expect(numeric.q('[data-slot=view-container]')?.className || '').toContain('gap-3');
+    numeric.unmount();
   });
 
   test('omits header/footer wrappers when those slots are empty', async () => {
