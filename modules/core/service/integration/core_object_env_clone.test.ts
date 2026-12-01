@@ -109,6 +109,8 @@ test('env utils: global bag helpers and Intl guard', () => {
   const prevIntl = root.Intl;
   const bagKey = '__CHOYSUM_RUNTIME_ENV__';
   const prevBag = root[bagKey];
+  const metaEnv = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+  const prevMetaEnv = metaEnv ? metaEnv.CHOYSUM_ENV : undefined;
 
   try {
     setRuntimeGlobalPoolValue({ size: 3 });
@@ -120,11 +122,11 @@ test('env utils: global bag helpers and Intl guard', () => {
     setRuntimeGlobalValue('__CHOYSUM_TEST_ONCHANGE_FLAGS__', { skip: true });
     expect(getRuntimeOnchangeFlagOverridesValue()).toEqual({ skip: true });
 
+    if (metaEnv) delete metaEnv.CHOYSUM_ENV;
     root[bagKey] = { CHOYSUM_ENV: 'unit-test-bag' };
     expect(getRuntimeEnv().CHOYSUM_ENV).toBe('unit-test-bag');
-
-    // Prefer bag over bare global when import.meta is unset for arbitrary keys.
-    expect(getRuntimeEnvValue('CHOYSUM_ENV')).toBeDefined();
+    // With import.meta cleared, getRuntimeEnvValue must resolve the bag value.
+    expect(getRuntimeEnvValue('CHOYSUM_ENV')).toBe('unit-test-bag');
 
     root.Intl = undefined;
     expect(getRuntimeIntlApi()).toBeUndefined();
@@ -140,6 +142,10 @@ test('env utils: global bag helpers and Intl guard', () => {
     root.Intl = prevIntl;
     if (prevBag === undefined) delete root[bagKey];
     else root[bagKey] = prevBag;
+    if (metaEnv) {
+      if (prevMetaEnv === undefined) delete metaEnv.CHOYSUM_ENV;
+      else metaEnv.CHOYSUM_ENV = prevMetaEnv;
+    }
   }
 });
 
@@ -219,6 +225,13 @@ test('clone utils: deepClonePreserve handles primitives, Date, Map, Set, and cyc
   expect(cycleClone).not.toBe(cycle);
   expect(cycleClone.self).toBe(cycleClone);
   expect(cycleClone.a).toBe(1);
+
+  const nestedObj = { inner: { v: 1 }, arr: [1, 2] };
+  const nestedObjClone = deepClonePreserve(nestedObj);
+  expect(nestedObjClone).not.toBe(nestedObj);
+  expect(nestedObjClone.inner).not.toBe(nestedObj.inner);
+  expect(nestedObjClone.arr).not.toBe(nestedObj.arr);
+  expect(nestedObjClone).toEqual(nestedObj);
 });
 
 test('clone utils: deepClonePreserve reconstructs Decimal and Decimal leak shapes', () => {
