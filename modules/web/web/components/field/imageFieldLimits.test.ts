@@ -127,4 +127,78 @@ describe('imageFieldLimits', () => {
       else delete (globalThis as any).createImageBitmap;
     }
   });
+
+  test('readImageNaturalDimensions falls back to Image + object URL', async () => {
+    const originalBitmap = (globalThis as any).createImageBitmap;
+    const originalImage = (globalThis as any).Image;
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const revoked: string[] = [];
+
+    delete (globalThis as any).createImageBitmap;
+    URL.createObjectURL = (() => 'blob:image-fallback') as typeof URL.createObjectURL;
+    URL.revokeObjectURL = ((url: string) => {
+      revoked.push(url);
+    }) as typeof URL.revokeObjectURL;
+
+    (globalThis as any).Image = class {
+      naturalWidth = 0;
+      naturalHeight = 0;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        this.naturalWidth = 33;
+        this.naturalHeight = 44;
+        queueMicrotask(() => this.onload?.());
+      }
+    };
+
+    try {
+      expect(await readImageNaturalDimensions(makeFile(8))).toEqual({ width: 33, height: 44 });
+      expect(revoked).toEqual(['blob:image-fallback']);
+
+      (globalThis as any).Image = class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_value: string) {
+          queueMicrotask(() => this.onerror?.());
+        }
+      };
+      expect(await readImageNaturalDimensions(makeFile(8))).toBeUndefined();
+    } finally {
+      if (originalBitmap) (globalThis as any).createImageBitmap = originalBitmap;
+      else delete (globalThis as any).createImageBitmap;
+      if (originalImage) (globalThis as any).Image = originalImage;
+      else delete (globalThis as any).Image;
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
+
+  test('readImageNaturalDimensions returns undefined without Image or object URL', async () => {
+    const originalBitmap = (globalThis as any).createImageBitmap;
+    const originalImage = (globalThis as any).Image;
+    const originalCreate = URL.createObjectURL;
+    delete (globalThis as any).createImageBitmap;
+    delete (globalThis as any).Image;
+    try {
+      expect(await readImageNaturalDimensions(makeFile(8))).toBeUndefined();
+    } finally {
+      if (originalBitmap) (globalThis as any).createImageBitmap = originalBitmap;
+      if (originalImage) (globalThis as any).Image = originalImage;
+    }
+
+    delete (globalThis as any).createImageBitmap;
+    (globalThis as any).Image = class {};
+    URL.createObjectURL = undefined as any;
+    try {
+      expect(await readImageNaturalDimensions(makeFile(8))).toBeUndefined();
+    } finally {
+      if (originalBitmap) (globalThis as any).createImageBitmap = originalBitmap;
+      else delete (globalThis as any).createImageBitmap;
+      if (originalImage) (globalThis as any).Image = originalImage;
+      else delete (globalThis as any).Image;
+      URL.createObjectURL = originalCreate;
+    }
+  });
 });
