@@ -26,21 +26,22 @@ func TestHTTPServerListeningLogFields(t *testing.T) {
 	t.Parallel()
 
 	fields := httpServerListeningLogFields(":0", "127.0.0.1:9527", "http", true)
-	if len(fields) < 6 {
-		t.Fatalf("fields = %#v", fields)
-	}
-	foundAccessURL := false
+	got := map[string]any{}
 	for i := 0; i+1 < len(fields); i += 2 {
 		key, _ := fields[i].(string)
-		if key == "access_url" {
-			foundAccessURL = true
-			if value, _ := fields[i+1].(string); value == "" {
-				t.Fatalf("empty access_url in %#v", fields)
-			}
-		}
+		got[key] = fields[i+1]
 	}
-	if !foundAccessURL {
-		t.Fatalf("missing access_url in %#v", fields)
+	if got["address"] != "127.0.0.1:9527" {
+		t.Fatalf("address = %#v, fields = %#v", got["address"], fields)
+	}
+	if got["scheme"] != "http" {
+		t.Fatalf("scheme = %#v, fields = %#v", got["scheme"], fields)
+	}
+	if got["grpc_web_proxy"] != true {
+		t.Fatalf("grpc_web_proxy = %#v, fields = %#v", got["grpc_web_proxy"], fields)
+	}
+	if got["access_url"] != "http://127.0.0.1:9527" {
+		t.Fatalf("access_url = %#v, fields = %#v", got["access_url"], fields)
 	}
 
 	noURL := httpServerListeningLogFields(":0", "bad", "", false)
@@ -49,11 +50,21 @@ func TestHTTPServerListeningLogFields(t *testing.T) {
 			t.Fatalf("unexpected access_url in %#v", noURL)
 		}
 	}
+	noURLGot := map[string]any{}
+	for i := 0; i+1 < len(noURL); i += 2 {
+		key, _ := noURL[i].(string)
+		noURLGot[key] = noURL[i+1]
+	}
+	if noURLGot["address"] != "bad" || noURLGot["scheme"] != "" || noURLGot["grpc_web_proxy"] != false {
+		t.Fatalf("no-url fields = %#v", noURL)
+	}
 }
 
 func TestNewGRPCWebProxyConstructs(t *testing.T) {
 	t.Parallel()
 
+	// Constructor wraps an unstarted grpc.Server; dial happens only in the
+	// director on request, so no Close/Stop surface is required here.
 	proxy := NewGRPCWebProxy(GRPCWebProxyOptions{
 		Address: "127.0.0.1:1",
 		Logger:  slog.Default(),

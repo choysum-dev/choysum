@@ -22,11 +22,8 @@ func TestFormatHTTPErrorAuthFallbackBranches(t *testing.T) {
 	runtimeScope := &commonTestScope{}
 	req := httptest.NewRequest(http.MethodGet, "/api/x", nil)
 
-	t.Run("auth-domain without choysum payload uses AUTH_ERROR", func(t *testing.T) {
+	t.Run("plain-text auth error format", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		// Domain match via oerrors.Is path with a non-ChoysumError wrapper is hard;
-		// exercise the generic auth-domain ChoysumError path already covered and the
-		// plain-text + JSON formats for AUTH_FAILURE / auth error.
 		FormatHTTPError(rec, req, autherrors.NewAuthError(autherrors.ErrMissingToken, "need token"), PlainTextResponseFormat, runtimeScope)
 		if got := rec.Body.String(); got != autherrors.ErrMissingToken.String()+": need token" {
 			t.Fatalf("plain auth error = %q", got)
@@ -45,6 +42,18 @@ func TestFormatHTTPErrorAuthFallbackBranches(t *testing.T) {
 			t.Fatalf("decode: %v", decodeErr)
 		}
 		if payload.Code != "CUSTOM" || payload.Message != "domain boom" || payload.RequestPath != "/api/x" {
+			t.Fatalf("payload = %#v", payload)
+		}
+	})
+
+	t.Run("non-auth error uses AUTH_FAILURE json", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		FormatHTTPError(rec, req, errors.New("plain"), JSONResponseFormat, runtimeScope)
+		var payload ErrorResponse
+		if decodeErr := json.Unmarshal(rec.Body.Bytes(), &payload); decodeErr != nil {
+			t.Fatalf("decode: %v", decodeErr)
+		}
+		if payload.Code != "AUTH_FAILURE" || payload.Message != "authentication failed" {
 			t.Fatalf("payload = %#v", payload)
 		}
 	})

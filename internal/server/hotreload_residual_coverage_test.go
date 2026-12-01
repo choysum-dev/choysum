@@ -6,6 +6,7 @@ package server
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -42,33 +43,58 @@ func TestResolveAndCanonicalWatchPath(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 
+	wantExisting, err := filepath.EvalSymlinks(existing)
+	if err != nil {
+		t.Fatalf("eval existing: %v", err)
+	}
 	resolved, err := resolveWatchPath(existing)
 	if err != nil {
 		t.Fatalf("resolve existing: %v", err)
 	}
-	if resolved == "" {
-		t.Fatal("empty resolved path")
+	if resolved != wantExisting {
+		t.Fatalf("resolve existing = %q, want %q", resolved, wantExisting)
 	}
-	if got := canonicalWatchPath(existing); got != resolved {
-		t.Fatalf("canonical existing = %q, want %q", got, resolved)
+	if got := canonicalWatchPath(existing); got != wantExisting {
+		t.Fatalf("canonical existing = %q, want %q", got, wantExisting)
 	}
 
 	missing := filepath.Join(existing, "missing", "file.go")
+	wantMissing := filepath.Join(wantExisting, "missing", "file.go")
 	resolvedMissing, err := resolveWatchPath(missing)
 	if err != nil {
 		t.Fatalf("resolve missing under existing parent: %v", err)
 	}
-	if resolvedMissing == "" {
-		t.Fatal("empty resolved missing path")
+	if resolvedMissing != wantMissing {
+		t.Fatalf("resolve missing = %q, want %q", resolvedMissing, wantMissing)
 	}
-	if got := canonicalWatchPath(missing); got != resolvedMissing {
-		t.Fatalf("canonical missing = %q, want %q", got, resolvedMissing)
+	if got := canonicalWatchPath(missing); got != wantMissing {
+		t.Fatalf("canonical missing = %q, want %q", got, wantMissing)
 	}
 
-	// Unresolvable absolute rootish paths still fall back in canonicalWatchPath.
-	if got := canonicalWatchPath(""); got == "" {
-		// empty input may resolve oddly; just ensure it does not panic
-		_ = got
+	// Empty input Abs-resolves to the process cwd (no panic).
+	wantEmpty, err := filepath.Abs("")
+	if err != nil {
+		t.Fatalf("abs empty: %v", err)
+	}
+	if wantEmpty, err = filepath.EvalSymlinks(wantEmpty); err != nil {
+		t.Fatalf("eval empty: %v", err)
+	}
+	if got := canonicalWatchPath(""); got != wantEmpty {
+		t.Fatalf("canonical empty = %q, want %q", got, wantEmpty)
+	}
+}
+
+func TestCanonicalWatchPathResolveErrorFallback(t *testing.T) {
+	t.Parallel()
+
+	// Component longer than NAME_MAX makes EvalSymlinks fail with a
+	// non-IsNotExist error; canonicalWatchPath then returns the input path.
+	input := "/" + strings.Repeat("a", 4096)
+	if _, err := resolveWatchPath(input); err == nil {
+		t.Fatal("expected resolveWatchPath error for overlong component")
+	}
+	if got := canonicalWatchPath(input); got != input {
+		t.Fatalf("canonical fallback = %q, want %q", got, input)
 	}
 }
 
