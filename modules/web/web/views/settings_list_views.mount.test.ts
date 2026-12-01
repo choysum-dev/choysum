@@ -78,28 +78,39 @@ describe('settings list views detailTo empty paths', () => {
   });
 
   test('TranslationTermListView detailTo requires Id and application', async () => {
-    const capture: Captured = {};
-    installListStubs(capture);
-    const mounted = mountApp(TranslationTermListView as any, {
-      props: { store: { id: 'tt' }, application: 'base' },
-    });
-    await flushPromises();
-    const detailTo = capture.detailTo as (row: Record<string, unknown>) => unknown;
-    expect(typeof detailTo).toBe('function');
-    expect(detailTo({ Id: 'term-1' })).toBe('/web/terminology/base/term-1');
-    expect(detailTo({ Id: '  ' })).toBeNull();
-    expect(detailTo({})).toBeNull();
-    mounted.unmount();
+    let mounted: { unmount: () => void } | null = null;
+    let emptyMount: { unmount: () => void } | null = null;
+    try {
+      const capture: Captured = {};
+      installListStubs(capture);
+      mounted = mountApp(TranslationTermListView as any, {
+        props: { store: { id: 'tt' }, application: 'base' },
+      });
+      await flushPromises();
+      const detailTo = capture.detailTo as (row: Record<string, unknown>) => unknown;
+      expect(typeof detailTo).toBe('function');
+      expect(detailTo({ Id: 'term-1' })).toBe('/web/terminology/base/term-1');
+      expect(detailTo({ Id: '  ' })).toBeNull();
+      expect(detailTo({})).toBeNull();
+      mounted.unmount();
+      mounted = null;
+      restoreListStubs();
 
-    const emptyApp: Captured = {};
-    installListStubs(emptyApp);
-    const emptyMount = mountApp(TranslationTermListView as any, {
-      props: { store: { id: 'tt' }, application: '   ' },
-    });
-    await flushPromises();
-    const emptyDetail = emptyApp.detailTo as (row: Record<string, unknown>) => unknown;
-    expect(emptyDetail({ Id: 'term-1' })).toBeNull();
-    emptyMount.unmount();
+      const emptyApp: Captured = {};
+      installListStubs(emptyApp);
+      emptyMount = mountApp(TranslationTermListView as any, {
+        props: { store: { id: 'tt' }, application: '   ' },
+      });
+      await flushPromises();
+      const emptyDetail = emptyApp.detailTo as (row: Record<string, unknown>) => unknown;
+      expect(emptyDetail({ Id: 'term-1' })).toBeNull();
+      emptyMount.unmount();
+      emptyMount = null;
+    } finally {
+      mounted?.unmount();
+      emptyMount?.unmount();
+      restoreListStubs();
+    }
   });
 
   test('AppSettingListView createTo/detailTo reject empty application', async () => {
@@ -111,30 +122,42 @@ describe('settings list views detailTo empty paths', () => {
         meta: { model: 'web.AppSetting', pageKind: 'collection', viewKind: 'list' },
       },
     });
-    const capture: Captured = {};
-    installListStubs(capture);
-    const mounted = mountApp(AppSettingListView as any, {
-      props: { store: { id: 'as' }, application: 'web' },
-      plugins: [router],
-    });
-    await flushPromises();
-    expect(capture.createTo).toBe('/web/app-settings/web/new');
-    const detailTo = capture.detailTo as (row: Record<string, unknown>) => unknown;
-    expect(detailTo({ Id: 's1' })).toBe('/web/app-settings/web/s1');
-    expect(detailTo({ Id: '' })).toBeNull();
-    expect(detailTo({ Id: '   ' })).toBeNull();
-    mounted.unmount();
+    let mounted: { unmount: () => void } | null = null;
+    let emptyMount: { unmount: () => void } | null = null;
+    try {
+      const capture: Captured = {};
+      installListStubs(capture);
+      mounted = mountApp(AppSettingListView as any, {
+        props: { store: { id: 'as' }, application: 'web' },
+        plugins: [router],
+      });
+      await flushPromises();
+      expect(capture.createTo).toBe('/web/app-settings/web/new');
+      const detailTo = capture.detailTo as (row: Record<string, unknown>) => unknown;
+      expect(detailTo({ Id: 's1' })).toBe('/web/app-settings/web/s1');
+      expect(detailTo({ Id: '' })).toBeNull();
+      expect(detailTo({ Id: '   ' })).toBeNull();
+      expect(detailTo({})).toBeNull();
+      mounted.unmount();
+      mounted = null;
+      restoreListStubs();
 
-    const emptyApp: Captured = {};
-    installListStubs(emptyApp);
-    const emptyMount = mountApp(AppSettingListView as any, {
-      props: { store: { id: 'as' }, application: '' },
-      plugins: [router],
-    });
-    await flushPromises();
-    expect(emptyApp.createTo).toBe(false);
-    expect((emptyApp.detailTo as (row: Record<string, unknown>) => unknown)({ Id: 's1' })).toBeNull();
-    emptyMount.unmount();
+      const emptyApp: Captured = {};
+      installListStubs(emptyApp);
+      emptyMount = mountApp(AppSettingListView as any, {
+        props: { store: { id: 'as' }, application: '' },
+        plugins: [router],
+      });
+      await flushPromises();
+      expect(emptyApp.createTo).toBe(false);
+      expect((emptyApp.detailTo as (row: Record<string, unknown>) => unknown)({ Id: 's1' })).toBeNull();
+      emptyMount.unmount();
+      emptyMount = null;
+    } finally {
+      mounted?.unmount();
+      emptyMount?.unmount();
+      restoreListStubs();
+    }
   });
 
   test('FieldDefaultListView and PropertyDefinitionListView share empty-app guards', async () => {
@@ -154,6 +177,7 @@ describe('settings list views detailTo empty paths', () => {
         expect(detailTo({ Id: 'row-1' })).toBe(`${prefix}/partner/row-1`);
         expect(detailTo({ Id: null as any })).toBeNull();
         expect(detailTo({ Id: '   ' })).toBeNull();
+        expect(detailTo({})).toBeNull();
         mounted.unmount();
         restoreListStubs();
 
