@@ -5,8 +5,10 @@ coverage:
   precision: 1
   round: down
   status:
-    # Project: Wave A floor after main ~91.56% (post A1–A8). Keep threshold 0% so
-    # carryforward / partial uploads cannot hide a real drop below the floor.
+    # Project: Wave A floor after main ~91.56% (post A1–A8). threshold 0% matches
+    # #578; carryforward can still keep a reported total above the floor when a
+    # changed flag is skipped — that is a known limit of flag carryforward, not
+    # a substitute for requiring go/unit uploads on coverage-sensitive PRs.
     project:
       default:
         target: 91%
