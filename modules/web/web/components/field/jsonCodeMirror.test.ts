@@ -72,24 +72,18 @@ describe('jsonCodeMirror', () => {
     }
   });
 
-  test('mountJsonCodeMirror default translate substitutes %s args', () => {
+  test('mountJsonCodeMirror omits optional a11y attrs when unset', () => {
     const parent = document.createElement('div');
     document.body.appendChild(parent);
-    const handle = mountJsonCodeMirror({ parent, doc: '{' });
+    // FE unit CM stubs do not invoke the registered linter source, so the
+    // mount-default translate cannot be asserted through diagnostics here.
+    const handle = mountJsonCodeMirror({ parent, doc: '{"ok":true}' });
     try {
-      // Default translate is exercised via choyJsonParseLinter when callers omit opts.translate;
-      // assert the same %s substitution contract the mount default implements.
-      const defaultTranslate = (msgid: string, ...args: Array<string | number>) => {
-        let out = msgid;
-        for (const arg of args) out = out.replace('%s', String(arg));
-        return out;
-      };
-      expect(defaultTranslate('Invalid JSON at position %s', 3)).toBe('Invalid JSON at position 3');
-      const lint = choyJsonParseLinter(defaultTranslate);
-      const diags = lint({ state: { doc: { toString: () => '{', length: 1 } } } as any);
-      expect(diags).toHaveLength(1);
-      expect(String(diags[0]?.message || '')).toMatch(/JSON/i);
-      expect(handle.getDoc()).toBe('{');
+      expect(handle.getDoc()).toBe('{"ok":true}');
+      const ta = handle.dom.querySelector('textarea');
+      expect(ta?.getAttribute('id')).toBeNull();
+      expect(ta?.getAttribute('aria-describedby')).toBeNull();
+      expect(ta?.getAttribute('aria-invalid')).toBeNull();
     } finally {
       handle.destroy();
       parent.remove();
