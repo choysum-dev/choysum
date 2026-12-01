@@ -175,6 +175,9 @@ func TestWriteDocumentRPCError(t *testing.T) {
 	if rr.Code != http.StatusInternalServerError {
 		t.Fatalf("non-status status = %d", rr.Code)
 	}
+	if !strings.Contains(rr.Body.String(), string(documentErrorInternal)) {
+		t.Fatalf("non-status body = %s", rr.Body.String())
+	}
 
 	rr = httptest.NewRecorder()
 	writeDocumentRPCError(context.Background(), runtimeScope, rr, status.Error(codes.InvalidArgument, "  "))
@@ -199,6 +202,9 @@ func TestWriteDocumentRPCError(t *testing.T) {
 	)
 	if rr.Code != http.StatusForbidden {
 		t.Fatalf("permission denied status = %d", rr.Code)
+	}
+	if !strings.Contains(rr.Body.String(), string(documentErrorPermissionDenied)) {
+		t.Fatalf("permission denied body = %s", rr.Body.String())
 	}
 
 	rr = httptest.NewRecorder()
@@ -422,7 +428,8 @@ func TestOutgoingContextForAuthRPC(t *testing.T) {
 	ctx = auth.ContextWithAccessToken(context.Background(), "  tok  ")
 	ctx = outgoingContextForAuthRPC(ctx)
 	md, ok = metadata.FromOutgoingContext(ctx)
-	if !ok || len(md.Get("authorization")) != 1 || md.Get("authorization")[0] != "Bearer tok" {
+	authz := md.Get("authorization")
+	if !ok || len(authz) != 1 || authz[0] != "Bearer tok" {
 		t.Fatalf("token injection = %#v ok=%v", md, ok)
 	}
 
@@ -520,6 +527,11 @@ func TestPathParsersAndJSONError(t *testing.T) {
 
 func TestRegisterSkeletonHandlersNilMux(t *testing.T) {
 	t.Parallel()
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			t.Fatalf("RegisterSkeletonHandlers(nil) panicked: %v", recovered)
+		}
+	}()
 	RegisterSkeletonHandlers(nil)
 }
 
@@ -573,16 +585,16 @@ func TestDefaultPayloadBridgeErrorPaths(t *testing.T) {
 		payloadWriteTicket: "not-a-ticket",
 		body:               []byte("x"),
 	})
-	if err == nil {
-		t.Fatal("expected defaultPayloadPut ticket error")
+	if err == nil || !strings.Contains(err.Error(), "ticket") {
+		t.Fatalf("expected defaultPayloadPut ticket error, got %v", err)
 	}
 
 	_, err = defaultPayloadOpen(context.Background(), runtimeScope, payloadOpenRequest{
 		bindingID:         "binding-1",
 		payloadReadTicket: "not-a-ticket",
 	})
-	if err == nil {
-		t.Fatal("expected defaultPayloadOpen ticket error")
+	if err == nil || !strings.Contains(err.Error(), "ticket") {
+		t.Fatalf("expected defaultPayloadOpen ticket error, got %v", err)
 	}
 }
 
