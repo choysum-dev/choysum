@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * Auth list views: mount wiring for action-ids.
+ */
+
+import { h } from 'vue';
+import * as VueRouter from 'vue-router';
+import {
+  ChoyBooleanField,
+  ChoyDatetimeField,
+  ChoyImageField,
+  ChoyListView,
+  ChoyManyToOneRefField,
+  ChoySearchView,
+  ChoyTableColumn,
+  ChoyVarcharField,
+  ChoyViewSwitcher,
+} from '@/web';
+import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import { roleActions } from './role_actions';
+import RoleListView from './RoleListView.vue';
+import { sessionActions } from './session_actions';
+import SessionListView from './SessionListView.vue';
+import { tokenActions } from './token_actions';
+import TokenListView from './TokenListView.vue';
+import { userActions } from './user_actions';
+import UserListView from './UserListView.vue';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+
+type Captured = {
+  actionIds?: Record<string, unknown>;
+};
+
+function installListStubs(capture: Captured) {
+  stubSfc(ChoyListView as any, {
+    name: 'ChoyListView',
+    props: {
+      store: { type: Object, required: false },
+      searchView: { type: [Object, Function], required: false },
+      actionIds: { type: Object, required: false },
+      showHeader: { type: Boolean, required: false },
+    },
+    setup(props: any, { slots }: any) {
+      capture.actionIds = props.actionIds;
+      return () => h('div', { 'data-stub': 'ChoyListView' }, slots.default?.());
+    },
+  });
+  stubSfc(ChoySearchView as any, { name: 'ChoySearchView', setup: () => () => null });
+  stubSfc(ChoyTableColumn as any, { name: 'ChoyTableColumn', setup: () => () => null });
+  stubSfc(ChoyVarcharField as any, { name: 'ChoyVarcharField', setup: () => () => null });
+  stubSfc(ChoyBooleanField as any, { name: 'ChoyBooleanField', setup: () => () => null });
+  stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
+  stubSfc(ChoyImageField as any, { name: 'ChoyImageField', setup: () => () => null });
+  stubSfc(ChoyManyToOneRefField as any, { name: 'ChoyManyToOneRefField', setup: () => () => null });
+  stubSfc(ChoyViewSwitcher as any, { name: 'ChoyViewSwitcher', setup: () => () => null });
+}
+
+function restoreListStubs() {
+  restoreSfc(ChoyListView as any);
+  restoreSfc(ChoySearchView as any);
+  restoreSfc(ChoyTableColumn as any);
+  restoreSfc(ChoyVarcharField as any);
+  restoreSfc(ChoyBooleanField as any);
+  restoreSfc(ChoyDatetimeField as any);
+  restoreSfc(ChoyImageField as any);
+  restoreSfc(ChoyManyToOneRefField as any);
+  restoreSfc(ChoyViewSwitcher as any);
+}
+
+describe('auth list views action wiring', () => {
+  afterEach(() => {
+    restoreListStubs();
+  });
+
+  test('User/Role/Session/Token list views pass create/delete action ids', async () => {
+    const { router } = createFeStubRouter({
+      route: {
+        path: '/auth/tokens',
+        fullPath: '/auth/tokens',
+        meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+      },
+    });
+
+    const cases: Array<{
+      Comp: unknown;
+      actions: { create: any; delete: any };
+      props?: Record<string, unknown>;
+      plugins?: unknown[];
+    }> = [
+      { Comp: UserListView, actions: userActions as any },
+      { Comp: RoleListView, actions: roleActions as any },
+      { Comp: SessionListView, actions: sessionActions as any },
+      {
+        Comp: TokenListView,
+        actions: tokenActions as any,
+        props: { showHeader: false },
+        plugins: [router],
+      },
+    ];
+
+    for (const { Comp, actions, props, plugins } of cases) {
+      let mounted: { unmount: () => void } | null = null;
+      try {
+        const capture: Captured = {};
+        installListStubs(capture);
+        mounted = mountApp(Comp as any, {
+          props: { store: { id: 'auth-list' }, ...(props || {}) },
+          plugins: (plugins || []) as any,
+        });
+        await flushPromises();
+        expect(capture.actionIds?.create).toBe(actions.create);
+        expect(capture.actionIds?.delete).toBe(actions.delete);
+        mounted.unmount();
+        mounted = null;
+      } finally {
+        mounted?.unmount();
+        restoreListStubs();
+      }
+    }
+  });
+});
