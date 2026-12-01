@@ -56,7 +56,11 @@ func openSQLiteSession(t *testing.T) *Session {
 	if err != nil {
 		t.Fatalf("db.DB: %v", err)
 	}
-	t.Cleanup(func() { _ = sqlDB.Close() })
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("sqlDB.Close: %v", err)
+		}
+	})
 	return &Session{DB: db}
 }
 
@@ -183,6 +187,15 @@ func TestRunSessionTransactionNilHelpersAndDoGuards(t *testing.T) {
 		}
 		if tx.Context() == nil {
 			t.Fatal("tx.Context() = nil")
+		}
+		if got, ok := TransactionFromContext(txScope.Context()); !ok || got != tx {
+			t.Fatalf("TransactionFromContext(txScope) = %#v ok=%v", got, ok)
+		}
+		if got, ok := SessionForScope(txScope.Context(), txScope); !ok || got != sess {
+			t.Fatalf("SessionForScope(txScope) = %#v ok=%v", got, ok)
+		}
+		if got, ok := DBForScope(txScope.Context(), txScope); !ok || got == nil {
+			t.Fatalf("DBForScope(txScope) = %#v ok=%v", got, ok)
 		}
 		return nil
 	}); err != nil {
