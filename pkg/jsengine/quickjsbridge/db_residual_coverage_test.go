@@ -99,9 +99,8 @@ func TestDeadlockRetryHelpers(t *testing.T) {
 	if err := waitForDeadlockRetry(sess, 50*time.Millisecond); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled wait = %v", err)
 	}
-	if err := waitForDeadlockRetry(sess, time.Millisecond); err != nil && !errors.Is(err, context.Canceled) {
-		// Already canceled: Done fires immediately.
-		t.Fatalf("canceled wait short = %v", err)
+	if err := waitForDeadlockRetry(sess, time.Millisecond); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled wait short = %v, want context.Canceled", err)
 	}
 }
 

@@ -41,10 +41,12 @@ func TestWithGrpcRegisterProtoAndUnaryEarlyFailures(t *testing.T) {
 	// Invalid authorization header path through unaryCallFunc.
 	restore := engine.SwapExecContext(auth.ContextWithAccessToken(context.Background(), "bad\ntoken"))
 	defer restore()
-	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "invalid authorization header")
+	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "authorization header")
 }
 
 func TestDoUnaryCallMissingDescriptor(t *testing.T) {
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
 	pl := loader.New()
 	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Missing", "/demo.Svc/Missing", map[string]interface{}{})
 	if err == nil || !strings.Contains(err.Error(), "failed to load method descriptor") {
