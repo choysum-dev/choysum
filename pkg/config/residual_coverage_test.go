@@ -111,11 +111,12 @@ func TestIsRootPathAndNormalizePathRelativeToConfig(t *testing.T) {
 		t.Fatal("non-root path must not be root")
 	}
 
-	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", ""); got != "" {
+	configPath := filepath.Join(t.TempDir(), "cfg", "dir", "config.yaml")
+	if got := normalizePathRelativeToConfig(configPath, ""); got != "" {
 		t.Fatalf("empty path = %q", got)
 	}
 	absPath := filepath.Join(t.TempDir(), "abs", "path")
-	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", absPath); got != absPath {
+	if got := normalizePathRelativeToConfig(configPath, absPath); got != absPath {
 		t.Fatalf("abs path = %q, want %q", got, absPath)
 	}
 	got := normalizePathRelativeToConfig("", "rel/path")
