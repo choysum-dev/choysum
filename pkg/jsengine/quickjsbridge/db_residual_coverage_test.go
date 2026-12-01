@@ -93,6 +93,11 @@ func TestDeadlockRetryHelpers(t *testing.T) {
 
 	logger := quickjsBridgeTestLogger()
 	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(quickjsBridgeTestConfig(t)), logger)
+	sqlDB, err := runtimeScope.Session().DB.DB()
+	if err != nil {
+		t.Fatalf("sql DB: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
 	sess := &scope.Session{DB: runtimeScope.Session().WithContext(canceled)}
@@ -142,6 +147,11 @@ func TestPerformQueryExecuteArgAndSessionErrors(t *testing.T) {
 	assertException(t, performReleaseSavepoint(engine.Ctx, engine, []*quickjs.Value{spArg}, logger), "missing db session")
 
 	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(quickjsBridgeTestConfig(t)), logger)
+	sqlDB, err := runtimeScope.Session().DB.DB()
+	if err != nil {
+		t.Fatalf("sql DB: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	restore := engine.SwapExecContext(scope.ContextWithScope(context.Background(), runtimeScope))
 	defer restore()
 

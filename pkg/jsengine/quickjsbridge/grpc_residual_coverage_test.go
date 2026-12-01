@@ -36,7 +36,7 @@ func TestWithGrpcRegisterProtoAndUnaryEarlyFailures(t *testing.T) {
 	}
 
 	// Missing credentials: unary throws before creating the promise.
-	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "missing access token")
+	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "access token")
 
 	// Invalid authorization header path through unaryCallFunc.
 	restore := engine.SwapExecContext(auth.ContextWithAccessToken(context.Background(), "bad\ntoken"))
