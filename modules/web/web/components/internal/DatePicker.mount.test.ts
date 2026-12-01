@@ -32,14 +32,17 @@ describe('DatePicker mount wiring', () => {
   test('empty model shows placeholder and hides clear until a value exists', async () => {
     const { m, model } = mountPicker(null, { placeholder: 'Pick a day' });
     await flushPromises();
-    const trigger = m.q('[data-anchor="choy.internal.date-picker"]') as HTMLElement | null;
-    expect(String(trigger?.textContent || '').includes('Pick a day')).toBe(true);
+    let trigger = m.q('[data-anchor="choy.internal.date-picker"]') as HTMLElement | null;
+    expect(trigger).not.toBeNull();
+    expect(String(trigger!.textContent || '').includes('Pick a day')).toBe(true);
     expect(m.q('[data-testid=choy-date-picker-clear]')).toBeNull();
 
     model.value = '2026-09-23';
     await nextTick();
     await flushPromises();
-    expect(String(trigger?.textContent || '').includes('2026-09-23')).toBe(true);
+    trigger = m.q('[data-anchor="choy.internal.date-picker"]') as HTMLElement | null;
+    expect(trigger).not.toBeNull();
+    expect(String(trigger!.textContent || '').includes('2026-09-23')).toBe(true);
     expect(m.q('[data-testid=choy-date-picker-clear]')).not.toBeNull();
 
     model.value = null;

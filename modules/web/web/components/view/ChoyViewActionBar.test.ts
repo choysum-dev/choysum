@@ -92,47 +92,47 @@ describe('ChoyViewActionBar', () => {
     expect(` ${bar?.className || ''} `).not.toContain(' pb-2 ');
     mounted.unmount();
 
+    function assertNoHairlineAir(mounted: ReturnType<typeof mountApp>) {
+      const bar = mounted.q('[data-slot=view-action-bar]') as HTMLElement | null;
+      expect(bar).not.toBeNull();
+      expect(` ${bar!.className || ''} `).not.toContain(' pb-2 ');
+    }
+
     const important = mountApp(ChoyViewActionBar as any, {
       props: { class: '!border-b-0' },
     });
     await flushPromises();
-    expect(` ${(important.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
-      ' pb-2 ',
-    );
+    assertNoHairlineAir(important);
     important.unmount();
 
     const arbitrary = mountApp(ChoyViewActionBar as any, {
       props: { class: '[border-bottom-width:0px]' },
     });
     await flushPromises();
-    expect(` ${(arbitrary.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
-      ' pb-2 ',
-    );
+    assertNoHairlineAir(arbitrary);
     arbitrary.unmount();
 
     const fromArray = mountApp(ChoyViewActionBar as any, {
       props: { class: ['px-2', 'border-b-0'] },
     });
     await flushPromises();
-    expect(` ${(fromArray.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
-      ' pb-2 ',
-    );
+    assertNoHairlineAir(fromArray);
     fromArray.unmount();
 
     const fromObject = mountApp(ChoyViewActionBar as any, {
       props: { class: { 'border-b-0': true, 'px-2': false } },
     });
     await flushPromises();
-    expect(` ${(fromObject.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).not.toContain(
-      ' pb-2 ',
-    );
+    assertNoHairlineAir(fromObject);
     fromObject.unmount();
 
     const kept = mountApp(ChoyViewActionBar as any, {
       props: { class: 0 as any },
     });
     await flushPromises();
-    expect(` ${(kept.q('[data-slot=view-action-bar]') as HTMLElement)?.className || ''} `).toContain(' pb-2 ');
+    const keptBar = kept.q('[data-slot=view-action-bar]') as HTMLElement | null;
+    expect(keptBar).not.toBeNull();
+    expect(` ${keptBar!.className || ''} `).toContain(' pb-2 ');
     kept.unmount();
   });
 

@@ -73,13 +73,19 @@ describe('ChoyViewContainer', () => {
     expect(axisOnly.q('[data-slot=view-container]')?.className || '').toContain('gap-3');
     axisOnly.unmount();
 
+    function rootClass(mounted: ReturnType<typeof mountApp>): string {
+      const root = mounted.q('[data-slot=view-container]') as HTMLElement | null;
+      expect(root).not.toBeNull();
+      return root!.className || '';
+    }
+
     const responsive = mountApp(ChoyViewContainer as any, {
       props: { class: 'md:gap-8' },
       slots: { default: () => h('div') },
     });
     await flushPromises();
-    expect(responsive.q('[data-slot=view-container]')?.className || '').toContain('md:gap-8');
-    expect(responsive.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    expect(rootClass(responsive)).toContain('md:gap-8');
+    expect(rootClass(responsive)).not.toContain('gap-3');
     responsive.unmount();
 
     const fromArray = mountApp(ChoyViewContainer as any, {
@@ -87,7 +93,8 @@ describe('ChoyViewContainer', () => {
       slots: { default: () => h('div') },
     });
     await flushPromises();
-    expect(fromArray.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    expect(rootClass(fromArray)).toContain('gap-4');
+    expect(rootClass(fromArray)).not.toContain('gap-3');
     fromArray.unmount();
 
     const fromObject = mountApp(ChoyViewContainer as any, {
@@ -95,7 +102,8 @@ describe('ChoyViewContainer', () => {
       slots: { default: () => h('div') },
     });
     await flushPromises();
-    expect(fromObject.q('[data-slot=view-container]')?.className || '').not.toContain('gap-3');
+    expect(rootClass(fromObject)).toContain('gap-5');
+    expect(rootClass(fromObject)).not.toContain('gap-3');
     fromObject.unmount();
 
     const numeric = mountApp(ChoyViewContainer as any, {
@@ -103,7 +111,7 @@ describe('ChoyViewContainer', () => {
       slots: { default: () => h('div') },
     });
     await flushPromises();
-    expect(numeric.q('[data-slot=view-container]')?.className || '').toContain('gap-3');
+    expect(rootClass(numeric)).toContain('gap-3');
     numeric.unmount();
   });
 

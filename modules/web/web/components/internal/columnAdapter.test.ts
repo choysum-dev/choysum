@@ -318,7 +318,8 @@ describe('columnsToColumnDefs', () => {
 
     // Empty sample rows yield no digit budget (rowCount 0 → '').
     expect(resolveIndexDisplayMaxText({ baseIndex: 5, sampleRows: [] })).toBe('');
-    expect(resolveIndexDisplayMaxText({ baseIndex: Number.NaN as any })).toBe('');
+    // Non-finite baseIndex falls through to the empty-row contract (still '').
+    expect(resolveIndexDisplayMaxText({ baseIndex: Number.NaN, sampleRows: [] })).toBe('');
     expect(resolveIndexDisplayMaxText({ indexDisplayMaxText: ' 42 ' })).toBe('42');
 
     // Legacy __select key and selection/handle types stay system columns.
