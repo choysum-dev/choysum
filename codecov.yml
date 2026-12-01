@@ -5,14 +5,14 @@ coverage:
   precision: 1
   round: down
   status:
-    # Project: Wave B floor after main ~92.1% (post B1–B4; B5 merged, upload
-    # pending). threshold 0% matches #578; carryforward can still keep a
-    # reported total above the floor when a changed flag is skipped — that is a
-    # known limit of flag carryforward, not a substitute for requiring go/unit
-    # uploads on coverage-sensitive PRs.
+    # Project: Wave C floor after main 92.18% (C1–C5). 93% would fail, and
+    # ~8k misses mean 100% is not close. threshold 0% matches #578;
+    # carryforward can still keep a reported total above the floor when a
+    # changed flag is skipped — that is a known limit of flag carryforward, not
+    # a substitute for requiring go/unit uploads on coverage-sensitive PRs.
     project:
       default:
-        target: 92%
+        target: 92.1%
         threshold: 0%
         if_ci_failed: error
     # Patch: every changed covered line in the PR should be tested (100%).
