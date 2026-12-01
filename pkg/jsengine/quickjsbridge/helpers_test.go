@@ -4,6 +4,7 @@
 package quickjsbridge
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -36,4 +37,40 @@ func evalString(t *testing.T, engine *quickjsengine.QuickjsEngine, expr string) 
 		t.Fatalf("Eval(%q): %v", expr, engine.Ctx.Exception())
 	}
 	return value.String()
+}
+
+func evalBool(t *testing.T, engine *quickjsengine.QuickjsEngine, expr string) bool {
+	t.Helper()
+
+	value := engine.Ctx.Eval(expr)
+	defer value.Free()
+	if value.IsException() {
+		t.Fatalf("Eval(%q): %v", expr, engine.Ctx.Exception())
+	}
+	return value.Bool()
+}
+
+func evalInt64(t *testing.T, engine *quickjsengine.QuickjsEngine, expr string) int64 {
+	t.Helper()
+
+	value := engine.Ctx.Eval(expr)
+	defer value.Free()
+	if value.IsException() {
+		t.Fatalf("Eval(%q): %v", expr, engine.Ctx.Exception())
+	}
+	return value.Int64()
+}
+
+func evalThrows(t *testing.T, engine *quickjsengine.QuickjsEngine, expr string, substr string) {
+	t.Helper()
+
+	value := engine.Ctx.Eval(expr)
+	defer value.Free()
+	if !value.IsException() {
+		t.Fatalf("Eval(%q): expected exception containing %q", expr, substr)
+	}
+	err := engine.Ctx.Exception()
+	if err == nil || !strings.Contains(err.Error(), substr) {
+		t.Fatalf("Eval(%q): exception = %v, want substring %q", expr, err, substr)
+	}
 }
