@@ -217,12 +217,12 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("createTokens args = uid=%q meta=%#v", authn.lastCreateUID, authn.lastCreateMeta)
 	}
 	expires := evalInt64(t, engine, `$choysum.auth.createTokens("u1").expiresAt`)
-	if expires != 100 {
-		t.Fatalf("expiresAt = %d", expires)
+	if expires != 100 || authn.lastCreateUID != "u1" || len(authn.lastCreateMeta) != 0 {
+		t.Fatalf("expiresAt = %d uid=%q meta=%#v", expires, authn.lastCreateUID, authn.lastCreateMeta)
 	}
 	refreshExp := evalInt64(t, engine, `$choysum.auth.createTokens("u1").refreshExpiresAt`)
-	if refreshExp != 200 {
-		t.Fatalf("refreshExpiresAt = %d", refreshExp)
+	if refreshExp != 200 || authn.lastCreateUID != "u1" || len(authn.lastCreateMeta) != 0 {
+		t.Fatalf("refreshExpiresAt = %d uid=%q meta=%#v", refreshExp, authn.lastCreateUID, authn.lastCreateMeta)
 	}
 
 	// null/undefined metadata should skip unmarshal and yield empty metadata.
@@ -326,6 +326,10 @@ func TestWithAuthErrorPaths(t *testing.T) {
 	if evalBool(t, engine, `$choysum.auth.validateToken("t", "access").isValid`) {
 		t.Fatal("expected isValid false with nil metadata")
 	}
+	authn.identity = bridgeTestIdentity{userID: "u", tokenID: "t", metadata: nil, valid: true}
+	if !evalBool(t, engine, `$choysum.auth.validateToken("t", "access").isValid === true`) {
+		t.Fatal("expected isValid true with nil metadata")
+	}
 	if evalBool(t, engine, `Object.prototype.hasOwnProperty.call($choysum.auth.validateToken("t", "access"), "metadata")`) {
 		t.Fatal("nil metadata should omit metadata property")
 	}
@@ -339,6 +343,9 @@ func TestWithAuthErrorPaths(t *testing.T) {
 	}
 	if evalString(t, engine, `$choysum.auth.validateToken("t", "access").userId`) != "u" {
 		t.Fatal("expected validate to succeed when metadata marshal fails")
+	}
+	if !evalBool(t, engine, `$choysum.auth.validateToken("t", "access").isValid === true`) {
+		t.Fatal("expected isValid true when metadata marshal fails")
 	}
 	if evalBool(t, engine, `Object.prototype.hasOwnProperty.call($choysum.auth.validateToken("t", "access"), "metadata")`) {
 		t.Fatal("unmarshalable metadata should omit metadata property")
