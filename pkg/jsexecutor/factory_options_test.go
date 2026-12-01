@@ -41,9 +41,10 @@ func TestResolveFactoryOptionsAppliesWithHelpers(t *testing.T) {
 	if len(opts.JsScripts) != 1 || opts.JsScripts[0].FileName != "boot" {
 		t.Fatalf("scripts = %#v", opts.JsScripts)
 	}
+	// cloneScripts copies the slice header only (element pointers are shared).
 	scripts[0] = &jsengine.JsScript{FileName: "mutated"}
 	if opts.JsScripts[0].FileName != "boot" {
-		t.Fatalf("ResolveFactoryOptions must clone script slice, got %#v", opts.JsScripts[0])
+		t.Fatalf("ResolveFactoryOptions must isolate the scripts slice, got %#v", opts.JsScripts[0])
 	}
 	if opts.MinPoolSize != 2 || opts.MaxPoolSize != 4 || opts.QueueSize != 8 {
 		t.Fatalf("pool sizes = %#v", opts)
@@ -59,7 +60,11 @@ func TestResolveFactoryOptionsAppliesWithHelpers(t *testing.T) {
 func TestWithHelpersIgnoreZeroAndNilReceiver(t *testing.T) {
 	WithJsEngine(nil)(nil)
 	WithLogger(nil)(nil)
-	WithJsScripts()(&FactoryOptions{JsScripts: []*jsengine.JsScript{{FileName: "keep"}}})
+	keepOpts := &FactoryOptions{JsScripts: []*jsengine.JsScript{{FileName: "keep"}}}
+	WithJsScripts()(keepOpts)
+	if len(keepOpts.JsScripts) != 1 || keepOpts.JsScripts[0].FileName != "keep" {
+		t.Fatalf("empty WithJsScripts mutated scripts: %#v", keepOpts.JsScripts)
+	}
 	WithJsScripts((&jsengine.JsScript{FileName: "x"}))(nil)
 
 	opts := &FactoryOptions{MinPoolSize: 9, MaxPoolSize: 9, QueueSize: 9, ThreadTTL: time.Hour, MaxExecutions: 9, ExecuteTimeout: time.Hour, CreateThreshold: 0.2, SelectThreshold: 0.2}
