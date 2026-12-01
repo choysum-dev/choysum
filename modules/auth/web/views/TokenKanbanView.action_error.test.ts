@@ -100,8 +100,8 @@ test('TokenKanbanView onActionError covers load-more/move/default and formatDate
     expect(ss.formatDate('not-a-date')).toBe('not-a-date');
     expect(ss.formatDate('2024-01-02T03:04:05.000Z')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
-    expect(ss.laneLabel({ key: 'Revoked=true', label: 'true' })).toBeTruthy();
-    expect(ss.laneLabel({ key: 'Revoked=false', label: 'false' })).toBeTruthy();
+    expect(ss.laneLabel({ key: 'Revoked=true', label: 'true' })).toBe('Revoked');
+    expect(ss.laneLabel({ key: 'Revoked=false', label: 'false' })).toBe('Not Revoked');
     expect(ss.laneLabel({ key: 'other', label: '' })).toBe('other');
 
     mounted.unmount();

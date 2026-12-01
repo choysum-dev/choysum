@@ -100,8 +100,7 @@ test('UserFormView onCompanyTagClick ignores empty id and pushes non-empty', asy
     expect(pushes.length).toBe(0);
     ss.onCompanyTagClick({ id: 'co-1' });
     await flushPromises();
-    expect(pushes.length).toBe(1);
-    expect(pushes[0]).toEqual({ name: 'CompanyDetail', params: { id: 'co-1' } });
+    expect(pushes).toEqual([{ name: 'CompanyDetail', params: { id: 'co-1' } }]);
 
     mounted.unmount();
     mounted = null;

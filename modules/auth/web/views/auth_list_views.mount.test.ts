@@ -82,28 +82,37 @@ describe('auth list views action wiring', () => {
     const cases: Array<{
       Comp: unknown;
       actions: { create: any; delete: any };
+      model: string;
+      path: string;
       props?: Record<string, unknown>;
     }> = [
-      { Comp: UserListView, actions: userActions as any },
-      { Comp: RoleListView, actions: roleActions as any },
-      { Comp: SessionListView, actions: sessionActions as any },
+      { Comp: UserListView, actions: userActions as any, model: 'auth.User', path: '/auth/users' },
+      { Comp: RoleListView, actions: roleActions as any, model: 'auth.Role', path: '/auth/roles' },
+      {
+        Comp: SessionListView,
+        actions: sessionActions as any,
+        model: 'auth.Session',
+        path: '/auth/sessions',
+      },
       {
         Comp: TokenListView,
         actions: tokenActions as any,
+        model: 'auth.Token',
+        path: '/auth/tokens',
         props: { showHeader: false },
       },
     ];
 
-    for (const { Comp, actions, props } of cases) {
+    for (const { Comp, actions, model, path, props } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
         const pinia = createPinia();
         setActivePinia(pinia);
         const { router } = createFeStubRouter({
           route: {
-            path: '/auth/tokens',
-            fullPath: '/auth/tokens',
-            meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+            path,
+            fullPath: path,
+            meta: { model, pageKind: 'collection', viewKind: 'list' },
           },
         });
         const capture: Captured = {};
