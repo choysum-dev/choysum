@@ -165,6 +165,9 @@ func TestAuthJSHelpersNilAuthenticatorAndExecCtx(t *testing.T) {
 	if ret.IsException() {
 		t.Fatalf("refreshTokens(nil execCtx): %v", ctx.Exception())
 	}
+	if authn.lastRefreshTok != "rt-nil-ctx" {
+		t.Fatalf("refreshTokens nil execCtx tok = %q", authn.lastRefreshTok)
+	}
 
 	tokArg := ctx.String("tok-nil-ctx")
 	defer tokArg.Free()
@@ -173,11 +176,17 @@ func TestAuthJSHelpersNilAuthenticatorAndExecCtx(t *testing.T) {
 	if ret.IsException() {
 		t.Fatalf("revokeToken(nil execCtx): %v", ctx.Exception())
 	}
+	if authn.lastRevokeTok != "tok-nil-ctx" {
+		t.Fatalf("revokeToken nil execCtx tok = %q", authn.lastRevokeTok)
+	}
 
 	ret = jsRevokeAllUserTokens(ctx, nil, []*quickjs.Value{userArg}, nil, authn)
 	defer ret.Free()
 	if ret.IsException() {
 		t.Fatalf("revokeAllUserTokens(nil execCtx): %v", ctx.Exception())
+	}
+	if authn.lastRevokeAllUID != "u-nil-ctx" {
+		t.Fatalf("revokeAllUserTokens nil execCtx uid = %q", authn.lastRevokeAllUID)
 	}
 
 	typeArg := ctx.String("access")
@@ -186,6 +195,9 @@ func TestAuthJSHelpersNilAuthenticatorAndExecCtx(t *testing.T) {
 	defer ret.Free()
 	if ret.IsException() {
 		t.Fatalf("validateToken(nil execCtx): %v", ctx.Exception())
+	}
+	if authn.lastValidateTok != "tok-nil-ctx" || authn.lastValidateType != auth.AccessToken {
+		t.Fatalf("validateToken nil execCtx tok=%q type=%q", authn.lastValidateTok, authn.lastValidateType)
 	}
 }
 
