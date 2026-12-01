@@ -115,6 +115,7 @@ describe('auth list views action wiring', () => {
           plugins: [pinia, router as any],
         });
         await flushPromises();
+        expect(capture.actionIds).not.toBeUndefined();
         expect(capture.actionIds?.create).toBe(actions.create);
         expect(capture.actionIds?.delete).toBe(actions.delete);
         mounted.unmount();

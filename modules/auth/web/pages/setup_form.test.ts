@@ -252,8 +252,12 @@ test('setupCurrencyRules and setupTimezoneRules reject empty selections', async 
   const timezoneErr = await new Promise<Error | undefined>(resolve =>
     timezone.validator!({}, '', resolve),
   );
+  const timezoneWsErr = await new Promise<Error | undefined>(resolve =>
+    timezone.validator!({}, '  ', resolve),
+  );
   expect(currencyErr?.message).toBe('Select a base currency');
   expect(timezoneErr?.message).toBe('Select a business timezone');
+  expect(timezoneWsErr?.message).toBe('Select a business timezone');
   const currencyOk = await new Promise<Error | undefined>(resolve =>
     currency.validator!({}, 'CNY', resolve),
   );

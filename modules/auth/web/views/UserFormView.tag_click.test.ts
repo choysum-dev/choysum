@@ -100,6 +100,7 @@ test('UserFormView onCompanyTagClick ignores empty id and pushes non-empty', asy
     mounted.unmount();
     mounted = null;
   } finally {
+    router.push = origPush;
     mounted?.unmount();
     for (const Comp of stubTargets) {
       restoreSfc(Comp);

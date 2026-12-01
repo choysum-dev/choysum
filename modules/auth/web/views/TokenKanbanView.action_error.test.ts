@@ -90,8 +90,9 @@ test('TokenKanbanView onActionError covers load-more/move/default and formatDate
 
     expect(ss.formatDate(null)).toBe('');
     expect(ss.formatDate('')).toBe('');
+    // Invalid Date: current fallback is the raw input (sliced), not empty string.
     expect(ss.formatDate('not-a-date')).toBe('not-a-date');
-    expect(ss.formatDate('2024-01-02T03:04:05Z')).toMatch(/^2024-/);
+    expect(ss.formatDate('2024-01-02T03:04:05.000Z')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
     expect(ss.laneLabel({ key: 'Revoked=true', label: 'true' })).toBeTruthy();
     expect(ss.laneLabel({ key: 'Revoked=false', label: 'false' })).toBeTruthy();
