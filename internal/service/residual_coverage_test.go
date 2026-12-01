@@ -4,7 +4,6 @@
 package service
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -134,11 +133,12 @@ func TestResolvedRuntimeOptionsFallbacks(t *testing.T) {
 		t.Fatalf("cached options = %#v", got)
 	}
 
-	runtimeScope := newHelperScope(t.TempDir())
+	distPath := t.TempDir()
+	runtimeScope := newHelperScope(distPath)
 	svc = &ApplicationService{runtimeScope: runtimeScope}
 	got = svc.resolvedRuntimeOptions()
-	if got.distPath == "" {
-		t.Fatalf("scope-backed options missing distPath: %#v", got)
+	if got.distPath != distPath {
+		t.Fatalf("scope-backed distPath = %q, want %q", got.distPath, distPath)
 	}
 }
 
@@ -237,12 +237,24 @@ func TestHandleErrorDeadlineExceeded(t *testing.T) {
 	}
 }
 
+type capturingSlogHandler struct {
+	records []slog.Record
+}
+
+func (h *capturingSlogHandler) Enabled(context.Context, slog.Level) bool { return true }
+func (h *capturingSlogHandler) Handle(_ context.Context, r slog.Record) error {
+	h.records = append(h.records, r.Clone())
+	return nil
+}
+func (h *capturingSlogHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h *capturingSlogHandler) WithGroup(string) slog.Handler     { return h }
+
 func TestLogAssetRequestResultLevels(t *testing.T) {
 	t.Parallel()
 
-	var logBuf bytes.Buffer
+	handler := &capturingSlogHandler{}
 	runtimeScope := newHelperScope(t.TempDir())
-	runtimeScope.logger = slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	runtimeScope.logger = slog.New(handler)
 	svc := &ApplicationService{runtimeScope: runtimeScope}
 
 	req := httptest.NewRequest(http.MethodGet, "/web/x", nil)
@@ -250,12 +262,33 @@ func TestLogAssetRequestResultLevels(t *testing.T) {
 	svc.logAssetRequestResult(req, http.StatusNotFound)
 	svc.logAssetRequestResult(req, http.StatusInternalServerError)
 
-	logs := logBuf.String()
-	if !strings.Contains(logs, "web asset served") || !strings.Contains(logs, "status=200") {
-		t.Fatalf("missing debug success log: %q", logs)
+	if len(handler.records) != 3 {
+		t.Fatalf("records = %d, want 3", len(handler.records))
 	}
-	if !strings.Contains(logs, "status=404") || !strings.Contains(logs, "status=500") {
-		t.Fatalf("missing warn/error statuses: %q", logs)
+	want := []struct {
+		level   slog.Level
+		message string
+		status  int
+	}{
+		{slog.LevelDebug, "web asset served", http.StatusOK},
+		{slog.LevelWarn, "web asset request failed", http.StatusNotFound},
+		{slog.LevelError, "web asset request failed", http.StatusInternalServerError},
+	}
+	for i, tc := range want {
+		rec := handler.records[i]
+		if rec.Level != tc.level || rec.Message != tc.message {
+			t.Fatalf("record[%d] level=%v msg=%q, want level=%v msg=%q", i, rec.Level, rec.Message, tc.level, tc.message)
+		}
+		statusAttr := 0
+		rec.Attrs(func(a slog.Attr) bool {
+			if a.Key == "status" {
+				statusAttr = int(a.Value.Int64())
+			}
+			return true
+		})
+		if statusAttr != tc.status {
+			t.Fatalf("record[%d] status=%d, want %d", i, statusAttr, tc.status)
+		}
 	}
 }
 
@@ -343,7 +376,8 @@ func mustBuildExecuteJobReqMsg(t *testing.T, fields map[string]any) *dynamicpb.M
 }
 
 // Not parallel: mutates the package-level task worker proto caches.
-func TestTaskWorkerUnaryHandlerViaApplicationServiceInterceptor(t *testing.T) {
+// Covers interceptor short-circuit wiring (handler is intentionally not invoked).
+func TestTaskWorkerMethodHandlerInterceptorShortCircuit(t *testing.T) {
 	resetTaskWorkerProtoCaches()
 	t.Cleanup(resetTaskWorkerProtoCaches)
 
@@ -356,8 +390,8 @@ func TestTaskWorkerUnaryHandlerViaApplicationServiceInterceptor(t *testing.T) {
 		return nil
 	}, func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		called = true
-		if !strings.Contains(info.FullMethod, "ExecuteJob") {
-			t.Fatalf("full method = %q", info.FullMethod)
+		if info.FullMethod != "/task.TaskWorker/ExecuteJob" {
+			t.Fatalf("full method = %q, want /task.TaskWorker/ExecuteJob", info.FullMethod)
 		}
 		return "ok", nil
 	})
