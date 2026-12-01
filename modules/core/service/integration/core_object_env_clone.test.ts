@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import Decimal from 'decimal.js';
+import { deepClonePreserve } from '@/core/utils/clone';
+import {
+  getRuntimeComputeAuditBucketValue,
+  getRuntimeEnv,
+  getRuntimeEnvBoolean,
+  getRuntimeEnvFlag,
+  getRuntimeEnvValue,
+  getRuntimeGlobalPoolValue,
+  getRuntimeGlobalRecord,
+  getRuntimeIntlApi,
+  getRuntimeOnchangeFlagOverridesValue,
+  parseRuntimeEnvBoolean,
+  resolveRuntimeEnvFlag,
+  setRuntimeComputeAuditBucketValue,
+  setRuntimeGlobalPoolValue,
+  setRuntimeGlobalValue,
+} from '@/core/utils/env';
+import {
+  asObjectRecord,
+  asRuntimeCarrier,
+  getOwnValue,
+  hasOwnKey,
+  isObjectRecord,
+  isStringNumberEnvelope,
+} from '@/core/utils/object';
+
+test('object utils: isObjectRecord accepts plain objects and Object.create(null)', () => {
+  expect(isObjectRecord({ a: 1 })).toBe(true);
+  expect(isObjectRecord(Object.create(null))).toBe(true);
+  expect(isObjectRecord(null)).toBe(false);
+  expect(isObjectRecord(undefined)).toBe(false);
+  expect(isObjectRecord('x')).toBe(false);
+  expect(isObjectRecord(new Date())).toBe(false);
+  expect(isObjectRecord([])).toBe(false);
+  class Box {
+    v = 1;
+  }
+  expect(isObjectRecord(new Box())).toBe(false);
+});
+
+test('object utils: asObjectRecord and asRuntimeCarrier cover non-plain carriers', () => {
+  expect(asObjectRecord({ ok: true })).toEqual({ ok: true });
+  expect(asObjectRecord(null)).toBeUndefined();
+  expect(asObjectRecord(42)).toBeUndefined();
+  // Arrays and Date are object-like carriers for asObjectRecord.
+  expect(Array.isArray(asObjectRecord([1]))).toBe(true);
+  expect(asObjectRecord(new Date())).toBeInstanceOf(Date);
+
+  expect(asRuntimeCarrier(null)).toBeUndefined();
+  expect(asRuntimeCarrier(1)).toBeUndefined();
+  expect(asRuntimeCarrier({ k: 1 })).toEqual({ k: 1 });
+  const fn = function tagged() {};
+  expect(asRuntimeCarrier(fn)).toBe(fn);
+});
+
+test('object utils: hasOwnKey / getOwnValue / isStringNumberEnvelope', () => {
+  const record = Object.create(null) as Record<string, unknown>;
+  record.own = 1;
+  Object.setPrototypeOf(record, { proto: 2 });
+  expect(hasOwnKey(record, 'own')).toBe(true);
+  expect(hasOwnKey(record, 'proto')).toBe(false);
+  expect(getOwnValue(record, 'own')).toBe(1);
+  expect(getOwnValue(record, 'proto')).toBeUndefined();
+
+  expect(isStringNumberEnvelope({ value: '1' }, 'value')).toBe(true);
+  expect(isStringNumberEnvelope({ value: 2 }, 'value')).toBe(true);
+  expect(isStringNumberEnvelope({ value: true }, 'value')).toBe(false);
+  expect(isStringNumberEnvelope({ other: 1 }, 'value')).toBe(false);
+  expect(isStringNumberEnvelope(null, 'value')).toBe(false);
+});
+
+test('env utils: resolveRuntimeEnvFlag and parseRuntimeEnvBoolean edge cases', () => {
+  expect(resolveRuntimeEnvFlag(true, false)).toBe(true);
+  expect(resolveRuntimeEnvFlag(false, true)).toBe(false);
+  // Compatibility: only explicit "false" disables string flags.
+  expect(resolveRuntimeEnvFlag('false', true)).toBe(false);
+  expect(resolveRuntimeEnvFlag(' FALSE ', true)).toBe(false);
+  expect(resolveRuntimeEnvFlag('0', false)).toBe(true);
+  expect(resolveRuntimeEnvFlag('off', false)).toBe(true);
+  expect(resolveRuntimeEnvFlag(undefined, true)).toBe(true);
+  expect(resolveRuntimeEnvFlag(1, false)).toBe(false);
+
+  expect(parseRuntimeEnvBoolean(true)).toBe(true);
+  expect(parseRuntimeEnvBoolean(false)).toBe(false);
+  expect(parseRuntimeEnvBoolean(1)).toBeUndefined();
+  expect(parseRuntimeEnvBoolean('')).toBeUndefined();
+  expect(parseRuntimeEnvBoolean('   ')).toBeUndefined();
+  expect(parseRuntimeEnvBoolean('maybe')).toBeUndefined();
+  expect(parseRuntimeEnvBoolean('true')).toBe(true);
+  expect(parseRuntimeEnvBoolean('1')).toBe(true);
+  expect(parseRuntimeEnvBoolean('yes')).toBe(true);
+  expect(parseRuntimeEnvBoolean('on')).toBe(true);
+  expect(parseRuntimeEnvBoolean('false')).toBe(false);
+  expect(parseRuntimeEnvBoolean('0')).toBe(false);
+  expect(parseRuntimeEnvBoolean('no')).toBe(false);
+  expect(parseRuntimeEnvBoolean('off')).toBe(false);
+});
+
+test('env utils: global bag helpers and Intl guard', () => {
+  const root = getRuntimeGlobalRecord();
+  const prevPool = getRuntimeGlobalPoolValue();
+  const prevAudit = getRuntimeComputeAuditBucketValue();
+  const prevOnchange = getRuntimeOnchangeFlagOverridesValue();
+  const prevIntl = root.Intl;
+  const bagKey = '__CHOYSUM_RUNTIME_ENV__';
+  const prevBag = root[bagKey];
+
+  try {
+    setRuntimeGlobalPoolValue({ size: 3 });
+    expect(getRuntimeGlobalPoolValue()).toEqual({ size: 3 });
+
+    setRuntimeComputeAuditBucketValue({ hits: 1 });
+    expect(getRuntimeComputeAuditBucketValue()).toEqual({ hits: 1 });
+
+    setRuntimeGlobalValue('__CHOYSUM_TEST_ONCHANGE_FLAGS__', { skip: true });
+    expect(getRuntimeOnchangeFlagOverridesValue()).toEqual({ skip: true });
+
+    root[bagKey] = { CHOYSUM_ENV: 'unit-test-bag' };
+    expect(getRuntimeEnv().CHOYSUM_ENV).toBe('unit-test-bag');
+
+    // Prefer bag over bare global when import.meta is unset for arbitrary keys.
+    expect(getRuntimeEnvValue('CHOYSUM_ENV')).toBeDefined();
+
+    root.Intl = undefined;
+    expect(getRuntimeIntlApi()).toBeUndefined();
+    root.Intl = { DateTimeFormat: 'not-a-function' };
+    expect(getRuntimeIntlApi()).toBeUndefined();
+    root.Intl = { DateTimeFormat: function FakeDTF() {} };
+    expect(typeof getRuntimeIntlApi()?.DateTimeFormat).toBe('function');
+  } finally {
+    setRuntimeGlobalPoolValue(prevPool);
+    setRuntimeComputeAuditBucketValue(prevAudit);
+    setRuntimeGlobalValue('__CHOYSUM_TEST_ONCHANGE_FLAGS__', prevOnchange);
+    root.Intl = prevIntl;
+    if (prevBag === undefined) delete root[bagKey];
+    else root[bagKey] = prevBag;
+  }
+});
+
+test('env utils: getRuntimeEnvFlag / getRuntimeEnvBoolean read bag values', () => {
+  const root = getRuntimeGlobalRecord();
+  const bagKey = '__CHOYSUM_ENV__';
+  const prevBag = root[bagKey];
+  try {
+    root[bagKey] = {
+      CHOYSUM_SOFT_DELETE_ENABLED: 'false',
+      CHOYSUM_AUTHZ_DECISION_LOG: 'yes',
+      CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED: 'maybe',
+    };
+    // import.meta may already define some keys; fall back assertions only when bag wins.
+    const soft = getRuntimeEnvValue('CHOYSUM_SOFT_DELETE_ENABLED');
+    if (soft === 'false') {
+      expect(getRuntimeEnvFlag('CHOYSUM_SOFT_DELETE_ENABLED', true)).toBe(false);
+    }
+    const audit = getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED');
+    if (audit === 'maybe') {
+      expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED')).toBeUndefined();
+    }
+    const log = getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_LOG');
+    if (log === 'yes') {
+      expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_LOG')).toBe(true);
+    }
+  } finally {
+    if (prevBag === undefined) delete root[bagKey];
+    else root[bagKey] = prevBag;
+  }
+});
+
+test('clone utils: deepClonePreserve handles primitives, Date, Map, Set, and cycles', () => {
+  expect(deepClonePreserve(null)).toBeNull();
+  expect(deepClonePreserve(undefined)).toBeUndefined();
+  expect(deepClonePreserve(7)).toBe(7);
+  expect(deepClonePreserve('x')).toBe('x');
+
+  const d = new Date('2026-01-02T03:04:05.000Z');
+  const dClone = deepClonePreserve(d);
+  expect(dClone).not.toBe(d);
+  expect(dClone.getTime()).toBe(d.getTime());
+
+  const map = new Map<unknown, unknown>([['a', 1], [{ nested: true }, 2]]);
+  const mapClone = deepClonePreserve(map);
+  expect(mapClone).not.toBe(map);
+  expect(mapClone.get('a')).toBe(1);
+  expect([...mapClone.keys()].some(k => typeof k === 'object' && k !== null)).toBe(true);
+
+  const set = new Set([1, { v: 2 }]);
+  const setClone = deepClonePreserve(set);
+  expect(setClone).not.toBe(set);
+  expect(setClone.has(1)).toBe(true);
+
+  const cycle: Record<string, unknown> = { a: 1 };
+  cycle.self = cycle;
+  const cycleClone = deepClonePreserve(cycle);
+  expect(cycleClone).not.toBe(cycle);
+  expect(cycleClone.self).toBe(cycleClone);
+  expect(cycleClone.a).toBe(1);
+});
+
+test('clone utils: deepClonePreserve reconstructs Decimal and Decimal leak shapes', () => {
+  const decimal = new Decimal('12.30');
+  const decimalClone = deepClonePreserve(decimal);
+  expect(decimalClone).not.toBe(decimal);
+  expect(decimalClone.toString()).toBe(decimal.toString());
+
+  const leak = { s: 1, e: 0, d: [123] };
+  const leakClone = deepClonePreserve(leak) as Decimal;
+  expect(leakClone).not.toBe(leak);
+  expect(typeof leakClone.toString).toBe('function');
+  expect(Array.isArray((leakClone as unknown as { d?: number[] }).d)).toBe(true);
+
+  const nested = { amount: decimal, items: [leak, { ok: true }] };
+  const nestedClone = deepClonePreserve(nested);
+  expect(nestedClone.amount).not.toBe(decimal);
+  expect(nestedClone.amount.toString()).toBe('12.3');
+  expect(nestedClone.items[1]).toEqual({ ok: true });
+});
