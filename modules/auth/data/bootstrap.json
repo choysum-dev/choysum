@@ -213,6 +213,8 @@
         "Email": "admin@local",
         "PasswordHash": "$2a$10$1W2W5vpmtQA42QRS/Pq62.vYW/suwcx7t9ZtKuQ7c1iNcGYsGocCm",
         "IsActive": true,
+        "Theme": "light",
+        "Density": "comfortable",
         "CompanyId": {
           "ref": "base.company_main"
         },

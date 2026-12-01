@@ -268,6 +268,7 @@ export default class User extends AttachmentOwnerMixin {
       { value: 'dark', label: _lt('Dark', { scope: 'auth.model.User.fields' }) },
       { value: 'auto', label: _lt('System', { scope: 'auth.model.User.fields' }) },
     ],
+    default: () => 'light',
     string: _lt('Theme', { scope: 'auth.model.User.fields' }),
     help: _lt('UI color theme (light, dark, or follow the system).', {
       scope: 'auth.model.User.fields',
@@ -284,6 +285,7 @@ export default class User extends AttachmentOwnerMixin {
       { value: 'comfortable', label: _lt('Comfortable', { scope: 'auth.model.User.fields' }) },
       { value: 'compact', label: _lt('Compact', { scope: 'auth.model.User.fields' }) },
     ],
+    default: () => 'comfortable',
     string: _lt('Density', { scope: 'auth.model.User.fields' }),
     help: _lt('Spacing density for lists and the app shell.', {
       scope: 'auth.model.User.fields',
