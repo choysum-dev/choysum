@@ -54,7 +54,8 @@ test('object utils: asObjectRecord and asRuntimeCarrier cover non-plain carriers
   expect(asRuntimeCarrier(1)).toBeUndefined();
   expect(asRuntimeCarrier({ k: 1 })).toEqual({ k: 1 });
   const fn = function tagged() {};
-  expect(asRuntimeCarrier(fn)).toBe(fn);
+  // Function values are valid runtime carriers; compare by identity.
+  expect(asRuntimeCarrier(fn) === (fn as unknown)).toBe(true);
 });
 
 test('object utils: hasOwnKey / getOwnValue / isStringNumberEnvelope', () => {
@@ -134,7 +135,8 @@ test('env utils: global bag helpers and Intl guard', () => {
   } finally {
     setRuntimeGlobalPoolValue(prevPool);
     setRuntimeComputeAuditBucketValue(prevAudit);
-    setRuntimeGlobalValue('__CHOYSUM_TEST_ONCHANGE_FLAGS__', prevOnchange);
+    if (prevOnchange === undefined) delete root['__CHOYSUM_TEST_ONCHANGE_FLAGS__'];
+    else setRuntimeGlobalValue('__CHOYSUM_TEST_ONCHANGE_FLAGS__', prevOnchange);
     root.Intl = prevIntl;
     if (prevBag === undefined) delete root[bagKey];
     else root[bagKey] = prevBag;
@@ -143,30 +145,49 @@ test('env utils: global bag helpers and Intl guard', () => {
 
 test('env utils: getRuntimeEnvFlag / getRuntimeEnvBoolean read bag values', () => {
   const root = getRuntimeGlobalRecord();
-  const bagKey = '__CHOYSUM_ENV__';
-  const prevBag = root[bagKey];
+  const primaryBagKey = '__CHOYSUM_RUNTIME_ENV__';
+  const secondaryBagKey = '__CHOYSUM_ENV__';
+  const prevPrimary = root[primaryBagKey];
+  const prevSecondary = root[secondaryBagKey];
+  const metaEnv = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+  const metaKeys = [
+    'CHOYSUM_SOFT_DELETE_ENABLED',
+    'CHOYSUM_AUTHZ_DECISION_LOG',
+    'CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED',
+  ] as const;
+  const prevMeta = metaEnv
+    ? Object.fromEntries(metaKeys.map(k => [k, metaEnv[k]]))
+    : undefined;
+
   try {
-    root[bagKey] = {
+    // Clear import.meta and the secondary bag so the primary runtime bag is the source of truth.
+    if (metaEnv) {
+      for (const k of metaKeys) delete metaEnv[k];
+    }
+    delete root[secondaryBagKey];
+    root[primaryBagKey] = {
       CHOYSUM_SOFT_DELETE_ENABLED: 'false',
       CHOYSUM_AUTHZ_DECISION_LOG: 'yes',
       CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED: 'maybe',
     };
-    // import.meta may already define some keys; fall back assertions only when bag wins.
-    const soft = getRuntimeEnvValue('CHOYSUM_SOFT_DELETE_ENABLED');
-    if (soft === 'false') {
-      expect(getRuntimeEnvFlag('CHOYSUM_SOFT_DELETE_ENABLED', true)).toBe(false);
-    }
-    const audit = getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED');
-    if (audit === 'maybe') {
-      expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED')).toBeUndefined();
-    }
-    const log = getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_LOG');
-    if (log === 'yes') {
-      expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_LOG')).toBe(true);
-    }
+
+    expect(getRuntimeEnvValue('CHOYSUM_SOFT_DELETE_ENABLED')).toBe('false');
+    expect(getRuntimeEnvFlag('CHOYSUM_SOFT_DELETE_ENABLED', true)).toBe(false);
+    expect(getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED')).toBe('maybe');
+    expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_AUDIT_ENABLED')).toBeUndefined();
+    expect(getRuntimeEnvValue('CHOYSUM_AUTHZ_DECISION_LOG')).toBe('yes');
+    expect(getRuntimeEnvBoolean('CHOYSUM_AUTHZ_DECISION_LOG')).toBe(true);
   } finally {
-    if (prevBag === undefined) delete root[bagKey];
-    else root[bagKey] = prevBag;
+    if (prevPrimary === undefined) delete root[primaryBagKey];
+    else root[primaryBagKey] = prevPrimary;
+    if (prevSecondary === undefined) delete root[secondaryBagKey];
+    else root[secondaryBagKey] = prevSecondary;
+    if (metaEnv && prevMeta) {
+      for (const k of metaKeys) {
+        if (prevMeta[k] === undefined) delete metaEnv[k];
+        else metaEnv[k] = prevMeta[k];
+      }
+    }
   }
 });
 
@@ -206,13 +227,17 @@ test('clone utils: deepClonePreserve reconstructs Decimal and Decimal leak shape
   expect(decimalClone).not.toBe(decimal);
   expect(decimalClone.toString()).toBe(decimal.toString());
 
-  const leak = { s: 1, e: 0, d: [123] };
-  const leakClone = deepClonePreserve(leak) as Decimal;
-  expect(leakClone).not.toBe(leak);
+  const leak: { s: number; e: number; d: number[] } = { s: 1, e: 0, d: [123] };
+  const leakClone = deepClonePreserve(leak as unknown) as Decimal;
+  expect(leakClone === (leak as unknown)).toBe(false);
   expect(typeof leakClone.toString).toBe('function');
-  expect(Array.isArray((leakClone as unknown as { d?: number[] }).d)).toBe(true);
+  // Decimal.js internal {s,e,d}: e=0 with d=[123] reconstructs to 1.23.
+  expect(leakClone.toString()).toBe('1.23');
 
-  const nested = { amount: decimal, items: [leak, { ok: true }] };
+  const nested: { amount: Decimal; items: unknown[] } = {
+    amount: decimal,
+    items: [leak, { ok: true }],
+  };
   const nestedClone = deepClonePreserve(nested);
   expect(nestedClone.amount).not.toBe(decimal);
   expect(nestedClone.amount.toString()).toBe('12.3');

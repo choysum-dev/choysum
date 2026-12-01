@@ -100,6 +100,14 @@ test('collectChangedPaths: array index normalization emits field-level path', ()
   );
   expect(paths.has('Tags')).toBe(true);
   expect(paths.has('Tags.Name')).toBe(true);
+
+  // Default collapseFinal keeps only the top-level array field.
+  const collapsed = collectChangedPaths(
+    { Tags: [{ Name: 'a' }, { Name: 'b' }] },
+    { Tags: [{ Name: 'a' }, { Name: 'c' }] },
+    { normalizeArrayIndex: true },
+  );
+  expect([...collapsed]).toEqual(['Tags']);
 });
 
 test('collectChangedPaths: empty objects and identical values yield no paths', () => {
