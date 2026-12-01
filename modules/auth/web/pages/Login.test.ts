@@ -52,3 +52,29 @@ test('runLoginAuthReady: stays on form when unauthenticated', async () => {
   });
   expect(redirect.calls.length).toBe(0);
 });
+
+test('runLoginAuthReady: ensureAuthReady reject does not redirect', async () => {
+  const redirect = makeFn();
+  await runLoginAuthReady({
+    ensureAuthReady: async () => {
+      throw new Error('stale token');
+    },
+    getRoutePath: () => '/login',
+    isAuthenticated: () => false,
+    redirect: redirect.fn,
+  });
+  expect(redirect.calls.length).toBe(0);
+});
+
+test('runLoginAuthReady: ensureAuthReady reject still redirects when already authenticated', async () => {
+  const redirect = makeFn();
+  await runLoginAuthReady({
+    ensureAuthReady: async () => {
+      throw new Error('init noise');
+    },
+    getRoutePath: () => '/login',
+    isAuthenticated: () => true,
+    redirect: redirect.fn,
+  });
+  expect(redirect.calls.length).toBe(1);
+});
