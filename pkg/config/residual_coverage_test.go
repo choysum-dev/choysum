@@ -106,8 +106,9 @@ func TestIsRootPathAndNormalizePathRelativeToConfig(t *testing.T) {
 	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", ""); got != "" {
 		t.Fatalf("empty path = %q", got)
 	}
-	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", "/abs/path"); got != "/abs/path" {
-		t.Fatalf("abs path = %q", got)
+	absPath := filepath.Join(t.TempDir(), "abs", "path")
+	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", absPath); got != absPath {
+		t.Fatalf("abs path = %q, want %q", got, absPath)
 	}
 	got := normalizePathRelativeToConfig("", "rel/path")
 	want, err := filepath.Abs(filepath.Join(".", "rel/path"))
@@ -154,9 +155,18 @@ func TestApplyDatabaseInvariants(t *testing.T) {
 func TestNormalizeJWTKeyPathsNilAuth(t *testing.T) {
 	cfg := &Config{}
 	cfg.normalizeJWTKeyPaths()
+	if cfg.Auth != nil {
+		t.Fatalf("nil Auth should stay nil, got %#v", cfg.Auth)
+	}
 
 	cfg = &Config{Auth: &AuthConfig{}}
 	cfg.normalizeJWTKeyPaths()
+	if cfg.Auth == nil {
+		t.Fatal("empty Auth should remain non-nil")
+	}
+	if cfg.Auth.JWT != nil {
+		t.Fatalf("empty Auth without JWT should stay JWT-nil, got %#v", cfg.Auth.JWT)
+	}
 }
 
 func TestNormalizeAndMergeAuthConfigNilReceiver(t *testing.T) {
@@ -246,8 +256,8 @@ func TestBindConfigEnvNilAndSegmentHelpers(t *testing.T) {
 	if got := envSegmentName(""); got != "" {
 		t.Fatalf("envSegmentName(empty) = %q", got)
 	}
-	if got := envSegmentName("max-upload bytes!"); !strings.Contains(got, "MAX") || !strings.Contains(got, "UPLOAD") {
-		t.Fatalf("envSegmentName specials = %q", got)
+	if got := envSegmentName("max-upload bytes!"); got != "MAX_UPLOAD_BYTES" {
+		t.Fatalf("envSegmentName specials = %q, want MAX_UPLOAD_BYTES", got)
 	}
 	if shouldInsertEnvUnderscore([]rune("AB"), 0) {
 		t.Fatal("index 0 must be false")
@@ -271,5 +281,10 @@ func TestApplyPathInvariantsRejectsRootTmp(t *testing.T) {
 	err := cfg.applyPathInvariants()
 	if err == nil || !strings.Contains(err.Error(), "tmp_path must be a non-root directory") {
 		t.Fatalf("applyPathInvariants root tmp = %v", err)
+	}
+
+	cfg.TmpPath = filepath.Join(t.TempDir(), "tmp")
+	if err := cfg.applyPathInvariants(); err != nil {
+		t.Fatalf("applyPathInvariants valid config = %v", err)
 	}
 }
