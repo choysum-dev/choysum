@@ -227,10 +227,10 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	if newAccess != "access-new" || authn.lastRefreshTok != "rt-1" || authn.lastRefreshMeta["via"] != "js" {
 		t.Fatalf("refreshTokens = %q tok=%q meta=%#v", newAccess, authn.lastRefreshTok, authn.lastRefreshMeta)
 	}
-	authn.lastRefreshMeta = nil
+	authn.lastRefreshMeta = map[string]interface{}{"stale": true}
 	_ = evalString(t, engine, `$choysum.auth.refreshTokens("rt-2", null).refreshToken`)
-	if authn.lastRefreshMeta != nil {
-		t.Fatalf("refreshTokens(null meta) expected nil map, got %#v", authn.lastRefreshMeta)
+	if len(authn.lastRefreshMeta) != 0 {
+		t.Fatalf("refreshTokens(null meta) expected empty map, got %#v", authn.lastRefreshMeta)
 	}
 
 	if !evalBool(t, engine, `$choysum.auth.revokeToken("tok", "logout") === true`) {
@@ -250,9 +250,9 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	if count != 3 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "keep" || authn.lastRevokeAllReason != "rotate" {
 		t.Fatalf("revokeAll = %d uid=%q except=%q reason=%q", count, authn.lastRevokeAllUID, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
-	_ = evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", null, undefined)`)
-	if authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
-		t.Fatalf("revokeAll null args = except=%q reason=%q", authn.lastExceptID, authn.lastRevokeAllReason)
+	count = evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", null, undefined)`)
+	if count != 3 || authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
+		t.Fatalf("revokeAll null args = count=%d except=%q reason=%q", count, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
 
 	userID := evalString(t, engine, `$choysum.auth.validateToken("at", "access", true).userId`)
