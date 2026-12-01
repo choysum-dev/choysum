@@ -28,6 +28,21 @@ import UserFormView from './UserFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
+const stubTargets = [
+  ChoyFormView,
+  ChoyCard,
+  ChoyGrid,
+  ChoyCol,
+  ChoyTabs,
+  ChoyTab,
+  ChoyVarcharField,
+  ChoyBooleanField,
+  ChoyDatetimeField,
+  ChoyImageField,
+  ChoyManyToManyField,
+  ChoyManyToManyTagsField,
+] as any[];
+
 test('UserFormView onCompanyTagClick ignores empty id and pushes non-empty', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -46,67 +61,47 @@ test('UserFormView onCompanyTagClick ignores empty id and pushes non-empty', asy
     return origPush(to);
   };
 
-  for (const Comp of [
-    ChoyFormView,
-    ChoyCard,
-    ChoyGrid,
-    ChoyCol,
-    ChoyTabs,
-    ChoyTab,
-    ChoyVarcharField,
-    ChoyBooleanField,
-    ChoyDatetimeField,
-    ChoyImageField,
-    ChoyManyToManyField,
-    ChoyManyToManyTagsField,
-  ] as any[]) {
-    stubSfc(Comp, {
-      name: Comp.name || 'Stub',
-      setup: () => () => h('div', { 'data-stub': Comp.name || 'Stub' }),
+  let mounted: { unmount: () => void } | null = null;
+  try {
+    for (const Comp of stubTargets) {
+      stubSfc(Comp, {
+        name: Comp.name || 'Stub',
+        setup: () => () => h('div', { 'data-stub': Comp.name || 'Stub' }),
+      });
+    }
+
+    const store = {
+      modelName: 'auth.User',
+      storeId: 'user-form-tag',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    mounted = mountApp(UserFormView as any, {
+      props: { store, recordId: 'u1' },
+      plugins: [pinia, router as any],
+      provide: {
+        [CollaborationCapsKey as any]: { document: true },
+      },
     });
-  }
+    await flushPromises();
 
-  const store = {
-    modelName: 'auth.User',
-    storeId: 'user-form-tag',
-    state: { queryState: {}, result: { rows: [], total: 0 } },
-    metadata: { fields: {} },
-  };
-  const mounted = mountApp(UserFormView as any, {
-    props: { store, recordId: 'u1' },
-    plugins: [pinia, router as any],
-    provide: {
-      [CollaborationCapsKey as any]: { document: true },
-    },
-  });
-  await flushPromises();
+    const ss = mounted.setupState() as {
+      onCompanyTagClick: (payload: { id?: string }) => void;
+    };
+    expect(typeof ss.onCompanyTagClick).toBe('function');
+    ss.onCompanyTagClick({ id: '  ' });
+    ss.onCompanyTagClick({ id: '' });
+    expect(pushes.length).toBe(0);
+    ss.onCompanyTagClick({ id: 'co-1' });
+    await flushPromises();
+    expect(pushes.length).toBe(1);
 
-  const ss = mounted.setupState() as {
-    onCompanyTagClick: (payload: { id?: string }) => void;
-  };
-  expect(typeof ss.onCompanyTagClick).toBe('function');
-  ss.onCompanyTagClick({ id: '  ' });
-  ss.onCompanyTagClick({ id: '' });
-  expect(pushes.length).toBe(0);
-  ss.onCompanyTagClick({ id: 'co-1' });
-  await flushPromises();
-  expect(pushes.length).toBe(1);
-
-  mounted.unmount();
-  for (const Comp of [
-    ChoyFormView,
-    ChoyCard,
-    ChoyGrid,
-    ChoyCol,
-    ChoyTabs,
-    ChoyTab,
-    ChoyVarcharField,
-    ChoyBooleanField,
-    ChoyDatetimeField,
-    ChoyImageField,
-    ChoyManyToManyField,
-    ChoyManyToManyTagsField,
-  ] as any[]) {
-    restoreSfc(Comp);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) {
+      restoreSfc(Comp);
+    }
   }
 });
