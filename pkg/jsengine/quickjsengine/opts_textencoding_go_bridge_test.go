@@ -82,6 +82,18 @@ func TestWithTextEncodingPolyfillGoBridge_EncodeEmptyArg(t *testing.T) {
 	}
 }
 
+func TestWithTextEncodingPolyfillGoBridge_ReinstallWhenChoysumExists(t *testing.T) {
+	// Install twice so the second pass takes the existing-$choysum branch
+	// (Get + Set without Free), matching WithXid ownership.
+	engine := newTestQuickjsEngine(t, WithTextEncodingPolyfillGoBridge(), WithTextEncodingPolyfillGoBridge())
+	if !evalBool(t, engine, `typeof TextEncoder === "function" && typeof globalThis.$choysum.__text_encoding.encode === "function"`) {
+		t.Fatal("expected bridge after reinstall over existing $choysum")
+	}
+	if got := evalString(t, engine, `new TextDecoder().decode(new TextEncoder().encode("ok"))`); got != "ok" {
+		t.Fatalf("reinstall round-trip = %q", got)
+	}
+}
+
 func TestSetExecContextNilFallsBackToBackground(t *testing.T) {
 	engine := newTestQuickjsEngine(t)
 	engine.setExecContext(nil)
