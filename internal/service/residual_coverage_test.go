@@ -96,8 +96,18 @@ func TestNewRuntimeOptionsTaskAndAuthOverrides(t *testing.T) {
 		}}, true,
 	)
 	defaults := config.NewDefaultTaskConfig()
-	if ignored.taskWorkerHeartbeatIntervalMs != defaults.Worker.HeartbeatIntervalMs {
-		t.Fatalf("zero task overrides should keep defaults, got %d", ignored.taskWorkerHeartbeatIntervalMs)
+	compileDefaults := config.NewDefaultCompileConfig()
+	if ignored.bundleMode != compileDefaults.BundleMode {
+		t.Fatalf("whitespace bundleMode should keep default %q, got %q", compileDefaults.BundleMode, ignored.bundleMode)
+	}
+	if ignored.taskWorkerHeartbeatIntervalMs != defaults.Worker.HeartbeatIntervalMs ||
+		ignored.taskWorkerLeaseDurationMs != defaults.Worker.LeaseDurationMs ||
+		ignored.taskWorkerCancelPollIntervalMs != defaults.Worker.CancelPollIntervalMs ||
+		ignored.taskWorkerAlreadyRunningRetryAfterMaxMs != defaults.Worker.AlreadyRunningRetryAfterMaxMs ||
+		ignored.taskSanitizePayloadMaxBytes != defaults.Sanitize.PayloadMaxBytes ||
+		ignored.taskSanitizeResultMaxBytes != defaults.Sanitize.ResultMaxBytes ||
+		ignored.taskSanitizeErrorMaxBytes != defaults.Sanitize.ErrorMaxBytes {
+		t.Fatalf("zero task overrides should keep defaults, got %#v", ignored)
 	}
 }
 
@@ -106,8 +116,10 @@ func TestResolvedRuntimeOptionsFallbacks(t *testing.T) {
 
 	var nilSvc *ApplicationService
 	got := nilSvc.resolvedRuntimeOptions()
-	if strings.TrimSpace(got.bundleMode) == "" || strings.TrimSpace(got.webBaseURL) == "" {
-		t.Fatalf("nil service defaults = %#v", got)
+	compileDefaults := config.NewDefaultCompileConfig()
+	serverDefaults := config.NewDefaultServerConfig()
+	if got.bundleMode != compileDefaults.BundleMode || got.webBaseURL != serverDefaults.WebBaseURL {
+		t.Fatalf("nil service defaults = %#v, want bundleMode=%q webBaseURL=%q", got, compileDefaults.BundleMode, serverDefaults.WebBaseURL)
 	}
 
 	empty := &ApplicationService{}
@@ -130,6 +142,7 @@ func TestResolvedRuntimeOptionsFallbacks(t *testing.T) {
 	}
 }
 
+// Not parallel: mutates the package-level task worker proto caches.
 func TestTaskWorkerThinWrappers(t *testing.T) {
 	resetTaskWorkerProtoCaches()
 	t.Cleanup(resetTaskWorkerProtoCaches)
@@ -263,7 +276,7 @@ func TestAssetStatusResponseWriterWriteImpliesOK(t *testing.T) {
 	}
 }
 
-func TestParseExecuteJobReqTypeVariants(t *testing.T) {
+func TestParseExecuteJobReqMissingFields(t *testing.T) {
 	t.Parallel()
 
 	adapter := taskWorkerAdapter{}
@@ -282,14 +295,37 @@ func TestParseExecuteJobReqTypeVariants(t *testing.T) {
 		t.Fatalf("parsed = %#v", parsed)
 	}
 
-	_, err = adapter.parseExecuteJobReq(mustBuildExecuteJobReqMsg(t, map[string]any{
-		"job_id":               " ",
-		"full_method":          "task.Job/GetJob",
-		"scheduler_user_id":    "sched",
-		"triggered_by_user_id": "user",
-	}))
-	if err == nil || !strings.Contains(err.Error(), "missing required fields") {
-		t.Fatalf("expected missing fields error, got %v", err)
+	cases := []map[string]any{
+		{
+			"job_id":               " ",
+			"full_method":          "task.Job/GetJob",
+			"scheduler_user_id":    "sched",
+			"triggered_by_user_id": "user",
+		},
+		{
+			"job_id":               "job-x",
+			"full_method":          " ",
+			"scheduler_user_id":    "sched",
+			"triggered_by_user_id": "user",
+		},
+		{
+			"job_id":               "job-x",
+			"full_method":          "task.Job/GetJob",
+			"scheduler_user_id":    "",
+			"triggered_by_user_id": "user",
+		},
+		{
+			"job_id":               "job-x",
+			"full_method":          "task.Job/GetJob",
+			"scheduler_user_id":    "sched",
+			"triggered_by_user_id": " ",
+		},
+	}
+	for _, fields := range cases {
+		_, err = adapter.parseExecuteJobReq(mustBuildExecuteJobReqMsg(t, fields))
+		if err == nil || !strings.Contains(err.Error(), "missing required fields") {
+			t.Fatalf("fields=%#v error=%v", fields, err)
+		}
 	}
 }
 
@@ -306,6 +342,7 @@ func mustBuildExecuteJobReqMsg(t *testing.T, fields map[string]any) *dynamicpb.M
 	return reqMsg
 }
 
+// Not parallel: mutates the package-level task worker proto caches.
 func TestTaskWorkerUnaryHandlerViaApplicationServiceInterceptor(t *testing.T) {
 	resetTaskWorkerProtoCaches()
 	t.Cleanup(resetTaskWorkerProtoCaches)
