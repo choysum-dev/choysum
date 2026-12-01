@@ -493,6 +493,14 @@ func TestPathsCompileAuthServerFromInputRichConfig(t *testing.T) {
 	if server.CSP == nil || server.HSTS == nil || server.CSRF == nil {
 		t.Fatalf("server security clones = %#v", server)
 	}
+	server.CSP.ExcludedPaths[0] = "/mutated-csp"
+	server.CSRF.ExcludedPaths[0] = "/mutated-csrf"
+	if cfg.Server.Security.CSP.ExcludedPaths[0] != "/static" {
+		t.Fatal("ServerRuntimeOptionsFromInput should clone CSP.ExcludedPaths")
+	}
+	if cfg.Server.Security.CSRF.ExcludedPaths[0] != "/api" {
+		t.Fatal("ServerRuntimeOptionsFromInput should clone CSRF.ExcludedPaths")
+	}
 }
 
 func TestServerFromInputSecurityMissingAndEmptyEnvironment(t *testing.T) {
