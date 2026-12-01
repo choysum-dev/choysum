@@ -118,8 +118,15 @@ describe('auth list views action wiring', () => {
         const capture: Captured = {};
         installListStubs(capture);
         const storeId = `auth-list-${(Comp as any).name || 'view'}`;
+        const store = {
+          id: storeId,
+          modelName: model,
+          storeId,
+          state: { queryState: {}, result: { rows: [], total: 0 } },
+          metadata: { fields: {} },
+        };
         mounted = mountApp(Comp as any, {
-          props: { store: { id: storeId }, ...(props || {}) },
+          props: { store, ...(props || {}) },
           plugins: [pinia, router as any],
         });
         await flushPromises();

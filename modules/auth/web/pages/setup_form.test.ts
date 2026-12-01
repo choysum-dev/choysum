@@ -223,12 +223,21 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
 
   expect(
     await runSetupLoadDemo({
+      requestLoadDemo: async () => ({ Ok: false }),
+      failedMessage: 'demo failed',
+      onFailure: m => failures.push(m),
+    }),
+  ).toBe(false);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
+
+  expect(
+    await runSetupLoadDemo({
       requestLoadDemo: async () => null,
       failedMessage: 'demo failed',
       onFailure: m => failures.push(m),
     }),
   ).toBe(true);
-  expect(failures).toEqual(['boom', 'network', 'demo failed']);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
 
   expect(
     await runSetupLoadDemo({
@@ -239,7 +248,7 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
       onFailure: m => failures.push(m),
     }),
   ).toBe(false);
-  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed', 'demo failed']);
   expect(failures.includes('plain')).toBe(false);
 });
 
