@@ -219,11 +219,15 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("createTokens(null meta) = %#v", authn.lastCreateMeta)
 	}
 	_ = evalString(t, engine, `$choysum.auth.createTokens("u3", undefined).accessToken`)
+	if authn.lastCreateMeta == nil || len(authn.lastCreateMeta) != 0 {
+		t.Fatalf("createTokens(undefined meta) = %#v", authn.lastCreateMeta)
+	}
 
 	newAccess := evalString(t, engine, `$choysum.auth.refreshTokens("rt-1", {via: "js"}).accessToken`)
 	if newAccess != "access-new" || authn.lastRefreshTok != "rt-1" || authn.lastRefreshMeta["via"] != "js" {
 		t.Fatalf("refreshTokens = %q tok=%q meta=%#v", newAccess, authn.lastRefreshTok, authn.lastRefreshMeta)
 	}
+	authn.lastRefreshMeta = nil
 	_ = evalString(t, engine, `$choysum.auth.refreshTokens("rt-2", null).refreshToken`)
 	if authn.lastRefreshMeta != nil {
 		t.Fatalf("refreshTokens(null meta) expected nil map, got %#v", authn.lastRefreshMeta)
@@ -235,7 +239,9 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	if authn.lastRevokeTok != "tok" || authn.lastRevokeReason != "logout" {
 		t.Fatalf("revokeToken args = %q %q", authn.lastRevokeTok, authn.lastRevokeReason)
 	}
-	_ = evalBool(t, engine, `$choysum.auth.revokeToken("tok2", null)`)
+	if !evalBool(t, engine, `$choysum.auth.revokeToken("tok2", null) === true`) {
+		t.Fatal("revokeToken(null reason) should return true")
+	}
 	if authn.lastRevokeReason != "" {
 		t.Fatalf("revokeToken(null reason) = %q", authn.lastRevokeReason)
 	}
