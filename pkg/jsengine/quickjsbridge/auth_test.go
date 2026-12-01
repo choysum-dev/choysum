@@ -227,12 +227,12 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 
 	// null/undefined metadata should skip unmarshal and yield empty metadata.
 	_ = evalString(t, engine, `$choysum.auth.createTokens("u2", null).accessToken`)
-	if len(authn.lastCreateMeta) != 0 {
-		t.Fatalf("createTokens(null meta) = %#v", authn.lastCreateMeta)
+	if authn.lastCreateUID != "u2" || len(authn.lastCreateMeta) != 0 {
+		t.Fatalf("createTokens(null meta) uid=%q meta=%#v", authn.lastCreateUID, authn.lastCreateMeta)
 	}
 	_ = evalString(t, engine, `$choysum.auth.createTokens("u3", undefined).accessToken`)
-	if len(authn.lastCreateMeta) != 0 {
-		t.Fatalf("createTokens(undefined meta) = %#v", authn.lastCreateMeta)
+	if authn.lastCreateUID != "u3" || len(authn.lastCreateMeta) != 0 {
+		t.Fatalf("createTokens(undefined meta) uid=%q meta=%#v", authn.lastCreateUID, authn.lastCreateMeta)
 	}
 
 	newAccess := evalString(t, engine, `$choysum.auth.refreshTokens("rt-1", {via: "js"}).accessToken`)
@@ -241,8 +241,8 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	}
 	authn.lastRefreshMeta = map[string]interface{}{"stale": true}
 	_ = evalString(t, engine, `$choysum.auth.refreshTokens("rt-2", null).refreshToken`)
-	if len(authn.lastRefreshMeta) != 0 {
-		t.Fatalf("refreshTokens(null meta) expected empty map, got %#v", authn.lastRefreshMeta)
+	if authn.lastRefreshTok != "rt-2" || len(authn.lastRefreshMeta) != 0 {
+		t.Fatalf("refreshTokens(null meta) tok=%q meta=%#v", authn.lastRefreshTok, authn.lastRefreshMeta)
 	}
 
 	if !evalBool(t, engine, `$choysum.auth.revokeToken("tok", "logout") === true`) {
@@ -268,19 +268,22 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 	}
 
 	userID := evalString(t, engine, `$choysum.auth.validateToken("at", "access", true).userId`)
-	if userID != "user-1" || authn.lastValidateType != auth.AccessToken || !authn.lastCheckRevoked {
-		t.Fatalf("validate access = %q type=%q check=%v", userID, authn.lastValidateType, authn.lastCheckRevoked)
+	if userID != "user-1" || authn.lastValidateTok != "at" || authn.lastValidateType != auth.AccessToken || !authn.lastCheckRevoked {
+		t.Fatalf("validate access = %q tok=%q type=%q check=%v", userID, authn.lastValidateTok, authn.lastValidateType, authn.lastCheckRevoked)
 	}
 	role := evalString(t, engine, `$choysum.auth.validateToken("rt", "refresh").metadata.role`)
-	if role != "admin" || authn.lastValidateType != auth.RefreshToken || authn.lastCheckRevoked {
-		t.Fatalf("validate refresh role=%q type=%q check=%v", role, authn.lastValidateType, authn.lastCheckRevoked)
+	if role != "admin" || authn.lastValidateTok != "rt" || authn.lastValidateType != auth.RefreshToken || authn.lastCheckRevoked {
+		t.Fatalf("validate refresh role=%q tok=%q type=%q check=%v", role, authn.lastValidateTok, authn.lastValidateType, authn.lastCheckRevoked)
 	}
 	tokenID := evalString(t, engine, `$choysum.auth.validateToken("at", "access").tokenId`)
-	if tokenID != "tok-1" {
-		t.Fatalf("tokenId = %q", tokenID)
+	if tokenID != "tok-1" || authn.lastValidateTok != "at" || authn.lastValidateType != auth.AccessToken {
+		t.Fatalf("tokenId = %q tok=%q type=%q", tokenID, authn.lastValidateTok, authn.lastValidateType)
 	}
 	if !evalBool(t, engine, `$choysum.auth.validateToken("at", "access").isValid === true`) {
 		t.Fatal("expected isValid")
+	}
+	if authn.lastValidateTok != "at" || authn.lastValidateType != auth.AccessToken {
+		t.Fatalf("isValid path tok=%q type=%q", authn.lastValidateTok, authn.lastValidateType)
 	}
 }
 
