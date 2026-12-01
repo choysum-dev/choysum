@@ -24,6 +24,9 @@ func TestIsBootstrapFallbackError(t *testing.T) {
 	if isBootstrapFallbackError(errors.New("unrelated boom")) {
 		t.Fatal("unrelated")
 	}
+	if isBootstrapFallbackError(errors.New("web dist present")) {
+		t.Fatal("substring-only match should not trigger fallback")
+	}
 }
 
 func TestPlanMissingDistFallsBackToBootstrap(t *testing.T) {

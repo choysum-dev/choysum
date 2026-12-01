@@ -26,10 +26,21 @@ func TestHTTPServerListeningLogFields(t *testing.T) {
 	t.Parallel()
 
 	fields := httpServerListeningLogFields(":0", "127.0.0.1:9527", "http", true)
+	if len(fields)%2 != 0 {
+		t.Fatalf("odd field slice: %#v", fields)
+	}
 	got := map[string]any{}
 	for i := 0; i+1 < len(fields); i += 2 {
-		key, _ := fields[i].(string)
+		key, ok := fields[i].(string)
+		if !ok || key == "" {
+			t.Fatalf("non-string key at %d in %#v", i, fields)
+		}
 		got[key] = fields[i+1]
+	}
+	for _, key := range []string{"address", "scheme", "grpc_web_proxy", "access_url"} {
+		if _, ok := got[key]; !ok {
+			t.Fatalf("missing %q in %#v", key, fields)
+		}
 	}
 	if got["address"] != "127.0.0.1:9527" {
 		t.Fatalf("address = %#v, fields = %#v", got["address"], fields)
@@ -45,15 +56,24 @@ func TestHTTPServerListeningLogFields(t *testing.T) {
 	}
 
 	noURL := httpServerListeningLogFields(":0", "bad", "", false)
-	for i := 0; i+1 < len(noURL); i += 2 {
-		if key, _ := noURL[i].(string); key == "access_url" {
-			t.Fatalf("unexpected access_url in %#v", noURL)
-		}
+	if len(noURL)%2 != 0 {
+		t.Fatalf("odd no-url field slice: %#v", noURL)
 	}
 	noURLGot := map[string]any{}
 	for i := 0; i+1 < len(noURL); i += 2 {
-		key, _ := noURL[i].(string)
+		key, ok := noURL[i].(string)
+		if !ok || key == "" {
+			t.Fatalf("non-string key at %d in %#v", i, noURL)
+		}
+		if key == "access_url" {
+			t.Fatalf("unexpected access_url in %#v", noURL)
+		}
 		noURLGot[key] = noURL[i+1]
+	}
+	for _, key := range []string{"address", "scheme", "grpc_web_proxy"} {
+		if _, ok := noURLGot[key]; !ok {
+			t.Fatalf("missing %q in %#v", key, noURL)
+		}
 	}
 	if noURLGot["address"] != "bad" || noURLGot["scheme"] != "" || noURLGot["grpc_web_proxy"] != false {
 		t.Fatalf("no-url fields = %#v", noURL)

@@ -91,7 +91,7 @@ func TestCanonicalWatchPathResolveErrorFallback(t *testing.T) {
 	// non-IsNotExist error; canonicalWatchPath then returns the input path.
 	input := "/" + strings.Repeat("a", 4096)
 	if _, err := resolveWatchPath(input); err == nil {
-		t.Fatal("expected resolveWatchPath error for overlong component")
+		t.Skip("filesystem accepted overlong component; cannot exercise fallback")
 	}
 	if got := canonicalWatchPath(input); got != input {
 		t.Fatalf("canonical fallback = %q, want %q", got, input)
