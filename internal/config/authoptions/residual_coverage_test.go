@@ -51,9 +51,12 @@ auth:
 func TestNewDefaultAuthConfigWithChoysumRootRequiresPath(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewDefaultAuthConfigWithChoysumRoot("  ")
+	cfg, err := NewDefaultAuthConfigWithChoysumRoot("  ")
 	if err == nil || !strings.Contains(err.Error(), "choysumRoot is required") {
 		t.Fatalf("empty root error = %v", err)
+	}
+	if cfg != nil {
+		t.Fatalf("expected nil config on error, got %#v", cfg)
 	}
 }
 

@@ -51,6 +51,9 @@ func TestConsoleHandlerWithGroupAndAttrs(t *testing.T) {
 	if !strings.Contains(out, "req.id=abc") || !strings.Contains(out, "req.path=/x") || !strings.Contains(out, "req.meta.n=2") {
 		t.Fatalf("grouped attrs missing: %q", out)
 	}
+	if strings.Contains(out, "meta.=skip") || strings.Contains(out, "=skip") {
+		t.Fatalf("empty-key attr should be skipped: %q", out)
+	}
 }
 
 func TestFormatConsoleValueKinds(t *testing.T) {
@@ -99,8 +102,8 @@ func TestFormatConsoleAnySpecialCases(t *testing.T) {
 	if got := formatConsoleAny(textMarshalOK{}); got != "tm-ok" {
 		t.Fatalf("text marshaler = %q", got)
 	}
-	if got := formatConsoleAny(textMarshalErr{}); !strings.Contains(got, "textMarshalErr") && got == "" {
-		t.Fatalf("failed text marshaler = %q", got)
+	if got := formatConsoleAny(textMarshalErr{}); got == "" {
+		t.Fatalf("failed text marshaler produced empty output")
 	}
 	if got := formatConsoleAny(io.EOF); got != `"EOF"` {
 		t.Fatalf("error = %q", got)
