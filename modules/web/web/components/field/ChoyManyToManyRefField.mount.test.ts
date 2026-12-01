@@ -217,6 +217,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
       store: { type: Object, default: undefined },
       baseIndex: { type: Number, default: undefined },
       virtualize: { type: Boolean, default: true },
+      enableSorting: { type: Boolean, default: true },
     },
     setup(props: any, { slots, expose }: any) {
       const scrollToRow = fnRecorder();
@@ -229,6 +230,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
             'data-rows': String((props.data || []).length),
             'data-height': String(props.tableHeight ?? ''),
             'data-footer': String(props.footerHeight ?? ''),
+            'data-enable-sorting': props.enableSorting === false ? 'false' : 'true',
             'data-first-id': String((props.data || [])[0]?.Id ?? ''),
             'data-first-name': String((props.data || [])[0]?.DisplayName ?? (props.data || [])[0]?.Name ?? ''),
           },
@@ -314,6 +316,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
     await nextTick();
     expect(Search.calls.length).toBeGreaterThanOrEqual(1);
     expect(m.q('.ov-table-stub')?.getAttribute('data-rows')).toBe('2');
+    expect(m.q('.ov-table-stub')?.getAttribute('data-enable-sorting')).toBe('false');
     expect(m.q('.ov-table-stub')?.getAttribute('data-first-id')).toBe('t1');
     expect(m.q('.ov-table-stub')?.getAttribute('data-first-name')).toBe('Tag One');
     expect(m.q('[data-test="add-row"]')).toBeTruthy();

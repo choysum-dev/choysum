@@ -214,6 +214,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
       store: { type: Object, default: undefined },
       baseIndex: { type: Number, default: undefined },
       virtualize: { type: Boolean, default: true },
+      enableSorting: { type: Boolean, default: true },
     },
     emits: ['row-click'],
     setup(props: any, { slots, expose, emit }: any) {
@@ -227,6 +228,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
             'data-rows': String((props.data || []).length),
             'data-height': String(props.tableHeight ?? ''),
             'data-footer': String(props.footerHeight ?? ''),
+            'data-enable-sorting': props.enableSorting === false ? 'false' : 'true',
           },
           [
             slots.default?.(),
@@ -327,6 +329,7 @@ describe('ChoyManyToManyField mount coverage', () => {
     await flushPromises();
     await nextTick();
     expect(m.q('.ov-table-stub')?.getAttribute('data-rows')).toBe('3');
+    expect(m.q('.ov-table-stub')?.getAttribute('data-enable-sorting')).toBe('false');
     expect(Object.prototype.propertyIsEnumerable.call(items.value[0], '__rowKey')).toBe(false);
     expect(String((items.value[0] as any).__rowKey)).toBe('seed-1');
     expect(m.q('[data-test="add-row"]')).toBeTruthy();

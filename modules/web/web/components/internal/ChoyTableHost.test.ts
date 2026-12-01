@@ -40,20 +40,40 @@ describe('ChoyTableHost baseIndex', () => {
         height: { type: Number, default: 0 },
         estimateSize: { type: Number, default: 40 },
         enableRowSelection: { type: Boolean, default: false },
-        enableSorting: { type: Boolean, default: false },
+        enableSorting: { type: Boolean, default: true },
         showEmpty: { type: Boolean, default: false },
         sortingMode: { type: String, default: '' },
         virtualize: { type: Boolean, default: true },
       },
       emits: ['row-click', 'sort-change'],
-      setup() {
-        return () => h('div', { 'data-test': 'data-table-stub' });
+      setup(props: any) {
+        return () =>
+          h('div', {
+            'data-test': 'data-table-stub',
+            'data-enable-sorting': props.enableSorting === false ? 'false' : 'true',
+          });
       },
     } as any);
   });
 
   afterEach(() => {
     restoreSfc(DataTable as any);
+  });
+
+  test('enableSorting defaults true and forwards false to DataTable', async () => {
+    const mDefault = mountApp(ChoyTableHost as any, {
+      props: { data: [{ Id: '1' }], columns: [] },
+    });
+    await flushPromises();
+    expect(mDefault.q('[data-test="data-table-stub"]')?.getAttribute('data-enable-sorting')).toBe('true');
+    mDefault.unmount();
+
+    const mOff = mountApp(ChoyTableHost as any, {
+      props: { data: [{ Id: '1' }], columns: [], enableSorting: false },
+    });
+    await flushPromises();
+    expect(mOff.q('[data-test="data-table-stub"]')?.getAttribute('data-enable-sorting')).toBe('false');
+    mOff.unmount();
   });
 
   test('accepts number and Ref baseIndex; pagination wins when present', async () => {

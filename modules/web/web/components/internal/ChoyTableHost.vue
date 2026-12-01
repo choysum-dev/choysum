@@ -46,7 +46,7 @@ SPDX-License-Identifier: Apache-2.0
         :virtualize="isVirtualized"
         :enable-row-selection="false"
         :row-selection="selectedRowIds"
-        :enable-sorting="true"
+        :enable-sorting="enableSorting"
         :sorting="headerSorting"
         :show-empty="!sizeToContent"
         :enable-column-resize="enableColumnResize"
@@ -155,6 +155,11 @@ const props = withDefaults(
     store?: any;
     /** Sync header chevrons with List queryState.orderBy (direction or order). */
     orderBy?: OrderByState[] | Array<{ field: string; order?: 'asc' | 'desc'; direction?: 'asc' | 'desc' }>;
+    /**
+     * Header column sort. List keeps this on (Search orderBy). Embedded O2M/M2M
+     * tables pass false — they have no sort wiring and sequence/handle owns order.
+     */
+    enableSorting?: boolean;
     /** Enable header drag-resize; persists when `columnWidthBucket` + `prefsUserId` are set. */
     enableColumnResize?: boolean;
     /** localStorage bucket (list vs embed). Omit → resize is session-only. */
@@ -170,6 +175,7 @@ const props = withDefaults(
     virtualize: true,
     frameless: false,
     columnFillMode: 'none',
+    enableSorting: true,
     enableColumnResize: false,
     columnWidthBucket: null,
     prefsUserId: null,
