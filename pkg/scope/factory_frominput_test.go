@@ -471,8 +471,13 @@ func TestPathsCompileAuthServerFromInputRichConfig(t *testing.T) {
 	if got := auth.GrpcEntryPolicy["auth.User/Register"]; got == nil || len(got.RecordRuleAllow) != 1 {
 		t.Fatalf("auth.GrpcEntryPolicy = %#v", auth.GrpcEntryPolicy)
 	}
-	if _, exists := auth.GrpcEntryPolicy["nil.Entry"]; !exists {
-		t.Fatal("expected nil.Entry key to be preserved")
+	if val, exists := auth.GrpcEntryPolicy["nil.Entry"]; !exists || val != nil {
+		t.Fatalf("expected nil.Entry to remain nil, got exists=%v val=%#v", exists, val)
+	}
+	// Clone: mutating mapped HttpAuth must not mutate source config.
+	auth.HttpAuth.ExcludedPaths[0] = "/mutated"
+	if cfg.Auth.HttpAuth.ExcludedPaths[0] != "/health" {
+		t.Fatal("AuthRuntimeOptionsFromInput should clone HttpAuth.ExcludedPaths")
 	}
 
 	server, ok := ServerRuntimeOptionsFromInput(input)
@@ -664,6 +669,20 @@ func TestRuntimeOptionsFromScope(t *testing.T) {
 	}
 	if LogConfigFromScope(envOnlyCarrier) != nil {
 		t.Fatal("LogConfigFromScope(envOnly) != nil")
+	}
+
+	emptyNested := &stubScope{cfg: &config.Config{}}
+	if opts, ok := CompileRuntimeOptionsFromScope(emptyNested); !ok || opts.BundleMode != "" {
+		t.Fatalf("CompileRuntimeOptionsFromScope(empty nested) = %#v ok=%v", opts, ok)
+	}
+	if _, ok := TaskRuntimeOptionsFromScope(emptyNested); ok {
+		t.Fatal("TaskRuntimeOptionsFromScope(empty nested) ok = true")
+	}
+	if _, ok := DocumentRuntimeOptionsFromScope(emptyNested); ok {
+		t.Fatal("DocumentRuntimeOptionsFromScope(empty nested) ok = true")
+	}
+	if LogConfigFromScope(emptyNested) != nil {
+		t.Fatal("LogConfigFromScope(empty nested) != nil")
 	}
 }
 
