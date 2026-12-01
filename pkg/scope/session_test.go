@@ -196,6 +196,12 @@ func TestRunSessionTransactionNilHelpersAndDoGuards(t *testing.T) {
 		}
 		if got, ok := DBForScope(txScope.Context(), txScope); !ok || got == nil {
 			t.Fatalf("DBForScope(txScope) = %#v ok=%v", got, ok)
+		} else if sqlDB, err := got.DB(); err != nil {
+			t.Fatalf("DBForScope(txScope).DB: %v", err)
+		} else if want, err := sess.DB.DB(); err != nil {
+			t.Fatalf("sess.DB.DB: %v", err)
+		} else if sqlDB != want {
+			t.Fatalf("DBForScope(txScope) returned wrong *sql.DB")
 		}
 		return nil
 	}); err != nil {
