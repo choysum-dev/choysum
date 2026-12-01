@@ -60,8 +60,8 @@ func TestNewS3ClientValidation(t *testing.T) {
 		t.Fatalf("bucket = %v", err)
 	}
 	base.S3.Bucket = "bucket"
-	if _, _, err := newS3Client(base); err == nil || !strings.Contains(err.Error(), "access key") {
-		t.Fatalf("keys = %v", err)
+	if _, _, err := newS3Client(base); err == nil || !strings.Contains(err.Error(), "access key and secret key are required") {
+		t.Fatalf("missing credentials = %v", err)
 	}
 	base.S3.AccessKey = "ak"
 	base.S3.SecretKey = "sk"

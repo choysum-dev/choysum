@@ -274,6 +274,14 @@ func TestValidateAttachmentEntryPolicySkipsFromRaw(t *testing.T) {
 	if err := ValidateAttachmentEntryPolicySkipsFromRaw(v); err != nil {
 		t.Fatalf("non-bool skip: %v", err)
 	}
+	v.Set("auth.grpcEntryPolicy", map[interface{}]interface{}{
+		"document.AttachmentContent/FinalizeUpload": map[interface{}]interface{}{
+			"skipAuthentication": true,
+		},
+	})
+	if err := ValidateAttachmentEntryPolicySkipsFromRaw(v); err == nil || !strings.Contains(err.Error(), "skipAuthentication") {
+		t.Fatalf("map[interface{}] bool skipAuth = %v", err)
+	}
 }
 
 func TestNormalizeEntryMethodKeyHelpers(t *testing.T) {
