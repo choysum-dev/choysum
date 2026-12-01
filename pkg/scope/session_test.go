@@ -7,11 +7,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"testing"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
+
+var sqliteSessionSeq atomic.Uint64
 
 func TestSessionNilSavepointHelpers(t *testing.T) {
 	var nilSession *Session
@@ -39,8 +42,12 @@ func TestSessionNilSavepointHelpers(t *testing.T) {
 
 func openSQLiteSession(t *testing.T) *Session {
 	t.Helper()
-	// Unique per-test DSN avoids shared-cache collisions across parallel tests.
-	dsn := fmt.Sprintf("file:scope-session-%s?mode=memory&cache=shared", t.Name())
+	// Unique DSN per call (even within the same test) avoids shared-cache collisions.
+	dsn := fmt.Sprintf(
+		"file:scope-session-%s-%d?mode=memory&cache=shared",
+		t.Name(),
+		sqliteSessionSeq.Add(1),
+	)
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("gorm.Open: %v", err)
@@ -60,7 +67,11 @@ func TestSessionSavepointRoundTripSQLite(t *testing.T) {
 		t.Fatalf("Begin: %v", txDB.Error)
 	}
 	txSess := &Session{DB: txDB}
-	t.Cleanup(func() { _ = txDB.Rollback().Error })
+	t.Cleanup(func() {
+		if err := txDB.Rollback().Error; err != nil {
+			t.Errorf("Rollback cleanup: %v", err)
+		}
+	})
 
 	if err := txSess.Savepoint("sp1"); err != nil {
 		t.Fatalf("Savepoint: %v", err)
@@ -92,8 +103,15 @@ func TestSessionForScopeAndDBForScope(t *testing.T) {
 		t.Fatalf("SessionForScope = %#v ok=%v", got, ok)
 	}
 	db, ok := DBForScope(context.Background(), scope)
-	if !ok || db == nil {
+	if !ok || db == nil || db.Statement == nil {
 		t.Fatalf("DBForScope = %#v ok=%v", db, ok)
+	}
+	if sqlDB, err := db.DB(); err != nil {
+		t.Fatalf("db.DB: %v", err)
+	} else if want, err := sess.DB.DB(); err != nil {
+		t.Fatalf("sess.DB.DB: %v", err)
+	} else if sqlDB != want {
+		t.Fatalf("DBForScope returned different *sql.DB")
 	}
 
 	ctxSess := openSQLiteSession(t)
@@ -106,6 +124,13 @@ func TestSessionForScopeAndDBForScope(t *testing.T) {
 	db, ok = DBForScope(ctx, scope)
 	if !ok || db == nil {
 		t.Fatalf("DBForScope(tx ctx) = %#v ok=%v", db, ok)
+	}
+	if sqlDB, err := db.DB(); err != nil {
+		t.Fatalf("db.DB(tx): %v", err)
+	} else if want, err := ctxSess.DB.DB(); err != nil {
+		t.Fatalf("ctxSess.DB.DB: %v", err)
+	} else if sqlDB != want {
+		t.Fatalf("DBForScope(tx ctx) returned wrong *sql.DB")
 	}
 
 	emptyScope := &runSessionTestScope{ctx: context.Background(), session: nil}
