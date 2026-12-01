@@ -96,11 +96,12 @@ func TestIsRootPathAndNormalizePathRelativeToConfig(t *testing.T) {
 	if isRootPath("") || isRootPath("   ") || isRootPath(".") {
 		t.Fatal("empty/dot paths must not be treated as root")
 	}
-	if !isRootPath("/") {
-		t.Fatal("expected / to be root")
+	root := string(filepath.Separator)
+	if !isRootPath(root) {
+		t.Fatalf("expected %q to be root", root)
 	}
-	if isRootPath("/tmp/choysum") {
-		t.Fatal("/tmp/choysum must not be root")
+	if isRootPath(filepath.Join(root, "tmp", "choysum")) {
+		t.Fatal("non-root path must not be root")
 	}
 
 	if got := normalizePathRelativeToConfig("/cfg/dir/config.yaml", ""); got != "" {
