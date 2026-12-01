@@ -77,16 +77,8 @@ describe('auth list views action wiring', () => {
   });
 
   test('User/Role/Session/Token list views pass create/delete action ids', async () => {
-    const { router } = createFeStubRouter({
-      route: {
-        path: '/auth/tokens',
-        fullPath: '/auth/tokens',
-        meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
-      },
-    });
-
-    // Router for every case: TokenListView needs useChoyViewRouteSwitch; others
-    // stay safe if they later gain route usage.
+    // TokenListView needs useChoyViewRouteSwitch; fresh router+pinia per case
+    // so route mutations cannot leak across mounts.
     const cases: Array<{
       Comp: unknown;
       actions: { create: any; delete: any };
@@ -107,6 +99,13 @@ describe('auth list views action wiring', () => {
       try {
         const pinia = createPinia();
         setActivePinia(pinia);
+        const { router } = createFeStubRouter({
+          route: {
+            path: '/auth/tokens',
+            fullPath: '/auth/tokens',
+            meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+          },
+        });
         const capture: Captured = {};
         installListStubs(capture);
         const storeId = `auth-list-${(Comp as any).name || 'view'}`;
