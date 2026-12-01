@@ -311,7 +311,7 @@ func TestParseExecuteJobReqMissingFields(t *testing.T) {
 		{
 			"job_id":               "job-x",
 			"full_method":          "task.Job/GetJob",
-			"scheduler_user_id":    "",
+			"scheduler_user_id":    " ",
 			"triggered_by_user_id": "user",
 		},
 		{
