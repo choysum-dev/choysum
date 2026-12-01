@@ -6,6 +6,7 @@
  */
 
 import { h } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
   ChoyBooleanField,
@@ -76,6 +77,8 @@ describe('auth list views action wiring', () => {
   });
 
   test('User/Role/Session/Token list views pass create/delete action ids', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
     const { router } = createFeStubRouter({
       route: {
         path: '/auth/tokens',
@@ -109,7 +112,7 @@ describe('auth list views action wiring', () => {
         const storeId = `auth-list-${(Comp as any).name || 'view'}`;
         mounted = mountApp(Comp as any, {
           props: { store: { id: storeId }, ...(props || {}) },
-          plugins: [router as any],
+          plugins: [pinia, router as any],
         });
         await flushPromises();
         expect(capture.actionIds?.create).toBe(actions.create);
