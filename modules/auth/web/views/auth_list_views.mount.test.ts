@@ -106,8 +106,9 @@ describe('auth list views action wiring', () => {
       try {
         const capture: Captured = {};
         installListStubs(capture);
+        const storeId = `auth-list-${(Comp as any).name || 'view'}`;
         mounted = mountApp(Comp as any, {
-          props: { store: { id: 'auth-list' }, ...(props || {}) },
+          props: { store: { id: storeId }, ...(props || {}) },
           plugins: [router as any],
         });
         await flushPromises();
