@@ -84,11 +84,12 @@ describe('auth list views action wiring', () => {
       },
     });
 
+    // Router for every case: TokenListView needs useChoyViewRouteSwitch; others
+    // stay safe if they later gain route usage.
     const cases: Array<{
       Comp: unknown;
       actions: { create: any; delete: any };
       props?: Record<string, unknown>;
-      plugins?: unknown[];
     }> = [
       { Comp: UserListView, actions: userActions as any },
       { Comp: RoleListView, actions: roleActions as any },
@@ -97,18 +98,17 @@ describe('auth list views action wiring', () => {
         Comp: TokenListView,
         actions: tokenActions as any,
         props: { showHeader: false },
-        plugins: [router],
       },
     ];
 
-    for (const { Comp, actions, props, plugins } of cases) {
+    for (const { Comp, actions, props } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
         const capture: Captured = {};
         installListStubs(capture);
         mounted = mountApp(Comp as any, {
           props: { store: { id: 'auth-list' }, ...(props || {}) },
-          plugins: (plugins || []) as any,
+          plugins: [router as any],
         });
         await flushPromises();
         expect(capture.actionIds?.create).toBe(actions.create);

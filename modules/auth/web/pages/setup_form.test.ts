@@ -219,7 +219,7 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
       onFailure: m => failures.push(m),
     }),
   ).toBe(false);
-  expect(failures[failures.length - 1]).toBe('demo failed');
+  expect(failures).toEqual(['boom', 'network', 'demo failed']);
 
   expect(
     await runSetupLoadDemo({
@@ -228,6 +228,7 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
       onFailure: m => failures.push(m),
     }),
   ).toBe(true);
+  expect(failures).toEqual(['boom', 'network', 'demo failed']);
 
   expect(
     await runSetupLoadDemo({
@@ -238,7 +239,8 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
       onFailure: m => failures.push(m),
     }),
   ).toBe(false);
-  expect(failures[failures.length - 1]).toBe('demo failed');
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
+  expect(failures.includes('plain')).toBe(false);
 });
 
 test('setupCurrencyRules and setupTimezoneRules reject empty selections', async () => {
@@ -255,7 +257,11 @@ test('setupCurrencyRules and setupTimezoneRules reject empty selections', async 
   const currencyOk = await new Promise<Error | undefined>(resolve =>
     currency.validator!({}, 'CNY', resolve),
   );
+  const timezoneOk = await new Promise<Error | undefined>(resolve =>
+    timezone.validator!({}, 'Asia/Shanghai', resolve),
+  );
   expect(currencyOk).toBeUndefined();
+  expect(timezoneOk).toBeUndefined();
 });
 
 test('setup submit then optional load-demo mirrors Setup.vue: demo failure does not undo login', async () => {

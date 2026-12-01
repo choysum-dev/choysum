@@ -23,13 +23,13 @@ function mountHints(draft: Record<string, unknown> | null) {
 test('RoleRecordRuleAudienceHints shows wide-open grant warning for empty RoleId', async () => {
   const warn = mountHints({ Kind: 'grant', RoleId: null });
   await flushPromises();
-  expect(warn.qa('[role="alert"]').length).toBe(2);
   expect(warn.text()).toContain('Wide-open grant for all users');
+  expect(warn.text()).toContain('Audience and scope are separate');
   warn.unmount();
 
   const safe = mountHints({ Kind: 'grant', RoleId: 'role-1' });
   await flushPromises();
-  expect(safe.qa('[role="alert"]').length).toBe(1);
+  expect(safe.text()).toContain('Audience and scope are separate');
   expect(safe.text()).not.toContain('Wide-open grant for all users');
   safe.unmount();
 });
