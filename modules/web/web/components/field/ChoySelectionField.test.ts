@@ -579,4 +579,36 @@ describe('SelectionField FieldsGet wiring', () => {
     other.remove();
     m.unmount();
   });
+
+  test('selection whitelist drops empty/null values and unknown meta keys', async () => {
+    installFieldBaseStub('edit');
+    const FieldsGet = fnRecorder(async () => ({
+      Status: {
+        ...staticMeta,
+        selection: [
+          { value: 'active', label: '启用' },
+          { value: 'archived', label: '归档' },
+        ],
+      },
+    }));
+    const helpers = createFieldsGetHelpers(
+      { metadata: { fields: { Status: staticMeta } }, FieldsGet },
+      { getLang: () => 'zh_CN' }
+    );
+    const store = { metadata: { fields: { Status: staticMeta } }, FieldsGet, ...helpers };
+
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: staticMeta, store, isEditMode: true }),
+        selection: ['', null, 'archived', 'missing', ''],
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const raw = (m.setupState()?.optionsFor as (row?: unknown) => Array<{ value: string }>)?.() || [];
+    expect(raw.every(o => o.value !== '')).toBe(true);
+    expect(valuedOptions(() => m.setupState()).map(o => o.value)).toEqual(['archived']);
+    m.unmount();
+  });
 });
