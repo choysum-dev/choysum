@@ -274,7 +274,7 @@ func TestBindConfigEnvNilAndSegmentHelpers(t *testing.T) {
 func TestApplyPathInvariantsRejectsRootTmp(t *testing.T) {
 	cfg := &Config{
 		DefaultChoysumPath: t.TempDir(),
-		TmpPath:            "/",
+		TmpPath:            string(filepath.Separator),
 		DistPath:           filepath.Join(t.TempDir(), "dist"),
 		ModulesPath:        filepath.Join(t.TempDir(), "modules"),
 		Db:                 &DbConfig{Dialect: "sqlite", DSN: "file:x"},
