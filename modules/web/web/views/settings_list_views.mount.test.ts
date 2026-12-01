@@ -165,10 +165,12 @@ describe('settings list views detailTo empty paths', () => {
       [FieldDefaultListView, '/web/field-defaults'],
       [PropertyDefinitionListView, '/web/property-definitions'],
     ] as const) {
+      let mounted: { unmount: () => void } | null = null;
+      let emptyMount: { unmount: () => void } | null = null;
       try {
         const capture: Captured = {};
         installListStubs(capture);
-        const mounted = mountApp(Comp as any, {
+        mounted = mountApp(Comp as any, {
           props: { store: { id: 'x' }, application: 'partner' },
         });
         await flushPromises();
@@ -179,18 +181,22 @@ describe('settings list views detailTo empty paths', () => {
         expect(detailTo({ Id: '   ' })).toBeNull();
         expect(detailTo({})).toBeNull();
         mounted.unmount();
+        mounted = null;
         restoreListStubs();
 
         const emptyApp: Captured = {};
         installListStubs(emptyApp);
-        const emptyMount = mountApp(Comp as any, {
+        emptyMount = mountApp(Comp as any, {
           props: { store: { id: 'x' }, application: '  ' },
         });
         await flushPromises();
         expect(emptyApp.createTo).toBe(false);
         expect((emptyApp.detailTo as (row: Record<string, unknown>) => unknown)({ Id: 'row-1' })).toBeNull();
         emptyMount.unmount();
+        emptyMount = null;
       } finally {
+        mounted?.unmount();
+        emptyMount?.unmount();
         restoreListStubs();
       }
     }
