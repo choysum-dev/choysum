@@ -72,6 +72,7 @@ func TestNormalizeAndMergeTaskConfigNilPaths(t *testing.T) {
 		t.Fatalf("expected default task config, got %#v", cfg.Task)
 	}
 
+	defaults := NewDefaultTaskConfig()
 	custom := &TaskConfig{Dispatch: &TaskDispatchConfig{MaxConcurrency: 7}}
 	cfg = &Config{Task: custom}
 	cfg.normalizeAndMergeTaskConfig()
@@ -80,6 +81,12 @@ func TestNormalizeAndMergeTaskConfigNilPaths(t *testing.T) {
 	}
 	if cfg.Task.Worker == nil {
 		t.Fatal("expected worker defaults after merge")
+	}
+	if cfg.Task.Worker.HeartbeatIntervalMs != defaults.Worker.HeartbeatIntervalMs {
+		t.Fatalf("worker HeartbeatIntervalMs = %d, want %d", cfg.Task.Worker.HeartbeatIntervalMs, defaults.Worker.HeartbeatIntervalMs)
+	}
+	if cfg.Task.Dispatch.FetchBatchSize != defaults.Dispatch.FetchBatchSize {
+		t.Fatalf("dispatch FetchBatchSize = %d, want %d", cfg.Task.Dispatch.FetchBatchSize, defaults.Dispatch.FetchBatchSize)
 	}
 }
 
@@ -122,7 +129,8 @@ func TestIsRootPathAndNormalizePathRelativeToConfig(t *testing.T) {
 }
 
 func TestApplyDatabaseInvariants(t *testing.T) {
-	cfg := &Config{DefaultChoysumPath: "/tmp/choysum-state"}
+	choysumState := filepath.Join(t.TempDir(), "choysum-state")
+	cfg := &Config{DefaultChoysumPath: choysumState}
 	cfg.applyDatabaseInvariants()
 	if cfg.Db == nil {
 		t.Fatal("expected Db defaults")
@@ -143,7 +151,7 @@ func TestApplyDatabaseInvariants(t *testing.T) {
 		t.Fatalf("explicit dsn mutated: %q", cfg.Db.DSN)
 	}
 
-	cfg = &Config{DefaultChoysumPath: "/tmp/choysum-state", Db: &DbConfig{Dialect: "   "}}
+	cfg = &Config{DefaultChoysumPath: choysumState, Db: &DbConfig{Dialect: "   "}}
 	cfg.applyDatabaseInvariants()
 	if cfg.Db.Dialect != defaultDbDialect {
 		t.Fatalf("blank dialect = %q, want %q", cfg.Db.Dialect, defaultDbDialect)
@@ -208,6 +216,8 @@ func TestValidateRootOwnerMapResidualEdges(t *testing.T) {
 		t.Fatalf("empty owner key error = %v", err)
 	}
 
+	// Valid "first" satisfies the field; spaced "first " is only visited in the
+	// second owner-map loop (after TrimSpace) and fails metadata validation.
 	if err := validateRootOwnerMap(reflect.TypeOf(struct {
 		First string `mapstructure:"first"`
 	}{}), map[string]ConfigRootOwner{
