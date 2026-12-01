@@ -77,8 +77,6 @@ describe('auth list views action wiring', () => {
   });
 
   test('User/Role/Session/Token list views pass create/delete action ids', async () => {
-    const pinia = createPinia();
-    setActivePinia(pinia);
     const { router } = createFeStubRouter({
       route: {
         path: '/auth/tokens',
@@ -107,6 +105,8 @@ describe('auth list views action wiring', () => {
     for (const { Comp, actions, props } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
+        const pinia = createPinia();
+        setActivePinia(pinia);
         const capture: Captured = {};
         installListStubs(capture);
         const storeId = `auth-list-${(Comp as any).name || 'view'}`;
