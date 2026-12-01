@@ -4,7 +4,13 @@
 import { h } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
-import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import {
+  flushPromises,
+  mountApp,
+  restoreSfc,
+  stubSfc,
+  type MountAppResult,
+} from '@/web/web/__tests__/mountApp';
 import {
   ChoyButton,
   ChoyKanbanView,
@@ -52,7 +58,7 @@ test('TokenKanbanView onActionError covers load-more/move/default and formatDate
     return (origError as any)(msg, ...rest);
   }) as typeof ChoyMessage.error;
 
-  let mounted: { unmount: () => void } | null = null;
+  let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) {
       stubSfc(Comp, {

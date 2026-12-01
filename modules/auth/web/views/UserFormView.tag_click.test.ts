@@ -22,7 +22,13 @@ import {
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
-import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import {
+  flushPromises,
+  mountApp,
+  restoreSfc,
+  stubSfc,
+  type MountAppResult,
+} from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import UserFormView from './UserFormView.vue';
 
@@ -61,7 +67,7 @@ test('UserFormView onCompanyTagClick ignores empty id and pushes non-empty', asy
     return origPush(to);
   };
 
-  let mounted: { unmount: () => void } | null = null;
+  let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) {
       stubSfc(Comp, {
