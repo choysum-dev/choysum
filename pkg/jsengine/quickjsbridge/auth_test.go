@@ -258,12 +258,13 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("revokeToken(null reason) tok=%q reason=%q", authn.lastRevokeTok, authn.lastRevokeReason)
 	}
 
+	authn.revokeAllCount = 7
 	count := evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", "keep", "rotate")`)
-	if count != 3 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "keep" || authn.lastRevokeAllReason != "rotate" {
+	if count != 7 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "keep" || authn.lastRevokeAllReason != "rotate" {
 		t.Fatalf("revokeAll = %d uid=%q except=%q reason=%q", count, authn.lastRevokeAllUID, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
 	count = evalInt64(t, engine, `$choysum.auth.revokeAllUserTokens("u1", null, undefined)`)
-	if count != 3 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
+	if count != 7 || authn.lastRevokeAllUID != "u1" || authn.lastExceptID != "" || authn.lastRevokeAllReason != "" {
 		t.Fatalf("revokeAll null args = count=%d uid=%q except=%q reason=%q", count, authn.lastRevokeAllUID, authn.lastExceptID, authn.lastRevokeAllReason)
 	}
 
@@ -276,8 +277,8 @@ func TestWithAuthCreateRefreshRevokeValidate(t *testing.T) {
 		t.Fatalf("validate refresh role=%q tok=%q type=%q check=%v", role, authn.lastValidateTok, authn.lastValidateType, authn.lastCheckRevoked)
 	}
 	tokenID := evalString(t, engine, `$choysum.auth.validateToken("at", "access").tokenId`)
-	if tokenID != "tok-1" || authn.lastValidateTok != "at" || authn.lastValidateType != auth.AccessToken {
-		t.Fatalf("tokenId = %q tok=%q type=%q", tokenID, authn.lastValidateTok, authn.lastValidateType)
+	if tokenID != "tok-1" || authn.lastValidateTok != "at" || authn.lastValidateType != auth.AccessToken || authn.lastCheckRevoked {
+		t.Fatalf("tokenId = %q tok=%q type=%q check=%v", tokenID, authn.lastValidateTok, authn.lastValidateType, authn.lastCheckRevoked)
 	}
 	if !evalBool(t, engine, `$choysum.auth.validateToken("at", "access").isValid === true`) {
 		t.Fatal("expected isValid")
