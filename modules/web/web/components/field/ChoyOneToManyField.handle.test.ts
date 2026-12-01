@@ -80,15 +80,18 @@ function installStubs() {
   });
   stubSfc(ChoyTableHost as any, {
     name: 'ChoyTableHost',
-    setup(_: any, { slots, attrs }: any) {
+    // Declare so enableSorting is a prop (not fallthrough attr) on this stub.
+    props: {
+      enableSorting: { type: Boolean, default: true },
+    },
+    setup(props: any, { slots }: any) {
       capturedHandleApi.current = inject(LIST_HANDLE_API_KEY, null);
-      const sortingOff = attrs.enableSorting === false || attrs['enable-sorting'] === false;
       return () =>
         h(
           'div',
           {
             class: 'ov-table-stub',
-            'data-enable-sorting': sortingOff ? 'false' : 'true',
+            'data-enable-sorting': props.enableSorting === false ? 'false' : 'true',
           },
           slots.default?.(),
         );

@@ -214,12 +214,12 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
       store: { type: Object, default: undefined },
       baseIndex: { type: Number, default: undefined },
       virtualize: { type: Boolean, default: true },
+      enableSorting: { type: Boolean, default: true },
     },
     emits: ['row-click'],
-    setup(props: any, { slots, expose, emit, attrs }: any) {
+    setup(props: any, { slots, expose, emit }: any) {
       const scrollToRow = fnRecorder();
       expose({ scrollToRow });
-      const sortingOff = attrs.enableSorting === false || attrs['enable-sorting'] === false;
       return () =>
         h(
           'div',
@@ -228,7 +228,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
             'data-rows': String((props.data || []).length),
             'data-height': String(props.tableHeight ?? ''),
             'data-footer': String(props.footerHeight ?? ''),
-            'data-enable-sorting': sortingOff ? 'false' : 'true',
+            'data-enable-sorting': props.enableSorting === false ? 'false' : 'true',
           },
           [
             slots.default?.(),
