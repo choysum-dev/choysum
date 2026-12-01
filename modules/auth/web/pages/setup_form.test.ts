@@ -12,12 +12,14 @@ import {
   runSetupSubmit,
   setSetupLoadDemoRequesterForTests,
   setupConfirmPasswordError,
+  setupCurrencyRules,
   setupEmailError,
   setupLocalFieldForServerField,
   setupLoginFallbackTarget,
   setupOrgNameError,
   setupPasswordError,
   setupStepForServerField,
+  setupTimezoneRules,
   setupUsernameError,
   setupWantsDemo,
   withSetupServerError,
@@ -41,6 +43,16 @@ test('setupLoginFallbackTarget preserves query and optionally marks setup done',
   expect(setupLoginFallbackTarget({ redirect: '/x' }, { setupDone: true })).toEqual({
     name: 'login',
     query: { redirect: '/x', setup: 'done' },
+  });
+  expect(
+    setupLoginFallbackTarget({
+      redirect: ['/a', '/b'],
+      empty: null,
+      missing: undefined,
+    }),
+  ).toEqual({
+    name: 'login',
+    query: { redirect: '/a' },
   });
 });
 
@@ -199,6 +211,70 @@ test('runSetupLoadDemo soft-succeeds and reports bridge Ok:false without throwin
     }),
   ).toBe(false);
   expect(failures).toEqual(['boom', 'network']);
+
+  expect(
+    await runSetupLoadDemo({
+      requestLoadDemo: async () => ({ Ok: false, ErrorMessage: '   ' }),
+      failedMessage: 'demo failed',
+      onFailure: m => failures.push(m),
+    }),
+  ).toBe(false);
+  expect(failures).toEqual(['boom', 'network', 'demo failed']);
+
+  expect(
+    await runSetupLoadDemo({
+      requestLoadDemo: async () => ({ Ok: false }),
+      failedMessage: 'demo failed',
+      onFailure: m => failures.push(m),
+    }),
+  ).toBe(false);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
+
+  expect(
+    await runSetupLoadDemo({
+      requestLoadDemo: async () => null,
+      failedMessage: 'demo failed',
+      onFailure: m => failures.push(m),
+    }),
+  ).toBe(true);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed']);
+
+  expect(
+    await runSetupLoadDemo({
+      requestLoadDemo: async () => {
+        throw 'plain';
+      },
+      failedMessage: 'demo failed',
+      onFailure: m => failures.push(m),
+    }),
+  ).toBe(false);
+  expect(failures).toEqual(['boom', 'network', 'demo failed', 'demo failed', 'demo failed']);
+  expect(failures.includes('plain')).toBe(false);
+});
+
+test('setupCurrencyRules and setupTimezoneRules reject empty selections', async () => {
+  const currency = setupCurrencyRules(t)[0];
+  const timezone = setupTimezoneRules(t)[0];
+  const currencyErr = await new Promise<Error | undefined>(resolve =>
+    currency.validator!({}, '  ', resolve),
+  );
+  const timezoneErr = await new Promise<Error | undefined>(resolve =>
+    timezone.validator!({}, '', resolve),
+  );
+  const timezoneWsErr = await new Promise<Error | undefined>(resolve =>
+    timezone.validator!({}, '  ', resolve),
+  );
+  expect(currencyErr?.message).toBe('Select a base currency');
+  expect(timezoneErr?.message).toBe('Select a business timezone');
+  expect(timezoneWsErr?.message).toBe('Select a business timezone');
+  const currencyOk = await new Promise<Error | undefined>(resolve =>
+    currency.validator!({}, 'CNY', resolve),
+  );
+  const timezoneOk = await new Promise<Error | undefined>(resolve =>
+    timezone.validator!({}, 'Asia/Shanghai', resolve),
+  );
+  expect(currencyOk).toBeUndefined();
+  expect(timezoneOk).toBeUndefined();
 });
 
 test('setup submit then optional load-demo mirrors Setup.vue: demo failure does not undo login', async () => {
@@ -375,4 +451,43 @@ test('runSetupSubmit skips while loading or when credentials are empty', async (
   expect(await runSetupSubmit({ ...base, loading: true, req: req() })).toBe(false);
   expect(await runSetupSubmit({ ...base, loading: false, req: req('  ', 'secret1') })).toBe(false);
   expect(await runSetupSubmit({ ...base, loading: false, req: req('admin', '') })).toBe(false);
+});
+
+test('runSetupSubmit keeps primary outcome when recovery hooks throw', async () => {
+  let message = '';
+  const setupFailed = await runSetupSubmit({
+    loading: false,
+    req: req(),
+    setupFailedMessage: 'setup failed',
+    completeInitialSetup: async () => {
+      throw new ChoysumError({ domain: 'auth', code: 'SETUP_FAILED', message: 'already done' });
+    },
+    login: async () => {},
+    setError: m => {
+      message = m;
+    },
+    onSetupFailed: async () => {
+      throw new Error('nav boom');
+    },
+  });
+  expect(setupFailed).toBe(false);
+  expect(message).toBe('already done');
+
+  let loginFailedHook = 0;
+  const loginFailed = await runSetupSubmit({
+    loading: false,
+    req: req(),
+    setupFailedMessage: 'setup failed',
+    completeInitialSetup: async () => {},
+    login: async () => {
+      throw new Error('login boom');
+    },
+    setError: () => {},
+    onSetupCompleteLoginFailed: async () => {
+      loginFailedHook += 1;
+      throw new Error('fallback nav boom');
+    },
+  });
+  expect(loginFailed).toBe(false);
+  expect(loginFailedHook).toBe(1);
 });
