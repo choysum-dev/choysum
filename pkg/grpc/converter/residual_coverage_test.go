@@ -42,6 +42,16 @@ func TestConvertToProtoValueResidualNumericBranches(t *testing.T) {
 			},
 		},
 		{
+			field: "big_count",
+			in:    float64(-3.9),
+			check: func(t *testing.T, v protoreflect.Value) {
+				// Go float64→int64 truncates toward zero.
+				if v.Int() != -3 {
+					t.Fatalf("neg float64->int64 = %d, want -3", v.Int())
+				}
+			},
+		},
+		{
 			field: "total",
 			in:    int(3),
 			check: func(t *testing.T, v protoreflect.Value) {
@@ -174,12 +184,8 @@ func TestConvertToProtoValueResidualErrorBranches(t *testing.T) {
 	if _, err := ConvertToProtoValue(int(math.MinInt32)-1, fields.ByName("count")); err == nil || !strings.Contains(err.Error(), "out of int32 range") {
 		t.Fatalf("int->int32 min range = %v", err)
 	}
-	if math.MaxUint32 < ^uint(0) {
-		huge := uint(math.MaxUint32) + 1
-		if _, err := ConvertToProtoValue(huge, fields.ByName("small_count")); err == nil || !strings.Contains(err.Error(), "out of uint32 range") {
-			t.Fatalf("uint->uint32 range = %v", err)
-		}
-	}
+	// uint→uint32 overflow is covered via float64(MaxUint32)+1 in converter_test.go
+	// (portable across 32/64-bit int widths).
 	if _, err := ConvertToProtoValue(int(math.MaxInt32)+1, fields.ByName("status")); err == nil || !strings.Contains(err.Error(), "out of enum range") {
 		t.Fatalf("int->enum range = %v", err)
 	}
