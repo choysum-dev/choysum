@@ -80,9 +80,18 @@ function installStubs() {
   });
   stubSfc(ChoyTableHost as any, {
     name: 'ChoyTableHost',
-    setup(_: any, { slots }: any) {
+    setup(_: any, { slots, attrs }: any) {
       capturedHandleApi.current = inject(LIST_HANDLE_API_KEY, null);
-      return () => h('div', { class: 'ov-table-stub' }, slots.default?.());
+      const sortingOff = attrs.enableSorting === false || attrs['enable-sorting'] === false;
+      return () =>
+        h(
+          'div',
+          {
+            class: 'ov-table-stub',
+            'data-enable-sorting': sortingOff ? 'false' : 'true',
+          },
+          slots.default?.(),
+        );
     },
   });
   stubSfc(ChoyViewScope as any, {
@@ -111,6 +120,8 @@ describe('ChoyOneToManyField handle column', () => {
     });
     await nextTick();
     expect(m.q('.ov-column-handle')).toBeTruthy();
+    // No List orderBy wiring on embeds — host must not show column-sort chrome.
+    expect(m.q('.ov-table-stub')?.getAttribute('data-enable-sorting')).toBe('false');
     m.unmount();
   });
 

@@ -40,7 +40,7 @@ describe('ChoyTableHost baseIndex', () => {
         height: { type: Number, default: 0 },
         estimateSize: { type: Number, default: 40 },
         enableRowSelection: { type: Boolean, default: false },
-        enableSorting: { type: Boolean, default: false },
+        enableSorting: { type: Boolean, default: true },
         showEmpty: { type: Boolean, default: false },
         sortingMode: { type: String, default: '' },
         virtualize: { type: Boolean, default: true },
