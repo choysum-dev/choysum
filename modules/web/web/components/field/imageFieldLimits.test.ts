@@ -179,19 +179,14 @@ describe('imageFieldLimits', () => {
     const originalBitmap = (globalThis as any).createImageBitmap;
     const originalImage = (globalThis as any).Image;
     const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
     delete (globalThis as any).createImageBitmap;
     delete (globalThis as any).Image;
     try {
       expect(await readImageNaturalDimensions(makeFile(8))).toBeUndefined();
-    } finally {
-      if (originalBitmap) (globalThis as any).createImageBitmap = originalBitmap;
-      if (originalImage) (globalThis as any).Image = originalImage;
-    }
 
-    delete (globalThis as any).createImageBitmap;
-    (globalThis as any).Image = class {};
-    URL.createObjectURL = undefined as any;
-    try {
+      (globalThis as any).Image = class {};
+      URL.createObjectURL = undefined as any;
       expect(await readImageNaturalDimensions(makeFile(8))).toBeUndefined();
     } finally {
       if (originalBitmap) (globalThis as any).createImageBitmap = originalBitmap;
@@ -199,6 +194,7 @@ describe('imageFieldLimits', () => {
       if (originalImage) (globalThis as any).Image = originalImage;
       else delete (globalThis as any).Image;
       URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
     }
   });
 });

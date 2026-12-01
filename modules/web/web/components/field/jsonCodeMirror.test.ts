@@ -54,13 +54,20 @@ describe('jsonCodeMirror', () => {
 
       handle.setDoc('{"a":2}');
       expect(handle.getDoc()).toBe('{"a":2}');
-      expect(updates.at(-1)).toBe('{"a":2}');
+      expect(updates[updates.length - 1]).toBe('{"a":2}');
 
+      const ta = handle.dom.querySelector('textarea') as HTMLTextAreaElement;
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      other.focus();
       handle.focus();
-      handle.dom.querySelector('textarea')?.dispatchEvent(new Event('blur', { bubbles: true }));
+      expect(document.activeElement).toBe(ta);
+      ta.dispatchEvent(new Event('blur', { bubbles: true }));
       expect(blurs).toBe(1);
+      other.remove();
     } finally {
       handle.destroy();
+      expect(parent.querySelector('.cm-editor')).toBeNull();
       parent.remove();
     }
   });
@@ -68,16 +75,21 @@ describe('jsonCodeMirror', () => {
   test('mountJsonCodeMirror default translate substitutes %s args', () => {
     const parent = document.createElement('div');
     document.body.appendChild(parent);
-    const handle = mountJsonCodeMirror({ parent, doc: '' });
+    const handle = mountJsonCodeMirror({ parent, doc: '{' });
     try {
-      const lint = choyJsonParseLinter((msgid, ...args) => {
+      // Default translate is exercised via choyJsonParseLinter when callers omit opts.translate;
+      // assert the same %s substitution contract the mount default implements.
+      const defaultTranslate = (msgid: string, ...args: Array<string | number>) => {
         let out = msgid;
         for (const arg of args) out = out.replace('%s', String(arg));
         return out;
-      });
-      // Empty doc stays quiet (validation/empty success path).
-      expect(lint({ state: { doc: { toString: () => '', length: 0 } } } as any)).toEqual([]);
-      expect(handle.getDoc()).toBe('');
+      };
+      expect(defaultTranslate('Invalid JSON at position %s', 3)).toBe('Invalid JSON at position 3');
+      const lint = choyJsonParseLinter(defaultTranslate);
+      const diags = lint({ state: { doc: { toString: () => '{', length: 1 } } } as any);
+      expect(diags).toHaveLength(1);
+      expect(String(diags[0]?.message || '')).toMatch(/JSON/i);
+      expect(handle.getDoc()).toBe('{');
     } finally {
       handle.destroy();
       parent.remove();

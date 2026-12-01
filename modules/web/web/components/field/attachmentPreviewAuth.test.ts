@@ -120,13 +120,25 @@ test('fetchAuthenticatedPreviewAsDataUrl: returns undefined on non-ok response',
 test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async () => {
   expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/uploads/u1')).toBeUndefined();
 
+  let fetchedWhileUnauthed = 0;
+  (globalThis as any).fetch = async () => {
+    fetchedWhileUnauthed += 1;
+    return {
+      ok: true,
+      headers: { get: () => 'image/png' },
+      blob: async () => new Blob([new Uint8Array([1])], { type: 'image/png' }),
+    };
+  };
+  expect(typeof (globalThis as any).fetch).toBe('function');
   setTokenProvider({
     getToken: async () => null,
     refreshToken: async () => false,
     shouldRefreshToken: async () => false,
   });
   expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(fetchedWhileUnauthed).toBe(0);
 
+  let fetchedAfterRefreshError = 0;
   setTokenProvider({
     getToken: async () => 'preview-token',
     refreshToken: async () => {
@@ -134,12 +146,17 @@ test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async 
     },
     shouldRefreshToken: async () => true,
   });
-  (globalThis as any).fetch = async () => ({
-    ok: true,
-    headers: { get: () => 'application/json' },
-    blob: async () => new Blob([new Uint8Array([1])], { type: 'application/json' }),
-  });
+  (globalThis as any).fetch = async () => {
+    fetchedAfterRefreshError += 1;
+    return {
+      ok: true,
+      headers: { get: () => 'application/json' },
+      blob: async () => new Blob([new Uint8Array([1])], { type: 'application/json' }),
+    };
+  };
+  // Refresh errors are swallowed; a usable token still proceeds, then non-image type is rejected.
   expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(fetchedAfterRefreshError).toBe(1);
 
   (globalThis as any).fetch = async () => ({
     ok: true,
@@ -173,7 +190,7 @@ test('downloadAttachmentFromUrl: empty and external href paths', async () => {
     expect(await downloadAttachmentFromUrl('https://cdn.example/file.bin', 'file.bin')).toBe(true);
     expect(clicks).toEqual([{ href: 'https://cdn.example/file.bin', download: 'file.bin' }]);
     expect(await downloadAttachmentFromUrl('https://cdn.example/file.bin')).toBe(true);
-    expect(clicks.at(-1)?.download).toBe('');
+    expect(clicks[clicks.length - 1]?.download).toBe('');
   } finally {
     document.createElement = originalCreateElement;
   }

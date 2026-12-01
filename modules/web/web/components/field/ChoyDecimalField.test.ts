@@ -252,7 +252,6 @@ describe('DecimalField mount wiring', () => {
     expect(m.q('.choy-decimal-display--empty')).toBeTruthy();
     expect((m.q('.choy-decimal-display--empty')?.textContent || '').trim()).toBe('');
     m.unmount();
-    restoreSfc(ChoyFieldBase as any);
 
     const editable = makeBinding({ Amount: new Decimal('2') });
     const editMount = mountField(editable, { nullable: true });
@@ -274,7 +273,6 @@ describe('DecimalField mount wiring', () => {
     await flushPromises();
     expect(binding.__registered).toContain('Line.Scale');
     m.unmount();
-    restoreSfc(ChoyFieldBase as any);
 
     const mapBinding = makeBinding({ Amount: null });
     const mapMount = mountField(mapBinding, {}, 'rules');
@@ -297,46 +295,17 @@ describe('DecimalField mount wiring', () => {
     const rules = (lastBaseProps.current?.rules || []) as any[];
     const rule = rules[rules.length - 1];
 
-    let err: Error | undefined;
-    await new Promise<void>(resolve => {
-      rule.validator({}, null, (e?: Error) => {
-        err = e;
-        resolve();
+    async function validate(value: unknown): Promise<Error | undefined> {
+      return await new Promise<Error | undefined>(resolve => {
+        rule.validator({}, value, (e?: Error) => resolve(e));
       });
-    });
-    expect(err).toBeUndefined();
+    }
 
-    await new Promise<void>(resolve => {
-      rule.validator({}, '', (e?: Error) => {
-        err = e;
-        resolve();
-      });
-    });
-    expect(err).toBeUndefined();
-
-    await new Promise<void>(resolve => {
-      rule.validator({}, '0.5', (e?: Error) => {
-        err = e;
-        resolve();
-      });
-    });
-    expect(err?.message).toBe('Must not be less than 1');
-
-    await new Promise<void>(resolve => {
-      rule.validator({}, '11', (e?: Error) => {
-        err = e;
-        resolve();
-      });
-    });
-    expect(err?.message).toBe('Must not be greater than 10');
-
-    await new Promise<void>(resolve => {
-      rule.validator({}, '5.00', (e?: Error) => {
-        err = e;
-        resolve();
-      });
-    });
-    expect(err).toBeUndefined();
+    expect(await validate(null)).toBeUndefined();
+    expect(await validate('')).toBeUndefined();
+    expect((await validate('0.5'))?.message).toBe('Must not be less than 1');
+    expect((await validate('11'))?.message).toBe('Must not be greater than 10');
+    expect(await validate('5.00')).toBeUndefined();
     m.unmount();
   });
 });
