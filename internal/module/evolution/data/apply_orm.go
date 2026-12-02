@@ -92,6 +92,7 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 		flushRows := map[string]int{}
 		flushSingles := map[string]int{}
 		singleByModel := map[string]int{}
+		ormByModel := map[string]int64{}
 		pending := make([]preparedORMCreate, 0, 8)
 		flush := func(reason string) error {
 			if len(pending) == 0 {
@@ -102,6 +103,7 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 			ormDelta, mapDelta, err := l.flushPreparedCreatesTimed(ctx, tx, caller, pending)
 			ormMs += ormDelta
 			mappingMs += mapDelta
+			ormByModel[modelFull] += ormDelta
 			flushCalls[reason]++
 			flushRows[reason] += n
 			if n == 1 {
@@ -111,6 +113,16 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 			} else {
 				createManyCalls++
 				createManyRows += n
+			}
+			if l.runtimeScope != nil && l.runtimeScope.Logger() != nil {
+				l.runtimeScope.Logger().Debug("initdata apply orm flush",
+					"module", mod.Name,
+					"reason", reason,
+					"model", modelFull,
+					"rows", n,
+					"orm_ms", ormDelta,
+					"mapping_ms", mapDelta,
+				)
 			}
 			pending = pending[:0]
 			return err
@@ -197,6 +209,7 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 				"flush_end_rows", flushRows["end"],
 				"flush_end_singles", flushSingles["end"],
 				"single_models", formatSingleModelCounts(singleByModel),
+				"orm_by_model", formatSingleModelCounts(intMapFromInt64(ormByModel)),
 			)
 		}
 		return nil
@@ -247,6 +260,17 @@ func formatSingleModelCounts(counts map[string]int) string {
 		parts = append(parts, p.model+":"+strconv.Itoa(p.n))
 	}
 	return strings.Join(parts, ",")
+}
+
+func intMapFromInt64(in map[string]int64) map[string]int {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]int, len(in))
+	for k, v := range in {
+		out[k] = int(v)
+	}
+	return out
 }
 
 type preparedORMRecord struct {
