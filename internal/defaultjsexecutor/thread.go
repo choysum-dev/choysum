@@ -47,9 +47,10 @@ func (s threadState) String() string {
 type threadAction int
 
 const (
-	actionStop   threadAction = iota // Stop the thread
-	actionReload                     // Reload the thread's JavaScript engine
-	actionRetire                     // Retire the thread
+	actionStop       threadAction = iota // Stop the thread
+	actionReload                         // Reload the thread's JavaScript engine
+	actionRetire                         // Retire the thread
+	actionLoadAppend                     // Eval additional init scripts on the existing engine
 )
 
 // String returns the string representation of a threadAction.
@@ -61,6 +62,8 @@ func (a threadAction) String() string {
 		return "reload"
 	case actionRetire:
 		return "retire"
+	case actionLoadAppend:
+		return "load_append"
 	default:
 		return "unknown"
 	}
@@ -68,8 +71,9 @@ func (a threadAction) String() string {
 
 // threadActionRequest represents a request to perform an action on a thread.
 type threadActionRequest struct {
-	action threadAction // The action to perform
-	done   chan error   // Channel to signal completion and return any error
+	action  threadAction         // The action to perform
+	scripts []*jsengine.JsScript // Extra scripts for actionLoadAppend
+	done    chan error           // Channel to signal completion and return any error
 }
 
 // thread represents a single JavaScript execution thread.
@@ -197,7 +201,7 @@ func (t *thread) requestAction(action threadAction) error {
 
 func (t *thread) markDraining(action threadAction) {
 	switch action {
-	case actionStop, actionReload, actionRetire:
+	case actionStop, actionReload, actionRetire, actionLoadAppend:
 		if t.getState() == threadStateRunning {
 			t.setState(threadStateDraining)
 		}
@@ -345,7 +349,7 @@ func (t *thread) executeAction(req *threadActionRequest) (terminal bool) {
 			}
 			if req != nil {
 				switch req.action {
-				case actionReload:
+				case actionReload, actionLoadAppend:
 					t.setState(threadStateRunning)
 				case actionStop, actionRetire:
 					t.setState(threadStateStopped)
@@ -419,6 +423,31 @@ func (t *thread) executeAction(req *threadActionRequest) (terminal bool) {
 		t.completeAction(req, nil)
 		return false
 
+	case actionLoadAppend:
+		t.setState(threadStateReloading)
+		if t.jsEngine == nil {
+			err := fmt.Errorf("thread %s has no js engine for load append", t.name)
+			t.setState(threadStateRunning)
+			if t.executor != nil && t.executor.logger != nil {
+				t.executor.logger.Error("thread load append failed", "thread", t.name, "error", err)
+			}
+			t.completeAction(req, err)
+			return false
+		}
+		if len(req.scripts) > 0 {
+			if err := t.jsEngine.Load(req.scripts); err != nil {
+				t.setState(threadStateRunning)
+				if t.executor != nil && t.executor.logger != nil {
+					t.executor.logger.Error("thread load append failed", "thread", t.name, "error", err)
+				}
+				t.completeAction(req, err)
+				return false
+			}
+		}
+		t.setState(threadStateRunning)
+		t.completeAction(req, nil)
+		return false
+
 	case actionStop:
 		err := t.closeCurrentEngine()
 		t.setState(threadStateStopped)
@@ -487,6 +516,26 @@ func (t *thread) executeTask(task *task) {
 // reload sends a reload request to the thread and waits for completion.
 func (t *thread) reload() error {
 	return t.requestAction(actionReload)
+}
+
+func (t *thread) loadAppend(scripts []*jsengine.JsScript) error {
+	if t.isStopped() {
+		return fmt.Errorf("thread %s is stopped", t.name)
+	}
+	req := &threadActionRequest{
+		action:  actionLoadAppend,
+		scripts: scripts,
+		done:    make(chan error, 1),
+	}
+	if err := t.sendActionRequest(req); err != nil {
+		return err
+	}
+	select {
+	case err := <-req.done:
+		return err
+	case <-t.doneCh:
+		return fmt.Errorf("thread %s is stopped", t.name)
+	}
 }
 
 // stop gracefully stops the thread and waits for the goroutine to exit.

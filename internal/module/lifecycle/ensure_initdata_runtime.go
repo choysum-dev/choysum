@@ -21,11 +21,13 @@ import (
 var installedAppScriptsForInitdata = installedAppScripts
 var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
 
-// EnsureInitdataRuntime loads installed app scripts plus the current module build
-// script onto the executor so ORM initdata can resolve cross-app Model services.
-// Prefer dist/bundles/index.js when present (bundle mode); otherwise load each
-// installed app from dist/apps/<application>/index.js. The module being
-// installed/upgraded uses buildResult so Reload does not wait for Persist.
+// EnsureInitdataRuntime loads the canonical initdata script set onto the
+// executor so ORM initdata can resolve cross-app Model services.
+// Prefer dist/bundles/index.js when present; otherwise dist/apps/<app>/index.js.
+// Mid-install (before those exist) keeps the live executor prefix. The module
+// being installed/upgraded uses buildResult so loading does not wait for Persist.
+// Unchanged scripts skip; strict suffix growth uses LoadAppend when available;
+// otherwise Reload.
 func EnsureInitdataRuntime(
 	jsExec jsexecutor.ScriptExecutor,
 	runtimeScope scope.Scope,
@@ -43,63 +45,94 @@ func ensureInitdataRuntime(
 		return nil
 	}
 
-	merged := append([]*jsengine.JsScript{}, jsExec.GetJsScripts()...)
-	seen := make(map[string]struct{}, len(merged)+8)
-	for _, s := range merged {
-		if s == nil {
-			continue
-		}
-		key := strings.TrimSpace(s.FileName)
-		if key != "" {
-			seen[key] = struct{}{}
+	desired := buildInitdataDesiredScripts(jsExec, runtimeScope, buildResult)
+	if len(desired) == 0 {
+		return nil
+	}
+
+	current := jsExec.GetJsScripts()
+	if scriptsUnchanged(current, desired) {
+		logInitdataRuntimeMode(runtimeScope, "skip", 0, len(desired))
+		return nil
+	}
+
+	if suffix, ok := scriptsPrefixExtend(current, desired); ok {
+		if appender, ok := jsExec.(jsexecutor.InitScriptAppender); ok {
+			if err := appender.LoadAppend(suffix...); err != nil {
+				return xfmt.Errorf("append initdata runtime scripts: %w", err)
+			}
+			logInitdataRuntimeMode(runtimeScope, "append", len(suffix), len(desired))
+			return nil
 		}
 	}
 
-	for _, script := range installedAppScriptsForInitdata(runtimeScope) {
+	if err := jsExec.Reload(desired...); err != nil {
+		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
+	}
+	logInitdataRuntimeMode(runtimeScope, "reload", len(desired), len(desired))
+	return nil
+}
+
+// buildInitdataDesiredScripts returns the canonical initdata script set:
+// installed dist scripts (bundle or apps) when present; otherwise the live
+// executor prefix (needed mid-install before dist/apps or bundles exist).
+// Build content wins on the same FileName. Dist and live history are never
+// merged together, so staging vs dist FileNames do not double-stack.
+func buildInitdataDesiredScripts(
+	jsExec jsexecutor.ScriptExecutor,
+	runtimeScope scope.Scope,
+	buildResult *module.BuildResult,
+) []*jsengine.JsScript {
+	desired := make([]*jsengine.JsScript, 0, 8)
+	seen := make(map[string]int, 8) // FileName → index in desired
+
+	appendOrReplace := func(script *jsengine.JsScript) {
 		if script == nil {
-			continue
+			return
 		}
 		key := strings.TrimSpace(script.FileName)
-		if key != "" {
-			if _, ok := seen[key]; ok {
-				continue
-			}
-			seen[key] = struct{}{}
+		if key == "" {
+			desired = append(desired, script)
+			return
 		}
-		merged = append(merged, script)
+		if idx, ok := seen[key]; ok {
+			desired[idx] = script
+			return
+		}
+		seen[key] = len(desired)
+		desired = append(desired, script)
+	}
+
+	installed := installedAppScriptsForInitdata(runtimeScope)
+	if len(installed) > 0 {
+		for _, script := range installed {
+			appendOrReplace(script)
+		}
+	} else if jsExec != nil {
+		// Cold install / pre-publish: dist has no apps or bundle yet, so keep the
+		// already-loaded executor prefix and extend it with the current build.
+		for _, script := range jsExec.GetJsScripts() {
+			appendOrReplace(script)
+		}
 	}
 
 	if buildResult != nil {
 		script, _ := scriptFromBuildResultForInitdata(buildResult)
-		if script != nil {
-			key := strings.TrimSpace(script.FileName)
-			if key == "" {
-				merged = append(merged, script)
-			} else if _, ok := seen[key]; !ok {
-				seen[key] = struct{}{}
-				merged = append(merged, script)
-			} else {
-				// Prefer the in-memory build output over a stale dist copy.
-				for i, existing := range merged {
-					if existing != nil && strings.TrimSpace(existing.FileName) == key {
-						merged[i] = script
-						break
-					}
-				}
-			}
-		}
+		appendOrReplace(script)
 	}
 
-	if len(merged) == 0 {
-		return nil
+	return desired
+}
+
+func logInitdataRuntimeMode(runtimeScope scope.Scope, mode string, added, scriptCount int) {
+	if runtimeScope == nil || runtimeScope.Logger() == nil {
+		return
 	}
-	if scriptsUnchanged(jsExec.GetJsScripts(), merged) {
-		return nil
-	}
-	if err := jsExec.Reload(merged...); err != nil {
-		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
-	}
-	return nil
+	runtimeScope.Logger().Debug("initdata runtime scripts updated",
+		"mode", mode,
+		"added", added,
+		"script_count", scriptCount,
+	)
 }
 
 // scriptsUnchanged reports whether current and merged script lists match by
@@ -109,20 +142,42 @@ func scriptsUnchanged(current, merged []*jsengine.JsScript) bool {
 		return false
 	}
 	for i := range merged {
-		var curName, curContent, merName, merContent string
-		if current[i] != nil {
-			curName = current[i].FileName
-			curContent = current[i].Content
-		}
-		if merged[i] != nil {
-			merName = merged[i].FileName
-			merContent = merged[i].Content
-		}
-		if curName != merName || curContent != merContent {
+		if !scriptEntryEqual(current[i], merged[i]) {
 			return false
 		}
 	}
 	return true
+}
+
+// scriptsPrefixExtend reports whether desired extends current as a strict
+// suffix (same FileName+Content prefix). Returns the new trailing scripts.
+func scriptsPrefixExtend(current, desired []*jsengine.JsScript) ([]*jsengine.JsScript, bool) {
+	if len(desired) <= len(current) {
+		return nil, false
+	}
+	for i := range current {
+		if !scriptEntryEqual(current[i], desired[i]) {
+			return nil, false
+		}
+	}
+	suffix := append([]*jsengine.JsScript{}, desired[len(current):]...)
+	if len(suffix) == 0 {
+		return nil, false
+	}
+	return suffix, true
+}
+
+func scriptEntryEqual(a, b *jsengine.JsScript) bool {
+	var aName, aContent, bName, bContent string
+	if a != nil {
+		aName = a.FileName
+		aContent = a.Content
+	}
+	if b != nil {
+		bName = b.FileName
+		bContent = b.Content
+	}
+	return aName == bName && aContent == bContent
 }
 
 func installedAppScripts(runtimeScope scope.Scope) []*jsengine.JsScript {

@@ -532,6 +532,37 @@ func (p *pool) reload() error {
 	return reloadError
 }
 
+// loadAppend evals additional init scripts on each live thread without recreating engines.
+func (p *pool) loadAppend(scripts []*jsengine.JsScript) error {
+	p.controlMu.Lock()
+	defer p.controlMu.Unlock()
+
+	if err := p.admissionError(); err != nil {
+		return err
+	}
+
+	threads := p.snapshotThreads()
+	var appendErr error
+	for _, t := range threads {
+		if err := p.admissionError(); err != nil {
+			return err
+		}
+		if err := t.loadAppend(scripts); err != nil {
+			appendErr = fmt.Errorf("failed to load-append thread %s: %w", t.name, err)
+			break
+		}
+	}
+
+	if p.executor.logger != nil && appendErr == nil {
+		p.executor.logger.Debug("thread pool load append completed",
+			"thread_count", p.threadCount,
+			"added", len(scripts),
+		)
+	}
+
+	return appendErr
+}
+
 // retireThreads runs the background cleanup process for idle or overused threads.
 func (p *pool) retireThreads() {
 	defer close(p.cleanupDone)

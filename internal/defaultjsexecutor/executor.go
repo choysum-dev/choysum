@@ -400,6 +400,66 @@ func (e *JsExecutor) Reload(scripts ...*jsengine.JsScript) error {
 	return err
 }
 
+// LoadAppend evals additional initialization scripts on existing engines without
+// recreating them, then appends those scripts to the executor script list.
+func (e *JsExecutor) LoadAppend(scripts ...*jsengine.JsScript) error {
+	if e.pool == nil {
+		return fmt.Errorf("thread pool is not initialized")
+	}
+	if len(scripts) == 0 {
+		return nil
+	}
+
+	e.controlMu.Lock()
+	switch e.getState() {
+	case executorStateNew, executorStateStarting:
+		e.controlMu.Unlock()
+		return errExecutorNotStarted
+	case executorStateRunning:
+		if e.stopRequested {
+			e.controlMu.Unlock()
+			return errExecutorStopping
+		}
+		e.setState(executorStateReloading)
+	case executorStateReloading:
+		e.controlMu.Unlock()
+		return errExecutorReloading
+	case executorStateStopping:
+		e.controlMu.Unlock()
+		return errExecutorStopping
+	case executorStateStopped:
+		e.controlMu.Unlock()
+		return errExecutorStopped
+	default:
+		e.controlMu.Unlock()
+		return nil
+	}
+	e.controlMu.Unlock()
+
+	err := e.pool.loadAppend(scripts)
+	if err == nil {
+		e.AppendJsScripts(scripts...)
+	}
+
+	e.controlMu.Lock()
+	if e.stopRequested {
+		e.ensureStopDoneLocked()
+		e.setState(executorStateStopping)
+		e.controlMu.Unlock()
+		stopErr := e.pool.stop()
+		e.controlMu.Lock()
+		e.completeStopLocked(stopErr)
+		e.controlMu.Unlock()
+		if stopErr != nil {
+			return stopErr
+		}
+		return errExecutorStopping
+	}
+	e.setState(executorStateRunning)
+	e.controlMu.Unlock()
+	return err
+}
+
 // WithJsEngine configures the JavaScript engine builder and options.
 func WithJsEngine(engineFactory jsengine.JsEngineFactory) func(*JsExecutor) {
 	return func(executor *JsExecutor) {

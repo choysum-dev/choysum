@@ -354,6 +354,59 @@ func TestJsExecutor_Reload(t *testing.T) {
 	}
 }
 
+type countingLoadEngine struct {
+	loadCount *atomic.Int32
+}
+
+func (e *countingLoadEngine) Load(_ []*jsengine.JsScript) error {
+	if e.loadCount != nil {
+		e.loadCount.Add(1)
+	}
+	return nil
+}
+func (e *countingLoadEngine) Execute(_ context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return &jsengine.JsResponse{Id: req.Id}, nil
+}
+func (e *countingLoadEngine) Close() error { return nil }
+
+func TestJsExecutor_LoadAppend(t *testing.T) {
+	var loadCount atomic.Int32
+	var createCount atomic.Int32
+	executor, err := newExecutorForTest(
+		WithJsEngine(func() (jsengine.JsEngine, error) {
+			createCount.Add(1)
+			return &countingLoadEngine{loadCount: &loadCount}, nil
+		}),
+		WithJsScripts(&JsScript{FileName: "a.js", Content: "1"}),
+	)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := executor.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer executor.Stop()
+
+	baseCreates := createCount.Load()
+	baseLoads := loadCount.Load()
+	if err := executor.LoadAppend(&JsScript{FileName: "b.js", Content: "2"}); err != nil {
+		t.Fatalf("LoadAppend: %v", err)
+	}
+	if createCount.Load() != baseCreates {
+		t.Fatalf("LoadAppend recreated engines: created=%d want %d", createCount.Load(), baseCreates)
+	}
+	if loadCount.Load() <= baseLoads {
+		t.Fatalf("LoadAppend did not Load on existing engine: loads=%d base=%d", loadCount.Load(), baseLoads)
+	}
+	got := executor.GetJsScripts()
+	if len(got) != 2 || got[0].FileName != "a.js" || got[1].FileName != "b.js" {
+		t.Fatalf("scripts after append = %#v", got)
+	}
+	if err := executor.LoadAppend(); err != nil {
+		t.Fatalf("empty LoadAppend: %v", err)
+	}
+}
+
 func TestJsExecutor_ReloadRecreatesEngine(t *testing.T) {
 	tracker := &reloadTracker{}
 

@@ -39,3 +39,9 @@ type ScriptExecutor interface {
 	SetJsScripts(scripts []*jsengine.JsScript)
 	Reload(scripts ...*jsengine.JsScript) error
 }
+
+// InitScriptAppender is an optional ScriptExecutor capability: eval additional
+// init scripts on existing engines without a full Reload.
+type InitScriptAppender interface {
+	LoadAppend(scripts ...*jsengine.JsScript) error
+}
