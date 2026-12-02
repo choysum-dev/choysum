@@ -301,13 +301,12 @@ describe('ChoyManyToManyTreeField patch coverage', () => {
     expect(afterCheck[0]?.Id).toBe('c9');
     expect(afterCheck[0]?.DisplayName).toBe('Nine');
 
-    const beforeSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string }>;
+    const beforeSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
     ss.syncingTree = true;
     ss.onCheck({}, { checkedKeys: ['c9', 'extra'] });
     ss.syncingTree = false;
-    const afterSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string }>;
-    expect(afterSyncGuard).toHaveLength(beforeSyncGuard.length);
-    expect(afterSyncGuard[0]?.Id).toBe(beforeSyncGuard[0]?.Id);
+    const afterSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
+    expect(afterSyncGuard).toEqual(beforeSyncGuard);
 
     m.unmount();
   });
