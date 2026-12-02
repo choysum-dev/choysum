@@ -5,6 +5,9 @@ package dataloader_test
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,10 +19,11 @@ import (
 )
 
 type initdataORMCaller struct {
-	creates int
-	updates int
-	last    importcaller.CallRequest
-	idSeq   int
+	creates     int
+	updates     int
+	last        importcaller.CallRequest
+	createsReqs []importcaller.CallRequest
+	idSeq       int
 }
 
 func (c *initdataORMCaller) Call(_ context.Context, req importcaller.CallRequest) (any, error) {
@@ -28,6 +32,7 @@ func (c *initdataORMCaller) Call(_ context.Context, req importcaller.CallRequest
 	case "Create":
 		c.creates++
 		c.idSeq++
+		c.createsReqs = append(c.createsReqs, req)
 		return map[string]any{"Id": "orm-row-" + strings.TrimSpace(req.Model) + "-" + strconv.Itoa(c.idSeq)}, nil
 	case "UpdateById":
 		c.updates++
@@ -119,4 +124,95 @@ func TestApplyFilesORM_NoUpdateSkipsUpdate(t *testing.T) {
 	if caller2.updates != 0 || caller2.creates != 0 {
 		t.Fatalf("expected no ORM writes on noupdate mapping, creates=%d updates=%d", caller2.creates, caller2.updates)
 	}
+}
+
+// Base-master style: cross-file xml_id ref + i18n Name bag reach ORM Create vals.
+func TestApplyFilesORM_CrossFileRefAndNameBag(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "currencies.json"), mustJSON(t, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "currency_usd", "application": "auth", "model": "group",
+				"noupdate": true,
+				"values": map[string]any{
+					"code": "USD",
+					"Name": map[string]any{"en_US": "US Dollar", "zh_CN": "美元"},
+				},
+			},
+		},
+	}), 0o644); err != nil {
+		t.Fatalf("write currencies: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "countries.json"), mustJSON(t, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "country_us", "application": "auth", "model": "User",
+				"noupdate": true,
+				"values": map[string]any{
+					"code":     "US",
+					"Name":     map[string]any{"en_US": "United States"},
+					"group_id": map[string]any{"ref": "auth.currency_usd"},
+				},
+			},
+		},
+	}), 0o644); err != nil {
+		t.Fatalf("write countries: %v", err)
+	}
+
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	caller := &initdataORMCaller{}
+	if err := dataloader.New(runtimeScope).ApplyFilesORM(context.Background(), mod, []string{"countries.json", "currencies.json"}, caller); err != nil {
+		t.Fatalf("ApplyFilesORM: %v", err)
+	}
+	if caller.creates != 2 {
+		t.Fatalf("creates = %d, want 2", caller.creates)
+	}
+
+	var currencyCreate, countryCreate *importcaller.CallRequest
+	for i := range caller.createsReqs {
+		req := &caller.createsReqs[i]
+		switch req.Model {
+		case "auth.group":
+			currencyCreate = req
+		case "auth.User":
+			countryCreate = req
+		}
+	}
+	if currencyCreate == nil || countryCreate == nil {
+		t.Fatalf("creates = %#v, want group then User", caller.createsReqs)
+	}
+	currencyVals, _ := currencyCreate.Args[0].(map[string]any)
+	nameBag, _ := currencyVals["Name"].(map[string]any)
+	if nameBag["en_US"] != "US Dollar" || nameBag["zh_CN"] != "美元" {
+		t.Fatalf("currency Name bag = %#v", currencyVals["Name"])
+	}
+	countryVals, _ := countryCreate.Args[0].(map[string]any)
+	if countryVals["GroupId"] != "orm-row-auth.group-1" {
+		t.Fatalf("resolved GroupId = %#v, want orm-row-auth.group-1", countryVals["GroupId"])
+	}
+
+	db := runtimeScope.Session().DB
+	var currencyMapping, countryMapping modmeta.ModelData
+	if err := db.Where("module = ? AND name = ?", "auth", "currency_usd").First(&currencyMapping).Error; err != nil {
+		t.Fatalf("currency mapping: %v", err)
+	}
+	if err := db.Where("module = ? AND name = ?", "auth", "country_us").First(&countryMapping).Error; err != nil {
+		t.Fatalf("country mapping: %v", err)
+	}
+	if !currencyMapping.NoUpdate || !countryMapping.NoUpdate {
+		t.Fatalf("noupdate flags = currency:%v country:%v", currencyMapping.NoUpdate, countryMapping.NoUpdate)
+	}
+	if currencyMapping.ResID == "" || countryMapping.ResID == "" {
+		t.Fatalf("mappings missing ResID: %#v %#v", currencyMapping, countryMapping)
+	}
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	return b
 }
