@@ -50,14 +50,14 @@ describe('PreferencesDialog helpers / submit / security', () => {
   const languageBrowse = fnRecorder(async (id: string) => ({ Id: id, Code: 'en_US' }));
   const messageErrors: string[] = [];
   const messageSuccess: string[] = [];
-  let origError: typeof ChoyMessage.error;
-  let origSuccess: typeof ChoyMessage.success;
+  let origError: typeof ChoyMessage.error = ChoyMessage.error.bind(ChoyMessage);
+  let origSuccess: typeof ChoyMessage.success = ChoyMessage.success.bind(ChoyMessage);
 
   beforeEach(() => {
     messageErrors.length = 0;
     messageSuccess.length = 0;
-    origError = ChoyMessage.error.bind(ChoyMessage);
-    origSuccess = ChoyMessage.success.bind(ChoyMessage);
+    origError ??= ChoyMessage.error.bind(ChoyMessage);
+    origSuccess ??= ChoyMessage.success.bind(ChoyMessage);
     ChoyMessage.error = ((msg: string, opts?: Parameters<typeof ChoyMessage.error>[1]) => {
       messageErrors.push(String(msg));
       return origError(msg, opts);
@@ -194,7 +194,14 @@ describe('PreferencesDialog helpers / submit / security', () => {
     await nextTick();
     const ss = m.setupState() as PrefSetup;
     ss.onThemeDraftApply('dark', 'compact');
+    const afterFirst =
+      document.documentElement.getAttribute('data-theme') ||
+      document.documentElement.className;
     ss.onThemeDraftApply('dark', 'compact');
+    const afterSecond =
+      document.documentElement.getAttribute('data-theme') ||
+      document.documentElement.className;
+    expect(afterSecond).toBe(afterFirst);
     ss.restoreOpeningThemeIfNeeded();
     m.unmount();
   });
@@ -213,12 +220,15 @@ describe('PreferencesDialog helpers / submit / security', () => {
     ss.onOpenChangePassword();
     await flushPromises();
     expect(useDialogStack().value.length).toBeGreaterThan(0);
+    const top = useDialogStack().value[useDialogStack().value.length - 1] as any;
+    const compName = String(top?.component?.name || top?.component?.__name || '');
+    expect(compName).toMatch(/ChangePassword/i);
     closeAllDialogs();
     m.unmount();
   });
 
   test('onPreferencesSubmit success closes dialog and toasts', async () => {
-    const { m, props } = mountPrefs();
+    const { m, props, auth } = mountPrefs();
     await flushPromises();
     await nextTick();
     const ss = m.setupState() as PrefSetup;
@@ -226,8 +236,8 @@ describe('PreferencesDialog helpers / submit / security', () => {
       Id: 'u-pref',
       LanguageId: 'lang_en',
       Timezone: 'UTC',
-      Theme: 'light',
-      Density: 'comfortable',
+      Theme: 'dark',
+      Density: 'compact',
       FirstName: 'Ada',
       LastName: 'Lovelace',
     }));
@@ -235,8 +245,8 @@ describe('PreferencesDialog helpers / submit / security', () => {
       formData: {
         LanguageId: 'lang_en',
         Timezone: 'UTC',
-        Theme: 'light',
-        Density: 'comfortable',
+        Theme: 'dark',
+        Density: 'compact',
         FirstName: 'Ada',
         LastName: 'Lovelace',
       },
@@ -247,6 +257,8 @@ describe('PreferencesDialog helpers / submit / security', () => {
     expect(messageSuccess.some(s => /Preferences updated/i.test(s))).toBe(true);
     expect(props.modelValue).toBe(false);
     expect(unwrapRef(ss.saving)).toBe(false);
+    expect(auth.currentUser.FirstName).toBe('Ada');
+    expect(auth.currentUser.Theme).toBe('dark');
     m.unmount();
   });
 
@@ -264,6 +276,7 @@ describe('PreferencesDialog helpers / submit / security', () => {
     });
     expect(props.modelValue).toBe(true);
     expect(messageErrors.some(s => /write failed/i.test(s))).toBe(true);
+    expect(unwrapRef(ss.saving)).toBe(false);
     m.unmount();
   });
 });

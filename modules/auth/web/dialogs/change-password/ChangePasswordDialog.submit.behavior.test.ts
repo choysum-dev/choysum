@@ -31,8 +31,9 @@ describe('ChangePasswordDialog submit / reset', () => {
   const refreshToken = fnRecorder(async (_force?: boolean) => undefined);
   const messageErrors: string[] = [];
   const messageSuccess: string[] = [];
-  let origError: typeof ChoyMessage.error;
-  let origSuccess: typeof ChoyMessage.success;
+  // Capture once so afterEach never restores undefined if beforeEach fails early.
+  let origError: typeof ChoyMessage.error = ChoyMessage.error.bind(ChoyMessage);
+  let origSuccess: typeof ChoyMessage.success = ChoyMessage.success.bind(ChoyMessage);
 
   beforeEach(() => {
     ensureMessageSpies();
@@ -50,8 +51,8 @@ describe('ChangePasswordDialog submit / reset', () => {
   function ensureMessageSpies() {
     messageErrors.length = 0;
     messageSuccess.length = 0;
-    origError = ChoyMessage.error.bind(ChoyMessage);
-    origSuccess = ChoyMessage.success.bind(ChoyMessage);
+    origError ??= ChoyMessage.error.bind(ChoyMessage);
+    origSuccess ??= ChoyMessage.success.bind(ChoyMessage);
     ChoyMessage.error = ((msg: string, opts?: Parameters<typeof ChoyMessage.error>[1]) => {
       messageErrors.push(String(msg));
       return origError(msg, opts);
@@ -131,6 +132,7 @@ describe('ChangePasswordDialog submit / reset', () => {
     expect(props.modelValue).toBe(true);
     expect(messageErrors.some(s => /bad current password/i.test(s))).toBe(true);
     expect(refreshToken.calls.length).toBe(0);
+    expect(unwrapRef(ss.saving)).toBe(false);
     m.unmount();
   });
 
