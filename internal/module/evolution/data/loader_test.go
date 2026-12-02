@@ -980,6 +980,33 @@ func TestTopoOrderOrCycleBatch_EarlierBarrierBeforeLargerLaterCluster(t *testing
 	}
 }
 
+func TestPlanBatchRecordOrder_DuplicateRefsShareOneEdge(t *testing.T) {
+	// Two fields on the same record pointing at one target must not create two
+	// graph edges (addEdge ignores duplicates).
+	l, db := newTestLoader(t)
+	owner := &meta.Module{Name: "auth"}
+	batch := []batchRecord{
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 0, Rec: record{
+			Module: "auth", Name: "target", Application: "auth", Model: "group",
+			Values: map[string]any{"Code": "T"},
+		}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 1, Rec: record{
+			Module: "auth", Name: "src", Application: "auth", Model: "User",
+			Values: map[string]any{
+				"a": map[string]any{"ref": "auth.target"},
+				"b": map[string]any{"ref": "auth.target"},
+			},
+		}},
+	}
+	order, err := l.planBatchRecordOrder(db, owner, batch)
+	if err != nil {
+		t.Fatalf("planBatchRecordOrder: %v", err)
+	}
+	if len(order) != 2 || order[0] != 0 || order[1] != 1 {
+		t.Fatalf("order=%v want [0 1]", order)
+	}
+}
+
 func makeRange(n int) []int {
 	out := make([]int, n)
 	for i := range out {

@@ -5,13 +5,18 @@ package dataloader
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/rs/xid"
 )
 
 type wbCaller struct {
@@ -277,4 +282,180 @@ func TestApplyRecordORM_createError(t *testing.T) {
 	if err == nil {
 		t.Fatal("want create error")
 	}
+}
+
+func TestRecordRefsPendingCreates(t *testing.T) {
+	t.Parallel()
+	if recordRefsPendingCreates(record{}, nil) {
+		t.Fatal("empty pending")
+	}
+	pending := []preparedORMCreate{{moduleName: "auth", localName: "g1"}}
+	rec := record{Values: map[string]any{"group_id": map[string]any{"ref": "auth.g1"}}}
+	if !recordRefsPendingCreates(rec, pending) {
+		t.Fatal("expected ref hit pending")
+	}
+	rec = record{Values: map[string]any{"group_id": map[string]any{"ref": "auth.other"}}}
+	if recordRefsPendingCreates(rec, pending) {
+		t.Fatal("unexpected ref hit")
+	}
+	rec = record{Values: map[string]any{"group_id": map[string]any{"ref": "not-a-ref"}}}
+	if recordRefsPendingCreates(rec, pending) {
+		t.Fatal("invalid ref shape")
+	}
+}
+
+type createManyCaller struct {
+	wbCaller
+	resp any
+}
+
+func (c *createManyCaller) Call(ctx context.Context, req importcaller.CallRequest) (any, error) {
+	if req.Method == "CreateMany" {
+		return c.resp, c.createErr
+	}
+	return c.wbCaller.Call(ctx, req)
+}
+
+func TestFlushPreparedCreates_branches(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	if err := l.flushPreparedCreates(context.Background(), tx, &wbCaller{}, nil); err != nil {
+		t.Fatalf("empty pending: %v", err)
+	}
+	var model meta.Model
+	if err := tx.Where("application = ? AND name = ?", "auth", "group").First(&model).Error; err != nil {
+		t.Fatal(err)
+	}
+	prep := preparedORMCreate{
+		filePath: "f.json", recordIndex: 0,
+		rec:        record{Module: "auth", Name: "one", Application: "auth", Model: "group"},
+		moduleName: "auth", localName: "one", app: "auth", modelName: "group",
+		ormModelFull: "auth.group", model: &model, vals: map[string]any{"Code": "A"},
+	}
+	err := l.flushPreparedCreates(context.Background(), tx, &createManyCaller{createErr: errors.New("many boom")}, []preparedORMCreate{prep, prep})
+	if err == nil {
+		t.Fatal("want create many error")
+	}
+	err = l.flushPreparedCreates(context.Background(), tx, &createManyCaller{resp: []any{map[string]any{"Id": "only-one"}}}, []preparedORMCreate{prep, {
+		filePath: "f.json", recordIndex: 1,
+		rec:        record{Module: "auth", Name: "two", Application: "auth", Model: "group"},
+		moduleName: "auth", localName: "two", app: "auth", modelName: "group",
+		ormModelFull: "auth.group", model: &model, vals: map[string]any{"Code": "B"},
+	}})
+	if err == nil {
+		t.Fatal("want CreateMany length mismatch error")
+	}
+	execLoaderTestSQL(t, tx, `CREATE TRIGGER block_model_data_batch_ins BEFORE INSERT ON meta_model_data BEGIN SELECT RAISE(ABORT, 'blocked'); END`)
+	err = l.flushPreparedCreates(context.Background(), tx, &createManyCaller{resp: []any{
+		map[string]any{"Id": "id-1"},
+		map[string]any{"Id": "id-2"},
+	}}, []preparedORMCreate{prep, {
+		filePath: "f.json", recordIndex: 1,
+		rec:        record{Module: "auth", Name: "two", Application: "auth", Model: "group"},
+		moduleName: "auth", localName: "two", app: "auth", modelName: "group",
+		ormModelFull: "auth.group", model: &model, vals: map[string]any{"Code": "B"},
+	}})
+	if err == nil {
+		t.Fatal("want model_data batch insert error")
+	}
+}
+
+type failFlushCaller struct {
+	wbCaller
+	failCreateMany bool
+}
+
+func (c *failFlushCaller) Call(ctx context.Context, req importcaller.CallRequest) (any, error) {
+	if c.failCreateMany && req.Method == "CreateMany" {
+		return nil, errors.New("flush boom")
+	}
+	if req.Method == "CreateMany" {
+		rows, _ := req.Args[0].([]map[string]any)
+		out := make([]any, 0, len(rows))
+		for i := range rows {
+			out = append(out, map[string]any{"Id": fmt.Sprintf("id-%d", i)})
+		}
+		return out, nil
+	}
+	return c.wbCaller.Call(ctx, req)
+}
+
+func TestApplyFilesORM_flushBranchesWhitebox(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	dir := t.TempDir()
+	writeInitdataFileForWhitebox(t, dir, "a.json", []record{
+		{Module: "auth", Name: "pending_a", Application: "auth", Model: "group", Values: map[string]any{"code": "A"}},
+		{Module: "auth", Name: "pending_b", Application: "auth", Model: "group", Values: map[string]any{"code": "B"}},
+		{Module: "auth", Name: "sync_map", Application: "auth", Model: "group", Values: map[string]any{"code": "U"}},
+	})
+	tx := rs.Session().DB
+	if err := tx.Create(&modmeta.ModelData{
+		Module: "auth", Name: "sync_map", Application: "auth",
+		ModelId: loaderTestModelID(t, tx, "auth", "group"), ModelName: "group", ResID: "res-sync-flush", NoUpdate: false,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	if err := l.applyFilesORM(context.Background(), mod, []string{"a.json"}, &failFlushCaller{failCreateMany: true}); err == nil {
+		t.Fatal("want flush error on existing row")
+	}
+
+	writeInitdataFileForWhitebox(t, dir, "b.json", []record{
+		{Module: "auth", Name: "g_one", Application: "auth", Model: "group", Values: map[string]any{"code": "G1"}},
+		{Module: "auth", Name: "g_two", Application: "auth", Model: "group", Values: map[string]any{"code": "G2"}},
+		{Module: "auth", Name: "u_after", Application: "auth", Model: "User", Values: map[string]any{"code": "U"}},
+	})
+	if err := l.applyFilesORM(context.Background(), mod, []string{"b.json"}, &failFlushCaller{failCreateMany: true}); err == nil {
+		t.Fatal("want flush error on model switch")
+	}
+}
+
+func TestApplyFilesORM_pendingLanguageCodesDuringCreateMany(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	langModel := &meta.Model{Application: "base", Name: "Language", ModelTable: "base_language_apply"}
+	langModel.Id.String = xid.New().String()
+	langModel.Id.Valid = true
+	if err := tx.Create(langModel).Error; err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	writeInitdataFileForWhitebox(t, dir, "lang.json", []record{
+		{Module: "base", Name: "language_fr", Application: "base", Model: "Language", Values: map[string]any{"code": "fr_FR", "Name": "French"}},
+		{Module: "base", Name: "language_de", Application: "base", Model: "Language", Values: map[string]any{"code": "de_DE", "Name": "German"}},
+	})
+	mod := &meta.Module{Name: "base", ApplicationStr: "base", Path: dir}
+	if err := l.applyFilesORM(context.Background(), mod, []string{"lang.json"}, &failFlushCaller{}); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	ok, err := l.languageCodeExists(tx, "de_DE")
+	if err != nil || !ok {
+		t.Fatalf("pending language visible during apply: %v %v", ok, err)
+	}
+}
+
+func writeInitdataFileForWhitebox(t *testing.T, dir, name string, recs []record) {
+	t.Helper()
+	payload := map[string]any{"records": make([]any, len(recs))}
+	for i, r := range recs {
+		payload["records"].([]any)[i] = map[string]any{
+			"module": r.Module, "name": r.Name, "application": r.Application, "model": r.Model,
+			"values": r.Values,
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), mustJSONWhitebox(t, payload), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func mustJSONWhitebox(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

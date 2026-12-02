@@ -53,10 +53,7 @@ func DefaultSQLiteDSN(defaultChoysumPath string) string {
 	}
 	// Encode via url.Values so the query matches EnsureSQLiteDSNDefaults
 	// (sorted keys) after applyPathInvariants runs twice.
-	query, err := url.ParseQuery(defaultSQLiteDSNParams)
-	if err != nil {
-		return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), defaultSQLiteDSNParams)
-	}
+	query, _ := url.ParseQuery(defaultSQLiteDSNParams)
 	return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), query.Encode())
 }
 
@@ -69,10 +66,7 @@ func EnsureSQLiteDSNDefaults(dsn string) string {
 		return trimmed
 	}
 
-	defaults, err := url.ParseQuery(defaultSQLiteDSNParams)
-	if err != nil {
-		return trimmed
-	}
+	defaults, _ := url.ParseQuery(defaultSQLiteDSNParams)
 
 	lower := strings.ToLower(trimmed)
 	if strings.Contains(trimmed, "://") && !strings.HasPrefix(lower, "file:") {

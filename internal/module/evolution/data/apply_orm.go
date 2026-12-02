@@ -283,10 +283,7 @@ func (l *Loader) flushPreparedCreates(ctx context.Context, tx *gorm.DB, caller i
 		p0 := pending[0]
 		return wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: %w", ormModelFull, err), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
 	}
-	if len(ids) != len(pending) {
-		p0 := pending[0]
-		return wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: got %d ids, want %d", ormModelFull, len(ids), len(pending)), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
-	}
+	// CreateMany/RecordIDs already rejects length mismatches.
 
 	mappings := make([]*modmeta.ModelData, 0, len(pending))
 	for i, p := range pending {

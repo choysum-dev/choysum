@@ -122,27 +122,28 @@ func (e *QuickjsEngine) Load(scripts []*jsengine.JsScript) error {
 			_, _ = e.Ctx.Compile(script.Content, quickjs.EvalFileName(script.FileName))
 			stats.CompileMs += time.Since(compileStarted).Milliseconds()
 		}
-		ret := e.Ctx.Eval(script.Content, quickjs.EvalFileName(script.FileName), quickjs.EvalAwait(true))
-		if ret == nil {
+		ret := evalInitScript(e.Ctx, script.Content, script.FileName)
+		if ret == nil || ret.IsException() {
+			if ret != nil {
+				ret.Free()
+			}
 			stats.EvalMs = time.Since(started).Milliseconds() - stats.CompileMs
 			e.lastLoadStats = stats
-			return fmt.Errorf("failed to execute init script %s: eval returned nil", script.FileName)
-		}
-		if ret.IsException() {
-			ret.Free()
-			stats.EvalMs = time.Since(started).Milliseconds() - stats.CompileMs
-			e.lastLoadStats = stats
+			if ret == nil {
+				return fmt.Errorf("failed to execute init script %s: eval returned nil", script.FileName)
+			}
 			return fmt.Errorf("failed to execute init script %s: %w", script.FileName, NormalizeException(e.Ctx.Exception(), "exception without details"))
 		}
 		ret.Free()
 	}
-	elapsed := time.Since(started).Milliseconds()
-	stats.EvalMs = elapsed - stats.CompileMs
-	if stats.EvalMs < 0 {
-		stats.EvalMs = 0
-	}
+	stats.EvalMs = time.Since(started).Milliseconds() - stats.CompileMs
 	e.lastLoadStats = stats
 	return nil
+}
+
+// evalInitScript runs one init script. Overridden in tests to force a nil Value.
+var evalInitScript = func(ctx *quickjs.Context, content, fileName string) *quickjs.Value {
+	return ctx.Eval(content, quickjs.EvalFileName(fileName), quickjs.EvalAwait(true))
 }
 
 // Execute runs a JavaScript request using the embedded RPC script as the entry point.

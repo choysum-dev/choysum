@@ -231,11 +231,7 @@ func scriptsPrefixExtend(current, desired []*jsengine.JsScript) ([]*jsengine.JsS
 			return nil, false
 		}
 	}
-	suffix := append([]*jsengine.JsScript{}, desired[len(current):]...)
-	if len(suffix) == 0 {
-		return nil, false
-	}
-	return suffix, true
+	return append([]*jsengine.JsScript{}, desired[len(current):]...), true
 }
 
 func scriptEntryEqual(a, b *jsengine.JsScript) bool {

@@ -405,6 +405,77 @@ func mustJSON(t *testing.T, v any) []byte {
 	}
 	return b
 }
+func TestApplyFilesORM_refFlushAndCreateManyErrors(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "parent_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "P"},
+			},
+			map[string]any{
+				"module": "auth", "name": "parent_g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "P2"},
+			},
+			map[string]any{
+				"module": "auth", "name": "child_u", "application": "auth", "model": "User",
+				"values": map[string]any{
+					"code":     "C",
+					"group_id": map[string]any{"ref": "auth.parent_g"},
+				},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, &errORMCaller{method: "CreateMany", err: errors.New("many failed")}); err == nil {
+		t.Fatal("want CreateMany error on ref flush")
+	}
+}
+
+func TestApplyFilesORM_existingRecordFlushesPending(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "batch_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B1"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	caller := &initdataORMCaller{}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller); err != nil {
+		t.Fatalf("first create: %v", err)
+	}
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "batch_g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B2"},
+			},
+			map[string]any{
+				"module": "auth", "name": "batch_g3", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B3"},
+			},
+			map[string]any{
+				"module": "auth", "name": "batch_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B1-upd"},
+			},
+		},
+	})
+	caller2 := &initdataORMCaller{}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller2); err != nil {
+		t.Fatalf("mixed batch: %v", err)
+	}
+	if caller2.createManys != 1 || caller2.updates != 1 {
+		t.Fatalf("createManys=%d updates=%d want 1 each", caller2.createManys, caller2.updates)
+	}
+}
+
 func TestApplyFilesORM_ValidationErrors(t *testing.T) {
 	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
 	dir := t.TempDir()

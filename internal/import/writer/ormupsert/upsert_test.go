@@ -171,6 +171,57 @@ func TestExistsByID(t *testing.T) {
 	}
 }
 
+func TestRecordIDs_zeroWantLen(t *testing.T) {
+	t.Parallel()
+	ids, err := ormupsert.RecordIDs([]any{map[string]any{"Id": "x"}}, 0)
+	if err != nil || ids != nil {
+		t.Fatalf("want nil,nil got %#v %v", ids, err)
+	}
+}
+
+func TestRecordIDs_mapAndSliceShapes(t *testing.T) {
+	t.Parallel()
+	for name, resp := range map[string]any{
+		"records": map[string]any{"records": []any{map[string]any{"Id": "a"}, map[string]any{"Id": "b"}}},
+		"Records": map[string]any{"Records": []any{map[string]any{"id": "a"}, map[string]any{"id": "b"}}},
+		"Id map":  map[string]any{"Id": "solo"},
+		"id map":  map[string]any{"id": "solo"},
+	} {
+		resp := resp
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			want := 2
+			if name == "Id map" || name == "id map" {
+				want = 1
+			}
+			ids, err := ormupsert.RecordIDs(resp, want)
+			if err != nil {
+				t.Fatalf("RecordIDs: %v", err)
+			}
+			if len(ids) != want {
+				t.Fatalf("ids=%#v", ids)
+			}
+		})
+	}
+	if _, err := ormupsert.RecordIDs(map[string]any{"Name": "x"}, 1); err == nil {
+		t.Fatal("empty recordRows should fail RecordIDs")
+	}
+}
+
+func TestCreateMany_recordsMapShape(t *testing.T) {
+	t.Parallel()
+	c := &stubCaller{resp: map[string]any{
+		"records": []any{
+			map[string]any{"Id": "r1"},
+			map[string]any{"Id": "r2"},
+		},
+	}}
+	ids, err := ormupsert.CreateMany(context.Background(), c, "base.Country", []map[string]any{{}, {}})
+	if err != nil || len(ids) != 2 || ids[0] != "r1" {
+		t.Fatalf("ids=%#v err=%v", ids, err)
+	}
+}
+
 func TestSearchID(t *testing.T) {
 	t.Parallel()
 	c := &stubCaller{resp: map[string]any{"records": []any{map[string]any{"Id": "z"}}}}

@@ -59,10 +59,10 @@ func TestEnsureSQLiteDSNDefaults(t *testing.T) {
 			name: "bare path",
 			in:   "/tmp/perf/choysum.sqlite",
 			want: map[string]string{
-				"mode":           "rwc",
-				"_fk":            "1",
-				"_busy_timeout":  "60000",
-				"_journal_mode":  "WAL",
+				"mode":          "rwc",
+				"_fk":           "1",
+				"_busy_timeout": "60000",
+				"_journal_mode": "WAL",
 			},
 		},
 		{
@@ -111,4 +111,44 @@ func TestEnsureSQLiteDSNDefaults(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEnsureSQLiteDSNDefaults_edgePaths(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "bare bad query", in: "/tmp/edge.sqlite?%zz", want: "/tmp/edge.sqlite?%zz"},
+		{name: "file empty path", in: "file:?mode=rwc", want: "file:?mode=rwc"},
+		{name: "memory bare path", in: ":memory:", want: ":memory:"},
+		{name: "file invalid control char", in: "file:\x00", want: "file:\x00"},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := EnsureSQLiteDSNDefaults(tc.in)
+			if got != tc.want {
+				t.Fatalf("EnsureSQLiteDSNDefaults(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	t.Run("bare path with query", func(t *testing.T) {
+		t.Parallel()
+		got := EnsureSQLiteDSNDefaults("/tmp/edge.sqlite?mode=rwc")
+		parsed, err := url.Parse(got)
+		if err != nil {
+			t.Fatalf("parse %q: %v", got, err)
+		}
+		if parsed.Path != "/tmp/edge.sqlite" {
+			t.Fatalf("path=%q, want /tmp/edge.sqlite", parsed.Path)
+		}
+		q := parsed.Query()
+		if q.Get("mode") != "rwc" || q.Get("_fk") != "1" || q.Get("_journal_mode") != "WAL" {
+			t.Fatalf("query=%v, want mode=rwc plus defaults", q)
+		}
+	})
 }

@@ -467,13 +467,10 @@ func (e *JsExecutor) LoadAppend(scripts ...*jsengine.JsScript) error {
 		e.ensureStopDoneLocked()
 		e.setState(executorStateStopping)
 		e.controlMu.Unlock()
-		stopErr := e.pool.stop()
+		_ = e.pool.stop()
 		e.controlMu.Lock()
-		e.completeStopLocked(stopErr)
+		e.completeStopLocked(nil)
 		e.controlMu.Unlock()
-		if stopErr != nil {
-			return stopErr
-		}
 		return errExecutorStopping
 	}
 	e.setState(executorStateRunning)

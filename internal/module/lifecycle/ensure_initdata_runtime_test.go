@@ -18,6 +18,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/evanw/esbuild/pkg/api"
@@ -704,4 +705,86 @@ func (s *pathsStubScope) WithContext(context.Context) scope.Scope {
 func (s *pathsStubScope) Context() context.Context { return context.Background() }
 func (s *pathsStubScope) Logger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+type appendTimerExec struct {
+	appendCaptureExec
+	timing jsexecutor.LoadAppendTiming
+}
+
+func (e *appendTimerExec) LastLoadAppendTiming() jsexecutor.LoadAppendTiming {
+	return e.timing
+}
+
+func TestEnsureInitdataRuntime_logsLoadAppendDetail(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	core := &jsengine.JsScript{FileName: "core.js", Content: "1"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{core}
+	}
+	exec := &appendTimerExec{
+		timing: jsexecutor.LoadAppendTiming{
+			ThreadCount: 2, Added: 1, Bytes: 10, TotalMs: 5,
+		},
+	}
+	cfg := &config.Config{
+		Db: &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "append-log.db")},
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if exec.appendCount != 1 {
+		t.Fatalf("appendCount=%d want 1", exec.appendCount)
+	}
+}
+
+func TestScriptsPrefixExtend_mismatchAtSecondIndex(t *testing.T) {
+	t.Parallel()
+	a := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	b := &jsengine.JsScript{FileName: "b.js", Content: "2"}
+	c := &jsengine.JsScript{FileName: "c.js", Content: "3"}
+	if _, ok := scriptsPrefixExtend([]*jsengine.JsScript{a, b}, []*jsengine.JsScript{a, c, c}); ok {
+		t.Fatal("second index mismatch should fail")
+	}
+}
+
+func TestBuildInitdataDesiredScripts_direct(t *testing.T) {
+	got := buildInitdataDesiredScripts(nil, nil, nil)
+	if len(got) != 0 {
+		t.Fatalf("nil exec: %#v", got)
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			nil,
+			{FileName: "k.js", Content: "v"},
+			{FileName: "k.js", Content: "v2"},
+			{FileName: " ", Content: "anon"},
+		},
+	}
+	got = buildInitdataDesiredScripts(exec, nil, nil)
+	if len(got) != 2 {
+		t.Fatalf("got=%#v", got)
+	}
+	if got[0].Content != "v2" {
+		t.Fatalf("replace same key: %#v", got[0])
+	}
+	if got[1].Content != "anon" {
+		t.Fatalf("empty filename append: %#v", got[1])
+	}
+}
+
+func TestLogInitdataRuntimeTiming_nilLoggerNoPanic(t *testing.T) {
+	t.Parallel()
+	logInitdataRuntimeTiming(nil, "skip", 0, 0, 0, 0, 0, 0, 0)
+	base := newLifecycleCommitTestScope(t)
+	logLoadAppendPoolTiming(base, &reloadCaptureExec{}, 1)
+	logLoadAppendPoolTiming(nil, &appendTimerExec{}, 1)
+	logLoadAppendPoolTiming(base, &appendTimerExec{
+		timing: jsexecutor.LoadAppendTiming{ThreadCount: 1},
+	}, 1)
 }

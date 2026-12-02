@@ -2659,3 +2659,72 @@ func writeModulePackageJSONForBoundaryTest(t *testing.T, modulesPath, moduleName
 		t.Fatalf("WriteFile package.json: %v", err)
 	}
 }
+
+func TestBackendPlugin_ResetOnLoadPass(t *testing.T) {
+	var nilPlugin *BackendPlugin
+	nilPlugin.ResetOnLoadPass()
+
+	plugin := &BackendPlugin{}
+	plugin.ResetOnLoadPass()
+
+	plugin = &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{}}
+	plugin.publishedOnLoadPaths = map[string]struct{}{"/x.ts": {}}
+	plugin.ResetOnLoadPass()
+	if plugin.publishedOnLoadPaths != nil {
+		t.Fatal("expected publishedOnLoadPaths cleared")
+	}
+}
+
+func TestBackendPlugin_publishOnLoadResultOnce_NilNoOp(t *testing.T) {
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		ParserResultChan: make(chan *parser.ParserResult, 1),
+	}}
+	plugin.publishOnLoadResultOnce("/x.ts", nil)
+	var nilPlugin *BackendPlugin
+	nilPlugin.publishOnLoadResultOnce("/x.ts", &parser.ParserResult{Path: "/x.ts"})
+}
+
+func TestBackendPluginDefinePluginsOnLoad_NilParserAndNilResult(t *testing.T) {
+	t.Run("nil_parser", func(t *testing.T) {
+		testRuntimeScope := newPluginTestScope()
+		path := "/virtual/modules/auth/service/user.ts"
+		plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+			Env:              testRuntimeScope,
+			Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+			ParserResultChan: make(chan *parser.ParserResult, 1),
+			TsExports:        make(map[string]map[string]*parser.Export),
+		}}
+		plugin.parserFactory = func(scope.Scope, *meta.Module) parser.Parser { return nil }
+		plugin.RegisterVirtualSource(path, "export default 1;\n")
+		onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+		if _, err := onLoad(api.OnLoadArgs{Path: path}); err == nil || !strings.Contains(err.Error(), "parser is nil") {
+			t.Fatalf("expected nil parser error, got %v", err)
+		}
+	})
+
+	t.Run("nil_parse_result", func(t *testing.T) {
+		testRuntimeScope := newPluginTestScope()
+		path := "/virtual/modules/auth/service/user.ts"
+		plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+			Env:              testRuntimeScope,
+			Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+			ParserResultChan: make(chan *parser.ParserResult, 1),
+			TsExports:        make(map[string]map[string]*parser.Export),
+		}}
+		plugin.RegisterVirtualSource(path, "export default 1;\n")
+		plugin.Parser = fakeParser{parseFn: func(map[string]string, string, string) (*parser.ParserResult, error) {
+			return nil, nil
+		}}
+		onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+		if _, err := onLoad(api.OnLoadArgs{Path: path}); err == nil || !strings.Contains(err.Error(), "nil result") {
+			t.Fatalf("expected nil parse result error, got %v", err)
+		}
+	})
+}
+
+func TestBackendPlugin_virtualOnLoadResolveDir_NilReceiver(t *testing.T) {
+	var plugin *BackendPlugin
+	if dir, ok := plugin.virtualOnLoadResolveDir("/x.ts", true); ok || dir != "" {
+		t.Fatalf("nil receiver must return empty, got %q ok=%v", dir, ok)
+	}
+}

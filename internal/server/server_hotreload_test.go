@@ -2460,20 +2460,27 @@ func (e *hotreloadTrapRuntimeExec) Reload(...*jsengine.JsScript) error {
 	return errors.New("serve runtime must not Reload during hotreload Upgrade")
 }
 func (e *hotreloadTrapRuntimeExec) AppendJsScripts(...*jsengine.JsScript) { e.touched = true }
-func (e *hotreloadTrapRuntimeExec) Start() error                         { return nil }
-func (e *hotreloadTrapRuntimeExec) Stop() error                          { return nil }
+func (e *hotreloadTrapRuntimeExec) Start() error                          { return nil }
+func (e *hotreloadTrapRuntimeExec) Stop() error                           { return nil }
 
-type hotreloadStubCompilerExec struct{}
+type hotreloadStubCompilerExec struct {
+	startErr error
+}
 
 func (e *hotreloadStubCompilerExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
 	return &jsengine.JsResponse{}, nil
 }
-func (e *hotreloadStubCompilerExec) GetJsScripts() []*jsengine.JsScript { return nil }
-func (e *hotreloadStubCompilerExec) SetJsScripts([]*jsengine.JsScript)  {}
-func (e *hotreloadStubCompilerExec) Reload(...*jsengine.JsScript) error { return nil }
+func (e *hotreloadStubCompilerExec) GetJsScripts() []*jsengine.JsScript    { return nil }
+func (e *hotreloadStubCompilerExec) SetJsScripts([]*jsengine.JsScript)     {}
+func (e *hotreloadStubCompilerExec) Reload(...*jsengine.JsScript) error    { return nil }
 func (e *hotreloadStubCompilerExec) AppendJsScripts(...*jsengine.JsScript) {}
-func (e *hotreloadStubCompilerExec) Start() error                         { return nil }
-func (e *hotreloadStubCompilerExec) Stop() error                          { return nil }
+func (e *hotreloadStubCompilerExec) Start() error {
+	if e != nil && e.startErr != nil {
+		return e.startErr
+	}
+	return nil
+}
+func (e *hotreloadStubCompilerExec) Stop() error { return nil }
 
 func TestHotreloadModuleUpgrade_usesDedicatedCompilerNotServeRuntime(t *testing.T) {
 	trap := &hotreloadTrapRuntimeExec{}
@@ -2510,5 +2517,33 @@ func TestHotreloadModuleUpgrade_usesDedicatedCompilerNotServeRuntime(t *testing.
 	}
 	if trap.touched {
 		t.Fatal("serve runtime jsExecutor was touched during hotreload Upgrade")
+	}
+}
+
+func TestHotreloadModuleUpgrade_nilReceiver(t *testing.T) {
+	if err := hotreloadModuleUpgrade(nil, context.Background(), "web"); err == nil || !strings.Contains(err.Error(), "nil receiver") {
+		t.Fatalf("expected nil receiver error, got %v", err)
+	}
+}
+
+func TestHotreloadModuleUpgrade_compilerExecutorErrors(t *testing.T) {
+	srv := &GRPCWebServer{runtimeScope: newRichServerTestScope(t)}
+	wantCreate := errors.New("create compiler failed")
+	prevNew := newHotreloadCompilerExecutor
+	t.Cleanup(func() { newHotreloadCompilerExecutor = prevNew })
+	newHotreloadCompilerExecutor = func(scope.Scope, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return nil, wantCreate
+	}
+	if err := hotreloadModuleUpgrade(srv, context.Background(), "web"); err == nil || !errors.Is(err, wantCreate) {
+		t.Fatalf("expected create error, got %v", err)
+	}
+
+	wantStart := errors.New("start compiler failed")
+	startFail := &hotreloadStubCompilerExec{startErr: wantStart}
+	newHotreloadCompilerExecutor = func(scope.Scope, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return startFail, nil
+	}
+	if err := hotreloadModuleUpgrade(srv, context.Background(), "web"); err == nil || !errors.Is(err, wantStart) {
+		t.Fatalf("expected start error, got %v", err)
 	}
 }

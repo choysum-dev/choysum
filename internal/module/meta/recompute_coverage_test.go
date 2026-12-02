@@ -15,6 +15,27 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestRecomputeKeys_TransactionPropagatesRunError(t *testing.T) {
+	db := openRecomputeTestDB(t)
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+	raw := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "tx-run", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "TxRun",
+		Application: "tx",
+		Path:        "/tx.ts",
+		ModuleId:    sql.NullString{String: "mod", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(raw).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+	prev := lockLogicalKeyFn
+	lockLogicalKeyFn = func(*gorm.DB, LogicalKey) error { return errors.New("recompute tx run failed") }
+	t.Cleanup(func() { lockLogicalKeyFn = prev })
+	if err := recomputeKeys(db, []LogicalKey{{Application: "tx", Name: "TxRun"}}); err == nil || !strings.Contains(err.Error(), "recompute tx run failed") {
+		t.Fatalf("expected transaction-wrapped error, got %v", err)
+	}
+}
+
 func TestRecomputeKeys_NilAndFailure(t *testing.T) {
 	if err := recomputeKeys(nil, []LogicalKey{{Application: "a", Name: "X"}}); err == nil || !strings.Contains(err.Error(), "db is nil") {
 		t.Fatalf("expected nil db error, got %v", err)

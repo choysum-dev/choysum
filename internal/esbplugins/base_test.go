@@ -47,6 +47,41 @@ func TestNewBasePluginInitializesSharedState(t *testing.T) {
 	}
 }
 
+func TestPublishParserResultNilIsNoOp(t *testing.T) {
+	plugin := &BasePlugin{ParserResultChan: make(chan *parser.ParserResult, 1)}
+	plugin.PublishParserResult(nil)
+	select {
+	case <-plugin.ParserResultChan:
+		t.Fatal("nil result must not publish")
+	default:
+	}
+}
+
+func TestRebuildParserResultsByPathBranches(t *testing.T) {
+	var nilPlugin *BasePlugin
+	nilPlugin.rebuildParserResultsByPath()
+
+	plugin := &BasePlugin{ParserResults: []*parser.ParserResult{
+		nil,
+		{Path: "  ", RawContent: "skip"},
+		{Path: "/ok.ts", RawContent: "ok"},
+	}}
+	plugin.rebuildParserResultsByPath()
+	if got := plugin.FindParserResultByPath("/ok.ts"); got == nil || got.RawContent != "ok" {
+		t.Fatalf("index must contain valid path, got %#v", got)
+	}
+	if err := plugin.SetParserResults(nil); err != nil {
+		t.Fatalf("SetParserResults(nil): %v", err)
+	}
+}
+
+func TestFindParserResultByPathNilReceiver(t *testing.T) {
+	var plugin *BasePlugin
+	if got := plugin.FindParserResultByPath("/any.ts"); got != nil {
+		t.Fatalf("nil receiver must return nil, got %#v", got)
+	}
+}
+
 func TestFindParserResultByPathUsesIndex(t *testing.T) {
 	t.Parallel()
 	target := &parser.ParserResult{Path: "/modules/core/service/models/user.ts", RawContent: "a"}

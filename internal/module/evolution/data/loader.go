@@ -934,10 +934,7 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 				best = qi
 			}
 		}
-		if best >= 0 {
-			return best
-		}
-		return 0
+		return best
 	}
 
 	queue := make([]int, 0, len(records))

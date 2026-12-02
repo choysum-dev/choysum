@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
+	internalbackendplugin "github.com/choysum-dev/choysum/internal/esbplugins/backendplugin"
 	"github.com/choysum-dev/choysum/internal/module/artifact/build/injectappmodel"
 	modulegenerator "github.com/choysum-dev/choysum/internal/module/artifact/generate"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
@@ -1464,5 +1465,42 @@ func TestAppendExactPinsFromPackageJSONAppliesWhenPinsPresent(t *testing.T) {
 	empty := &ModuleBuilder{}
 	if got := empty.appendExactPinsFromPackageJSON(opts); len(got) != len(opts) {
 		t.Fatalf("nil builder must return opts unchanged")
+	}
+}
+
+func TestModuleBuilderPrebuildAndBuildResetOnLoadPass(t *testing.T) {
+	root := t.TempDir()
+	modPath := filepath.Join(root, "demo")
+	serviceDir := filepath.Join(modPath, "service")
+	if err := os.MkdirAll(serviceDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entry := filepath.Join(serviceDir, "index.ts")
+	if err := os.WriteFile(entry, []byte("export default class DemoApp {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	testRuntimeScope := newBuilderTestScope()
+	testRuntimeScope.cfg.ModulesPath = root
+	testRuntimeScope.cfg.DistPath = filepath.Join(root, "dist")
+	mod := &meta.Module{Name: "demo", ApplicationStr: "demo", Path: modPath}
+	minimalParser := fixedParser{result: &parser.ParserResult{Path: entry, RawContent: "export default class DemoApp {}\n"}}
+
+	builder := &ModuleBuilder{
+		runtimeScope:   testRuntimeScope,
+		module:         mod,
+		entryPoint:     entry,
+		globalName:     "demo",
+		outFileName:    "index.js",
+		prebuildPlugin: internalbackendplugin.NewBackendPlugin(testRuntimeScope, mod, entry, internalbackendplugin.WithParser(minimalParser)),
+		buildPlugin:    internalbackendplugin.NewBackendPlugin(testRuntimeScope, mod, entry, internalbackendplugin.WithParser(minimalParser)),
+	}
+
+	prebuildResult, err := builder.prebuild()
+	if err != nil {
+		t.Fatalf("prebuild: %v", err)
+	}
+	if _, err := builder.build(prebuildResult); err != nil {
+		t.Fatalf("build: %v", err)
 	}
 }
