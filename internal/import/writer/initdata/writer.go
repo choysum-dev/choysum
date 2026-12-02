@@ -43,6 +43,8 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 		if useORM {
 			err = loader.ApplyFilesORM(ctx, mod, u.Files, caller)
 		} else {
+			// Fallback when no InstallModeCaller is on ctx (unit tests without a JS
+			// executor). Lifecycle, e2e fixtures, and load-demo inject an ORM caller.
 			err = loader.ApplyFiles(ctx, mod, u.Files)
 		}
 		if err != nil {

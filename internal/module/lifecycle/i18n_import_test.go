@@ -32,15 +32,15 @@ func (s nilContextScope) FactoryInput() scope.FactoryInput {
 
 func TestImportModuleTerminology_nilModule(t *testing.T) {
 	t.Parallel()
-	if err := importModuleTerminology(nil, nil, ""); err != nil {
-		t.Fatalf("importModuleTerminology(nil): %v", err)
+	if err := importModuleTerminology(nil, nil, "", nil); err != nil {
+		t.Fatalf("importModuleTerminology(nil, nil): %v", err)
 	}
 }
 
 func TestImportModuleTerminology_emptyModuleName(t *testing.T) {
 	t.Parallel()
 	rs := newI18nTestScope(t)
-	if err := importModuleTerminology(rs, &meta.Module{ApplicationStr: "auth"}, ""); err != nil {
+	if err := importModuleTerminology(rs, &meta.Module{ApplicationStr: "auth"}, "", nil); err != nil {
 		t.Fatalf("empty name: %v", err)
 	}
 }
@@ -48,7 +48,7 @@ func TestImportModuleTerminology_emptyModuleName(t *testing.T) {
 func TestImportModuleTerminology_nonCoreEmptyApplication(t *testing.T) {
 	t.Parallel()
 	rs := newI18nTestScope(t)
-	if err := importModuleTerminology(rs, &meta.Module{Name: "demo", ApplicationStr: ""}, ""); err != nil {
+	if err := importModuleTerminology(rs, &meta.Module{Name: "demo", ApplicationStr: ""}, "", nil); err != nil {
 		t.Fatalf("empty application: %v", err)
 	}
 }
@@ -70,7 +70,7 @@ msgstr "你好"
 		t.Fatal(err)
 	}
 	mod := &meta.Module{Name: "demo", ApplicationStr: "auth"}
-	if err := importModuleTerminology(rs, mod, modulesPath); err != nil {
+	if err := importModuleTerminology(rs, mod, modulesPath, nil); err != nil {
 		t.Fatalf("importModuleTerminology: %v", err)
 	}
 }
@@ -83,7 +83,7 @@ func TestImportModuleTerminology_importError(t *testing.T) {
 
 	rs := newI18nTestScope(t)
 	mod := &meta.Module{Name: "demo", ApplicationStr: "auth", Path: t.TempDir()}
-	err := importModuleTerminology(rs, mod, "")
+	err := importModuleTerminology(rs, mod, "", nil)
 	if err == nil || !strings.Contains(err.Error(), "import terminology for module demo") {
 		t.Fatalf("error = %v, want wrapped import failure", err)
 	}
@@ -97,7 +97,7 @@ func TestImportModuleTerminology_coreImportError(t *testing.T) {
 
 	rs := newI18nTestScope(t)
 	mod := &meta.Module{Name: "core", ApplicationStr: "core", Path: t.TempDir()}
-	err := importModuleTerminology(rs, mod, "")
+	err := importModuleTerminology(rs, mod, "", nil)
 	if err == nil || !strings.Contains(err.Error(), "import terminology for module core") {
 		t.Fatalf("error = %v, want wrapped core import failure", err)
 	}
@@ -113,7 +113,7 @@ func TestRunTerminologyImport_nilScopeContext(t *testing.T) {
 
 	base := newI18nTestScope(t)
 	rs := nilContextScope{Scope: base}
-	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir()); err != nil {
+	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), nil); err != nil {
 		t.Fatalf("runTerminologyImport: %v", err)
 	}
 	if gotCtx != context.Background() {
@@ -132,7 +132,7 @@ func TestRunTerminologyImport_usesScopeContext(t *testing.T) {
 
 	base := newI18nTestScope(t)
 	rs := base.WithContext(wantCtx)
-	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir()); err != nil {
+	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), nil); err != nil {
 		t.Fatalf("runTerminologyImport: %v", err)
 	}
 	if gotCtx != wantCtx {

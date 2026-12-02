@@ -5,6 +5,7 @@ package quickjsengine
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 
@@ -60,6 +61,15 @@ func generateToken(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Va
 	return ctx.String(token)
 }
 
+// sha256Hex returns the lowercase hex SHA-256 digest of the UTF-8 input string.
+func sha256Hex(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
+	if len(args) < 1 {
+		return ctx.ThrowError(fmt.Errorf("sha256Hex requires a string argument"))
+	}
+	sum := sha256.Sum256([]byte(args[0].String()))
+	return ctx.String(hex.EncodeToString(sum[:]))
+}
+
 // WithCrypto registers all crypto helpers in the JavaScript environment.
 func WithCrypto() jsengine.JsEngineOption {
 	return func(jsEngine jsengine.JsEngine) error {
@@ -75,6 +85,7 @@ func WithCrypto() jsengine.JsEngineOption {
 		cryptoObj.Set("hashPassword", jse.Ctx.Function(hashPassword))
 		cryptoObj.Set("verifyPassword", jse.Ctx.Function(verifyPassword))
 		cryptoObj.Set("generateToken", jse.Ctx.Function(generateToken))
+		cryptoObj.Set("sha256Hex", jse.Ctx.Function(sha256Hex))
 
 		choysumObj.Set("crypto", cryptoObj)
 		globalsObj.Set("$choysum", choysumObj)

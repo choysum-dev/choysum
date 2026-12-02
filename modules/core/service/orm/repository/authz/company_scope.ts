@@ -224,8 +224,9 @@ export function applyRepositoryCompanyLayer(params: RepositoryCompanyScopeDeps, 
 
 export function applyRepositoryDefaultCompanyIdOnCreate(params: RepositoryCompanyScopeDeps, entity: SelectResult): SelectResult {
   if (!repositoryHasCompanyField(params.meta)) return entity;
+  // install_mode / companyMode=skip: leave ownership unset (nullable grants stay global).
+  if (!repositoryCompanyFieldEnabled(params)) return entity;
 
-  repositoryCompanyFieldEnabled(params);
   const ownershipField = requireRepositoryOwnershipField(params.meta, params.permissionDenied);
   const companyIds = normalizeRepositoryCompanyIds(params.ctx);
   const entityRecord = asObjectRecord(entity);
@@ -252,8 +253,8 @@ export function applyRepositoryDefaultCompanyIdOnCreate(params: RepositoryCompan
 
 export function applyRepositoryDefaultCompanyIdOnUpdate(params: RepositoryCompanyScopeDeps, vals: SelectResult): SelectResult {
   if (!repositoryHasCompanyField(params.meta)) return vals;
+  if (!repositoryCompanyFieldEnabled(params)) return vals;
 
-  repositoryCompanyFieldEnabled(params);
   const ownershipField = requireRepositoryOwnershipField(params.meta, params.permissionDenied);
   if (!Object.prototype.hasOwnProperty.call(vals || {}, ownershipField)) return vals;
 

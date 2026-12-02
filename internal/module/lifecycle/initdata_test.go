@@ -10,9 +10,25 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
+
+type stubInitdataExec struct{}
+
+func (stubInitdataExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return nil, nil
+}
+func (stubInitdataExec) GetJsScripts() []*jsengine.JsScript            { return nil }
+func (stubInitdataExec) SetJsScripts(scripts []*jsengine.JsScript)     {}
+func (stubInitdataExec) Reload(scripts ...*jsengine.JsScript) error    { return nil }
+func (stubInitdataExec) AppendJsScripts(scripts ...*jsengine.JsScript) {}
+func (stubInitdataExec) Start() error                                  { return nil }
+func (stubInitdataExec) Stop() error                                   { return nil }
+
+var _ jsexecutor.ScriptExecutor = stubInitdataExec{}
 
 func TestApplyInitdata_nilModule(t *testing.T) {
 	t.Parallel()
@@ -45,7 +61,7 @@ func TestApplyInitdata_buildsSpecAndRuns(t *testing.T) {
 		DataStr:        dataJSON,
 		DemoStr:        demoJSON,
 	}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true, nil); err != nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true, stubInitdataExec{}); err != nil {
 		t.Fatalf("applyInitdata: %v", err)
 	}
 	if got.Profile != importpkg.ProfileInitdata || got.Caller != importpkg.CallerLifecycle {
@@ -96,7 +112,7 @@ func TestApplyInitdata_ignoresMalformedDemoWhenWithDemoFalse(t *testing.T) {
 		DataStr:        dataJSON,
 		DemoStr:        []byte("{"),
 	}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false, nil); err != nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false, stubInitdataExec{}); err != nil {
 		t.Fatalf("applyInitdata with malformed demo and withDemo=false: %v", err)
 	}
 	if got.Options.WithDemo || len(got.Options.DemoFiles) != 0 {

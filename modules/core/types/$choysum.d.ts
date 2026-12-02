@@ -122,6 +122,8 @@ declare var $choysum: {
     hashPassword: (password: string) => string;
     verifyPassword: (password: string, hashedPassword: string) => boolean;
     generateToken: () => string;
+    /** Lowercase hex SHA-256 of the UTF-8 input (used by auth $CH$ transport prehash). */
+    sha256Hex: (input: string) => string;
   };
   html: {
     sanitize: (dirty: string) => string;

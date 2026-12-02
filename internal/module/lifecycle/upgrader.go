@@ -254,7 +254,7 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
-	if err := ensureInitdataRuntime(installerJSExecutor(installer), buildResult); err != nil {
+	if err := ensureInitdataRuntime(installerJSExecutor(installer), m.runtimeScope, buildResult); err != nil {
 		name := ""
 		if installer != nil && installer.module != nil {
 			name = installer.module.Name
@@ -404,7 +404,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	m.logUpgradeStep(target.Name, moduleStepSave, persistModuleStarted, "from_version", fromVersion, "to_version", target.Version)
 
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath); err != nil {
+	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(installer)); err != nil {
 		return nil, err
 	}
 	return buildResult, nil

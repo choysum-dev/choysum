@@ -78,7 +78,7 @@ msgstr "你好"
 		ApplicationStr: "auth",
 		Path:           moduleRoot,
 	}
-	if err := importModuleTerminology(rs, mod, ""); err != nil {
+	if err := importModuleTerminology(rs, mod, "", nil); err != nil {
 		t.Fatalf("importModuleTerminology: %v", err)
 	}
 
@@ -103,7 +103,7 @@ msgstr "新包"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := importModuleTerminology(rs, mod, ""); err != nil {
+	if err := importModuleTerminology(rs, mod, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	var after i18nmodels.TranslationTerm
@@ -144,7 +144,7 @@ msgstr "记录不存在"
 	}
 
 	coreMod := &meta.Module{Name: "core", ApplicationStr: "core", Path: coreRoot}
-	if err := importModuleTerminology(rs, coreMod, modulesPath); err != nil {
+	if err := importModuleTerminology(rs, coreMod, modulesPath, nil); err != nil {
 		t.Fatalf("import core: %v", err)
 	}
 
@@ -160,10 +160,10 @@ msgstr "记录不存在"
 func TestImportModuleTerminologySkipsNonCoreOnCoreApp(t *testing.T) {
 	t.Parallel()
 	rs := newI18nTestScope(t)
-	if err := importModuleTerminology(rs, &meta.Module{Name: "other", ApplicationStr: "core"}, ""); err != nil {
+	if err := importModuleTerminology(rs, &meta.Module{Name: "other", ApplicationStr: "core"}, "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := importModuleTerminology(rs, &meta.Module{Name: "demo", ApplicationStr: "auth", Path: filepath.Join(t.TempDir(), "nope")}, ""); err != nil {
+	if err := importModuleTerminology(rs, &meta.Module{Name: "demo", ApplicationStr: "auth", Path: filepath.Join(t.TempDir(), "nope")}, "", nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -203,7 +203,7 @@ msgstr "你好"
 		ApplicationStr: "auth",
 		Path:           demoRoot,
 	}
-	if err := importModuleTerminology(rs, mod, modulesPath); err != nil {
+	if err := importModuleTerminology(rs, mod, modulesPath, nil); err != nil {
 		t.Fatalf("importModuleTerminology: %v", err)
 	}
 
@@ -249,7 +249,7 @@ msgstr "你好"
 		t.Fatal(err)
 	}
 	mod := &meta.Module{Name: "demo", ApplicationStr: "auth", Path: demoRoot}
-	if err := importModuleTerminology(rs, mod, ""); err != nil {
+	if err := importModuleTerminology(rs, mod, "", nil); err != nil {
 		t.Fatalf("importModuleTerminology: %v", err)
 	}
 	var count int64
@@ -260,7 +260,7 @@ msgstr "你好"
 		t.Fatalf("expected Scheme A Module=core rows purged, got %d", count)
 	}
 	// Second import is idempotent: no Module=core rows to delete, still succeeds.
-	if err := importModuleTerminology(rs, mod, ""); err != nil {
+	if err := importModuleTerminology(rs, mod, "", nil); err != nil {
 		t.Fatalf("re-import: %v", err)
 	}
 }

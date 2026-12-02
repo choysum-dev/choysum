@@ -42,8 +42,8 @@ func TestEnsureInitdataRuntime_mergesBuildScript(t *testing.T) {
 			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("console.log(1)")}},
 		},
 	}
-	if err := ensureInitdataRuntime(exec, buildResult); err != nil {
-		t.Fatalf("ensureInitdataRuntime: %v", err)
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
 	}
 	if len(exec.reloaded) < 2 {
 		t.Fatalf("reloaded = %d, want existing + build script", len(exec.reloaded))
@@ -52,7 +52,7 @@ func TestEnsureInitdataRuntime_mergesBuildScript(t *testing.T) {
 
 func TestEnsureInitdataRuntime_nilSafe(t *testing.T) {
 	t.Parallel()
-	if err := ensureInitdataRuntime(nil, nil); err != nil {
+	if err := EnsureInitdataRuntime(nil, nil, nil); err != nil {
 		t.Fatalf("nil args: %v", err)
 	}
 }

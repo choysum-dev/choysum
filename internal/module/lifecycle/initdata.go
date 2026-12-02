@@ -13,6 +13,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	xfmt "golang.org/x/exp/errors/fmt"
 )
 
 func applyInitdata(
@@ -37,6 +38,12 @@ func applyInitdata(
 			return err
 		}
 	}
+	if len(dataFiles) == 0 && len(demoFiles) == 0 {
+		return nil
+	}
+	if jsExec == nil {
+		return xfmt.Errorf("initdata ORM requires a JS executor (InstallModeCaller)")
+	}
 	spec := importpkg.Spec{
 		Profile:     importpkg.ProfileInitdata,
 		Caller:      caller,
@@ -53,14 +60,20 @@ func applyInitdata(
 			DemoFiles:     demoFiles,
 		},
 	}
-	runCtx := ctx
-	if jsExec != nil {
-		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.InstallModeCaller{
-			Inner: importcaller.ExecutorCaller{Engine: scriptExecutorAsEngine{inner: jsExec}},
-		})
-	}
+	runCtx := importcaller.ContextWithCaller(ctx, InstallModeORMCaller(jsExec))
 	_, err = importpkg.Run(runCtx, runtimeScope, spec)
 	return err
+}
+
+// InstallModeORMCaller wraps a ScriptExecutor so initdata/terminology writers
+// persist through TS ORM under install_mode.
+func InstallModeORMCaller(jsExec jsexecutor.ScriptExecutor) importcaller.Caller {
+	if jsExec == nil {
+		return nil
+	}
+	return importcaller.InstallModeCaller{
+		Inner: importcaller.ExecutorCaller{Engine: scriptExecutorAsEngine{inner: jsExec}},
+	}
 }
 
 // scriptExecutorAsEngine adapts jsexecutor.ScriptExecutor to jsengine.JsEngine for ExecutorCaller.

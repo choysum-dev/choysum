@@ -152,7 +152,7 @@ func (m *moduleInstaller) installAfterPrepare(buildResult *module.BuildResult, p
 	}
 	// Load module build script onto the executor before the commit TX so ORM
 	// initdata can resolve services without extending TX hold for Reload.
-	if err := ensureInitdataRuntime(installerJSExecutor(m), buildResult); err != nil {
+	if err := ensureInitdataRuntime(installerJSExecutor(m), m.runtimeScope, buildResult); err != nil {
 		name := ""
 		if m.module != nil {
 			name = m.module.Name
@@ -390,7 +390,7 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepSave, saveStarted)
 
-	if err := importModuleTerminology(m.runtimeScope, m.module, runtimeOptionsFromScope(m.runtimeScope).modulesPath); err != nil {
+	if err := importModuleTerminology(m.runtimeScope, m.module, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(m)); err != nil {
 		return nil, err
 	}
 

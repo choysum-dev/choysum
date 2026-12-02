@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/buke/quickjs-go"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
 	"github.com/choysum-dev/choysum/internal/module/ops"
 	"github.com/choysum-dev/choysum/internal/module/plan"
@@ -677,6 +678,7 @@ func startOpsHost(jse *quickjsengine.QuickjsEngine, scopeProvider jsengine.Scope
 			Resolver:      resolverFactory(opScope, exec, lockerFactory),
 			LockerFactory: lockerFactory,
 			Events:        events,
+			Executor:      exec,
 		}
 		return startedOpsHost{host: host, execCtx: execCtx, executor: nil}, nil
 	}
@@ -887,7 +889,12 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 	}
 	defer func() { _ = started.Close() }()
 
-	planRes, err := started.host.Plan(started.execCtx, ops.PlanRequest{
+	// Same-engine ORM writes under install_mode (avoid re-entering via Executor.Execute).
+	execCtx := importcaller.ContextWithCaller(started.execCtx, importcaller.InstallModeCaller{
+		Inner: importcaller.EngineCaller{Engine: jse},
+	})
+
+	planRes, err := started.host.Plan(execCtx, ops.PlanRequest{
 		Action:         ops.ActionLoadDemo,
 		OperatorUserId: params.OperatorUserId,
 	})
@@ -902,7 +909,7 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 	}
 	// Soft no-op when Plan reports blockers (e.g. no pending demo): abandon draft and succeed.
 	if len(planRes.Blockers) > 0 {
-		if abandonErr := started.host.AbandonDraft(started.execCtx, planRes.Id, "plan blocked"); abandonErr != nil {
+		if abandonErr := started.host.AbandonDraft(execCtx, planRes.Id, "plan blocked"); abandonErr != nil {
 			if started.host != nil && started.host.Scope != nil {
 				if lg := started.host.Scope.Logger(); lg != nil {
 					lg.Warn("loadDemo abandon blocked draft failed", "op", planRes.Id, "error", abandonErr)
@@ -919,7 +926,7 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 		return val
 	}
 	// Match UI: Plan → Apply → Run.
-	applyErr := started.host.Apply(started.execCtx, ops.ApplyRequest{Id: planRes.Id})
+	applyErr := started.host.Apply(execCtx, ops.ApplyRequest{Id: planRes.Id})
 	if cfg.applyHook != nil {
 		applyErr = cfg.applyHook(applyErr)
 	}
@@ -939,7 +946,7 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 		// Draft or queued: terminate so retries do not leave a lingering open plan.
 		// Apply may have already failed the row (stamp); ForceFailTerminal no-ops on failed.
 		// Detach ctx so cancel/deadline from Apply does not block the terminal write.
-		if markErr := started.host.ForceFailTerminal(context.WithoutCancel(started.execCtx), planRes.Id, domain, code, message); markErr != nil {
+		if markErr := started.host.ForceFailTerminal(context.WithoutCancel(execCtx), planRes.Id, domain, code, message); markErr != nil {
 			return bridgeThrow(ctx, errors.Join(applyErr, markErr))
 		}
 		if shouldThrowBridgeError(applyErr) {
@@ -958,7 +965,7 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 		}
 		return val
 	}
-	runErr := started.host.Run(started.execCtx, ops.RunRequest{Id: planRes.Id})
+	runErr := started.host.Run(execCtx, ops.RunRequest{Id: planRes.Id})
 	if cfg.loadDemoRunHook != nil {
 		hooked := cfg.loadDemoRunHook(runErr)
 		// When Run already persisted success, flip the row to failed so C1 UI
@@ -976,7 +983,7 @@ func performModuleLoadDemo(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngin
 					message = info.Message
 				}
 			}
-			if markErr := started.host.ForceFailTerminal(context.WithoutCancel(started.execCtx), planRes.Id, domain, code, message); markErr != nil {
+			if markErr := started.host.ForceFailTerminal(context.WithoutCancel(execCtx), planRes.Id, domain, code, message); markErr != nil {
 				return bridgeThrow(ctx, errors.Join(hooked, markErr))
 			}
 		}

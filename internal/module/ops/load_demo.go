@@ -10,7 +10,9 @@ import (
 	"sort"
 	"strings"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	dataloader "github.com/choysum-dev/choysum/internal/module/evolution/data"
+	"github.com/choysum-dev/choysum/internal/module/lifecycle"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	pkgmeta "github.com/choysum-dev/choysum/pkg/meta"
@@ -53,6 +55,8 @@ func defaultApplyDemoFiles(ctx context.Context, runtimeScope scope.Scope, mod *p
 			DemoFiles: demoFiles,
 		},
 	}
+	// Prefer an ORM caller already on ctx (bridge EngineCaller / executeLoadDemo).
+	// Without one, Writer falls back to host SQL ApplyFiles.
 	_, err = importpkg.Run(ctx, runtimeScope, spec)
 	return err
 }
@@ -146,6 +150,15 @@ func (o *Ops) executeLoadDemo(ctx context.Context, row *modmeta.ModuleOperation)
 		return errors.New("ops: scope is required")
 	}
 	return o.withModuleManagementLease(ctx, func(leaseCtx context.Context) error {
+		// Bridge loadDemo may already inject EngineCaller; keep it. Otherwise use Executor.
+		if _, ok := importcaller.CallerFromContext(leaseCtx); !ok && o.Executor != nil {
+			if err := lifecycle.EnsureInitdataRuntime(o.Executor, o.Scope, nil); err != nil {
+				return fmt.Errorf("ops: prepare load-demo ORM runtime: %w", err)
+			}
+			if caller := lifecycle.InstallModeORMCaller(o.Executor); caller != nil {
+				leaseCtx = importcaller.ContextWithCaller(leaseCtx, caller)
+			}
+		}
 		latchSet := false
 		touched := make([]string, 0, len(names))
 		for _, name := range names {

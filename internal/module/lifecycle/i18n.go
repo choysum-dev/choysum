@@ -12,8 +12,11 @@ import (
 
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
@@ -218,7 +221,7 @@ func ReloadModuleTerminology(runtimeScope scope.Scope, moduleName string) (Termi
 		ApplicationStr: application,
 		Path:           moduleRoot,
 	}
-	if err := importModuleTerminology(scoped, mod, resolvedModulesPath); err != nil {
+	if err := importModuleTerminology(scoped, mod, resolvedModulesPath, nil); err != nil {
 		return out, err
 	}
 	out.Upserted = acc.Upserted
@@ -242,12 +245,13 @@ func ensureModuleRootWithinModulesPath(modulesPath, moduleRoot string) error {
 }
 
 // importModuleTerminology loads modules/<m>/i18n/*.po into the application table.
-// Missing i18n dir is a no-op.
+// Missing i18n dir is a no-op. When jsExec is set, rows are written through TS ORM
+// under install_mode; otherwise the writer falls back to Go UpsertPackagedTerms.
 //
 // Scheme B:
 //   - application "core" and module "core": import into core_translation_term only.
 //   - Real apps: import only that module's PO into {app}_translation_term (no fan-out).
-func importModuleTerminology(runtimeScope scope.Scope, mod *meta.Module, modulesPath string) error {
+func importModuleTerminology(runtimeScope scope.Scope, mod *meta.Module, modulesPath string, jsExec jsexecutor.ScriptExecutor) error {
 	if mod == nil {
 		return nil
 	}
@@ -266,14 +270,14 @@ func importModuleTerminology(runtimeScope scope.Scope, mod *meta.Module, modules
 			return nil
 		}
 		moduleRoot := resolveModuleRoot(mod, modulesPath, moduleName)
-		if err := runTerminologyImport(runtimeScope, frameworkModuleName, frameworkModuleName, moduleRoot); err != nil {
+		if err := runTerminologyImport(runtimeScope, frameworkModuleName, frameworkModuleName, moduleRoot, jsExec); err != nil {
 			return xfmt.Errorf("import terminology for module %s: %w", moduleName, err)
 		}
 		return nil
 	}
 
 	moduleRoot := resolveModuleRoot(mod, modulesPath, moduleName)
-	if err := runTerminologyImport(runtimeScope, application, moduleName, moduleRoot); err != nil {
+	if err := runTerminologyImport(runtimeScope, application, moduleName, moduleRoot, jsExec); err != nil {
 		return xfmt.Errorf("import terminology for module %s: %w", moduleName, err)
 	}
 	// Scheme A left Module=core rows in host tables; purge on every host import/upgrade.
@@ -317,10 +321,20 @@ func deleteModuleTerminology(runtimeScope scope.Scope, mod *meta.Module) error {
 	return nil
 }
 
-func runTerminologyImport(runtimeScope scope.Scope, application, moduleName, moduleRoot string) error {
+func runTerminologyImport(runtimeScope scope.Scope, application, moduleName, moduleRoot string, jsExec jsexecutor.ScriptExecutor) error {
 	ctx := context.Background()
 	if runtimeScope != nil && runtimeScope.Context() != nil {
 		ctx = runtimeScope.Context()
+	}
+	if jsExec != nil {
+		if err := ensureInitdataRuntime(jsExec, runtimeScope, nil); err != nil {
+			return xfmt.Errorf("prepare terminology runtime: %w", err)
+		}
+		// ORM needs loaded app scripts (TranslationTerm). Empty executor keeps the
+		// Go UpsertPackagedTerms path used by commit unit tests and bridge/hotreload.
+		if len(jsExec.GetJsScripts()) > 0 {
+			ctx = importcaller.ContextWithCaller(ctx, InstallModeORMCaller(jsExec))
+		}
 	}
 	spec := importpkg.Spec{
 		Profile:     importpkg.ProfileTerminology,
@@ -336,6 +350,9 @@ func runTerminologyImport(runtimeScope scope.Scope, application, moduleName, mod
 	_, err := importpkg.Run(ctx, runtimeScope, spec)
 	return err
 }
+
+// Ensure scriptExecutorAsEngine stays available for terminology ORM calls.
+var _ jsengine.JsEngine = scriptExecutorAsEngine{}
 
 func resolveModuleRoot(mod *meta.Module, modulesPath, moduleName string) string {
 	if mod != nil {

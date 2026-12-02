@@ -63,5 +63,6 @@ func NewHost(opts HostOptions) (*Ops, error) {
 		Resolver:      resolver,
 		LockerFactory: lockerFactory,
 		Events:        events,
+		Executor:      opts.Executor,
 	}, nil
 }

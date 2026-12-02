@@ -91,6 +91,7 @@ import {
   getRepositoryRecordRuleEnvelope,
   getRepositoryReqMethodMeta,
   getValidationBypassDepth as readValidationBypassDepth,
+  isInstallModeContext,
   isRepositoryTopLevelGrpcCall,
   normalizeRepositoryCompanyIdForWrite,
   normalizeRepositoryCompanyIds,
@@ -212,6 +213,8 @@ export class Repository {
   }
 
   private companyLayerSkipped(): boolean {
+    // Packaged ORM seeds run without a user company scope; install_mode skips L1 filter.
+    if (isInstallModeContext()) return true;
     return this.getTopLevelCompanyMode() === 'skip';
   }
 
