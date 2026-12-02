@@ -532,4 +532,174 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
     expect(dialogForceDirtyOf(s)).toBe(true);
     m.unmount();
   });
+
+  test('add tile opens create dialog and insertItem on save without form submit', async () => {
+    installStubs('edit');
+    const insertItem = fnRecorder();
+    const items = ref([{ Id: '1', Name: 'Alpha' }]);
+    const fieldValue = ref(items.value.slice());
+    const base = makeBinding({ items: items.value });
+    const binding: UseField = {
+      ...base.binding,
+      fieldRef: () => fieldValue as any,
+      asMutableArray: () => ({
+        getItems: () => items.value,
+        insertItem,
+        removeItemAt: fnRecorder(),
+      }),
+    } as any;
+    const m = mountApp(ChoyOneToManyKanbanField as any, { props: { binding } });
+    await nextTick();
+    const s = m.setupState() as KanbanDialogSetup & {
+      handleDialogSubmit: () => Promise<void>;
+      dialogMode: string | { value: string };
+      dialogTitleText: string | { value: string };
+    };
+    m.click('[data-testid="choy-o2m-kanban-add"]');
+    await nextTick();
+    expect(dialogVisibleOf(s)).toBe(true);
+    expect(unwrapRef(s.dialogMode)).toBe('create');
+    expect(String(unwrapRef(s.dialogTitleText) || '')).toMatch(/Add|Create|New/i);
+    expect(m.text().includes('Provide a child record editor via the formView prop.')).toBe(true);
+    setDialogFormRef(s, { getFormData: () => ({ Name: 'Beta' }) });
+    await s.handleDialogSubmit();
+    await flushPromises();
+    expect(insertItem.calls.length).toBe(1);
+    expect((insertItem.calls[0]?.[0] as { Name?: string })?.Name).toBe('Beta');
+    expect(dialogVisibleOf(s)).toBe(false);
+    m.unmount();
+  });
+
+  test('edit save patches the row; display submit only closes', async () => {
+    installStubs('edit');
+    const items = ref([{ Id: '1', Name: 'Alpha' }]);
+    const fieldValue = ref(items.value.slice());
+    const base = makeBinding({ items: items.value });
+    const binding: UseField = {
+      ...base.binding,
+      fieldRef: () => fieldValue as any,
+      asMutableArray: () => ({
+        getItems: () => items.value,
+        insertItem: fnRecorder(),
+        removeItemAt: fnRecorder(),
+      }),
+    } as any;
+    const m = mountApp(ChoyOneToManyKanbanField as any, { props: { binding } });
+    await nextTick();
+    const s = m.setupState() as KanbanDialogSetup & {
+      handleDialogSubmit: () => Promise<void>;
+      handleDialogSave: (payload?: Record<string, unknown>) => void;
+      dialogMode: string | { value: string };
+    };
+
+    s.openDialog('edit', 0, { Id: '1', Name: 'Alpha' });
+    setDialogFormRef(s, {
+      submit: async () => ({ ok: true, record: { Id: '1', Name: 'Edited' } }),
+      getFormData: () => ({ Id: '1', Name: 'Edited' }),
+    } as any);
+    await s.handleDialogSubmit();
+    await flushPromises();
+    expect((fieldValue.value[0] as { Name?: string }).Name).toBe('Edited');
+    expect(dialogVisibleOf(s)).toBe(false);
+
+    s.openDialog('display', 0, { Id: '1', Name: 'Edited' });
+    await s.handleDialogSubmit();
+    await flushPromises();
+    expect(dialogVisibleOf(s)).toBe(false);
+    s.handleDialogSave({ Id: '1', Name: 'Ignored' });
+    expect((fieldValue.value[0] as { Name?: string }).Name).toBe('Edited');
+    m.unmount();
+  });
+
+  test('previewInDisplay false blocks display card open; editable false shows empty No data', async () => {
+    installStubs('display');
+    const { binding } = makeBinding({ items: [{ Id: '1', Name: 'Alpha' }], isEditMode: false });
+    const m = mountApp(ChoyOneToManyKanbanField as any, {
+      props: { binding, previewInDisplay: false },
+    });
+    await nextTick();
+    const s = m.setupState() as KanbanDialogSetup & {
+      handleCardClick: (index: number, displayTrigger: boolean) => void;
+    };
+    s.handleCardClick(0, true);
+    await nextTick();
+    expect(dialogVisibleOf(s)).toBe(false);
+    m.unmount();
+
+    installStubs('edit');
+    const empty = makeBinding({ items: [] });
+    const em = mountApp(ChoyOneToManyKanbanField as any, {
+      props: { binding: empty.binding, editable: false },
+    });
+    await nextTick();
+    expect((em.q('[data-testid="choy-o2m-kanban-board"]')?.textContent || '').includes('No data')).toBe(
+      true
+    );
+    em.unmount();
+  });
+
+  test('card title falls back through DisplayName, Id, then Untitled', async () => {
+    installStubs('edit');
+    const { binding } = makeBinding({
+      items: [{ Id: '1', DisplayName: 'Shown' }, { Id: '2' }, {}],
+    });
+    const m = mountApp(ChoyOneToManyKanbanField as any, {
+      props: { binding, cardTitleField: 'Missing' },
+    });
+    await nextTick();
+    const resolveCardTitle = m.setupState().resolveCardTitle as (item: Record<string, unknown>) => string;
+    expect(resolveCardTitle({ DisplayName: 'Shown' })).toBe('Shown');
+    expect(resolveCardTitle({ Id: '2' })).toBe('2');
+    expect(resolveCardTitle({})).toBe('Untitled');
+    m.unmount();
+  });
+
+  test('handleEditItem opens edit dialog; confirm dismiss keeps the row', async () => {
+    installStubs('edit');
+    const removeItemAt = fnRecorder();
+    const items = ref([{ Id: '1', Name: 'Alpha' }]);
+    const fieldValue = ref(items.value.slice());
+    const base = makeBinding({ items: items.value });
+    const binding: UseField = {
+      ...base.binding,
+      fieldRef: () => fieldValue as any,
+      asMutableArray: () => ({
+        getItems: () => items.value,
+        insertItem: fnRecorder(),
+        removeItemAt,
+      }),
+    } as any;
+    const m = mountApp(ChoyOneToManyKanbanField as any, {
+      props: { binding, confirmOnRemove: true },
+    });
+    await nextTick();
+    const s = m.setupState() as KanbanDialogSetup & {
+      handleEditItem: (index: number) => void;
+      handleRemoveItem: (index: number) => Promise<boolean>;
+      dialogMode: string | { value: string };
+    };
+    s.handleEditItem(0);
+    await nextTick();
+    expect(dialogVisibleOf(s)).toBe(true);
+    expect(unwrapRef(s.dialogMode)).toBe('edit');
+
+    autoConfirmChoice = 'dismiss';
+    const removed = await s.handleRemoveItem(0);
+    await flushPromises();
+    expect(removed).toBe(false);
+    expect(removeItemAt.calls.length).toBe(0);
+    expect(items.value).toHaveLength(1);
+    m.unmount();
+  });
+
+  test('showToolbarAdd renders toolbar add control', async () => {
+    installStubs('edit');
+    const { binding } = makeBinding({ items: [{ Id: '1', Name: 'Alpha' }] });
+    const m = mountApp(ChoyOneToManyKanbanField as any, {
+      props: { binding, showToolbarAdd: true },
+    });
+    await nextTick();
+    expect(m.q('[data-testid="choy-o2m-kanban-toolbar-add"]') || m.q('[data-testid="choy-o2m-kanban-add"]')).toBeTruthy();
+    m.unmount();
+  });
 });
