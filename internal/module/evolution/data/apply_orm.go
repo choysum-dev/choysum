@@ -106,8 +106,8 @@ func (l *Loader) applyRecordORM(ctx context.Context, tx *gorm.DB, caller importc
 		return err
 	}
 	modelFull := app + "." + modelName
-	model := &meta.Model{}
-	if err := tx.Where("application = ? AND name = ?", app, modelName).First(model).Error; err != nil {
+	model, err := l.loadMetaModel(tx, app, modelName)
+	if err != nil {
 		return wrapLoadErrorWithCode(xfmt.Errorf("resolve model %s: %w", modelFull, err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBResolveModel, "resolve model")
 	}
 	if strings.TrimSpace(model.ModelTable) == "" {
@@ -147,9 +147,11 @@ func (l *Loader) applyRecordORM(ctx context.Context, tx *gorm.DB, caller importc
 		if err := tx.Create(mapping).Error; err != nil {
 			return wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
 		}
+		l.rememberRef(moduleName, localName, resID)
 		return nil
 	}
 
+	l.rememberRef(moduleName, localName, mapping.ResID)
 	if mapping.NoUpdate {
 		return nil
 	}

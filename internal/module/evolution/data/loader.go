@@ -33,7 +33,11 @@ type ApplyOptions struct {
 type Loader struct {
 	runtimeScope          scope.Scope
 	mu                    sync.RWMutex
-	modelCache            map[string]string
+	modelCache            map[string]string // app.Model (snake) → model id
+	metaModelCache        map[string]*meta.Model
+	fieldCache            map[string]*meta.Field // modelId\x00field → field; present nil = miss
+	langCodeCache         map[string]bool
+	refIDCache            map[string]string // module\x00name → res_id
 	fieldCardinalityCache map[string]refCardinality
 }
 
@@ -41,6 +45,10 @@ func New(runtimeScope scope.Scope) *Loader {
 	return &Loader{
 		runtimeScope:          runtimeScope,
 		modelCache:            make(map[string]string),
+		metaModelCache:        make(map[string]*meta.Model),
+		fieldCache:            make(map[string]*meta.Field),
+		langCodeCache:         make(map[string]bool),
+		refIDCache:            make(map[string]string),
 		fieldCardinalityCache: make(map[string]refCardinality),
 	}
 }
@@ -1282,8 +1290,8 @@ func (l *Loader) applyRecord(tx *gorm.DB, filePath string, recordIndex int, rec 
 		return err
 	}
 	modelFull := app + "." + modelName
-	model := &meta.Model{}
-	if err := tx.Where("application = ? AND name = ?", app, modelName).First(model).Error; err != nil {
+	model, err := l.loadMetaModel(tx, app, modelName)
+	if err != nil {
 		return wrapLoadErrorWithCode(xfmt.Errorf("resolve model %s: %w", modelFull, err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBResolveModel, "resolve model")
 	}
 	if strings.TrimSpace(model.ModelTable) == "" {
@@ -1326,9 +1334,11 @@ func (l *Loader) applyRecord(tx *gorm.DB, filePath string, recordIndex int, rec 
 		if err := tx.Create(mapping).Error; err != nil {
 			return wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
 		}
+		l.rememberRef(moduleName, localName, resID)
 		return nil
 	}
 
+	l.rememberRef(moduleName, localName, mapping.ResID)
 	if mapping.NoUpdate {
 		return nil
 	}
@@ -1552,10 +1562,20 @@ func (l *Loader) resolveRef(tx *gorm.DB, ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	key := refCacheKey(mod, localName)
+	if l != nil {
+		l.mu.RLock()
+		if id, ok := l.refIDCache[key]; ok {
+			l.mu.RUnlock()
+			return id, nil
+		}
+		l.mu.RUnlock()
+	}
 	mapping := &modmeta.ModelData{}
 	if err := tx.Where("module = ? AND name = ?", mod, localName).First(mapping).Error; err != nil {
 		return "", xfmt.Errorf("resolve ref %s: %w", ref, err)
 	}
+	l.rememberRef(mod, localName, mapping.ResID)
 	return mapping.ResID, nil
 }
 
