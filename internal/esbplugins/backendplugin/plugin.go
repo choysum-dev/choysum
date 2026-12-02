@@ -6,11 +6,9 @@ package backendplugin
 import (
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
 	"github.com/choysum-dev/choysum/internal/parser"
@@ -24,19 +22,6 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-// onLoadTiming accumulates BackendPlugin OnLoad wall time for one esbuild pass.
-// Updates run under BasePlugin.Mu (OnLoad already holds the write lock).
-type onLoadTiming struct {
-	loads       int64
-	reuses      int64
-	parses      int64
-	reads       int64
-	readNs      int64
-	parseNs     int64
-	pathAliasNs int64
-	totalNs     int64
-}
-
 // BackendPlugin wires backend parser results into the shared esbuild plugin flow.
 type BackendPlugin struct {
 	*esbplugins.BasePlugin
@@ -44,58 +29,19 @@ type BackendPlugin struct {
 	parserFactory     func(scope.Scope, *meta.Module) parser.Parser
 	runtimeOptions    runtimeOptions
 	virtualSources    map[string]string
-	onLoadTiming      onLoadTiming
 	// publishedOnLoadPaths dedupes PublishParserResult within one esbuild pass so
 	// concurrent OnLoads for the same path (after Parse unlock) cannot double-drain.
 	publishedOnLoadPaths map[string]struct{}
 }
 
-// ResetOnLoadMetrics clears OnLoad accumulators before an esbuild pass.
-func (p *BackendPlugin) ResetOnLoadMetrics() {
+// ResetOnLoadPass clears per-esbuild-pass OnLoad publish dedupe state.
+func (p *BackendPlugin) ResetOnLoadPass() {
 	if p == nil || p.BasePlugin == nil {
 		return
 	}
 	p.Mu.Lock()
 	defer p.Mu.Unlock()
-	p.onLoadTiming = onLoadTiming{}
 	p.publishedOnLoadPaths = nil
-}
-
-// LogOnLoadMetrics emits Debug totals for the last esbuild pass's OnLoad work.
-func (p *BackendPlugin) LogOnLoadMetrics(pass string) {
-	if p == nil || p.BasePlugin == nil {
-		return
-	}
-	p.Mu.Lock()
-	t := p.onLoadTiming
-	moduleName := ""
-	if p.Module != nil {
-		moduleName = strings.TrimSpace(p.Module.Name)
-	}
-	logger := (*slog.Logger)(nil)
-	if p.Env != nil {
-		logger = p.Env.Logger()
-	}
-	p.Mu.Unlock()
-	if logger == nil {
-		return
-	}
-	pass = strings.TrimSpace(pass)
-	attrs := []any{
-		"pass", pass,
-		"loads", t.loads,
-		"reuses", t.reuses,
-		"parses", t.parses,
-		"reads", t.reads,
-		"read_ms", t.readNs / int64(time.Millisecond),
-		"path_alias_ms", t.pathAliasNs / int64(time.Millisecond),
-		"parse_ms", t.parseNs / int64(time.Millisecond),
-		"onload_ms", t.totalNs / int64(time.Millisecond),
-	}
-	if moduleName != "" {
-		attrs = append(attrs, "module", moduleName)
-	}
-	logger.Debug("module build onload metrics", attrs...)
 }
 
 // virtualC2SourceOnResolveFilter matches C2 inject thin-class paths (and the
@@ -1271,11 +1217,7 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 			build.OnResolve(api.OnResolveOptions{Filter: virtualC2SourceOnResolveFilter}, resolveVirtual)
 
 			// Path aliases are fixed for this Build; parse once instead of per OnLoad.
-			pathAliasStarted := time.Now()
 			pathAlias, pathAliasErr := parser.ParseTsconfigPathAlias(build.InitialOptions)
-			p.Mu.Lock()
-			p.onLoadTiming.pathAliasNs += time.Since(pathAliasStarted).Nanoseconds()
-			p.Mu.Unlock()
 
 			// One flight group per Setup/Build so concurrent OnLoads share Parse work
 			// without double-publishing into HandleParserResults.
@@ -1294,8 +1236,6 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 
 				// Phase 1: short critical section — lookup / read / reuse decision.
 				p.Mu.Lock()
-				heldStarted := time.Now()
-				p.onLoadTiming.loads++
 
 				var content string
 				var err error
@@ -1311,12 +1251,8 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 					content = virtual
 					virtualLoad = true
 				} else {
-					readStarted := time.Now()
 					content, err = p.ReadNormalizedTextFile(args.Path)
-					p.onLoadTiming.reads++
-					p.onLoadTiming.readNs += time.Since(readStarted).Nanoseconds()
 					if err != nil {
-						p.onLoadTiming.totalNs += time.Since(heldStarted).Nanoseconds()
 						p.Mu.Unlock()
 						return api.OnLoadResult{}, err
 					}
@@ -1336,7 +1272,6 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 					}
 					if prior == content {
 						p.publishOnLoadResultOnce(args.Path, parserResult)
-						p.onLoadTiming.reuses++
 						result := api.OnLoadResult{
 							Contents: &content,
 							Loader:   api.LoaderTS,
@@ -1344,7 +1279,6 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 						if resolveDir, ok := p.virtualOnLoadResolveDir(args.Path, virtualLoad); ok {
 							result.ResolveDir = resolveDir
 						}
-						p.onLoadTiming.totalNs += time.Since(heldStarted).Nanoseconds()
 						p.Mu.Unlock()
 						return result, nil
 					}
@@ -1355,33 +1289,22 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 					virtualLoad: virtualLoad,
 					parser:      p.Parser,
 				}
-				p.onLoadTiming.totalNs += time.Since(heldStarted).Nanoseconds()
 				p.Mu.Unlock()
 
 				// Phase 2: Parse outside Mu so esbuild workers can run in parallel.
 				// Inheritance / TsExports resolution stays in GetParserResults after drain.
 				parseKey := args.Path + "\x00" + ready.content
-				parseStarted := time.Now()
-				parsed, parseErr, shared := parseGroup.Do(parseKey, func() (any, error) {
+				parsed, parseErr, _ := parseGroup.Do(parseKey, func() (any, error) {
 					if ready.parser == nil {
 						return nil, xfmt.Errorf("backend plugin parser is nil")
 					}
 					return ready.parser.Parse(pathAlias, args.Path, ready.content)
 				})
-				parseNs := time.Since(parseStarted).Nanoseconds()
 
 				// Phase 3: short critical section — publish once + finish result.
 				p.Mu.Lock()
-				heldStarted = time.Now()
 				defer p.Mu.Unlock()
-				defer func() {
-					p.onLoadTiming.totalNs += time.Since(heldStarted).Nanoseconds()
-				}()
 
-				if !shared {
-					p.onLoadTiming.parses++
-					p.onLoadTiming.parseNs += parseNs
-				}
 				if parseErr != nil {
 					if p.Env != nil && p.Env.Logger() != nil {
 						p.Env.Logger().Error("typescript file parsing failed", "error", parseErr)

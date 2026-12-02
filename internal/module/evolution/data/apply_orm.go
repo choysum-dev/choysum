@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -79,51 +78,17 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 
 	return l.withApplyTransaction(ctx, func(tx *gorm.DB) error {
 		l.clearPendingLanguageCodes()
-		topoStarted := time.Now()
 		order, err := l.planBatchRecordOrder(tx, mod, batch)
 		if err != nil {
 			return err
 		}
-		topoMs := time.Since(topoStarted).Milliseconds()
 
-		var prepareNs, ormMs, mappingMs, updateNs int64
-		var createManyCalls, createCalls, updateCalls, createManyRows int
-		flushCalls := map[string]int{}
-		flushRows := map[string]int{}
-		flushSingles := map[string]int{}
-		singleByModel := map[string]int{}
-		ormByModel := map[string]int64{}
 		pending := make([]preparedORMCreate, 0, 8)
-		flush := func(reason string) error {
+		flush := func() error {
 			if len(pending) == 0 {
 				return nil
 			}
-			n := len(pending)
-			modelFull := pending[0].ormModelFull
-			ormDelta, mapDelta, err := l.flushPreparedCreatesTimed(ctx, tx, caller, pending)
-			ormMs += ormDelta
-			mappingMs += mapDelta
-			ormByModel[modelFull] += ormDelta
-			flushCalls[reason]++
-			flushRows[reason] += n
-			if n == 1 {
-				createCalls++
-				flushSingles[reason]++
-				singleByModel[modelFull]++
-			} else {
-				createManyCalls++
-				createManyRows += n
-			}
-			if l.runtimeScope != nil && l.runtimeScope.Logger() != nil {
-				l.runtimeScope.Logger().Debug("initdata apply orm flush",
-					"module", mod.Name,
-					"reason", reason,
-					"model", modelFull,
-					"rows", n,
-					"orm_ms", ormDelta,
-					"mapping_ms", mapDelta,
-				)
-			}
+			err := l.flushPreparedCreates(ctx, tx, caller, pending)
 			pending = pending[:0]
 			return err
 		}
@@ -131,31 +96,26 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 			br := batch[idx]
 			// CreateMany cannot satisfy refs until Ids exist; flush deps first.
 			if len(pending) > 0 && recordRefsPendingCreates(br.Rec, pending) {
-				if err := flush("ref_dep"); err != nil {
+				if err := flush(); err != nil {
 					return err
 				}
 			}
-			prepStarted := time.Now()
 			prep, err := l.prepareRecordORM(tx, br.FilePath, br.RecordIndex, br.Rec)
-			prepareNs += time.Since(prepStarted).Nanoseconds()
 			if err != nil {
-				_ = flush("error")
+				_ = flush()
 				return err
 			}
 			if prep.existing {
-				if err := flush("existing"); err != nil {
+				if err := flush(); err != nil {
 					return err
 				}
-				updStarted := time.Now()
 				if err := l.applyPreparedExisting(ctx, tx, caller, prep); err != nil {
 					return err
 				}
-				updateNs += time.Since(updStarted).Nanoseconds()
-				updateCalls++
 				continue
 			}
 			if len(pending) > 0 && pending[0].ormModelFull != prep.ormModelFull {
-				if err := flush("model_switch"); err != nil {
+				if err := flush(); err != nil {
 					return err
 				}
 			}
@@ -180,39 +140,7 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 				}
 			}
 		}
-		if err := flush("end"); err != nil {
-			return err
-		}
-		if l.runtimeScope != nil && l.runtimeScope.Logger() != nil {
-			l.runtimeScope.Logger().Info("initdata apply orm timing",
-				"module", mod.Name,
-				"records", len(batch),
-				"topo_ms", topoMs,
-				"prepare_ms", prepareNs/int64(time.Millisecond),
-				"orm_ms", ormMs,
-				"update_ms", updateNs/int64(time.Millisecond),
-				"mapping_ms", mappingMs,
-				"create_calls", createCalls,
-				"create_many_calls", createManyCalls,
-				"create_many_rows", createManyRows,
-				"update_calls", updateCalls,
-				"flush_ref_dep", flushCalls["ref_dep"],
-				"flush_ref_dep_rows", flushRows["ref_dep"],
-				"flush_ref_dep_singles", flushSingles["ref_dep"],
-				"flush_model_switch", flushCalls["model_switch"],
-				"flush_model_switch_rows", flushRows["model_switch"],
-				"flush_model_switch_singles", flushSingles["model_switch"],
-				"flush_existing", flushCalls["existing"],
-				"flush_existing_rows", flushRows["existing"],
-				"flush_existing_singles", flushSingles["existing"],
-				"flush_end", flushCalls["end"],
-				"flush_end_rows", flushRows["end"],
-				"flush_end_singles", flushSingles["end"],
-				"single_models", formatSingleModelCounts(singleByModel),
-				"orm_by_model", formatSingleModelCounts(intMapFromInt64(ormByModel)),
-			)
-		}
-		return nil
+		return flush()
 	})
 }
 
@@ -234,43 +162,6 @@ func recordRefsPendingCreates(rec record, pending []preparedORMCreate) bool {
 		}
 	}
 	return false
-}
-
-// formatSingleModelCounts returns "model:n,..." sorted by count desc then model name.
-func formatSingleModelCounts(counts map[string]int) string {
-	if len(counts) == 0 {
-		return ""
-	}
-	type pair struct {
-		model string
-		n     int
-	}
-	pairs := make([]pair, 0, len(counts))
-	for model, n := range counts {
-		pairs = append(pairs, pair{model: model, n: n})
-	}
-	sort.Slice(pairs, func(i, j int) bool {
-		if pairs[i].n != pairs[j].n {
-			return pairs[i].n > pairs[j].n
-		}
-		return pairs[i].model < pairs[j].model
-	})
-	parts := make([]string, 0, len(pairs))
-	for _, p := range pairs {
-		parts = append(parts, p.model+":"+strconv.Itoa(p.n))
-	}
-	return strings.Join(parts, ",")
-}
-
-func intMapFromInt64(in map[string]int64) map[string]int {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string]int, len(in))
-	for k, v := range in {
-		out[k] = int(v)
-	}
-	return out
 }
 
 type preparedORMRecord struct {
@@ -375,21 +266,11 @@ func (l *Loader) prepareRecordORM(tx *gorm.DB, filePath string, recordIndex int,
 }
 
 func (l *Loader) flushPreparedCreates(ctx context.Context, tx *gorm.DB, caller importcaller.Caller, pending []preparedORMCreate) error {
-	_, _, err := l.flushPreparedCreatesTimed(ctx, tx, caller, pending)
-	return err
-}
-
-func (l *Loader) flushPreparedCreatesTimed(
-	ctx context.Context,
-	tx *gorm.DB,
-	caller importcaller.Caller,
-	pending []preparedORMCreate,
-) (ormMs, mappingMs int64, err error) {
 	if len(pending) == 0 {
-		return 0, 0, nil
+		return nil
 	}
 	if len(pending) == 1 {
-		return l.insertPreparedCreateTimed(ctx, tx, caller, pending[0])
+		return l.insertPreparedCreate(ctx, tx, caller, pending[0])
 	}
 
 	ormModelFull := pending[0].ormModelFull
@@ -397,16 +278,14 @@ func (l *Loader) flushPreparedCreatesTimed(
 	for i := range pending {
 		vals[i] = pending[i].vals
 	}
-	ormStarted := time.Now()
 	ids, err := ormupsert.CreateMany(ctx, caller, ormModelFull, vals)
-	ormMs = time.Since(ormStarted).Milliseconds()
 	if err != nil {
 		p0 := pending[0]
-		return ormMs, 0, wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: %w", ormModelFull, err), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
+		return wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: %w", ormModelFull, err), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
 	}
 	if len(ids) != len(pending) {
 		p0 := pending[0]
-		return ormMs, 0, wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: got %d ids, want %d", ormModelFull, len(ids), len(pending)), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
+		return wrapLoadErrorWithCode(xfmt.Errorf("orm create many %s: got %d ids, want %d", ormModelFull, len(ids), len(pending)), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
 	}
 
 	mappings := make([]*modmeta.ModelData, 0, len(pending))
@@ -423,31 +302,17 @@ func (l *Loader) flushPreparedCreatesTimed(
 		mappings = append(mappings, mapping)
 		l.rememberRef(p.moduleName, p.localName, ids[i])
 	}
-	mapStarted := time.Now()
 	if err := tx.CreateInBatches(mappings, 100).Error; err != nil {
 		p0 := pending[0]
-		return ormMs, time.Since(mapStarted).Milliseconds(), wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
+		return wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), p0.filePath, p0.recordIndex, p0.rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
 	}
-	mappingMs = time.Since(mapStarted).Milliseconds()
-	return ormMs, mappingMs, nil
+	return nil
 }
 
 func (l *Loader) insertPreparedCreate(ctx context.Context, tx *gorm.DB, caller importcaller.Caller, p preparedORMCreate) error {
-	_, _, err := l.insertPreparedCreateTimed(ctx, tx, caller, p)
-	return err
-}
-
-func (l *Loader) insertPreparedCreateTimed(
-	ctx context.Context,
-	tx *gorm.DB,
-	caller importcaller.Caller,
-	p preparedORMCreate,
-) (ormMs, mappingMs int64, err error) {
-	ormStarted := time.Now()
 	resID, err := ormupsert.Create(ctx, caller, p.ormModelFull, p.vals)
-	ormMs = time.Since(ormStarted).Milliseconds()
 	if err != nil {
-		return ormMs, 0, wrapLoadErrorWithCode(xfmt.Errorf("orm create %s: %w", p.ormModelFull, err), p.filePath, p.recordIndex, p.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
+		return wrapLoadErrorWithCode(xfmt.Errorf("orm create %s: %w", p.ormModelFull, err), p.filePath, p.recordIndex, p.rec, LoadErrorKindDB, LoadErrorCodeDBInsertRecord, "insert record")
 	}
 	mapping := &modmeta.ModelData{
 		Module:      p.moduleName,
@@ -458,13 +323,11 @@ func (l *Loader) insertPreparedCreateTimed(
 		ResID:       resID,
 		NoUpdate:    p.noUpdate,
 	}
-	mapStarted := time.Now()
 	if err := tx.Create(mapping).Error; err != nil {
-		return ormMs, time.Since(mapStarted).Milliseconds(), wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), p.filePath, p.recordIndex, p.rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
+		return wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), p.filePath, p.recordIndex, p.rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
 	}
-	mappingMs = time.Since(mapStarted).Milliseconds()
 	l.rememberRef(p.moduleName, p.localName, resID)
-	return ormMs, mappingMs, nil
+	return nil
 }
 
 func (l *Loader) applyPreparedExisting(ctx context.Context, tx *gorm.DB, caller importcaller.Caller, prep *preparedORMRecord) error {

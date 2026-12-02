@@ -10,12 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
 	internalbackendplugin "github.com/choysum-dev/choysum/internal/esbplugins/backendplugin"
@@ -590,7 +588,6 @@ func (b *ModuleBuilder) updateModelExtends(parseResult *parser.ParserResult, ext
 }
 
 func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
-	logger, moduleName := b.buildSegmentLogger()
 	if b.entryPoint == "" {
 		parserResults := []*parser.ParserResult{}
 		if b.prebuildPlugin != nil {
@@ -604,18 +601,11 @@ func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 		}, parserResults), nil
 	}
 
-	optionsStarted := time.Now()
 	buildOpts := b.buildOptions(true)
-	logBuildSegment(logger, moduleName, "prebuild_options", optionsStarted)
-	if bp := backendPluginOnLoadMetrics(b.prebuildPlugin); bp != nil {
-		bp.ResetOnLoadMetrics()
+	if bp := asBackendPlugin(b.prebuildPlugin); bp != nil {
+		bp.ResetOnLoadPass()
 	}
-	esbuildStarted := time.Now()
 	result := api.Build(*buildOpts)
-	logBuildSegment(logger, moduleName, "prebuild_esbuild", esbuildStarted)
-	if bp := backendPluginOnLoadMetrics(b.prebuildPlugin); bp != nil {
-		bp.LogOnLoadMetrics("prebuild")
-	}
 	if len(result.Errors) > 0 {
 		var err error
 		for _, v := range result.Errors {
@@ -634,9 +624,7 @@ func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 		return nil, err
 	}
 
-	parserStarted := time.Now()
 	parserResults, err := b.prebuildPlugin.GetParserResults()
-	logBuildSegment(logger, moduleName, "prebuild_parser_results", parserStarted)
 	if err != nil {
 		return nil, xfmt.Errorf("Error getting parser results: %w", err)
 	}
@@ -647,7 +635,6 @@ func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 }
 
 func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.BuildResult, error) {
-	logger, moduleName := b.buildSegmentLogger()
 	if b.entryPoint == "" {
 		if b.buildPlugin != nil {
 			if _, err := b.buildPlugin.GetParserResults(); err != nil {
@@ -658,18 +645,11 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 	}
 
 	b.buildPlugin.SetParserResults(module.ParserResults(prebuildResult))
-	optionsStarted := time.Now()
 	buildOpts := b.buildOptions(false)
-	logBuildSegment(logger, moduleName, "build_options", optionsStarted)
-	if bp := backendPluginOnLoadMetrics(b.buildPlugin); bp != nil {
-		bp.ResetOnLoadMetrics()
+	if bp := asBackendPlugin(b.buildPlugin); bp != nil {
+		bp.ResetOnLoadPass()
 	}
-	esbuildStarted := time.Now()
 	result := api.Build(*buildOpts)
-	logBuildSegment(logger, moduleName, "build_esbuild", esbuildStarted)
-	if bp := backendPluginOnLoadMetrics(b.buildPlugin); bp != nil {
-		bp.LogOnLoadMetrics("build")
-	}
 
 	if len(result.Errors) > 0 {
 		var err error
@@ -689,9 +669,7 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 		return nil, err
 	}
 
-	parserStarted := time.Now()
 	parserResults, err := b.buildPlugin.GetParserResults()
-	logBuildSegment(logger, moduleName, "build_parser_results", parserStarted)
 	if err != nil {
 		return nil, xfmt.Errorf("Error getting parser results: %w", err)
 	}
@@ -699,7 +677,6 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 	// Publish build outputs atomically for application bundles.
 	// NOTE: dist/apps/<app>/assets is reserved for proto files and is published separately.
 	if b.publishDist && b.module.ApplicationStr != "" {
-		publishStarted := time.Now()
 		for _, out := range result.OutputFiles {
 			if out.Path == "" {
 				continue
@@ -715,7 +692,6 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 			distDir = b.distAppDirOverride
 		}
 		_ = os.MkdirAll(distDir, 0o755)
-		logBuildSegment(logger, moduleName, "build_publish", publishStarted)
 	}
 
 	return module.WithParserResults(&module.BuildResult{
@@ -870,18 +846,9 @@ func (b *ModuleBuilder) validate(buildResult *module.BuildResult) error {
 
 func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 	mod := buildResult.Module
-	moduleName := ""
-	if mod != nil {
-		moduleName = strings.TrimSpace(mod.Name)
-	}
-	logger := (*slog.Logger)(nil)
-	if b.runtimeScope != nil {
-		logger = b.runtimeScope.Logger()
-	}
 
 	// Ensure mutates ServiceEntryPoint in memory for the build round only.
 	// Revert before Save so DB stays package.json-sourced; cold builds re-Ensure.
-	prepareStarted := time.Now()
 	if b.injectSession != nil {
 		b.injectSession.RevertEnsuredServiceEntry()
 	}
@@ -917,16 +884,13 @@ func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 			mod.Models = append(mod.Models, result.Model)
 		}
 	}
-	logPersistSegment(logger, moduleName, "prepare", prepareStarted)
 
 	// EDS-2: persist declaration-only raw rows (no parent-chain materialize into DB).
 	// save module
 	// Avoid writing many2many join rows here; dependency graph is managed by ModuleManager.
-	moduleRowStarted := time.Now()
 	if err := persistModuleRow(b.runtimeScope.Session().DB, mod); err != nil {
 		return xfmt.Errorf("error saving module: %w", err)
 	}
-	logPersistSegment(logger, moduleName, "module_row", moduleRowStarted)
 
 	if mod.Id.Valid {
 		if err := b.persistModuleModels(mod.Id.String, mod.Models); err != nil {
@@ -939,61 +903,7 @@ func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 	return nil
 }
 
-// logPersistSegment records one Persist sub-phase for install perf diagnosis.
-func logPersistSegment(logger *slog.Logger, moduleName, segment string, started time.Time) {
-	if logger == nil || started.IsZero() {
-		return
-	}
-	moduleName = strings.TrimSpace(moduleName)
-	segment = strings.TrimSpace(segment)
-	if segment == "" {
-		return
-	}
-	attrs := []any{
-		"segment", segment,
-		"duration_ms", time.Since(started).Milliseconds(),
-	}
-	if moduleName != "" {
-		attrs = append(attrs, "module", moduleName)
-	}
-	logger.Debug("module persist segment completed", attrs...)
-}
-
-// logBuildSegment records one BuildWithoutPersist sub-phase for install perf diagnosis.
-func logBuildSegment(logger *slog.Logger, moduleName, segment string, started time.Time) {
-	if logger == nil || started.IsZero() {
-		return
-	}
-	moduleName = strings.TrimSpace(moduleName)
-	segment = strings.TrimSpace(segment)
-	if segment == "" {
-		return
-	}
-	attrs := []any{
-		"segment", segment,
-		"duration_ms", time.Since(started).Milliseconds(),
-	}
-	if moduleName != "" {
-		attrs = append(attrs, "module", moduleName)
-	}
-	logger.Debug("module build segment completed", attrs...)
-}
-
-func (b *ModuleBuilder) buildSegmentLogger() (*slog.Logger, string) {
-	if b == nil {
-		return nil, ""
-	}
-	moduleName := ""
-	if b.module != nil {
-		moduleName = strings.TrimSpace(b.module.Name)
-	}
-	if b.runtimeScope == nil {
-		return nil, moduleName
-	}
-	return b.runtimeScope.Logger(), moduleName
-}
-
-func backendPluginOnLoadMetrics(plugin esbplugins.EsbPlugin) *internalbackendplugin.BackendPlugin {
+func asBackendPlugin(plugin esbplugins.EsbPlugin) *internalbackendplugin.BackendPlugin {
 	bp, _ := plugin.(*internalbackendplugin.BackendPlugin)
 	return bp
 }
@@ -1011,21 +921,11 @@ func (b *ModuleBuilder) persistModuleModels(moduleID string, models []*meta.Mode
 		return nil
 	}
 	db := b.runtimeScope.Session()
-	moduleName := ""
-	if b.module != nil {
-		moduleName = strings.TrimSpace(b.module.Name)
-	}
-	logger := (*slog.Logger)(nil)
-	if b.runtimeScope != nil {
-		logger = b.runtimeScope.Logger()
-	}
 
-	declsStarted := time.Now()
 	keys, err := modmeta.ReplaceModuleDeclarations(db.DB, moduleID, models)
 	if err != nil {
 		return err
 	}
-	logPersistSegment(logger, moduleName, "declarations", declsStarted)
 
 	// Supersede may have deleted cross-module generated decls; include those keys in the
 	// single FlushEffective at this persist boundary (EDS-opt-2).
@@ -1040,11 +940,9 @@ func (b *ModuleBuilder) persistModuleModels(moduleID string, models []*meta.Mode
 		}
 	}
 
-	flushStarted := time.Now()
 	if err := modmeta.FlushEffective(db.DB, keys); err != nil {
 		return xfmt.Errorf("flush effective models: %w", err)
 	}
-	logPersistSegment(logger, moduleName, "flush_effective", flushStarted)
 	return nil
 }
 
@@ -1062,46 +960,34 @@ func (b *ModuleBuilder) Build() (*module.BuildResult, error) {
 // BuildWithoutPersist compiles and validates the module without writing Module /
 // Model rows. Call Persist inside a short commit transaction afterward.
 func (b *ModuleBuilder) BuildWithoutPersist() (*module.BuildResult, error) {
-	logger, moduleName := b.buildSegmentLogger()
-
 	// 1. prebuild for parse original model extends
-	prebuildStarted := time.Now()
 	prebuildResult, err := b.prebuild()
-	logBuildSegment(logger, moduleName, "prebuild", prebuildStarted)
 	if err != nil {
 		return nil, xfmt.Errorf("error prebuilding: %w", err)
 	}
 
 	// 1b. FieldDefault / AppSetting / TranslationTerm C2 Decide / Inject
-	injectStarted := time.Now()
 	err = b.injectAppModels(prebuildResult)
-	logBuildSegment(logger, moduleName, "inject_app_models", injectStarted)
 	if err != nil {
 		return nil, err
 	}
 
 	// 2. recompute and modify file content for model extends
-	updateStarted := time.Now()
 	err = b.updatePrebuildResult(prebuildResult)
-	logBuildSegment(logger, moduleName, "update_prebuild", updateStarted)
 	if err != nil {
 		b.releaseInjectSchedules()
 		return nil, xfmt.Errorf("error generating content: %w", err)
 	}
 
 	// 3. build for output
-	buildStarted := time.Now()
 	buildResult, err := b.build(prebuildResult)
-	logBuildSegment(logger, moduleName, "build", buildStarted)
 	if err != nil {
 		b.releaseInjectSchedules()
 		return nil, xfmt.Errorf("error building: %w", err)
 	}
 
 	// 4. validate models
-	validateStarted := time.Now()
 	err = b.validate(buildResult)
-	logBuildSegment(logger, moduleName, "validate", validateStarted)
 	if err != nil {
 		b.releaseInjectSchedules()
 		return nil, xfmt.Errorf("error validating: %w", err)
