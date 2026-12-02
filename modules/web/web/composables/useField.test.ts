@@ -450,9 +450,13 @@ describe('useField fieldRef / asMutableArray / asView / metrics', () => {
     );
     await flushPromises();
     const metrics = exportMetrics('field-metric');
-    expect(metrics.some(s => s.alias === 'TotalAmount' || (s.field === 'Amount' && s.agg === 'sum'))).toBe(true);
-    expect(metrics.some(s => s.agg === 'count')).toBe(true);
-    expect(metrics.some(s => s.alias === 'Scale__max' || (s.field === 'Scale' && s.agg === 'max'))).toBe(true);
+    expect(
+      metrics.some(s => s.alias === 'TotalAmount' && s.field === 'Amount' && s.agg === 'sum')
+    ).toBe(true);
+    expect(metrics.some(s => s.field === 'Amount' && s.agg === 'count')).toBe(true);
+    expect(metrics.some(s => s.alias === 'Scale__max' && s.field === 'Scale' && s.agg === 'max')).toBe(
+      true
+    );
     expect(a.field.meta?.type).toBe('decimal');
     a.unmount();
     clearMetricsByStore('field-metric');

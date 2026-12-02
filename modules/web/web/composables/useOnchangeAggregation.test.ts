@@ -99,8 +99,7 @@ describe('useOnchangeAggregation', () => {
       },
     } as any);
     expect(agg.fieldErrors.value.get('Lines(id=L1).Amount')).toBe('too large');
-    expect(agg.fieldErrors.value.get('Lines(id=L1).Amount') || agg.fieldErrors.value.has('Lines.Amount')).toBeTruthy();
-    expect([...agg.fieldErrors.value.keys()].some(k => k.includes('Lines') && k.includes('Amount'))).toBe(true);
+    expect([...agg.fieldErrors.value.keys()]).toEqual(['Lines(id=L1).Amount']);
     expect(agg.fieldErrors.value.has('Name')).toBe(false);
 
     await agg.afterFlushHandler({
@@ -112,6 +111,14 @@ describe('useOnchangeAggregation', () => {
   });
 
   test('showMessages false still merges but skips toast and confirm', async () => {
+    const confirmStore = useConfirmChoyStore();
+    let confirmOpened = false;
+    const stopOpenWatch = watch(
+      () => confirmStore.open,
+      open => {
+        if (open) confirmOpened = true;
+      }
+    );
     const agg = useOnchangeAggregation({ showMessages: false });
     await agg.afterFlushHandler({
       draft: {},
@@ -127,7 +134,9 @@ describe('useOnchangeAggregation', () => {
     expect(agg.lastOnchangeResult.value?.condition).toEqual([{ field: 'X', condition: true }]);
     expect((ChoyMessage.error as any).calls?.length || 0).toBe(0);
     expect((ChoyMessage.warning as any).calls?.length || 0).toBe(0);
-    expect(useConfirmChoyStore().open).toBe(false);
+    expect(confirmOpened).toBe(false);
+    expect(confirmStore.open).toBe(false);
+    stopOpenWatch();
   });
 
   test('blocking cancel surfaces info toast; confirm returns without toast', async () => {
@@ -216,10 +225,10 @@ describe('useOnchangeAggregation', () => {
       },
     } as any);
     expect(agg.fieldErrors.value.get('Lines[0].Amount')).toBe('idx');
-    expect([...agg.fieldErrors.value.keys()].some(k => k.includes('Lines[0]') || k.includes('Lines'))).toBe(
-      true
-    );
     expect(agg.fieldErrors.value.get('Lines.Amount')).toBe('bare');
     expect(agg.fieldErrors.value.get('Amount')).toBe('leaf-only');
+    expect([...agg.fieldErrors.value.keys()].sort()).toEqual(
+      ['Amount', 'Lines.Amount', 'Lines[0].Amount'].sort()
+    );
   });
 });

@@ -127,7 +127,7 @@ describe('useOnchange controller flush residuals', () => {
     expect(ctrl.hasPending()).toBe(true);
     expect(onchange.calls.length).toBe(0);
     ctrl.resume();
-    await flushPromises();
+    await ctrl.flush();
     expect(onchange.calls.length).toBeGreaterThan(0);
     disposeOnchange(store);
   });
