@@ -201,6 +201,15 @@ test('decimal utils: isDecimal duck type requires Decimal* constructor and times
       plus: () => 1,
     })
   ).toBe(false);
+  expect(
+    isDecimal({
+      constructor: { name: 'Foo' },
+      toString: () => '1',
+      toNumber: () => 1,
+      plus: () => 1,
+      times: () => 1,
+    })
+  ).toBe(false);
 });
 
 test('decimal utils: isDecimalLike accepts sd number without decimalPlaces', () => {
@@ -213,8 +222,10 @@ test('decimal utils: isDecimalLike accepts sd number without decimalPlaces', () 
 test('decimal utils: serialize preserves Date/Map and normalizes envelopes', () => {
   const d = new Date('2026-01-01T00:00:00.000Z');
   expect(serialize(d)).toBe(d);
+  expect((serialize(d) as Date).getTime()).toBe(d.getTime());
   const m = new Map([['a', 1]]);
   expect(serialize(m)).toBe(m);
+  expect((serialize(m) as Map<string, number>).get('a')).toBe(1);
   expect(serialize({ $bigdecimal: 7 })).toEqual({ $bigdecimal: '7' });
   expect(serialize([1n, null])).toEqual([{ $bigint: '1' }, null]);
 });
@@ -228,6 +239,7 @@ test('decimal utils: asBigdecimal and toDecimalString residual branches', () => 
 
   expect(toDecimalString(new Decimal('9.00'))).toBe('9');
   expect(toDecimalString(3)).toBe('3');
+  expect(toDecimalString('1.5')).toBe('1.5');
   expect(toDecimalString({ nope: true })).toBeUndefined();
 });
 
