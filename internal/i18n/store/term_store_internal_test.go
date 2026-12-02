@@ -207,3 +207,29 @@ func TestWarmLanguageKeepsFailedWarmUncached(t *testing.T) {
 		t.Fatal("Lookup must miss when warm failed")
 	}
 }
+
+func TestWarmAfterLoadHookForTests_andBumpEpoch(t *testing.T) {
+	t.Parallel()
+	prev := WarmAfterLoadHookForTests()
+	t.Cleanup(func() { SetWarmAfterLoadHookForTests(prev) })
+
+	called := ""
+	SetWarmAfterLoadHookForTests(func(lang string) { called = lang })
+	if WarmAfterLoadHookForTests() == nil {
+		t.Fatal("hook not set")
+	}
+	WarmAfterLoadHookForTests()("zh_CN")
+	if called != "zh_CN" {
+		t.Fatalf("called=%q", called)
+	}
+	SetWarmAfterLoadHookForTests(nil)
+	if WarmAfterLoadHookForTests() != nil {
+		t.Fatal("hook not cleared")
+	}
+
+	s := &TermStore{warmEpoch: map[string]uint64{}}
+	s.TestBumpWarmEpoch("en_US")
+	if s.warmEpoch["en_US"] != 1 {
+		t.Fatalf("epoch=%v", s.warmEpoch)
+	}
+}
