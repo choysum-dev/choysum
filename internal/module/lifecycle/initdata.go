@@ -6,13 +6,23 @@ package lifecycle
 import (
 	"context"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	dataloader "github.com/choysum-dev/choysum/internal/module/evolution/data"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
-func applyInitdata(ctx context.Context, runtimeScope scope.Scope, mod *meta.Module, caller importpkg.Caller, withDemo bool) error {
+func applyInitdata(
+	ctx context.Context,
+	runtimeScope scope.Scope,
+	mod *meta.Module,
+	caller importpkg.Caller,
+	withDemo bool,
+	jsExec jsexecutor.ScriptExecutor,
+) error {
 	if mod == nil {
 		return nil
 	}
@@ -43,6 +53,25 @@ func applyInitdata(ctx context.Context, runtimeScope scope.Scope, mod *meta.Modu
 			DemoFiles:     demoFiles,
 		},
 	}
-	_, err = importpkg.Run(ctx, runtimeScope, spec)
+	runCtx := ctx
+	if jsExec != nil {
+		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.InstallModeCaller{
+			Inner: importcaller.ExecutorCaller{Engine: scriptExecutorAsEngine{inner: jsExec}},
+		})
+	}
+	_, err = importpkg.Run(runCtx, runtimeScope, spec)
 	return err
 }
+
+// scriptExecutorAsEngine adapts jsexecutor.ScriptExecutor to jsengine.JsEngine for ExecutorCaller.
+type scriptExecutorAsEngine struct {
+	inner jsexecutor.ScriptExecutor
+}
+
+func (a scriptExecutorAsEngine) Load(_ []*jsengine.JsScript) error { return nil }
+
+func (a scriptExecutorAsEngine) Execute(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return a.inner.Execute(ctx, req)
+}
+
+func (a scriptExecutorAsEngine) Close() error { return nil }

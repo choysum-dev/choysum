@@ -44,8 +44,29 @@ func TestMergeImportContext_ReservedImportFile(t *testing.T) {
 	if got["lang"] != "zh_CN" {
 		t.Fatalf("lang = %#v", got["lang"])
 	}
+	ctxMap, ok := got["ctx"].(map[string]any)
+	if !ok || ctxMap["import_file"] != true || ctxMap["lang"] != "zh_CN" {
+		t.Fatalf("nested ctx = %#v", got["ctx"])
+	}
 	if _, ok := got[""]; ok {
 		t.Fatal("empty key should be skipped")
+	}
+}
+
+func TestMergeInstallContext_SetsInstallMode(t *testing.T) {
+	t.Parallel()
+	got := importcaller.MergeInstallContext(map[string]any{"lang": "en_US"})
+	if got["install_mode"] != true || got["import_file"] != true {
+		t.Fatalf("flat flags = %#v", got)
+	}
+	ctxMap, ok := got["ctx"].(map[string]any)
+	if !ok || ctxMap["install_mode"] != true {
+		t.Fatalf("nested ctx = %#v", got["ctx"])
+	}
+	// Re-merge via MergeImportContext must preserve install_mode.
+	again := importcaller.MergeImportContext(got)
+	if again["install_mode"] != true {
+		t.Fatalf("preserved install_mode = %#v", again["install_mode"])
 	}
 }
 

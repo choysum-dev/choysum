@@ -150,6 +150,15 @@ func (m *moduleInstaller) installAfterPrepare(buildResult *module.BuildResult, p
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
+	// Load module build script onto the executor before the commit TX so ORM
+	// initdata can resolve services without extending TX hold for Reload.
+	if err := ensureInitdataRuntime(installerJSExecutor(m), buildResult); err != nil {
+		name := ""
+		if m.module != nil {
+			name = m.module.Name
+		}
+		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
+	}
 	txHoldStarted := time.Now()
 	err := m.runInstallCommitTX(m.runtimeScope, m.runtimeScope.Context(), &buildResult, persistLater)
 	LogInstallOuterTxHold(m.runtimeScope.Logger(), "module_commit", txHoldStarted, err)
@@ -357,7 +366,7 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	if m.ctx != nil {
 		m.ctx.reportStepStart(m.module.Name, moduleStepData)
 	}
-	if err := applyInitdata(applyCtx, m.runtimeScope, m.module, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo); err != nil {
+	if err := applyInitdata(applyCtx, m.runtimeScope, m.module, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerJSExecutor(m)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", m.module.Name, err)
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepData, dataStarted)

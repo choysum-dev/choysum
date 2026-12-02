@@ -16,7 +16,7 @@ import (
 
 func TestApplyInitdata_nilModule(t *testing.T) {
 	t.Parallel()
-	if err := applyInitdata(context.Background(), nil, nil, importpkg.CallerLifecycle, false); err != nil {
+	if err := applyInitdata(context.Background(), nil, nil, importpkg.CallerLifecycle, false, nil); err != nil {
 		t.Fatalf("applyInitdata(nil): %v", err)
 	}
 }
@@ -45,7 +45,7 @@ func TestApplyInitdata_buildsSpecAndRuns(t *testing.T) {
 		DataStr:        dataJSON,
 		DemoStr:        demoJSON,
 	}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true); err != nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true, nil); err != nil {
 		t.Fatalf("applyInitdata: %v", err)
 	}
 	if got.Profile != importpkg.ProfileInitdata || got.Caller != importpkg.CallerLifecycle {
@@ -59,7 +59,7 @@ func TestApplyInitdata_buildsSpecAndRuns(t *testing.T) {
 func TestApplyInitdata_invalidManifestJSON(t *testing.T) {
 	t.Parallel()
 	mod := &meta.Module{Name: "auth", Path: "/tmp", DataStr: []byte("{")}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false); err == nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false, nil); err == nil {
 		t.Fatal("expected manifest decode error")
 	}
 }
@@ -71,7 +71,7 @@ func TestApplyInitdata_invalidDemoManifestJSON(t *testing.T) {
 		t.Fatalf("marshal: %v", err)
 	}
 	mod := &meta.Module{Name: "auth", Path: "/tmp", DataStr: dataJSON, DemoStr: []byte("{")}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true); err == nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true, nil); err == nil {
 		t.Fatal("expected demo manifest decode error")
 	}
 }
@@ -96,7 +96,7 @@ func TestApplyInitdata_ignoresMalformedDemoWhenWithDemoFalse(t *testing.T) {
 		DataStr:        dataJSON,
 		DemoStr:        []byte("{"),
 	}
-	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false); err != nil {
+	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false, nil); err != nil {
 		t.Fatalf("applyInitdata with malformed demo and withDemo=false: %v", err)
 	}
 	if got.Options.WithDemo || len(got.Options.DemoFiles) != 0 {

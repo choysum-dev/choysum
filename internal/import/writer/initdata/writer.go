@@ -21,11 +21,15 @@ func init() {
 	registry.RegisterWriter(importpkg.ProfileInitdata, Writer{})
 }
 
-// Writer delegates initdata units to the data loader.
+// Writer applies initdata file-batch units.
+// Today it still delegates to the Go data loader (table write). Lifecycle already
+// injects InstallModeCaller when a JS executor is present so the upcoming ORM
+// write path (Resolve + ormupsert) can reuse the same run context.
 type Writer struct{}
 
 // Write implements registry.Writer.
 func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit) error {
+	_ = ctx // reserved for ORM caller / install_mode path
 	loader := dataloader.New(txScope)
 	for _, unit := range units {
 		u, ok := unit.(initdataplan.Unit)
