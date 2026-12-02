@@ -213,8 +213,7 @@ describe('createKanbanController refresh and cache reset', () => {
     expect(controller.laneRecords.value.todo).toBeUndefined();
     await controller.preloadLane('todo');
     await flushPromises();
-    expect(fetches).toBeGreaterThan(0);
-    const keys = (controller.laneRecords.value.todo || []).map(r => r.key || r.payload?.Id);
-    expect(keys).toContain('42');
+    expect(fetches).toBe(1);
+    expect(controller.laneRecords.value.todo?.[0]?.payload?.Id).toBe('42');
   });
 });
