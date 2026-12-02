@@ -65,7 +65,7 @@ func setInstallResolvingModulesSpinner(ticker *logutil.ProgressTicker, input str
 
 // InstallModule is the shared production entry for bootstrap and CLI install:
 // Prepare (prefetch) then Install (per-module short commit TX + pipeline finalize).
-func InstallModule(ctx context.Context, runtimeScope scope.Scope, jsExecutor jsexecutor.ScriptExecutor, req InstallModuleRequest, opts ...Option) error {
+func InstallModule(ctx context.Context, runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, req InstallModuleRequest, opts ...Option) error {
 	if runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
@@ -121,7 +121,7 @@ func InstallModule(ctx context.Context, runtimeScope scope.Scope, jsExecutor jse
 	if installScope == nil {
 		installScope = runtimeScope
 	}
-	return NewService(installScope, jsExecutor, opts...).Install(installCtx, InstallRequest{
+	return NewService(installScope, compilerExecutor, opts...).Install(installCtx, InstallRequest{
 		Name:            prepared.RootName,
 		WithDemo:        req.WithDemo,
 		SkipWebShell:    req.SkipWebShell,

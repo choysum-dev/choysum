@@ -26,7 +26,9 @@ type BasePlugin struct {
 	normalizedTsExp  map[string]map[string]*parser.Export
 	normalizedTsSize int
 	ParserResults    []*parser.ParserResult
-	Mu               sync.RWMutex
+	// parserResultsByPath indexes ParserResults by Path for O(1) OnLoad reuse lookups.
+	parserResultsByPath map[string]*parser.ParserResult
+	Mu                  sync.RWMutex
 }
 
 // NormalizePath resolves absolute path, follows symlinks when possible,
@@ -143,11 +145,36 @@ func (p *BasePlugin) SetParserResults(parserResults []*parser.ParserResult) erro
 	p.ParserResults = parserResults
 	p.normalizedTsExp = nil
 	p.normalizedTsSize = 0
+	p.rebuildParserResultsByPath()
 	return nil
+}
+
+func (p *BasePlugin) rebuildParserResultsByPath() {
+	if p == nil {
+		return
+	}
+	if len(p.ParserResults) == 0 {
+		p.parserResultsByPath = nil
+		return
+	}
+	index := make(map[string]*parser.ParserResult, len(p.ParserResults))
+	for _, result := range p.ParserResults {
+		if result == nil || strings.TrimSpace(result.Path) == "" {
+			continue
+		}
+		index[result.Path] = result
+	}
+	p.parserResultsByPath = index
 }
 
 // FindParserResultByPath returns the parser result for the given source path.
 func (p *BasePlugin) FindParserResultByPath(path string) *parser.ParserResult {
+	if p == nil {
+		return nil
+	}
+	if p.parserResultsByPath != nil {
+		return p.parserResultsByPath[path]
+	}
 	for _, result := range p.ParserResults {
 		if path == result.Path {
 			return result
@@ -179,6 +206,7 @@ func (p *BasePlugin) HandleParserResults() []*parser.ParserResult {
 	}
 
 	p.ParserResults = results
+	p.rebuildParserResultsByPath()
 	p.generateTsExportsMap(results)
 	return results
 }

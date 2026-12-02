@@ -18,6 +18,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/evanw/esbuild/pkg/api"
@@ -25,8 +26,9 @@ import (
 )
 
 type reloadCaptureExec struct {
-	scripts  []*jsengine.JsScript
-	reloaded []*jsengine.JsScript
+	scripts     []*jsengine.JsScript
+	reloaded    []*jsengine.JsScript
+	reloadCount int
 }
 
 func (e *reloadCaptureExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
@@ -38,39 +40,81 @@ func (e *reloadCaptureExec) SetJsScripts(scripts []*jsengine.JsScript) {
 }
 func (e *reloadCaptureExec) Reload(scripts ...*jsengine.JsScript) error {
 	e.reloaded = append([]*jsengine.JsScript{}, scripts...)
+	e.scripts = append([]*jsengine.JsScript{}, scripts...)
+	e.reloadCount++
 	return nil
 }
 func (e *reloadCaptureExec) AppendJsScripts(...*jsengine.JsScript) {}
 func (e *reloadCaptureExec) Start() error                          { return nil }
 func (e *reloadCaptureExec) Stop() error                           { return nil }
 
-func TestEnsureInitdataRuntime_mergesBuildScript(t *testing.T) {
-	t.Parallel()
+// appendCaptureExec implements InitScriptAppender for prefix-extend tests.
+type appendCaptureExec struct {
+	reloadCaptureExec
+	appended    []*jsengine.JsScript
+	appendCount int
+}
+
+func (e *appendCaptureExec) LoadAppend(scripts ...*jsengine.JsScript) error {
+	e.appended = append([]*jsengine.JsScript{}, scripts...)
+	e.scripts = append(append([]*jsengine.JsScript{}, e.scripts...), scripts...)
+	e.appendCount++
+	return nil
+}
+
+type appendFailExec struct{ appendCaptureExec }
+
+func (e *appendFailExec) LoadAppend(...*jsengine.JsScript) error {
+	return errors.New("append boom")
+}
+
+func TestEnsureInitdataRuntime_keepsLivePrefixWhenDistEmpty(t *testing.T) {
+	// No dist apps/bundle yet: keep live executor scripts and add the build.
 	exec := &reloadCaptureExec{
-		scripts: []*jsengine.JsScript{{FileName: "existing.js", Content: "1"}},
+		scripts: []*jsengine.JsScript{{FileName: "apps/core/index.js", Content: "core"}},
 	}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
-			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("console.log(1)")}},
+			OutputFiles: []api.OutputFile{{Path: "apps/base/index.js", Contents: []byte("base")}},
 		},
 	}
 	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
 		t.Fatalf("EnsureInitdataRuntime: %v", err)
 	}
-	if len(exec.reloaded) < 2 {
-		t.Fatalf("reloaded = %d, want existing + build script", len(exec.reloaded))
+	if len(exec.reloaded) != 2 ||
+		exec.reloaded[0].FileName != "apps/core/index.js" ||
+		exec.reloaded[1].FileName != "apps/base/index.js" {
+		t.Fatalf("reloaded=%#v want live prefix + build", exec.reloaded)
+	}
+}
+
+func TestEnsureInitdataRuntime_distOverridesLiveHistory(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{{FileName: "bundles/index.js", Content: "bundle"}}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			{FileName: "staging/core/index.js", Content: "core"},
+			{FileName: "staging/base/index.js", Content: "base"},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].FileName != "bundles/index.js" {
+		t.Fatalf("reloaded=%#v want dist bundle only (no live history merge)", exec.reloaded)
 	}
 }
 
 func TestEnsureInitdataRuntime_nilSafe(t *testing.T) {
-	t.Parallel()
 	if err := EnsureInitdataRuntime(nil, nil, nil); err != nil {
 		t.Fatalf("nil args: %v", err)
 	}
 }
 
 func TestEnsureInitdataRuntime_emptyScriptsNoReload(t *testing.T) {
-	t.Parallel()
 	exec := &reloadCaptureExec{}
 	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
 		t.Fatalf("empty: %v", err)
@@ -80,27 +124,7 @@ func TestEnsureInitdataRuntime_emptyScriptsNoReload(t *testing.T) {
 	}
 }
 
-func TestEnsureInitdataRuntime_skipsNilScripts(t *testing.T) {
-	t.Parallel()
-	exec := &reloadCaptureExec{
-		scripts: []*jsengine.JsScript{nil, {FileName: "keep.js", Content: "1"}},
-	}
-	buildResult := &module.BuildResult{
-		EsbuildResult: &api.BuildResult{
-			OutputFiles: []api.OutputFile{{Path: "extra.js", Contents: []byte("2")}},
-		},
-	}
-	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
-		t.Fatalf("err=%v", err)
-	}
-	// nil entries from GetJsScripts remain in the merge slice; Reload must still succeed.
-	if len(exec.reloaded) < 2 {
-		t.Fatalf("reloaded=%d", len(exec.reloaded))
-	}
-}
-
 func TestEnsureInitdataRuntime_appendsBuildScriptWithNewKey(t *testing.T) {
-	t.Parallel()
 	exec := &reloadCaptureExec{}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
@@ -116,7 +140,6 @@ func TestEnsureInitdataRuntime_appendsBuildScriptWithNewKey(t *testing.T) {
 }
 
 func TestEnsureInitdataRuntime_buildScriptEmptyFileName(t *testing.T) {
-	t.Parallel()
 	exec := &reloadCaptureExec{}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
@@ -132,7 +155,6 @@ func TestEnsureInitdataRuntime_buildScriptEmptyFileName(t *testing.T) {
 }
 
 func TestEnsureInitdataRuntime_replacesSameFileName(t *testing.T) {
-	t.Parallel()
 	exec := &reloadCaptureExec{
 		scripts: []*jsengine.JsScript{{FileName: "index.js", Content: "old"}},
 	}
@@ -156,7 +178,6 @@ func (e *reloadFailExec) Reload(scripts ...*jsengine.JsScript) error {
 }
 
 func TestEnsureInitdataRuntime_reloadError(t *testing.T) {
-	t.Parallel()
 	exec := &reloadFailExec{}
 	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
 	buildResult := &module.BuildResult{
@@ -166,6 +187,148 @@ func TestEnsureInitdataRuntime_reloadError(t *testing.T) {
 	}
 	if err := EnsureInitdataRuntime(exec, nil, buildResult); err == nil || !strings.Contains(err.Error(), "reload initdata runtime") {
 		t.Fatalf("want reload error, got %v", err)
+	}
+}
+
+func TestEnsureInitdataRuntime_skipsUnchangedReload(t *testing.T) {
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "extra.js", Contents: []byte("new")}},
+		},
+	}
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("first reloadCount=%d want 1", exec.reloadCount)
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("second reloadCount=%d want 1 (unchanged skip)", exec.reloadCount)
+	}
+}
+
+func TestEnsureInitdataRuntime_prefixAppend(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+
+	core := &jsengine.JsScript{FileName: "apps/core/index.js", Content: "core"}
+	base := &jsengine.JsScript{FileName: "apps/base/index.js", Content: "base"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{core}
+	}
+	exec := &appendCaptureExec{}
+	exec.scripts = nil
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("load core: %v", err)
+	}
+	if exec.appendCount != 1 || len(exec.appended) != 1 || exec.appended[0].FileName != core.FileName {
+		t.Fatalf("first append=%#v count=%d", exec.appended, exec.appendCount)
+	}
+	if exec.reloadCount != 0 {
+		t.Fatalf("first should not Reload, reloadCount=%d", exec.reloadCount)
+	}
+
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{core, base}
+	}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("append base: %v", err)
+	}
+	if exec.appendCount != 2 || len(exec.appended) != 1 || exec.appended[0].FileName != base.FileName {
+		t.Fatalf("second append=%#v count=%d", exec.appended, exec.appendCount)
+	}
+	if exec.reloadCount != 0 {
+		t.Fatalf("second should not Reload, reloadCount=%d", exec.reloadCount)
+	}
+	if len(exec.scripts) != 2 {
+		t.Fatalf("scripts=%#v", exec.scripts)
+	}
+}
+
+func TestEnsureInitdataRuntime_contentChangeReloads(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	path := "apps/core/index.js"
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{{FileName: path, Content: "v2"}}
+	}
+	exec := &appendCaptureExec{}
+	exec.scripts = []*jsengine.JsScript{{FileName: path, Content: "v1"}}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("reloadCount=%d want 1", exec.reloadCount)
+	}
+	if exec.appendCount != 0 {
+		t.Fatalf("appendCount=%d want 0", exec.appendCount)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].Content != "v2" {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
+	}
+}
+
+func TestEnsureInitdataRuntime_appendError(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
+	}
+	exec := &appendFailExec{}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err == nil || !strings.Contains(err.Error(), "append initdata runtime") {
+		t.Fatalf("want append error, got %v", err)
+	}
+}
+
+func TestEnsureInitdataRuntime_noAppenderFallsBackToReload(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	core := &jsengine.JsScript{FileName: "core.js", Content: "1"}
+	base := &jsengine.JsScript{FileName: "base.js", Content: "2"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{core, base}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{core},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if exec.reloadCount != 1 || len(exec.reloaded) != 2 {
+		t.Fatalf("want full Reload fallback, reloaded=%#v count=%d", exec.reloaded, exec.reloadCount)
+	}
+}
+
+func TestScriptsUnchangedAndPrefixExtend(t *testing.T) {
+	t.Parallel()
+	a := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	b := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	c := &jsengine.JsScript{FileName: "c.js", Content: "3"}
+	if !scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{b}) {
+		t.Fatal("equal scripts")
+	}
+	if scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{a, b}) {
+		t.Fatal("len mismatch")
+	}
+	if scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{{FileName: "a.js", Content: "2"}}) {
+		t.Fatal("content mismatch")
+	}
+	if !scriptsUnchanged([]*jsengine.JsScript{nil}, []*jsengine.JsScript{nil}) {
+		t.Fatal("nil entries")
+	}
+	suffix, ok := scriptsPrefixExtend([]*jsengine.JsScript{a}, []*jsengine.JsScript{a, c})
+	if !ok || len(suffix) != 1 || suffix[0].FileName != "c.js" {
+		t.Fatalf("prefix extend got ok=%v suffix=%#v", ok, suffix)
+	}
+	if _, ok := scriptsPrefixExtend([]*jsengine.JsScript{a}, []*jsengine.JsScript{c}); ok {
+		t.Fatal("mismatched prefix should fail")
+	}
+	if _, ok := scriptsPrefixExtend([]*jsengine.JsScript{a, c}, []*jsengine.JsScript{a}); ok {
+		t.Fatal("shorter desired should fail")
 	}
 }
 
@@ -272,8 +435,7 @@ func TestInstalledAppScripts_bundleAndApps(t *testing.T) {
 	}
 }
 
-func TestEnsureInitdataRuntime_skipsDuplicateDistScript(t *testing.T) {
-	t.Parallel()
+func TestEnsureInitdataRuntime_skipsWhenDesiredMatchesCurrent(t *testing.T) {
 	dist := t.TempDir()
 	bundlePath := filepath.Join(dist, "bundles", "index.js")
 	if err := os.MkdirAll(filepath.Dir(bundlePath), 0o755); err != nil {
@@ -291,32 +453,73 @@ func TestEnsureInitdataRuntime_skipsDuplicateDistScript(t *testing.T) {
 		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
 	exec := &reloadCaptureExec{
-		scripts: []*jsengine.JsScript{{FileName: bundlePath, Content: "already-loaded"}},
+		scripts: []*jsengine.JsScript{{FileName: bundlePath, Content: "from-dist"}},
 	}
 	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
 		t.Fatalf("EnsureInitdataRuntime: %v", err)
 	}
-	if len(exec.reloaded) != 1 {
-		t.Fatalf("reloaded=%d want single script", len(exec.reloaded))
+	if exec.reloadCount != 0 {
+		t.Fatalf("reloadCount=%d want 0 (desired equals current)", exec.reloadCount)
+	}
+}
+
+func TestEnsureInitdataRuntime_bundleIgnoresApps(t *testing.T) {
+	dist := t.TempDir()
+	bundlePath := filepath.Join(dist, "bundles", "index.js")
+	appPath := filepath.Join(dist, "apps", "auth", "index.js")
+	if err := os.MkdirAll(filepath.Dir(bundlePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(appPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundlePath, []byte("bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(appPath, []byte("auth-app"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "bundle-only.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{
+		Name: "auth", ApplicationStr: "auth", Status: meta.Installed,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	scripts := installedAppScripts(rs)
+	if len(scripts) != 1 || scripts[0].Content != "bundle" {
+		t.Fatalf("bundle must win alone, got %#v", scripts)
+	}
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].Content != "bundle" {
+		t.Fatalf("reloaded=%#v want only bundle", exec.reloaded)
 	}
 }
 
 func TestEnsureInitdataRuntime_emptyFilenameAndEmptyDist(t *testing.T) {
-	t.Parallel()
-	exec := &reloadCaptureExec{
-		scripts: []*jsengine.JsScript{{FileName: "  ", Content: "x"}, {FileName: "", Content: "y"}},
-	}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
 			OutputFiles: []api.OutputFile{{Path: "anon.js", Contents: []byte("build")}},
 		},
 	}
-	// Force empty FileName on build script by using path without index - ScriptFromBuildResult uses out.Path
+	exec := &reloadCaptureExec{}
 	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
 		t.Fatalf("err=%v", err)
 	}
-	if len(exec.reloaded) < 1 {
-		t.Fatal("expected reload")
+	if len(exec.reloaded) != 1 {
+		t.Fatal("expected reload of build script only")
 	}
 
 	cfg := &config.Config{
@@ -340,7 +543,7 @@ func TestInstallAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	inst := &moduleInstaller{
 		module:        &meta.Module{Name: "cov_mod", Version: "1.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
 		runtimeScope:  rs,
-		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec},
 		ctx:           newOpContext(),
 	}
 	buildResult := &module.BuildResult{
@@ -448,10 +651,10 @@ func TestUpgradeAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        &meta.Module{Name: "cov_up", Version: "2.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
 		runtimeScope:  rs,
-		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec},
 		ctx:           newOpContext(),
 	}
-	up := &moduleUpgrader{runtimeScope: rs, moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec}}
+	up := &moduleUpgrader{runtimeScope: rs, moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec}}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
 			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("new")}},
@@ -502,4 +705,86 @@ func (s *pathsStubScope) WithContext(context.Context) scope.Scope {
 func (s *pathsStubScope) Context() context.Context { return context.Background() }
 func (s *pathsStubScope) Logger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+type appendTimerExec struct {
+	appendCaptureExec
+	timing jsexecutor.LoadAppendTiming
+}
+
+func (e *appendTimerExec) LastLoadAppendTiming() jsexecutor.LoadAppendTiming {
+	return e.timing
+}
+
+func TestEnsureInitdataRuntime_logsLoadAppendDetail(t *testing.T) {
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	core := &jsengine.JsScript{FileName: "core.js", Content: "1"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{core}
+	}
+	exec := &appendTimerExec{
+		timing: jsexecutor.LoadAppendTiming{
+			ThreadCount: 2, Added: 1, Bytes: 10, TotalMs: 5,
+		},
+	}
+	cfg := &config.Config{
+		Db: &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "append-log.db")},
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if exec.appendCount != 1 {
+		t.Fatalf("appendCount=%d want 1", exec.appendCount)
+	}
+}
+
+func TestScriptsPrefixExtend_mismatchAtSecondIndex(t *testing.T) {
+	t.Parallel()
+	a := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	b := &jsengine.JsScript{FileName: "b.js", Content: "2"}
+	c := &jsengine.JsScript{FileName: "c.js", Content: "3"}
+	if _, ok := scriptsPrefixExtend([]*jsengine.JsScript{a, b}, []*jsengine.JsScript{a, c, c}); ok {
+		t.Fatal("second index mismatch should fail")
+	}
+}
+
+func TestBuildInitdataDesiredScripts_direct(t *testing.T) {
+	got := buildInitdataDesiredScripts(nil, nil, nil)
+	if len(got) != 0 {
+		t.Fatalf("nil exec: %#v", got)
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			nil,
+			{FileName: "k.js", Content: "v"},
+			{FileName: "k.js", Content: "v2"},
+			{FileName: " ", Content: "anon"},
+		},
+	}
+	got = buildInitdataDesiredScripts(exec, nil, nil)
+	if len(got) != 2 {
+		t.Fatalf("got=%#v", got)
+	}
+	if got[0].Content != "v2" {
+		t.Fatalf("replace same key: %#v", got[0])
+	}
+	if got[1].Content != "anon" {
+		t.Fatalf("empty filename append: %#v", got[1])
+	}
+}
+
+func TestLogInitdataRuntimeTiming_nilLoggerNoPanic(t *testing.T) {
+	t.Parallel()
+	logInitdataRuntimeTiming(nil, "skip", 0, 0, 0, 0, 0, 0, 0)
+	base := newLifecycleCommitTestScope(t)
+	logLoadAppendPoolTiming(base, &reloadCaptureExec{}, 1)
+	logLoadAppendPoolTiming(nil, &appendTimerExec{}, 1)
+	logLoadAppendPoolTiming(base, &appendTimerExec{
+		timing: jsexecutor.LoadAppendTiming{ThreadCount: 1},
+	}, 1)
 }

@@ -25,13 +25,38 @@ func (l *Loader) lookupField(tx *gorm.DB, model *meta.Model, fieldName string) (
 	if name == "" {
 		return nil, nil
 	}
+	key := fieldCacheKey(model.Id.String, name)
+	if l != nil {
+		l.mu.RLock()
+		if cached, ok := l.fieldCache[key]; ok {
+			l.mu.RUnlock()
+			return cached, nil
+		}
+		l.mu.RUnlock()
+	}
 	field := &meta.Field{}
 	err := tx.Where("model_id = ? AND name = ?", model.Id.String, name).First(field).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
+			if l != nil {
+				l.mu.Lock()
+				if l.fieldCache == nil {
+					l.fieldCache = make(map[string]*meta.Field)
+				}
+				l.fieldCache[key] = nil
+				l.mu.Unlock()
+			}
 			return nil, nil
 		}
 		return nil, err
+	}
+	if l != nil {
+		l.mu.Lock()
+		if l.fieldCache == nil {
+			l.fieldCache = make(map[string]*meta.Field)
+		}
+		l.fieldCache[key] = field
+		l.mu.Unlock()
 	}
 	return field, nil
 }
@@ -61,11 +86,43 @@ func seedSelfLanguageCode(values map[string]any) string {
 	return strings.TrimSpace(fmt.Sprint(raw))
 }
 
+func (l *Loader) rememberPendingLanguageCode(code string) {
+	code = strings.TrimSpace(code)
+	if l == nil || code == "" {
+		return
+	}
+	l.mu.Lock()
+	if l.pendingLangCodes == nil {
+		l.pendingLangCodes = make(map[string]struct{})
+	}
+	l.pendingLangCodes[code] = struct{}{}
+	l.mu.Unlock()
+}
+
+func (l *Loader) clearPendingLanguageCodes() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.pendingLangCodes = make(map[string]struct{})
+	l.mu.Unlock()
+}
+
 func (l *Loader) languageCodeExists(tx *gorm.DB, code string) (bool, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
 		return false, nil
 	}
+	if l != nil {
+		l.mu.RLock()
+		_, pending := l.pendingLangCodes[code]
+		l.mu.RUnlock()
+		if pending {
+			return true, nil
+		}
+	}
+	// Always resolve Language from DB so mid-apply model/table changes (and tests
+	// that create Language after a miss) are visible. Cache COUNT hits per table.
 	var model meta.Model
 	if err := tx.Where("application = ? AND name = ?", "base", "Language").First(&model).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -77,11 +134,29 @@ func (l *Loader) languageCodeExists(tx *gorm.DB, code string) (bool, error) {
 	if table == "" {
 		return false, nil
 	}
+	cacheKey := table + "\x00" + code
+	if l != nil {
+		l.mu.RLock()
+		if ok, hit := l.langCodeCache[cacheKey]; hit {
+			l.mu.RUnlock()
+			return ok, nil
+		}
+		l.mu.RUnlock()
+	}
 	var count int64
 	if err := tx.Table(table).Where("code = ?", code).Count(&count).Error; err != nil {
 		return false, err
 	}
-	return count > 0, nil
+	exists := count > 0
+	if l != nil && exists {
+		l.mu.Lock()
+		if l.langCodeCache == nil {
+			l.langCodeCache = make(map[string]bool)
+		}
+		l.langCodeCache[cacheKey] = true
+		l.mu.Unlock()
+	}
+	return exists, nil
 }
 
 func (l *Loader) assertSeedLanguageCode(

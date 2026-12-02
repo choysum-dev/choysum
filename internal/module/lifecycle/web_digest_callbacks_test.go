@@ -37,6 +37,7 @@ func TestForceWebBuildFromEnv(t *testing.T) {
 }
 
 func TestGlobalWebSkipCallbacks(t *testing.T) {
+	t.Setenv("CHOYSUM_FORCE_WEB_BUILD", "")
 	cfg := &config.Config{
 		Db: &config.DbConfig{
 			Dialect: "sqlite",

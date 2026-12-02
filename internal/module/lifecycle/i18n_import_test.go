@@ -150,10 +150,16 @@ func TestDeleteModuleTerminology_nilModule(t *testing.T) {
 }
 
 func TestRunTerminologyImport_ensureInitdataRuntimeError(t *testing.T) {
-	t.Parallel()
+	// Replaces package-level installedAppScriptsForInitdata; must not run parallel.
 	rs := newI18nTestScope(t)
 	exec := &reloadFailExec{}
 	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
+	// Inject an extra script so merge differs from GetJsScripts and Reload runs.
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{{FileName: "extra.js", Content: "2"}}
+	}
 	err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), exec)
 	if err == nil || !strings.Contains(err.Error(), "prepare terminology runtime") {
 		t.Fatalf("err=%v", err)

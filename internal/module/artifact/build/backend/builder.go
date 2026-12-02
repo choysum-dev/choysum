@@ -601,7 +601,11 @@ func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 		}, parserResults), nil
 	}
 
-	result := api.Build(*b.buildOptions(true))
+	buildOpts := b.buildOptions(true)
+	if bp := asBackendPlugin(b.prebuildPlugin); bp != nil {
+		bp.ResetOnLoadPass()
+	}
+	result := api.Build(*buildOpts)
 	if len(result.Errors) > 0 {
 		var err error
 		for _, v := range result.Errors {
@@ -641,7 +645,11 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 	}
 
 	b.buildPlugin.SetParserResults(module.ParserResults(prebuildResult))
-	result := api.Build(*b.buildOptions(false))
+	buildOpts := b.buildOptions(false)
+	if bp := asBackendPlugin(b.buildPlugin); bp != nil {
+		bp.ResetOnLoadPass()
+	}
+	result := api.Build(*buildOpts)
 
 	if len(result.Errors) > 0 {
 		var err error
@@ -895,6 +903,11 @@ func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 	return nil
 }
 
+func asBackendPlugin(plugin esbplugins.EsbPlugin) *internalbackendplugin.BackendPlugin {
+	bp, _ := plugin.(*internalbackendplugin.BackendPlugin)
+	return bp
+}
+
 // persistModuleRow writes the module row with SQLite lock retry (overridable in tests).
 var persistModuleRow = func(db *gorm.DB, mod *meta.Module) error {
 	return sqliteretry.WithLockRetry(func() error {
@@ -954,12 +967,14 @@ func (b *ModuleBuilder) BuildWithoutPersist() (*module.BuildResult, error) {
 	}
 
 	// 1b. FieldDefault / AppSetting / TranslationTerm C2 Decide / Inject
-	if err := b.injectAppModels(prebuildResult); err != nil {
+	err = b.injectAppModels(prebuildResult)
+	if err != nil {
 		return nil, err
 	}
 
 	// 2. recompute and modify file content for model extends
-	if err := b.updatePrebuildResult(prebuildResult); err != nil {
+	err = b.updatePrebuildResult(prebuildResult)
+	if err != nil {
 		b.releaseInjectSchedules()
 		return nil, xfmt.Errorf("error generating content: %w", err)
 	}
@@ -972,7 +987,8 @@ func (b *ModuleBuilder) BuildWithoutPersist() (*module.BuildResult, error) {
 	}
 
 	// 4. validate models
-	if err := b.validate(buildResult); err != nil {
+	err = b.validate(buildResult)
+	if err != nil {
 		b.releaseInjectSchedules()
 		return nil, xfmt.Errorf("error validating: %w", err)
 	}

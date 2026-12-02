@@ -239,6 +239,8 @@ func ReplaceModuleDeclarations(db *gorm.DB, moduleID string, models []*pkgmeta.M
 	if err := appendEffectiveKeysForModule(db, moduleID, appendKey); err != nil {
 		return nil, err
 	}
+	// Keys collected so far are only previous raw/effective; empty means first persist.
+	hadPrevious := len(keys) > 0
 
 	for _, path := range orderedPaths {
 		m := modelByPath[path]
@@ -247,8 +249,10 @@ func ReplaceModuleDeclarations(db *gorm.DB, moduleID string, models []*pkgmeta.M
 	}
 
 	err = db.Transaction(func(tx *gorm.DB) error {
-		if err := deleteRawModelsForModule(tx, moduleID); err != nil {
-			return fmt.Errorf("delete previous raw models: %w", err)
+		if hadPrevious {
+			if err := deleteRawModelsForModule(tx, moduleID); err != nil {
+				return fmt.Errorf("delete previous raw models: %w", err)
+			}
 		}
 		for _, path := range orderedPaths {
 			m := modelByPath[path]

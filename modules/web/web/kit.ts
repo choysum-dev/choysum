@@ -373,11 +373,6 @@ export type {
   ChatterMessageRow,
   ChatterTimelineEntry,
 } from './components/chatter/chatterTypes';
-export {
-  PARTNER_DETAIL_TAB_PANELS_ANCHOR,
-  PARTNER_DETAIL_TAB_PANELS_XPATH,
-} from './pages/partnerDetailXpath';
-
 export { ChoyMessage, useChoyMessage } from './composables/useChoyMessage';
 export type { ChoyMessageLevel, ChoyMessageOptions } from './composables/useChoyMessage';
 export {

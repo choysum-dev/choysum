@@ -160,6 +160,16 @@ func TestApplyDatabaseInvariants(t *testing.T) {
 	if cfg.Db.DSN != DefaultSQLiteDSN(cfg.DefaultChoysumPath) {
 		t.Fatalf("blank dialect dsn = %q", cfg.Db.DSN)
 	}
+
+	barePath := filepath.Join(choysumState, "bare.sqlite")
+	cfg = &Config{Db: &DbConfig{Dialect: "sqlite", DSN: barePath}}
+	cfg.applyDatabaseInvariants()
+	if !strings.HasPrefix(cfg.Db.DSN, "file:") {
+		t.Fatalf("bare sqlite dsn must become file: URI, got %q", cfg.Db.DSN)
+	}
+	if !strings.Contains(strings.ToLower(cfg.Db.DSN), "_journal_mode=wal") {
+		t.Fatalf("bare sqlite dsn must gain WAL pragma, got %q", cfg.Db.DSN)
+	}
 }
 
 func TestNormalizeJWTKeyPathsNilAuth(t *testing.T) {

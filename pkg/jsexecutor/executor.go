@@ -39,3 +39,26 @@ type ScriptExecutor interface {
 	SetJsScripts(scripts []*jsengine.JsScript)
 	Reload(scripts ...*jsengine.JsScript) error
 }
+
+// InitScriptAppender is an optional ScriptExecutor capability: eval additional
+// init scripts on existing engines without a full Reload.
+type InitScriptAppender interface {
+	LoadAppend(scripts ...*jsengine.JsScript) error
+}
+
+// LoadAppendTiming is wall-time detail from the most recent LoadAppend.
+type LoadAppendTiming struct {
+	ThreadCount       int
+	Added             int
+	Bytes             int
+	TotalMs           int64
+	ThreadMsSum       int64
+	ThreadMsMax       int64
+	EvalMsMax         int64 // max single-engine Eval wall within Load
+	CompileProbeMsMax int64 // max compile-only probe when CHOYSUM_JS_LOAD_COMPILE_PROBE=1
+}
+
+// LoadAppendTimer exposes the most recent LoadAppend timing for diagnostics.
+type LoadAppendTimer interface {
+	LastLoadAppendTiming() LoadAppendTiming
+}

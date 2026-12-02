@@ -119,7 +119,7 @@ func TestRunUpgradeCommitTX_WithAndWithoutManager(t *testing.T) {
 	}
 	target.Id = mod.Id
 
-	mgr := &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}}
+	mgr := &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}}
 	upgrader := &moduleUpgrader{runtimeScope: runtimeScope, module: mod, moduleManager: mgr, ctx: newOpContext()}
 	installer := &moduleInstaller{
 		module: target, runtimeScope: runtimeScope, moduleManager: mgr, ctx: newOpContext(),

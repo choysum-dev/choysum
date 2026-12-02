@@ -34,10 +34,13 @@ type moduleUpgrader struct {
 const (
 	moduleStepPrepare           = "prepare"
 	moduleStepBuild             = "build"
+	moduleStepPersist           = "persist"
+	moduleStepInitdataRuntime   = "initdata_runtime"
 	moduleStepInitialize        = "initialize"
 	moduleStepSchema            = "schema"
 	moduleStepData              = "data"
 	moduleStepSave              = "save"
+	moduleStepTerminology       = "terminology"
 	moduleStepCleanup           = "cleanup"
 	moduleStepFinalize          = "finalize"
 	moduleStepBaseEntityMigrate = "base_entity_migrate"
@@ -73,11 +76,13 @@ func moduleOperationStepMessage(op plan.OpType) string {
 	}
 }
 
-// Soft steps (hooks/scripts/origin_resolve) only surface at Info when they
-// took meaningful wall time and were not skipped (non-TTY / no QuietProgress).
-// Hard steps (build/schema/web_build) default to Info. applyProgressChannelStepLevel
-// then demotes any Info step to Debug when a TTY ProgressLine or QuietProgress
-// owns the timeline. Other steps (including base_entity_migrate) stay Debug.
+// Soft steps (hooks/scripts/origin_resolve) and timed soft install steps
+// (data/terminology) only surface at Info when they took meaningful wall time
+// and were not skipped (non-TTY / no QuietProgress). Hard steps
+// (build/persist/initdata_runtime/schema/web_build) default to Info.
+// applyProgressChannelStepLevel then demotes any Info step to Debug when a TTY
+// ProgressLine or QuietProgress owns the timeline. Other steps (including
+// base_entity_migrate) stay Debug.
 //
 // Dual-channel UX: ProgressLine/spinner is the user-visible timeline; Info is
 // for operation boundaries, schema DDL, and failures (plus slow steps when
@@ -99,7 +104,7 @@ func extrasIndicateSkipped(extra []any) bool {
 
 func moduleOperationStepIsSoft(step string) bool {
 	step = strings.TrimSpace(step)
-	if step == moduleStepOriginResolve {
+	if step == moduleStepOriginResolve || step == moduleStepData || step == moduleStepTerminology {
 		return true
 	}
 	return strings.HasPrefix(step, "hook.") || strings.HasPrefix(step, "scripts.")
@@ -108,7 +113,7 @@ func moduleOperationStepIsSoft(step string) bool {
 func moduleOperationStepLogLevel(step string, duration time.Duration, extra ...any) slog.Level {
 	step = strings.TrimSpace(step)
 	switch step {
-	case moduleStepBuild, moduleStepSchema, moduleStepWebBuild:
+	case moduleStepBuild, moduleStepPersist, moduleStepInitdataRuntime, moduleStepSchema, moduleStepWebBuild:
 		return slog.LevelInfo
 	}
 	if moduleOperationStepIsSoft(step) {
@@ -210,7 +215,7 @@ func (m *moduleUpgrader) upgrade() error {
 		target.Id = m.module.Id
 	}
 
-	installer := newModuleInstaller(m.runtimeScope, m.moduleManager.jsExecutor, target, m.moduleManager, m.ctx)
+	installer := newModuleInstaller(m.runtimeScope, m.moduleManager.compilerExecutor, target, m.moduleManager, m.ctx)
 	if err := installer.validate(); err != nil {
 		return xfmt.Errorf("error validating module %s: %w", target.Name, err)
 	}
@@ -254,16 +259,21 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
-	if err := ensureInitdataRuntime(installerJSExecutor(installer), m.runtimeScope, buildResult); err != nil {
-		name := ""
-		if installer != nil && installer.module != nil {
-			name = installer.module.Name
-		}
+	runtimeStarted := time.Now()
+	name := ""
+	if installer != nil && installer.module != nil {
+		name = installer.module.Name
+	}
+	if m.ctx != nil && name != "" {
+		m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
+	}
+	if err := ensureInitdataRuntime(installerCompilerExecutor(installer), m.runtimeScope, buildResult); err != nil {
 		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
 	}
+	m.logUpgradeStep(name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runUpgradeCommitTX(m.runtimeScope, m.runtimeScope.Context(), installer, fromVersion, &buildResult, persistLater)
-	LogModuleCommitTxHold(m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
+	LogModuleCommitTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
 	}
@@ -342,6 +352,10 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 
 	if installer.builder != nil {
 		if persistLater {
+			persistStarted := time.Now()
+			if m.ctx != nil {
+				m.ctx.reportStepStart(target.Name, moduleStepPersist)
+			}
 			if split, ok := installer.builder.(module.SplitBuilder); ok {
 				if err := split.Persist(buildResult); err != nil {
 					return nil, xfmt.Errorf("error persisting module %s: %w", target.Name, err)
@@ -349,6 +363,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 			} else {
 				return nil, xfmt.Errorf("builder does not support Persist for module %s", target.Name)
 			}
+			m.logUpgradeStep(target.Name, moduleStepPersist, persistStarted, "from_version", fromVersion, "to_version", target.Version)
 		} else {
 			buildStarted := time.Now()
 			result, err := installer.builder.Build()
@@ -381,7 +396,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepData)
 	}
-	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerJSExecutor(installer)); err != nil {
+	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerCompilerExecutor(installer)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", target.Name, err)
 	}
 	m.logUpgradeStep(target.Name, moduleStepData, dataApplyStarted, "from_version", fromVersion, "to_version", target.Version)
@@ -404,9 +419,14 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	m.logUpgradeStep(target.Name, moduleStepSave, persistModuleStarted, "from_version", fromVersion, "to_version", target.Version)
 
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(installer)); err != nil {
+	terminologyStarted := time.Now()
+	if m.ctx != nil {
+		m.ctx.reportStepStart(target.Name, moduleStepTerminology)
+	}
+	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
 		return nil, err
 	}
+	m.logUpgradeStep(target.Name, moduleStepTerminology, terminologyStarted, "from_version", fromVersion, "to_version", target.Version)
 	return buildResult, nil
 }
 

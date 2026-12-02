@@ -11,6 +11,24 @@ import (
 	"github.com/rs/xid"
 )
 
+func TestLanguageCodeExists_PendingCreateVisible(t *testing.T) {
+	l, db := newTestLoader(t)
+	ok, err := l.languageCodeExists(db, "zh_CN")
+	if err != nil || ok {
+		t.Fatalf("expected miss before pending, got %v %v", ok, err)
+	}
+	l.rememberPendingLanguageCode("zh_CN")
+	ok, err = l.languageCodeExists(db, "zh_CN")
+	if err != nil || !ok {
+		t.Fatalf("expected pending code visible, got %v %v", ok, err)
+	}
+	l.clearPendingLanguageCodes()
+	ok, err = l.languageCodeExists(db, "zh_CN")
+	if err != nil || ok {
+		t.Fatalf("expected miss after clear, got %v %v", ok, err)
+	}
+}
+
 func TestNormalizeTranslatedSeedValue_ScalarAndMap(t *testing.T) {
 	l, db := newTestLoader(t)
 

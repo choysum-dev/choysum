@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"reflect"
 	"sync"
@@ -354,6 +355,92 @@ func TestJsExecutor_Reload(t *testing.T) {
 	}
 }
 
+type countingLoadEngine struct {
+	loadCount *atomic.Int32
+}
+
+func (e *countingLoadEngine) Load(_ []*jsengine.JsScript) error {
+	if e.loadCount != nil {
+		e.loadCount.Add(1)
+	}
+	return nil
+}
+func (e *countingLoadEngine) Execute(_ context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return &jsengine.JsResponse{Id: req.Id}, nil
+}
+func (e *countingLoadEngine) Close() error { return nil }
+
+func TestJsExecutor_LoadAppend(t *testing.T) {
+	var loadCount atomic.Int32
+	var createCount atomic.Int32
+	executor, err := newExecutorForTest(
+		WithJsEngine(func() (jsengine.JsEngine, error) {
+			createCount.Add(1)
+			return &countingLoadEngine{loadCount: &loadCount}, nil
+		}),
+		WithJsScripts(&JsScript{FileName: "a.js", Content: "1"}),
+	)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := executor.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer executor.Stop()
+
+	baseCreates := createCount.Load()
+	baseLoads := loadCount.Load()
+	if err := executor.LoadAppend(&JsScript{FileName: "b.js", Content: "2"}); err != nil {
+		t.Fatalf("LoadAppend: %v", err)
+	}
+	if createCount.Load() != baseCreates {
+		t.Fatalf("LoadAppend recreated engines: created=%d want %d", createCount.Load(), baseCreates)
+	}
+	if loadCount.Load() <= baseLoads {
+		t.Fatalf("LoadAppend did not Load on existing engine: loads=%d base=%d", loadCount.Load(), baseLoads)
+	}
+	got := executor.GetJsScripts()
+	if len(got) != 2 || got[0].FileName != "a.js" || got[1].FileName != "b.js" {
+		t.Fatalf("scripts after append = %#v", got)
+	}
+	if err := executor.LoadAppend(); err != nil {
+		t.Fatalf("empty LoadAppend: %v", err)
+	}
+}
+
+func TestNewCompilerExecutor_LoadAppendSingleThread(t *testing.T) {
+	var loadCount atomic.Int32
+	executor, err := NewCompilerExecutor(newExecutorTestScope(),
+		WithJsEngine(func() (jsengine.JsEngine, error) {
+			return &countingLoadEngine{loadCount: &loadCount}, nil
+		}),
+		WithJsScripts(&JsScript{FileName: "a.js", Content: "1"}),
+	)
+	if err != nil {
+		t.Fatalf("NewCompilerExecutor: %v", err)
+	}
+	info := executor.RuntimeInfo()
+	if info.MinPoolSize != 1 || info.MaxPoolSize != 1 {
+		t.Fatalf("pool defaults = min=%d max=%d, want 1,1", info.MinPoolSize, info.MaxPoolSize)
+	}
+	if err := executor.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer executor.Stop()
+
+	baseLoads := loadCount.Load()
+	if err := executor.LoadAppend(&JsScript{FileName: "b.js", Content: "2"}); err != nil {
+		t.Fatalf("LoadAppend: %v", err)
+	}
+	timing := executor.LastLoadAppendTiming()
+	if timing.ThreadCount != 1 {
+		t.Fatalf("LoadAppend thread_count=%d, want 1", timing.ThreadCount)
+	}
+	if loadCount.Load() <= baseLoads {
+		t.Fatalf("LoadAppend did not Load: loads=%d base=%d", loadCount.Load(), baseLoads)
+	}
+}
+
 func TestJsExecutor_ReloadRecreatesEngine(t *testing.T) {
 	tracker := &reloadTracker{}
 
@@ -449,6 +536,43 @@ func TestJsExecutor_WithLogger(t *testing.T) {
 	}
 	if executor.logger != logger {
 		t.Errorf("Logger not set correctly")
+	}
+}
+
+type nilLoggerScope struct {
+	*executorTestScope
+}
+
+func (s *nilLoggerScope) Logger() *slog.Logger { return nil }
+
+type customLoggerScope struct {
+	*executorTestScope
+	logger *slog.Logger
+}
+
+func (s *customLoggerScope) Logger() *slog.Logger { return s.logger }
+
+func TestNewExecutorUsesScopeLogger(t *testing.T) {
+	t.Parallel()
+	custom := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	base := newExecutorTestScope()
+	exec, err := newExecutor(&customLoggerScope{executorTestScope: base, logger: custom}, nil, WithJsEngine(mockEngineFactory()))
+	if err != nil {
+		t.Fatalf("newExecutor: %v", err)
+	}
+	if exec.logger != custom {
+		t.Fatalf("expected scope logger, got %#v", exec.logger)
+	}
+}
+
+func TestNewExecutorFallsBackWhenScopeLoggerNil(t *testing.T) {
+	t.Parallel()
+	exec, err := newExecutor(&nilLoggerScope{executorTestScope: newExecutorTestScope()}, nil, WithJsEngine(mockEngineFactory()))
+	if err != nil {
+		t.Fatalf("newExecutor: %v", err)
+	}
+	if exec.logger != slog.Default() {
+		t.Fatalf("expected slog.Default fallback, got %#v", exec.logger)
 	}
 }
 
@@ -955,6 +1079,9 @@ func TestJsExecutor_PublicConstructors(t *testing.T) {
 	}
 	if compilerExecutor.pool == nil {
 		t.Fatal("NewCompilerExecutor() should initialize thread pool")
+	}
+	if info := compilerExecutor.RuntimeInfo(); info.MinPoolSize != 1 || info.MaxPoolSize != 1 {
+		t.Fatalf("NewCompilerExecutor() pool = min=%d max=%d, want 1,1", info.MinPoolSize, info.MaxPoolSize)
 	}
 
 	runtimeScope := newExecutorTestScope()

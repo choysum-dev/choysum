@@ -441,18 +441,39 @@ func TestColumnMismatchAndNormalize(t *testing.T) {
 }
 
 func TestInspectTablesEdgeCases(t *testing.T) {
-	t.Parallel()
+	// Mutates package-level getColumnTypes/probeTableNonEmptyFn; must not run parallel.
 	if _, err := inspectTables(nil, []string{"t"}); err == nil || !strings.Contains(err.Error(), "db is nil") {
 		t.Fatalf("nil db: %v", err)
 	}
 	runtimeScope := newSchemaTestScope(t)
-	live, err := inspectTables(runtimeScope.Session().DB, []string{"", "missing_table"})
+
+	origCT := getColumnTypes
+	origProbe := probeTableNonEmptyFn
+	t.Cleanup(func() {
+		getColumnTypes = origCT
+		probeTableNonEmptyFn = origProbe
+	})
+	columnCalls := 0
+	getColumnTypes = func(*gorm.DB, string) ([]gorm.ColumnType, error) {
+		columnCalls++
+		return nil, nil
+	}
+	probeTableNonEmptyFn = func(*gorm.DB, string) (int64, error) {
+		t.Fatal("probe must not run when all tables are missing")
+		return 0, nil
+	}
+	live, err := inspectTables(runtimeScope.Session().DB, []string{"", "missing_table", "also_missing"})
 	if err != nil {
 		t.Fatalf("missing: %v", err)
 	}
-	if live.Tables["missing_table"] {
+	if live.Tables["missing_table"] || live.Tables["also_missing"] {
 		t.Fatal("missing table should be false")
 	}
+	if columnCalls != 0 {
+		t.Fatalf("all-missing short-circuit must skip ColumnTypes, got %d calls", columnCalls)
+	}
+	getColumnTypes = origCT
+	probeTableNonEmptyFn = origProbe
 
 	if err := runtimeScope.Session().Exec(`CREATE TABLE inspect_probe (id integer)`).Error; err != nil {
 		t.Fatal(err)

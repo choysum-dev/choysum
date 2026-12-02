@@ -118,7 +118,7 @@ func (m *ModuleManager) buildBackendBundlesToDir(ctx context.Context, distBundle
 	}
 	builder := internalbackendbuilder.NewModuleBuilder(
 		m.runtimeScope,
-		m.jsExecutor,
+		m.compilerExecutor,
 		rep,
 		entryFilePath,
 		internalbackendbuilder.WithGlobalName("bundles"),

@@ -309,8 +309,12 @@ func TestModuleOperationStepLogLevel(t *testing.T) {
 		want     slog.Level
 	}{
 		{name: "build always info", step: moduleStepBuild, duration: 0, want: slog.LevelInfo},
+		{name: "persist always info", step: moduleStepPersist, duration: 0, want: slog.LevelInfo},
+		{name: "initdata_runtime always info", step: moduleStepInitdataRuntime, duration: 0, want: slog.LevelInfo},
 		{name: "schema always info", step: moduleStepSchema, duration: time.Millisecond, want: slog.LevelInfo},
 		{name: "web_build always info", step: moduleStepWebBuild, duration: 0, want: slog.LevelInfo},
+		{name: "terminology fast debug", step: moduleStepTerminology, duration: 40 * time.Millisecond, want: slog.LevelDebug},
+		{name: "terminology slow info", step: moduleStepTerminology, duration: time.Second, want: slog.LevelInfo},
 		{name: "hook skipped debug", step: "hook.pre_upgrade", duration: time.Second, extra: []any{"skipped", true, "reason", "same_version"}, want: slog.LevelDebug},
 		{name: "scripts skipped debug", step: "scripts.validate", duration: time.Second, extra: []any{"skipped", true}, want: slog.LevelDebug},
 		{name: "hook fast debug", step: "hook.pre_init", duration: 40 * time.Millisecond, want: slog.LevelDebug},
@@ -319,7 +323,8 @@ func TestModuleOperationStepLogLevel(t *testing.T) {
 		{name: "origin_resolve fast debug", step: moduleStepOriginResolve, duration: 0, want: slog.LevelDebug},
 		{name: "origin_resolve slow info", step: moduleStepOriginResolve, duration: 120 * time.Millisecond, want: slog.LevelInfo},
 		{name: "base_entity_migrate debug", step: moduleStepBaseEntityMigrate, duration: time.Second, want: slog.LevelDebug},
-		{name: "data stays debug", step: moduleStepData, duration: time.Second, want: slog.LevelDebug},
+		{name: "data fast debug", step: moduleStepData, duration: 40 * time.Millisecond, want: slog.LevelDebug},
+		{name: "data slow info", step: moduleStepData, duration: time.Second, want: slog.LevelInfo},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -101,11 +101,16 @@ Prefer product hosts (`Choy*`) and kit components over editing
 
 ## XPath + Form anchors
 
-Extend an existing Form/View with `<Xpath :expr="…" position="…">` — **do not**
-copy an entire page into the extender module.
+Extend an existing Form/View with a **static**
+`<Xpath expr="//*[@data-anchor='…']" position="…">` — **do not** copy an entire
+page into the extender module, and **do not** use `:expr` / dynamic
+`:data-anchor` for IMD merge targets. The web builder applies XPath on the SFC
+HTML AST (same pattern as `auth` → `ChoyAppShell`); bound attributes are
+invisible to that pass and the injection is skipped.
 
-Partner detail tab panels use a shared anchor such as
-`PARTNER_DETAIL_TAB_PANELS_XPATH` (exported from the web kit). Extenders:
+Partner detail tab panels are owned by `partner` FormView
+(`data-anchor="partner.detail.tab-panels"` on `ChoyTabs`). Extenders copy that
+literal into a static `expr` (do not re-export partner anchors from the web kit):
 
 - `modules/partner_bank/web/views/PartnerFormView.vue`
 - `modules/partner_commercial/web/views/PartnerFormView.vue`

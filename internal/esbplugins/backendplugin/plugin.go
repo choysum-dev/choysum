@@ -19,6 +19,7 @@ import (
 	"github.com/ettle/strcase"
 	"github.com/evanw/esbuild/pkg/api"
 	xfmt "golang.org/x/exp/errors/fmt"
+	"golang.org/x/sync/singleflight"
 )
 
 // BackendPlugin wires backend parser results into the shared esbuild plugin flow.
@@ -28,6 +29,19 @@ type BackendPlugin struct {
 	parserFactory     func(scope.Scope, *meta.Module) parser.Parser
 	runtimeOptions    runtimeOptions
 	virtualSources    map[string]string
+	// publishedOnLoadPaths dedupes PublishParserResult within one esbuild pass so
+	// concurrent OnLoads for the same path (after Parse unlock) cannot double-drain.
+	publishedOnLoadPaths map[string]struct{}
+}
+
+// ResetOnLoadPass clears per-esbuild-pass OnLoad publish dedupe state.
+func (p *BackendPlugin) ResetOnLoadPass() {
+	if p == nil || p.BasePlugin == nil {
+		return
+	}
+	p.Mu.Lock()
+	defer p.Mu.Unlock()
+	p.publishedOnLoadPaths = nil
 }
 
 // virtualC2SourceOnResolveFilter matches C2 inject thin-class paths (and the
@@ -1137,6 +1151,48 @@ func (p *BackendPlugin) setFieldMeta(parserResults []*parser.ParserResult) error
 	return nil
 }
 
+// publishOnLoadResultOnce publishes a parser result at most once per path for
+// the current esbuild pass. Must be called with p.Mu held for write.
+func (p *BackendPlugin) publishOnLoadResultOnce(path string, parserResult *parser.ParserResult) {
+	if p == nil || parserResult == nil {
+		return
+	}
+	if p.publishedOnLoadPaths == nil {
+		p.publishedOnLoadPaths = make(map[string]struct{})
+	}
+	if _, ok := p.publishedOnLoadPaths[path]; ok {
+		return
+	}
+	p.publishedOnLoadPaths[path] = struct{}{}
+	p.PublishParserResult(parserResult)
+}
+
+// virtualOnLoadResolveDir picks ResolveDir for virtual (or virtually shadowed) sources.
+// Must be called with p.Mu held for read or write.
+func (p *BackendPlugin) virtualOnLoadResolveDir(path string, virtualLoad bool) (string, bool) {
+	if p == nil {
+		return "", false
+	}
+	if !virtualLoad {
+		_, virtualLoad = p.lookupVirtualSource(path)
+	}
+	if !virtualLoad {
+		return "", false
+	}
+	resolveDir := filepath.Dir(path)
+	// Prefer module-root ResolveDir only for pure virtual paths.
+	// If a real file exists at path (virtual stub shadowed a disk entry), keep
+	// dirname(path) so relative imports like ./models resolve under service/.
+	if _, err := os.Stat(path); err != nil {
+		if p.Module != nil && strings.TrimSpace(p.Module.Path) != "" {
+			if parent := filepath.Dir(p.Module.Path); parent != "" && parent != "." {
+				resolveDir = parent
+			}
+		}
+	}
+	return resolveDir, true
+}
+
 // DefinePlugins returns the backend esbuild plugins for the current runtime state.
 func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexecutor.ScriptExecutor, module *meta.Module, options ...esbplugins.EsbPluginOptions) []api.Plugin {
 	for _, opt := range options {
@@ -1159,17 +1215,33 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 				return api.OnResolveResult{}, nil
 			}
 			build.OnResolve(api.OnResolveOptions{Filter: virtualC2SourceOnResolveFilter}, resolveVirtual)
+
+			// Path aliases are fixed for this Build; parse once instead of per OnLoad.
+			pathAlias, pathAliasErr := parser.ParseTsconfigPathAlias(build.InitialOptions)
+
+			// One flight group per Setup/Build so concurrent OnLoads share Parse work
+			// without double-publishing into HandleParserResults.
+			var parseGroup singleflight.Group
+
 			build.OnLoad(api.OnLoadOptions{Filter: `\.ts$`}, func(args api.OnLoadArgs) (api.OnLoadResult, error) {
+				if pathAliasErr != nil {
+					return api.OnLoadResult{}, pathAliasErr
+				}
+
+				type prep struct {
+					content     string
+					virtualLoad bool
+					parser      parser.Parser
+				}
+
+				// Phase 1: short critical section — lookup / read / reuse decision.
 				p.Mu.Lock()
-				defer p.Mu.Unlock()
 
 				var content string
 				var err error
 				virtualLoad := false
-				// Check if the file is already parsed
 				parserResult := p.FindParserResultByPath(args.Path)
 				if parserResult != nil {
-					// If the file is already parsed, use the parsed content
 					if parserResult.Content != "" {
 						content = parserResult.Content
 					} else {
@@ -1181,6 +1253,7 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 				} else {
 					content, err = p.ReadNormalizedTextFile(args.Path)
 					if err != nil {
+						p.Mu.Unlock()
 						return api.OnLoadResult{}, err
 					}
 				}
@@ -1189,41 +1262,66 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 					content = p.appendEntryPointImports(content)
 				}
 
-				pathAlias, err := parser.ParseTsconfigPathAlias(build.InitialOptions)
-				if err != nil {
-					return api.OnLoadResult{}, err
-				}
-				parserResult, err = p.Parser.Parse(pathAlias, args.Path, content)
-				if err != nil {
-					p.Env.Logger().Error("typescript file parsing failed", "error", err)
-					return api.OnLoadResult{}, err
+				// Reuse a prior ParserResult when the final OnLoad content is unchanged
+				// (build pass after SetParserResults). Extends rewrites / entry appends
+				// change content and force a fresh Parse.
+				if parserResult != nil {
+					prior := parserResult.Content
+					if prior == "" {
+						prior = parserResult.RawContent
+					}
+					if prior == content {
+						p.publishOnLoadResultOnce(args.Path, parserResult)
+						result := api.OnLoadResult{
+							Contents: &content,
+							Loader:   api.LoaderTS,
+						}
+						if resolveDir, ok := p.virtualOnLoadResolveDir(args.Path, virtualLoad); ok {
+							result.ResolveDir = resolveDir
+						}
+						p.Mu.Unlock()
+						return result, nil
+					}
 				}
 
-				p.PublishParserResult(parserResult)
+				ready := prep{
+					content:     content,
+					virtualLoad: virtualLoad,
+					parser:      p.Parser,
+				}
+				p.Mu.Unlock()
+
+				// Phase 2: Parse outside Mu so esbuild workers can run in parallel.
+				// Inheritance / TsExports resolution stays in GetParserResults after drain.
+				parseKey := args.Path + "\x00" + ready.content
+				parsed, parseErr, _ := parseGroup.Do(parseKey, func() (any, error) {
+					if ready.parser == nil {
+						return nil, xfmt.Errorf("backend plugin parser is nil")
+					}
+					return ready.parser.Parse(pathAlias, args.Path, ready.content)
+				})
+
+				// Phase 3: short critical section — publish once + finish result.
+				p.Mu.Lock()
+				defer p.Mu.Unlock()
+
+				if parseErr != nil {
+					if p.Env != nil && p.Env.Logger() != nil {
+						p.Env.Logger().Error("typescript file parsing failed", "error", parseErr)
+					}
+					return api.OnLoadResult{}, parseErr
+				}
+				parserResult, _ = parsed.(*parser.ParserResult)
+				if parserResult == nil {
+					return api.OnLoadResult{}, xfmt.Errorf("backend plugin parse returned nil result for %s", args.Path)
+				}
+				p.publishOnLoadResultOnce(args.Path, parserResult)
 
 				result := api.OnLoadResult{
-					Contents: &content,
+					Contents: &ready.content,
 					Loader:   api.LoaderTS,
 				}
-				// Pseudo paths are not on disk. Absolute imports from Contents only
-				// resolve when ResolveDir is set — including the build pass that
-				// reuses prebuild parser results for a previously virtual-loaded file.
-				if !virtualLoad {
-					_, virtualLoad = p.lookupVirtualSource(args.Path)
-				}
-				if virtualLoad {
-					resolveDir := filepath.Dir(args.Path)
-					// Prefer module-root ResolveDir only for pure virtual paths.
-					// If a real file exists at args.Path (virtual stub shadowed a
-					// disk entry), keep dirname(path) so relative imports like
-					// ./models resolve under service/.
-					if _, err := os.Stat(args.Path); err != nil {
-						if p.Module != nil && strings.TrimSpace(p.Module.Path) != "" {
-							if parent := filepath.Dir(p.Module.Path); parent != "" && parent != "." {
-								resolveDir = parent
-							}
-						}
-					}
+				if resolveDir, ok := p.virtualOnLoadResolveDir(args.Path, ready.virtualLoad); ok {
 					result.ResolveDir = resolveDir
 				}
 				return result, nil

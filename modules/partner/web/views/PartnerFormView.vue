@@ -133,10 +133,11 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoyCard :title="_t('Related Data')" class="mb-3.5" data-region="partner-detail-tabs">
+        <!-- IMD: static data-anchor only; extenders use expr="//*[@data-anchor='partner.detail.tab-panels']". -->
         <ChoyTabs
           v-model="activeTab"
           class="mt-0"
-          :data-anchor="PARTNER_DETAIL_TAB_PANELS_ANCHOR"
+          data-anchor="partner.detail.tab-panels"
           default-value="contacts"
         >
           <ChoyTab value="contacts" :label="_t('Contacts and Addresses')" data-region="partner-tab-contacts">
@@ -237,7 +238,6 @@ import {
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
-  PARTNER_DETAIL_TAB_PANELS_ANCHOR,
   type ChoyViewMode as ViewMode
 } from '@/web';
 import { partnerActions } from './partner_actions';

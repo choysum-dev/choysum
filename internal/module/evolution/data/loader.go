@@ -33,7 +33,12 @@ type ApplyOptions struct {
 type Loader struct {
 	runtimeScope          scope.Scope
 	mu                    sync.RWMutex
-	modelCache            map[string]string
+	modelCache            map[string]string // app.Model (snake) → model id
+	metaModelCache        map[string]*meta.Model
+	fieldCache            map[string]*meta.Field // modelId\x00field → field; present nil = miss
+	langCodeCache         map[string]bool
+	pendingLangCodes      map[string]struct{} // Language.Code from in-flight creates this apply
+	refIDCache            map[string]string   // module\x00name → res_id
 	fieldCardinalityCache map[string]refCardinality
 }
 
@@ -41,6 +46,11 @@ func New(runtimeScope scope.Scope) *Loader {
 	return &Loader{
 		runtimeScope:          runtimeScope,
 		modelCache:            make(map[string]string),
+		metaModelCache:        make(map[string]*meta.Model),
+		fieldCache:            make(map[string]*meta.Field),
+		langCodeCache:         make(map[string]bool),
+		pendingLangCodes:      make(map[string]struct{}),
+		refIDCache:            make(map[string]string),
 		fieldCardinalityCache: make(map[string]refCardinality),
 	}
 }
@@ -657,7 +667,7 @@ func (l *Loader) applyFiles(ctx context.Context, mod *meta.Module, relPaths []st
 		}
 		cleaned = append(cleaned, rel)
 	}
-	sort.Strings(cleaned)
+	// Keep choysum.data / caller order (manifest order); do not lexicographically resort.
 	for _, rel := range cleaned {
 		abs := filepath.Join(mod.Path, rel)
 		b, err := os.ReadFile(abs)
@@ -744,6 +754,22 @@ func (l *Loader) planBatchRecordOrder(tx *gorm.DB, owner *meta.Module, records [
 	adj := make([][]int, len(records))
 	indeg := make([]int, len(records))
 	edgeInfo := make(map[[2]int]refOccurrence)
+	edgeSeen := make(map[[2]int]struct{})
+	addEdge := func(from, to int, info refOccurrence) {
+		ek := [2]int{from, to}
+		if _, exists := edgeSeen[ek]; exists {
+			return
+		}
+		edgeSeen[ek] = struct{}{}
+		dep[from] = append(dep[from], to)
+		adj[to] = append(adj[to], from)
+		indeg[from]++
+		if info.FieldPath != "" || info.Ref != "" {
+			if _, exists := edgeInfo[ek]; !exists {
+				edgeInfo[ek] = info
+			}
+		}
+	}
 
 	neededByModule := map[string]map[string]struct{}{}
 	for idx, br := range records {
@@ -759,13 +785,7 @@ func (l *Loader) planBatchRecordOrder(tx *gorm.DB, owner *meta.Module, records [
 				if targetIdx == idx {
 					return nil, &LoadError{Kind: LoadErrorKindRef, Code: LoadErrorCodeRefSelfCycle, FilePath: br.FilePath, RecordIndex: br.RecordIndex, Module: strings.TrimSpace(rec.Module), Name: strings.TrimSpace(rec.Name), Application: strings.TrimSpace(rec.Application), Model: strings.TrimSpace(rec.Model), FieldPath: o.FieldPath, Ref: o.Ref, Message: "ref points to itself (cycle)"}
 				}
-				dep[idx] = append(dep[idx], targetIdx)
-				adj[targetIdx] = append(adj[targetIdx], idx)
-				indeg[idx]++
-				ek := [2]int{idx, targetIdx}
-				if _, exists := edgeInfo[ek]; !exists {
-					edgeInfo[ek] = o
-				}
+				addEdge(idx, targetIdx, o)
 				continue
 			}
 			m := neededByModule[mod]
@@ -828,8 +848,10 @@ func (l *Loader) planBatchRecordOrder(tx *gorm.DB, owner *meta.Module, records [
 }
 
 func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, indeg []int, edgeInfo map[[2]int]refOccurrence) ([]int, error) {
-	// Stable tie-break independent of input slice order: file, then numeric
-	// recordIndex (not stringified — "10" must not sort before "2"), then xml id.
+	// File order follows first appearance in records (manifest / caller order).
+	// Within a file: numeric recordIndex, then xml id. Ready-set same-model
+	// clustering is confined to the earliest ready file so choysum.data barriers
+	// stay intact across files.
 	fileIDOf := func(br batchRecord) string {
 		fileID := strings.TrimSpace(br.FileRel)
 		if fileID == "" {
@@ -837,12 +859,19 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 		}
 		return fileID
 	}
+	fileOrd := make(map[string]int, len(records))
+	for _, br := range records {
+		id := fileIDOf(br)
+		if _, ok := fileOrd[id]; !ok {
+			fileOrd[id] = len(fileOrd)
+		}
+	}
 	nameKeyOf := func(i int) string {
 		rec := records[i].Rec
 		return strings.TrimSpace(rec.Module) + "." + strings.TrimSpace(rec.Name)
 	}
 	less := func(i, j int) bool {
-		fi, fj := fileIDOf(records[i]), fileIDOf(records[j])
+		fi, fj := fileOrd[fileIDOf(records[i])], fileOrd[fileIDOf(records[j])]
 		if fi != fj {
 			return fi < fj
 		}
@@ -870,6 +899,44 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 		}
 	}
 
+	modelKeyOf := func(i int) string {
+		rec := records[i].Rec
+		return strings.TrimSpace(rec.Application) + "." + strings.TrimSpace(rec.Model)
+	}
+	// Ready pick: stay inside the earliest ready manifest file, then sticky
+	// same-model clustering within that file. When sticky does not apply, pick
+	// by manifest order (recordIndex) so earlier barrier rows (e.g.
+	// PropertyDefinition) are not starved by a larger later same-model run.
+	pickReady := func(queue []int, preferModel string) int {
+		earliest := -1
+		for _, n := range queue {
+			fo := fileOrd[fileIDOf(records[n])]
+			if earliest < 0 || fo < earliest {
+				earliest = fo
+			}
+		}
+		candidates := make([]int, 0, len(queue))
+		for i, n := range queue {
+			if fileOrd[fileIDOf(records[n])] == earliest {
+				candidates = append(candidates, i)
+			}
+		}
+		if preferModel != "" {
+			for _, qi := range candidates {
+				if modelKeyOf(queue[qi]) == preferModel {
+					return qi
+				}
+			}
+		}
+		best := -1
+		for _, qi := range candidates {
+			if best < 0 || less(queue[qi], queue[best]) {
+				best = qi
+			}
+		}
+		return best
+	}
+
 	queue := make([]int, 0, len(records))
 	for i := range records {
 		if indeg[i] == 0 {
@@ -878,10 +945,13 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 	}
 	sort.Slice(queue, func(a, b int) bool { return less(queue[a], queue[b]) })
 	order := make([]int, 0, len(records))
+	preferModel := ""
 	for len(queue) > 0 {
-		n := queue[0]
-		queue = queue[1:]
+		pick := pickReady(queue, preferModel)
+		n := queue[pick]
+		queue = append(queue[:pick:pick], queue[pick+1:]...)
 		order = append(order, n)
+		preferModel = modelKeyOf(n)
 		for _, m := range adj[n] {
 			indeg[m]--
 			if indeg[m] == 0 {
@@ -1282,8 +1352,8 @@ func (l *Loader) applyRecord(tx *gorm.DB, filePath string, recordIndex int, rec 
 		return err
 	}
 	modelFull := app + "." + modelName
-	model := &meta.Model{}
-	if err := tx.Where("application = ? AND name = ?", app, modelName).First(model).Error; err != nil {
+	model, err := l.loadMetaModel(tx, app, modelName)
+	if err != nil {
 		return wrapLoadErrorWithCode(xfmt.Errorf("resolve model %s: %w", modelFull, err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBResolveModel, "resolve model")
 	}
 	if strings.TrimSpace(model.ModelTable) == "" {
@@ -1326,9 +1396,11 @@ func (l *Loader) applyRecord(tx *gorm.DB, filePath string, recordIndex int, rec 
 		if err := tx.Create(mapping).Error; err != nil {
 			return wrapLoadErrorWithCode(xfmt.Errorf("insert model_data: %w", err), filePath, recordIndex, rec, LoadErrorKindDB, LoadErrorCodeDBInsertModelData, "insert model_data")
 		}
+		l.rememberRef(moduleName, localName, resID)
 		return nil
 	}
 
+	l.rememberRef(moduleName, localName, mapping.ResID)
 	if mapping.NoUpdate {
 		return nil
 	}
@@ -1552,10 +1624,20 @@ func (l *Loader) resolveRef(tx *gorm.DB, ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	key := refCacheKey(mod, localName)
+	if l != nil {
+		l.mu.RLock()
+		if id, ok := l.refIDCache[key]; ok {
+			l.mu.RUnlock()
+			return id, nil
+		}
+		l.mu.RUnlock()
+	}
 	mapping := &modmeta.ModelData{}
 	if err := tx.Where("module = ? AND name = ?", mod, localName).First(mapping).Error; err != nil {
 		return "", xfmt.Errorf("resolve ref %s: %w", ref, err)
 	}
+	l.rememberRef(mod, localName, mapping.ResID)
 	return mapping.ResID, nil
 }
 

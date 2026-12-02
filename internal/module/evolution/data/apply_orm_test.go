@@ -21,6 +21,7 @@ import (
 
 type initdataORMCaller struct {
 	creates     int
+	createManys int
 	updates     int
 	last        importcaller.CallRequest
 	createsReqs []importcaller.CallRequest
@@ -35,6 +36,16 @@ func (c *initdataORMCaller) Call(_ context.Context, req importcaller.CallRequest
 		c.idSeq++
 		c.createsReqs = append(c.createsReqs, req)
 		return map[string]any{"Id": "orm-row-" + strings.TrimSpace(req.Model) + "-" + strconv.Itoa(c.idSeq)}, nil
+	case "CreateMany":
+		c.createManys++
+		c.createsReqs = append(c.createsReqs, req)
+		rows, _ := req.Args[0].([]map[string]any)
+		out := make([]any, 0, len(rows))
+		for range rows {
+			c.idSeq++
+			out = append(out, map[string]any{"Id": "orm-row-" + strings.TrimSpace(req.Model) + "-" + strconv.Itoa(c.idSeq)})
+		}
+		return out, nil
 	case "UpdateById":
 		c.updates++
 		return map[string]any{"Id": req.Args[0]}, nil
@@ -340,6 +351,52 @@ func TestApplyFilesORM_CrossFileRefAndNameBag(t *testing.T) {
 	}
 }
 
+func TestApplyFilesORM_CreateManySameModelRun(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "g1", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "A"},
+			},
+			map[string]any{
+				"module": "auth", "name": "g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B"},
+			},
+			map[string]any{
+				"module": "auth", "name": "g3", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "C"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	caller := &initdataORMCaller{}
+	if err := dataloader.New(runtimeScope).ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller); err != nil {
+		t.Fatalf("ApplyFilesORM: %v", err)
+	}
+	if caller.createManys != 1 || caller.creates != 0 {
+		t.Fatalf("createManys=%d creates=%d want 1 CreateMany", caller.createManys, caller.creates)
+	}
+	if caller.last.Method != "CreateMany" || caller.last.Model != "auth.group" {
+		t.Fatalf("last=%+v", caller.last)
+	}
+	rows, _ := caller.last.Args[0].([]map[string]any)
+	if len(rows) != 3 {
+		t.Fatalf("CreateMany rows=%d want 3", len(rows))
+	}
+	db := runtimeScope.Session().DB
+	for _, name := range []string{"g1", "g2", "g3"} {
+		var mapping modmeta.ModelData
+		if err := db.Where("module = ? AND name = ?", "auth", name).First(&mapping).Error; err != nil {
+			t.Fatalf("mapping %s: %v", name, err)
+		}
+		if mapping.ResID == "" {
+			t.Fatalf("mapping %s missing ResID", name)
+		}
+	}
+}
+
 func mustJSON(t *testing.T, v any) []byte {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -348,6 +405,77 @@ func mustJSON(t *testing.T, v any) []byte {
 	}
 	return b
 }
+func TestApplyFilesORM_refFlushAndCreateManyErrors(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "parent_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "P"},
+			},
+			map[string]any{
+				"module": "auth", "name": "parent_g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "P2"},
+			},
+			map[string]any{
+				"module": "auth", "name": "child_u", "application": "auth", "model": "User",
+				"values": map[string]any{
+					"code":     "C",
+					"group_id": map[string]any{"ref": "auth.parent_g"},
+				},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, &errORMCaller{method: "CreateMany", err: errors.New("many failed")}); err == nil {
+		t.Fatal("want CreateMany error on ref flush")
+	}
+}
+
+func TestApplyFilesORM_existingRecordFlushesPending(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "batch_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B1"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	caller := &initdataORMCaller{}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller); err != nil {
+		t.Fatalf("first create: %v", err)
+	}
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "batch_g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B2"},
+			},
+			map[string]any{
+				"module": "auth", "name": "batch_g3", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B3"},
+			},
+			map[string]any{
+				"module": "auth", "name": "batch_g", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B1-upd"},
+			},
+		},
+	})
+	caller2 := &initdataORMCaller{}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller2); err != nil {
+		t.Fatalf("mixed batch: %v", err)
+	}
+	if caller2.createManys != 1 || caller2.updates != 1 {
+		t.Fatalf("createManys=%d updates=%d want 1 each", caller2.createManys, caller2.updates)
+	}
+}
+
 func TestApplyFilesORM_ValidationErrors(t *testing.T) {
 	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
 	dir := t.TempDir()

@@ -2530,9 +2530,10 @@ test('CreateOperations.CreateMany forwards explicit returnFields and keeps condi
 
     ReadOperations.Search = (async (_ModelCtor: any, condition: any, options?: any) => {
       searchCalls.push({ condition, options });
+      // Deliberately reverse DB order — CreateMany must still return parentIds order.
       return [
-        { Id: 'ID-A', Name: 'a' },
         { Id: 'ID-B', Name: 'b' },
+        { Id: 'ID-A', Name: 'a' },
       ];
     }) as any;
 
@@ -2541,6 +2542,8 @@ test('CreateOperations.CreateMany forwards explicit returnFields and keeps condi
     const result = await CreateOperations.CreateMany(ModelInternalPublicBridge as any, [{ Name: 'a' }, { Name: 'b' }] as any, ['Id', 'Name'] as any);
 
     expect(result.length).toBe(2);
+    expect((result[0] as any).Id).toBe('ID-A');
+    expect((result[1] as any).Id).toBe('ID-B');
     expect(searchCalls).toEqual([
       {
         condition: ['Id', 'in', ['ID-A', 'ID-B']],

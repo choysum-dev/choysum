@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	jsexecutorcontract "github.com/choysum-dev/choysum/pkg/jsexecutor"
 )
 
 var (
@@ -530,6 +531,77 @@ func (p *pool) reload() error {
 	}
 
 	return reloadError
+}
+
+// loadAppend evals additional init scripts on each live thread without recreating engines.
+func (p *pool) loadAppend(scripts []*jsengine.JsScript) error {
+	p.controlMu.Lock()
+	defer p.controlMu.Unlock()
+
+	if err := p.admissionError(); err != nil {
+		return err
+	}
+
+	threads := p.snapshotThreads()
+	bytes := 0
+	for _, s := range scripts {
+		if s != nil {
+			bytes += len(s.Content)
+		}
+	}
+	started := time.Now()
+	var appendErr error
+	var threadMsSum, threadMsMax, evalMsMax, compileMsMax int64
+	for _, t := range threads {
+		if err := p.admissionError(); err != nil {
+			return err
+		}
+		threadStarted := time.Now()
+		evalMs, compileMs, _, err := t.loadAppend(scripts)
+		threadMs := time.Since(threadStarted).Milliseconds()
+		if err != nil {
+			appendErr = fmt.Errorf("failed to load-append thread %s: %w", t.name, err)
+			break
+		}
+		threadMsSum += threadMs
+		if threadMs > threadMsMax {
+			threadMsMax = threadMs
+		}
+		if evalMs > evalMsMax {
+			evalMsMax = evalMs
+		}
+		if compileMs > compileMsMax {
+			compileMsMax = compileMs
+		}
+	}
+	timing := jsexecutorcontract.LoadAppendTiming{
+		ThreadCount:       len(threads),
+		Added:             len(scripts),
+		Bytes:             bytes,
+		TotalMs:           time.Since(started).Milliseconds(),
+		ThreadMsSum:       threadMsSum,
+		ThreadMsMax:       threadMsMax,
+		EvalMsMax:         evalMsMax,
+		CompileProbeMsMax: compileMsMax,
+	}
+	if p.executor != nil {
+		p.executor.setLastLoadAppendTiming(timing)
+		if p.executor.logger != nil {
+			p.executor.logger.Debug("js pool load append timing",
+				"thread_count", timing.ThreadCount,
+				"added", timing.Added,
+				"bytes", timing.Bytes,
+				"total_ms", timing.TotalMs,
+				"thread_ms_sum", timing.ThreadMsSum,
+				"thread_ms_max", timing.ThreadMsMax,
+				"eval_ms_max", timing.EvalMsMax,
+				"compile_probe_ms_max", timing.CompileProbeMsMax,
+				"error", appendErr != nil,
+			)
+		}
+	}
+
+	return appendErr
 }
 
 // retireThreads runs the background cleanup process for idle or overused threads.

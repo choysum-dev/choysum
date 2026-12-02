@@ -7,6 +7,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"os"
 	"sync/atomic"
 	"time"
 
@@ -25,6 +26,8 @@ type QuickjsEngine struct {
 	// Used by Go-side bridges and by the runtime interrupt handler (timeout/cancel).
 	// atomic.Value requires a single concrete type; store a stable wrapper.
 	execCtx atomic.Value // stores *execContextHolder
+
+	lastLoadStats LoadStats // timing from the most recent Load call
 }
 
 type execContextHolder struct {
@@ -81,21 +84,66 @@ func (e *QuickjsEngine) installInterruptHandler() {
 	})
 }
 
+// LoadStats is the wall time of the most recent Load call on this engine.
+type LoadStats struct {
+	Scripts   int
+	Bytes     int
+	EvalMs    int64
+	CompileMs int64 // set when CHOYSUM_JS_LOAD_COMPILE_PROBE=1
+}
+
+// LastLoadStats returns timing from the most recent Load call.
+func (e *QuickjsEngine) LastLoadStats() LoadStats {
+	if e == nil {
+		return LoadStats{}
+	}
+	return e.lastLoadStats
+}
+
+// LastLoadTiming exposes LastLoadStats as primitives for cross-package duck typing.
+func (e *QuickjsEngine) LastLoadTiming() (scripts, bytes int, evalMs, compileMs int64) {
+	s := e.LastLoadStats()
+	return s.Scripts, s.Bytes, s.EvalMs, s.CompileMs
+}
+
 // Load Load the provided scripts in the engine context.
 // Each script is evaluated in order. If any script fails, an error is returned.
 func (e *QuickjsEngine) Load(scripts []*jsengine.JsScript) error {
+	stats := LoadStats{Scripts: len(scripts)}
+	started := time.Now()
+	probeCompile := os.Getenv("CHOYSUM_JS_LOAD_COMPILE_PROBE") == "1"
 	for _, script := range scripts {
-		ret := e.Ctx.Eval(script.Content, quickjs.EvalFileName(script.FileName), quickjs.EvalAwait(true))
-		if ret == nil {
-			return fmt.Errorf("failed to execute init script %s: eval returned nil", script.FileName)
+		if script == nil {
+			continue
 		}
-		if ret.IsException() {
-			ret.Free()
+		stats.Bytes += len(script.Content)
+		if probeCompile {
+			compileStarted := time.Now()
+			_, _ = e.Ctx.Compile(script.Content, quickjs.EvalFileName(script.FileName))
+			stats.CompileMs += time.Since(compileStarted).Milliseconds()
+		}
+		ret := evalInitScript(e.Ctx, script.Content, script.FileName)
+		if ret == nil || ret.IsException() {
+			if ret != nil {
+				ret.Free()
+			}
+			stats.EvalMs = time.Since(started).Milliseconds() - stats.CompileMs
+			e.lastLoadStats = stats
+			if ret == nil {
+				return fmt.Errorf("failed to execute init script %s: eval returned nil", script.FileName)
+			}
 			return fmt.Errorf("failed to execute init script %s: %w", script.FileName, NormalizeException(e.Ctx.Exception(), "exception without details"))
 		}
 		ret.Free()
 	}
+	stats.EvalMs = time.Since(started).Milliseconds() - stats.CompileMs
+	e.lastLoadStats = stats
 	return nil
+}
+
+// evalInitScript runs one init script. Overridden in tests to force a nil Value.
+var evalInitScript = func(ctx *quickjs.Context, content, fileName string) *quickjs.Value {
+	return ctx.Eval(content, quickjs.EvalFileName(fileName), quickjs.EvalAwait(true))
 }
 
 // Execute runs a JavaScript request using the embedded RPC script as the entry point.

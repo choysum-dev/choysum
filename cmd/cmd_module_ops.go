@@ -30,8 +30,9 @@ type cliModuleOpOptions struct {
 	WebShellProfile plan.WebShellProfile
 	// Prefetch is optional; when nil on install, PrepareInstall runs after the executor starts.
 	Prefetch *lifecycle.PrefetchedInstall
-	// Executor is an optional shared runtime executor (caller owns Start/Stop).
-	// Runtime (not compiler) so install/upgrade data can Invoke __rpc__ / ORM.
+	// Executor is an optional shared compiler executor (caller owns Start/Stop).
+	// Lifecycle install/upgrade uses Compiler (default pool 1,1) for builders,
+	// Ensure/LoadAppend, and in-process __rpc__/ORM — not the serve Runtime pool.
 	Executor jsexecutor.JsExecutor
 }
 
@@ -43,10 +44,10 @@ type cliOpsHost interface {
 	AbandonDraft(ctx context.Context, id, reason string) error
 }
 
-// newCLIRuntimeExecutor builds the JS executor used by CLI install/upgrade/uninstall.
+// newCLICompilerExecutor builds the lifecycle JS executor for CLI install/upgrade/uninstall.
 // Authenticator is nil: module ops run as the process owner; install_mode bypasses RR/FR.
-var newCLIRuntimeExecutor = func(runtimeScope scope.Scope, opts ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
-	return jsexecutor.NewRuntimeExecutor(runtimeScope, nil, opts...)
+var newCLICompilerExecutor = func(runtimeScope scope.Scope, opts ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	return jsexecutor.NewCompilerExecutor(runtimeScope, opts...)
 }
 
 // Overridable seams for tests.
@@ -90,21 +91,21 @@ func runCLIModuleOp(ctx context.Context, env scope.Scope, opts cliModuleOpOption
 		baseScope = env
 	}
 
-	runtimeExecutor := opts.Executor
+	compilerExecutor := opts.Executor
 	ownsExecutor := false
-	if runtimeExecutor == nil {
+	if compilerExecutor == nil {
 		var err error
-		runtimeExecutor, err = newCLIRuntimeExecutor(baseScope)
+		compilerExecutor, err = newCLICompilerExecutor(baseScope)
 		if err != nil {
-			return xfmt.Errorf("Error creating runtime executor: %w", err)
+			return xfmt.Errorf("Error creating compiler executor: %w", err)
 		}
-		if err := runtimeExecutor.Start(); err != nil {
-			return xfmt.Errorf("Error starting runtime executor: %w", err)
+		if err := compilerExecutor.Start(); err != nil {
+			return xfmt.Errorf("Error starting compiler executor: %w", err)
 		}
 		ownsExecutor = true
 	}
 	if ownsExecutor {
-		defer func() { _ = runtimeExecutor.Stop() }()
+		defer func() { _ = compilerExecutor.Stop() }()
 	}
 
 	runCtx := ctx
@@ -144,7 +145,7 @@ func runCLIModuleOp(ctx context.Context, env scope.Scope, opts cliModuleOpOption
 	lockerFactory := statepkg.LockerFactory(func(runtimeScope scope.Scope) statepkg.Locker {
 		return lease.New(runtimeScope)
 	})
-	host, err := newCLIOpsHost(opScope, runtimeExecutor, lockerFactory)
+	host, err := newCLIOpsHost(opScope, compilerExecutor, lockerFactory)
 	if err != nil {
 		return xfmt.Errorf("Error creating ops host: %w", err)
 	}

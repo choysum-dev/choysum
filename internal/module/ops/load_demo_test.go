@@ -8,6 +8,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -324,11 +326,24 @@ func (e *loadDemoScriptExec) Stop() error                              { return 
 
 func TestExecuteLoadDemo_prepareORMRuntime(t *testing.T) {
 	db := newOpsTestDB(t)
+	// Dist bundle makes desired scripts non-empty while the executor starts empty,
+	// so EnsureInitdataRuntime must Reload (and surface prepareORMRuntime failures).
+	root := t.TempDir()
+	dist := filepath.Join(root, "dist")
+	if err := os.MkdirAll(filepath.Join(dist, "bundles"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dist, "bundles", "index.js"), []byte("export {};\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rs := newOpsTestScope(t, db)
+	rs.cfg.DefaultChoysumPath = root
+	rs.cfg.DistPath = dist
 	failExec := &loadDemoScriptExec{
-		scripts: []*jsengine.JsScript{{FileName: "dist.js", Content: "1"}},
+		scripts: nil,
 		reload:  func(...*jsengine.JsScript) error { return errors.New("reload boom") },
 	}
-	o := &Ops{Scope: newOpsTestScope(t, db), Executor: failExec, Events: &recordingBus{}}
+	o := &Ops{Scope: rs, Executor: failExec, Events: &recordingBus{}}
 	if err := db.Create(&pkgmeta.Module{
 		Name: "base", Version: "1.0.0", Status: pkgmeta.Installed, Path: t.TempDir(),
 		DemoStr: datatypes.JSON(`["demo/a.json"]`),

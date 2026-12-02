@@ -86,6 +86,27 @@ type JsExecutor struct {
 	stopRequested bool
 	stopDone      chan struct{}
 	stopErr       error
+
+	lastLoadAppendTiming jsexecutorcontract.LoadAppendTiming
+}
+
+// LastLoadAppendTiming returns wall-time detail from the most recent LoadAppend.
+func (e *JsExecutor) LastLoadAppendTiming() jsexecutorcontract.LoadAppendTiming {
+	if e == nil {
+		return jsexecutorcontract.LoadAppendTiming{}
+	}
+	e.controlMu.Lock()
+	defer e.controlMu.Unlock()
+	return e.lastLoadAppendTiming
+}
+
+func (e *JsExecutor) setLastLoadAppendTiming(t jsexecutorcontract.LoadAppendTiming) {
+	if e == nil {
+		return
+	}
+	e.controlMu.Lock()
+	e.lastLoadAppendTiming = t
+	e.controlMu.Unlock()
 }
 
 func (e *JsExecutor) getState() executorState {
@@ -400,6 +421,63 @@ func (e *JsExecutor) Reload(scripts ...*jsengine.JsScript) error {
 	return err
 }
 
+// LoadAppend evals additional initialization scripts on existing engines without
+// recreating them, then appends those scripts to the executor script list.
+func (e *JsExecutor) LoadAppend(scripts ...*jsengine.JsScript) error {
+	if e.pool == nil {
+		return fmt.Errorf("thread pool is not initialized")
+	}
+	if len(scripts) == 0 {
+		return nil
+	}
+
+	e.controlMu.Lock()
+	switch e.getState() {
+	case executorStateNew, executorStateStarting:
+		e.controlMu.Unlock()
+		return errExecutorNotStarted
+	case executorStateRunning:
+		if e.stopRequested {
+			e.controlMu.Unlock()
+			return errExecutorStopping
+		}
+		e.setState(executorStateReloading)
+	case executorStateReloading:
+		e.controlMu.Unlock()
+		return errExecutorReloading
+	case executorStateStopping:
+		e.controlMu.Unlock()
+		return errExecutorStopping
+	case executorStateStopped:
+		e.controlMu.Unlock()
+		return errExecutorStopped
+	default:
+		e.controlMu.Unlock()
+		return nil
+	}
+	e.controlMu.Unlock()
+
+	err := e.pool.loadAppend(scripts)
+	if err == nil {
+		e.AppendJsScripts(scripts...)
+	}
+
+	e.controlMu.Lock()
+	if e.stopRequested {
+		e.ensureStopDoneLocked()
+		e.setState(executorStateStopping)
+		e.controlMu.Unlock()
+		_ = e.pool.stop()
+		e.controlMu.Lock()
+		e.completeStopLocked(nil)
+		e.controlMu.Unlock()
+		return errExecutorStopping
+	}
+	e.setState(executorStateRunning)
+	e.controlMu.Unlock()
+	return err
+}
+
 // WithJsEngine configures the JavaScript engine builder and options.
 func WithJsEngine(engineFactory jsengine.JsEngineFactory) func(*JsExecutor) {
 	return func(executor *JsExecutor) {
@@ -495,7 +573,8 @@ func WithSelectThreshold(threshold float64) func(*JsExecutor) {
 	}
 }
 
-// NewRuntimeExecutor creates an unstarted executor for long-lived runtime owners.
+// NewRuntimeExecutor creates an unstarted executor for long-lived serve owners
+// (gRPC/RPC hubs). Pool defaults to GOMAXPROCS / 2×CPU for concurrent Execute.
 // Runtime plugin scope resolution is delegated to the provider-aware engine
 // factory seam, so callers can keep a stable executor while executions rebind to
 // the active runtime context.
@@ -503,11 +582,18 @@ func NewRuntimeExecutor(runtimeScope scope.Scope, authenticator auth.Authenticat
 	return newExecutor(runtimeScope, authenticator, opts...)
 }
 
-// NewCompilerExecutor creates an unstarted executor for compiler/bundling owners.
+// NewCompilerExecutor creates an unstarted executor for lifecycle owners
+// (install/upgrade: builders, Ensure/LoadAppend, initdata, hooks).
+// Pool defaults to min=1 / max=1 so LoadAppend does not fan out across warm
+// threads; callers may override with WithMinPoolSize / WithMaxPoolSize.
 // Callers that need transactional ownership should pass the tx-bound scope
 // before starting the executor.
 func NewCompilerExecutor(runtimeScope scope.Scope, opts ...func(*JsExecutor)) (*JsExecutor, error) {
-	return newExecutor(runtimeScope, nil, opts...)
+	compilerDefaults := []func(*JsExecutor){
+		WithMinPoolSize(1),
+		WithMaxPoolSize(1),
+	}
+	return newExecutor(runtimeScope, nil, append(compilerDefaults, opts...)...)
 }
 
 // newExecutor is the package-local constructor shared by the public runtime and
@@ -515,8 +601,15 @@ func NewCompilerExecutor(runtimeScope scope.Scope, opts ...func(*JsExecutor)) (*
 func newExecutor(runtimeScope scope.Scope, authenticator auth.Authenticator, opts ...func(*JsExecutor)) (*JsExecutor, error) {
 	cpuCount := runtime.GOMAXPROCS(0)
 
+	logger := slog.Default()
+	if runtimeScope != nil {
+		if scopeLogger := runtimeScope.Logger(); scopeLogger != nil {
+			logger = scopeLogger
+		}
+	}
+
 	executor := &JsExecutor{
-		logger: slog.Default(), // Default logger
+		logger: logger,
 		options: &JsExecutorOption{
 			minPoolSize:     uint32(cpuCount),     // Default to CPU count
 			maxPoolSize:     uint32(cpuCount * 2), // Default to 2x CPU count

@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <Xpath :expr="PARTNER_DETAIL_TAB_PANELS_XPATH" position="inside">
+  <Xpath expr="//*[@data-anchor='partner.detail.tab-panels']" position="inside">
     <ChoyTab value="bank_accounts" :label="_t('Bank Accounts')" data-region="partner-bank-tab">
       <div data-region="partner-bank-panel">
         <ChoyOneToManyKanbanField
@@ -89,7 +89,6 @@ import {
   ChoyOneToManyField,
   ChoyOneToManyKanbanField,
   ChoyTab,
-  PARTNER_DETAIL_TAB_PANELS_XPATH,
 } from '@/web';
 import PartnerBankAccountFormView from '@/partner_bank/web/views/PartnerBankAccountFormView.vue';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -165,7 +164,6 @@ export default defineComponent({
       _t,
       bankAccountActions,
       PartnerBankAccountFormView,
-      PARTNER_DETAIL_TAB_PANELS_XPATH,
       defaultBankAccountRecord,
       canEditBankAccounts,
       getAccountTypeLabel,

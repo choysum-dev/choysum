@@ -38,7 +38,8 @@ const (
 	envDisableSemanticProto = "CHOYSUM_DISABLE_SEMANTIC_PROTO"
 
 	// Cap retained Programs so large module trees do not pin unbounded checker state.
-	defaultSemanticProgramCacheLimit = 16
+	// 32 covers the common install closure (~29 model paths) without thrashing LRU.
+	defaultSemanticProgramCacheLimit = 32
 	// Cap text-fallback memoization on the process-wide resolver.
 	defaultFallbackCacheLimit = 512
 )

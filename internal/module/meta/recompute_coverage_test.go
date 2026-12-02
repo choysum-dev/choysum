@@ -15,6 +15,27 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestRecomputeKeys_TransactionPropagatesRunError(t *testing.T) {
+	db := openRecomputeTestDB(t)
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+	raw := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "tx-run", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "TxRun",
+		Application: "tx",
+		Path:        "/tx.ts",
+		ModuleId:    sql.NullString{String: "mod", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(raw).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+	prev := lockLogicalKeyFn
+	lockLogicalKeyFn = func(*gorm.DB, LogicalKey) error { return errors.New("recompute tx run failed") }
+	t.Cleanup(func() { lockLogicalKeyFn = prev })
+	if err := recomputeKeys(db, []LogicalKey{{Application: "tx", Name: "TxRun"}}); err == nil || !strings.Contains(err.Error(), "recompute tx run failed") {
+		t.Fatalf("expected transaction-wrapped error, got %v", err)
+	}
+}
+
 func TestRecomputeKeys_NilAndFailure(t *testing.T) {
 	if err := recomputeKeys(nil, []LogicalKey{{Application: "a", Name: "X"}}); err == nil || !strings.Contains(err.Error(), "db is nil") {
 		t.Fatalf("expected nil db error, got %v", err)
@@ -35,6 +56,53 @@ func TestRecomputeKeys_NilAndFailure(t *testing.T) {
 	closeDualStoreDB(t, db)
 	if err := recomputeKeys(db, []LogicalKey{{Application: "a", Name: "X"}}); err == nil {
 		t.Fatal("expected recomputeEffective failure on closed db")
+	}
+}
+
+func TestInDBTransactionAndFlushInsideOuterTX(t *testing.T) {
+	if inDBTransaction(nil) {
+		t.Fatal("nil db must not report an open transaction")
+	}
+	if inDBTransaction(&gorm.DB{}) {
+		t.Fatal("empty gorm.DB must not report an open transaction")
+	}
+
+	db := openRecomputeTestDB(t)
+	if inDBTransaction(db) {
+		t.Fatal("idle connection pool must not report an open transaction")
+	}
+
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+	raw := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "r-outer", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "OuterFlush",
+		Application: "a",
+		Path:        "/outer.ts",
+		ModuleId:    sql.NullString{String: "mod-outer", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(raw).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if !inDBTransaction(tx) {
+			t.Fatal("expected inDBTransaction true inside Transaction")
+		}
+		if err := FlushEffective(tx, []LogicalKey{{Application: "a", Name: "OuterFlush"}}); err != nil {
+			return err
+		}
+		// Cover recomputeEffective's in-TX short-circuit (not only FlushEffective→recomputeKeys).
+		return recomputeEffective(tx, "a", "OuterFlush")
+	})
+	if err != nil {
+		t.Fatalf("FlushEffective/recomputeEffective inside outer TX: %v", err)
+	}
+	var count int64
+	if err := db.Model(&pkgmeta.Model{}).Where("application = ? AND name = ?", "a", "OuterFlush").Count(&count).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("effective count=%d", count)
 	}
 }
 

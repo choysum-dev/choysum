@@ -1335,13 +1335,13 @@ func buildAppBundle(ctx context.Context, runtimeScope scope.Scope, jsExec jsexec
 }
 
 func newCompilerExecutor(runtimeScope scope.Scope) (jsexecutor.JsExecutor, error) {
-	// RuntimeExecutor so lifecycle initdata can Invoke __rpc__/ORM (CLI install parity).
-	jsExec, err := jsexecutor.NewRuntimeExecutor(runtimeScope, nil)
+	// Compiler executor for lifecycle install (builders + Ensure/LoadAppend + in-process __rpc__/ORM).
+	jsExec, err := jsexecutor.NewCompilerExecutor(runtimeScope)
 	if err != nil {
-		return nil, xfmt.Errorf("create runtime executor: %w", err)
+		return nil, xfmt.Errorf("create compiler executor: %w", err)
 	}
 	if err := jsExec.Start(); err != nil {
-		return nil, xfmt.Errorf("start runtime executor: %w", err)
+		return nil, xfmt.Errorf("start compiler executor: %w", err)
 	}
 	return jsExec, nil
 }

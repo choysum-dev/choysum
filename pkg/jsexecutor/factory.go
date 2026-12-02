@@ -16,11 +16,12 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
-// RuntimeFactory builds runtime executors.
+// RuntimeFactory builds long-lived serve executors (gRPC/RPC hubs).
 // Implementations are usually wired through side-effect imports.
 type RuntimeFactory func(runtimeScope scope.Scope, authenticator auth.Authenticator, opts ...Option) (JsExecutor, error)
 
-// CompilerFactory builds compiler executors.
+// CompilerFactory builds lifecycle executors (install/upgrade: builders,
+// Ensure/LoadAppend, initdata, hooks). Default pool is min=1 / max=1.
 // Implementations are usually wired through side-effect imports.
 type CompilerFactory func(runtimeScope scope.Scope, opts ...Option) (JsExecutor, error)
 
@@ -347,7 +348,9 @@ func WithSelectThreshold(threshold float64) Option {
 	}
 }
 
-// NewRuntimeExecutor creates an unstarted executor for long-lived runtime owners.
+// NewRuntimeExecutor creates an unstarted executor for long-lived serve owners
+// (gRPC/RPC hubs). Pool defaults follow the registered runtime factory
+// (typically GOMAXPROCS / 2×CPU).
 func NewRuntimeExecutor(runtimeScope scope.Scope, authenticator auth.Authenticator, opts ...Option) (JsExecutor, error) {
 	factoryName := resolveRuntimeFactoryName(runtimeScope)
 	factory, err := resolveRuntimeFactory(factoryName)
@@ -364,7 +367,11 @@ func NewRuntimeExecutor(runtimeScope scope.Scope, authenticator auth.Authenticat
 	return executor, nil
 }
 
-// NewCompilerExecutor creates an unstarted executor for compiler/bundling owners.
+// NewCompilerExecutor creates an unstarted executor for lifecycle owners
+// (install/upgrade: builders, Ensure/LoadAppend, initdata, hooks).
+// The default compiler factory uses a single-thread pool (min=1, max=1) so
+// LoadAppend does not fan out; override with WithMinPoolSize / WithMaxPoolSize
+// when a larger pool is required.
 func NewCompilerExecutor(runtimeScope scope.Scope, opts ...Option) (JsExecutor, error) {
 	factoryName := resolveCompilerFactoryName(runtimeScope)
 	factory, err := resolveCompilerFactory(factoryName)

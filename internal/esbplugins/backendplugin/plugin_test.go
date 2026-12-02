@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -525,6 +527,107 @@ func captureBackendOnLoad(t *testing.T, plugin api.Plugin, buildOptions *api.Bui
 	return onLoad
 }
 
+func TestBackendPluginOnLoad_ParallelSamePathPublishesOnce(t *testing.T) {
+	t.Parallel()
+	testRuntimeScope := newPluginTestScope()
+	moduleDir := filepath.Join(t.TempDir(), "core")
+	filePath := filepath.Join(moduleDir, "service", "models", "user.ts")
+	if err := os.MkdirAll(filepath.Dir(filePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filePath, []byte("export default class User {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var parseCalls atomic.Int64
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		Env:              testRuntimeScope,
+		Module:           &meta.Module{Path: moduleDir, ApplicationStr: "core", Name: "core"},
+		EntryPoint:       filepath.Join(moduleDir, "service", "index.ts"),
+		ParserResultChan: make(chan *parser.ParserResult, 8),
+		TsExports:        make(map[string]map[string]*parser.Export),
+		ParserResults:    make([]*parser.ParserResult, 0),
+	}}
+	plugin.Parser = fakeParser{parseFn: func(_ map[string]string, gotPath string, content string) (*parser.ParserResult, error) {
+		parseCalls.Add(1)
+		time.Sleep(30 * time.Millisecond)
+		return &parser.ParserResult{Path: gotPath, RawContent: content}, nil
+	}}
+
+	onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := onLoad(api.OnLoadArgs{Path: filePath}); err != nil {
+				errCh <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatalf("onLoad error: %v", err)
+	}
+	if got := parseCalls.Load(); got != 1 {
+		t.Fatalf("expected singleflight to parse once, got %d", got)
+	}
+
+	results := plugin.HandleParserResults()
+	if len(results) != 1 {
+		t.Fatalf("expected one published parser result, got %d", len(results))
+	}
+	if results[0].Path != filePath {
+		t.Fatalf("unexpected path %q", results[0].Path)
+	}
+}
+
+func TestBackendPluginOnLoad_ReuseUsesPathIndex(t *testing.T) {
+	t.Parallel()
+	testRuntimeScope := newPluginTestScope()
+	moduleDir := filepath.Join(t.TempDir(), "core")
+	filePath := filepath.Join(moduleDir, "service", "models", "user.ts")
+	content := "export default class User {}\n"
+	if err := os.MkdirAll(filepath.Dir(filePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filePath, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var parseCalls atomic.Int64
+	prior := &parser.ParserResult{Path: filePath, RawContent: content}
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		Env:              testRuntimeScope,
+		Module:           &meta.Module{Path: moduleDir, ApplicationStr: "core", Name: "core"},
+		EntryPoint:       filepath.Join(moduleDir, "service", "index.ts"),
+		ParserResultChan: make(chan *parser.ParserResult, 2),
+		TsExports:        make(map[string]map[string]*parser.Export),
+	}}
+	if err := plugin.SetParserResults([]*parser.ParserResult{prior}); err != nil {
+		t.Fatalf("SetParserResults: %v", err)
+	}
+	plugin.Parser = fakeParser{parseFn: func(_ map[string]string, gotPath string, c string) (*parser.ParserResult, error) {
+		parseCalls.Add(1)
+		return &parser.ParserResult{Path: gotPath, RawContent: c}, nil
+	}}
+
+	onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+	if _, err := onLoad(api.OnLoadArgs{Path: filePath}); err != nil {
+		t.Fatalf("onLoad: %v", err)
+	}
+	if parseCalls.Load() != 0 {
+		t.Fatalf("reuse path must not parse, calls=%d", parseCalls.Load())
+	}
+	results := plugin.HandleParserResults()
+	if len(results) != 1 || results[0] != prior {
+		t.Fatalf("expected reused prior result, got %#v", results)
+	}
+}
+
 func TestBackendPluginConstructorsAndParserResults(t *testing.T) {
 	testRuntimeScope := newPluginTestScope()
 	moduleRef := &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"}
@@ -970,16 +1073,9 @@ func TestBackendPluginDefinePluginsOnLoad_UsesCachedContentAndPublishesResult(t 
 		}},
 	}}
 
+	parseCalls := 0
 	plugin.Parser = fakeParser{parseFn: func(pathAlias map[string]string, gotPath string, content string) (*parser.ParserResult, error) {
-		if gotPath != path {
-			t.Fatalf("unexpected parse path %q", gotPath)
-		}
-		if got := pathAlias["@/*"]; !strings.HasSuffix(strings.ReplaceAll(got, "\\", "/"), "/src/*") {
-			t.Fatalf("unexpected path aliases: %#v", pathAlias)
-		}
-		if content != "const cachedValue = 2\n" {
-			t.Fatalf("expected cached content, got %q", content)
-		}
+		parseCalls++
 		return &parser.ParserResult{Path: gotPath, RawContent: content}, nil
 	}}
 
@@ -998,14 +1094,128 @@ func TestBackendPluginDefinePluginsOnLoad_UsesCachedContentAndPublishesResult(t 
 	if result.Contents == nil || *result.Contents != "const cachedValue = 2\n" {
 		t.Fatalf("unexpected contents: %#v", result.Contents)
 	}
+	if parseCalls != 0 {
+		t.Fatalf("expected Parse to be skipped for unchanged content, got %d calls", parseCalls)
+	}
 
+	done := make(chan struct{})
+	go func() {
+		plugin.Wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for PublishParserResult")
+	}
 	select {
 	case parsed := <-plugin.ParserResultChan:
-		if parsed == nil || parsed.Path != path || parsed.RawContent != "const cachedValue = 2\n" {
-			t.Fatalf("unexpected parser result: %#v", parsed)
+		if parsed == nil || parsed.Path != path || parsed.Content != "const cachedValue = 2\n" {
+			t.Fatalf("reuse path must still publish ParserResult, got %#v", parsed)
 		}
-	case <-time.After(time.Second):
-		t.Fatal("expected parser result to be published")
+	default:
+		t.Fatal("expected ParserResult to be published for HandleParserResults drain")
+	}
+}
+
+func TestBackendPluginDefinePluginsOnLoad_UsesRawContentWhenContentEmpty(t *testing.T) {
+	testRuntimeScope := newPluginTestScope()
+	path := "/virtual/modules/auth/service/user.ts"
+	cached := "const fromRawContent = 3\n"
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		Env:              testRuntimeScope,
+		Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+		ParserResultChan: make(chan *parser.ParserResult, 1),
+		TsExports:        make(map[string]map[string]*parser.Export),
+		ParserResults: []*parser.ParserResult{{
+			Path:       path,
+			RawContent: cached,
+			Content:    "",
+		}},
+	}}
+
+	parseCalls := 0
+	plugin.Parser = fakeParser{parseFn: func(pathAlias map[string]string, gotPath string, content string) (*parser.ParserResult, error) {
+		parseCalls++
+		return &parser.ParserResult{Path: gotPath, RawContent: content}, nil
+	}}
+
+	onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{
+		TsconfigRaw:   `{"compilerOptions":{"paths":{"@/*":["src/*"]}}}`,
+		AbsWorkingDir: "/virtual/modules/auth",
+	})
+
+	result, err := onLoad(api.OnLoadArgs{Path: path})
+	if err != nil {
+		t.Fatalf("onLoad returned error: %v", err)
+	}
+	if parseCalls != 0 {
+		t.Fatalf("expected Parse skip via RawContent, got %d calls", parseCalls)
+	}
+	if result.Contents == nil || *result.Contents != cached {
+		t.Fatalf("unexpected contents: %#v", result.Contents)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		plugin.Wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for PublishParserResult")
+	}
+	select {
+	case parsed := <-plugin.ParserResultChan:
+		if parsed == nil || parsed.RawContent != cached {
+			t.Fatalf("reuse path must publish RawContent result, got %#v", parsed)
+		}
+	default:
+		t.Fatal("expected ParserResult to be published for HandleParserResults drain")
+	}
+}
+
+func TestBackendPluginDefinePluginsOnLoad_ReparsesWhenContentRewritten(t *testing.T) {
+	testRuntimeScope := newPluginTestScope()
+	path := "/virtual/modules/auth/service/user.ts"
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		Env:              testRuntimeScope,
+		Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+		ParserResultChan: make(chan *parser.ParserResult, 1),
+		TsExports:        make(map[string]map[string]*parser.Export),
+		ParserResults: []*parser.ParserResult{{
+			Path:       path,
+			RawContent: "const rawValue = 1\n",
+			Content:    "const rewritten = 2\n",
+		}},
+	}}
+
+	parseCalls := 0
+	plugin.Parser = fakeParser{parseFn: func(pathAlias map[string]string, gotPath string, content string) (*parser.ParserResult, error) {
+		parseCalls++
+		want := "import './extra';\nconst rewritten = 2\n"
+		if content != want {
+			t.Fatalf("unexpected content %q, want %q", content, want)
+		}
+		return &parser.ParserResult{Path: gotPath, RawContent: content, Content: content}, nil
+	}}
+	plugin.EntryPointImports = []string{"./extra"}
+	plugin.EntryPoint = path
+
+	onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{
+		AbsWorkingDir: "/virtual/modules/auth",
+	})
+
+	result, err := onLoad(api.OnLoadArgs{Path: path})
+	if err != nil {
+		t.Fatalf("onLoad returned error: %v", err)
+	}
+	if parseCalls != 1 {
+		t.Fatalf("expected one Parse after entry append, got %d", parseCalls)
+	}
+	if result.Contents == nil || !strings.Contains(*result.Contents, "import './extra';") {
+		t.Fatalf("unexpected contents: %#v", result.Contents)
 	}
 }
 
@@ -1076,23 +1286,22 @@ func TestBackendPluginDefinePluginsOnLoad_ErrorPaths(t *testing.T) {
 
 	t.Run("parser_error", func(t *testing.T) {
 		testRuntimeScope := newPluginTestScope()
+		path := "/virtual/modules/auth/service/user.ts"
 		plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
 			Env:              testRuntimeScope,
 			Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
 			ParserResultChan: make(chan *parser.ParserResult, 1),
 			TsExports:        make(map[string]map[string]*parser.Export),
-			ParserResults: []*parser.ParserResult{{
-				Path:       "/virtual/modules/auth/service/user.ts",
-				RawContent: "const value = 1\n",
-			}},
+			ParserResults:    make([]*parser.ParserResult, 0),
 		}}
+		plugin.RegisterVirtualSource(path, "const value = 1\n")
 		wantErr := errors.New("parse failed")
-		plugin.Parser = fakeParser{parseFn: func(pathAlias map[string]string, path string, content string) (*parser.ParserResult, error) {
+		plugin.Parser = fakeParser{parseFn: func(pathAlias map[string]string, gotPath string, content string) (*parser.ParserResult, error) {
 			return nil, wantErr
 		}}
 
 		onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
-		if _, err := onLoad(api.OnLoadArgs{Path: "/virtual/modules/auth/service/user.ts"}); !errors.Is(err, wantErr) {
+		if _, err := onLoad(api.OnLoadArgs{Path: path}); !errors.Is(err, wantErr) {
 			t.Fatalf("expected parser error %v, got %v", wantErr, err)
 		}
 	})
@@ -2448,5 +2657,74 @@ func writeModulePackageJSONForBoundaryTest(t *testing.T, modulesPath, moduleName
 }`
 	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(content), 0o644); err != nil {
 		t.Fatalf("WriteFile package.json: %v", err)
+	}
+}
+
+func TestBackendPlugin_ResetOnLoadPass(t *testing.T) {
+	var nilPlugin *BackendPlugin
+	nilPlugin.ResetOnLoadPass()
+
+	plugin := &BackendPlugin{}
+	plugin.ResetOnLoadPass()
+
+	plugin = &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{}}
+	plugin.publishedOnLoadPaths = map[string]struct{}{"/x.ts": {}}
+	plugin.ResetOnLoadPass()
+	if plugin.publishedOnLoadPaths != nil {
+		t.Fatal("expected publishedOnLoadPaths cleared")
+	}
+}
+
+func TestBackendPlugin_publishOnLoadResultOnce_NilNoOp(t *testing.T) {
+	plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+		ParserResultChan: make(chan *parser.ParserResult, 1),
+	}}
+	plugin.publishOnLoadResultOnce("/x.ts", nil)
+	var nilPlugin *BackendPlugin
+	nilPlugin.publishOnLoadResultOnce("/x.ts", &parser.ParserResult{Path: "/x.ts"})
+}
+
+func TestBackendPluginDefinePluginsOnLoad_NilParserAndNilResult(t *testing.T) {
+	t.Run("nil_parser", func(t *testing.T) {
+		testRuntimeScope := newPluginTestScope()
+		path := "/virtual/modules/auth/service/user.ts"
+		plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+			Env:              testRuntimeScope,
+			Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+			ParserResultChan: make(chan *parser.ParserResult, 1),
+			TsExports:        make(map[string]map[string]*parser.Export),
+		}}
+		plugin.parserFactory = func(scope.Scope, *meta.Module) parser.Parser { return nil }
+		plugin.RegisterVirtualSource(path, "export default 1;\n")
+		onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+		if _, err := onLoad(api.OnLoadArgs{Path: path}); err == nil || !strings.Contains(err.Error(), "parser is nil") {
+			t.Fatalf("expected nil parser error, got %v", err)
+		}
+	})
+
+	t.Run("nil_parse_result", func(t *testing.T) {
+		testRuntimeScope := newPluginTestScope()
+		path := "/virtual/modules/auth/service/user.ts"
+		plugin := &BackendPlugin{BasePlugin: &esbplugins.BasePlugin{
+			Env:              testRuntimeScope,
+			Module:           &meta.Module{Path: "/virtual/modules/auth", ApplicationStr: "auth"},
+			ParserResultChan: make(chan *parser.ParserResult, 1),
+			TsExports:        make(map[string]map[string]*parser.Export),
+		}}
+		plugin.RegisterVirtualSource(path, "export default 1;\n")
+		plugin.Parser = fakeParser{parseFn: func(map[string]string, string, string) (*parser.ParserResult, error) {
+			return nil, nil
+		}}
+		onLoad := captureBackendOnLoad(t, plugin.DefinePlugins(testRuntimeScope, nil, plugin.Module)[0], &api.BuildOptions{})
+		if _, err := onLoad(api.OnLoadArgs{Path: path}); err == nil || !strings.Contains(err.Error(), "nil result") {
+			t.Fatalf("expected nil parse result error, got %v", err)
+		}
+	})
+}
+
+func TestBackendPlugin_virtualOnLoadResolveDir_NilReceiver(t *testing.T) {
+	var plugin *BackendPlugin
+	if dir, ok := plugin.virtualOnLoadResolveDir("/x.ts", true); ok || dir != "" {
+		t.Fatalf("nil receiver must return empty, got %q ok=%v", dir, ok)
 	}
 }

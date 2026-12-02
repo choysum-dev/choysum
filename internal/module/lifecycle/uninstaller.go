@@ -395,7 +395,7 @@ func (m *moduleUninstaller) uninstall() error {
 		return xfmt.Errorf("error validating module uninstallation: %w", err)
 	}
 
-	if hookRunner, err := uninstallHooksNewRunner(m.runtimeScope, moduleManagerJSExecutor(m.moduleManager), m.module); err != nil {
+	if hookRunner, err := uninstallHooksNewRunner(m.runtimeScope, moduleManagerCompilerExecutor(m.moduleManager), m.module); err != nil {
 		return xfmt.Errorf("error preparing hooks for module %s: %w", m.module.Name, err)
 	} else if hookRunner != nil {
 		m.hookRunner = hookRunner
@@ -422,7 +422,7 @@ func (m *moduleUninstaller) uninstall() error {
 		committed.runtimeScope = txScope
 		return committed.commitUninstall()
 	})
-	LogModuleCommitTxHold(m.runtimeScope.Logger(), "uninstall", "module_commit", txHoldStarted, err)
+	LogModuleCommitTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "uninstall", "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
 	}
@@ -497,7 +497,7 @@ func (m *moduleUninstaller) resolveUninstallHookRunner() (*hooks.Runner, error) 
 	}
 	var jsExec jsexecutor.ScriptExecutor
 	if m.moduleManager != nil {
-		jsExec = m.moduleManager.jsExecutor
+		jsExec = m.moduleManager.compilerExecutor
 	}
 	hookRunner, err := uninstallHooksNewRunner(m.runtimeScope, jsExec, m.module)
 	if err != nil {
