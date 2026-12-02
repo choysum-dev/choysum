@@ -8,6 +8,7 @@ import (
 	"errors"
 	"testing"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	initdataplan "github.com/choysum-dev/choysum/internal/import/plan/initdata"
 	planstub "github.com/choysum-dev/choysum/internal/import/plan/stub"
@@ -105,5 +106,37 @@ func TestInitdataWriter_WriteNilUnits(t *testing.T) {
 	writer := initdatawriter.Writer{}
 	if err := writer.Write(context.Background(), nil, nil); err != nil {
 		t.Fatalf("Write(nil units): %v", err)
+	}
+}
+
+func TestInitdataWriter_WriteUsesORMWhenCallerPresent(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{"module": "auth", "name": "orm_group", "application": "auth", "model": "group", "values": map[string]any{}},
+		},
+	})
+	unit := initdataplan.Unit{
+		ModuleName:  "auth",
+		ModulePath:  dir,
+		Application: "auth",
+		Files:       []string{"data.json"},
+	}
+	caller := &initdataORMCaller{}
+	ctx := importcaller.ContextWithCaller(context.Background(), caller)
+	writer := initdatawriter.Writer{}
+	if err := writer.Write(ctx, runtimeScope, []plan.Unit{unit}); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if caller.creates != 1 {
+		t.Fatalf("ORM Create calls = %d, want 1", caller.creates)
+	}
+	var count int64
+	if err := runtimeScope.Session().Table("auth_group").Count(&count).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("ORM path should not SQL-insert auth_group, count = %d", count)
 	}
 }
