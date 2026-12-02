@@ -152,13 +152,18 @@ func (m *moduleInstaller) installAfterPrepare(buildResult *module.BuildResult, p
 	}
 	// Load module build script onto the executor before the commit TX so ORM
 	// initdata can resolve services without extending TX hold for Reload.
+	runtimeStarted := time.Now()
+	name := ""
+	if m.module != nil {
+		name = m.module.Name
+	}
+	if m.ctx != nil && name != "" {
+		m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
+	}
 	if err := ensureInitdataRuntime(installerJSExecutor(m), m.runtimeScope, buildResult); err != nil {
-		name := ""
-		if m.module != nil {
-			name = m.module.Name
-		}
 		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
 	}
+	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runInstallCommitTX(m.runtimeScope, m.runtimeScope.Context(), &buildResult, persistLater)
 	LogInstallOuterTxHold(m.runtimeScope.Logger(), "module_commit", txHoldStarted, err)
@@ -327,6 +332,10 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 
 	if m.builder != nil {
 		if persistLater {
+			persistStarted := time.Now()
+			if m.ctx != nil {
+				m.ctx.reportStepStart(m.module.Name, moduleStepPersist)
+			}
 			if split, ok := m.builder.(module.SplitBuilder); ok {
 				if err := split.Persist(buildResult); err != nil {
 					return nil, xfmt.Errorf("error persisting module: %w", err)
@@ -334,6 +343,7 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 			} else {
 				return nil, xfmt.Errorf("builder does not support Persist for module %s", m.module.Name)
 			}
+			logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepPersist, persistStarted)
 		} else {
 			buildStarted := time.Now()
 			result, err := m.builder.Build()
@@ -390,9 +400,14 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepSave, saveStarted)
 
+	terminologyStarted := time.Now()
+	if m.ctx != nil {
+		m.ctx.reportStepStart(m.module.Name, moduleStepTerminology)
+	}
 	if err := importModuleTerminology(m.runtimeScope, m.module, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(m)); err != nil {
 		return nil, err
 	}
+	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepTerminology, terminologyStarted)
 
 	return buildResult, nil
 }

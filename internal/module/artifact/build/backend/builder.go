@@ -10,10 +10,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
 	internalbackendplugin "github.com/choysum-dev/choysum/internal/esbplugins/backendplugin"
@@ -838,9 +840,18 @@ func (b *ModuleBuilder) validate(buildResult *module.BuildResult) error {
 
 func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 	mod := buildResult.Module
+	moduleName := ""
+	if mod != nil {
+		moduleName = strings.TrimSpace(mod.Name)
+	}
+	logger := (*slog.Logger)(nil)
+	if b.runtimeScope != nil {
+		logger = b.runtimeScope.Logger()
+	}
 
 	// Ensure mutates ServiceEntryPoint in memory for the build round only.
 	// Revert before Save so DB stays package.json-sourced; cold builds re-Ensure.
+	prepareStarted := time.Now()
 	if b.injectSession != nil {
 		b.injectSession.RevertEnsuredServiceEntry()
 	}
@@ -876,13 +887,16 @@ func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 			mod.Models = append(mod.Models, result.Model)
 		}
 	}
+	logPersistSegment(logger, moduleName, "prepare", prepareStarted)
 
 	// EDS-2: persist declaration-only raw rows (no parent-chain materialize into DB).
 	// save module
 	// Avoid writing many2many join rows here; dependency graph is managed by ModuleManager.
+	moduleRowStarted := time.Now()
 	if err := persistModuleRow(b.runtimeScope.Session().DB, mod); err != nil {
 		return xfmt.Errorf("error saving module: %w", err)
 	}
+	logPersistSegment(logger, moduleName, "module_row", moduleRowStarted)
 
 	if mod.Id.Valid {
 		if err := b.persistModuleModels(mod.Id.String, mod.Models); err != nil {
@@ -893,6 +907,26 @@ func (b *ModuleBuilder) persist(buildResult *module.BuildResult) error {
 	mod.Models = nil
 
 	return nil
+}
+
+// logPersistSegment records one Persist sub-phase for install perf diagnosis.
+func logPersistSegment(logger *slog.Logger, moduleName, segment string, started time.Time) {
+	if logger == nil || started.IsZero() {
+		return
+	}
+	moduleName = strings.TrimSpace(moduleName)
+	segment = strings.TrimSpace(segment)
+	if segment == "" {
+		return
+	}
+	attrs := []any{
+		"segment", segment,
+		"duration_ms", time.Since(started).Milliseconds(),
+	}
+	if moduleName != "" {
+		attrs = append(attrs, "module", moduleName)
+	}
+	logger.Debug("module persist segment completed", attrs...)
 }
 
 // persistModuleRow writes the module row with SQLite lock retry (overridable in tests).
@@ -908,11 +942,21 @@ func (b *ModuleBuilder) persistModuleModels(moduleID string, models []*meta.Mode
 		return nil
 	}
 	db := b.runtimeScope.Session()
+	moduleName := ""
+	if b.module != nil {
+		moduleName = strings.TrimSpace(b.module.Name)
+	}
+	logger := (*slog.Logger)(nil)
+	if b.runtimeScope != nil {
+		logger = b.runtimeScope.Logger()
+	}
 
+	declsStarted := time.Now()
 	keys, err := modmeta.ReplaceModuleDeclarations(db.DB, moduleID, models)
 	if err != nil {
 		return err
 	}
+	logPersistSegment(logger, moduleName, "declarations", declsStarted)
 
 	// Supersede may have deleted cross-module generated decls; include those keys in the
 	// single FlushEffective at this persist boundary (EDS-opt-2).
@@ -927,9 +971,11 @@ func (b *ModuleBuilder) persistModuleModels(moduleID string, models []*meta.Mode
 		}
 	}
 
+	flushStarted := time.Now()
 	if err := modmeta.FlushEffective(db.DB, keys); err != nil {
 		return xfmt.Errorf("flush effective models: %w", err)
 	}
+	logPersistSegment(logger, moduleName, "flush_effective", flushStarted)
 	return nil
 }
 

@@ -955,8 +955,14 @@ func moduleStepSpinnerMessage(moduleName, step string) string {
 		return fmt.Sprintf("%s: updating database schema", moduleName)
 	case moduleStepBuild:
 		return fmt.Sprintf("%s: building module artifacts", moduleName)
+	case moduleStepPersist:
+		return fmt.Sprintf("%s: persisting module catalog", moduleName)
+	case moduleStepInitdataRuntime:
+		return fmt.Sprintf("%s: preparing initdata runtime", moduleName)
 	case moduleStepData:
 		return fmt.Sprintf("%s: loading module data", moduleName)
+	case moduleStepTerminology:
+		return fmt.Sprintf("%s: importing terminology", moduleName)
 	case moduleStepOriginResolve:
 		return fmt.Sprintf("%s: resolving module source", moduleName)
 	case moduleStepHook(hooks.PhasePreUpgrade):

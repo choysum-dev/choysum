@@ -34,10 +34,13 @@ type moduleUpgrader struct {
 const (
 	moduleStepPrepare           = "prepare"
 	moduleStepBuild             = "build"
+	moduleStepPersist           = "persist"
+	moduleStepInitdataRuntime   = "initdata_runtime"
 	moduleStepInitialize        = "initialize"
 	moduleStepSchema            = "schema"
 	moduleStepData              = "data"
 	moduleStepSave              = "save"
+	moduleStepTerminology       = "terminology"
 	moduleStepCleanup           = "cleanup"
 	moduleStepFinalize          = "finalize"
 	moduleStepBaseEntityMigrate = "base_entity_migrate"
@@ -108,7 +111,7 @@ func moduleOperationStepIsSoft(step string) bool {
 func moduleOperationStepLogLevel(step string, duration time.Duration, extra ...any) slog.Level {
 	step = strings.TrimSpace(step)
 	switch step {
-	case moduleStepBuild, moduleStepSchema, moduleStepWebBuild:
+	case moduleStepBuild, moduleStepPersist, moduleStepInitdataRuntime, moduleStepSchema, moduleStepWebBuild:
 		return slog.LevelInfo
 	}
 	if moduleOperationStepIsSoft(step) {
@@ -254,13 +257,18 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
+	runtimeStarted := time.Now()
+	name := ""
+	if installer != nil && installer.module != nil {
+		name = installer.module.Name
+	}
+	if m.ctx != nil && name != "" {
+		m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
+	}
 	if err := ensureInitdataRuntime(installerJSExecutor(installer), m.runtimeScope, buildResult); err != nil {
-		name := ""
-		if installer != nil && installer.module != nil {
-			name = installer.module.Name
-		}
 		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
 	}
+	m.logUpgradeStep(name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runUpgradeCommitTX(m.runtimeScope, m.runtimeScope.Context(), installer, fromVersion, &buildResult, persistLater)
 	LogModuleCommitTxHold(m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
@@ -342,6 +350,10 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 
 	if installer.builder != nil {
 		if persistLater {
+			persistStarted := time.Now()
+			if m.ctx != nil {
+				m.ctx.reportStepStart(target.Name, moduleStepPersist)
+			}
 			if split, ok := installer.builder.(module.SplitBuilder); ok {
 				if err := split.Persist(buildResult); err != nil {
 					return nil, xfmt.Errorf("error persisting module %s: %w", target.Name, err)
@@ -349,6 +361,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 			} else {
 				return nil, xfmt.Errorf("builder does not support Persist for module %s", target.Name)
 			}
+			m.logUpgradeStep(target.Name, moduleStepPersist, persistStarted, "from_version", fromVersion, "to_version", target.Version)
 		} else {
 			buildStarted := time.Now()
 			result, err := installer.builder.Build()
@@ -404,9 +417,14 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	m.logUpgradeStep(target.Name, moduleStepSave, persistModuleStarted, "from_version", fromVersion, "to_version", target.Version)
 
+	terminologyStarted := time.Now()
+	if m.ctx != nil {
+		m.ctx.reportStepStart(target.Name, moduleStepTerminology)
+	}
 	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(installer)); err != nil {
 		return nil, err
 	}
+	m.logUpgradeStep(target.Name, moduleStepTerminology, terminologyStarted, "from_version", fromVersion, "to_version", target.Version)
 	return buildResult, nil
 }
 

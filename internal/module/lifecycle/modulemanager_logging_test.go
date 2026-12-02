@@ -309,8 +309,11 @@ func TestModuleOperationStepLogLevel(t *testing.T) {
 		want     slog.Level
 	}{
 		{name: "build always info", step: moduleStepBuild, duration: 0, want: slog.LevelInfo},
+		{name: "persist always info", step: moduleStepPersist, duration: 0, want: slog.LevelInfo},
+		{name: "initdata_runtime always info", step: moduleStepInitdataRuntime, duration: 0, want: slog.LevelInfo},
 		{name: "schema always info", step: moduleStepSchema, duration: time.Millisecond, want: slog.LevelInfo},
 		{name: "web_build always info", step: moduleStepWebBuild, duration: 0, want: slog.LevelInfo},
+		{name: "terminology stays debug", step: moduleStepTerminology, duration: time.Second, want: slog.LevelDebug},
 		{name: "hook skipped debug", step: "hook.pre_upgrade", duration: time.Second, extra: []any{"skipped", true, "reason", "same_version"}, want: slog.LevelDebug},
 		{name: "scripts skipped debug", step: "scripts.validate", duration: time.Second, extra: []any{"skipped", true}, want: slog.LevelDebug},
 		{name: "hook fast debug", step: "hook.pre_init", duration: 40 * time.Millisecond, want: slog.LevelDebug},
