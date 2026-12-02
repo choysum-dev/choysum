@@ -3,7 +3,11 @@
 
 package config
 
-import "testing"
+import (
+	"net/url"
+	"strings"
+	"testing"
+)
 
 func TestNewDefaultDbConfig(t *testing.T) {
 	cfg := NewDefaultDbConfig()
@@ -34,5 +38,74 @@ func TestDefaultSQLiteDSN(t *testing.T) {
 	want := "file:/tmp/choysum-state/choysum.sqlite?mode=rwc&_fk=1&_busy_timeout=60000&_journal_mode=WAL"
 	if got != want {
 		t.Fatalf("DefaultSQLiteDSN() = %q, want %q", got, want)
+	}
+}
+
+func TestEnsureSQLiteDSNDefaults(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		in   string
+		want map[string]string
+		keep string // when set, exact unchanged output
+	}{
+		{name: "empty", in: "  ", keep: ""},
+		{name: "memory", in: ":memory:", keep: ":memory:"},
+		{name: "postgres untouched", in: "postgres://db", keep: "postgres://db"},
+		{
+			name: "bare path",
+			in:   "/tmp/perf/choysum.sqlite",
+			want: map[string]string{
+				"mode":           "rwc",
+				"_fk":            "1",
+				"_busy_timeout":  "60000",
+				"_journal_mode":  "WAL",
+			},
+		},
+		{
+			name: "file uri missing pragmas",
+			in:   "file:/tmp/perf/choysum.sqlite",
+			want: map[string]string{
+				"mode":          "rwc",
+				"_fk":           "1",
+				"_busy_timeout": "60000",
+				"_journal_mode": "WAL",
+			},
+		},
+		{
+			name: "keeps explicit journal mode",
+			in:   "file:/tmp/perf/choysum.sqlite?_journal_mode=DELETE&mode=rwc",
+			want: map[string]string{
+				"mode":          "rwc",
+				"_fk":           "1",
+				"_busy_timeout": "60000",
+				"_journal_mode": "DELETE",
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := EnsureSQLiteDSNDefaults(tc.in)
+			if tc.keep != "" || strings.TrimSpace(tc.in) == "" {
+				if got != tc.keep {
+					t.Fatalf("EnsureSQLiteDSNDefaults(%q) = %q, want %q", tc.in, got, tc.keep)
+				}
+				return
+			}
+			if !strings.HasPrefix(got, "file:") {
+				t.Fatalf("expected file: URI, got %q", got)
+			}
+			parsed, err := url.Parse(got)
+			if err != nil {
+				t.Fatalf("parse %q: %v", got, err)
+			}
+			query := parsed.Query()
+			for key, want := range tc.want {
+				if gotVal := query.Get(key); gotVal != want {
+					t.Fatalf("%s=%q, want %q (dsn=%q)", key, gotVal, want, got)
+				}
+			}
+		})
 	}
 }

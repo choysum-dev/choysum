@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strings"
 )
@@ -51,4 +52,62 @@ func DefaultSQLiteDSN(defaultChoysumPath string) string {
 		return ""
 	}
 	return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), defaultSQLiteDSNParams)
+}
+
+// EnsureSQLiteDSNDefaults fills missing sqlite driver pragmas (mode/_fk/
+// _busy_timeout/_journal_mode=WAL) on bare paths and file: URIs. Explicit query
+// values are kept; :memory: and non-file schemes are left unchanged.
+func EnsureSQLiteDSNDefaults(dsn string) string {
+	trimmed := strings.TrimSpace(dsn)
+	if trimmed == "" || strings.EqualFold(trimmed, ":memory:") {
+		return trimmed
+	}
+
+	defaults, err := url.ParseQuery(defaultSQLiteDSNParams)
+	if err != nil {
+		return trimmed
+	}
+
+	lower := strings.ToLower(trimmed)
+	if strings.Contains(trimmed, "://") && !strings.HasPrefix(lower, "file:") {
+		return trimmed
+	}
+
+	path := trimmed
+	query := url.Values{}
+	switch {
+	case strings.HasPrefix(lower, "file:"):
+		parsed, parseErr := url.Parse(trimmed)
+		if parseErr != nil {
+			return trimmed
+		}
+		path = parsed.Path
+		if path == "" {
+			path = parsed.Opaque
+		}
+		query = parsed.Query()
+	default:
+		if idx := strings.Index(trimmed, "?"); idx >= 0 {
+			path = trimmed[:idx]
+			parsedQuery, parseErr := url.ParseQuery(trimmed[idx+1:])
+			if parseErr != nil {
+				return trimmed
+			}
+			query = parsedQuery
+		}
+	}
+	path = strings.TrimSpace(path)
+	if path == "" || strings.EqualFold(path, ":memory:") {
+		return trimmed
+	}
+
+	for key, values := range defaults {
+		if strings.TrimSpace(query.Get(key)) != "" {
+			continue
+		}
+		for _, value := range values {
+			query.Set(key, value)
+		}
+	}
+	return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), query.Encode())
 }

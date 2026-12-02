@@ -10,8 +10,9 @@ import (
 )
 
 // LogModuleCommitTxHold records how long a per-module Commit Required
-// transaction was held (install / upgrade / uninstall). Successful holds stay
-// Debug (ops metric); failures log at Error.
+// transaction was held (install / upgrade / uninstall). Successful holds log at
+// Info so Info-only install timelines can attribute schema→installed gaps;
+// failures log at Error.
 func LogModuleCommitTxHold(logger *slog.Logger, op string, caller string, started time.Time, err error) {
 	if logger == nil || started.IsZero() {
 		return
@@ -43,7 +44,7 @@ func logModuleCommitTxHold(logger *slog.Logger, op string, caller string, durati
 		logger.Error(op+" commit transaction hold failed", attrs...)
 		return
 	}
-	logger.Debug(op+" commit transaction hold completed", attrs...)
+	logger.Info(op+" commit transaction hold completed", attrs...)
 }
 
 // LogInstallOuterTxHold records install Commit / legacy outer Required hold time.

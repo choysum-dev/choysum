@@ -311,9 +311,16 @@ func (c *Config) applyDatabaseInvariants() {
 	if c.Db.Dialect == "" {
 		c.Db.Dialect = defaultDbDialect
 	}
-	if c.Db.Dialect == defaultDbDialect && strings.TrimSpace(c.Db.DSN) == "" {
-		c.Db.DSN = DefaultSQLiteDSN(c.DefaultChoysumPath)
+	if c.Db.Dialect != defaultDbDialect {
+		return
 	}
+	if strings.TrimSpace(c.Db.DSN) == "" {
+		c.Db.DSN = DefaultSQLiteDSN(c.DefaultChoysumPath)
+		return
+	}
+	// Bare paths / incomplete file: URIs still get WAL and the other install/run
+	// pragmas so ad-hoc perf configs cannot silently fall back to DELETE journal.
+	c.Db.DSN = EnsureSQLiteDSNDefaults(c.Db.DSN)
 }
 
 func defaultConfig() *Config {

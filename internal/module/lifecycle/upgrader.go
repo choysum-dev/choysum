@@ -76,11 +76,13 @@ func moduleOperationStepMessage(op plan.OpType) string {
 	}
 }
 
-// Soft steps (hooks/scripts/origin_resolve) only surface at Info when they
-// took meaningful wall time and were not skipped (non-TTY / no QuietProgress).
-// Hard steps (build/schema/web_build) default to Info. applyProgressChannelStepLevel
-// then demotes any Info step to Debug when a TTY ProgressLine or QuietProgress
-// owns the timeline. Other steps (including base_entity_migrate) stay Debug.
+// Soft steps (hooks/scripts/origin_resolve) and timed soft install steps
+// (data/terminology) only surface at Info when they took meaningful wall time
+// and were not skipped (non-TTY / no QuietProgress). Hard steps
+// (build/persist/initdata_runtime/schema/web_build) default to Info.
+// applyProgressChannelStepLevel then demotes any Info step to Debug when a TTY
+// ProgressLine or QuietProgress owns the timeline. Other steps (including
+// base_entity_migrate) stay Debug.
 //
 // Dual-channel UX: ProgressLine/spinner is the user-visible timeline; Info is
 // for operation boundaries, schema DDL, and failures (plus slow steps when
@@ -102,7 +104,7 @@ func extrasIndicateSkipped(extra []any) bool {
 
 func moduleOperationStepIsSoft(step string) bool {
 	step = strings.TrimSpace(step)
-	if step == moduleStepOriginResolve {
+	if step == moduleStepOriginResolve || step == moduleStepData || step == moduleStepTerminology {
 		return true
 	}
 	return strings.HasPrefix(step, "hook.") || strings.HasPrefix(step, "scripts.")

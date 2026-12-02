@@ -30,29 +30,22 @@ func TestLogModuleCommitTxHoldEmitsDuration(t *testing.T) {
 			t.Fatalf("expected %s in logs, got %q", want, logs)
 		}
 	}
-	if !strings.Contains(logs, `"level":"DEBUG"`) {
-		t.Fatalf("successful hold must be Debug, got %q", logs)
+	if !strings.Contains(logs, `"level":"INFO"`) {
+		t.Fatalf("successful hold must be Info, got %q", logs)
 	}
 	if ms := mustParseLogDurationMs(t, logs); ms != 150 {
 		t.Fatalf("duration_ms=%d, want 150", ms)
 	}
 }
 
-func TestLogModuleCommitTxHoldSuccessIsDebug(t *testing.T) {
+func TestLogModuleCommitTxHoldSuccessIsInfo(t *testing.T) {
 	t.Parallel()
 	var infoBuf bytes.Buffer
 	infoLogger := slog.New(slog.NewJSONHandler(&infoBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	logModuleCommitTxHold(infoLogger, "upgrade", "module_commit", 500*time.Millisecond, nil)
-	if logs := infoBuf.String(); logs != "" {
-		t.Fatalf("successful hold must not emit at Info, got %q", logs)
-	}
-
-	var debugBuf bytes.Buffer
-	debugLogger := slog.New(slog.NewJSONHandler(&debugBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	logModuleCommitTxHold(debugLogger, "upgrade", "module_commit", 500*time.Millisecond, nil)
-	logs := debugBuf.String()
-	if !strings.Contains(logs, `"level":"DEBUG"`) {
-		t.Fatalf("expected DEBUG hold log, got %q", logs)
+	logs := infoBuf.String()
+	if !strings.Contains(logs, `"level":"INFO"`) {
+		t.Fatalf("successful hold must emit at Info, got %q", logs)
 	}
 	if ms := mustParseLogDurationMs(t, logs); ms != 500 {
 		t.Fatalf("duration_ms=%d, want 500", ms)
