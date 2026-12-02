@@ -638,7 +638,12 @@ func applyScenarioFixtures(
 				},
 				Options: importpkg.Options{InitdataFiles: paths},
 			}
-			runCtx := importcaller.ContextWithCaller(ctx, ormCaller)
+			// Prefer the TX scope context so PolicyAtomic sees the same txn as ORM writes.
+			baseCtx := ctx
+			if txScope != nil && txScope.Context() != nil {
+				baseCtx = txScope.Context()
+			}
+			runCtx := importcaller.ContextWithCaller(baseCtx, ormCaller)
 			_, err := importpkg.Run(runCtx, txScope, spec)
 			return err
 		}); err != nil {

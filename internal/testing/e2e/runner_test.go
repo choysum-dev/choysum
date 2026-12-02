@@ -22,6 +22,7 @@ import (
 	"time"
 
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -1148,4 +1149,52 @@ func (nilDBE2ETransactor) RequiresNew(ctx context.Context, fn scope.TxFunc) erro
 }
 func (nilDBE2ETransactor) Nested(ctx context.Context, fn scope.TxFunc) error {
 	return scope.ErrNestedUnsupported
+}
+
+func TestCloneStringSlice(t *testing.T) {
+	t.Parallel()
+	if cloneStringSlice(nil) != nil {
+		t.Fatal("nil in")
+	}
+	if cloneStringSlice([]string{}) != nil {
+		t.Fatal("empty in")
+	}
+	in := []string{"a", "b"}
+	out := cloneStringSlice(in)
+	if !reflect.DeepEqual(out, in) {
+		t.Fatalf("out=%#v", out)
+	}
+	in[0] = "z"
+	if out[0] != "a" {
+		t.Fatal("not a copy")
+	}
+}
+
+func TestFixtureApplicationBranches(t *testing.T) {
+	t.Parallel()
+	if got := fixtureApplication(nil, "auth"); got != "auth" {
+		t.Fatalf("nil scope=%q", got)
+	}
+	if got := fixtureApplication(nil, ""); got != "" {
+		t.Fatalf("empty name=%q", got)
+	}
+	configPath := writeTempE2EConfig(t, t.TempDir())
+	rs, _, err := newE2ERuntimeScope(context.Background(), configPath)
+	if err != nil {
+		t.Fatalf("scope: %v", err)
+	}
+	if got := fixtureApplication(rs, "missing-module"); got != "missing-module" {
+		t.Fatalf("missing row=%q", got)
+	}
+	if err := rs.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{
+		Name: "auth", ApplicationStr: "customapp",
+	}).Error; err != nil {
+		t.Fatalf("seed module: %v", err)
+	}
+	if got := fixtureApplication(rs, "auth"); got != "customapp" {
+		t.Fatalf("application=%q want customapp", got)
+	}
 }

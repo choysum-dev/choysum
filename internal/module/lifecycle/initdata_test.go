@@ -6,8 +6,10 @@ package lifecycle
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -80,6 +82,19 @@ func TestApplyInitdata_invalidManifestJSON(t *testing.T) {
 	}
 }
 
+func TestApplyInitdata_requiresJSExecutor(t *testing.T) {
+	t.Parallel()
+	dataJSON, err := json.Marshal([]string{"data.json"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mod := &meta.Module{Name: "auth", Path: "/tmp", ApplicationStr: "auth", DataStr: dataJSON}
+	err = applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, false, nil)
+	if err == nil || !strings.Contains(err.Error(), "JS executor") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
 func TestApplyInitdata_invalidDemoManifestJSON(t *testing.T) {
 	t.Parallel()
 	dataJSON, err := json.Marshal([]string{"data.json"})
@@ -90,6 +105,51 @@ func TestApplyInitdata_invalidDemoManifestJSON(t *testing.T) {
 	if err := applyInitdata(context.Background(), nil, mod, importpkg.CallerLifecycle, true, nil); err == nil {
 		t.Fatal("expected demo manifest decode error")
 	}
+}
+
+func TestInstallModeORMCaller_andEngineAdapter(t *testing.T) {
+	t.Parallel()
+	if got := InstallModeORMCaller(nil); got != nil {
+		t.Fatalf("nil exec => %#v", got)
+	}
+	exec := &captureExec{resp: &jsengine.JsResponse{Result: map[string]any{"Id": "1"}}}
+	caller := InstallModeORMCaller(exec)
+	if caller == nil {
+		t.Fatal("nil caller")
+	}
+	got, err := caller.Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+		Args:   []any{map[string]any{"Code": "CN"}},
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if m, ok := got.(map[string]any); !ok || m["Id"] != "1" {
+		t.Fatalf("result=%#v", got)
+	}
+	if exec.lastReq == nil || exec.lastReq.Context["install_mode"] != true {
+		t.Fatalf("req=%#v", exec.lastReq)
+	}
+	adapter := scriptExecutorAsEngine{inner: exec}
+	if err := adapter.Load(nil); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if err := adapter.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+}
+
+type captureExec struct {
+	stubInitdataExec
+	lastReq *jsengine.JsRequest
+	resp    *jsengine.JsResponse
+	err     error
+}
+
+func (e *captureExec) Execute(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	e.lastReq = req
+	return e.resp, e.err
 }
 
 func TestApplyInitdata_ignoresMalformedDemoWhenWithDemoFalse(t *testing.T) {

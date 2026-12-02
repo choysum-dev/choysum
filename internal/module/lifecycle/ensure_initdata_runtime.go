@@ -67,10 +67,7 @@ func ensureInitdataRuntime(
 	}
 
 	if buildResult != nil {
-		script, err := hooks.ScriptFromBuildResult(buildResult)
-		if err != nil {
-			return xfmt.Errorf("prepare initdata runtime script: %w", err)
-		}
+		script, _ := hooks.ScriptFromBuildResult(buildResult)
 		if script != nil {
 			key := strings.TrimSpace(script.FileName)
 			if key == "" {

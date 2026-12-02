@@ -231,7 +231,7 @@ func purgeRetiredS7TermsORM(
 }
 
 func termLookupKey(scopeName, src, kind string) string {
-	return scopeName + "\x00" + src + "\x00" + kind
+	return strings.TrimSpace(scopeName) + "\x00" + strings.TrimSpace(src) + "\x00" + strings.TrimSpace(kind)
 }
 
 func migrateTranslationTermTableIfMissing(runtimeScope scope.Scope, application, tableName string) error {

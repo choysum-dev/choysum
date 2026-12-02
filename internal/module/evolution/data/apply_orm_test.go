@@ -6,6 +6,7 @@ package dataloader_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -39,6 +40,45 @@ func (c *initdataORMCaller) Call(_ context.Context, req importcaller.CallRequest
 		return map[string]any{"Id": req.Args[0]}, nil
 	default:
 		return nil, nil
+	}
+}
+
+type errORMCaller struct {
+	method string
+	err    error
+}
+
+func (c *errORMCaller) Call(_ context.Context, req importcaller.CallRequest) (any, error) {
+	if c.method != "" && req.Method != c.method {
+		return map[string]any{"Id": "id-1"}, nil
+	}
+	return nil, c.err
+}
+
+func TestApplyFilesORM_GuardsAndEmpty(t *testing.T) {
+	t.Parallel()
+	if err := (*dataloader.Loader)(nil).ApplyFilesORM(context.Background(), &meta.Module{Name: "x", Path: "/tmp"}, nil, &initdataORMCaller{}); err == nil {
+		t.Fatal("nil loader")
+	}
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	loader := dataloader.New(runtimeScope)
+	if err := loader.ApplyFilesORM(context.Background(), nil, []string{"a.json"}, &initdataORMCaller{}); err != nil {
+		t.Fatalf("nil mod: %v", err)
+	}
+	if err := loader.ApplyFilesORM(context.Background(), &meta.Module{Name: "auth"}, []string{"a.json"}, &initdataORMCaller{}); err == nil {
+		t.Fatal("empty path")
+	}
+	if err := loader.ApplyFilesORM(context.Background(), &meta.Module{Name: "auth", Path: t.TempDir()}, []string{"a.json"}, nil); err == nil {
+		t.Fatal("nil caller")
+	}
+	if err := dataloader.New(nil).ApplyFilesORM(context.Background(), &meta.Module{Name: "auth", Path: t.TempDir()}, nil, &initdataORMCaller{}); err == nil {
+		t.Fatal("nil runtime scope")
+	}
+	if err := loader.ApplyFilesORM(context.Background(), &meta.Module{Name: "auth", Path: t.TempDir()}, nil, &initdataORMCaller{}); err != nil {
+		t.Fatalf("empty files: %v", err)
+	}
+	if err := loader.ApplyFilesORM(context.Background(), &meta.Module{Name: "auth", Path: t.TempDir()}, []string{" ", "."}, &initdataORMCaller{}); err != nil {
+		t.Fatalf("blank files: %v", err)
 	}
 }
 
@@ -123,6 +163,98 @@ func TestApplyFilesORM_NoUpdateSkipsUpdate(t *testing.T) {
 	}
 	if caller2.updates != 0 || caller2.creates != 0 {
 		t.Fatalf("expected no ORM writes on noupdate mapping, creates=%d updates=%d", caller2.creates, caller2.updates)
+	}
+}
+
+func TestApplyFilesORM_UpdatesExistingMapping(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "upd_group", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "A", "Id": "skip", "CreatedAt": "skip"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	caller := &initdataORMCaller{}
+	ctx := context.Background()
+	if err := loader.ApplyFilesORM(ctx, mod, []string{"data.json"}, caller); err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "upd_group", "application": "auth", "model": "group",
+				"noupdate": true,
+				"values":   map[string]any{"code": "B"},
+			},
+		},
+	})
+	caller2 := &initdataORMCaller{}
+	if err := loader.ApplyFilesORM(ctx, mod, []string{"data.json"}, caller2); err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	if caller2.updates != 1 {
+		t.Fatalf("updates=%d want 1", caller2.updates)
+	}
+	vals, _ := caller2.last.Args[1].(map[string]any)
+	if vals["Code"] != "B" {
+		t.Fatalf("update vals=%#v", vals)
+	}
+}
+
+func TestApplyFilesORM_UpdateByIdError(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "upd_err", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "E1"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	loader := dataloader.New(runtimeScope)
+	ctx := context.Background()
+	if err := loader.ApplyFilesORM(ctx, mod, []string{"data.json"}, &initdataORMCaller{}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "upd_err", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "E2"},
+			},
+		},
+	})
+	err := loader.ApplyFilesORM(ctx, mod, []string{"data.json"}, &errORMCaller{method: "UpdateById", err: errors.New("update failed")})
+	if err == nil {
+		t.Fatal("want update error")
+	}
+}
+
+func TestApplyFilesORM_MissingFileAndCreateError(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	loader := dataloader.New(runtimeScope)
+	dir := t.TempDir()
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"missing.json"}, &initdataORMCaller{}); err == nil {
+		t.Fatal("want missing file error")
+	}
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "bad_create", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "Z"},
+			},
+		},
+	})
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, &errORMCaller{method: "Create", err: errors.New("create boom")}); err == nil {
+		t.Fatal("want create error")
 	}
 }
 
@@ -215,4 +347,35 @@ func mustJSON(t *testing.T, v any) []byte {
 		t.Fatalf("marshal: %v", err)
 	}
 	return b
+}
+func TestApplyFilesORM_ValidationErrors(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	loader := dataloader.New(runtimeScope)
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+
+	if err := os.WriteFile(filepath.Join(dir, "bad.json"), []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"bad.json"}, &initdataORMCaller{}); err == nil {
+		t.Fatal("want decode error")
+	}
+
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{"module": "auth", "application": "auth", "model": "group", "values": map[string]any{"code": "1"}},
+		},
+	})
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, &initdataORMCaller{}); err == nil {
+		t.Fatal("want missing name")
+	}
+
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{"module": "auth", "name": "no_model", "application": "auth", "model": "missing_model_xyz", "values": map[string]any{"code": "1"}},
+		},
+	})
+	if err := loader.ApplyFilesORM(context.Background(), mod, []string{"data.json"}, &initdataORMCaller{}); err == nil {
+		t.Fatal("want resolve model error")
+	}
 }

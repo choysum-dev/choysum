@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
@@ -42,6 +43,11 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 		var stats *i18nimport.ImportStats
 		if useORM {
 			stats, err = upsertPackagedTermsORM(ctx, txScope, caller, reg, u.Application, u.ModuleName, u.Lang, raw)
+			// Host apps may lack a callable TranslationTerm.Search on the loaded
+			// runtime (e.g. partner_* unit installs); fall back to Go table write.
+			if err != nil && isTranslationTermServiceUnavailable(err) {
+				stats, err = i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
+			}
 		} else {
 			stats, err = i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
 		}
@@ -51,4 +57,14 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 		i18nimport.AccumulateImportStats(ctx, stats)
 	}
 	return nil
+}
+
+func isTranslationTermServiceUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "service not found") ||
+		strings.Contains(msg, "is not defined") ||
+		strings.Contains(msg, "translationterm.search")
 }

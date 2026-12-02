@@ -13,7 +13,7 @@ import Session from '../session';
 import Token from '../token';
 import UserRole from '../user_role';
 import { hashInstallPassword, hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
-import { isInstallModeContext } from '@/core/service/orm/repository/authz';
+import { isInstallModeContext } from '@/core/service/api/authz';
 import type User from './user';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');

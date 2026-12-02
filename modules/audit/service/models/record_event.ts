@@ -17,7 +17,7 @@ import {
   isCreateAppendAfterCreate,
   isUnlinkAppendAfterDelete,
 } from '@/core/service/orm/model/field_tracking';
-import { isInstallModeContext } from '@/core/service/orm/repository/authz';
+import { isInstallModeContext } from '@/core/service/api/authz';
 
 /** RecordEvent.Type closed set. */
 export const RECORD_EVENT_TYPES = ['create', 'update', 'unlink', 'action'] as const;

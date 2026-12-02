@@ -93,10 +93,10 @@ func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]
 		biz[key] = v
 	}
 	biz["import_file"] = true
-	if installMode {
+	if installMode || truthyInstallMode(biz["install_mode"]) {
 		biz["install_mode"] = true
-	} else if b, ok := biz["install_mode"].(bool); ok && b {
-		biz["install_mode"] = true
+	} else {
+		delete(biz, "install_mode")
 	}
 	out := map[string]any{}
 	for k, v := range biz {
@@ -104,6 +104,24 @@ func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]
 	}
 	out["ctx"] = biz
 	return out
+}
+
+func truthyInstallMode(v any) bool {
+	switch t := v.(type) {
+	case bool:
+		return t
+	case string:
+		s := strings.TrimSpace(strings.ToLower(t))
+		return s == "1" || s == "true" || s == "yes"
+	case int:
+		return t != 0
+	case int64:
+		return t != 0
+	case float64:
+		return t != 0
+	default:
+		return false
+	}
 }
 
 // NewRequestID returns a unique JsRequest id for ORM calls.

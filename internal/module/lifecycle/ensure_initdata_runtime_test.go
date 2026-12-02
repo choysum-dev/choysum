@@ -5,10 +5,20 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/choysum-dev/choysum/internal/defaultscope"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/internal/testing/scopetest"
+	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/evanw/esbuild/pkg/api"
 )
 
@@ -54,5 +64,297 @@ func TestEnsureInitdataRuntime_nilSafe(t *testing.T) {
 	t.Parallel()
 	if err := EnsureInitdataRuntime(nil, nil, nil); err != nil {
 		t.Fatalf("nil args: %v", err)
+	}
+}
+
+func TestEnsureInitdataRuntime_emptyScriptsNoReload(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("empty: %v", err)
+	}
+	if len(exec.reloaded) != 0 {
+		t.Fatalf("reloaded=%d want 0", len(exec.reloaded))
+	}
+}
+
+func TestEnsureInitdataRuntime_skipsNilScripts(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{nil, {FileName: "keep.js", Content: "1"}},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "extra.js", Contents: []byte("2")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("err=%v", err)
+	}
+	// nil entries from GetJsScripts remain in the merge slice; Reload must still succeed.
+	if len(exec.reloaded) < 2 {
+		t.Fatalf("reloaded=%d", len(exec.reloaded))
+	}
+}
+
+func TestEnsureInitdataRuntime_buildScriptEmptyFileName(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "chunk.js", Contents: []byte("chunk")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
+	}
+}
+
+func TestEnsureInitdataRuntime_replacesSameFileName(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{{FileName: "index.js", Content: "old"}},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("new")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].Content != "new" {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
+	}
+}
+
+type reloadFailExec struct{ reloadCaptureExec }
+
+func (e *reloadFailExec) Reload(scripts ...*jsengine.JsScript) error {
+	return errors.New("reload boom")
+}
+
+func TestEnsureInitdataRuntime_reloadError(t *testing.T) {
+	t.Parallel()
+	exec := &reloadFailExec{}
+	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "b.js", Contents: []byte("2")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err == nil || !strings.Contains(err.Error(), "reload initdata runtime") {
+		t.Fatalf("want reload error, got %v", err)
+	}
+}
+
+func TestReadJSScriptFile(t *testing.T) {
+	t.Parallel()
+	if got := readJSScriptFile("/no/such/file.js"); got != nil {
+		t.Fatalf("missing file: %#v", got)
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "index.js")
+	if err := os.WriteFile(path, []byte("console.log(1)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := readJSScriptFile(path)
+	if got == nil || got.Content != "console.log(1)" || got.FileName != path {
+		t.Fatalf("got=%#v", got)
+	}
+	empty := filepath.Join(dir, "empty.js")
+	if err := os.WriteFile(empty, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := readJSScriptFile(empty); got != nil {
+		t.Fatalf("empty file: %#v", got)
+	}
+}
+
+func TestInstalledAppScripts_bundleAndApps(t *testing.T) {
+	t.Parallel()
+	if got := installedAppScripts(nil); got != nil {
+		t.Fatalf("nil scope: %#v", got)
+	}
+
+	dist := t.TempDir()
+	bundleDir := filepath.Join(dist, "bundles")
+	if err := os.MkdirAll(bundleDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bundleDir, "index.js"), []byte("bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db: &config.DbConfig{
+			Dialect: "sqlite",
+			DSN:     filepath.Join(t.TempDir(), "ensure.db"),
+		},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	scripts := installedAppScripts(rs)
+	if len(scripts) != 1 || scripts[0].Content != "bundle" {
+		t.Fatalf("bundle scripts=%#v", scripts)
+	}
+
+	// Without bundle, fall through to per-app scripts for installed modules.
+	dist2 := t.TempDir()
+	appDir := filepath.Join(dist2, "apps", "auth")
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "index.js"), []byte("auth-app"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg2 := &config.Config{
+		Db: &config.DbConfig{
+			Dialect: "sqlite",
+			DSN:     filepath.Join(t.TempDir(), "ensure2.db"),
+		},
+		DistPath: dist2,
+	}
+	rs2 := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg2),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs2.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs2.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rs2.Session().DB.Create(&meta.Module{
+		Name: "auth", ApplicationStr: "auth", Status: meta.Installed,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	scripts = installedAppScripts(rs2)
+	if len(scripts) != 1 || scripts[0].Content != "auth-app" {
+		t.Fatalf("app scripts=%#v", scripts)
+	}
+
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, rs2, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime with apps: %v", err)
+	}
+	if len(exec.reloaded) == 0 {
+		t.Fatal("expected reload with app script")
+	}
+}
+
+func TestEnsureInitdataRuntime_skipsDuplicateDistScript(t *testing.T) {
+	t.Parallel()
+	dist := t.TempDir()
+	bundlePath := filepath.Join(dist, "bundles", "index.js")
+	if err := os.MkdirAll(filepath.Dir(bundlePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundlePath, []byte("from-dist"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "dup.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{{FileName: bundlePath, Content: "already-loaded"}},
+	}
+	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 {
+		t.Fatalf("reloaded=%d want single script", len(exec.reloaded))
+	}
+}
+
+func TestEnsureInitdataRuntime_emptyFilenameAndEmptyDist(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{{FileName: "  ", Content: "x"}, {FileName: "", Content: "y"}},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "anon.js", Contents: []byte("build")}},
+		},
+	}
+	// Force empty FileName on build script by using path without index - ScriptFromBuildResult uses out.Path
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("err=%v", err)
+	}
+	if len(exec.reloaded) < 1 {
+		t.Fatal("expected reload")
+	}
+
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "empty-dist.db")},
+		DistPath: "   ",
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if got := installedAppScripts(rs); got != nil {
+		t.Fatalf("empty dist: %#v", got)
+	}
+}
+
+func TestInstallAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
+	t.Parallel()
+	rs := newLifecycleCommitTestScope(t)
+	exec := &reloadFailExec{}
+	exec.scripts = []*jsengine.JsScript{{FileName: "existing.js", Content: "1"}}
+	inst := &moduleInstaller{
+		module:        &meta.Module{Name: "cov_mod", Version: "1.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
+		runtimeScope:  rs,
+		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		ctx:           newOpContext(),
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("new")}},
+		},
+	}
+	err := inst.installAfterPrepare(buildResult, false)
+	if err == nil || !strings.Contains(err.Error(), "preparing initdata runtime") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestUpgradeAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
+	t.Parallel()
+	rs := newLifecycleCommitTestScope(t)
+	exec := &reloadFailExec{}
+	exec.scripts = []*jsengine.JsScript{{FileName: "existing.js", Content: "1"}}
+	installer := &moduleInstaller{
+		module:        &meta.Module{Name: "cov_up", Version: "2.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
+		runtimeScope:  rs,
+		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		ctx:           newOpContext(),
+	}
+	up := &moduleUpgrader{runtimeScope: rs, moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec}}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("new")}},
+		},
+	}
+	err := up.upgradeAfterPrepare(installer, "1.0.0", buildResult, false)
+	if err == nil || !strings.Contains(err.Error(), "preparing initdata runtime") {
+		t.Fatalf("err=%v", err)
 	}
 }
