@@ -113,3 +113,18 @@ func (c ExecutorCaller) Call(ctx context.Context, req CallRequest) (any, error) 
 	}
 	return resp.Result, nil
 }
+
+// InstallModeCaller wraps a Caller so every Call forces install_mode in the RPC context.
+// Inner EngineCaller/ExecutorCaller re-run MergeImportContext, which preserves install_mode.
+type InstallModeCaller struct {
+	Inner Caller
+}
+
+// Call implements Caller with install_mode RPC context.
+func (c InstallModeCaller) Call(ctx context.Context, req CallRequest) (any, error) {
+	if c.Inner == nil {
+		return nil, fmt.Errorf("caller: install mode inner caller is required")
+	}
+	req.Context = MergeInstallContext(req.Context)
+	return c.Inner.Call(ctx, req)
+}

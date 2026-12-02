@@ -3,6 +3,7 @@
 
 import { getRuntimeEnvBoolean, getRuntimeEnvValue } from '@/core/utils/env';
 import { normalizeHitRuleIds } from '@/core/service/api/authz_helpers';
+import { getCtxValue } from '../../../runtime/context';
 import type { RepositoryAuthzDecisionSummary } from './types';
 import { asObjectRecord } from '../../../../utils/object';
 import type { ObjectRecord } from '../../../../utils/types';
@@ -160,7 +161,22 @@ export function getRepositoryCompanyScopeFacts(requestContext: unknown, enabledC
   };
 }
 
+/**
+ * Lifecycle / packaged ORM seeds set ctx.install_mode via Go MergeInstallContext.
+ * When set, RecordRule and FieldRule behave as bypassed for the request.
+ */
+export function isInstallModeContext(): boolean {
+  const raw = getCtxValue<unknown>('install_mode');
+  if (raw === true || raw === 1) return true;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    return normalized === '1' || normalized === 'true' || normalized === 'yes';
+  }
+  return false;
+}
+
 export function getRecordRuleBypassDepth(): number {
+  if (isInstallModeContext()) return 1;
   const req = getRepositoryCurrentReq();
   const state = getOrInitRepositoryReqServiceState(req);
   const value = state?.recordRuleBypassDepth;
@@ -208,6 +224,7 @@ export function withRecordRuleBypass<T>(fn: () => T): T {
 }
 
 export function getFieldRuleBypassDepth(): number {
+  if (isInstallModeContext()) return 1;
   const req = getRepositoryCurrentReq();
   const state = getOrInitRepositoryReqServiceState(req);
   const value = state?.fieldRuleBypassDepth;

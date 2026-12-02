@@ -51,9 +51,9 @@ func TestRunCLIModuleOpValidation(t *testing.T) {
 }
 
 func TestRunCLIModuleOpExecutorCreateError(t *testing.T) {
-	prev := newCLICompilerExecutor
-	t.Cleanup(func() { newCLICompilerExecutor = prev })
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	prev := newCLIRuntimeExecutor
+	t.Cleanup(func() { newCLIRuntimeExecutor = prev })
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return nil, errors.New("no engine")
 	}
 	env := &commandTestScope{ctx: context.Background()}
@@ -61,34 +61,34 @@ func TestRunCLIModuleOpExecutorCreateError(t *testing.T) {
 		Action:     ops.ActionUninstall,
 		ModuleName: "core",
 	})
-	if err == nil || !strings.Contains(err.Error(), "Error creating compiler executor") {
+	if err == nil || !strings.Contains(err.Error(), "Error creating runtime executor") {
 		t.Fatalf("create err = %v", err)
 	}
 }
 
 func TestRunCLIModuleOpExecutorStartError(t *testing.T) {
-	prev := newCLICompilerExecutor
-	t.Cleanup(func() { newCLICompilerExecutor = prev })
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	prev := newCLIRuntimeExecutor
+	t.Cleanup(func() { newCLIRuntimeExecutor = prev })
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{startErr: errors.New("start boom")}, nil
 	}
 	err := runCLIModuleOp(context.Background(), &commandTestScope{ctx: context.Background()}, cliModuleOpOptions{
 		Action:     ops.ActionUninstall,
 		ModuleName: "core",
 	})
-	if err == nil || !strings.Contains(err.Error(), "Error starting compiler executor") {
+	if err == nil || !strings.Contains(err.Error(), "Error starting runtime executor") {
 		t.Fatalf("start err = %v", err)
 	}
 }
 
 func TestRunCLIModuleOpNilContextAndNilWithContext(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		newCLIOpsHost = prevHost
 	})
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{}, nil
 	}
 	newCLIOpsHost = func(scope.Scope, jsexecutor.JsExecutor, statepkg.LockerFactory) (cliOpsHost, error) {
@@ -101,15 +101,15 @@ func TestRunCLIModuleOpNilContextAndNilWithContext(t *testing.T) {
 }
 
 func TestRunCLIModuleOpPrepareInstallPaths(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevPrep := prepareCLIInstall
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		prepareCLIInstall = prevPrep
 		newCLIOpsHost = prevHost
 	})
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{}, nil
 	}
 	newCLIOpsHost = func(scope.Scope, jsexecutor.JsExecutor, statepkg.LockerFactory) (cliOpsHost, error) {
@@ -165,13 +165,13 @@ func TestRunCLIModuleOpPrepareInstallPaths(t *testing.T) {
 }
 
 func TestRunCLIModuleOpPrefetchAndEmptyNameAfterPrefetch(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		newCLIOpsHost = prevHost
 	})
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{}, nil
 	}
 	newCLIOpsHost = func(s scope.Scope, _ jsexecutor.JsExecutor, lf statepkg.LockerFactory) (cliOpsHost, error) {
@@ -229,14 +229,14 @@ func TestDefaultNewCLIOpsHost(t *testing.T) {
 }
 
 func TestRunCLIModuleOpPlanBlockersAndApplyRunErrors(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		newCLIOpsHost = prevHost
 	})
 	exec := &stubCLIExecutor{}
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return exec, nil
 	}
 
@@ -299,13 +299,13 @@ func TestRunCLIModuleOpPlanBlockersAndApplyRunErrors(t *testing.T) {
 }
 
 func TestRunCLIModuleOpSyncAllowsEmptyModuleName(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		newCLIOpsHost = prevHost
 	})
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{}, nil
 	}
 	newCLIOpsHost = func(scope.Scope, jsexecutor.JsExecutor, statepkg.LockerFactory) (cliOpsHost, error) {
@@ -319,13 +319,13 @@ func TestRunCLIModuleOpSyncAllowsEmptyModuleName(t *testing.T) {
 }
 
 func TestRunCLIModuleOpHostCreateError(t *testing.T) {
-	prevExec := newCLICompilerExecutor
+	prevExec := newCLIRuntimeExecutor
 	prevHost := newCLIOpsHost
 	t.Cleanup(func() {
-		newCLICompilerExecutor = prevExec
+		newCLIRuntimeExecutor = prevExec
 		newCLIOpsHost = prevHost
 	})
-	newCLICompilerExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	newCLIRuntimeExecutor = func(_ scope.Scope, _ ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
 		return &stubCLIExecutor{}, nil
 	}
 	newCLIOpsHost = func(scope.Scope, jsexecutor.JsExecutor, statepkg.LockerFactory) (cliOpsHost, error) {

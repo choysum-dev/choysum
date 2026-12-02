@@ -58,17 +58,70 @@ func ServiceName(model, method string) (string, error) {
 }
 
 // MergeImportContext ensures import_file=true and merges caller-provided context keys.
-// import_file is reserved and always forced true after copying extras.
+// Keys are placed both flat (legacy) and under "ctx" so TS getCtxValue can read them
+// (JsRequest.Context mirrors $choysum.request.context, and business keys live in .ctx).
 func MergeImportContext(extra map[string]any) map[string]any {
-	out := map[string]any{}
+	return mergeRPCBusinessContext(extra, false)
+}
+
+// MergeInstallContext is MergeImportContext plus install_mode=true for lifecycle ORM seeds.
+func MergeInstallContext(extra map[string]any) map[string]any {
+	return mergeRPCBusinessContext(extra, true)
+}
+
+func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]any {
+	biz := map[string]any{}
 	for k, v := range extra {
-		if strings.TrimSpace(k) == "" {
+		key := strings.TrimSpace(k)
+		if key == "" {
 			continue
 		}
+		if key == "ctx" {
+			if nested, ok := v.(map[string]any); ok {
+				for nk, nv := range nested {
+					if strings.TrimSpace(nk) == "" {
+						continue
+					}
+					biz[nk] = nv
+				}
+			}
+			continue
+		}
+		if key == "identity" || key == "req" {
+			continue
+		}
+		biz[key] = v
+	}
+	biz["import_file"] = true
+	if installMode || truthyInstallMode(biz["install_mode"]) {
+		biz["install_mode"] = true
+	} else {
+		delete(biz, "install_mode")
+	}
+	out := map[string]any{}
+	for k, v := range biz {
 		out[k] = v
 	}
-	out["import_file"] = true
+	out["ctx"] = biz
 	return out
+}
+
+func truthyInstallMode(v any) bool {
+	switch t := v.(type) {
+	case bool:
+		return t
+	case string:
+		s := strings.TrimSpace(strings.ToLower(t))
+		return s == "1" || s == "true" || s == "yes"
+	case int:
+		return t != 0
+	case int64:
+		return t != 0
+	case float64:
+		return t != 0
+	default:
+		return false
+	}
 }
 
 // NewRequestID returns a unique JsRequest id for ORM calls.

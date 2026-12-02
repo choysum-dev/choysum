@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	initdataplan "github.com/choysum-dev/choysum/internal/import/plan/initdata"
 	planstub "github.com/choysum-dev/choysum/internal/import/plan/stub"
@@ -144,6 +145,56 @@ func TestWriter_Write(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("row count = %d, want 1", count)
+	}
+}
+
+type writerORMCaller struct {
+	creates int
+}
+
+func (c *writerORMCaller) Call(_ context.Context, req importcaller.CallRequest) (any, error) {
+	if req.Method == "Create" {
+		c.creates++
+		return map[string]any{"Id": "orm-writer-1"}, nil
+	}
+	return nil, nil
+}
+
+func TestWriter_WriteUsesORMWhenCallerPresent(t *testing.T) {
+	runtimeScope := newWriterTestScope(t)
+	dir := t.TempDir()
+	writeWriterTestDataFile(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{"module": "auth", "name": "group_orm", "application": "auth", "model": "group", "values": map[string]any{"code": "ORM"}},
+		},
+	})
+	unit := initdataplan.Unit{
+		ModuleName:  "auth",
+		ModulePath:  dir,
+		Application: "auth",
+		Files:       []string{"data.json"},
+	}
+	caller := &writerORMCaller{}
+	ctx := importcaller.ContextWithCaller(context.Background(), caller)
+	if err := (Writer{}).Write(ctx, runtimeScope, []plan.Unit{unit}); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if caller.creates != 1 {
+		t.Fatalf("ORM Create calls = %d, want 1", caller.creates)
+	}
+	var count int64
+	if err := runtimeScope.Session().Table("auth_group").Count(&count).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("SQL path must not insert when ORM caller present, count=%d", count)
+	}
+	var mapping modmeta.ModelData
+	if err := runtimeScope.Session().DB.Where("module = ? AND name = ?", "auth", "group_orm").First(&mapping).Error; err != nil {
+		t.Fatalf("mapping: %v", err)
+	}
+	if mapping.ResID != "orm-writer-1" {
+		t.Fatalf("mapping.ResID = %q", mapping.ResID)
 	}
 }
 

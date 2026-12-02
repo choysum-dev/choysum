@@ -170,14 +170,14 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 			}
 
 			upgradeScope := env.WithContext(ctx)
-			compilerExecutor, err := newCLICompilerExecutor(upgradeScope)
+			runtimeExecutor, err := newCLIRuntimeExecutor(upgradeScope)
 			if err != nil {
-				exitUpgradeError("", xfmt.Errorf("Error creating compiler executor: %w", err))
+				exitUpgradeError("", xfmt.Errorf("Error creating runtime executor: %w", err))
 			}
-			if err := compilerExecutor.Start(); err != nil {
-				exitUpgradeError("", xfmt.Errorf("Error starting compiler executor: %w", err))
+			if err := runtimeExecutor.Start(); err != nil {
+				exitUpgradeError("", xfmt.Errorf("Error starting runtime executor: %w", err))
 			}
-			defer func() { _ = compilerExecutor.Stop() }()
+			defer func() { _ = runtimeExecutor.Stop() }()
 
 			for _, item := range plans {
 				currentInput = item.requestedInput
@@ -191,9 +191,9 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 					WithDemo:        withDemo,
 					SkipWebShell:    noWeb,
 					WebShellProfile: profile,
-					Executor:        compilerExecutor,
+					Executor:        runtimeExecutor,
 				}); err != nil {
-					_ = compilerExecutor.Stop()
+					_ = runtimeExecutor.Stop()
 					exitUpgradeError(currentInput, xfmt.Errorf("error upgrading module %s: %w", item.requestedInput, err))
 				}
 				upgradeScope.Logger().Debug("module upgraded", "input", item.resolvedInput)

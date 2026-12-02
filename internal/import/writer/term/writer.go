@@ -7,9 +7,11 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	termplan "github.com/choysum-dev/choysum/internal/import/plan/term"
 	"github.com/choysum-dev/choysum/internal/import/registry"
@@ -21,13 +23,14 @@ func init() {
 	registry.RegisterWriter(importpkg.ProfileTerminology, Writer{})
 }
 
-// Writer delegates terminology units to UpsertPackagedTerms.
+// Writer applies terminology units. When an ORM caller is on ctx, rows go through
+// TS TranslationTerm Create/Update; otherwise UpsertPackagedTerms (Go table write).
 type Writer struct{}
 
 // Write implements registry.Writer.
 func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit) error {
-	_ = ctx
 	reg := store.RegistryFor(txScope)
+	caller, useORM := importcaller.CallerFromContext(ctx)
 	for _, unit := range units {
 		u, ok := unit.(termplan.Unit)
 		if !ok {
@@ -37,11 +40,31 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 		if err != nil {
 			return importpkg.ErrorfWrap(importpkg.CodeInvalidFormat, fmt.Sprintf("read PO %s", u.PoPath), err)
 		}
-		stats, err := i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
+		var stats *i18nimport.ImportStats
+		if useORM {
+			stats, err = upsertPackagedTermsORM(ctx, txScope, caller, reg, u.Application, u.ModuleName, u.Lang, raw)
+			// Host apps may lack a callable TranslationTerm.Search on the loaded
+			// runtime (e.g. partner_* unit installs); fall back to Go table write.
+			if err != nil && isTranslationTermServiceUnavailable(err) {
+				stats, err = i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
+			}
+		} else {
+			stats, err = i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
+		}
 		if err != nil {
 			return err
 		}
 		i18nimport.AccumulateImportStats(ctx, stats)
 	}
 	return nil
+}
+
+func isTranslationTermServiceUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "service not found") ||
+		strings.Contains(msg, "is not defined") ||
+		strings.Contains(msg, "translationterm.search")
 }

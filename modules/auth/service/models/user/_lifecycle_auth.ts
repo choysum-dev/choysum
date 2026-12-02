@@ -12,7 +12,8 @@ import Role from '../role';
 import Session from '../session';
 import Token from '../token';
 import UserRole from '../user_role';
-import { hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
+import { hashInstallPassword, hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
+import { isInstallModeContext } from '@/core/service/api/authz';
 import type User from './user';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');
@@ -79,6 +80,38 @@ export function validateAndHashRegistrationInput(userData: { Username?: string }
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
   return hashPassword(password);
+}
+
+/**
+ * Normalize install/initdata User Create values: plain Password → PasswordHash (web $CH$ contract).
+ * Outside install_mode, Password is left alone so unknown-field rejection can surface if enabled.
+ */
+export function normalizeInstallUserCreateValues<T extends Record<string, unknown>>(value: T | null | undefined): T {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return value as T;
+  }
+  if (!isInstallModeContext()) {
+    return value;
+  }
+  const password = value.Password;
+  if (typeof password !== 'string' || password.length === 0) {
+    return value;
+  }
+  if (typeof value.PasswordHash === 'string' && value.PasswordHash.length > 0) {
+    const next = { ...value };
+    delete next.Password;
+    return next;
+  }
+  const username = String(value.Username || '').trim();
+  if (!username) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Username and password are required', { scope: 'service/models/user/_lifecycle_auth' }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  const next = { ...value, PasswordHash: hashInstallPassword(password, username) };
+  delete next.Password;
+  return next;
 }
 
 /**

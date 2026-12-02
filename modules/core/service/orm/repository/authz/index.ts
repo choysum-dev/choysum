@@ -27,6 +27,7 @@ export {
   getOrInitRepositoryReqServiceState,
   getRepositoryReqMethodMeta,
   getRepositoryCompanyScopeFacts,
+  isInstallModeContext,
   getRecordRuleBypassDepth,
   withRecordRuleBypass,
   getFieldRuleBypassDepth,

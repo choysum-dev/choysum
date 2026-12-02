@@ -211,7 +211,7 @@
       "values": {
         "Username": "admin",
         "Email": "admin@local",
-        "PasswordHash": "$2a$10$1W2W5vpmtQA42QRS/Pq62.vYW/suwcx7t9ZtKuQ7c1iNcGYsGocCm",
+        "Password": "admin",
         "IsActive": true,
         "Theme": "light",
         "Density": "comfortable",

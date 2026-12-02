@@ -651,3 +651,29 @@ func TestUpsertPackagedTermsMissingSession(t *testing.T) {
 		t.Fatal("expected missing session")
 	}
 }
+
+func TestParsePoTerms_exported(t *testing.T) {
+	t.Parallel()
+	terms, rejected, obsolete := i18nimport.ParsePoTerms([]byte(`
+msgid ""
+msgstr "Language: zh_CN\n"
+
+#~ msgctxt "old@x"
+#~ msgid "Gone"
+#~ msgstr "旧"
+
+msgid "no-ctxt"
+msgstr "x"
+
+#. kind:literal
+msgctxt "web/a@title"
+msgid "Hello"
+msgstr "你好"
+`))
+	if rejected < 1 || obsolete < 1 {
+		t.Fatalf("rejected=%d obsolete=%d", rejected, obsolete)
+	}
+	if len(terms) != 1 || terms[0].Src != "Hello" || terms[0].Value != "你好" {
+		t.Fatalf("terms=%#v", terms)
+	}
+}

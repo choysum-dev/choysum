@@ -9,6 +9,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
 	"github.com/choysum-dev/choysum/internal/module/plan"
 	"github.com/choysum-dev/choysum/pkg/bus"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	pkgmeta "github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	statepkg "github.com/choysum-dev/choysum/pkg/state"
@@ -62,6 +63,8 @@ type Ops struct {
 	Resolver      plan.Resolver
 	LockerFactory statepkg.LockerFactory
 	Events        bus.EventBus
+	// Executor, when set, lets load-demo write demo rows through TS ORM.
+	Executor jsexecutor.JsExecutor
 
 	// Optional sync hooks; nil uses lifecycle.Sync*ModuleSourceSnapshot.
 	SyncLocalSnapshot    SnapshotSyncFunc

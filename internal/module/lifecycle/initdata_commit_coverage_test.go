@@ -6,6 +6,7 @@ package lifecycle
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -211,13 +212,18 @@ func TestCommitInstall_applyInitdataError(t *testing.T) {
 
 	runtimeScope := newLifecycleCommitTestScope(t)
 	mod, _ := lifecycleCommitModule(t, "demo_initdata_err")
+	dataJSON, err := json.Marshal([]string{"data/bootstrap.json"})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	mod.DataStr = dataJSON
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
 		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
-	_, err := installer.commitInstall(nil, false)
+	_, err = installer.commitInstall(nil, false)
 	if err == nil || !strings.Contains(err.Error(), "error applying data for module") {
 		t.Fatalf("commitInstall error = %v, want apply-data failure", err)
 	}
@@ -231,17 +237,25 @@ func TestCommitUpgrade_applyInitdataError(t *testing.T) {
 
 	runtimeScope := newLifecycleCommitTestScope(t)
 	modulePath := t.TempDir()
+	dataJSON, err := json.Marshal([]string{"data/bootstrap.json"})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
 	mod := &meta.Module{
 		Name:    "demo_upgrade_initdata_err",
 		Version: "1.0.0",
 		Status:  meta.Installed,
 		Path:    modulePath,
+		DataStr: dataJSON,
 	}
 	mod.Id = sql.NullString{String: xid.New().String(), Valid: true}
 	if err := runtimeScope.Session().Create(mod).Error; err != nil {
 		t.Fatalf("create module: %v", err)
 	}
-	target := &meta.Module{Name: "demo_upgrade_initdata_err", Version: "2.0.0", Status: meta.Installed, Path: modulePath}
+	target := &meta.Module{
+		Name: "demo_upgrade_initdata_err", Version: "2.0.0", Status: meta.Installed,
+		Path: modulePath, DataStr: dataJSON,
+	}
 	target.Id = mod.Id
 
 	upgrader := &moduleUpgrader{
@@ -256,7 +270,7 @@ func TestCommitUpgrade_applyInitdataError(t *testing.T) {
 		moduleManager: upgrader.moduleManager,
 		ctx:           upgrader.ctx,
 	}
-	_, err := upgrader.commitUpgrade(installer, "1.0.0", nil, false)
+	_, err = upgrader.commitUpgrade(installer, "1.0.0", nil, false)
 	if err == nil || !strings.Contains(err.Error(), "error applying data for module") {
 		t.Fatalf("commitUpgrade error = %v, want apply-data failure", err)
 	}

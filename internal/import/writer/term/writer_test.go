@@ -14,6 +14,7 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	initdataplan "github.com/choysum-dev/choysum/internal/import/plan/initdata"
 	planstub "github.com/choysum-dev/choysum/internal/import/plan/stub"
@@ -127,4 +128,63 @@ func TestWriter_WriteNilUnits(t *testing.T) {
 	if err := (Writer{}).Write(context.Background(), nil, nil); err != nil {
 		t.Fatalf("Write(nil): %v", err)
 	}
+}
+
+func TestIsTranslationTermServiceUnavailable(t *testing.T) {
+	t.Parallel()
+	if isTranslationTermServiceUnavailable(nil) {
+		t.Fatal("nil")
+	}
+	for _, msg := range []string{
+		"service not found: auth.TranslationTerm.Search",
+		"TranslationTerm.Search is not defined",
+		"boom TranslationTerm.Search failed",
+	} {
+		if !isTranslationTermServiceUnavailable(errors.New(msg)) {
+			t.Fatalf("want true for %q", msg)
+		}
+	}
+	if isTranslationTermServiceUnavailable(errors.New("other")) {
+		t.Fatal("other")
+	}
+}
+
+func TestWriter_ORMFallbackOnServiceNotFound(t *testing.T) {
+	runtimeScope := newWriterTestScope(t)
+	dir := t.TempDir()
+	poPath := filepath.Join(dir, "zh_CN.po")
+	if err := os.WriteFile(poPath, []byte(`
+msgid ""
+msgstr "Language: zh_CN\n"
+
+msgctxt "web/a@title"
+msgid "Hello"
+msgstr "你好"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	unit := termplan.Unit{
+		Application: "auth",
+		ModuleName:  "demo",
+		Lang:        "zh_CN",
+		PoPath:      poPath,
+	}
+	failCaller := importcaller.Caller(failSearchCaller{})
+	ctx := importcaller.ContextWithCaller(context.Background(), failCaller)
+	if err := (Writer{}).Write(ctx, runtimeScope, []plan.Unit{unit}); err != nil {
+		t.Fatalf("Write with ORM fallback: %v", err)
+	}
+	var count int64
+	if err := runtimeScope.Session().Table("auth_translation_term").Count(&count).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("row count = %d, want 1 via Go fallback", count)
+	}
+}
+
+type failSearchCaller struct{}
+
+func (failSearchCaller) Call(context.Context, importcaller.CallRequest) (any, error) {
+	return nil, errors.New("service not found: auth.TranslationTerm.Search")
 }

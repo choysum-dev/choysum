@@ -44,8 +44,58 @@ func TestMergeImportContext_ReservedImportFile(t *testing.T) {
 	if got["lang"] != "zh_CN" {
 		t.Fatalf("lang = %#v", got["lang"])
 	}
+	ctxMap, ok := got["ctx"].(map[string]any)
+	if !ok || ctxMap["import_file"] != true || ctxMap["lang"] != "zh_CN" {
+		t.Fatalf("nested ctx = %#v", got["ctx"])
+	}
 	if _, ok := got[""]; ok {
 		t.Fatal("empty key should be skipped")
+	}
+}
+
+func TestMergeInstallContext_SetsInstallMode(t *testing.T) {
+	t.Parallel()
+	got := importcaller.MergeInstallContext(map[string]any{"lang": "en_US"})
+	if got["install_mode"] != true || got["import_file"] != true {
+		t.Fatalf("flat flags = %#v", got)
+	}
+	ctxMap, ok := got["ctx"].(map[string]any)
+	if !ok || ctxMap["install_mode"] != true {
+		t.Fatalf("nested ctx = %#v", got["ctx"])
+	}
+	// Re-merge via MergeImportContext must preserve install_mode.
+	again := importcaller.MergeImportContext(got)
+	if again["install_mode"] != true {
+		t.Fatalf("preserved install_mode = %#v", again["install_mode"])
+	}
+	// String / numeric truthy values must also preserve install_mode.
+	for _, raw := range []any{"true", "1", "YES", 1, int64(1), float64(1)} {
+		preserved := importcaller.MergeImportContext(map[string]any{"install_mode": raw})
+		if preserved["install_mode"] != true {
+			t.Fatalf("install_mode=%#v preserved=%#v", raw, preserved["install_mode"])
+		}
+	}
+	cleared := importcaller.MergeImportContext(map[string]any{"install_mode": "no"})
+	if _, ok := cleared["install_mode"]; ok {
+		t.Fatalf("falsey install_mode should be dropped, got %#v", cleared["install_mode"])
+	}
+	nested := importcaller.MergeImportContext(map[string]any{
+		"ctx": map[string]any{
+			"":     "skip-nested",
+			"lang": "fr_FR",
+		},
+		"identity": "drop-me",
+		"req":      "drop-me",
+		"keep":     true,
+	})
+	if nested["lang"] != "fr_FR" || nested["keep"] != true {
+		t.Fatalf("nested merge=%#v", nested)
+	}
+	if _, ok := nested["identity"]; ok {
+		t.Fatal("identity should be skipped")
+	}
+	if _, ok := nested["req"]; ok {
+		t.Fatal("req should be skipped")
 	}
 }
 
@@ -71,6 +121,34 @@ func TestNewRequestID(t *testing.T) {
 	if !strings.HasPrefix(id, "import-caller-") || len(id) <= len("import-caller-") {
 		t.Fatalf("NewRequestID = %q", id)
 	}
+}
+
+func TestInstallModeCaller(t *testing.T) {
+	t.Parallel()
+	if _, err := (importcaller.InstallModeCaller{}).Call(context.Background(), importcaller.CallRequest{}); err == nil {
+		t.Fatal("nil inner")
+	}
+	inner := &captureCaller{}
+	got, err := (importcaller.InstallModeCaller{Inner: inner}).Call(context.Background(), importcaller.CallRequest{
+		Model:   "base.Country",
+		Method:  "Create",
+		Context: map[string]any{"lang": "en_US"},
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("Call = %#v %v", got, err)
+	}
+	if inner.last.Context["install_mode"] != true || inner.last.Context["import_file"] != true {
+		t.Fatalf("context = %#v", inner.last.Context)
+	}
+}
+
+type captureCaller struct {
+	last importcaller.CallRequest
+}
+
+func (c *captureCaller) Call(_ context.Context, req importcaller.CallRequest) (any, error) {
+	c.last = req
+	return "ok", nil
 }
 
 func TestEngineCaller_CallPropagatesExecContext(t *testing.T) {

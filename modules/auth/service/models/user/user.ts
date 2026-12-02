@@ -41,6 +41,7 @@ import {
   ensureCreatedUserIdOrThrow,
   ensureRegistrationIdentityUnique,
   issueLoginTokensAndSession,
+  normalizeInstallUserCreateValues,
   persistBrowserTimezoneIfEmpty,
   provisionRegisteredUserBaseline,
   refreshTokensWithLatestMetadata,
@@ -505,6 +506,14 @@ export default class User extends AttachmentOwnerMixin {
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     this.LanguageId = languageId;
+  }
+
+  /**
+   * Create a user row. Under install_mode, plain Password is hashed to PasswordHash
+   * with the web $CH$ transport contract before the base ORM Create runs.
+   */
+  static async Create(value: Partial<Insertable<User>> & { Password?: string }, returnFields?: any): Promise<any> {
+    return super.Create(normalizeInstallUserCreateValues(value as Record<string, unknown>) as Partial<Insertable<User>>, returnFields);
   }
 
   /**
