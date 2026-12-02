@@ -6,6 +6,18 @@ import { ref } from 'vue';
 import { disposeOnchange, getOnchangeController } from '@/web/web/composables/useOnchange';
 import { fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
 
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function waitUntil(pred: () => boolean, timeoutMs = 800): Promise<void> {
+  const start = Date.now();
+  while (!pred()) {
+    if (Date.now() - start > timeoutMs) throw new Error('waitUntil timeout');
+    await sleep(10);
+  }
+}
+
 function makeStore(onchange = fnRecorder(async () => ({ value: {}, messages: [] }))) {
   return {
     metadata: {
@@ -127,7 +139,7 @@ describe('useOnchange controller flush residuals', () => {
     expect(ctrl.hasPending()).toBe(true);
     expect(onchange.calls.length).toBe(0);
     ctrl.resume();
-    await ctrl.flush();
+    await waitUntil(() => onchange.calls.length > 0);
     expect(onchange.calls.length).toBeGreaterThan(0);
     disposeOnchange(store);
   });

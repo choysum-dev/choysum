@@ -132,8 +132,9 @@ describe('useOnchangeAggregation', () => {
       },
     } as any);
     expect(agg.lastOnchangeResult.value?.condition).toEqual([{ field: 'X', condition: true }]);
-    expect((ChoyMessage.error as any).calls?.length || 0).toBe(0);
-    expect((ChoyMessage.warning as any).calls?.length || 0).toBe(0);
+    expect((ChoyMessage.error as any).calls.length).toBe(0);
+    expect((ChoyMessage.warning as any).calls.length).toBe(0);
+    expect((ChoyMessage.info as any).calls.length).toBe(0);
     expect(confirmOpened).toBe(false);
     expect(confirmStore.open).toBe(false);
     stopOpenWatch();
@@ -219,16 +220,18 @@ describe('useOnchangeAggregation', () => {
       result: {
         messages: [
           { level: 'error', field: 'Lines[0].Amount', message: 'idx' },
+          { level: 'error', field: 'Lines(id=L1).Amount', message: 'id' },
           { level: 'error', field: 'Lines.Amount', message: 'bare' },
           { level: 'error', field: 'Amount', message: 'leaf-only' },
         ],
       },
     } as any);
     expect(agg.fieldErrors.value.get('Lines[0].Amount')).toBe('idx');
+    expect(agg.fieldErrors.value.get('Lines(id=L1).Amount')).toBe('id');
     expect(agg.fieldErrors.value.get('Lines.Amount')).toBe('bare');
     expect(agg.fieldErrors.value.get('Amount')).toBe('leaf-only');
     expect([...agg.fieldErrors.value.keys()].sort()).toEqual(
-      ['Amount', 'Lines.Amount', 'Lines[0].Amount'].sort()
+      ['Amount', 'Lines.Amount', 'Lines(id=L1).Amount', 'Lines[0].Amount'].sort()
     );
   });
 });
