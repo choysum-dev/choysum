@@ -33,6 +33,7 @@ function makeStore(onchange = fnRecorder(async () => ({ value: {}, messages: [] 
 }
 
 describe('useOnchange controller flush residuals', () => {
+  // Coverage for internalFlush residuals used by Form/List onchange sessions.
   test('error messages skip value merge but still invoke afterFlush', async () => {
     const onchange = fnRecorder(async () => ({
       value: { Name: 'Patched' },
