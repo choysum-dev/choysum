@@ -134,4 +134,55 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
 
     m.unmount();
   });
+
+  test('parseChildrenValue / normalizeRow / empty store load residuals', async () => {
+    const binding = makeBinding({ items: [], relationStore: undefined });
+    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+      props: { binding, renderMode: 'form', lazy: true },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    expect(ss.parseChildrenValue([{ Id: 1 }])).toEqual([{ Id: 1 }]);
+    expect(ss.parseChildrenValue('[]')).toEqual([]);
+    expect(ss.parseChildrenValue('{ "items": [{"Id":"z"}] }')).toEqual([]);
+    expect(ss.parseChildrenValue({ value: ['v1'] })).toEqual(['v1']);
+    expect(ss.normalizeRow({ toEntity: () => null })).toEqual({});
+    await ss.loadTreeRows();
+    expect(ss.treeData).toEqual([]);
+    m.unmount();
+  });
+
+  test('applySelectedIds from onCheck and Search failure clear', async () => {
+    const Search = fnRecorder(async () => {
+      throw new Error('ref-tree-search-fail');
+    });
+    const binding = makeBinding({
+      items: [],
+      relationStore: relationStoreStub({ Search }),
+    });
+    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+      props: { binding, renderMode: 'form', lazy: true },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    await ss.loadTreeRows();
+    expect(ss.treeData).toEqual([]);
+
+    ss.treeData = [
+      {
+        __id: 'r1',
+        __label: 'R1',
+        __order: 0,
+        __depth: 1,
+        raw: { Id: 'r1', DisplayName: 'R1' },
+      },
+    ];
+    ss.editTreeRef = { getCheckedKeys: () => null, setCheckedKeys: () => {} };
+    ss.displayTreeRef = { setCheckedKeys: () => {} };
+    ss.onCheck({}, { checkedKeys: ['r1'] });
+    expect(binding.asMutableArray().getItems().some((x: any) => String(x) === 'r1' || x?.Id === 'r1')).toBe(
+      true
+    );
+    m.unmount();
+  });
 });
