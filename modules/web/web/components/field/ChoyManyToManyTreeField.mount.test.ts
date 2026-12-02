@@ -350,7 +350,13 @@ describe('ChoyManyToManyTreeField patch coverage', () => {
     expect(node.expanded).toBe(true);
     ssl.toggleNodeExpanded(node);
     expect(node.expanded).toBe(false);
-    ssl.toggleNodeExpanded(null);
+    let threw = false;
+    try {
+      ssl.toggleNodeExpanded(null);
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(false);
 
     m.unmount();
     mLazy.unmount();
