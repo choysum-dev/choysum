@@ -35,9 +35,12 @@ func TestDefaultSQLitePath_EmptyRoot(t *testing.T) {
 
 func TestDefaultSQLiteDSN(t *testing.T) {
 	got := DefaultSQLiteDSN("/tmp/choysum-state")
-	want := "file:/tmp/choysum-state/choysum.sqlite?mode=rwc&_fk=1&_busy_timeout=60000&_journal_mode=WAL"
+	want := "file:/tmp/choysum-state/choysum.sqlite?_busy_timeout=60000&_fk=1&_journal_mode=WAL&mode=rwc"
 	if got != want {
 		t.Fatalf("DefaultSQLiteDSN() = %q, want %q", got, want)
+	}
+	if ensured := EnsureSQLiteDSNDefaults(got); ensured != got {
+		t.Fatalf("DefaultSQLiteDSN must be stable under EnsureSQLiteDSNDefaults: got %q → %q", got, ensured)
 	}
 }
 

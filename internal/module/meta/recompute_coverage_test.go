@@ -67,10 +67,14 @@ func TestInDBTransactionAndFlushInsideOuterTX(t *testing.T) {
 		if !inDBTransaction(tx) {
 			t.Fatal("expected inDBTransaction true inside Transaction")
 		}
-		return FlushEffective(tx, []LogicalKey{{Application: "a", Name: "OuterFlush"}})
+		if err := FlushEffective(tx, []LogicalKey{{Application: "a", Name: "OuterFlush"}}); err != nil {
+			return err
+		}
+		// Cover recomputeEffective's in-TX short-circuit (not only FlushEffective→recomputeKeys).
+		return recomputeEffective(tx, "a", "OuterFlush")
 	})
 	if err != nil {
-		t.Fatalf("FlushEffective inside outer TX: %v", err)
+		t.Fatalf("FlushEffective/recomputeEffective inside outer TX: %v", err)
 	}
 	var count int64
 	if err := db.Model(&pkgmeta.Model{}).Where("application = ? AND name = ?", "a", "OuterFlush").Count(&count).Error; err != nil {

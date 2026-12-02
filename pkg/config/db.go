@@ -51,7 +51,13 @@ func DefaultSQLiteDSN(defaultChoysumPath string) string {
 	if path == "" {
 		return ""
 	}
-	return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), defaultSQLiteDSNParams)
+	// Encode via url.Values so the query matches EnsureSQLiteDSNDefaults
+	// (sorted keys) after applyPathInvariants runs twice.
+	query, err := url.ParseQuery(defaultSQLiteDSNParams)
+	if err != nil {
+		return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), defaultSQLiteDSNParams)
+	}
+	return fmt.Sprintf("file:%s?%s", filepath.ToSlash(path), query.Encode())
 }
 
 // EnsureSQLiteDSNDefaults fills missing sqlite driver pragmas (mode/_fk/

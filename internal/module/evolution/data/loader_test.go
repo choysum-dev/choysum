@@ -941,8 +941,35 @@ func TestTopoOrderOrCycleBatch_EqualReadyModelsStaySticky(t *testing.T) {
 	if err != nil {
 		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
 	}
-	// Max-ready starts with A (tied count; less() picks a0 first), sticky drains A.
+	// Manifest order starts with A; sticky drains A before B.
 	want := []int{0, 2, 1, 3}
+	if len(order) != len(want) {
+		t.Fatalf("order=%v want %v", order, want)
+	}
+	for i := range want {
+		if order[i] != want[i] {
+			t.Fatalf("order=%v want %v", order, want)
+		}
+	}
+}
+
+func TestTopoOrderOrCycleBatch_EarlierBarrierBeforeLargerLaterCluster(t *testing.T) {
+	// One earlier PropertyDefinition must not be starved by many later ready
+	// SandboxRecord rows (sandbox bootstrap: Properties schema before samples).
+	records := []batchRecord{
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 0, Rec: record{Module: "sandbox", Name: "record_properties_app", Application: "sandbox", Model: "PropertyDefinition"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 1, Rec: record{Module: "sandbox", Name: "record_1", Application: "sandbox", Model: "SandboxRecord"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 2, Rec: record{Module: "sandbox", Name: "record_2", Application: "sandbox", Model: "SandboxRecord"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 3, Rec: record{Module: "sandbox", Name: "record_3", Application: "sandbox", Model: "SandboxRecord"}},
+	}
+	dep := make([][]int, 4)
+	adj := make([][]int, 4)
+	indeg := make([]int, 4)
+	order, err := topoOrderOrCycleBatch(records, dep, adj, indeg, nil)
+	if err != nil {
+		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
+	}
+	want := []int{0, 1, 2, 3}
 	if len(order) != len(want) {
 		t.Fatalf("order=%v want %v", order, want)
 	}

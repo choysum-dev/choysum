@@ -903,8 +903,10 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 		rec := records[i].Rec
 		return strings.TrimSpace(rec.Application) + "." + strings.TrimSpace(rec.Model)
 	}
-	// Ready pick: stay inside the earliest ready manifest file, then sticky /
-	// max-ready same-model clustering within that file only.
+	// Ready pick: stay inside the earliest ready manifest file, then sticky
+	// same-model clustering within that file. When sticky does not apply, pick
+	// by manifest order (recordIndex) so earlier barrier rows (e.g.
+	// PropertyDefinition) are not starved by a larger later same-model run.
 	pickReady := func(queue []int, preferModel string) int {
 		earliest := -1
 		for _, n := range queue {
@@ -926,22 +928,14 @@ func topoOrderOrCycleBatch(records []batchRecord, dep [][]int, adj [][]int, inde
 				}
 			}
 		}
-		counts := make(map[string]int, len(candidates))
-		maxCount := 0
+		best := -1
 		for _, qi := range candidates {
-			mk := modelKeyOf(queue[qi])
-			counts[mk]++
-			if counts[mk] > maxCount {
-				maxCount = counts[mk]
+			if best < 0 || less(queue[qi], queue[best]) {
+				best = qi
 			}
 		}
-		for _, qi := range candidates {
-			if counts[modelKeyOf(queue[qi])] == maxCount {
-				return qi
-			}
-		}
-		if len(candidates) > 0 {
-			return candidates[0]
+		if best >= 0 {
+			return best
 		}
 		return 0
 	}
