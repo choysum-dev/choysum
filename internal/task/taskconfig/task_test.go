@@ -72,6 +72,10 @@ func TestMergeTaskConfigNilAndEarlyDispatch(t *testing.T) {
 	if MergeTaskConfig(nil, nil) != nil {
 		t.Fatal("both nil should return nil")
 	}
+	cfgOnly := &TaskConfig{Schedule: &TaskScheduleConfig{MaxScheduleEnqueuesPerMinute: 3}}
+	if got := MergeTaskConfig(cfgOnly, nil); got != cfgOnly || got.Schedule.MaxScheduleEnqueuesPerMinute != 3 {
+		t.Fatal("nil defaults should return cfg unchanged")
+	}
 	if got := MergeTaskConfig(nil, defaults); got == nil || got.Dispatch.MaxConcurrency != defaults.Dispatch.MaxConcurrency {
 		t.Fatal("nil cfg should return defaults values")
 	}
