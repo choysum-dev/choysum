@@ -13,8 +13,8 @@ import (
 
 // ensureInitdataRuntime loads the current module build script onto the executor so
 // subsequent ORM initdata / terminology calls can resolve app.Model services.
-// Depends' installed app bundles are expected to already be on the executor when
-// install runs under a RuntimeExecutor; CLI wiring lands in the same slice.
+// CLI install/upgrade share one RuntimeExecutor across the ordered module graph, so
+// earlier modules' scripts remain loaded for later depends via GetJsScripts+Reload.
 func ensureInitdataRuntime(jsExec jsexecutor.ScriptExecutor, buildResult *module.BuildResult) error {
 	if jsExec == nil || buildResult == nil {
 		return nil

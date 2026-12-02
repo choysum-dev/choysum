@@ -44,16 +44,16 @@ func newUninstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			ctx = logutil.WithStderrProgressLine(ctx)
 
 			uninstallScope := env.WithContext(ctx)
-			compilerExecutor, err := newCLICompilerExecutor(uninstallScope)
+			runtimeExecutor, err := newCLIRuntimeExecutor(uninstallScope)
 			if err != nil {
-				env.Logger().Error("module uninstall failed", "error", xfmt.Errorf("Error creating compiler executor: %w", err))
+				env.Logger().Error("module uninstall failed", "error", xfmt.Errorf("Error creating runtime executor: %w", err))
 				os.Exit(1)
 			}
-			if err := compilerExecutor.Start(); err != nil {
-				env.Logger().Error("module uninstall failed", "error", xfmt.Errorf("Error starting compiler executor: %w", err))
+			if err := runtimeExecutor.Start(); err != nil {
+				env.Logger().Error("module uninstall failed", "error", xfmt.Errorf("Error starting runtime executor: %w", err))
 				os.Exit(1)
 			}
-			defer func() { _ = compilerExecutor.Stop() }()
+			defer func() { _ = runtimeExecutor.Stop() }()
 
 			currentModule := ""
 			for _, name := range args {
@@ -64,13 +64,13 @@ func newUninstallCmd(envGetter func() scope.Scope) *cobra.Command {
 					Action:     ops.ActionUninstall,
 					ModuleName: moduleName,
 					Origin:     "local",
-					Executor:   compilerExecutor,
+					Executor:   runtimeExecutor,
 				}); err != nil {
 					attrs := []any{"error", xfmt.Errorf("error uninstalling module %s: %w", name, err)}
 					attrs = append(attrs, clioutput.ModuleCommandFailureAttrs("uninstall")...)
 					attrs = append(attrs, clioutput.CurrentOrRequestedAttr("module", "modules", currentModule, args)...)
 					env.Logger().Error("module uninstall failed", attrs...)
-					_ = compilerExecutor.Stop()
+					_ = runtimeExecutor.Stop()
 					os.Exit(1)
 				}
 				uninstallScope.Logger().Debug("module uninstalled", "module", moduleName)
