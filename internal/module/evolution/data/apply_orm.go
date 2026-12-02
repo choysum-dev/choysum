@@ -102,7 +102,9 @@ func (l *Loader) applyFilesORM(ctx context.Context, mod *meta.Module, relPaths [
 			}
 			prep, err := l.prepareRecordORM(tx, br.FilePath, br.RecordIndex, br.Rec)
 			if err != nil {
-				_ = flush()
+				if ferr := flush(); ferr != nil {
+					return xfmt.Errorf("%w (also flush pending creates: %v)", err, ferr)
+				}
 				return err
 			}
 			if prep.existing {

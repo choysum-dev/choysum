@@ -441,7 +441,7 @@ func TestColumnMismatchAndNormalize(t *testing.T) {
 }
 
 func TestInspectTablesEdgeCases(t *testing.T) {
-	t.Parallel()
+	// Mutates package-level getColumnTypes/probeTableNonEmptyFn; must not run parallel.
 	if _, err := inspectTables(nil, []string{"t"}); err == nil || !strings.Contains(err.Error(), "db is nil") {
 		t.Fatalf("nil db: %v", err)
 	}

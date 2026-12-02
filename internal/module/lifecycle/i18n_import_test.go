@@ -150,7 +150,7 @@ func TestDeleteModuleTerminology_nilModule(t *testing.T) {
 }
 
 func TestRunTerminologyImport_ensureInitdataRuntimeError(t *testing.T) {
-	t.Parallel()
+	// Replaces package-level installedAppScriptsForInitdata; must not run parallel.
 	rs := newI18nTestScope(t)
 	exec := &reloadFailExec{}
 	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
