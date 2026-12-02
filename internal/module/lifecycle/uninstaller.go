@@ -422,7 +422,7 @@ func (m *moduleUninstaller) uninstall() error {
 		committed.runtimeScope = txScope
 		return committed.commitUninstall()
 	})
-	LogModuleCommitTxHold(m.runtimeScope.Logger(), "uninstall", "module_commit", txHoldStarted, err)
+	LogModuleCommitTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "uninstall", "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
 	}

@@ -172,7 +172,7 @@ func logInitdataRuntimeTiming(
 	if runtimeScope == nil || runtimeScope.Logger() == nil {
 		return
 	}
-	runtimeScope.Logger().Info("initdata runtime timing",
+	runtimeScope.Logger().Debug("initdata runtime timing",
 		"mode", mode,
 		"added", added,
 		"script_count", scriptCount,
@@ -193,7 +193,7 @@ func logLoadAppendPoolTiming(runtimeScope scope.Scope, jsExec jsexecutor.ScriptE
 		return
 	}
 	t := timer.LastLoadAppendTiming()
-	runtimeScope.Logger().Info("initdata runtime loadappend detail",
+	runtimeScope.Logger().Debug("initdata runtime loadappend detail",
 		"thread_count", t.ThreadCount,
 		"added", t.Added,
 		"bytes", t.Bytes,

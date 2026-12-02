@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"reflect"
 	"sync"
@@ -535,6 +536,43 @@ func TestJsExecutor_WithLogger(t *testing.T) {
 	}
 	if executor.logger != logger {
 		t.Errorf("Logger not set correctly")
+	}
+}
+
+type nilLoggerScope struct {
+	*executorTestScope
+}
+
+func (s *nilLoggerScope) Logger() *slog.Logger { return nil }
+
+type customLoggerScope struct {
+	*executorTestScope
+	logger *slog.Logger
+}
+
+func (s *customLoggerScope) Logger() *slog.Logger { return s.logger }
+
+func TestNewExecutorUsesScopeLogger(t *testing.T) {
+	t.Parallel()
+	custom := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	base := newExecutorTestScope()
+	exec, err := newExecutor(&customLoggerScope{executorTestScope: base, logger: custom}, nil, WithJsEngine(mockEngineFactory()))
+	if err != nil {
+		t.Fatalf("newExecutor: %v", err)
+	}
+	if exec.logger != custom {
+		t.Fatalf("expected scope logger, got %#v", exec.logger)
+	}
+}
+
+func TestNewExecutorFallsBackWhenScopeLoggerNil(t *testing.T) {
+	t.Parallel()
+	exec, err := newExecutor(&nilLoggerScope{executorTestScope: newExecutorTestScope()}, nil, WithJsEngine(mockEngineFactory()))
+	if err != nil {
+		t.Fatalf("newExecutor: %v", err)
+	}
+	if exec.logger != slog.Default() {
+		t.Fatalf("expected slog.Default fallback, got %#v", exec.logger)
 	}
 }
 

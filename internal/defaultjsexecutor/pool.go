@@ -587,7 +587,7 @@ func (p *pool) loadAppend(scripts []*jsengine.JsScript) error {
 	if p.executor != nil {
 		p.executor.setLastLoadAppendTiming(timing)
 		if p.executor.logger != nil {
-			p.executor.logger.Info("js pool load append timing",
+			p.executor.logger.Debug("js pool load append timing",
 				"thread_count", timing.ThreadCount,
 				"added", timing.Added,
 				"bytes", timing.Bytes,

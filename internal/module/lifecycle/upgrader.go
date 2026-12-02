@@ -273,7 +273,7 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	m.logUpgradeStep(name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runUpgradeCommitTX(m.runtimeScope, m.runtimeScope.Context(), installer, fromVersion, &buildResult, persistLater)
-	LogModuleCommitTxHold(m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
+	LogModuleCommitTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
 	}

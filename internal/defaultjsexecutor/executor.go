@@ -604,8 +604,15 @@ func NewCompilerExecutor(runtimeScope scope.Scope, opts ...func(*JsExecutor)) (*
 func newExecutor(runtimeScope scope.Scope, authenticator auth.Authenticator, opts ...func(*JsExecutor)) (*JsExecutor, error) {
 	cpuCount := runtime.GOMAXPROCS(0)
 
+	logger := slog.Default()
+	if runtimeScope != nil {
+		if scopeLogger := runtimeScope.Logger(); scopeLogger != nil {
+			logger = scopeLogger
+		}
+	}
+
 	executor := &JsExecutor{
-		logger: slog.Default(), // Default logger
+		logger: logger,
 		options: &JsExecutorOption{
 			minPoolSize:     uint32(cpuCount),     // Default to CPU count
 			maxPoolSize:     uint32(cpuCount * 2), // Default to 2x CPU count

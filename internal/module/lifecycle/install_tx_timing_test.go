@@ -5,12 +5,15 @@ package lifecycle
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
+
+	logutil "github.com/choysum-dev/choysum/internal/logger"
 )
 
 func TestLogModuleCommitTxHoldEmitsDuration(t *testing.T) {
@@ -18,7 +21,7 @@ func TestLogModuleCommitTxHoldEmitsDuration(t *testing.T) {
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	logModuleCommitTxHold(logger, "upgrade", "module_commit", 150*time.Millisecond, nil)
+	logModuleCommitTxHold(context.Background(), logger, "upgrade", "module_commit", 150*time.Millisecond, nil)
 
 	logs := logBuf.String()
 	for _, want := range []string{
@@ -42,7 +45,7 @@ func TestLogModuleCommitTxHoldSuccessIsInfo(t *testing.T) {
 	t.Parallel()
 	var infoBuf bytes.Buffer
 	infoLogger := slog.New(slog.NewJSONHandler(&infoBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	logModuleCommitTxHold(infoLogger, "upgrade", "module_commit", 500*time.Millisecond, nil)
+	logModuleCommitTxHold(context.Background(), infoLogger, "upgrade", "module_commit", 500*time.Millisecond, nil)
 	logs := infoBuf.String()
 	if !strings.Contains(logs, `"level":"INFO"`) {
 		t.Fatalf("successful hold must emit at Info, got %q", logs)
@@ -52,13 +55,41 @@ func TestLogModuleCommitTxHoldSuccessIsInfo(t *testing.T) {
 	}
 }
 
+func TestLogModuleCommitTxHoldQuietProgressDemotesToDebug(t *testing.T) {
+	t.Parallel()
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	ctx := logutil.WithQuietProgress(context.Background())
+
+	logModuleCommitTxHold(ctx, logger, "install", "module_commit", 200*time.Millisecond, nil)
+
+	logs := logBuf.String()
+	if !strings.Contains(logs, `"msg":"install commit transaction hold completed"`) {
+		t.Fatalf("expected hold completed message, got %q", logs)
+	}
+	if !strings.Contains(logs, `"level":"DEBUG"`) {
+		t.Fatalf("QuietProgress must demote successful hold to Debug, got %q", logs)
+	}
+}
+
+func TestLogModuleCommitTxHoldNilContextDefaultsToInfo(t *testing.T) {
+	t.Parallel()
+	var logBuf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	logModuleCommitTxHold(nil, logger, "install", "module_commit", 25*time.Millisecond, nil)
+	logs := logBuf.String()
+	if !strings.Contains(logs, `"level":"INFO"`) {
+		t.Fatalf("nil ctx must keep Info hold log, got %q", logs)
+	}
+}
+
 func TestLogModuleCommitTxHoldIncludesError(t *testing.T) {
 	t.Parallel()
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	errSample := errors.New("commit failed")
 
-	logModuleCommitTxHold(logger, "uninstall", "module_commit", 10*time.Millisecond, errSample)
+	logModuleCommitTxHold(context.Background(), logger, "uninstall", "module_commit", 10*time.Millisecond, errSample)
 
 	logs := logBuf.String()
 	for _, want := range []string{
@@ -92,7 +123,7 @@ func TestLogModuleCommitTxHoldPassesErrorValueForStack(t *testing.T) {
 		},
 	}))
 	errSample := errors.New("commit failed")
-	logModuleCommitTxHold(logger, "install", "module_commit", 10*time.Millisecond, errSample)
+	logModuleCommitTxHold(context.Background(), logger, "install", "module_commit", 10*time.Millisecond, errSample)
 	if !strings.Contains(logBuf.String(), "commit failed") {
 		t.Fatalf("expected error text in logs, got %q", logBuf.String())
 	}
@@ -104,7 +135,7 @@ func TestLogInstallOuterTxHoldEmitsDuration(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	// Deterministic duration path (same helper LogInstallOuterTxHold wraps).
-	logModuleCommitTxHold(logger, "install", "bootstrap", 150*time.Millisecond, nil)
+	logModuleCommitTxHold(context.Background(), logger, "install", "bootstrap", 150*time.Millisecond, nil)
 
 	logs := logBuf.String()
 	for _, want := range []string{
@@ -126,7 +157,7 @@ func TestLogInstallOuterTxHoldDelegatesToModuleHold(t *testing.T) {
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	LogInstallOuterTxHold(logger, "cli-wrap", time.Now(), nil)
+	LogInstallOuterTxHold(context.Background(), logger, "cli-wrap", time.Now(), nil)
 
 	logs := logBuf.String()
 	if !strings.Contains(logs, `"msg":"install commit transaction hold completed"`) {
@@ -143,7 +174,7 @@ func TestLogInstallOuterTxHoldIncludesError(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	errSample := errors.New("outer failed")
 
-	LogInstallOuterTxHold(logger, "cli", time.Now().Add(-10*time.Millisecond), errSample)
+	LogInstallOuterTxHold(context.Background(), logger, "cli", time.Now().Add(-10*time.Millisecond), errSample)
 
 	logs := logBuf.String()
 	if !strings.Contains(logs, `"level":"ERROR"`) {
@@ -158,7 +189,7 @@ func TestLogModuleCommitTxHoldZeroStartedNoOp(t *testing.T) {
 	t.Parallel()
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	LogModuleCommitTxHold(logger, "upgrade", "module_commit", time.Time{}, nil)
+	LogModuleCommitTxHold(context.Background(), logger, "upgrade", "module_commit", time.Time{}, nil)
 	if logs := logBuf.String(); logs != "" {
 		t.Fatalf("zero started must no-op, got %q", logs)
 	}
@@ -166,15 +197,15 @@ func TestLogModuleCommitTxHoldZeroStartedNoOp(t *testing.T) {
 
 func TestLogModuleCommitTxHoldNilLoggerNoOp(t *testing.T) {
 	t.Parallel()
-	LogModuleCommitTxHold(nil, "upgrade", "module_commit", time.Now(), nil)
-	logModuleCommitTxHold(nil, "upgrade", "module_commit", time.Millisecond, nil)
+	LogModuleCommitTxHold(context.Background(), nil, "upgrade", "module_commit", time.Now(), nil)
+	logModuleCommitTxHold(context.Background(), nil, "upgrade", "module_commit", time.Millisecond, nil)
 }
 
 func TestLogModuleCommitTxHoldDefaultOpAndCaller(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	logModuleCommitTxHold(logger, "  ", " \t ", 10*time.Millisecond, nil)
+	logModuleCommitTxHold(context.Background(), logger, "  ", " \t ", 10*time.Millisecond, nil)
 	logs := buf.String()
 	if !strings.Contains(logs, `"op":"module"`) || !strings.Contains(logs, `"caller":"unknown"`) {
 		t.Fatalf("expected default op/caller, got %q", logs)

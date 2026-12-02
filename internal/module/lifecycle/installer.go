@@ -166,7 +166,7 @@ func (m *moduleInstaller) installAfterPrepare(buildResult *module.BuildResult, p
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runInstallCommitTX(m.runtimeScope, m.runtimeScope.Context(), &buildResult, persistLater)
-	LogInstallOuterTxHold(m.runtimeScope.Logger(), "module_commit", txHoldStarted, err)
+	LogInstallOuterTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
 	}
