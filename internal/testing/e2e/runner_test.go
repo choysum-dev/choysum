@@ -21,7 +21,11 @@ import (
 	"testing"
 	"time"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/pkg/auth"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -1196,5 +1200,101 @@ func TestFixtureApplicationBranches(t *testing.T) {
 	}
 	if got := fixtureApplication(rs, "auth"); got != "customapp" {
 		t.Fatalf("application=%q want customapp", got)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{Name: "plain", ApplicationStr: ""}).Error; err != nil {
+		t.Fatalf("seed plain module: %v", err)
+	}
+	if got := fixtureApplication(rs, "plain"); got != "plain" {
+		t.Fatalf("empty ApplicationStr fallback=%q", got)
+	}
+}
+
+type stubE2ERuntimeExecutor struct {
+	scripts  []*jsengine.JsScript
+	startErr error
+	reload   func(...*jsengine.JsScript) error
+}
+
+func (s *stubE2ERuntimeExecutor) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return nil, nil
+}
+func (s *stubE2ERuntimeExecutor) GetJsScripts() []*jsengine.JsScript { return s.scripts }
+func (s *stubE2ERuntimeExecutor) SetJsScripts(scripts []*jsengine.JsScript) {
+	s.scripts = scripts
+}
+func (s *stubE2ERuntimeExecutor) Reload(scripts ...*jsengine.JsScript) error {
+	if s.reload != nil {
+		return s.reload(scripts...)
+	}
+	return nil
+}
+func (s *stubE2ERuntimeExecutor) AppendJsScripts(...*jsengine.JsScript) {}
+func (s *stubE2ERuntimeExecutor) Start() error                          { return s.startErr }
+func (s *stubE2ERuntimeExecutor) Stop() error                           { return nil }
+
+func TestInstallForE2E_runtimeExecutorHooks(t *testing.T) {
+	configPath := writeTempE2EConfig(t, t.TempDir())
+	prev := newE2ERuntimeExecutorHook
+	defer func() { newE2ERuntimeExecutorHook = prev }()
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return nil, errors.New("create boom")
+	}
+	if err := installForE2E(context.Background(), configPath, "auth", false); err == nil || !strings.Contains(err.Error(), "create runtime executor") {
+		t.Fatalf("create err=%v", err)
+	}
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return &stubE2ERuntimeExecutor{startErr: errors.New("start boom")}, nil
+	}
+	if err := installForE2E(context.Background(), configPath, "auth", false); err == nil || !strings.Contains(err.Error(), "start runtime executor") {
+		t.Fatalf("start err=%v", err)
+	}
+}
+
+func TestApplyScenarioFixtures_runtimeExecutorHooks(t *testing.T) {
+	modulesPath := t.TempDir()
+	configPath := writeTempE2EConfig(t, modulesPath)
+	manifests := map[string]*sourceModulePackage{"auth": {DirName: "auth"}}
+	prev := newE2ERuntimeExecutorHook
+	defer func() { newE2ERuntimeExecutorHook = prev }()
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return nil, errors.New("fixture create boom")
+	}
+	loaded := []string{}
+	err := applyScenarioFixtures(context.Background(), configPath, []string{"auth"}, manifests, "default", "auth", false, io.Discard, &loaded)
+	if err == nil || !strings.Contains(err.Error(), "create fixture runtime executor") {
+		t.Fatalf("create err=%v", err)
+	}
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return &stubE2ERuntimeExecutor{startErr: errors.New("fixture start boom")}, nil
+	}
+	err = applyScenarioFixtures(context.Background(), configPath, []string{"auth"}, manifests, "default", "auth", false, io.Discard, &loaded)
+	if err == nil || !strings.Contains(err.Error(), "start fixture runtime executor") {
+		t.Fatalf("start err=%v", err)
+	}
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return &stubE2ERuntimeExecutor{
+			scripts: []*jsengine.JsScript{{FileName: "a.js", Content: "1"}},
+			reload:  func(...*jsengine.JsScript) error { return errors.New("fixture reload boom") },
+		}, nil
+	}
+	err = applyScenarioFixtures(context.Background(), configPath, []string{"auth"}, manifests, "default", "auth", false, io.Discard, &loaded)
+	if err == nil || !strings.Contains(err.Error(), "prepare fixture ORM runtime") {
+		t.Fatalf("ensure runtime err=%v", err)
+	}
+
+	newE2ERuntimeExecutorHook = func(scope.Scope, auth.Authenticator, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return &stubE2ERuntimeExecutor{}, nil
+	}
+	prevCaller := installModeORMCallerHook
+	defer func() { installModeORMCallerHook = prevCaller }()
+	installModeORMCallerHook = func(jsexecutor.ScriptExecutor) importcaller.Caller { return nil }
+	err = applyScenarioFixtures(context.Background(), configPath, []string{"auth"}, manifests, "default", "auth", false, io.Discard, &loaded)
+	if err == nil || !strings.Contains(err.Error(), "fixture ORM caller is nil") {
+		t.Fatalf("nil caller err=%v", err)
 	}
 }

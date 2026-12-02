@@ -18,6 +18,9 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var installedAppScriptsForInitdata = installedAppScripts
+var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
+
 // EnsureInitdataRuntime loads installed app scripts plus the current module build
 // script onto the executor so ORM initdata can resolve cross-app Model services.
 // Prefer dist/bundles/index.js when present (bundle mode); otherwise load each
@@ -52,7 +55,7 @@ func ensureInitdataRuntime(
 		}
 	}
 
-	for _, script := range installedAppScripts(runtimeScope) {
+	for _, script := range installedAppScriptsForInitdata(runtimeScope) {
 		if script == nil {
 			continue
 		}
@@ -67,7 +70,7 @@ func ensureInitdataRuntime(
 	}
 
 	if buildResult != nil {
-		script, _ := hooks.ScriptFromBuildResult(buildResult)
+		script, _ := scriptFromBuildResultForInitdata(buildResult)
 		if script != nil {
 			key := strings.TrimSpace(script.FileName)
 			if key == "" {

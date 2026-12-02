@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
+	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
@@ -309,7 +310,6 @@ func TestAsObjectRowsAndHelpers(t *testing.T) {
 }
 
 func TestUpsertPackagedTermsORM_CreateAndUpdateErrors(t *testing.T) {
-	t.Parallel()
 	rs := newTermORMScope(t)
 	poBody := []byte(`
 msgctxt "web/c@title"
@@ -407,7 +407,6 @@ func TestPurgeRetiredS7TermsORM_SearchErrorAndEmptyIDs(t *testing.T) {
 }
 
 func TestUpsertPackagedTermsORM_UpdateWithCommentsAndPurgeError(t *testing.T) {
-	t.Parallel()
 	rs := newTermORMScope(t)
 	searchN := 0
 	flex := &flexTermCaller{fn: func(req importcaller.CallRequest) (any, error) {
@@ -434,6 +433,87 @@ msgstr "嗨"
 `)
 	if _, err := upsertPackagedTermsORM(context.Background(), rs, flex, nil, "auth", "demo", "zh_CN", po); err == nil {
 		t.Fatal("want purge error")
+	}
+}
+
+func TestUpsertPackagedTermsORM_migrateError(t *testing.T) {
+	rs := newTermORMScope(t)
+	sqlDB, err := rs.Session().DB.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_, err = upsertPackagedTermsORM(context.Background(), rs, &recordingTermCaller{}, nil, "partner", "demo", "zh_CN", []byte(`
+msgctxt "web/m@title"
+msgid "X"
+msgstr "Y"
+`))
+	if err == nil {
+		t.Fatal("want migrate error")
+	}
+}
+
+func TestUpsertPackagedTermsORM_updateSetsComments(t *testing.T) {
+	// Mutates package-level parsePackagedPoTerms; must not run in parallel.
+	rs := newTermORMScope(t)
+	prev := parsePackagedPoTerms
+	t.Cleanup(func() { parsePackagedPoTerms = prev })
+	parsePackagedPoTerms = func([]byte) ([]i18nimport.ParsedPoTerm, int, int) {
+		return []i18nimport.ParsedPoTerm{{
+			Scope: "web/c@title", Src: "Hello", Value: "你好",
+			Kind: i18nmodels.KindLiteral, Comments: "web/c.ts:12",
+		}}, 0, 0
+	}
+	caller := &recordingTermCaller{
+		searchResp: []any{map[string]any{
+			"Id": "c1", "Scope": "web/c@title", "Src": "Hello",
+			"Kind": i18nmodels.KindLiteral, "Source": i18nmodels.SourcePackaged,
+		}},
+	}
+	if _, err := upsertPackagedTermsORM(context.Background(), rs, caller, nil, "auth", "demo", "zh_CN", nil); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	got, _ := caller.updates[0]["Comments"].(string)
+	if got != "web/c.ts:12" {
+		t.Fatalf("Comments=%#v updates=%#v", got, caller.updates)
+	}
+}
+
+func TestUpsertPackagedTermsORM_nilAffectedLangsAndWarmError(t *testing.T) {
+	rs := newTermORMScope(t)
+	prevPurge := purgeRetiredS7TermsORMHook
+	t.Cleanup(func() { purgeRetiredS7TermsORMHook = prevPurge })
+	purgeRetiredS7TermsORMHook = func(context.Context, importcaller.Caller, string, string) (map[string]struct{}, int, error) {
+		return nil, 0, nil
+	}
+	reg := store.RegistryFor(rs)
+	ts := reg.StoreFor("auth")
+	prevWarm := store.WarmAfterLoadHookForTests()
+	t.Cleanup(func() { store.SetWarmAfterLoadHookForTests(prevWarm) })
+	store.SetWarmAfterLoadHookForTests(func(lang string) {
+		// Force WarmLanguage retry exhaustion (see term_store_internal_test).
+		ts.TestBumpWarmEpoch(lang)
+	})
+	caller := &flexTermCaller{fn: func(req importcaller.CallRequest) (any, error) {
+		switch req.Method {
+		case "Search":
+			return []any{}, nil
+		case "Create":
+			return map[string]any{"Id": "t1"}, nil
+		default:
+			return nil, nil
+		}
+	}}
+	po := []byte(`
+msgctxt "web/w@title"
+msgid "Warm"
+msgstr "热"
+`)
+	_, err := upsertPackagedTermsORM(context.Background(), rs, caller, reg, "auth", "demo", "zh_CN", po)
+	if err == nil || !strings.Contains(err.Error(), "warm terminology cache") {
+		t.Fatalf("warm err=%v", err)
 	}
 }
 

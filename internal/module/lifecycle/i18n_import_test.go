@@ -11,8 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -144,6 +146,36 @@ func TestDeleteModuleTerminology_nilModule(t *testing.T) {
 	t.Parallel()
 	if err := deleteModuleTerminology(nil, nil); err != nil {
 		t.Fatalf("deleteModuleTerminology(nil): %v", err)
+	}
+}
+
+func TestRunTerminologyImport_ensureInitdataRuntimeError(t *testing.T) {
+	t.Parallel()
+	rs := newI18nTestScope(t)
+	exec := &reloadFailExec{}
+	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
+	err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), exec)
+	if err == nil || !strings.Contains(err.Error(), "prepare terminology runtime") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestRunTerminologyImport_setsInstallModeCaller(t *testing.T) {
+	t.Cleanup(func() { importpkg.SetRun(runner.Run) })
+	callerSeen := false
+	importpkg.SetRun(func(ctx context.Context, _ scope.Scope, _ importpkg.Spec) (importpkg.Report, error) {
+		if _, ok := importcaller.CallerFromContext(ctx); ok {
+			callerSeen = true
+		}
+		return importpkg.Report{Profile: importpkg.ProfileTerminology}, nil
+	})
+	rs := newI18nTestScope(t)
+	exec := &reloadCaptureExec{scripts: []*jsengine.JsScript{{FileName: "term.js", Content: "1"}}}
+	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), exec); err != nil {
+		t.Fatalf("runTerminologyImport: %v", err)
+	}
+	if !callerSeen {
+		t.Fatal("expected InstallMode ORM caller on context")
 	}
 }
 

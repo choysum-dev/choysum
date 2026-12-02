@@ -10,6 +10,7 @@ import (
 	"time"
 
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
@@ -112,6 +113,156 @@ func TestResolveAndMapValuesPascal_skipsEmptyKey(t *testing.T) {
 	}
 	if _, ok := out["Id"]; ok {
 		t.Fatal("Id should be skipped")
+	}
+}
+
+func TestApplyRecordORM_missingApplication(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	err := l.applyRecordORM(context.Background(), rs.Session().DB, &wbCaller{}, "f.json", 0, record{
+		Module: "auth", Name: "no_app", Model: "group",
+		Values: map[string]any{"code": "X"},
+	}, time.Now())
+	if err == nil {
+		t.Fatal("want missing application")
+	}
+}
+
+func TestApplyRecordORM_resolveValuesError(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	err := l.applyRecordORM(context.Background(), rs.Session().DB, &wbCaller{}, "f.json", 0, record{
+		Module: "auth", Name: "bad_ref", Application: "auth", Model: "group",
+		Values: map[string]any{"group_id": map[string]any{"ref": "auth.missing_group"}},
+	}, time.Now())
+	if err == nil {
+		t.Fatal("want resolve error")
+	}
+}
+
+func TestApplyRecordORM_lookupModelDataDBError(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	execLoaderTestSQL(t, tx, "DROP TABLE meta_model_data")
+	execLoaderTestSQL(t, tx, "CREATE TABLE meta_model_data (id TEXT, module TEXT, name TEXT, model_id TEXT, res_id TEXT, no_update INTEGER)")
+	err := l.applyRecordORM(context.Background(), tx, &wbCaller{}, "f.json", 0, record{
+		Module: "auth", Name: "lookup_err", Application: "auth", Model: "group",
+		Values: map[string]any{"code": "L"},
+	}, time.Now())
+	if err == nil {
+		t.Fatal("want lookup error")
+	}
+}
+
+func TestApplyRecordORM_insertModelDataDBError(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	execLoaderTestSQL(t, tx, `CREATE TRIGGER block_model_data_ins BEFORE INSERT ON meta_model_data BEGIN SELECT RAISE(ABORT, 'blocked'); END`)
+	err := l.applyRecordORM(context.Background(), tx, &wbCaller{}, "f.json", 0, record{
+		Module: "auth", Name: "ins_map_err", Application: "auth", Model: "group",
+		Values: map[string]any{"code": "M"},
+	}, time.Now())
+	if err == nil {
+		t.Fatal("want insert model_data error")
+	}
+}
+
+func TestApplyRecordORM_mappingMetadataSync(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	modelID := loaderTestModelID(t, tx, "auth", "group")
+	freeze := true
+	if err := tx.Create(&modmeta.ModelData{
+		Module: "auth", Name: "sync_map", Application: "wrong",
+		ModelId: "bad-id", ModelName: "WrongModel", ResID: "res-sync-1", NoUpdate: false,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	caller := &wbCaller{}
+	err := l.applyRecordORM(context.Background(), tx, caller, "f.json", 0, record{
+		Module: "auth", Name: "sync_map", Application: "auth", Model: "group",
+		NoUpdate: &freeze,
+		Values:   map[string]any{"code": "SYNC"},
+	}, time.Now())
+	if err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	var mapping modmeta.ModelData
+	if err := tx.Where("module = ? AND name = ?", "auth", "sync_map").First(&mapping).Error; err != nil {
+		t.Fatal(err)
+	}
+	if mapping.Application != "auth" || mapping.ModelId != modelID || mapping.ModelName != "group" || !mapping.NoUpdate {
+		t.Fatalf("mapping=%+v", mapping)
+	}
+}
+
+func TestApplyRecordORM_mappingUpdateDBError(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	if err := tx.Create(&modmeta.ModelData{
+		Module: "auth", Name: "map_upd_err", Application: "wrong",
+		ModelId: loaderTestModelID(t, tx, "auth", "group"), ModelName: "group",
+		ResID: "res-upd-err", NoUpdate: false,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	execLoaderTestSQL(t, tx, `CREATE TRIGGER block_model_data_upd BEFORE UPDATE ON meta_model_data BEGIN SELECT RAISE(ABORT, 'blocked'); END`)
+	err := l.applyRecordORM(context.Background(), tx, &wbCaller{}, "f.json", 0, record{
+		Module: "auth", Name: "map_upd_err", Application: "auth", Model: "group",
+		Values: map[string]any{"code": "U"},
+	}, time.Now())
+	if err == nil {
+		t.Fatal("want mapping update error")
+	}
+}
+
+func TestResolveAndMapValuesPascal_cardinalityAndNormalizeErrors(t *testing.T) {
+	rs := newDefaultLoaderScope(t)
+	l := New(rs)
+	tx := rs.Session().DB
+	now := time.Now()
+	for _, id := range []string{"cg1", "cg2"} {
+		if err := tx.Table("auth_group").Create(&testAuthGroup{ID: id, CreatedAt: now, UpdatedAt: now}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	var userModel meta.Model
+	if err := tx.Where("application = ? AND name = ?", "auth", "User").First(&userModel).Error; err != nil {
+		t.Fatal(err)
+	}
+	rec := record{Module: "auth", Name: "n", Application: "auth", Model: "User"}
+	_, err := l.resolveAndMapValuesPascal(tx, "f.json", 0, rec, &userModel, map[string]any{
+		"group_id": map[string]any{
+			"search": map[string]any{"model": "auth.group", "domain": []any{}},
+		},
+	})
+	if err == nil {
+		t.Fatal("want cardinality error")
+	}
+	tr := true
+	nameField := &meta.Field{Name: "Name", FieldType: "varchar"}
+	nameField.ModelId = userModel.Id
+	if err := nameField.SetResolvedSpec(&meta.FieldResolvedSpec{
+		FieldName: "Name",
+		Structural: meta.FieldStructuralSpec{
+			Name: "Name", FieldType: "varchar", Translate: &tr,
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Create(nameField).Error; err != nil {
+		t.Fatal(err)
+	}
+	_, err = l.resolveAndMapValuesPascal(tx, "f.json", 0, rec, &userModel, map[string]any{
+		"Name": map[string]any{"zh-CN": "bad"},
+	})
+	var le *LoadError
+	if !errors.As(err, &le) || le.Code != LoadErrorCodeTranslatedSeedInvalid {
+		t.Fatalf("normalize err=%v", err)
 	}
 }
 

@@ -16,6 +16,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
+var purgeRetiredS7TermsORMHook = purgeRetiredS7TermsORM
+var parsePackagedPoTerms = i18nimport.ParsePoTerms
+
 var retiredS7Kinds = []string{
 	"field_label",
 	"selection_label",
@@ -48,7 +51,7 @@ func upsertPackagedTermsORM(
 		return stats, fmt.Errorf("term orm upsert: missing runtime session")
 	}
 
-	terms, rejectedNoCtxt, obsolete := i18nimport.ParsePoTerms(poText)
+	terms, rejectedNoCtxt, obsolete := parsePackagedPoTerms(poText)
 	stats.RejectedNoCtxt = rejectedNoCtxt
 	stats.SkippedObsolete = obsolete
 
@@ -103,7 +106,7 @@ func upsertPackagedTermsORM(
 		stats.Upserted++
 	}
 
-	affectedLangs, purged, err := purgeRetiredS7TermsORM(ctx, caller, model, module)
+	affectedLangs, purged, err := purgeRetiredS7TermsORMHook(ctx, caller, model, module)
 	if err != nil {
 		return stats, err
 	}

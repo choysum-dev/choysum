@@ -94,6 +94,8 @@ var (
 	applyScenarioFixturesHook = applyScenarioFixtures
 	seedModuleIndexHook       = seedModuleIndexForE2E
 	newE2ERuntimeScopeHook    = newE2ERuntimeScope
+	newE2ERuntimeExecutorHook = jsexecutor.NewRuntimeExecutor
+	installModeORMCallerHook  = lifecycle.InstallModeORMCaller
 	startServerHook           = startServer
 	stopServerHook            = stopServer
 	waitForHTTP200Hook        = waitForHTTP200
@@ -548,7 +550,7 @@ func installForE2E(ctx context.Context, configPath string, moduleName string, wi
 	}
 
 	// RuntimeExecutor so lifecycle initdata can Invoke __rpc__/ORM (CLI install parity).
-	runtimeExecutor, err := jsexecutor.NewRuntimeExecutor(runtimeScope, nil)
+	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
 	if err != nil {
 		return xfmt.Errorf("create runtime executor: %w", err)
 	}
@@ -581,7 +583,7 @@ func applyScenarioFixtures(
 	}
 
 	// RuntimeExecutor + install_mode so fixtures persist through TS ORM (install parity).
-	runtimeExecutor, err := jsexecutor.NewRuntimeExecutor(runtimeScope, nil)
+	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
 	if err != nil {
 		return xfmt.Errorf("create fixture runtime executor: %w", err)
 	}
@@ -592,7 +594,7 @@ func applyScenarioFixtures(
 	if err := lifecycle.EnsureInitdataRuntime(runtimeExecutor, runtimeScope, nil); err != nil {
 		return xfmt.Errorf("prepare fixture ORM runtime: %w", err)
 	}
-	ormCaller := lifecycle.InstallModeORMCaller(runtimeExecutor)
+	ormCaller := installModeORMCallerHook(runtimeExecutor)
 	if ormCaller == nil {
 		return xfmt.Errorf("fixture ORM caller is nil")
 	}

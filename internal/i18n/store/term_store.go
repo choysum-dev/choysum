@@ -52,6 +52,19 @@ func (s *TermStore) Application() string {
 // and before the cache install decision.
 var warmAfterLoadHook func(lang string)
 
+// WarmAfterLoadHookForTests returns the optional WarmLanguage test hook.
+func WarmAfterLoadHookForTests() func(string) { return warmAfterLoadHook }
+
+// SetWarmAfterLoadHookForTests installs or clears the WarmLanguage test hook.
+func SetWarmAfterLoadHookForTests(fn func(string)) { warmAfterLoadHook = fn }
+
+// TestBumpWarmEpoch bumps warmEpoch so WarmLanguage retries exhaust in tests.
+func (s *TermStore) TestBumpWarmEpoch(lang string) {
+	s.mu.Lock()
+	s.warmEpoch[lang]++
+	s.mu.Unlock()
+}
+
 const warmLanguageMaxAttempts = 5
 
 // WarmLanguage loads all terms for lang from {app}_translation_term into cache.

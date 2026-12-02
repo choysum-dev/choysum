@@ -19,7 +19,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/evanw/esbuild/pkg/api"
+	"gorm.io/gorm"
 )
 
 type reloadCaptureExec struct {
@@ -94,6 +96,22 @@ func TestEnsureInitdataRuntime_skipsNilScripts(t *testing.T) {
 	// nil entries from GetJsScripts remain in the merge slice; Reload must still succeed.
 	if len(exec.reloaded) < 2 {
 		t.Fatalf("reloaded=%d", len(exec.reloaded))
+	}
+}
+
+func TestEnsureInitdataRuntime_appendsBuildScriptWithNewKey(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "fresh.js", Contents: []byte("fresh")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].FileName != "fresh.js" {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
 	}
 }
 
@@ -336,6 +354,92 @@ func TestInstallAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	}
 }
 
+func TestEnsureInitdataRuntime_skipsNilInstalledScript(t *testing.T) {
+	// Mutates installedAppScriptsForInitdata; must not run in parallel.
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{
+			nil,
+			{FileName: filepath.Join(t.TempDir(), "extra.js"), Content: "x"},
+		}
+	}
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if len(exec.reloaded) != 1 {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
+	}
+}
+
+func TestInstalledAppScripts_withoutPathsRuntimeOptions(t *testing.T) {
+	t.Parallel()
+	rs := newLifecycleCommitTestScope(t)
+	if got := installedAppScripts(rs); got != nil {
+		t.Fatalf("expected nil without dist path, got %#v", got)
+	}
+}
+
+func TestInstalledAppScripts_dbFindError(t *testing.T) {
+	t.Parallel()
+	dist := t.TempDir()
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "find-err.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs.Session().DB.Callback().Query().Before("gorm:query").Register("lifecycle_fail_installed_mod_find", func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "meta_module" {
+			_ = tx.AddError(errors.New("find boom"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := installedAppScripts(rs); got != nil {
+		t.Fatalf("expected nil on find error, got %#v", got)
+	}
+}
+
+func TestInstalledAppScripts_skipsEmptyAppsAndDedupes(t *testing.T) {
+	t.Parallel()
+	dist := t.TempDir()
+	appDir := filepath.Join(dist, "apps", "auth")
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "index.js"), []byte("auth"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "dedupe.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{Name: " ", ApplicationStr: " ", Status: meta.Installed}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{Name: "auth", ApplicationStr: "auth", Status: meta.Installed}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{Name: "auth_copy", ApplicationStr: "auth", Status: meta.Installed}).Error; err != nil {
+		t.Fatal(err)
+	}
+	scripts := installedAppScripts(rs)
+	if len(scripts) != 1 || scripts[0].Content != "auth" {
+		t.Fatalf("scripts=%#v", scripts)
+	}
+}
+
 func TestUpgradeAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	t.Parallel()
 	rs := newLifecycleCommitTestScope(t)
@@ -357,4 +461,45 @@ func TestUpgradeAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "preparing initdata runtime") {
 		t.Fatalf("err=%v", err)
 	}
+}
+
+func TestEnsureInitdataRuntime_emptyBuildScriptFileName(t *testing.T) {
+	// Mutates scriptFromBuildResultForInitdata; must not run in parallel.
+	prev := scriptFromBuildResultForInitdata
+	t.Cleanup(func() { scriptFromBuildResultForInitdata = prev })
+	scriptFromBuildResultForInitdata = func(*module.BuildResult) (*jsengine.JsScript, error) {
+		return &jsengine.JsScript{FileName: "   ", Content: "anon"}, nil
+	}
+	exec := &reloadCaptureExec{}
+	if err := EnsureInitdataRuntime(exec, nil, &module.BuildResult{}); err != nil {
+		t.Fatalf("err=%v", err)
+	}
+	if len(exec.reloaded) != 1 || exec.reloaded[0].Content != "anon" {
+		t.Fatalf("reloaded=%#v", exec.reloaded)
+	}
+}
+
+func TestInstalledAppScripts_pathsOptionsNotOK(t *testing.T) {
+	t.Parallel()
+	// Session+DB present but FactoryInput/PathsRuntimeOptions absent (!ok path).
+	base := newLifecycleCommitTestScope(t)
+	stub := &pathsStubScope{sess: base.Session()}
+	if got := installedAppScripts(stub); got != nil {
+		t.Fatalf("want nil, got %#v", got)
+	}
+}
+
+type pathsStubScope struct {
+	sess *scope.Session
+}
+
+func (s *pathsStubScope) Run(fn func(scope.Scope) error) error { return fn(s) }
+func (s *pathsStubScope) Session() *scope.Session              { return s.sess }
+func (s *pathsStubScope) Transactor() scope.Transactor         { return nil }
+func (s *pathsStubScope) WithContext(context.Context) scope.Scope {
+	return s
+}
+func (s *pathsStubScope) Context() context.Context { return context.Background() }
+func (s *pathsStubScope) Logger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
