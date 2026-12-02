@@ -89,6 +89,7 @@ function seedLanes(controller: ReturnType<typeof createKanbanController>) {
 }
 
 describe('createKanbanController lanes and lane value helpers', () => {
+  // Residual coverage for createKanbanController lane mapping helpers.
   test('lanes maps depth-0 groups with label aliases and ignores nested depth', () => {
     const store = makeStore();
     const controller = createKanbanController(store);
