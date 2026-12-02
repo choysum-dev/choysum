@@ -511,9 +511,39 @@ export class CreateOperations {
       }
     }
 
+    // Search/BrowseMany use Id IN (…) and may reorder rows; initdata and other
+    // callers need results aligned with the input / parentIds order.
     if (returnFields) {
-      return (await searchModels(ModelCtor, ['Id', 'in', parentIds] as QueryCondition<T>, { fields: returnFields })) as T[];
+      const rows = (await searchModels(ModelCtor, ['Id', 'in', parentIds] as QueryCondition<T>, {
+        fields: returnFields,
+      })) as T[];
+      return orderModelsByIds(rows, parentIds);
     }
-    return (await browseManyModels(ModelCtor, parentIds)) as T[];
+    const rows = (await browseManyModels(ModelCtor, parentIds)) as T[];
+    return orderModelsByIds(rows, parentIds);
   }
+}
+
+/** Reorders hydrated CreateMany rows to match parentIds; missing Id fails closed. */
+export function orderModelsByIds<T extends { Id?: unknown }>(rows: T[], parentIds: string[]): T[] {
+  if (!parentIds.length) {
+    return [];
+  }
+  const byId = new Map<string, T>();
+  for (const row of rows || []) {
+    const id = typeof row?.Id === 'string' ? row.Id.trim() : '';
+    if (!id) {
+      throw new Error('[CreateMany] returned a row without Id');
+    }
+    byId.set(id, row);
+  }
+  const ordered: T[] = [];
+  for (const id of parentIds) {
+    const row = byId.get(id);
+    if (!row) {
+      throw new Error(`[CreateMany] missing returned row for Id ${id}`);
+    }
+    ordered.push(row);
+  }
+  return ordered;
 }

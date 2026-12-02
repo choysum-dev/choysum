@@ -86,10 +86,40 @@ func seedSelfLanguageCode(values map[string]any) string {
 	return strings.TrimSpace(fmt.Sprint(raw))
 }
 
+func (l *Loader) rememberPendingLanguageCode(code string) {
+	code = strings.TrimSpace(code)
+	if l == nil || code == "" {
+		return
+	}
+	l.mu.Lock()
+	if l.pendingLangCodes == nil {
+		l.pendingLangCodes = make(map[string]struct{})
+	}
+	l.pendingLangCodes[code] = struct{}{}
+	l.mu.Unlock()
+}
+
+func (l *Loader) clearPendingLanguageCodes() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.pendingLangCodes = make(map[string]struct{})
+	l.mu.Unlock()
+}
+
 func (l *Loader) languageCodeExists(tx *gorm.DB, code string) (bool, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
 		return false, nil
+	}
+	if l != nil {
+		l.mu.RLock()
+		_, pending := l.pendingLangCodes[code]
+		l.mu.RUnlock()
+		if pending {
+			return true, nil
+		}
 	}
 	// Always resolve Language from DB so mid-apply model/table changes (and tests
 	// that create Language after a miss) are visible. Cache COUNT hits per table.

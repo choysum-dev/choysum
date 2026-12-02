@@ -21,6 +21,7 @@ import (
 
 type initdataORMCaller struct {
 	creates     int
+	createManys int
 	updates     int
 	last        importcaller.CallRequest
 	createsReqs []importcaller.CallRequest
@@ -35,6 +36,16 @@ func (c *initdataORMCaller) Call(_ context.Context, req importcaller.CallRequest
 		c.idSeq++
 		c.createsReqs = append(c.createsReqs, req)
 		return map[string]any{"Id": "orm-row-" + strings.TrimSpace(req.Model) + "-" + strconv.Itoa(c.idSeq)}, nil
+	case "CreateMany":
+		c.createManys++
+		c.createsReqs = append(c.createsReqs, req)
+		rows, _ := req.Args[0].([]map[string]any)
+		out := make([]any, 0, len(rows))
+		for range rows {
+			c.idSeq++
+			out = append(out, map[string]any{"Id": "orm-row-" + strings.TrimSpace(req.Model) + "-" + strconv.Itoa(c.idSeq)})
+		}
+		return out, nil
 	case "UpdateById":
 		c.updates++
 		return map[string]any{"Id": req.Args[0]}, nil
@@ -337,6 +348,52 @@ func TestApplyFilesORM_CrossFileRefAndNameBag(t *testing.T) {
 	}
 	if currencyMapping.ResID == "" || countryMapping.ResID == "" {
 		t.Fatalf("mappings missing ResID: %#v %#v", currencyMapping, countryMapping)
+	}
+}
+
+func TestApplyFilesORM_CreateManySameModelRun(t *testing.T) {
+	runtimeScope := dataloader.NewDefaultLoaderScopeForTest(t)
+	dir := t.TempDir()
+	dataloader.WriteDataFileForTest(t, dir, map[string]any{
+		"records": []any{
+			map[string]any{
+				"module": "auth", "name": "g1", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "A"},
+			},
+			map[string]any{
+				"module": "auth", "name": "g2", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "B"},
+			},
+			map[string]any{
+				"module": "auth", "name": "g3", "application": "auth", "model": "group",
+				"values": map[string]any{"code": "C"},
+			},
+		},
+	})
+	mod := &meta.Module{Name: "auth", ApplicationStr: "auth", Path: dir}
+	caller := &initdataORMCaller{}
+	if err := dataloader.New(runtimeScope).ApplyFilesORM(context.Background(), mod, []string{"data.json"}, caller); err != nil {
+		t.Fatalf("ApplyFilesORM: %v", err)
+	}
+	if caller.createManys != 1 || caller.creates != 0 {
+		t.Fatalf("createManys=%d creates=%d want 1 CreateMany", caller.createManys, caller.creates)
+	}
+	if caller.last.Method != "CreateMany" || caller.last.Model != "auth.group" {
+		t.Fatalf("last=%+v", caller.last)
+	}
+	rows, _ := caller.last.Args[0].([]map[string]any)
+	if len(rows) != 3 {
+		t.Fatalf("CreateMany rows=%d want 3", len(rows))
+	}
+	db := runtimeScope.Session().DB
+	for _, name := range []string{"g1", "g2", "g3"} {
+		var mapping modmeta.ModelData
+		if err := db.Where("module = ? AND name = ?", "auth", name).First(&mapping).Error; err != nil {
+			t.Fatalf("mapping %s: %v", name, err)
+		}
+		if mapping.ResID == "" {
+			t.Fatalf("mapping %s missing ResID", name)
+		}
 	}
 }
 

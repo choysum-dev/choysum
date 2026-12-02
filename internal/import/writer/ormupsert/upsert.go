@@ -36,6 +36,33 @@ func Create(ctx context.Context, caller importcaller.Caller, model string, vals 
 	return id, nil
 }
 
+// CreateMany inserts multiple rows and returns new Ids in the same order as vals.
+func CreateMany(ctx context.Context, caller importcaller.Caller, model string, vals []map[string]any) ([]string, error) {
+	if caller == nil {
+		return nil, fmt.Errorf("ormupsert: caller is required")
+	}
+	model = strings.TrimSpace(model)
+	if model == "" {
+		return nil, fmt.Errorf("ormupsert: model is required")
+	}
+	if len(vals) == 0 {
+		return nil, nil
+	}
+	created, err := caller.Call(ctx, importcaller.CallRequest{
+		Model:  model,
+		Method: "CreateMany",
+		Args:   []any{vals, []string{"Id"}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	ids, err := RecordIDs(created, len(vals))
+	if err != nil {
+		return nil, fmt.Errorf("ormupsert: CreateMany for %s: %w", model, err)
+	}
+	return ids, nil
+}
+
 // UpdateById updates one row by Id.
 func UpdateById(ctx context.Context, caller importcaller.Caller, model, id string, vals map[string]any) error {
 	if caller == nil {
@@ -117,6 +144,48 @@ func RecordID(result any) (string, bool) {
 		return RecordID(v[0])
 	}
 	return "", false
+}
+
+// RecordIDs extracts wantLen Ids from a CreateMany result in result order.
+func RecordIDs(result any, wantLen int) ([]string, error) {
+	if wantLen <= 0 {
+		return nil, nil
+	}
+	rows := recordRows(result)
+	if len(rows) != wantLen {
+		return nil, fmt.Errorf("got %d rows, want %d", len(rows), wantLen)
+	}
+	ids := make([]string, 0, wantLen)
+	for i, row := range rows {
+		id, ok := RecordID(row)
+		if !ok || id == "" {
+			return nil, fmt.Errorf("row %d missing Id", i)
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+func recordRows(result any) []any {
+	switch v := result.(type) {
+	case []any:
+		return v
+	case map[string]any:
+		if records, ok := v["records"].([]any); ok {
+			return records
+		}
+		if records, ok := v["Records"].([]any); ok {
+			return records
+		}
+		// Single-row map — treat as one element for Create compatibility.
+		if _, ok := stringID(v["Id"]); ok {
+			return []any{v}
+		}
+		if _, ok := stringID(v["id"]); ok {
+			return []any{v}
+		}
+	}
+	return nil
 }
 
 func stringID(v any) (string, bool) {

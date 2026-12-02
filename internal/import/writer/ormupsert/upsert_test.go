@@ -35,6 +35,57 @@ func TestCreate_ReturnsId(t *testing.T) {
 	}
 }
 
+func TestCreateMany_ReturnsOrderedIds(t *testing.T) {
+	t.Parallel()
+	c := &stubCaller{resp: []any{
+		map[string]any{"Id": "a"},
+		map[string]any{"Id": "b"},
+	}}
+	ids, err := ormupsert.CreateMany(context.Background(), c, "base.Country", []map[string]any{
+		{"Code": "CN"},
+		{"Code": "US"},
+	})
+	if err != nil {
+		t.Fatalf("CreateMany: %v", err)
+	}
+	if len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
+		t.Fatalf("ids=%#v", ids)
+	}
+	if c.last.Method != "CreateMany" || c.last.Model != "base.Country" {
+		t.Fatalf("last=%+v", c.last)
+	}
+	rows, _ := c.last.Args[0].([]map[string]any)
+	if len(rows) != 2 {
+		t.Fatalf("args rows=%#v", c.last.Args)
+	}
+}
+
+func TestCreateMany_ErrorBranches(t *testing.T) {
+	t.Parallel()
+	if _, err := ormupsert.CreateMany(context.Background(), nil, "base.Country", nil); err == nil {
+		t.Fatal("nil caller")
+	}
+	if _, err := ormupsert.CreateMany(context.Background(), &stubCaller{}, " ", nil); err == nil {
+		t.Fatal("empty model")
+	}
+	ids, err := ormupsert.CreateMany(context.Background(), &stubCaller{}, "base.Country", nil)
+	if err != nil || ids != nil {
+		t.Fatalf("empty vals: %v %#v", err, ids)
+	}
+	c := &stubCaller{err: errors.New("boom")}
+	if _, err := ormupsert.CreateMany(context.Background(), c, "base.Country", []map[string]any{{}}); err == nil {
+		t.Fatal("want call error")
+	}
+	c = &stubCaller{resp: []any{map[string]any{"Id": "only-one"}}}
+	if _, err := ormupsert.CreateMany(context.Background(), c, "base.Country", []map[string]any{{}, {}}); err == nil {
+		t.Fatal("want length mismatch")
+	}
+	c = &stubCaller{resp: []any{map[string]any{"Name": "x"}, map[string]any{"Id": "b"}}}
+	if _, err := ormupsert.CreateMany(context.Background(), c, "base.Country", []map[string]any{{}, {}}); err == nil {
+		t.Fatal("want missing Id")
+	}
+}
+
 func TestCreate_ErrorBranches(t *testing.T) {
 	t.Parallel()
 	if _, err := ormupsert.Create(context.Background(), nil, "base.Country", nil); err == nil {

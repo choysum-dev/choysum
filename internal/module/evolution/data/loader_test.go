@@ -850,7 +850,8 @@ func TestTopoOrderOrCycleBatch_RecordIndexNumericTieBreak(t *testing.T) {
 }
 
 func TestTopoOrderOrCycleBatch_FileAndNameTieBreak(t *testing.T) {
-	// Cover less(): different FileRel, and same file+index with name order.
+	// File order follows first appearance in the records slice (manifest order),
+	// not lexicographic FileRel. Within a file, name breaks equal recordIndex.
 	records := []batchRecord{
 		{FileRel: "b.json", FilePath: "/tmp/b.json", RecordIndex: 0, Rec: record{Module: "m", Name: "z"}},
 		{FileRel: "a.json", FilePath: "/tmp/a.json", RecordIndex: 0, Rec: record{Module: "m", Name: "z"}},
@@ -863,9 +864,92 @@ func TestTopoOrderOrCycleBatch_FileAndNameTieBreak(t *testing.T) {
 	if err != nil {
 		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
 	}
-	want := []int{2, 1, 0} // a.json/a, a.json/z, b.json/z
+	want := []int{0, 2, 1} // b.json/z, then a.json/a, a.json/z
 	if len(order) != 3 || order[0] != want[0] || order[1] != want[1] || order[2] != want[2] {
 		t.Fatalf("order = %v, want %v", order, want)
+	}
+}
+
+func TestTopoOrderOrCycleBatch_NoCrossFileCluster(t *testing.T) {
+	// Later file has more ready Currency rows; file barrier must finish the
+	// earlier file first (Language) instead of clustering Currency across files.
+	records := []batchRecord{
+		{FileRel: "languages.json", FilePath: "/tmp/languages.json", RecordIndex: 0, Rec: record{Module: "base", Name: "language_zh_cn", Application: "base", Model: "Language"}},
+		{FileRel: "currencies.json", FilePath: "/tmp/currencies.json", RecordIndex: 0, Rec: record{Module: "base", Name: "currency_cny", Application: "base", Model: "Currency"}},
+		{FileRel: "currencies.json", FilePath: "/tmp/currencies.json", RecordIndex: 1, Rec: record{Module: "base", Name: "currency_usd", Application: "base", Model: "Currency"}},
+		{FileRel: "currencies.json", FilePath: "/tmp/currencies.json", RecordIndex: 2, Rec: record{Module: "base", Name: "currency_eur", Application: "base", Model: "Currency"}},
+	}
+	dep := make([][]int, 4)
+	adj := make([][]int, 4)
+	indeg := make([]int, 4)
+	order, err := topoOrderOrCycleBatch(records, dep, adj, indeg, nil)
+	if err != nil {
+		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
+	}
+	want := []int{0, 1, 2, 3}
+	if len(order) != len(want) {
+		t.Fatalf("order=%v want %v", order, want)
+	}
+	for i := range want {
+		if order[i] != want[i] {
+			t.Fatalf("order=%v want %v", order, want)
+		}
+	}
+}
+
+func TestTopoOrderOrCycleBatch_SameModelClusterWithinTopo(t *testing.T) {
+	// File order interleaves models (Country, Currency, Country, Currency), but
+	// Countries depend on Currencies. Ready-set clustering must emit both
+	// Currencies before either Country — without model-specific rules.
+	records := []batchRecord{
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 0, Rec: record{Module: "base", Name: "country_us", Application: "base", Model: "Country"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 1, Rec: record{Module: "base", Name: "currency_usd", Application: "base", Model: "Currency"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 2, Rec: record{Module: "base", Name: "country_de", Application: "base", Model: "Country"}},
+		{FileRel: "bootstrap.json", FilePath: "/tmp/bootstrap.json", RecordIndex: 3, Rec: record{Module: "base", Name: "currency_eur", Application: "base", Model: "Currency"}},
+	}
+	dep := [][]int{{1}, {}, {3}, {}}
+	adj := [][]int{{}, {0}, {}, {2}}
+	indeg := []int{1, 0, 1, 0}
+	order, err := topoOrderOrCycleBatch(records, dep, adj, indeg, nil)
+	if err != nil {
+		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
+	}
+	want := []int{1, 3, 0, 2} // currencies then countries
+	if len(order) != len(want) {
+		t.Fatalf("order=%v want %v", order, want)
+	}
+	for i := range want {
+		if order[i] != want[i] {
+			t.Fatalf("order=%v want %v", order, want)
+		}
+	}
+}
+
+func TestTopoOrderOrCycleBatch_EqualReadyModelsStaySticky(t *testing.T) {
+	// Two models become ready with equal counts; sticky preference must finish
+	// the current model before switching (A0,A1 then B0,B1 — not A0,B0,A1,B1).
+	records := []batchRecord{
+		{FileRel: "a.json", FilePath: "/tmp/a.json", RecordIndex: 0, Rec: record{Module: "m", Name: "a0", Application: "app", Model: "A"}},
+		{FileRel: "a.json", FilePath: "/tmp/a.json", RecordIndex: 1, Rec: record{Module: "m", Name: "b0", Application: "app", Model: "B"}},
+		{FileRel: "a.json", FilePath: "/tmp/a.json", RecordIndex: 2, Rec: record{Module: "m", Name: "a1", Application: "app", Model: "A"}},
+		{FileRel: "a.json", FilePath: "/tmp/a.json", RecordIndex: 3, Rec: record{Module: "m", Name: "b1", Application: "app", Model: "B"}},
+	}
+	dep := make([][]int, 4)
+	adj := make([][]int, 4)
+	indeg := make([]int, 4)
+	order, err := topoOrderOrCycleBatch(records, dep, adj, indeg, nil)
+	if err != nil {
+		t.Fatalf("topoOrderOrCycleBatch() error = %v", err)
+	}
+	// Max-ready starts with A (tied count; less() picks a0 first), sticky drains A.
+	want := []int{0, 2, 1, 3}
+	if len(order) != len(want) {
+		t.Fatalf("order=%v want %v", order, want)
+	}
+	for i := range want {
+		if order[i] != want[i] {
+			t.Fatalf("order=%v want %v", order, want)
+		}
 	}
 }
 
