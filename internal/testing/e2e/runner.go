@@ -94,7 +94,7 @@ var (
 	applyScenarioFixturesHook = applyScenarioFixtures
 	seedModuleIndexHook       = seedModuleIndexForE2E
 	newE2ERuntimeScopeHook    = newE2ERuntimeScope
-	newE2ERuntimeExecutorHook = jsexecutor.NewRuntimeExecutor
+	newE2ECompilerExecutorHook = jsexecutor.NewCompilerExecutor
 	installModeORMCallerHook  = lifecycle.InstallModeORMCaller
 	startServerHook           = startServer
 	stopServerHook            = stopServer
@@ -549,17 +549,17 @@ func installForE2E(ctx context.Context, configPath string, moduleName string, wi
 		return xfmt.Errorf("load temp config: %w", err)
 	}
 
-	// RuntimeExecutor so lifecycle initdata can Invoke __rpc__/ORM (CLI install parity).
-	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
+	// Compiler executor for lifecycle install (builders + Ensure/LoadAppend + in-process __rpc__/ORM).
+	compilerExecutor, err := newE2ECompilerExecutorHook(runtimeScope)
 	if err != nil {
-		return xfmt.Errorf("create runtime executor: %w", err)
+		return xfmt.Errorf("create compiler executor: %w", err)
 	}
-	if err := runtimeExecutor.Start(); err != nil {
-		return xfmt.Errorf("start runtime executor: %w", err)
+	if err := compilerExecutor.Start(); err != nil {
+		return xfmt.Errorf("start compiler executor: %w", err)
 	}
-	defer runtimeExecutor.Stop()
+	defer compilerExecutor.Stop()
 
-	moduleLifecycle := lifecycle.NewService(runtimeScope, runtimeExecutor)
+	moduleLifecycle := lifecycle.NewService(runtimeScope, compilerExecutor)
 	return moduleLifecycle.Install(ctx, lifecycle.InstallRequest{Name: strings.TrimSpace(moduleName), WithDemo: withDemo})
 }
 
@@ -582,19 +582,19 @@ func applyScenarioFixtures(
 		stderr = os.Stderr
 	}
 
-	// RuntimeExecutor + install_mode so fixtures persist through TS ORM (install parity).
-	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
+	// Compiler executor + install_mode so fixtures persist through TS ORM (install parity).
+	compilerExecutor, err := newE2ECompilerExecutorHook(runtimeScope)
 	if err != nil {
-		return xfmt.Errorf("create fixture runtime executor: %w", err)
+		return xfmt.Errorf("create fixture compiler executor: %w", err)
 	}
-	if err := runtimeExecutor.Start(); err != nil {
-		return xfmt.Errorf("start fixture runtime executor: %w", err)
+	if err := compilerExecutor.Start(); err != nil {
+		return xfmt.Errorf("start fixture compiler executor: %w", err)
 	}
-	defer runtimeExecutor.Stop()
-	if err := lifecycle.EnsureInitdataRuntime(runtimeExecutor, runtimeScope, nil); err != nil {
+	defer compilerExecutor.Stop()
+	if err := lifecycle.EnsureInitdataRuntime(compilerExecutor, runtimeScope, nil); err != nil {
 		return xfmt.Errorf("prepare fixture ORM runtime: %w", err)
 	}
-	ormCaller := installModeORMCallerHook(runtimeExecutor)
+	ormCaller := installModeORMCallerHook(compilerExecutor)
 	if ormCaller == nil {
 		return xfmt.Errorf("fixture ORM caller is nil")
 	}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/evolution/hooks"
@@ -45,31 +46,59 @@ func ensureInitdataRuntime(
 		return nil
 	}
 
+	started := time.Now()
+	mode := "empty"
+	var added, scriptCount int
+	var desireMs, decideMs, loadMs int64
+	var loadBytes int
+	defer func() {
+		logInitdataRuntimeTiming(runtimeScope, mode, added, scriptCount, loadBytes,
+			desireMs, decideMs, loadMs, time.Since(started).Milliseconds())
+	}()
+
+	desireStarted := time.Now()
 	desired := buildInitdataDesiredScripts(jsExec, runtimeScope, buildResult)
-	if len(desired) == 0 {
+	desireMs = time.Since(desireStarted).Milliseconds()
+	scriptCount = len(desired)
+	if scriptCount == 0 {
 		return nil
 	}
 
+	decideStarted := time.Now()
 	current := jsExec.GetJsScripts()
 	if scriptsUnchanged(current, desired) {
-		logInitdataRuntimeMode(runtimeScope, "skip", 0, len(desired))
+		decideMs = time.Since(decideStarted).Milliseconds()
+		mode = "skip"
 		return nil
 	}
 
 	if suffix, ok := scriptsPrefixExtend(current, desired); ok {
 		if appender, ok := jsExec.(jsexecutor.InitScriptAppender); ok {
+			decideMs = time.Since(decideStarted).Milliseconds()
+			loadBytes = scriptsContentBytes(suffix)
+			loadStarted := time.Now()
 			if err := appender.LoadAppend(suffix...); err != nil {
+				mode = "append_error"
 				return xfmt.Errorf("append initdata runtime scripts: %w", err)
 			}
-			logInitdataRuntimeMode(runtimeScope, "append", len(suffix), len(desired))
+			loadMs = time.Since(loadStarted).Milliseconds()
+			mode = "append"
+			added = len(suffix)
+			logLoadAppendPoolTiming(runtimeScope, jsExec, loadMs)
 			return nil
 		}
 	}
+	decideMs = time.Since(decideStarted).Milliseconds()
 
+	loadBytes = scriptsContentBytes(desired)
+	loadStarted := time.Now()
 	if err := jsExec.Reload(desired...); err != nil {
+		mode = "reload_error"
 		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
 	}
-	logInitdataRuntimeMode(runtimeScope, "reload", len(desired), len(desired))
+	loadMs = time.Since(loadStarted).Milliseconds()
+	mode = "reload"
+	added = len(desired)
 	return nil
 }
 
@@ -124,14 +153,56 @@ func buildInitdataDesiredScripts(
 	return desired
 }
 
-func logInitdataRuntimeMode(runtimeScope scope.Scope, mode string, added, scriptCount int) {
+func scriptsContentBytes(scripts []*jsengine.JsScript) int {
+	n := 0
+	for _, s := range scripts {
+		if s != nil {
+			n += len(s.Content)
+		}
+	}
+	return n
+}
+
+func logInitdataRuntimeTiming(
+	runtimeScope scope.Scope,
+	mode string,
+	added, scriptCount, loadBytes int,
+	desireMs, decideMs, loadMs, totalMs int64,
+) {
 	if runtimeScope == nil || runtimeScope.Logger() == nil {
 		return
 	}
-	runtimeScope.Logger().Debug("initdata runtime scripts updated",
+	runtimeScope.Logger().Info("initdata runtime timing",
 		"mode", mode,
 		"added", added,
 		"script_count", scriptCount,
+		"load_bytes", loadBytes,
+		"desire_ms", desireMs,
+		"decide_ms", decideMs,
+		"load_ms", loadMs,
+		"total_ms", totalMs,
+	)
+}
+
+func logLoadAppendPoolTiming(runtimeScope scope.Scope, jsExec jsexecutor.ScriptExecutor, loadMs int64) {
+	if runtimeScope == nil || runtimeScope.Logger() == nil {
+		return
+	}
+	timer, ok := jsExec.(jsexecutor.LoadAppendTimer)
+	if !ok {
+		return
+	}
+	t := timer.LastLoadAppendTiming()
+	runtimeScope.Logger().Info("initdata runtime loadappend detail",
+		"thread_count", t.ThreadCount,
+		"added", t.Added,
+		"bytes", t.Bytes,
+		"pool_total_ms", t.TotalMs,
+		"thread_ms_sum", t.ThreadMsSum,
+		"thread_ms_max", t.ThreadMsMax,
+		"eval_ms_max", t.EvalMsMax,
+		"compile_probe_ms_max", t.CompileProbeMsMax,
+		"ensure_load_ms", loadMs,
 	)
 }
 

@@ -58,7 +58,7 @@ func TestReuseExecutorScriptsEnabled(t *testing.T) {
 	exec := struct{ jsexecutor.ScriptExecutor }{}
 	// concrete nil interface vs typed nil — use a non-nil fake via existing test helpers if needed.
 	_ = exec
-	m := &ModuleManager{jsExecutor: &nopScriptExecutor{}}
+	m := &ModuleManager{compilerExecutor: &nopScriptExecutor{}}
 	if !reuseExecutorScriptsEnabled(m) {
 		t.Fatal("expected true with executor")
 	}
@@ -189,7 +189,7 @@ func TestRunUpgradeHookAndMigrationWrappers(t *testing.T) {
 			logger: slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		},
 		module:        &meta.Module{Name: "partner", Version: "1.0.0"},
-		moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+		moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 	}
 
 	t.Run("nil receivers", func(t *testing.T) {
@@ -339,7 +339,7 @@ func TestRunUpgradeHookAndMigrationWrappers(t *testing.T) {
 		u := &moduleUpgrader{
 			runtimeScope:  &testLogScope{ctx: context.Background(), logger: slog.New(slog.NewJSONHandler(&logBuf, nil))},
 			module:        &meta.Module{Name: "partner", Version: "1.0.0", Status: meta.Installed},
-			moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+			moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 			ctx:           newOpContext(),
 		}
 		upgradeHooksNewRunner = func(scope.Scope, jsexecutor.ScriptExecutor, *meta.Module) (*hooks.Runner, error) {
@@ -368,7 +368,7 @@ func TestRunUninstallHookPhaseErrors(t *testing.T) {
 	m := &moduleUninstaller{
 		runtimeScope:  &testLogScope{ctx: context.Background()},
 		module:        &meta.Module{Name: "partner"},
-		moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+		moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 	}
 	if err := (*moduleUninstaller)(nil).runUninstallHookPhase(nil, hooks.PhasePreUninstall, "pre_uninstall"); err != nil {
 		t.Fatal(err)
@@ -400,7 +400,7 @@ func TestRunUninstallHookPhaseErrors(t *testing.T) {
 
 func TestModuleManagerJSExecutorAndNameOrEmpty(t *testing.T) {
 	t.Parallel()
-	if moduleManagerJSExecutor(nil) != nil {
+	if moduleManagerCompilerExecutor(nil) != nil {
 		t.Fatal("nil manager")
 	}
 	if nameOrEmpty(nil) != "" {
@@ -430,7 +430,7 @@ func TestUpgradeMigrations_SkipsNilRunner(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  &testLogScope{ctx: context.Background()},
 		module:        &meta.Module{Name: "partner"},
-		moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+		moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 	}
 	target := &meta.Module{Name: "partner", Version: "1.1.0"}
 	if err := upgrader.runUpgradePrepareMigrations(context.Background(), target, "1.0.0", false); err != nil {
@@ -449,7 +449,7 @@ func TestRunUpgradeHookPhase_PreOmitsToVersion(t *testing.T) {
 			logger: slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		},
 		module:        &meta.Module{Name: "partner", Version: "1.0.0"},
-		moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+		moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 	}
 	prevRunner, prevScript := upgradeHooksNewRunner, upgradeHooksScriptFromBuildResult
 	t.Cleanup(func() {
@@ -495,7 +495,7 @@ func TestUninstallPrepareHookErrorPropagation(t *testing.T) {
 	m := &moduleUninstaller{
 		runtimeScope:  &testLogScope{ctx: context.Background()},
 		module:        &meta.Module{Name: "partner", Status: meta.Installed},
-		moduleManager: &ModuleManager{jsExecutor: &nopScriptExecutor{}},
+		moduleManager: &ModuleManager{compilerExecutor: &nopScriptExecutor{}},
 	}
 	uninstallHooksNewRunner = func(scope.Scope, jsexecutor.ScriptExecutor, *meta.Module) (*hooks.Runner, error) {
 		return nil, errors.New("runner boom")

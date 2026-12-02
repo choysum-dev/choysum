@@ -24,20 +24,20 @@ type migrationScriptRunner interface {
 }
 
 func reuseExecutorScriptsEnabled(moduleManager *ModuleManager) bool {
-	return moduleManager != nil && moduleManager.jsExecutor != nil
+	return moduleManager != nil && moduleManager.compilerExecutor != nil
 }
 
 // Overridable factories for unit tests.
 var (
 	newMigrationScriptRunner = func(
 		runtimeScope scope.Scope,
-		jsExecutor jsexecutor.ScriptExecutor,
+		compilerExecutor jsexecutor.ScriptExecutor,
 		module *meta.Module,
 		opts ...scripts.RunnerOption,
 	) migrationScriptRunner {
 		// Avoid a typed-nil *scripts.Runner boxed in the interface: runner == nil
 		// checks in prepare/finalize must still skip when NewRunner returns nil.
-		runner := scripts.NewRunner(runtimeScope, jsExecutor, module, opts...)
+		runner := scripts.NewRunner(runtimeScope, compilerExecutor, module, opts...)
 		if runner == nil {
 			return nil
 		}
@@ -50,11 +50,11 @@ var (
 	}
 )
 
-func moduleManagerJSExecutor(moduleManager *ModuleManager) jsexecutor.ScriptExecutor {
+func moduleManagerCompilerExecutor(moduleManager *ModuleManager) jsexecutor.ScriptExecutor {
 	if moduleManager == nil {
 		return nil
 	}
-	return moduleManager.jsExecutor
+	return moduleManager.compilerExecutor
 }
 
 // runUpgradePrepareMigrationScripts validates and runs PhasePre, or skips when versions match.
@@ -132,7 +132,7 @@ func (m *moduleUpgrader) runUpgradeHookPhase(
 	if m == nil || mod == nil {
 		return nil
 	}
-	hookRunner, err := upgradeHooksNewRunner(m.runtimeScope, moduleManagerJSExecutor(m.moduleManager), mod)
+	hookRunner, err := upgradeHooksNewRunner(m.runtimeScope, moduleManagerCompilerExecutor(m.moduleManager), mod)
 	if err != nil {
 		return xfmt.Errorf("error preparing hooks for module %s: %w", mod.Name, err)
 	}
@@ -170,7 +170,7 @@ func (m *moduleUpgrader) runUpgradePrepareMigrations(ctx context.Context, target
 	if m == nil || target == nil {
 		return nil
 	}
-	runner := newMigrationScriptRunner(m.runtimeScope, moduleManagerJSExecutor(m.moduleManager), target, scripts.WithIntentBag(m.schemaIntents()))
+	runner := newMigrationScriptRunner(m.runtimeScope, moduleManagerCompilerExecutor(m.moduleManager), target, scripts.WithIntentBag(m.schemaIntents()))
 	return m.runUpgradePrepareMigrationScripts(ctx, runner, target.Name, fromVersion, target.Version, reuseExec)
 }
 
@@ -178,6 +178,6 @@ func (m *moduleUpgrader) runUpgradeFinalizeMigrations(ctx context.Context, targe
 	if m == nil || target == nil {
 		return nil
 	}
-	runner := newMigrationScriptRunner(m.runtimeScope, moduleManagerJSExecutor(m.moduleManager), target, scripts.WithIntentBag(m.schemaIntents()))
+	runner := newMigrationScriptRunner(m.runtimeScope, moduleManagerCompilerExecutor(m.moduleManager), target, scripts.WithIntentBag(m.schemaIntents()))
 	return m.runUpgradeFinalizeMigrationScripts(ctx, runner, target.Name, fromVersion, target.Version, reuseExec)
 }

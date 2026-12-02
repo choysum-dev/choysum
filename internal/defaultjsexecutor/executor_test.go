@@ -407,6 +407,39 @@ func TestJsExecutor_LoadAppend(t *testing.T) {
 	}
 }
 
+func TestNewCompilerExecutor_LoadAppendSingleThread(t *testing.T) {
+	var loadCount atomic.Int32
+	executor, err := NewCompilerExecutor(newExecutorTestScope(),
+		WithJsEngine(func() (jsengine.JsEngine, error) {
+			return &countingLoadEngine{loadCount: &loadCount}, nil
+		}),
+		WithJsScripts(&JsScript{FileName: "a.js", Content: "1"}),
+	)
+	if err != nil {
+		t.Fatalf("NewCompilerExecutor: %v", err)
+	}
+	info := executor.RuntimeInfo()
+	if info.MinPoolSize != 1 || info.MaxPoolSize != 1 {
+		t.Fatalf("pool defaults = min=%d max=%d, want 1,1", info.MinPoolSize, info.MaxPoolSize)
+	}
+	if err := executor.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer executor.Stop()
+
+	baseLoads := loadCount.Load()
+	if err := executor.LoadAppend(&JsScript{FileName: "b.js", Content: "2"}); err != nil {
+		t.Fatalf("LoadAppend: %v", err)
+	}
+	timing := executor.LastLoadAppendTiming()
+	if timing.ThreadCount != 1 {
+		t.Fatalf("LoadAppend thread_count=%d, want 1", timing.ThreadCount)
+	}
+	if loadCount.Load() <= baseLoads {
+		t.Fatalf("LoadAppend did not Load: loads=%d base=%d", loadCount.Load(), baseLoads)
+	}
+}
+
 func TestJsExecutor_ReloadRecreatesEngine(t *testing.T) {
 	tracker := &reloadTracker{}
 
@@ -1008,6 +1041,9 @@ func TestJsExecutor_PublicConstructors(t *testing.T) {
 	}
 	if compilerExecutor.pool == nil {
 		t.Fatal("NewCompilerExecutor() should initialize thread pool")
+	}
+	if info := compilerExecutor.RuntimeInfo(); info.MinPoolSize != 1 || info.MaxPoolSize != 1 {
+		t.Fatalf("NewCompilerExecutor() pool = min=%d max=%d, want 1,1", info.MinPoolSize, info.MaxPoolSize)
 	}
 
 	runtimeScope := newExecutorTestScope()

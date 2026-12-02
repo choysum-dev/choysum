@@ -17,7 +17,10 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/logger"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/oerrors"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/fsnotify/fsnotify"
 	xfmt "golang.org/x/exp/errors/fmt"
 )
@@ -2439,5 +2442,73 @@ func TestEnqueueWatchEventQueueFullPreservesNewerDirty(t *testing.T) {
 	dirty := srv.hotreload.takeDirtyModules()
 	if dirty["demo"] != newFile {
 		t.Fatalf("queue_full must preserve newer dirty path, got %#v", dirty)
+	}
+}
+
+type hotreloadTrapRuntimeExec struct {
+	touched bool
+}
+
+func (e *hotreloadTrapRuntimeExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	e.touched = true
+	return nil, errors.New("serve runtime must not run hotreload Upgrade")
+}
+func (e *hotreloadTrapRuntimeExec) GetJsScripts() []*jsengine.JsScript { return nil }
+func (e *hotreloadTrapRuntimeExec) SetJsScripts([]*jsengine.JsScript)  { e.touched = true }
+func (e *hotreloadTrapRuntimeExec) Reload(...*jsengine.JsScript) error {
+	e.touched = true
+	return errors.New("serve runtime must not Reload during hotreload Upgrade")
+}
+func (e *hotreloadTrapRuntimeExec) AppendJsScripts(...*jsengine.JsScript) { e.touched = true }
+func (e *hotreloadTrapRuntimeExec) Start() error                         { return nil }
+func (e *hotreloadTrapRuntimeExec) Stop() error                          { return nil }
+
+type hotreloadStubCompilerExec struct{}
+
+func (e *hotreloadStubCompilerExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return &jsengine.JsResponse{}, nil
+}
+func (e *hotreloadStubCompilerExec) GetJsScripts() []*jsengine.JsScript { return nil }
+func (e *hotreloadStubCompilerExec) SetJsScripts([]*jsengine.JsScript)  {}
+func (e *hotreloadStubCompilerExec) Reload(...*jsengine.JsScript) error { return nil }
+func (e *hotreloadStubCompilerExec) AppendJsScripts(...*jsengine.JsScript) {}
+func (e *hotreloadStubCompilerExec) Start() error                         { return nil }
+func (e *hotreloadStubCompilerExec) Stop() error                          { return nil }
+
+func TestHotreloadModuleUpgrade_usesDedicatedCompilerNotServeRuntime(t *testing.T) {
+	trap := &hotreloadTrapRuntimeExec{}
+	stub := &hotreloadStubCompilerExec{}
+	srv := &GRPCWebServer{
+		runtimeScope: newRichServerTestScope(t),
+		jsExecutor:   trap,
+	}
+
+	prevNew := newHotreloadCompilerExecutor
+	prevUpgrade := hotreloadLifecycleUpgrade
+	t.Cleanup(func() {
+		newHotreloadCompilerExecutor = prevNew
+		hotreloadLifecycleUpgrade = prevUpgrade
+	})
+
+	var gotExec jsexecutor.ScriptExecutor
+	newHotreloadCompilerExecutor = func(scope.Scope, ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+		return stub, nil
+	}
+	hotreloadLifecycleUpgrade = func(_ scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, _ context.Context, moduleName string) error {
+		gotExec = compilerExecutor
+		if moduleName != "web" {
+			t.Fatalf("moduleName = %q, want web", moduleName)
+		}
+		return nil
+	}
+
+	if err := hotreloadModuleUpgrade(srv, context.Background(), "web"); err != nil {
+		t.Fatalf("hotreloadModuleUpgrade: %v", err)
+	}
+	if gotExec != stub {
+		t.Fatalf("Upgrade got executor %T, want dedicated compiler stub", gotExec)
+	}
+	if trap.touched {
+		t.Fatal("serve runtime jsExecutor was touched during hotreload Upgrade")
 	}
 }

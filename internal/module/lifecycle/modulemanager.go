@@ -122,7 +122,7 @@ func (m *ModuleManager) ensureInjectedAppModelsForCodegen(ctx context.Context, m
 	if entry != "" && !filepath.IsAbs(entry) {
 		entry = filepath.Join(runtimeOpts.modulesPath, mod.Name, entry)
 	}
-	builder := newCodegenModuleBuilderFn(m.runtimeScope, m.jsExecutor, mod, entry)
+	builder := newCodegenModuleBuilderFn(m.runtimeScope, m.compilerExecutor, mod, entry)
 	split, ok := builder.(module.SplitBuilder)
 	if !ok {
 		return xfmt.Errorf("builder does not support BuildWithoutPersist for module %s", mod.Name)
@@ -139,10 +139,10 @@ func (m *ModuleManager) ensureInjectedAppModelsForCodegen(ctx context.Context, m
 
 // newCodegenModuleBuilderFn builds the module builder used to Persist EnsureServiceEntry
 // Specs before app codegen. Tests may override it to force SplitBuilder failures.
-var newCodegenModuleBuilderFn = func(runtimeScope scope.Scope, jsExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
+var newCodegenModuleBuilderFn = func(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
 	return internalbackendbuilder.NewModuleBuilder(
 		runtimeScope,
-		jsExecutor,
+		compilerExecutor,
 		mod,
 		entry,
 		internalbackendbuilder.WithPublishDist(false),
@@ -189,7 +189,7 @@ func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string
 
 	// Use the last installed module as representative for build metadata.
 	rep := &mods[len(mods)-1]
-	builder := internalbackendbuilder.NewModuleBuilder(m.runtimeScope, m.jsExecutor, rep, entryFilePath, internalbackendbuilder.WithPublishDist(true))
+	builder := internalbackendbuilder.NewModuleBuilder(m.runtimeScope, m.compilerExecutor, rep, entryFilePath, internalbackendbuilder.WithPublishDist(true))
 	ptrs := make([]*meta.Module, 0, len(mods))
 	for i := range mods {
 		ptrs = append(ptrs, &mods[i])
@@ -248,7 +248,7 @@ func (m *ModuleManager) buildGlobalWebToDir(ctx context.Context, distWebDir stri
 	}
 	webMod.WebEntryPoint = entry
 
-	b := internalwebmodulebuilder.NewWebBuilder(m.runtimeScope, m.jsExecutor, webMod, entry)
+	b := internalwebmodulebuilder.NewWebBuilder(m.runtimeScope, m.compilerExecutor, webMod, entry)
 	bToDir, ok := b.(module.BuilderToDir)
 	if !ok {
 		return xfmt.Errorf("web builder does not support BuildToDirCtx")
@@ -334,7 +334,7 @@ func (m *ModuleManager) globalWebSkipCallbacks() (
 type ModuleManager struct {
 	runtimeScope                  scope.Scope
 	runtimeOptions                runtimeOptions
-	jsExecutor                    jsexecutor.ScriptExecutor
+	compilerExecutor              jsexecutor.ScriptExecutor
 	entities                      []any
 	bootstrapOnce                 sync.Once
 	bootstrapErr                  error
@@ -1561,10 +1561,10 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 		isBundleMode := strings.EqualFold(strings.TrimSpace(runtimeOpts.compileBundleMode), "bundle")
 		var bundlesTargetFn func() (string, error)
 		var buildBundlesFn func(stageCtx context.Context, distBundlesStagingDir string, affectedProtoStaging map[string]string) error
-		if m.jsExecutor != nil {
-			previousExecutorScripts := m.jsExecutor.GetJsScripts()
+		if m.compilerExecutor != nil {
+			previousExecutorScripts := m.compilerExecutor.GetJsScripts()
 			defer func() {
-				restoreJSExecutorScripts(logger, m.jsExecutor, previousExecutorScripts)
+				restoreJSExecutorScripts(logger, m.compilerExecutor, previousExecutorScripts)
 			}()
 		}
 		if isBundleMode {
@@ -1685,9 +1685,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(name)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.jsExecutor, mod); runner != nil {
+			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.jsExecutor != nil}); err != nil {
+				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return err
 				}
@@ -1790,10 +1790,10 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 		logger := moduleOpLogger(m.runtimeScope.Logger(), opid, plan.OpUninstall, mod.Name)
 		userLogger := moduleUserLogger(m.runtimeScope.Logger(), rootModuleName)
 		// Restore scripts even when BuildPlan fails after executor mutation.
-		if m.jsExecutor != nil {
-			previousExecutorScripts := m.jsExecutor.GetJsScripts()
+		if m.compilerExecutor != nil {
+			previousExecutorScripts := m.compilerExecutor.GetJsScripts()
 			defer func() {
-				restoreJSExecutorScripts(logger, m.jsExecutor, previousExecutorScripts)
+				restoreJSExecutorScripts(logger, m.compilerExecutor, previousExecutorScripts)
 			}()
 		}
 		planningStarted := time.Now()
@@ -1982,10 +1982,10 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		}
 		logger := moduleOpLogger(m.runtimeScope.Logger(), opid, plan.OpUpgrade, mod.Name)
 		userLogger := moduleUserLogger(m.runtimeScope.Logger(), rootModuleName)
-		if m.jsExecutor != nil {
-			previousExecutorScripts := m.jsExecutor.GetJsScripts()
+		if m.compilerExecutor != nil {
+			previousExecutorScripts := m.compilerExecutor.GetJsScripts()
 			defer func() {
-				restoreJSExecutorScripts(logger, m.jsExecutor, previousExecutorScripts)
+				restoreJSExecutorScripts(logger, m.compilerExecutor, previousExecutorScripts)
 			}()
 		}
 		planningStarted := time.Now()
@@ -2103,9 +2103,9 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(moduleName)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.jsExecutor, mod); runner != nil {
+			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.jsExecutor != nil}); err != nil {
+				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return rollbackUpgradeOrigin(err)
 				}
@@ -2196,7 +2196,7 @@ func (m *ModuleManager) installWithCtx(module *meta.Module, ctx *opContext) erro
 	}
 	defer ctx.popInstall(module.Name)
 
-	installer := newModuleInstaller(m.runtimeScope, m.jsExecutor, module, m, ctx)
+	installer := newModuleInstaller(m.runtimeScope, m.compilerExecutor, module, m, ctx)
 	didInstall, err := installer.install()
 	if err != nil {
 		return xfmt.Errorf("error installing module %s: %w", module.Name, err)
@@ -2250,11 +2250,11 @@ func (m *ModuleManager) upgradeWithCtx(module *meta.Module, ctx *opContext) erro
 	return nil
 }
 
-func NewModuleManager(runtimeScope scope.Scope, jsExecutor jsexecutor.ScriptExecutor, opts ...Option) *ModuleManager {
+func NewModuleManager(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, opts ...Option) *ModuleManager {
 	m := &ModuleManager{
-		runtimeScope:   runtimeScope,
-		runtimeOptions: runtimeOptionsFromScope(runtimeScope),
-		jsExecutor:     jsExecutor,
+		runtimeScope:                  runtimeScope,
+		runtimeOptions:                runtimeOptionsFromScope(runtimeScope),
+		compilerExecutor:              compilerExecutor,
 		lockerFactory: func(runtimeScope scope.Scope) statepkg.Locker {
 			return lease.New(runtimeScope)
 		},

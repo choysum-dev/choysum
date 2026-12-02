@@ -14,6 +14,8 @@ import (
 
 	logutil "github.com/choysum-dev/choysum/internal/logger"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
@@ -156,11 +158,35 @@ func (s *GRPCWebServer) handleWatchedTerminologyReload(moduleName string, file s
 	return nil
 }
 
+// newHotreloadCompilerExecutor builds the per-upgrade Compiler pool (default 1,1).
+// Tests may stub it to assert Upgrade never receives the serve Runtime executor.
+var newHotreloadCompilerExecutor = func(runtimeScope scope.Scope, opts ...jsexecutor.Option) (jsexecutor.JsExecutor, error) {
+	return jsexecutor.NewCompilerExecutor(runtimeScope, opts...)
+}
+
+// hotreloadLifecycleUpgrade runs ModuleManager Upgrade on the given compiler executor.
+var hotreloadLifecycleUpgrade = func(opScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, ctx context.Context, moduleName string) error {
+	return lifecycle.NewService(opScope, compilerExecutor).Upgrade(ctx, lifecycle.UpgradeRequest{Input: moduleName})
+}
+
 // hotreloadModuleUpgrade runs nested lifecycle Upgrade for a watched module.
-// Tests may stub it to observe the QuietProgress context.
+// Uses a dedicated Compiler executor (default pool 1,1) so LoadAppend does not
+// fan out across the serve Runtime RPC pool. Tests may stub it to observe the
+// QuietProgress context.
 var hotreloadModuleUpgrade = func(s *GRPCWebServer, ctx context.Context, moduleName string) error {
-	moduleLifecycle := lifecycle.NewService(s.runtimeScope.WithContext(ctx), s.jsExecutor)
-	return moduleLifecycle.Upgrade(ctx, lifecycle.UpgradeRequest{Input: moduleName})
+	if s == nil {
+		return xfmt.Errorf("hotreloadModuleUpgrade called on nil receiver")
+	}
+	opScope := s.runtimeScope.WithContext(ctx)
+	compilerExecutor, err := newHotreloadCompilerExecutor(opScope)
+	if err != nil {
+		return xfmt.Errorf("create hotreload compiler executor: %w", err)
+	}
+	if err := compilerExecutor.Start(); err != nil {
+		return xfmt.Errorf("start hotreload compiler executor: %w", err)
+	}
+	defer func() { _ = compilerExecutor.Stop() }()
+	return hotreloadLifecycleUpgrade(opScope, compilerExecutor, ctx, moduleName)
 }
 
 func (s *GRPCWebServer) handleWatchedFileChange(file string) error {

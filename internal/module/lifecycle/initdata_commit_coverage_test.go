@@ -54,7 +54,7 @@ func TestCommitInstall_applyInitdataWithDemo(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           opCtx,
 	}
 	if _, err := installer.commitInstall(nil, false); err != nil {
@@ -69,7 +69,7 @@ func TestCommitInstall_applyInitdataNilCtx(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           nil,
 	}
 	if _, err := installer.commitInstall(nil, false); err != nil {
@@ -112,7 +112,7 @@ func TestCommitUpgrade_applyInitdataWithDemo(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           opCtx,
 	}
 	installer := &moduleInstaller{
@@ -155,7 +155,7 @@ func TestCommitUpgrade_DependenciesReplaceError(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	installer := &moduleInstaller{
@@ -190,7 +190,7 @@ func TestCommitUpgrade_applyInitdataNilCtx(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           nil,
 	}
 	installer := &moduleInstaller{
@@ -220,7 +220,7 @@ func TestCommitInstall_applyInitdataError(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	_, err = installer.commitInstall(nil, false)
@@ -261,7 +261,7 @@ func TestCommitUpgrade_applyInitdataError(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	installer := &moduleInstaller{
@@ -285,7 +285,7 @@ func (f failSchemaMigrator) PlanOnly() (schema.SchemaPlan, error) {
 
 func TestCommitInstall_ErrorBranchesForPatchCoverage(t *testing.T) {
 	runtimeScope := newLifecycleCommitTestScope(t)
-	mgr := &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}}
+	mgr := &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}}
 
 	t.Run("restoreSoftDeleted", func(t *testing.T) {
 		mod, _ := lifecycleCommitModule(t, "cov_restore_err")
@@ -303,7 +303,7 @@ func TestCommitInstall_ErrorBranchesForPatchCoverage(t *testing.T) {
 	})
 
 	runtimeScope = newLifecycleCommitTestScope(t)
-	mgr = &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}}
+	mgr = &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}}
 
 	t.Run("persist", func(t *testing.T) {
 		mod, _ := lifecycleCommitModule(t, "cov_persist_err")
@@ -387,7 +387,7 @@ func TestRunInstallCommitTX_DoesNotPublishOnCommitError(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	sentinel := &moduleresult.BuildResult{Module: mod}
@@ -421,7 +421,7 @@ func TestCommitInstall_ReplacesEmptyDependencies(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	if _, err := installer.commitInstall(nil, false); err != nil {

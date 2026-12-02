@@ -71,9 +71,12 @@ func (a threadAction) String() string {
 
 // threadActionRequest represents a request to perform an action on a thread.
 type threadActionRequest struct {
-	action  threadAction         // The action to perform
-	scripts []*jsengine.JsScript // Extra scripts for actionLoadAppend
-	done    chan error           // Channel to signal completion and return any error
+	action    threadAction         // The action to perform
+	scripts   []*jsengine.JsScript // Extra scripts for actionLoadAppend
+	done      chan error           // Channel to signal completion and return any error
+	evalMs    int64                // Filled by actionLoadAppend
+	compileMs int64                // Filled by actionLoadAppend (compile probe)
+	bytes     int                  // Filled by actionLoadAppend
 }
 
 // thread represents a single JavaScript execution thread.
@@ -435,11 +438,38 @@ func (t *thread) executeAction(req *threadActionRequest) (terminal bool) {
 			return false
 		}
 		if len(req.scripts) > 0 {
-			if err := t.jsEngine.Load(req.scripts); err != nil {
-				t.setState(threadStateRunning)
-				if t.executor != nil && t.executor.logger != nil {
-					t.executor.logger.Error("thread load append failed", "thread", t.name, "error", err)
+			loadStarted := time.Now()
+			err := t.jsEngine.Load(req.scripts)
+			loadMs := time.Since(loadStarted).Milliseconds()
+			scripts, bytes, evalMs, compileMs := 0, 0, loadMs, int64(0)
+			if timed, ok := t.jsEngine.(interface {
+				LastLoadTiming() (int, int, int64, int64)
+			}); ok {
+				scripts, bytes, evalMs, compileMs = timed.LastLoadTiming()
+			} else {
+				for _, s := range req.scripts {
+					if s != nil {
+						scripts++
+						bytes += len(s.Content)
+					}
 				}
+			}
+			req.evalMs = evalMs
+			req.compileMs = compileMs
+			req.bytes = bytes
+			if t.executor != nil && t.executor.logger != nil && err != nil {
+				t.executor.logger.Error("thread load append failed",
+					"thread", t.name,
+					"error", err,
+					"load_ms", loadMs,
+					"eval_ms", evalMs,
+					"compile_probe_ms", compileMs,
+					"scripts", scripts,
+					"bytes", bytes,
+				)
+			}
+			if err != nil {
+				t.setState(threadStateRunning)
 				t.completeAction(req, err)
 				return false
 			}
@@ -518,9 +548,9 @@ func (t *thread) reload() error {
 	return t.requestAction(actionReload)
 }
 
-func (t *thread) loadAppend(scripts []*jsengine.JsScript) error {
+func (t *thread) loadAppend(scripts []*jsengine.JsScript) (evalMs, compileMs int64, bytes int, err error) {
 	if t.isStopped() {
-		return fmt.Errorf("thread %s is stopped", t.name)
+		return 0, 0, 0, fmt.Errorf("thread %s is stopped", t.name)
 	}
 	req := &threadActionRequest{
 		action:  actionLoadAppend,
@@ -528,13 +558,13 @@ func (t *thread) loadAppend(scripts []*jsengine.JsScript) error {
 		done:    make(chan error, 1),
 	}
 	if err := t.sendActionRequest(req); err != nil {
-		return err
+		return 0, 0, 0, err
 	}
 	select {
 	case err := <-req.done:
-		return err
+		return req.evalMs, req.compileMs, req.bytes, err
 	case <-t.doneCh:
-		return fmt.Errorf("thread %s is stopped", t.name)
+		return 0, 0, 0, fmt.Errorf("thread %s is stopped", t.name)
 	}
 }
 

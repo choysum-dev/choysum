@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	jsexecutorcontract "github.com/choysum-dev/choysum/pkg/jsexecutor"
 )
 
 var (
@@ -542,22 +543,62 @@ func (p *pool) loadAppend(scripts []*jsengine.JsScript) error {
 	}
 
 	threads := p.snapshotThreads()
+	bytes := 0
+	for _, s := range scripts {
+		if s != nil {
+			bytes += len(s.Content)
+		}
+	}
+	started := time.Now()
 	var appendErr error
+	var threadMsSum, threadMsMax, evalMsMax, compileMsMax int64
 	for _, t := range threads {
 		if err := p.admissionError(); err != nil {
 			return err
 		}
-		if err := t.loadAppend(scripts); err != nil {
+		threadStarted := time.Now()
+		evalMs, compileMs, _, err := t.loadAppend(scripts)
+		threadMs := time.Since(threadStarted).Milliseconds()
+		if err != nil {
 			appendErr = fmt.Errorf("failed to load-append thread %s: %w", t.name, err)
 			break
 		}
+		threadMsSum += threadMs
+		if threadMs > threadMsMax {
+			threadMsMax = threadMs
+		}
+		if evalMs > evalMsMax {
+			evalMsMax = evalMs
+		}
+		if compileMs > compileMsMax {
+			compileMsMax = compileMs
+		}
 	}
-
-	if p.executor.logger != nil && appendErr == nil {
-		p.executor.logger.Debug("thread pool load append completed",
-			"thread_count", p.threadCount,
-			"added", len(scripts),
-		)
+	timing := jsexecutorcontract.LoadAppendTiming{
+		ThreadCount:       len(threads),
+		Added:             len(scripts),
+		Bytes:             bytes,
+		TotalMs:           time.Since(started).Milliseconds(),
+		ThreadMsSum:       threadMsSum,
+		ThreadMsMax:       threadMsMax,
+		EvalMsMax:         evalMsMax,
+		CompileProbeMsMax: compileMsMax,
+	}
+	if p.executor != nil {
+		p.executor.setLastLoadAppendTiming(timing)
+		if p.executor.logger != nil {
+			p.executor.logger.Info("js pool load append timing",
+				"thread_count", timing.ThreadCount,
+				"added", timing.Added,
+				"bytes", timing.Bytes,
+				"total_ms", timing.TotalMs,
+				"thread_ms_sum", timing.ThreadMsSum,
+				"thread_ms_max", timing.ThreadMsMax,
+				"eval_ms_max", timing.EvalMsMax,
+				"compile_probe_ms_max", timing.CompileProbeMsMax,
+				"error", appendErr != nil,
+			)
+		}
 	}
 
 	return appendErr

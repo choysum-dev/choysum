@@ -71,7 +71,7 @@ msgstr "你好"
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 		builder:       nil,
 	}
@@ -111,7 +111,7 @@ func TestRunInstallCommitTX_WithAndWithoutManager(t *testing.T) {
 	withMgr := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	var buildResult *moduleresult.BuildResult
@@ -152,7 +152,7 @@ func TestModuleInstallerInstall_RunsCommitPath(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	didInstall, err := installer.install()
@@ -186,7 +186,7 @@ func TestModuleInstallerInstall_RunsCommitPath(t *testing.T) {
 	badDepInst := &moduleInstaller{
 		module:        badDep,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	didInstall, err = badDepInst.install()
@@ -201,7 +201,7 @@ func TestModuleInstallerInstall_RunsCommitPath(t *testing.T) {
 			Path: t.TempDir(), ApplicationStr: "auth",
 		},
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 		builder:       &commitStubSplitBuilder{buildErr: errors.New("build boom")},
 	}
@@ -221,7 +221,7 @@ func TestModuleInstallerInstall_RunsCommitPath(t *testing.T) {
 	}
 	failInst := &moduleInstaller{
 		module:       &meta.Module{Name: "x", Version: "1", Path: t.TempDir(), ApplicationStr: "auth"},
-		runtimeScope: closed, moduleManager: &ModuleManager{runtimeScope: closed, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		runtimeScope: closed, moduleManager: &ModuleManager{runtimeScope: closed, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx: newOpContext(),
 	}
 	didInstall, err = failInst.install()
@@ -237,7 +237,7 @@ func TestModuleInstallerInstall_RunsCommitPath(t *testing.T) {
 	}
 	failAfter := &moduleInstaller{
 		module:       &meta.Module{Name: "y", Version: "1", Path: t.TempDir(), ApplicationStr: "auth"},
-		runtimeScope: closed, moduleManager: &ModuleManager{runtimeScope: closed, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		runtimeScope: closed, moduleManager: &ModuleManager{runtimeScope: closed, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx: newOpContext(),
 	}
 	if err := failAfter.installAfterPrepare(nil, false); err == nil {
@@ -325,7 +325,7 @@ func TestInstall_PreInitRunsOutsideCommitTX(t *testing.T) {
 	failing := &moduleInstaller{
 		module:        mod2,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	if err := failing.installAfterPrepare(nil, false); err == nil || !strings.Contains(err.Error(), "pre_init after commit") {
@@ -347,7 +347,7 @@ func TestInstall_PreInitRunsOutsideCommitTX(t *testing.T) {
 	retry := &moduleInstaller{
 		module:        mod2,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	if err := retry.installAfterPrepare(nil, false); err != nil {
@@ -381,7 +381,7 @@ func TestInstallAfterPrepare_FinalizeFailureRevertsStatus(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	err := installer.installAfterPrepare(nil, false)
@@ -432,7 +432,7 @@ func TestInstallAfterPrepare_PanicRevertsStatus(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	func() {
@@ -480,7 +480,7 @@ func TestInstallAfterPrepare_PanicLogsRevertFailure(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	func() {
@@ -658,7 +658,7 @@ func TestFinalizeInstallNoopHooks(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        &meta.Module{Name: "demo", Path: t.TempDir()},
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	if err := installer.finalizeInstall(nil); err != nil {
@@ -728,14 +728,14 @@ func TestRunInstallHookPhaseBranches(t *testing.T) {
 
 func TestInstallerJSExecutorAndServiceEntryPoint(t *testing.T) {
 	t.Parallel()
-	if installerJSExecutor(nil) != nil {
+	if installerCompilerExecutor(nil) != nil {
 		t.Fatal("nil installer")
 	}
-	if installerJSExecutor(&moduleInstaller{}) != nil {
+	if installerCompilerExecutor(&moduleInstaller{}) != nil {
 		t.Fatal("nil manager")
 	}
 	exec := &moduleManagerNoopScriptExecutor{}
-	got := installerJSExecutor(&moduleInstaller{moduleManager: &ModuleManager{jsExecutor: exec}})
+	got := installerCompilerExecutor(&moduleInstaller{moduleManager: &ModuleManager{compilerExecutor: exec}})
 	if got != exec {
 		t.Fatalf("jsExecutor=%v", got)
 	}
@@ -770,7 +770,7 @@ func TestRunInstallCommitTX_PersistLaterNoDuplicateModule(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        outer,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 		// forCommitScope replaces this with a real SplitBuilder; any SplitBuilder is enough
 		// so prepare-time type assert would succeed if install() were used.
@@ -834,7 +834,7 @@ func TestCommitInstallPersistLaterBranches(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 		builder:       split,
 	}
@@ -868,7 +868,7 @@ func TestCommitInstall_ReturnsBuiltResult(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 		builder:       commitStubBuilder{},
 	}
@@ -904,7 +904,7 @@ func TestCommitInstallNewMigratorError(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	if _, err := installer.commitInstall(nil, false); err == nil || !strings.Contains(err.Error(), "error preparing schema migrator") {
@@ -943,7 +943,7 @@ func TestCommitUpgradeNewMigratorError(t *testing.T) {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	installer := &moduleInstaller{
@@ -983,7 +983,7 @@ END`).Error; err != nil {
 	installer := &moduleInstaller{
 		module:        mod,
 		runtimeScope:  runtimeScope,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	_, err := installer.commitInstall(nil, false)
@@ -1025,7 +1025,7 @@ END`).Error; err != nil {
 	upgrader := &moduleUpgrader{
 		runtimeScope:  runtimeScope,
 		module:        mod,
-		moduleManager: &ModuleManager{runtimeScope: runtimeScope, jsExecutor: &moduleManagerNoopScriptExecutor{}},
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
 		ctx:           newOpContext(),
 	}
 	installer := &moduleInstaller{

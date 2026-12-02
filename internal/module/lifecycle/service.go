@@ -39,8 +39,8 @@ type service struct {
 	manager *ModuleManager
 }
 
-func NewService(runtimeScope scope.Scope, jsExecutor jsexecutor.ScriptExecutor, opts ...Option) Service {
-	return &service{manager: NewModuleManager(runtimeScope, jsExecutor, opts...)}
+func NewService(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, opts ...Option) Service {
+	return &service{manager: NewModuleManager(runtimeScope, compilerExecutor, opts...)}
 }
 
 func (s *service) Install(ctx context.Context, req InstallRequest) error {

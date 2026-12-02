@@ -542,7 +542,7 @@ func TestInstallAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	inst := &moduleInstaller{
 		module:        &meta.Module{Name: "cov_mod", Version: "1.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
 		runtimeScope:  rs,
-		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec},
 		ctx:           newOpContext(),
 	}
 	buildResult := &module.BuildResult{
@@ -650,10 +650,10 @@ func TestUpgradeAfterPrepare_ensureInitdataRuntimeError(t *testing.T) {
 	installer := &moduleInstaller{
 		module:        &meta.Module{Name: "cov_up", Version: "2.0.0", Path: t.TempDir(), ApplicationStr: "auth"},
 		runtimeScope:  rs,
-		moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec},
+		moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec},
 		ctx:           newOpContext(),
 	}
-	up := &moduleUpgrader{runtimeScope: rs, moduleManager: &ModuleManager{runtimeScope: rs, jsExecutor: exec}}
+	up := &moduleUpgrader{runtimeScope: rs, moduleManager: &ModuleManager{runtimeScope: rs, compilerExecutor: exec}}
 	buildResult := &module.BuildResult{
 		EsbuildResult: &api.BuildResult{
 			OutputFiles: []api.OutputFile{{Path: "index.js", Contents: []byte("new")}},

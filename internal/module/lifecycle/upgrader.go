@@ -213,7 +213,7 @@ func (m *moduleUpgrader) upgrade() error {
 		target.Id = m.module.Id
 	}
 
-	installer := newModuleInstaller(m.runtimeScope, m.moduleManager.jsExecutor, target, m.moduleManager, m.ctx)
+	installer := newModuleInstaller(m.runtimeScope, m.moduleManager.compilerExecutor, target, m.moduleManager, m.ctx)
 	if err := installer.validate(); err != nil {
 		return xfmt.Errorf("error validating module %s: %w", target.Name, err)
 	}
@@ -265,7 +265,7 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	if m.ctx != nil && name != "" {
 		m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
 	}
-	if err := ensureInitdataRuntime(installerJSExecutor(installer), m.runtimeScope, buildResult); err != nil {
+	if err := ensureInitdataRuntime(installerCompilerExecutor(installer), m.runtimeScope, buildResult); err != nil {
 		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
 	}
 	m.logUpgradeStep(name, moduleStepInitdataRuntime, runtimeStarted)
@@ -394,7 +394,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepData)
 	}
-	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerJSExecutor(installer)); err != nil {
+	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerCompilerExecutor(installer)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", target.Name, err)
 	}
 	m.logUpgradeStep(target.Name, moduleStepData, dataApplyStarted, "from_version", fromVersion, "to_version", target.Version)
@@ -421,7 +421,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepTerminology)
 	}
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(installer)); err != nil {
+	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
 		return nil, err
 	}
 	m.logUpgradeStep(target.Name, moduleStepTerminology, terminologyStarted, "from_version", fromVersion, "to_version", target.Version)
