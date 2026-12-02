@@ -4,6 +4,7 @@
 package backendbuilder
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -16,6 +17,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
 	"github.com/choysum-dev/choysum/internal/module/artifact/build/injectappmodel"
@@ -1465,4 +1467,25 @@ func TestAppendExactPinsFromPackageJSONAppliesWhenPinsPresent(t *testing.T) {
 	if got := empty.appendExactPinsFromPackageJSON(opts); len(got) != len(opts) {
 		t.Fatalf("nil builder must return opts unchanged")
 	}
+}
+
+func TestLogBuildSegment(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	logBuildSegment(logger, "core", "prebuild_esbuild", time.Now().Add(-25*time.Millisecond))
+	logs := buf.String()
+	for _, want := range []string{
+		`"msg":"module build segment completed"`,
+		`"segment":"prebuild_esbuild"`,
+		`"module":"core"`,
+		`"duration_ms":`,
+	} {
+		if !strings.Contains(logs, want) {
+			t.Fatalf("expected %s in logs, got %q", want, logs)
+		}
+	}
+	logBuildSegment(nil, "core", "prebuild", time.Now())
+	logBuildSegment(logger, "core", "", time.Now())
+	logBuildSegment(logger, "core", "validate", time.Time{})
 }

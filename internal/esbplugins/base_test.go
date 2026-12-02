@@ -47,6 +47,30 @@ func TestNewBasePluginInitializesSharedState(t *testing.T) {
 	}
 }
 
+func TestFindParserResultByPathUsesIndex(t *testing.T) {
+	t.Parallel()
+	target := &parser.ParserResult{Path: "/modules/core/service/models/user.ts", RawContent: "a"}
+	plugin := &BasePlugin{}
+	if err := plugin.SetParserResults([]*parser.ParserResult{
+		{Path: "/modules/core/service/models/other.ts", RawContent: "b"},
+		target,
+	}); err != nil {
+		t.Fatalf("SetParserResults: %v", err)
+	}
+	if got := plugin.FindParserResultByPath(target.Path); got != target {
+		t.Fatalf("FindParserResultByPath = %#v, want target pointer", got)
+	}
+	if got := plugin.FindParserResultByPath("/missing.ts"); got != nil {
+		t.Fatalf("missing path must be nil, got %#v", got)
+	}
+	if err := plugin.SetParserResults(nil); err != nil {
+		t.Fatalf("SetParserResults(nil): %v", err)
+	}
+	if plugin.parserResultsByPath != nil {
+		t.Fatalf("empty results must clear index")
+	}
+}
+
 func TestHandleParserResults(t *testing.T) {
 	plugin := &BasePlugin{
 		ParserResultChan: make(chan *parser.ParserResult, 2),
