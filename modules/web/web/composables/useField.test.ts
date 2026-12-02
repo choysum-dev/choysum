@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineComponent, h, provide, ref } from 'vue';
+import { defineComponent, h, provide, reactive, ref } from 'vue';
 
-import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountApp';
 import { useField, useStandaloneField } from '@/web/web/composables/useField';
 import type { ViewKindId, ViewMode } from '@/web/web/components/view/ChoyViewScope.vue';
 import { useProvideViewScope } from '@/web/web/components/view/viewScopeKeys';
@@ -256,5 +256,205 @@ describe('useField registration path prefix strip (suppressFieldRegistration)', 
     expect(exportFieldSelection('alt-exact').filter(p => p !== 'Id')).toEqual([]);
     clearFieldsByStore('alt-exact');
     unmount();
+  });
+});
+
+describe('useField fieldRef / asMutableArray / asView / metrics', () => {
+  function mountUseField(
+    provideSetup: () => void,
+    fieldSetup: () => ReturnType<typeof useField>
+  ): { field: ReturnType<typeof useField>; unmount: () => void } {
+    let field!: ReturnType<typeof useField>;
+    const Probe = defineComponent({
+      setup() {
+        field = fieldSetup();
+        return () => h('span');
+      },
+    });
+    const Host = defineComponent({
+      setup() {
+        provideSetup();
+        return () => h(Probe);
+      },
+    });
+    const m = mountApp(Host);
+    return { field, unmount: m.unmount };
+  }
+
+  test('fieldRef reads and writes through form-root draft and get/setField', async () => {
+    const draft = { Name: 'A', Lines: [{ Id: '1' }] as Array<Record<string, unknown>> };
+    const a = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('form-root', { draft });
+      },
+      () =>
+        useField({
+          store: { storeId: 'field-draft', metadata: { fields: { Name: { type: 'varchar' } } } } as any,
+          prop: 'Name',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    expect(a.field.fieldRef().value).toBe('A');
+    a.field.fieldRef().value = 'B' as any;
+    expect(draft.Name).toBe('B');
+    a.unmount();
+
+    const getField = (path: string) => (path === 'Name' ? 'via-get' : null);
+    const setField = fnRecorder();
+    const b = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('form-root', { getField, setField });
+      },
+      () =>
+        useField({
+          store: { storeId: 'field-gs', metadata: { fields: { Name: { type: 'varchar' } } } } as any,
+          prop: 'Name',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    expect(b.field.fieldRef().value).toBe('via-get');
+    b.field.fieldRef().value = 'Z' as any;
+    expect(setField.calls[0]).toEqual(['Name', 'Z']);
+    b.unmount();
+  });
+
+  test('fieldRefOf strips fieldPrefix and supports empty path for whole row', async () => {
+    const row = { Name: 'Row', Qty: 2 };
+    const a = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit', fieldPrefix: 'Lines' });
+        provide('form-root', { draft: { Lines: [row] } });
+      },
+      () =>
+        useField({
+          store: { storeId: 'field-prefix', metadata: { fields: { Name: { type: 'varchar' } } } } as any,
+          prop: 'Lines.Name',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    expect(a.field.fieldRefOf(row as any).value).toBe('Row');
+    a.field.fieldRefOf(row as any).value = 'Next' as any;
+    expect(row.Name).toBe('Next');
+    a.unmount();
+
+    const w = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit', fieldPrefix: 'Lines' });
+        provide('form-root', { draft: { Lines: [row] } });
+      },
+      () =>
+        useField({
+          store: { storeId: 'field-whole', metadata: { fields: { Lines: { type: 'one2many' } } } } as any,
+          prop: 'Lines',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    expect(w.field.fieldRefOf(row as any).value).toBe(row as any);
+    w.unmount();
+  });
+
+  test('asMutableArray inserts, removes, moves, clears with new array identity', async () => {
+    const draft = reactive({
+      Lines: [{ Id: '1', Name: 'A' }, { Id: '2', Name: 'B' }] as Array<Record<string, unknown>>,
+    });
+    const a = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('form-root', { draft });
+      },
+      () =>
+        useField({
+          store: {
+            storeId: 'field-arr',
+            metadata: { fields: { Lines: { type: 'one2many' } } },
+          } as any,
+          prop: 'Lines',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    const arr = a.field.asMutableArray<Record<string, unknown>>();
+    expect(arr.getItems().map(x => x.Id)).toEqual(['1', '2']);
+    arr.insertItem({ Id: '3', Name: 'C' });
+    expect(draft.Lines.map(x => x.Id)).toEqual(['1', '2', '3']);
+    arr.moveItem(2, 0);
+    expect(draft.Lines.map(x => x.Id)).toEqual(['3', '1', '2']);
+    arr.removeItemAt(99);
+    expect(draft.Lines).toHaveLength(3);
+    arr.removeItemAt(1);
+    expect(draft.Lines.map(x => x.Id)).toEqual(['3', '2']);
+    arr.clearItems();
+    expect(draft.Lines).toEqual([]);
+    a.unmount();
+  });
+
+  test('asView maps toView/fromView and fieldValueOfRow writeback', async () => {
+    const draft = { Amount: 2 };
+    const a = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('form-root', { draft });
+      },
+      () =>
+        useField({
+          store: { storeId: 'field-view', metadata: { fields: { Amount: { type: 'int' } } } } as any,
+          prop: 'Amount',
+          autoRegister: false,
+        })
+    );
+    await flushPromises();
+    const view = a.field.asView({
+      toView: (raw: any) => String(raw ?? ''),
+      fromView: (v: string) => Number(v) as any,
+    });
+    expect(view.fieldValue().value).toBe('2');
+    view.fieldValue().value = '9';
+    expect(draft.Amount).toBe(9);
+    const row = { Amount: 4 };
+    const rowView = view.fieldValueOfRow(row as any);
+    expect(rowView.value).toBe('4');
+    rowView.value = '6';
+    expect(row.Amount).toBe(6);
+    a.unmount();
+  });
+
+  test('registers agg metrics and decimal scaleField max helper', async () => {
+    clearFieldsByStore('field-metric');
+    const { clearMetricsByStore, exportMetrics } = await import('@/web/web/query/utils/registry/metric');
+    clearMetricsByStore('field-metric');
+    const a = mountUseField(
+      () => {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('form-root', { draft: { Amount: 1, Scale: 2 } });
+      },
+      () =>
+        useField({
+          store: {
+            storeId: 'field-metric',
+            metadata: {
+              fields: {
+                Amount: { type: 'decimal', scaleField: 'Scale' },
+                Scale: { type: 'int' },
+              },
+            },
+          } as any,
+          prop: 'Amount',
+          agg: [{ agg: 'sum', alias: 'TotalAmount' }, 'count'],
+        })
+    );
+    await flushPromises();
+    const metrics = exportMetrics('field-metric');
+    expect(metrics.some(s => s.alias === 'TotalAmount' || (s.field === 'Amount' && s.agg === 'sum'))).toBe(true);
+    expect(metrics.some(s => s.agg === 'count')).toBe(true);
+    expect(metrics.some(s => s.alias === 'Scale__max' || (s.field === 'Scale' && s.agg === 'max'))).toBe(true);
+    expect(a.field.meta?.type).toBe('decimal');
+    a.unmount();
+    clearMetricsByStore('field-metric');
   });
 });

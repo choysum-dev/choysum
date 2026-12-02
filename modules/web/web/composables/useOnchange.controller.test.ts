@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { ref } from 'vue';
+
+import { disposeOnchange, getOnchangeController } from '@/web/web/composables/useOnchange';
+import { fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
+
+function makeStore(onchange = fnRecorder(async () => ({ value: {}, messages: [] }))) {
+  return {
+    metadata: {
+      fields: {
+        Name: { id: '1', type: 'varchar', typeAnnotation: '' },
+        Lines: { id: '2', type: 'one2many', typeAnnotation: '', relationModel: 'demo.line' },
+        Amount: { id: '3', type: 'decimal', typeAnnotation: '' },
+      },
+    },
+    state: {} as Record<string, any>,
+    Onchange: onchange,
+  } as any;
+}
+
+describe('useOnchange controller flush residuals', () => {
+  test('error messages skip value merge but still invoke afterFlush', async () => {
+    const onchange = fnRecorder(async () => ({
+      value: { Name: 'Patched' },
+      messages: [{ level: 'error', message: 'nope' }],
+    }));
+    const store = makeStore(onchange);
+    const draft = ref({ Id: '1', Name: 'Orig' });
+    const ctrl = getOnchangeController(store, 'CtrlErr', {
+      getRoot: () => draft.value,
+      debounceMs: 0,
+    });
+    const after = fnRecorder();
+    ctrl.registerAfterFlush(after as any);
+    await ctrl.markChanged('Name', { flush: true });
+    await flushPromises();
+    expect(draft.value.Name).toBe('Orig');
+    expect(after.calls.length).toBe(1);
+    expect((after.calls[0]?.[0] as any)?.result?.messages?.[0]?.level).toBe('error');
+    disposeOnchange(store);
+  });
+
+  test('applies single-level __collectionPatch by Id and pos', async () => {
+    const onchange = fnRecorder(async () => ({
+      value: {
+        __collectionPatch: {
+          Lines: [
+            { Id: 'L1', Name: 'Updated' },
+            { pos: 1, Name: 'ByPos' },
+          ],
+        },
+        Note: 'top',
+      },
+      messages: [],
+    }));
+    const store = makeStore(onchange);
+    const draft = ref({
+      Id: '1',
+      Note: '',
+      Lines: [
+        { Id: 'L1', Name: 'A' },
+        { Id: 'L2', Name: 'B' },
+      ],
+    });
+    const ctrl = getOnchangeController(store, 'CtrlPatch', {
+      getRoot: () => draft.value,
+      debounceMs: 0,
+    });
+    await ctrl.markChanged('Lines', { flush: true });
+    await flushPromises();
+    expect(draft.value.Lines[0]?.Name).toBe('Updated');
+    expect(draft.value.Lines[1]?.Name).toBe('ByPos');
+    expect(draft.value.Note).toBe('top');
+    disposeOnchange(store);
+  });
+
+  test('clears pending when Onchange is missing', async () => {
+    const store = {
+      metadata: { fields: { Name: { type: 'varchar' } } },
+      state: {},
+    } as any;
+    const draft = ref({ Id: '1', Name: 'A' });
+    const ctrl = getOnchangeController(store, 'CtrlNoFn', {
+      getRoot: () => draft.value,
+      debounceMs: 0,
+    });
+    ctrl.pause();
+    await ctrl.markChanged('Name');
+    expect(ctrl.hasPending()).toBe(true);
+    await ctrl.flush();
+    expect(ctrl.hasPending()).toBe(false);
+    disposeOnchange(store);
+  });
+
+  test('registerAfterFlush callback errors are isolated', async () => {
+    const onchange = fnRecorder(async () => ({ value: { Name: 'N' }, messages: [] }));
+    const store = makeStore(onchange);
+    const draft = ref({ Id: '1', Name: 'A' });
+    const ctrl = getOnchangeController(store, 'CtrlCb', {
+      getRoot: () => draft.value,
+      debounceMs: 0,
+    });
+    const good = fnRecorder();
+    ctrl.registerAfterFlush(() => {
+      throw new Error('boom');
+    });
+    ctrl.registerAfterFlush(good as any);
+    await ctrl.markChanged('Name', { flush: true });
+    await flushPromises();
+    expect(good.calls.length).toBe(1);
+    expect(draft.value.Name).toBe('N');
+    disposeOnchange(store);
+  });
+
+  test('resume schedules flush when pending remains', async () => {
+    const onchange = fnRecorder(async () => ({ value: {}, messages: [] }));
+    const store = makeStore(onchange);
+    const draft = ref({ Id: '1', Name: 'A' });
+    const ctrl = getOnchangeController(store, 'CtrlResume', {
+      getRoot: () => draft.value,
+      debounceMs: 0,
+    });
+    ctrl.pause();
+    await ctrl.markChanged('Name');
+    expect(ctrl.hasPending()).toBe(true);
+    expect(onchange.calls.length).toBe(0);
+    ctrl.resume();
+    await flushPromises();
+    expect(onchange.calls.length).toBeGreaterThan(0);
+    disposeOnchange(store);
+  });
+});
