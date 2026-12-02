@@ -52,13 +52,13 @@ describe('ChangePasswordDialog submit / reset', () => {
     messageSuccess.length = 0;
     origError = ChoyMessage.error.bind(ChoyMessage);
     origSuccess = ChoyMessage.success.bind(ChoyMessage);
-    ChoyMessage.error = ((msg: string, ...rest: unknown[]) => {
+    ChoyMessage.error = ((msg: string, opts?: Parameters<typeof ChoyMessage.error>[1]) => {
       messageErrors.push(String(msg));
-      return origError(msg, ...rest);
+      return origError(msg, opts);
     }) as typeof ChoyMessage.error;
-    ChoyMessage.success = ((msg: string, ...rest: unknown[]) => {
+    ChoyMessage.success = ((msg: string, opts?: Parameters<typeof ChoyMessage.success>[1]) => {
       messageSuccess.push(String(msg));
-      return origSuccess(msg, ...rest);
+      return origSuccess(msg, opts);
     }) as typeof ChoyMessage.success;
   }
 
