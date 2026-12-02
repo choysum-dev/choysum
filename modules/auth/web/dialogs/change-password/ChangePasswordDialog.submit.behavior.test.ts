@@ -162,3 +162,4 @@ describe('ChangePasswordDialog submit / reset', () => {
     m.unmount();
   });
 });
+
