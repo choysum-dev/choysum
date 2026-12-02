@@ -243,4 +243,121 @@ describe('ChoyManyToManyTreeField patch coverage', () => {
 
     m.unmount();
   });
+
+  test('parseChildrenValue and loadTreeRows empty / failure residuals', async () => {
+    const binding = makeBinding({ items: [], relationStore: undefined });
+    const m = mountApp(ChoyManyToManyTreeField as any, {
+      props: { binding, renderMode: 'form', lazy: true },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+
+    expect(ss.parseChildrenValue(null)).toEqual([]);
+    expect(ss.parseChildrenValue('')).toEqual([]);
+    expect(ss.parseChildrenValue('not-json')).toEqual([]);
+    expect(ss.parseChildrenValue('[1,2]')).toEqual([1, 2]);
+    expect(ss.parseChildrenValue('{bad')).toEqual([]);
+    expect(ss.parseChildrenValue({ items: [{ Id: 'a' }] })).toEqual([{ Id: 'a' }]);
+    expect(ss.parseChildrenValue({ values: [9] })).toEqual([9]);
+    expect(ss.normalizeRow(null)).toEqual({});
+    expect(ss.normalizeRow({ toEntity: () => ({ Id: 'e1' }) })).toEqual({ Id: 'e1' });
+
+    await ss.loadTreeRows();
+    expect(ss.treeData).toEqual([]);
+
+    m.unmount();
+  });
+
+  test('loadTreeRows Search failure clears tree; onCheck applies checked keys', async () => {
+    const Search = fnRecorder(async () => {
+      throw new Error('search-fail');
+    });
+    const binding = makeBinding({
+      items: [],
+      relationStore: relationStoreStub({ Search }),
+    });
+    const m = mountApp(ChoyManyToManyTreeField as any, {
+      props: { binding, renderMode: 'form', lazy: true },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    await ss.loadTreeRows();
+    expect(ss.treeData).toEqual([]);
+
+    ss.treeData = [
+      {
+        __id: 'c9',
+        __label: 'Nine',
+        __order: 0,
+        __depth: 1,
+        raw: { Id: 'c9', DisplayName: 'Nine' },
+      },
+    ];
+    ss.editTreeRef = { getCheckedKeys: () => ['c9'], setCheckedKeys: () => {} };
+    ss.displayTreeRef = { setCheckedKeys: () => {} };
+    ss.onCheck({}, { checkedKeys: ['ignored'] });
+    const afterCheck = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
+    expect(afterCheck).toHaveLength(1);
+    expect(afterCheck[0]?.Id).toBe('c9');
+    expect(afterCheck[0]?.DisplayName).toBe('Nine');
+
+    const beforeSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
+    ss.syncingTree = true;
+    ss.onCheck({}, { checkedKeys: ['c9', 'extra'] });
+    ss.syncingTree = false;
+    const afterSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
+    expect(afterSyncGuard).toEqual(beforeSyncGuard);
+
+    m.unmount();
+  });
+
+  test('loadTreeNode lazy gates and toggleNodeExpanded without expand fn', async () => {
+    const binding = makeBinding({
+      items: [],
+      relationStore: relationStoreStub(),
+    });
+    const m = mountApp(ChoyManyToManyTreeField as any, {
+      props: { binding, renderMode: 'form', lazy: false, expandOnClickNode: true },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+
+    let resolved: any = null;
+    await ss.loadTreeNode({ level: 1, data: { __id: 'x' } }, (data: any) => {
+      resolved = data;
+    });
+    expect(resolved).toEqual([]);
+
+    const mLazy = mountApp(ChoyManyToManyTreeField as any, {
+      props: {
+        binding: makeBinding({ items: [], relationStore: relationStoreStub() }),
+        renderMode: 'form',
+        lazy: true,
+        expandOnClickNode: true,
+      },
+    });
+    await flushPromises();
+    const ssl = mLazy.setupState() as any;
+    resolved = null;
+    await ssl.loadTreeNode({ level: 0 }, (data: any) => {
+      resolved = data;
+    });
+    expect(resolved).toBe(ssl.treeData);
+
+    const node: any = { expanded: false };
+    ssl.toggleNodeExpanded(node);
+    expect(node.expanded).toBe(true);
+    ssl.toggleNodeExpanded(node);
+    expect(node.expanded).toBe(false);
+    let threw = false;
+    try {
+      ssl.toggleNodeExpanded(null);
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(false);
+
+    m.unmount();
+    mLazy.unmount();
+  });
 });

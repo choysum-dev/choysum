@@ -271,4 +271,33 @@ describe('ChoyManyToOneRefField display hydrate', () => {
     m.unmount();
     clearModelRouteIndex();
   });
+
+  test('Browse rejection is swallowed; resolveDisplayItem / openable residuals', async () => {
+    const Browse = fnRecorder(async () => {
+      throw new Error('browse-fail');
+    });
+    const { binding, value } = makeBinding({
+      value: 'cur-missing',
+      relationStore: { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' },
+    });
+    const m = mountRef(binding);
+    await flushPromises();
+    await nextTick();
+    expect(Browse.calls.length).toBe(1);
+    // Rejection is swallowed by .catch(() => {}); display stays on the bare id fallback.
+    expect(m.text()).toContain('cur-missing');
+
+    const ss = m.setupState() as any;
+    expect(ss.resolveDisplayItem(null)).toBeNull();
+    expect(ss.resolveDisplayItem(42)).toBeNull();
+    expect(ss.resolveDisplayItem({ Id: 'x', DisplayName: 'X' })).toEqual({ Id: 'x', DisplayName: 'X' });
+    expect(ss.isDisplayOpenable(null)).toBe(false);
+    expect(ss.isDisplayOpenable({ Id: '' })).toBe(false);
+
+    ss.onDisplayValueClick(null, { type: 'click' });
+    ss.onDisplayValueKeydown({ Id: 'cur-1' }, { key: 'Tab', preventDefault: () => {} });
+    value.value = null;
+    await nextTick();
+    m.unmount();
+  });
 });
