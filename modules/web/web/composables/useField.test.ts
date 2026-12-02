@@ -428,37 +428,43 @@ describe('useField fieldRef / asMutableArray / asView / metrics', () => {
     clearFieldsByStore('field-metric');
     const { clearMetricsByStore, exportMetrics } = await import('@/web/web/query/utils/registry/metric');
     clearMetricsByStore('field-metric');
-    const a = mountUseField(
-      () => {
-        useProvideViewScope({ kind: 'Form', mode: 'edit' });
-        provide('form-root', { draft: { Amount: 1, Scale: 2 } });
-      },
-      () =>
-        useField({
-          store: {
-            storeId: 'field-metric',
-            metadata: {
-              fields: {
-                Amount: { type: 'decimal', scaleField: 'Scale' },
-                Scale: { type: 'int' },
+    let unmount: (() => void) | undefined;
+    try {
+      const a = mountUseField(
+        () => {
+          useProvideViewScope({ kind: 'Form', mode: 'edit' });
+          provide('form-root', { draft: { Amount: 1, Scale: 2 } });
+        },
+        () =>
+          useField({
+            store: {
+              storeId: 'field-metric',
+              metadata: {
+                fields: {
+                  Amount: { type: 'decimal', scaleField: 'Scale' },
+                  Scale: { type: 'int' },
+                },
               },
-            },
-          } as any,
-          prop: 'Amount',
-          agg: [{ agg: 'sum', alias: 'TotalAmount' }, 'count'],
-        })
-    );
-    await flushPromises();
-    const metrics = exportMetrics('field-metric');
-    expect(
-      metrics.some(s => s.alias === 'TotalAmount' && s.field === 'Amount' && s.agg === 'sum')
-    ).toBe(true);
-    expect(metrics.some(s => s.field === 'Amount' && s.agg === 'count')).toBe(true);
-    expect(metrics.some(s => s.alias === 'Scale__max' && s.field === 'Scale' && s.agg === 'max')).toBe(
-      true
-    );
-    expect(a.field.meta?.type).toBe('decimal');
-    a.unmount();
-    clearMetricsByStore('field-metric');
+            } as any,
+            prop: 'Amount',
+            agg: [{ agg: 'sum', alias: 'TotalAmount' }, 'count'],
+          })
+      );
+      unmount = a.unmount;
+      await flushPromises();
+      const metrics = exportMetrics('field-metric');
+      expect(
+        metrics.some(s => s.alias === 'TotalAmount' && s.field === 'Amount' && s.agg === 'sum')
+      ).toBe(true);
+      expect(metrics.some(s => s.field === 'Amount' && s.agg === 'count')).toBe(true);
+      expect(
+        metrics.some(s => s.alias === 'Scale__max' && s.field === 'Scale' && s.agg === 'max')
+      ).toBe(true);
+      expect(a.field.meta?.type).toBe('decimal');
+    } finally {
+      unmount?.();
+      clearMetricsByStore('field-metric');
+      clearFieldsByStore('field-metric');
+    }
   });
 });

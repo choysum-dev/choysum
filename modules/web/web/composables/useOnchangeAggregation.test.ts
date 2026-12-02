@@ -38,6 +38,7 @@ describe('useOnchangeAggregation', () => {
   afterEach(() => {
     stopConfirmWatch?.();
     stopConfirmWatch = undefined;
+    if (useConfirmChoyStore().open) resolveConfirmChoy('dismiss');
     ChoyMessage.error = origError;
     ChoyMessage.warning = origWarn;
     ChoyMessage.info = origInfo;
