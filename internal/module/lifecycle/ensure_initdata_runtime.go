@@ -93,10 +93,36 @@ func ensureInitdataRuntime(
 	if len(merged) == 0 {
 		return nil
 	}
+	if scriptsUnchanged(jsExec.GetJsScripts(), merged) {
+		return nil
+	}
 	if err := jsExec.Reload(merged...); err != nil {
 		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
 	}
 	return nil
+}
+
+// scriptsUnchanged reports whether current and merged script lists match by
+// FileName and Content in order (nil entries compared as empty).
+func scriptsUnchanged(current, merged []*jsengine.JsScript) bool {
+	if len(current) != len(merged) {
+		return false
+	}
+	for i := range merged {
+		var curName, curContent, merName, merContent string
+		if current[i] != nil {
+			curName = current[i].FileName
+			curContent = current[i].Content
+		}
+		if merged[i] != nil {
+			merName = merged[i].FileName
+			merContent = merged[i].Content
+		}
+		if curName != merName || curContent != merContent {
+			return false
+		}
+	}
+	return true
 }
 
 func installedAppScripts(runtimeScope scope.Scope) []*jsengine.JsScript {

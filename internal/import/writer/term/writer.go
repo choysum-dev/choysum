@@ -23,8 +23,10 @@ func init() {
 	registry.RegisterWriter(importpkg.ProfileTerminology, Writer{})
 }
 
-// Writer applies terminology units. When an ORM caller is on ctx, rows go through
-// TS TranslationTerm Create/Update; otherwise UpsertPackagedTerms (Go table write).
+// Writer applies terminology units. When an ORM caller is on ctx, each PO is
+// written once via TranslationTerm.ImportPackaged (Go CreateInBatches under the
+// bridge); otherwise UpsertPackagedTerms runs directly. Host apps that lack a
+// callable TranslationTerm.ImportPackaged fall back to the Go path.
 type Writer struct{}
 
 // Write implements registry.Writer.
@@ -42,9 +44,7 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 		}
 		var stats *i18nimport.ImportStats
 		if useORM {
-			stats, err = upsertPackagedTermsORM(ctx, txScope, caller, reg, u.Application, u.ModuleName, u.Lang, raw)
-			// Host apps may lack a callable TranslationTerm.Search on the loaded
-			// runtime (e.g. partner_* unit installs); fall back to Go table write.
+			stats, err = importPackagedViaORM(ctx, caller, u.Application, u.ModuleName, u.Lang, raw)
 			if err != nil && isTranslationTermServiceUnavailable(err) {
 				stats, err = i18nimport.UpsertPackagedTerms(txScope, reg, u.Application, u.ModuleName, u.Lang, raw)
 			}
@@ -66,5 +66,6 @@ func isTranslationTermServiceUnavailable(err error) bool {
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "service not found") ||
 		strings.Contains(msg, "is not defined") ||
+		strings.Contains(msg, "importpackaged") ||
 		strings.Contains(msg, "translationterm.search")
 }

@@ -520,7 +520,8 @@ export default class TranslationTermBaseModel extends BaseModel {
   }
 
   /**
-   * Packaged PO upsert via Go shared helper (not the install default path).
+   * Packaged PO upsert: install/lifecycle default entry that forwards to
+   * $choysum.i18n.upsertPackagedTerms (Go CreateInBatches).
    */
   static async ImportPackaged<C extends ModelCtor>(
     this: C,

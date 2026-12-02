@@ -25,8 +25,9 @@ import (
 )
 
 type reloadCaptureExec struct {
-	scripts  []*jsengine.JsScript
-	reloaded []*jsengine.JsScript
+	scripts     []*jsengine.JsScript
+	reloaded    []*jsengine.JsScript
+	reloadCount int
 }
 
 func (e *reloadCaptureExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
@@ -38,6 +39,8 @@ func (e *reloadCaptureExec) SetJsScripts(scripts []*jsengine.JsScript) {
 }
 func (e *reloadCaptureExec) Reload(scripts ...*jsengine.JsScript) error {
 	e.reloaded = append([]*jsengine.JsScript{}, scripts...)
+	e.scripts = append([]*jsengine.JsScript{}, scripts...)
+	e.reloadCount++
 	return nil
 }
 func (e *reloadCaptureExec) AppendJsScripts(...*jsengine.JsScript) {}
@@ -169,6 +172,54 @@ func TestEnsureInitdataRuntime_reloadError(t *testing.T) {
 	}
 }
 
+func TestEnsureInitdataRuntime_skipsUnchangedReload(t *testing.T) {
+	t.Parallel()
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{{FileName: "app.js", Content: "ready"}},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, nil); err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	if exec.reloadCount != 0 {
+		t.Fatalf("first reloadCount=%d want 0 (already loaded)", exec.reloadCount)
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "extra.js", Contents: []byte("new")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("second reloadCount=%d want 1", exec.reloadCount)
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("third: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("third reloadCount=%d want 1 (unchanged skip)", exec.reloadCount)
+	}
+}
+
+func TestScriptsUnchanged(t *testing.T) {
+	t.Parallel()
+	a := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	b := &jsengine.JsScript{FileName: "a.js", Content: "1"}
+	if !scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{b}) {
+		t.Fatal("equal scripts")
+	}
+	if scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{a, b}) {
+		t.Fatal("len mismatch")
+	}
+	if scriptsUnchanged([]*jsengine.JsScript{a}, []*jsengine.JsScript{{FileName: "a.js", Content: "2"}}) {
+		t.Fatal("content mismatch")
+	}
+	if !scriptsUnchanged([]*jsengine.JsScript{nil}, []*jsengine.JsScript{nil}) {
+		t.Fatal("nil entries")
+	}
+}
+
 func TestReadJSScriptFile(t *testing.T) {
 	t.Parallel()
 	if got := readJSScriptFile("/no/such/file.js"); got != nil {
@@ -296,8 +347,9 @@ func TestEnsureInitdataRuntime_skipsDuplicateDistScript(t *testing.T) {
 	if err := EnsureInitdataRuntime(exec, rs, nil); err != nil {
 		t.Fatalf("EnsureInitdataRuntime: %v", err)
 	}
-	if len(exec.reloaded) != 1 {
-		t.Fatalf("reloaded=%d want single script", len(exec.reloaded))
+	// Dist duplicate is not merged; script set is unchanged so Reload is skipped.
+	if exec.reloadCount != 0 {
+		t.Fatalf("reloadCount=%d want 0 (unchanged after skipping duplicate dist)", exec.reloadCount)
 	}
 }
 
