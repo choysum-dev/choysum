@@ -38,6 +38,49 @@ func TestRecomputeKeys_NilAndFailure(t *testing.T) {
 	}
 }
 
+func TestInDBTransactionAndFlushInsideOuterTX(t *testing.T) {
+	if inDBTransaction(nil) {
+		t.Fatal("nil db must not report an open transaction")
+	}
+	if inDBTransaction(&gorm.DB{}) {
+		t.Fatal("empty gorm.DB must not report an open transaction")
+	}
+
+	db := openRecomputeTestDB(t)
+	if inDBTransaction(db) {
+		t.Fatal("idle connection pool must not report an open transaction")
+	}
+
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+	raw := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "r-outer", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "OuterFlush",
+		Application: "a",
+		Path:        "/outer.ts",
+		ModuleId:    sql.NullString{String: "mod-outer", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(raw).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if !inDBTransaction(tx) {
+			t.Fatal("expected inDBTransaction true inside Transaction")
+		}
+		return FlushEffective(tx, []LogicalKey{{Application: "a", Name: "OuterFlush"}})
+	})
+	if err != nil {
+		t.Fatalf("FlushEffective inside outer TX: %v", err)
+	}
+	var count int64
+	if err := db.Model(&pkgmeta.Model{}).Where("application = ? AND name = ?", "a", "OuterFlush").Count(&count).Error; err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("effective count=%d", count)
+	}
+}
+
 func TestRecomputeEffective_NilAndInvalid(t *testing.T) {
 	if err := recomputeEffective(nil, "a", "X"); err == nil || !strings.Contains(err.Error(), "db is nil") {
 		t.Fatalf("expected nil db error, got %v", err)

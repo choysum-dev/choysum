@@ -14,6 +14,8 @@ import (
 )
 
 // inspectTables inspects live tables using GORM migrator APIs.
+// When every desired table is missing, returns a create-only LiveSchema after
+// HasTable probes and skips ColumnTypes / GetIndexes / row probes.
 func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 	live := LiveSchema{
 		Tables:   make(map[string]bool),
@@ -25,6 +27,7 @@ func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 		return live, fmt.Errorf("db is nil")
 	}
 	mig := db.Migrator()
+	existing := make([]string, 0, len(tables))
 	for _, table := range tables {
 		table = strings.TrimSpace(table)
 		if table == "" {
@@ -35,6 +38,13 @@ func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 			continue
 		}
 		live.Tables[table] = true
+		existing = append(existing, table)
+	}
+	if len(existing) == 0 {
+		return live, nil
+	}
+
+	for _, table := range existing {
 		live.Columns[table] = make(map[string]LiveColumn)
 		live.Indexes[table] = nil
 

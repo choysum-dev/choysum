@@ -1193,6 +1193,41 @@ func (p *BackendPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor jsexe
 				if err != nil {
 					return api.OnLoadResult{}, err
 				}
+
+				// Reuse a prior ParserResult when the final OnLoad content is unchanged
+				// (build pass after SetParserResults). Extends rewrites / entry appends
+				// change content and force a fresh Parse. Tsconfig is still validated above.
+				if parserResult != nil {
+					prior := parserResult.Content
+					if prior == "" {
+						prior = parserResult.RawContent
+					}
+					if prior == content {
+						// Still publish so HandleParserResults drains the full set
+						// (it rebuilds ParserResults from the channel only).
+						p.PublishParserResult(parserResult)
+						result := api.OnLoadResult{
+							Contents: &content,
+							Loader:   api.LoaderTS,
+						}
+						if !virtualLoad {
+							_, virtualLoad = p.lookupVirtualSource(args.Path)
+						}
+						if virtualLoad {
+							resolveDir := filepath.Dir(args.Path)
+							if _, err := os.Stat(args.Path); err != nil {
+								if p.Module != nil && strings.TrimSpace(p.Module.Path) != "" {
+									if parent := filepath.Dir(p.Module.Path); parent != "" && parent != "." {
+										resolveDir = parent
+									}
+								}
+							}
+							result.ResolveDir = resolveDir
+						}
+						return result, nil
+					}
+				}
+
 				parserResult, err = p.Parser.Parse(pathAlias, args.Path, content)
 				if err != nil {
 					p.Env.Logger().Error("typescript file parsing failed", "error", err)

@@ -42,10 +42,22 @@ func (k LogicalKey) Valid() bool {
 	return n.Application != "" && n.Name != ""
 }
 
+// inDBTransaction reports whether db is already bound to an open SQL transaction
+// (GORM TxCommitter). Used to avoid per-key nested Transaction/savepoints when
+// FlushEffective runs inside an install/upgrade Required TX.
+func inDBTransaction(db *gorm.DB) bool {
+	if db == nil || db.Statement == nil || db.Statement.ConnPool == nil {
+		return false
+	}
+	_, ok := db.Statement.ConnPool.(gorm.TxCommitter)
+	return ok
+}
+
 // recomputeKeys rebuilds effective projections for each logical key (deduped).
-// Safe to call inside an outer transaction.
-func recomputeKeys(tx *gorm.DB, keys []LogicalKey) error {
-	if tx == nil {
+// Safe to call inside an outer transaction: all keys share that TX. When called
+// outside a TX, opens a single Transaction for the whole key set.
+func recomputeKeys(db *gorm.DB, keys []LogicalKey) error {
+	if db == nil {
 		return fmt.Errorf("db is nil")
 	}
 	seen := map[string]LogicalKey{}
@@ -56,12 +68,20 @@ func recomputeKeys(tx *gorm.DB, keys []LogicalKey) error {
 		}
 		seen[n.Application+"\x00"+n.Name] = n
 	}
-	for _, key := range seen {
-		if err := recomputeEffective(tx, key.Application, key.Name); err != nil {
-			return err
+	run := func(tx *gorm.DB) error {
+		for _, key := range seen {
+			if err := recomputeEffectiveTx(tx, key); err != nil {
+				return err
+			}
 		}
+		return nil
 	}
-	return nil
+	if inDBTransaction(db) {
+		return run(db)
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		return run(tx)
+	})
 }
 
 // FlushEffective rebuilds effective projections for the given keys (deduped).
@@ -81,6 +101,9 @@ func recomputeEffective(db *gorm.DB, application, name string) error {
 	key := LogicalKey{Application: application, Name: name}.Normalized()
 	if !key.Valid() {
 		return fmt.Errorf("recompute requires non-empty application and name")
+	}
+	if inDBTransaction(db) {
+		return recomputeEffectiveTx(db, key)
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		return recomputeEffectiveTx(tx, key)
@@ -142,6 +165,7 @@ func recomputeEffectiveTx(tx *gorm.DB, key LogicalKey) error {
 
 	effID := ""
 	var tip pkgmeta.Model
+	var reuseServiceIDs map[string]string
 	if len(existing) > 0 {
 		// Prefer tip-like id: newest UpdatedAt then Id (stable across sibling IMD leftovers).
 		tip = existing[0]
@@ -155,6 +179,19 @@ func recomputeEffectiveTx(tx *gorm.DB, key LogicalKey) error {
 		if tip.Id.Valid && tip.Id.String != "" {
 			effID = tip.Id.String
 		}
+		// Capture tip service ids before subtree delete so Auth ACL (meta_service_id) stays valid.
+		var err error
+		reuseServiceIDs, err = loadEffectiveServiceIDsByName(tx, tip.Id.String)
+		if err != nil {
+			return err
+		}
+		for _, row := range existing {
+			if row.Id.Valid {
+				if err := deleteEffectiveModelTree(tx, row.Id.String); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	if effID == "" {
 		rawTip := pickTipRaw(raws)
@@ -162,20 +199,6 @@ func recomputeEffectiveTx(tx *gorm.DB, key LogicalKey) error {
 			effID = rawTip.Id.String
 		} else {
 			effID = xid.New().String()
-		}
-	}
-
-	// Capture tip service ids before subtree delete so Auth ACL (meta_service_id) stays valid.
-	reuseServiceIDs, err := loadEffectiveServiceIDsByName(tx, tip.Id.String)
-	if err != nil {
-		return err
-	}
-
-	for _, row := range existing {
-		if row.Id.Valid {
-			if err := deleteEffectiveModelTree(tx, row.Id.String); err != nil {
-				return err
-			}
 		}
 	}
 
