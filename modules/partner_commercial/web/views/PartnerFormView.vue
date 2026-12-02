@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <Xpath :expr="PARTNER_DETAIL_TAB_PANELS_XPATH" position="inside">
+  <Xpath expr="//*[@data-anchor='partner.detail.tab-panels']" position="inside">
     <ChoyTab
       value="commercial_identifiers"
       :label="_t('Identifiers and Commercial Extensions')"
@@ -85,7 +85,6 @@ import {
   ChoyOneToManyField,
   ChoyOneToManyKanbanField,
   ChoyTab,
-  PARTNER_DETAIL_TAB_PANELS_XPATH,
 } from '@/web';
 import PartnerIdentifierFormView from '@/partner_commercial/web/views/PartnerIdentifierFormView.vue';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -164,7 +163,6 @@ export default defineComponent({
       _t,
       partnerIdentifierActions,
       PartnerIdentifierFormView,
-      PARTNER_DETAIL_TAB_PANELS_XPATH,
       defaultIdentifierRecord,
       canEditIdentifiers,
       resolveCountryLabel,

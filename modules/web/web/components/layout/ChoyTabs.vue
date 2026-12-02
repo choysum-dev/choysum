@@ -47,8 +47,7 @@ export type ChoyTabsVariant = 'line' | 'pill';
  * Default variant is line (left-aligned underline) for form notebooks;
  * pass variant="pill" for compact muted toolbars (kit default look).
  * Line styles live in scoped CSS so they win over kit utilities (cn does not tw-merge).
- * `dataAnchor` overrides the default L1 anchor for IMD extension points
- * (e.g. partner.detail.tab-panels).
+ * `dataAnchor` overrides the default L1 anchor for IMD extension points.
  * `equalPaneHeight` stacks force-mounted panes in one grid cell so dialogs keep
  * a stable height across tabs (inactive panes use visibility, not display:none).
  */
