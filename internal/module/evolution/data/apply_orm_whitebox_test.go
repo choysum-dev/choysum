@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -409,6 +410,22 @@ func TestApplyFilesORM_flushBranchesWhitebox(t *testing.T) {
 	})
 	if err := l.applyFilesORM(context.Background(), mod, []string{"b.json"}, &failFlushCaller{failCreateMany: true}); err == nil {
 		t.Fatal("want flush error on model switch")
+	}
+
+	emptyTable := &meta.Model{Application: "auth", Name: "EmptyTable", ModelTable: ""}
+	emptyTable.Id.String = xid.New().String()
+	emptyTable.Id.Valid = true
+	if err := tx.Create(emptyTable).Error; err != nil {
+		t.Fatal(err)
+	}
+	writeInitdataFileForWhitebox(t, dir, "c.json", []record{
+		{Module: "auth", Name: "hold_a", Application: "auth", Model: "group", Values: map[string]any{"code": "HA"}},
+		{Module: "auth", Name: "hold_b", Application: "auth", Model: "group", Values: map[string]any{"code": "HB"}},
+		{Module: "auth", Name: "bad_prep", Application: "auth", Model: "EmptyTable", Values: map[string]any{"code": "X"}},
+	})
+	err := l.applyFilesORM(context.Background(), mod, []string{"c.json"}, &failFlushCaller{failCreateMany: true})
+	if err == nil || !strings.Contains(err.Error(), "also flush pending creates") {
+		t.Fatalf("want prepare+flush combined error, got %v", err)
 	}
 }
 
