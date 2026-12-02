@@ -182,3 +182,89 @@ test('decimal utils: normalizeDecimalByMeta handles envelope, infinity and null 
   const fromNull = normalizeDecimalByMeta(meta, null);
   expect(fromNull).toBeUndefined();
 });
+
+test('decimal utils: isDecimal duck type requires Decimal* constructor and times', () => {
+  expect(
+    isDecimal({
+      constructor: { name: 'Decimal' },
+      toString: () => '1',
+      toNumber: () => 1,
+      plus: () => 1,
+      times: () => 1,
+    })
+  ).toBe(true);
+  expect(
+    isDecimal({
+      constructor: { name: 'Decimal' },
+      toString: () => '1',
+      toNumber: () => 1,
+      plus: () => 1,
+    })
+  ).toBe(false);
+  expect(
+    isDecimal({
+      constructor: { name: 'Foo' },
+      toString: () => '1',
+      toNumber: () => 1,
+      plus: () => 1,
+      times: () => 1,
+    })
+  ).toBe(false);
+});
+
+test('decimal utils: isDecimalLike accepts sd number without decimalPlaces', () => {
+  expect(isDecimalLike({ sd: 2, toString: () => '1' })).toBe(true);
+  expect(isDecimalLike({ sd: () => 2 })).toBe(true);
+  expect(isDecimalLike({})).toBe(false);
+  expect(isDecimalLike(null)).toBe(false);
+});
+
+test('decimal utils: serialize preserves Date/Map and normalizes envelopes', () => {
+  const d = new Date('2026-01-01T00:00:00.000Z');
+  expect(serialize(d)).toBe(d);
+  expect((serialize(d) as Date).getTime()).toBe(d.getTime());
+  const m = new Map([['a', 1]]);
+  expect(serialize(m)).toBe(m);
+  expect((serialize(m) as Map<string, number>).get('a')).toBe(1);
+  expect(serialize({ $bigdecimal: 7 })).toEqual({ $bigdecimal: '7' });
+  expect(serialize([1n, null])).toEqual([{ $bigint: '1' }, null]);
+});
+
+test('decimal utils: asBigdecimal and toDecimalString residual branches', () => {
+  expect(asBigdecimal(null)).toBeNull();
+  expect(asBigdecimal(undefined)).toBeUndefined();
+  const passthrough = { other: 1 };
+  expect(asBigdecimal(passthrough)).toBe(passthrough);
+  expect(asBigdecimal('4.50')).toEqual({ $bigdecimal: '4.50' });
+
+  expect(toDecimalString(new Decimal('9.00'))).toBe('9');
+  expect(toDecimalString(3)).toBe('3');
+  expect(toDecimalString('1.5')).toBe('1.5');
+  expect(toDecimalString({ nope: true })).toBeUndefined();
+});
+
+test('decimal utils: getScaleAndRound reads select meta and decimalEqual envelopes', () => {
+  const fromSelect = getScaleAndRound({ select: { scale: 3, round: 'ROUND_FLOOR' } } as any);
+  expect(fromSelect.scale).toBe(3);
+  expect(fromSelect.round).toBe((Decimal as any).ROUND_FLOOR);
+
+  expect(decimalEqual({ $bigdecimal: '2.0' }, '2')).toBe(true);
+  expect(decimalEqual('2', '3')).toBe(false);
+  expect(decimalEqual('bad', '1')).toBe(false);
+});
+
+test('decimal utils: normalizeDecimalByMeta accepts toString carriers and select precision', () => {
+  const meta = { select: { precision: 6, scale: 2, round: 'ROUND_HALF_UP' } } as any;
+  const fromStringer = normalizeDecimalByMeta(meta, {
+    toString() {
+      return '12.345';
+    },
+  });
+  expect((fromStringer as Decimal).toString()).toBe('12.35');
+
+  const already = normalizeDecimalByMeta(meta, new Decimal('1.234'));
+  expect((already as Decimal).toString()).toBe('1.23');
+
+  const overflowSd = normalizeDecimalByMeta({ column: { precision: 2, scale: 0 } } as any, '123');
+  expect(overflowSd).toBeUndefined();
+});
