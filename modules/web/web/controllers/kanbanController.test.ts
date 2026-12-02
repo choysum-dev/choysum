@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-
 import { createKanbanController } from './kanbanController';
 import { asyncFnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
 import { clearMetricsByStore } from '@/web/web/query/utils/registry/metric';
@@ -200,5 +199,22 @@ describe('createKanbanController refresh and cache reset', () => {
     expect(fetches).toBe(0);
     expect(controller.laneRecords.value.todo?.map(r => r.key)).toEqual(['1']);
   });
+
+  test('preloadLane fetches and stores records when lane cache is empty', async () => {
+    let fetches = 0;
+    const store = makeStore({
+      Search: async () => {
+        fetches += 1;
+        return [{ Id: '42', Name: 'Card' }];
+      },
+    });
+    const controller = createKanbanController(store);
+    seedLanes(controller);
+    expect(controller.laneRecords.value.todo).toBeUndefined();
+    await controller.preloadLane('todo');
+    await flushPromises();
+    expect(fetches).toBeGreaterThan(0);
+    const keys = (controller.laneRecords.value.todo || []).map(r => r.key || r.payload?.Id);
+    expect(keys).toContain('42');
+  });
 });
-// D5 CI poke 1796230843
