@@ -575,7 +575,9 @@ func (l *Loader) ApplyModule(ctx context.Context, mod *meta.Module, opts ApplyOp
 	return nil
 }
 
-// ApplyFiles applies the given relative data files (relative to the module root).
+// ApplyFiles applies the given relative data files (relative to the module root)
+// via host SQL writes. Lifecycle install/upgrade must use ApplyFilesORM; this path
+// remains for tests and e2e fixtures that have not yet injected an ORM caller.
 // It enforces the same ownership and validation rules as ApplyModule.
 func (l *Loader) ApplyFiles(ctx context.Context, mod *meta.Module, files []string) error {
 	if l == nil || l.runtimeScope == nil {

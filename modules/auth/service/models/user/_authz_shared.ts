@@ -114,6 +114,28 @@ export function hashPassword(password: string): string {
 }
 
 /**
+ * Build the web Login transport prehash: "$CH$" + sha256Hex("<password>:<username>").
+ * Must stay aligned with hashPasswordClient / initialsetup.ClientHash.
+ */
+export function clientTransportPasswordHash(password: string, username: string): string {
+  if (typeof password !== 'string' || typeof username !== 'string') {
+    throw new TypeError('Password and username must be strings');
+  }
+  const crypto = resolveChoysum()?.crypto;
+  if (!crypto?.sha256Hex) {
+    throw new Error('Choysum crypto.sha256Hex is not initialized');
+  }
+  return `$CH$${crypto.sha256Hex(`${password}:${username}`)}`;
+}
+
+/**
+ * Hash a plaintext install/seed password the same way Web Login will verify it.
+ */
+export function hashInstallPassword(password: string, username: string): string {
+  return hashPassword(clientTransportPasswordHash(password, username));
+}
+
+/**
  * Verify a plaintext or client-hashed password against the stored hash.
  */
 export function verifyPassword(password: string, hashedPassword: string): boolean {

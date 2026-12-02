@@ -13,7 +13,11 @@ import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import { assertTargetRecordReadable } from '../target_record';
 import { publishRecordEventAppendedTip } from '../tips';
-import { isUnlinkAppendAfterDelete } from '@/core/service/orm/model/field_tracking';
+import {
+  isCreateAppendAfterCreate,
+  isUnlinkAppendAfterDelete,
+} from '@/core/service/orm/model/field_tracking';
+import { isInstallModeContext } from '@/core/service/api/authz';
 
 /** RecordEvent.Type closed set. */
 export const RECORD_EVENT_TYPES = ['create', 'update', 'unlink', 'action'] as const;
@@ -417,7 +421,9 @@ export default class RecordEvent extends PolymorphicRecordModel {
           message: 'unlink AppendMany is reserved for delete tracking',
         });
       }
-    } else {
+    } else if (!isCreateAppendAfterCreate() && !isInstallModeContext()) {
+      // Field-tracking create already authorized the row. Lifecycle ORM seeds set
+      // install_mode and may lack a dial Search path for the target model.
       await this.assertPolymorphicTargetReadable(model, resId);
     }
 

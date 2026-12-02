@@ -8,10 +8,12 @@ import {
   __setFieldTrackingActiveCompanyIdForTest,
   __setFieldTrackingAppendForTest,
   __setFieldTrackingDialForTest,
+  isCreateAppendAfterCreate,
   isUnlinkAppendAfterDelete,
   recordFieldTrackingEvents,
   resolveTrackingCompanyField,
   serializeTrackedValue,
+  withCreateAppendAfterCreate,
   withUnlinkAppendAfterDelete,
   __valuesEqualForTest,
 } from './field_tracking';
@@ -286,8 +288,9 @@ test('recordFieldTrackingEvents skips audit.RecordEvent recursion and empty-fiel
 
   const selfMeta = MetadataStorage.instance.getModelMetadata(TrackingAuditSelfProbe as any);
   // Force the recursion guard name without depending on decorator name inference.
+  (selfMeta as any).fullModelName = 'audit.RecordEvent';
   (selfMeta as any).application = 'audit';
-  (selfMeta as any).name = 'RecordEvent';
+  (selfMeta as any).modelName = 'RecordEvent';
 
   let dialed = false;
   __setFieldTrackingAppendForTest(async () => {
@@ -318,8 +321,9 @@ test('recordFieldTrackingEvents skips audit.RecordEvent recursion and empty-fiel
     const Anon = class extends BaseModel {};
     const anonMeta = MetadataStorage.instance.getModelMetadata(Anon as any);
     if (anonMeta) {
+      (anonMeta as any).fullModelName = '';
       (anonMeta as any).application = '';
-      (anonMeta as any).name = '';
+      (anonMeta as any).modelName = '';
     }
     Object.defineProperty(Anon, 'name', { value: '' });
     dialed = false;
@@ -466,5 +470,75 @@ test('withUnlinkAppendAfterDelete toggles isUnlinkAppendAfterDelete and clears o
     else if (jsCtx && prevReq === undefined) {
       // leave deleted
     }
+  }
+});
+
+test('withCreateAppendAfterCreate toggles isCreateAppendAfterCreate and clears on throw', async () => {
+  expect(isCreateAppendAfterCreate()).toBe(false);
+  let seen = false;
+  await withCreateAppendAfterCreate(async () => {
+    expect(isCreateAppendAfterCreate()).toBe(true);
+    seen = true;
+  });
+  expect(seen).toBe(true);
+  expect(isCreateAppendAfterCreate()).toBe(false);
+
+  let throwErr: unknown;
+  try {
+    await withCreateAppendAfterCreate(async () => {
+      expect(isCreateAppendAfterCreate()).toBe(true);
+      throw new Error('create-depth-boom');
+    });
+  } catch (e) {
+    throwErr = e;
+  }
+  expect(String((throwErr as Error)?.message || '')).toMatch(/create-depth-boom/);
+  expect(isCreateAppendAfterCreate()).toBe(false);
+});
+
+test('recordFieldTrackingEvents uses decorator fullModelName not minified class name', async () => {
+  @Model('TrackFullName', { application: 'sandbox', tableName: 'test_track_full_name' })
+  class Ve extends BaseModel {
+    @Field({ type: 'varchar', size: 64, tracking: true })
+    Name!: string;
+  }
+  try {
+    let model = '';
+    __setFieldTrackingAppendForTest(async req => {
+      model = String(req?.Model || '');
+      return [];
+    });
+    await recordFieldTrackingEvents({
+      childCtor: Ve as any,
+      operation: 'create',
+      afterEntity: { Id: 'r1', Name: 'n' },
+    });
+    expect(model).toBe('sandbox.TrackFullName');
+  } finally {
+    resetTrackingTestSeams();
+  }
+});
+
+test('recordFieldTrackingEvents create arms isCreateAppendAfterCreate for AppendMany', async () => {
+  @Model('TrackCreateFlag', { application: 'test', tableName: 'test_track_create_flag' })
+  class TrackCreateFlag extends BaseModel {
+    @Field({ type: 'varchar', size: 64, tracking: true })
+    Name!: string;
+  }
+  try {
+    let armed = false;
+    __setFieldTrackingAppendForTest(async () => {
+      armed = isCreateAppendAfterCreate();
+      return [];
+    });
+    await recordFieldTrackingEvents({
+      childCtor: TrackCreateFlag as any,
+      operation: 'create',
+      afterEntity: { Id: 'r1', Name: 'n' },
+    });
+    expect(armed).toBe(true);
+    expect(isCreateAppendAfterCreate()).toBe(false);
+  } finally {
+    resetTrackingTestSeams();
   }
 });

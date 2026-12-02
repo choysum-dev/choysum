@@ -5,6 +5,7 @@ import * as authzApi from './authz';
 
 test('core/service/api authz sub-entry runtime export surface is stable', () => {
   expect(Object.keys(authzApi).sort()).toEqual([
+    'isInstallModeContext',
     'normalizeHitRuleIds',
     'parseConditionEnvelopeFromUnknown',
     'parseFieldRuleSpecFromUnknown',
@@ -17,6 +18,7 @@ test('core/service/api authz sub-entry exports are live runtime bindings', () =>
   expect(typeof authzApi.parseFieldRuleSpecFromUnknown).toBe('function');
   expect(typeof authzApi.normalizeHitRuleIds).toBe('function');
   expect(typeof authzApi.replaceConditionExprTokens).toBe('function');
+  expect(typeof authzApi.isInstallModeContext).toBe('function');
 });
 
 test('core/service/api authz sub-entry supports safe require replay', () => {
@@ -25,4 +27,5 @@ test('core/service/api authz sub-entry supports safe require replay', () => {
   expect(replay.parseFieldRuleSpecFromUnknown).toBe(authzApi.parseFieldRuleSpecFromUnknown);
   expect(replay.normalizeHitRuleIds).toBe(authzApi.normalizeHitRuleIds);
   expect(replay.replaceConditionExprTokens).toBe(authzApi.replaceConditionExprTokens);
+  expect(replay.isInstallModeContext).toBe(authzApi.isInstallModeContext);
 });

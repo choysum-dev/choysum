@@ -14,6 +14,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
 	pkgmeta "github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/datatypes"
@@ -298,6 +299,66 @@ func TestRun_LoadDemoSkipsStaleAndUninstalled(t *testing.T) {
 	}
 	if len(applied) != 1 || applied[0] != "kept" {
 		t.Fatalf("applied = %#v", applied)
+	}
+}
+
+type loadDemoScriptExec struct {
+	scripts []*jsengine.JsScript
+	reload  func(...*jsengine.JsScript) error
+}
+
+func (e *loadDemoScriptExec) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return nil, nil
+}
+func (e *loadDemoScriptExec) GetJsScripts() []*jsengine.JsScript     { return e.scripts }
+func (e *loadDemoScriptExec) SetJsScripts(scripts []*jsengine.JsScript) { e.scripts = scripts }
+func (e *loadDemoScriptExec) Reload(scripts ...*jsengine.JsScript) error {
+	if e.reload != nil {
+		return e.reload(scripts...)
+	}
+	return nil
+}
+func (e *loadDemoScriptExec) AppendJsScripts(...*jsengine.JsScript) {}
+func (e *loadDemoScriptExec) Start() error                             { return nil }
+func (e *loadDemoScriptExec) Stop() error                              { return nil }
+
+func TestExecuteLoadDemo_prepareORMRuntime(t *testing.T) {
+	db := newOpsTestDB(t)
+	failExec := &loadDemoScriptExec{
+		scripts: []*jsengine.JsScript{{FileName: "dist.js", Content: "1"}},
+		reload:  func(...*jsengine.JsScript) error { return errors.New("reload boom") },
+	}
+	o := &Ops{Scope: newOpsTestScope(t, db), Executor: failExec, Events: &recordingBus{}}
+	if err := db.Create(&pkgmeta.Module{
+		Name: "base", Version: "1.0.0", Status: pkgmeta.Installed, Path: t.TempDir(),
+		DemoStr: datatypes.JSON(`["demo/a.json"]`),
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&modmeta.ModuleCatalog{
+		ModuleName: "base", Installed: true, HasDemo: true, DemoLoaded: false,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	raw, err := marshalPlanDocument(PlanDocument{
+		ModuleOrder:  []ModuleOrderEntry{{ModuleName: "base"}},
+		BaseRevision: "load-demo",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = o.executeLoadDemo(context.Background(), &modmeta.ModuleOperation{PlanJson: raw})
+	if err == nil || !strings.Contains(err.Error(), "prepare load-demo ORM runtime") {
+		t.Fatalf("ensure runtime err=%v", err)
+	}
+
+	okExec := &loadDemoScriptExec{scripts: []*jsengine.JsScript{{FileName: "dist.js", Content: "1"}}}
+	o.Executor = okExec
+	oldApply := applyDemoFiles
+	defer func() { applyDemoFiles = oldApply }()
+	applyDemoFiles = func(context.Context, scope.Scope, *pkgmeta.Module) error { return nil }
+	if err := o.executeLoadDemo(context.Background(), &modmeta.ModuleOperation{PlanJson: raw}); err != nil {
+		t.Fatalf("execute with ORM bridge: %v", err)
 	}
 }
 

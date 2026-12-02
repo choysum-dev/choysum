@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	initdataplan "github.com/choysum-dev/choysum/internal/import/plan/initdata"
 	"github.com/choysum-dev/choysum/internal/import/registry"
@@ -21,12 +22,13 @@ func init() {
 	registry.RegisterWriter(importpkg.ProfileInitdata, Writer{})
 }
 
-// Writer delegates initdata units to the data loader.
+// Writer applies initdata file-batch units through the data loader (SQL or ORM).
 type Writer struct{}
 
 // Write implements registry.Writer.
 func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit) error {
 	loader := dataloader.New(txScope)
+	caller, useORM := importcaller.CallerFromContext(ctx)
 	for _, unit := range units {
 		u, ok := unit.(initdataplan.Unit)
 		if !ok {
@@ -37,7 +39,15 @@ func (Writer) Write(ctx context.Context, txScope scope.Scope, units []plan.Unit)
 			Path:           u.ModulePath,
 			ApplicationStr: u.Application,
 		}
-		if err := loader.ApplyFiles(ctx, mod, u.Files); err != nil {
+		var err error
+		if useORM {
+			err = loader.ApplyFilesORM(ctx, mod, u.Files, caller)
+		} else {
+			// Fallback when no InstallModeCaller is on ctx (unit tests without a JS
+			// executor). Lifecycle, e2e fixtures, and load-demo inject an ORM caller.
+			err = loader.ApplyFiles(ctx, mod, u.Files)
+		}
+		if err != nil {
 			return mapLoaderError(err)
 		}
 	}

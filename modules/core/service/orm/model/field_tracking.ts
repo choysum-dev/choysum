@@ -30,6 +30,11 @@ const UNLINK_APPEND_AFTER_DELETE_DEPTH = 'unlinkAppendAfterDeleteDepth';
 /** Fallback when no request carrier (same QuickJS isolate; shared across dual bundles). */
 const UNLINK_APPEND_AFTER_DELETE_GLOBAL = '__choysumUnlinkAppendAfterDeleteDepth';
 
+/** Request-scoped depth: create tracking may Append create without a cross-app Search probe. */
+const CREATE_APPEND_AFTER_CREATE_DEPTH = 'createAppendAfterCreateDepth';
+/** Fallback when no request carrier (same QuickJS isolate; shared across dual bundles). */
+const CREATE_APPEND_AFTER_CREATE_GLOBAL = '__choysumCreateAppendAfterCreateDepth';
+
 export type TrackedValueEnvelope = { t: string; v: unknown };
 
 type AppendEvent = {
@@ -63,34 +68,52 @@ let activeCompanyIdOverride: ActiveCompanyIdFn | undefined;
  * copies of this module by living on the shared request state / globalThis.
  */
 export function isUnlinkAppendAfterDelete(): boolean {
-  const state = getOrInitReqServiceState(getCurrentReq());
-  const reqDepth = state?.[UNLINK_APPEND_AFTER_DELETE_DEPTH];
-  if (typeof reqDepth === 'number' && reqDepth > 0) return true;
-  const g = globalThis as Record<string, unknown>;
-  const globalDepth = g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
-  return typeof globalDepth === 'number' && globalDepth > 0;
+  return readTrackingDepthFlag(UNLINK_APPEND_AFTER_DELETE_DEPTH, UNLINK_APPEND_AFTER_DELETE_GLOBAL);
 }
 
 /** Runs fn with unlink-after-delete AppendMany allowed (request-scoped; globalThis only as fallback). */
 export async function withUnlinkAppendAfterDelete<T>(fn: () => Promise<T>): Promise<T> {
+  return withTrackingDepthFlag(UNLINK_APPEND_AFTER_DELETE_DEPTH, UNLINK_APPEND_AFTER_DELETE_GLOBAL, fn);
+}
+
+/**
+ * True while field tracking is appending create events after a successful create.
+ * Skips the target-record Search probe (the write already authorized the row; a
+ * cross-app dial Search can miss dual-bundle service factories during install).
+ */
+export function isCreateAppendAfterCreate(): boolean {
+  return readTrackingDepthFlag(CREATE_APPEND_AFTER_CREATE_DEPTH, CREATE_APPEND_AFTER_CREATE_GLOBAL);
+}
+
+/** Runs fn with create-after-create AppendMany allowed (request-scoped; globalThis only as fallback). */
+export async function withCreateAppendAfterCreate<T>(fn: () => Promise<T>): Promise<T> {
+  return withTrackingDepthFlag(CREATE_APPEND_AFTER_CREATE_DEPTH, CREATE_APPEND_AFTER_CREATE_GLOBAL, fn);
+}
+
+function readTrackingDepthFlag(reqKey: string, globalKey: string): boolean {
+  const state = getOrInitReqServiceState(getCurrentReq());
+  const reqDepth = state?.[reqKey];
+  if (typeof reqDepth === 'number' && reqDepth > 0) return true;
+  const g = globalThis as Record<string, unknown>;
+  const globalDepth = g[globalKey];
+  return typeof globalDepth === 'number' && globalDepth > 0;
+}
+
+async function withTrackingDepthFlag<T>(reqKey: string, globalKey: string, fn: () => Promise<T>): Promise<T> {
   const state = getOrInitReqServiceState(getCurrentReq());
   if (state) {
-    return withBypassDepths(state, [UNLINK_APPEND_AFTER_DELETE_DEPTH], fn);
+    return withBypassDepths(state, [reqKey], fn);
   }
   // No request carrier (rare / dual-bundle bare isolate): process-local depth on globalThis.
   const g = globalThis as Record<string, unknown>;
-  const prev = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
-    ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
-    : 0;
-  g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = prev + 1;
+  const prev = typeof g[globalKey] === 'number' ? (g[globalKey] as number) : 0;
+  g[globalKey] = prev + 1;
   try {
     return await fn();
   } finally {
-    const cur = typeof g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] === 'number'
-      ? (g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] as number)
-      : 0;
-    if (cur > 1) g[UNLINK_APPEND_AFTER_DELETE_GLOBAL] = cur - 1;
-    else delete g[UNLINK_APPEND_AFTER_DELETE_GLOBAL];
+    const cur = typeof g[globalKey] === 'number' ? (g[globalKey] as number) : 0;
+    if (cur > 1) g[globalKey] = cur - 1;
+    else delete g[globalKey];
   }
 }
 
@@ -125,8 +148,11 @@ export type FieldTrackingWriteEvent = {
 
 function fullModelName(ModelCtor: ModelCtor): string {
   const meta = MetadataStorage.instance.getModelMetadata(ModelCtor);
+  // Prefer decorator fullModelName/modelName — class `.name` is minified in bundles.
+  const full = String(meta?.fullModelName || '').trim();
+  if (full) return full;
   const app = String(meta?.application || '').trim();
-  const name = String(meta?.name || ModelCtor?.name || '').trim();
+  const name = String(meta?.modelName || ModelCtor?.name || '').trim();
   return app && name ? `${app}.${name}` : name;
 }
 
@@ -282,6 +308,8 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
   };
   if (event.operation === 'delete') {
     await withUnlinkAppendAfterDelete(() => appendMany(payload));
+  } else if (event.operation === 'create') {
+    await withCreateAppendAfterCreate(() => appendMany(payload));
   } else {
     await appendMany(payload);
   }

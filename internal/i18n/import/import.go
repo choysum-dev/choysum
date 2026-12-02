@@ -49,6 +49,33 @@ type poTerm struct {
 	comments string
 }
 
+// ParsedPoTerm is one contexted PO entry after parse (msgctxt + msgid required).
+type ParsedPoTerm struct {
+	Scope    string
+	Src      string
+	Value    string
+	Kind     string
+	Comments string
+}
+
+// ParsePoTerms parses packaged PO bytes into term rows.
+// rejectedNoCtxt counts msgid entries lacking msgctxt (excluding the header).
+// obsolete counts #~ msgid lines (observability only; they do not prune rows).
+func ParsePoTerms(poText []byte) (terms []ParsedPoTerm, rejectedNoCtxt int, obsolete int) {
+	raw, rejectedNoCtxt, obsolete := parsePoTerms(poText)
+	terms = make([]ParsedPoTerm, 0, len(raw))
+	for _, t := range raw {
+		terms = append(terms, ParsedPoTerm{
+			Scope:    t.scope,
+			Src:      t.src,
+			Value:    t.value,
+			Kind:     t.kind,
+			Comments: t.comments,
+		})
+	}
+	return terms, rejectedNoCtxt, obsolete
+}
+
 // UpsertPackagedTerms is the sole packaged-term write helper: parse PO → upsert rows
 // (skip Source=override) → purge retired S7 kinds → InvalidateModule + WarmLanguage.
 // Install/CLI call this path only; do not dial model gRPC for packaged import.

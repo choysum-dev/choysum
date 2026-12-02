@@ -28,6 +28,7 @@ import (
 	_ "github.com/choysum-dev/choysum/internal/defaultengine"
 	_ "github.com/choysum-dev/choysum/internal/defaultjsexecutor"
 	_ "github.com/choysum-dev/choysum/internal/defaultscope"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	_ "github.com/choysum-dev/choysum/internal/import/runner"
 	"github.com/choysum-dev/choysum/internal/logger"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
@@ -38,6 +39,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
 	"gorm.io/datatypes"
@@ -92,6 +94,8 @@ var (
 	applyScenarioFixturesHook = applyScenarioFixtures
 	seedModuleIndexHook       = seedModuleIndexForE2E
 	newE2ERuntimeScopeHook    = newE2ERuntimeScope
+	newE2ERuntimeExecutorHook = jsexecutor.NewRuntimeExecutor
+	installModeORMCallerHook  = lifecycle.InstallModeORMCaller
 	startServerHook           = startServer
 	stopServerHook            = stopServer
 	waitForHTTP200Hook        = waitForHTTP200
@@ -545,17 +549,17 @@ func installForE2E(ctx context.Context, configPath string, moduleName string, wi
 		return xfmt.Errorf("load temp config: %w", err)
 	}
 
-	// Let module installation manage its own transaction/lease lifecycle.
-	compilerExecutor, err := jsexecutor.NewCompilerExecutor(runtimeScope)
+	// RuntimeExecutor so lifecycle initdata can Invoke __rpc__/ORM (CLI install parity).
+	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
 	if err != nil {
-		return xfmt.Errorf("create compiler executor: %w", err)
+		return xfmt.Errorf("create runtime executor: %w", err)
 	}
-	if err := compilerExecutor.Start(); err != nil {
-		return xfmt.Errorf("start compiler executor: %w", err)
+	if err := runtimeExecutor.Start(); err != nil {
+		return xfmt.Errorf("start runtime executor: %w", err)
 	}
-	defer compilerExecutor.Stop()
+	defer runtimeExecutor.Stop()
 
-	moduleLifecycle := lifecycle.NewService(runtimeScope, compilerExecutor)
+	moduleLifecycle := lifecycle.NewService(runtimeScope, runtimeExecutor)
 	return moduleLifecycle.Install(ctx, lifecycle.InstallRequest{Name: strings.TrimSpace(moduleName), WithDemo: withDemo})
 }
 
@@ -576,6 +580,23 @@ func applyScenarioFixtures(
 	}
 	if stderr == nil {
 		stderr = os.Stderr
+	}
+
+	// RuntimeExecutor + install_mode so fixtures persist through TS ORM (install parity).
+	runtimeExecutor, err := newE2ERuntimeExecutorHook(runtimeScope, nil)
+	if err != nil {
+		return xfmt.Errorf("create fixture runtime executor: %w", err)
+	}
+	if err := runtimeExecutor.Start(); err != nil {
+		return xfmt.Errorf("start fixture runtime executor: %w", err)
+	}
+	defer runtimeExecutor.Stop()
+	if err := lifecycle.EnsureInitdataRuntime(runtimeExecutor, runtimeScope, nil); err != nil {
+		return xfmt.Errorf("prepare fixture ORM runtime: %w", err)
+	}
+	ormCaller := installModeORMCallerHook(runtimeExecutor)
+	if ormCaller == nil {
+		return xfmt.Errorf("fixture ORM caller is nil")
 	}
 
 	for _, modName := range closure {
@@ -604,20 +625,28 @@ func applyScenarioFixtures(
 			}
 			continue
 		}
+		application := fixtureApplication(runtimeScope, modName)
 		// Apply in its own transaction to reduce lock contention.
 		if err := runtimeScope.Transactor().Required(ctx, func(txScope scope.Scope, _ scope.Transaction) error {
 			spec := importpkg.Spec{
-				Profile: importpkg.ProfileInitdata,
-				Caller:  importpkg.CallerE2E,
-				Policy:  importpkg.PolicyAtomic,
-				Module:  modName,
+				Profile:     importpkg.ProfileInitdata,
+				Caller:      importpkg.CallerE2E,
+				Policy:      importpkg.PolicyAtomic,
+				Module:      modName,
+				Application: application,
 				Source: importpkg.Source{
 					Format: "json",
 					Path:   filepath.Join(runtimeOptions.modulesPath, sm.DirName),
 				},
 				Options: importpkg.Options{InitdataFiles: paths},
 			}
-			_, err := importpkg.Run(ctx, txScope, spec)
+			// Prefer the TX scope context so PolicyAtomic sees the same txn as ORM writes.
+			baseCtx := ctx
+			if txScope != nil && txScope.Context() != nil {
+				baseCtx = txScope.Context()
+			}
+			runCtx := importcaller.ContextWithCaller(baseCtx, ormCaller)
+			_, err := importpkg.Run(runCtx, txScope, spec)
 			return err
 		}); err != nil {
 			return err
@@ -627,6 +656,21 @@ func applyScenarioFixtures(
 		}
 	}
 	return nil
+}
+
+func fixtureApplication(runtimeScope scope.Scope, moduleName string) string {
+	moduleName = strings.TrimSpace(moduleName)
+	if moduleName == "" || runtimeScope == nil || runtimeScope.Session() == nil {
+		return moduleName
+	}
+	var row meta.Module
+	if err := runtimeScope.Session().Where("name = ?", moduleName).Take(&row).Error; err != nil {
+		return moduleName
+	}
+	if app := strings.TrimSpace(row.ApplicationStr); app != "" {
+		return app
+	}
+	return moduleName
 }
 
 func seedModuleIndexForE2E(ctx context.Context, configPath string, packages map[string]*sourceModulePackage) error {

@@ -254,6 +254,13 @@ func (m *moduleUpgrader) upgradeAfterPrepare(
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
+	if err := ensureInitdataRuntime(installerJSExecutor(installer), m.runtimeScope, buildResult); err != nil {
+		name := ""
+		if installer != nil && installer.module != nil {
+			name = installer.module.Name
+		}
+		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
+	}
 	txHoldStarted := time.Now()
 	err := m.runUpgradeCommitTX(m.runtimeScope, m.runtimeScope.Context(), installer, fromVersion, &buildResult, persistLater)
 	LogModuleCommitTxHold(m.runtimeScope.Logger(), "upgrade", "module_commit", txHoldStarted, err)
@@ -374,7 +381,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepData)
 	}
-	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo); err != nil {
+	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerJSExecutor(installer)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", target.Name, err)
 	}
 	m.logUpgradeStep(target.Name, moduleStepData, dataApplyStarted, "from_version", fromVersion, "to_version", target.Version)
@@ -397,7 +404,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	m.logUpgradeStep(target.Name, moduleStepSave, persistModuleStarted, "from_version", fromVersion, "to_version", target.Version)
 
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath); err != nil {
+	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerJSExecutor(installer)); err != nil {
 		return nil, err
 	}
 	return buildResult, nil

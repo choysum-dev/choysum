@@ -372,7 +372,7 @@ func TestNewCompilerExecutorBranches(t *testing.T) {
 		if jsExec != nil {
 			t.Fatalf("expected nil executor on create error")
 		}
-		if err == nil || !strings.Contains(err.Error(), "create compiler executor") {
+		if err == nil || !strings.Contains(err.Error(), "create runtime executor") {
 			t.Fatalf("expected wrapped create error, got %v", err)
 		}
 	})
@@ -391,7 +391,7 @@ func TestNewCompilerExecutorBranches(t *testing.T) {
 		if jsExec != nil {
 			t.Fatalf("expected nil executor on start error")
 		}
-		if err == nil || !strings.Contains(err.Error(), "start compiler executor") || !strings.Contains(err.Error(), "load boom") {
+		if err == nil || !strings.Contains(err.Error(), "start runtime executor") || !strings.Contains(err.Error(), "load boom") {
 			t.Fatalf("expected wrapped start error with load boom, got %v", err)
 		}
 	})
