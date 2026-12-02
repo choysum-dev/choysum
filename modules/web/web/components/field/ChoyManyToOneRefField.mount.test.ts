@@ -284,6 +284,8 @@ describe('ChoyManyToOneRefField display hydrate', () => {
     await flushPromises();
     await nextTick();
     expect(Browse.calls.length).toBe(1);
+    // Rejection is swallowed by .catch(() => {}); display stays on the bare id fallback.
+    expect(m.text()).toContain('cur-missing');
 
     const ss = m.setupState() as any;
     expect(ss.resolveDisplayItem(null)).toBeNull();

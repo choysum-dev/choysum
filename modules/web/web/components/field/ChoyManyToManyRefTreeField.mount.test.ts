@@ -180,9 +180,9 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
     ss.editTreeRef = { getCheckedKeys: () => null, setCheckedKeys: () => {} };
     ss.displayTreeRef = { setCheckedKeys: () => {} };
     ss.onCheck({}, { checkedKeys: ['r1'] });
-    expect(binding.asMutableArray().getItems().some((x: any) => String(x) === 'r1' || x?.Id === 'r1')).toBe(
-      true
-    );
+    const items = binding.asMutableArray().getItems() as unknown[];
+    expect(items).toHaveLength(1);
+    expect(items[0]).toBe('r1');
     m.unmount();
   });
 });

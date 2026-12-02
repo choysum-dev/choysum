@@ -296,14 +296,18 @@ describe('ChoyManyToManyTreeField patch coverage', () => {
     ss.editTreeRef = { getCheckedKeys: () => ['c9'], setCheckedKeys: () => {} };
     ss.displayTreeRef = { setCheckedKeys: () => {} };
     ss.onCheck({}, { checkedKeys: ['ignored'] });
-    const afterCheck = binding.asMutableArray().getItems();
+    const afterCheck = binding.asMutableArray().getItems() as Array<{ Id?: string; DisplayName?: string }>;
     expect(afterCheck).toHaveLength(1);
     expect(afterCheck[0]?.Id).toBe('c9');
     expect(afterCheck[0]?.DisplayName).toBe('Nine');
 
+    const beforeSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string }>;
     ss.syncingTree = true;
-    ss.onCheck({}, { checkedKeys: ['c9'] });
+    ss.onCheck({}, { checkedKeys: ['c9', 'extra'] });
     ss.syncingTree = false;
+    const afterSyncGuard = binding.asMutableArray().getItems() as Array<{ Id?: string }>;
+    expect(afterSyncGuard).toHaveLength(beforeSyncGuard.length);
+    expect(afterSyncGuard[0]?.Id).toBe(beforeSyncGuard[0]?.Id);
 
     m.unmount();
   });
@@ -339,7 +343,7 @@ describe('ChoyManyToManyTreeField patch coverage', () => {
     await ssl.loadTreeNode({ level: 0 }, (data: any) => {
       resolved = data;
     });
-    expect(Array.isArray(resolved)).toBe(true);
+    expect(resolved).toBe(ssl.treeData);
 
     const node: any = { expanded: false };
     ssl.toggleNodeExpanded(node);
