@@ -7,6 +7,7 @@
 
 ignore:
   # Vendored L2 tree (shadcn-vue hand-adapted). Sourcery does not support **
-  # globs, so this stays directory-wide (unlike PR-Agent/CodeRabbit/Codecov
-  # which narrow to **/*.vue). Module-agnostic for choy_ui → web cutover.
+  # globs, so this stays directory-wide. Codecov also ignores the whole
+  # vendor/ui tree (codecov.yml); CodeRabbit may still narrow to **/*.vue.
+  # Module-agnostic for choy_ui → web cutover.
   - modules/*/web/components/vendor/ui
