@@ -308,4 +308,94 @@ describe('DecimalField mount wiring', () => {
     expect(await validate('5.00')).toBeUndefined();
     m.unmount();
   });
+
+  test('blur finalizes trailing-dot intermediate input', async () => {
+    const binding = makeBinding({ Amount: new Decimal('5') });
+    const m = mountField(binding, { scale: 2 });
+    await flushPromises();
+    const input = m.q('input.choy-decimal-input') as HTMLInputElement;
+    setInput(input, '1.');
+    await nextTick();
+    expect(new Decimal(binding.__value.value).toString()).toBe('5');
+    input.dispatchEvent(new Event('blur', { bubbles: true }));
+    await flushPromises();
+    expect(new Decimal(binding.__value.value).toString()).toBe('1');
+    m.unmount();
+  });
+
+  test('invalid dotted input resyncs controlled raw without committing', async () => {
+    const binding = makeBinding({ Amount: new Decimal('1.2') });
+    const m = mountField(binding, { scale: 2 });
+    await flushPromises();
+    const input = m.q('input.choy-decimal-input') as HTMLInputElement;
+    setInput(input, '1.2.3');
+    await nextTick();
+    expect(new Decimal(binding.__value.value).toString()).toBe('1.2');
+    expect(input.value).toBe('1.2');
+    m.unmount();
+  });
+
+  test('resolveDisplayValue prefers agg alias then unique metrics', async () => {
+    const aliasBinding = makeBinding({
+      Amount: null,
+      TotalAmount: new Decimal('12.5'),
+    });
+    const aliasMount = mountField(aliasBinding, {
+      agg: { agg: 'sum', alias: 'TotalAmount' },
+      readonly: true,
+    });
+    await flushPromises();
+    expect(aliasMount.q('.choy-field-display-text')?.textContent || '').toContain('12.5');
+    aliasMount.unmount();
+
+    const uniqueBinding = makeBinding({
+      Amount: null,
+      metrics: { Amount__avg: new Decimal('3.25') },
+    });
+    const uniqueMount = mountField(uniqueBinding, { readonly: true });
+    await flushPromises();
+    expect(uniqueMount.q('.choy-field-display-text')?.textContent || '').toContain('3.25');
+    uniqueMount.unmount();
+  });
+
+  test('validator rejects non-finite and over-precision totals', async () => {
+    const binding = makeBinding({ Amount: null }, { type: 'decimal', scale: 2, precision: 4 });
+    const m = mountField(binding, { precision: 4 }, 'rules');
+    await flushPromises();
+    const rules = (lastBaseProps.current?.rules || []) as any[];
+    const rule = rules[rules.length - 1];
+
+    async function validate(value: unknown): Promise<Error | undefined> {
+      return await new Promise<Error | undefined>(resolve => {
+        rule.validator({}, value, (e?: Error) => resolve(e));
+      });
+    }
+
+    expect((await validate('not-a-number'))?.message).toMatch(/valid number/i);
+    expect((await validate(Infinity))?.message).toMatch(/valid number/i);
+    expect((await validate(new Decimal(NaN)))?.message).toMatch(/valid number/i);
+    expect((await validate('12345.67'))?.message).toMatch(/Total digits|exceed/i);
+    expect(await validate('12.34')).toBeUndefined();
+    m.unmount();
+  });
+
+  test('table renderMode skips form empty placeholder chrome', async () => {
+    const binding = makeBinding({ Amount: null });
+    (binding.env as { isForm: boolean }).isForm = false;
+    const m = mountField(binding, { readonly: true, renderMode: 'table' });
+    await flushPromises();
+    expect(m.q('.choy-decimal-display--empty')).toBeNull();
+    m.unmount();
+  });
+
+  test('meta.round ROUND_DOWN affects padded display text', async () => {
+    const binding = makeBinding(
+      { Amount: new Decimal('1.239') },
+      { type: 'decimal', scale: 2, round: 'ROUND_DOWN' }
+    );
+    const m = mountField(binding, { readonly: true });
+    await flushPromises();
+    expect(m.q('.choy-field-display-text')?.textContent).toBe('1.23');
+    m.unmount();
+  });
 });

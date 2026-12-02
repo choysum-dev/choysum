@@ -611,4 +611,232 @@ describe('SelectionField FieldsGet wiring', () => {
     expect(valuedOptions(() => m.setupState()).map(o => o.value)).toEqual(['archived']);
     m.unmount();
   });
+
+  test('validator rejects non-string and unknown option values', async () => {
+    installFieldBaseStub('edit');
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: staticMeta, store: { metadata: { fields: { Status: staticMeta } } } }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const rule = (m.setupState().mergedRules as Array<{ validator?: Function }>).find(
+      r => typeof r.validator === 'function'
+    )!;
+
+    async function validate(value: unknown): Promise<Error | undefined> {
+      return await new Promise(resolve => {
+        rule.validator!({}, value, (err?: Error) => resolve(err));
+      });
+    }
+
+    expect(await validate(null)).toBeUndefined();
+    expect((await validate(12))?.message).toMatch(/string/i);
+    expect((await validate('missing'))?.message).toMatch(/Invalid option/i);
+    expect(await validate('active')).toBeUndefined();
+    m.unmount();
+  });
+
+  test('displayLabelFor prefers meta labels and falls back to the raw value', async () => {
+    installFieldBaseStub('both');
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({
+          meta: staticMeta,
+          store: { metadata: { fields: { Status: staticMeta } } },
+          isEditMode: false,
+        }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const displayLabelFor = m.setupState().displayLabelFor as (
+      row: unknown,
+      value: string | null
+    ) => string;
+    expect(displayLabelFor({}, 'active')).toBe('Active');
+    expect(displayLabelFor({}, 'ghost')).toBe('ghost');
+    expect(displayLabelFor({}, null)).toBe('');
+    m.unmount();
+  });
+
+  test('prop-only selection labels equal values when FieldsGet meta is empty', async () => {
+    installFieldBaseStub('edit');
+    const bareMeta: WebFieldMetadata = {
+      id: 'bare',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Status',
+    };
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({
+          meta: bareMeta,
+          store: { metadata: { fields: { Status: bareMeta } } },
+        }),
+        selection: ['alpha', 'beta'],
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const opts = valuedOptions(() => m.setupState());
+    expect(opts).toEqual([
+      { value: 'alpha', label: 'alpha', disabled: false },
+      { value: 'beta', label: 'beta', disabled: false },
+    ]);
+    m.unmount();
+  });
+
+  test('nested onchange field keys narrow O2M selection options', async () => {
+    installFieldBaseStub('edit');
+    const lineStateMeta: WebFieldMetadata = {
+      id: 'line-state',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Line state',
+      selection: [
+        { value: 'todo', label: 'Todo' },
+        { value: 'doing', label: 'Doing' },
+        { value: 'done', label: 'Done' },
+      ],
+    };
+    const leafHelpers = createFieldsGetHelpers(
+      {
+        metadata: { fields: { State: lineStateMeta } },
+        FieldsGet: async () => ({ State: lineStateMeta }) as any,
+      },
+      { getLang: () => 'en_US' }
+    );
+    const leafStore = {
+      metadata: { fields: { State: lineStateMeta } },
+      FieldsGet: async () => ({ State: lineStateMeta }) as any,
+      ensureFieldsGet: leafHelpers.ensureFieldsGet,
+      getFieldMeta: leafHelpers.getFieldMeta,
+    };
+    const line = { Id: 'L1', State: 'doing' };
+    const root = { Id: 'parent', Lines: [line] };
+    const value = ref<string | null>('doing');
+    const binding = {
+      env: { isForm: true, isEditMode: true, viewMode: 'edit', fieldPrefix: null },
+      prop: 'Lines.State',
+      meta: lineStateMeta,
+      fieldRef: () => value as any,
+      fieldRefOf: () => value as any,
+      recordRef: () => computed(() => root) as any,
+      registerFields: () => {},
+      store: { metadata: { fields: {} }, getFieldMeta: () => undefined, ensureFieldsGet: async () => ({}) },
+      leafStore,
+      asView: () => ({ fieldValue: () => value }) as any,
+    };
+    const lastOnchangeResult = ref({
+      selection: [
+        {
+          field: 'Lines(id=L1).State',
+          selection: ['doing', 'done'],
+          disabled: ['done'],
+        },
+      ],
+    });
+
+    const m = mountApp(SelectionField as any, {
+      props: { binding, renderMode: 'form' },
+      provide: { lastOnchangeResult },
+    });
+    await flushPromises();
+    await nextTick();
+    const opts = valuedOptions(() => m.setupState(), line);
+    expect(opts.map(o => o.value)).toEqual(['doing', 'done']);
+    expect(isDisabled(opts[1]!)).toBe(true);
+    m.unmount();
+  });
+
+  test('clearable real-chrome clear sets the field value to null', async () => {
+    const value = ref<string | null>('active');
+    const binding = {
+      env: { isForm: true, fieldPresentation: 'form', isEditMode: true, viewMode: 'edit', fieldPrefix: null },
+      prop: 'Status',
+      meta: staticMeta,
+      fieldRef: () => value as any,
+      fieldRefOf: () => value as any,
+      recordRef: () => computed(() => ({ Id: '1', Status: 'active' })) as any,
+      registerFields: () => {},
+      store: { metadata: { fields: { Status: staticMeta } } },
+      asView: () => ({ fieldValue: () => value }) as any,
+    };
+    const m = mountApp(SelectionField as any, {
+      props: { binding, label: 'Status', renderMode: 'form', clearable: true },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(m.q('[data-testid="choy-selection-clear"]')).toBeTruthy();
+    m.click('[data-testid="choy-selection-clear"]');
+    await nextTick();
+    expect(value.value).toBeNull();
+    m.unmount();
+  });
+
+  test('nine options expose a long list for the combobox search row', async () => {
+    installFieldBaseStub('edit');
+    const manyMeta: WebFieldMetadata = {
+      id: 'many',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Status',
+      selection: Array.from({ length: 9 }, (_, i) => ({
+        value: `v${i}`,
+        label: `Label ${i}`,
+      })),
+    };
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({
+          meta: manyMeta,
+          store: { metadata: { fields: { Status: manyMeta } } },
+        }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(valuedOptions(() => m.setupState()).length).toBe(9);
+    const displayLabelFor = m.setupState().displayLabelFor as (
+      row: unknown,
+      value: string | null
+    ) => string;
+    expect(displayLabelFor({}, 'v8')).toBe('Label 8');
+    m.unmount();
+  });
+
+  test('display mode ensureLeafSelectionMeta does not leave loading chrome', async () => {
+    installFieldBaseStub('edit');
+    const FieldsGet = fnRecorder(async () => ({
+      Status: {
+        ...staticMeta,
+        selection: [
+          { value: 'active', label: 'Active' },
+          { value: 'archived', label: 'Archived' },
+        ],
+      },
+    }));
+    const helpers = createFieldsGetHelpers(
+      { metadata: { fields: { Status: staticMeta } }, FieldsGet },
+      { getLang: () => 'en_US' }
+    );
+    const store = { metadata: { fields: { Status: staticMeta } }, FieldsGet, ...helpers };
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: staticMeta, store, isEditMode: false }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(FieldsGet.calls.length).toBeGreaterThan(0);
+    expect(m.q('[data-loading="true"]')).toBeNull();
+    m.unmount();
+  });
 });
