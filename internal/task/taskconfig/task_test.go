@@ -57,8 +57,12 @@ func TestApplyViperDefaults(t *testing.T) {
 		t.Fatalf("task_job_execution.succeeded_days default = %d", got)
 	}
 	overrides := v.Get("task.retention.task_job.overrides")
-	if overrides == nil {
-		t.Fatal("task_job.overrides default missing")
+	if _, ok := overrides.(map[string]any); !ok {
+		t.Fatalf("task_job.overrides want map[string]any, got %T", overrides)
+	}
+	execOverrides := v.Get("task.retention.task_job_execution.overrides")
+	if _, ok := execOverrides.(map[string]any); !ok {
+		t.Fatalf("task_job_execution.overrides want map[string]any, got %T", execOverrides)
 	}
 }
 
@@ -68,13 +72,13 @@ func TestMergeTaskConfigNilAndEarlyDispatch(t *testing.T) {
 	if MergeTaskConfig(nil, nil) != nil {
 		t.Fatal("both nil should return nil")
 	}
-	if got := MergeTaskConfig(nil, defaults); got != defaults {
-		t.Fatal("nil cfg should return defaults")
+	if got := MergeTaskConfig(nil, defaults); got == nil || got.Dispatch.MaxConcurrency != defaults.Dispatch.MaxConcurrency {
+		t.Fatal("nil cfg should return defaults values")
 	}
 	partial := &TaskConfig{Dispatch: nil, Schedule: &TaskScheduleConfig{MaxScheduleEnqueuesPerMinute: 1}}
 	got := MergeTaskConfig(partial, defaults)
-	if got.Dispatch != defaults.Dispatch {
-		t.Fatal("nil Dispatch should take defaults.Dispatch")
+	if got.Dispatch == nil || got.Dispatch.MaxConcurrency != defaults.Dispatch.MaxConcurrency {
+		t.Fatal("nil Dispatch should take defaults.Dispatch values")
 	}
 	// Early return after Dispatch assign — Schedule is left as provided.
 	if got.Schedule.MaxScheduleEnqueuesPerMinute != 1 {
@@ -121,8 +125,8 @@ func TestMergeTaskConfigDispatchAndScheduleFields(t *testing.T) {
 		d.JobTokenTTLms != defaults.Dispatch.JobTokenTTLms {
 		t.Fatalf("dispatch merge incomplete: %+v", d)
 	}
-	if got.Schedule != defaults.Schedule {
-		t.Fatal("nil Schedule should take defaults.Schedule")
+	if got.Schedule == nil || got.Schedule.MaxScheduleEnqueuesPerMinute != defaults.Schedule.MaxScheduleEnqueuesPerMinute {
+		t.Fatal("nil Schedule should take defaults.Schedule values")
 	}
 
 	// Positive DefaultJobTimeoutMs is kept (zero is also kept; only <0 merges).
@@ -155,8 +159,8 @@ func TestMergeTaskConfigWorkerSanitizeRetention(t *testing.T) {
 		Worker:   nil,
 	}
 	got := MergeTaskConfig(earlyWorker, defaults)
-	if got.Worker != defaults.Worker {
-		t.Fatal("nil Worker should take defaults and return")
+	if got.Worker == nil || got.Worker.LeaseDurationMs != defaults.Worker.LeaseDurationMs {
+		t.Fatal("nil Worker should take defaults values and return")
 	}
 
 	cfg := &TaskConfig{
@@ -170,27 +174,32 @@ func TestMergeTaskConfigWorkerSanitizeRetention(t *testing.T) {
 			TaskExecution: &TaskRetentionEntry{
 				TaskRetentionPolicy: TaskRetentionPolicy{},
 				Overrides: map[string]*TaskRetentionPolicy{
-					"demo.Job": {SucceededDays: 0, FailedDays: 2, CancelledDays: 0},
+					"demo.Job":  {SucceededDays: 0, FailedDays: 2, CancelledDays: 0},
 					"nilPolicy": nil,
 				},
 			},
 		},
 	}
+	beforeOverrideLen := len(defaults.Retention.TaskExecution.Overrides)
+	beforeJobSucceeded := defaults.Retention.TaskJob.SucceededDays
 	got = MergeTaskConfig(cfg, defaults)
+	if len(defaults.Retention.TaskExecution.Overrides) != beforeOverrideLen || defaults.Retention.TaskJob.SucceededDays != beforeJobSucceeded {
+		t.Fatal("MergeTaskConfig must not mutate defaults")
+	}
 	if got.Worker.HeartbeatIntervalMs != defaults.Worker.HeartbeatIntervalMs ||
 		got.Worker.LeaseDurationMs != defaults.Worker.LeaseDurationMs ||
 		got.Worker.CancelPollIntervalMs != defaults.Worker.CancelPollIntervalMs ||
 		got.Worker.AlreadyRunningRetryAfterMaxMs != defaults.Worker.AlreadyRunningRetryAfterMaxMs {
 		t.Fatalf("worker merge incomplete: %+v", got.Worker)
 	}
-	if got.Sanitize != defaults.Sanitize {
-		t.Fatal("nil Sanitize should take defaults")
+	if got.Sanitize == nil || got.Sanitize.ResultMaxBytes != defaults.Sanitize.ResultMaxBytes {
+		t.Fatal("nil Sanitize should take defaults values")
 	}
 	if got.Retention.GCIntervalMs != defaults.Retention.GCIntervalMs {
 		t.Fatalf("GCIntervalMs merge = %d", got.Retention.GCIntervalMs)
 	}
-	if got.Retention.TaskJob != defaults.Retention.TaskJob {
-		t.Fatal("nil TaskJob should take defaults")
+	if got.Retention.TaskJob == nil || got.Retention.TaskJob.SucceededDays != defaults.Retention.TaskJob.SucceededDays {
+		t.Fatal("nil TaskJob should take defaults values")
 	}
 	ov := got.Retention.TaskExecution.Overrides["demo.Job"]
 	if ov == nil || ov.SucceededDays != defaults.Retention.TaskExecution.SucceededDays || ov.FailedDays != 2 || ov.CancelledDays != defaults.Retention.TaskExecution.CancelledDays {
@@ -215,8 +224,8 @@ func TestMergeTaskConfigWorkerSanitizeRetention(t *testing.T) {
 		gotSan.Sanitize.ErrorMaxBytes != defaults.Sanitize.ErrorMaxBytes {
 		t.Fatalf("sanitize merge incomplete: %+v", gotSan.Sanitize)
 	}
-	if gotSan.Retention != defaults.Retention {
-		t.Fatal("nil Retention should take defaults and return")
+	if gotSan.Retention == nil || gotSan.Retention.GCIntervalMs != defaults.Retention.GCIntervalMs {
+		t.Fatal("nil Retention should take defaults values and return")
 	}
 
 	// TaskExecution nil takes defaults; TaskJob merges with empty overrides map init.
@@ -232,8 +241,8 @@ func TestMergeTaskConfigWorkerSanitizeRetention(t *testing.T) {
 		},
 	}
 	gotRet := MergeTaskConfig(cfgRet, defaults)
-	if gotRet.Retention.TaskExecution != defaults.Retention.TaskExecution {
-		t.Fatal("nil TaskExecution should take defaults")
+	if gotRet.Retention.TaskExecution == nil || gotRet.Retention.TaskExecution.FailedDays != defaults.Retention.TaskExecution.FailedDays {
+		t.Fatal("nil TaskExecution should take defaults values")
 	}
 	if gotRet.Retention.TaskJob.Overrides == nil {
 		t.Fatal("TaskJob.Overrides should be initialized")
