@@ -310,12 +310,13 @@ describe('DecimalField mount wiring', () => {
   });
 
   test('blur finalizes trailing-dot intermediate input', async () => {
-    const binding = makeBinding({ Amount: new Decimal('1') });
+    const binding = makeBinding({ Amount: new Decimal('5') });
     const m = mountField(binding, { scale: 2 });
     await flushPromises();
     const input = m.q('input.choy-decimal-input') as HTMLInputElement;
     setInput(input, '1.');
     await nextTick();
+    expect(new Decimal(binding.__value.value).toString()).toBe('5');
     input.dispatchEvent(new Event('blur', { bubbles: true }));
     await flushPromises();
     expect(new Decimal(binding.__value.value).toString()).toBe('1');
@@ -346,7 +347,6 @@ describe('DecimalField mount wiring', () => {
     await flushPromises();
     expect(aliasMount.q('.choy-field-display-text')?.textContent || '').toContain('12.5');
     aliasMount.unmount();
-    restoreSfc(ChoyFieldBase as any);
 
     const uniqueBinding = makeBinding({
       Amount: null,
@@ -372,6 +372,8 @@ describe('DecimalField mount wiring', () => {
     }
 
     expect((await validate('not-a-number'))?.message).toMatch(/valid number/i);
+    expect((await validate(Infinity))?.message).toMatch(/valid number/i);
+    expect((await validate(new Decimal(NaN)))?.message).toMatch(/valid number/i);
     expect((await validate('12345.67'))?.message).toMatch(/Total digits|exceed/i);
     expect(await validate('12.34')).toBeUndefined();
     m.unmount();

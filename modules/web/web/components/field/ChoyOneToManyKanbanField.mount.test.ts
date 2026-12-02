@@ -572,14 +572,13 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
 
   test('edit save patches the row; display submit only closes', async () => {
     installStubs('edit');
-    const items = ref([{ Id: '1', Name: 'Alpha' }]);
-    const fieldValue = ref(items.value.slice());
-    const base = makeBinding({ items: items.value });
+    const fieldValue = ref([{ Id: '1', Name: 'Alpha' }]);
+    const base = makeBinding({ items: fieldValue.value });
     const binding: UseField = {
       ...base.binding,
       fieldRef: () => fieldValue as any,
       asMutableArray: () => ({
-        getItems: () => items.value,
+        getItems: () => fieldValue.value,
         insertItem: fnRecorder(),
         removeItemAt: fnRecorder(),
       }),
@@ -602,10 +601,20 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
     expect((fieldValue.value[0] as { Name?: string }).Name).toBe('Edited');
     expect(dialogVisibleOf(s)).toBe(false);
 
+    const displaySubmit = fnRecorder(async () => ({
+      ok: true,
+      record: { Id: '1', Name: 'ShouldNotApply' },
+    }));
     s.openDialog('display', 0, { Id: '1', Name: 'Edited' });
+    setDialogFormRef(s, {
+      submit: displaySubmit as any,
+      getFormData: () => ({ Id: '1', Name: 'ShouldNotApply' }),
+    } as any);
     await s.handleDialogSubmit();
     await flushPromises();
     expect(dialogVisibleOf(s)).toBe(false);
+    expect(displaySubmit.calls.length).toBe(0);
+    expect((fieldValue.value[0] as { Name?: string }).Name).toBe('Edited');
     s.handleDialogSave({ Id: '1', Name: 'Ignored' });
     expect((fieldValue.value[0] as { Name?: string }).Name).toBe('Edited');
     m.unmount();
@@ -640,7 +649,7 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
 
   test('card title falls back through DisplayName, Id, then Untitled', async () => {
     installStubs('edit');
-    const { binding } = makeBinding({
+    const { binding, items } = makeBinding({
       items: [{ Id: '1', DisplayName: 'Shown' }, { Id: '2' }, {}],
     });
     const m = mountApp(ChoyOneToManyKanbanField as any, {
@@ -648,9 +657,9 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
     });
     await nextTick();
     const resolveCardTitle = m.setupState().resolveCardTitle as (item: Record<string, unknown>) => string;
-    expect(resolveCardTitle({ DisplayName: 'Shown' })).toBe('Shown');
-    expect(resolveCardTitle({ Id: '2' })).toBe('2');
-    expect(resolveCardTitle({})).toBe('Untitled');
+    expect(resolveCardTitle(items.value[0]!)).toBe('Shown');
+    expect(resolveCardTitle(items.value[1]!)).toBe('2');
+    expect(resolveCardTitle(items.value[2]!)).toBe('Untitled');
     m.unmount();
   });
 
@@ -695,11 +704,21 @@ describe('ChoyOneToManyKanbanField mount coverage', () => {
   test('showToolbarAdd renders toolbar add control', async () => {
     installStubs('edit');
     const { binding } = makeBinding({ items: [{ Id: '1', Name: 'Alpha' }] });
-    const m = mountApp(ChoyOneToManyKanbanField as any, {
+    const off = mountApp(ChoyOneToManyKanbanField as any, { props: { binding } });
+    await nextTick();
+    expect(!!off.setupState().showToolbar).toBe(false);
+    expect(off.q('[data-testid="choy-o2m-kanban-add"]')).toBeTruthy();
+    expect(off.qa('button').filter(b => (b.textContent || '').includes('Add a line')).length).toBe(0);
+    off.unmount();
+
+    const on = mountApp(ChoyOneToManyKanbanField as any, {
       props: { binding, showToolbarAdd: true },
     });
     await nextTick();
-    expect(m.q('[data-testid="choy-o2m-kanban-toolbar-add"]') || m.q('[data-testid="choy-o2m-kanban-add"]')).toBeTruthy();
-    m.unmount();
+    expect(!!on.setupState().showToolbar).toBe(true);
+    expect(on.q('[data-testid="choy-o2m-kanban-add"]')).toBeTruthy();
+    const toolbarAdds = on.qa('button').filter(b => (b.textContent || '').includes('Add a line'));
+    expect(toolbarAdds.length).toBe(1);
+    on.unmount();
   });
 });
