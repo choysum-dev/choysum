@@ -206,6 +206,8 @@ test('decimal utils: isDecimal duck type requires Decimal* constructor and times
 test('decimal utils: isDecimalLike accepts sd number without decimalPlaces', () => {
   expect(isDecimalLike({ sd: 2, toString: () => '1' })).toBe(true);
   expect(isDecimalLike({ sd: () => 2 })).toBe(true);
+  expect(isDecimalLike({})).toBe(false);
+  expect(isDecimalLike(null)).toBe(false);
 });
 
 test('decimal utils: serialize preserves Date/Map and normalizes envelopes', () => {
@@ -220,7 +222,8 @@ test('decimal utils: serialize preserves Date/Map and normalizes envelopes', () 
 test('decimal utils: asBigdecimal and toDecimalString residual branches', () => {
   expect(asBigdecimal(null)).toBeNull();
   expect(asBigdecimal(undefined)).toBeUndefined();
-  expect(asBigdecimal({ other: 1 })).toEqual({ other: 1 });
+  const passthrough = { other: 1 };
+  expect(asBigdecimal(passthrough)).toBe(passthrough);
   expect(asBigdecimal('4.50')).toEqual({ $bigdecimal: '4.50' });
 
   expect(toDecimalString(new Decimal('9.00'))).toBe('9');
@@ -234,6 +237,7 @@ test('decimal utils: getScaleAndRound reads select meta and decimalEqual envelop
   expect(fromSelect.round).toBe((Decimal as any).ROUND_FLOOR);
 
   expect(decimalEqual({ $bigdecimal: '2.0' }, '2')).toBe(true);
+  expect(decimalEqual('2', '3')).toBe(false);
   expect(decimalEqual('bad', '1')).toBe(false);
 });
 
