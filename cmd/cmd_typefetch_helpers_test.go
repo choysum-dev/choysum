@@ -197,7 +197,13 @@ func TestResolveTypeFetchDependsClosure_Edges(t *testing.T) {
 		t.Fatalf("closure = %#v", closure)
 	}
 	if len(missing) != 1 || missing[0] != "missing-dep" {
-		t.Fatalf("missing = %#v", missing)
+		t.Fatalf("missing = %#v (empty depends must be filtered)", missing)
+	}
+	// empty string in depends is skipped; only missing-dep is reported.
+	for _, m := range missing {
+		if strings.TrimSpace(m) == "" {
+			t.Fatalf("empty depend leaked into missing: %#v", missing)
+		}
 	}
 
 	closure, missing, err = resolveTypeFetchDependsClosure(modulesPath, "mid")
