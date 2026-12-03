@@ -73,6 +73,12 @@ func TestSearchSelectionFields_slashPaths(t *testing.T) {
 	if !ok || len(code) != 1 || code[0] != "c" {
 		t.Fatalf("two-hop leaf = %#v", inner)
 	}
+
+	// Slash-only / whitespace segments collapse; a lone cleaned segment stays scalar.
+	edge := searchSelectionFields([]string{"///", " /Code/ "})
+	if len(edge) != 1 || edge[0] != "Code" {
+		t.Fatalf("edge = %#v", edge)
+	}
 }
 
 func TestParseSearchRecords_errors(t *testing.T) {

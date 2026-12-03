@@ -149,6 +149,57 @@ func TestInstallModeCaller(t *testing.T) {
 	}
 }
 
+func TestBoundContextCaller(t *testing.T) {
+	t.Parallel()
+	if _, err := (importcaller.BoundContextCaller{}).Call(context.Background(), importcaller.CallRequest{}); err == nil {
+		t.Fatal("expected nil inner error")
+	}
+
+	inner := &captureCaller{}
+	caller := importcaller.BoundContextCaller{
+		Base: map[string]any{
+			"identity": map[string]any{"userId": "u1"},
+			"ctx":      map[string]any{"activeCompanyId": "co-base"},
+		},
+		Inner: inner,
+	}
+	got, err := caller.Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Search",
+		Context: map[string]any{
+			"":    "skip",
+			"  ":  "skip",
+			"ctx": map[string]any{"lang": "zh_CN"},
+			"req": map[string]any{"kind": "hub"},
+		},
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("Call = %#v %v", got, err)
+	}
+	mergedCtx, ok := inner.last.Context["ctx"].(map[string]any)
+	if !ok || mergedCtx["activeCompanyId"] != "co-base" || mergedCtx["lang"] != "zh_CN" {
+		t.Fatalf("merged ctx = %#v", inner.last.Context["ctx"])
+	}
+	if _, ok := inner.last.Context["identity"].(map[string]any); !ok {
+		t.Fatalf("identity missing: %#v", inner.last.Context)
+	}
+	if reqMeta, ok := inner.last.Context["req"].(map[string]any); !ok || reqMeta["kind"] != "hub" {
+		t.Fatalf("req = %#v", inner.last.Context["req"])
+	}
+
+	// Non-map ctx overlay still replaces with empty clone of missing base ctx.
+	inner2 := &captureCaller{}
+	caller2 := importcaller.BoundContextCaller{Inner: inner2, Base: map[string]any{"keep": true}}
+	if _, err := caller2.Call(context.Background(), importcaller.CallRequest{
+		Context: map[string]any{"ctx": "not-a-map"},
+	}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if ctxMap, ok := inner2.last.Context["ctx"].(map[string]any); !ok || len(ctxMap) != 0 {
+		t.Fatalf("non-map ctx overlay = %#v", inner2.last.Context["ctx"])
+	}
+}
+
 type captureCaller struct {
 	last importcaller.CallRequest
 }

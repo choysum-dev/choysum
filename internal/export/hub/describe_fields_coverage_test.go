@@ -465,3 +465,29 @@ func TestDescribeFieldsSkipsBrokenFieldNodes(t *testing.T) {
 		t.Fatal("expected at least one field node")
 	}
 }
+
+func TestDeriveDefaultExportFieldPaths(t *testing.T) {
+	// Preferred hits Name/Code when present; skips nil/blank/slash/dup paths.
+	got := deriveDefaultExportFieldPaths([]*exportpb.ExportFieldNode{
+		nil,
+		{Path: "  "},
+		{Path: "ParentId/Code"},
+		{Path: "Name"},
+		{Path: "Name"},
+		{Path: "Code"},
+		{Path: "Other"},
+	})
+	if len(got) != 2 || got[0] != "Name" || got[1] != "Code" {
+		t.Fatalf("preferred = %#v", got)
+	}
+
+	// No preferred names → first six unique top-level paths.
+	nodes := make([]*exportpb.ExportFieldNode, 0, 8)
+	for _, name := range []string{"A", "B", "C", "D", "E", "F", "G", "H"} {
+		nodes = append(nodes, &exportpb.ExportFieldNode{Path: name})
+	}
+	got = deriveDefaultExportFieldPaths(nodes)
+	if len(got) != 6 || got[0] != "A" || got[5] != "F" {
+		t.Fatalf("truncated = %#v", got)
+	}
+}

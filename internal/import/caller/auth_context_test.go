@@ -77,3 +77,22 @@ func TestAuthRPCContext_ExplicitCompanyOverridesMetadata(t *testing.T) {
 		t.Fatalf("activeCompanyId = %#v", baseCtx["activeCompanyId"])
 	}
 }
+
+func TestAuthRPCContext_CompanyIdMetadataFallback(t *testing.T) {
+	t.Parallel()
+	ctx := auth.ContextWithIdentity(context.Background(), authRPCTestIdentity{
+		userID: "user-1",
+		metadata: map[string]interface{}{
+			"companyId": "  co-fallback  ",
+		},
+	})
+	got := importcaller.AuthRPCContext(ctx, "")
+	baseCtx, _ := got["ctx"].(map[string]any)
+	if baseCtx["activeCompanyId"] != "co-fallback" {
+		t.Fatalf("activeCompanyId = %#v", baseCtx["activeCompanyId"])
+	}
+	enabled, ok := baseCtx["enabledCompanyIds"].([]string)
+	if !ok || len(enabled) != 1 || enabled[0] != "co-fallback" {
+		t.Fatalf("enabledCompanyIds = %#v", baseCtx["enabledCompanyIds"])
+	}
+}
