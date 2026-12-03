@@ -106,8 +106,9 @@ func TestIdentityCachePeekSetDelete(t *testing.T) {
 		if err != nil || !found || got.identity.GetTokenID() != "tid-a" {
 			t.Fatalf("peek after set: found=%v err=%v identity=%#v", found, err, got)
 		}
-		if _, err := c.get(token); err != nil || got == nil {
-			t.Fatalf("get: %v", err)
+		gotGet, err := c.get(token)
+		if err != nil || gotGet == nil || gotGet.identity.GetTokenID() != "tid-a" {
+			t.Fatalf("get: err=%v identity=%#v", err, gotGet)
 		}
 		refs, err := c.loadUserIndexLocked("user-index")
 		if err != nil || len(refs) != 1 || refs[0].CacheKey != token {

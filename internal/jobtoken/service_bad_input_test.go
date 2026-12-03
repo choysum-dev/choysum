@@ -75,6 +75,9 @@ func TestServiceUnaryHandlerBadInputAndAuth(t *testing.T) {
 		if fakeAuth.lastMeta["attempt"] != int64(4) {
 			t.Fatalf("attempt meta = %#v", fakeAuth.lastMeta["attempt"])
 		}
+		if fakeAuth.lastMeta["ttl_ms"] != int64(1500) {
+			t.Fatalf("ttl_ms meta = %#v", fakeAuth.lastMeta["ttl_ms"])
+		}
 	})
 
 	t.Run("returns internal error when createTokens fails", func(t *testing.T) {
@@ -131,7 +134,8 @@ func TestServiceUnaryHandlerBadInputAndAuth(t *testing.T) {
 	})
 
 	t.Run("methodHandler runs unary interceptor", func(t *testing.T) {
-		svc := NewService(runtimeScope, &fakeAuthenticator{issueToken: "via-interceptor", issueExp: 42})
+		fakeAuth := &fakeAuthenticator{issueToken: "via-interceptor", issueExp: 42}
+		svc := NewService(runtimeScope, fakeAuth)
 		handler, err := svc.ServiceDesc()
 		if err != nil {
 			t.Fatalf("ServiceDesc: %v", err)
@@ -150,17 +154,24 @@ func TestServiceUnaryHandlerBadInputAndAuth(t *testing.T) {
 			"scheduler_user_id":    "u-int",
 			"triggered_by_user_id": "u-int-2",
 		}
-		if _, err := raw(svc, ctx, func(out any) error {
+		resp, err := raw(svc, ctx, func(out any) error {
 			msg, ok := out.(*dynamicpb.Message)
 			if !ok {
 				return errors.New("unexpected decode target")
 			}
 			return converter.MapToMessage(payload, msg)
-		}, interceptor); err != nil {
+		}, interceptor)
+		if err != nil {
 			t.Fatalf("handler with interceptor: %v", err)
 		}
 		if !called {
 			t.Fatal("expected interceptor to run")
+		}
+		if fakeAuth.issueToken != "via-interceptor" {
+			t.Fatalf("expected handler to run through interceptor, issueToken=%q", fakeAuth.issueToken)
+		}
+		if resp == nil {
+			t.Fatal("expected non-nil response from interceptor path")
 		}
 	})
 }
