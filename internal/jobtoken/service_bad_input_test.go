@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
@@ -75,8 +76,11 @@ func TestServiceUnaryHandlerBadInputAndAuth(t *testing.T) {
 		if fakeAuth.lastMeta["attempt"] != int64(4) {
 			t.Fatalf("attempt meta = %#v", fakeAuth.lastMeta["attempt"])
 		}
-		if fakeAuth.lastMeta["ttl_ms"] != int64(1500) {
-			t.Fatalf("ttl_ms meta = %#v", fakeAuth.lastMeta["ttl_ms"])
+		if fakeAuth.lastMeta["ttlMs"] != int64(1500) {
+			t.Fatalf("ttlMs meta = %#v", fakeAuth.lastMeta["ttlMs"])
+		}
+		if fakeAuth.lastTTL != 1500*time.Millisecond {
+			t.Fatalf("lastTTL = %s, want 1500ms", fakeAuth.lastTTL)
 		}
 	})
 
