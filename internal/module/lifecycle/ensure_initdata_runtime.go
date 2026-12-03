@@ -21,11 +21,14 @@ import (
 var installedAppScriptsForInitdata = installedAppScripts
 var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
 
-// EnsureInitdataRuntime loads installed app scripts plus the current module build
-// script onto the executor so ORM initdata can resolve cross-app Model services.
-// Prefer dist/bundles/index.js when present (bundle mode); otherwise load each
-// installed app from dist/apps/<application>/index.js. The module being
-// installed/upgraded uses buildResult so Reload does not wait for Persist.
+// EnsureInitdataRuntime loads the canonical initdata script set onto the
+// executor so ORM initdata can resolve cross-app Model services.
+// Prefer dist/bundles/index.js when present; otherwise dist/apps/<app>/index.js.
+// Dist and live history are never merged together (avoids dual-loading apps/*
+// with a bundle). Mid-install with a stale pre-plan bundle keeps the live
+// executor prefix so earlier staging scripts stay registered. The module being
+// installed/upgraded uses buildResult so loading does not wait for Persist.
+// Unchanged scripts skip; otherwise full Reload (no LoadAppend).
 func EnsureInitdataRuntime(
 	jsExec jsexecutor.ScriptExecutor,
 	runtimeScope scope.Scope,
@@ -43,63 +46,91 @@ func ensureInitdataRuntime(
 		return nil
 	}
 
-	merged := append([]*jsengine.JsScript{}, jsExec.GetJsScripts()...)
-	seen := make(map[string]struct{}, len(merged)+8)
-	for _, s := range merged {
-		if s == nil {
-			continue
-		}
-		key := strings.TrimSpace(s.FileName)
-		if key != "" {
-			seen[key] = struct{}{}
-		}
+	desired := buildInitdataDesiredScripts(jsExec, runtimeScope, buildResult)
+	if len(desired) == 0 {
+		return nil
 	}
+	if scriptsUnchanged(jsExec.GetJsScripts(), desired) {
+		return nil
+	}
+	if err := jsExec.Reload(desired...); err != nil {
+		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
+	}
+	return nil
+}
 
-	for _, script := range installedAppScriptsForInitdata(runtimeScope) {
+// buildInitdataDesiredScripts returns the canonical initdata script set:
+// installed dist scripts (bundle or apps) when present; otherwise the live
+// executor prefix (needed mid-install before dist/apps or bundles exist).
+// Mid-install with buildResult keeps the live prefix when dist still only
+// exposes a stale pre-plan bundle. Build content wins on the same FileName.
+// Nil scripts are dropped; duplicate FileNames keep the last write.
+func buildInitdataDesiredScripts(
+	jsExec jsexecutor.ScriptExecutor,
+	runtimeScope scope.Scope,
+	buildResult *module.BuildResult,
+) []*jsengine.JsScript {
+	desired := make([]*jsengine.JsScript, 0, 8)
+	seen := make(map[string]int, 8) // FileName → index in desired
+
+	appendOrReplace := func(script *jsengine.JsScript) {
 		if script == nil {
-			continue
+			return
 		}
 		key := strings.TrimSpace(script.FileName)
-		if key != "" {
-			if _, ok := seen[key]; ok {
-				continue
-			}
-			seen[key] = struct{}{}
+		if key == "" {
+			desired = append(desired, script)
+			return
 		}
-		merged = append(merged, script)
+		if idx, ok := seen[key]; ok {
+			desired[idx] = script
+			return
+		}
+		seen[key] = len(desired)
+		desired = append(desired, script)
+	}
+
+	installed := installedAppScriptsForInitdata(runtimeScope)
+	live := []*jsengine.JsScript(nil)
+	if jsExec != nil {
+		live = jsExec.GetJsScripts()
+	}
+	// Mid-install/upgrade with a buildResult: a published bundles/index.js is
+	// often still the pre-plan snapshot. Prefer the live executor prefix so
+	// sibling app services stay registered while we Reload with the current
+	// module's staging script.
+	useLivePrefix := buildResult != nil && len(live) > 0 && isBundleOnlyScripts(installed)
+	switch {
+	case useLivePrefix:
+		for _, script := range live {
+			appendOrReplace(script)
+		}
+	case len(installed) > 0:
+		for _, script := range installed {
+			appendOrReplace(script)
+		}
+	default:
+		for _, script := range live {
+			appendOrReplace(script)
+		}
 	}
 
 	if buildResult != nil {
 		script, _ := scriptFromBuildResultForInitdata(buildResult)
-		if script != nil {
-			key := strings.TrimSpace(script.FileName)
-			if key == "" {
-				merged = append(merged, script)
-			} else if _, ok := seen[key]; !ok {
-				seen[key] = struct{}{}
-				merged = append(merged, script)
-			} else {
-				// Prefer the in-memory build output over a stale dist copy.
-				for i, existing := range merged {
-					if existing != nil && strings.TrimSpace(existing.FileName) == key {
-						merged[i] = script
-						break
-					}
-				}
-			}
-		}
+		appendOrReplace(script)
 	}
 
-	if len(merged) == 0 {
-		return nil
+	return desired
+}
+
+// isBundleOnlyScripts reports whether scripts is a single dist/bundles/index.js
+// entry (bundle mode from installedAppScripts).
+func isBundleOnlyScripts(scripts []*jsengine.JsScript) bool {
+	if len(scripts) != 1 || scripts[0] == nil {
+		return false
 	}
-	if scriptsUnchanged(jsExec.GetJsScripts(), merged) {
-		return nil
-	}
-	if err := jsExec.Reload(merged...); err != nil {
-		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
-	}
-	return nil
+	name := filepath.ToSlash(strings.TrimSpace(scripts[0].FileName))
+	return strings.HasSuffix(name, "/bundles/index.js") || name == "bundles/index.js"
 }
 
 // scriptsUnchanged reports whether current and merged script lists match by
