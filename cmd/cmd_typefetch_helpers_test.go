@@ -12,7 +12,6 @@ import (
 )
 
 func TestSplitTypeFetchNameAndVersion(t *testing.T) {
-	t.Parallel()
 	cases := []struct {
 		in          string
 		wantName    string
@@ -38,7 +37,6 @@ func TestSplitTypeFetchNameAndVersion(t *testing.T) {
 }
 
 func TestResolveTypeFetchCompilerTypePackage(t *testing.T) {
-	t.Parallel()
 	cases := []struct {
 		in          string
 		wantPkg     string
@@ -69,7 +67,6 @@ func TestResolveTypeFetchCompilerTypePackage(t *testing.T) {
 }
 
 func TestContainsPathTraversal_Table(t *testing.T) {
-	t.Parallel()
 	cases := []struct {
 		in   string
 		want bool
@@ -92,7 +89,6 @@ func TestContainsPathTraversal_Table(t *testing.T) {
 }
 
 func TestResolveTypeFetchMissingDepPolicy_Defaults(t *testing.T) {
-	t.Parallel()
 	got, err := resolveTypeFetchMissingDepPolicy("", true)
 	if err != nil || got != typeFetchMissingDepPolicyError {
 		t.Fatalf("single-module default = %q, %v", got, err)
@@ -111,7 +107,6 @@ func TestResolveTypeFetchMissingDepPolicy_Defaults(t *testing.T) {
 }
 
 func TestReadTypeFetchPackageVersion_Edges(t *testing.T) {
-	t.Parallel()
 	root := t.TempDir()
 	if _, ok := readTypeFetchPackageVersion(root, "@types/node"); ok {
 		t.Fatal("missing package.json should fail")
@@ -143,7 +138,6 @@ func TestReadTypeFetchPackageVersion_Edges(t *testing.T) {
 }
 
 func TestResolveTypeFetchCompilerTypeVersion_ExplicitAndLookup(t *testing.T) {
-	t.Parallel()
 	if got := resolveTypeFetchCompilerTypeVersion("", "@types/node", " 9.9.9 "); got != "9.9.9" {
 		t.Fatalf("explicit version = %q", got)
 	}
@@ -165,7 +159,6 @@ func TestResolveTypeFetchCompilerTypeVersion_ExplicitAndLookup(t *testing.T) {
 }
 
 func TestReadTypeFetchModulePackage_Edges(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "package.json")
 	if err := os.WriteFile(path, []byte("   \n"), 0o644); err != nil {
@@ -187,7 +180,6 @@ func TestReadTypeFetchModulePackage_Edges(t *testing.T) {
 }
 
 func TestResolveTypeFetchDependsClosure_Edges(t *testing.T) {
-	t.Parallel()
 	if _, _, err := resolveTypeFetchDependsClosure(t.TempDir(), "  "); err == nil {
 		t.Fatal("empty module should error")
 	}
@@ -215,8 +207,8 @@ func TestResolveTypeFetchDependsClosure_Edges(t *testing.T) {
 	if len(missing) != 0 {
 		t.Fatalf("unexpected missing %#v", missing)
 	}
-	if len(closure) != 2 {
-		t.Fatalf("closure = %#v", closure)
+	if len(closure) != 2 || closure[0] != "mid" || closure[1] != "leaf" {
+		t.Fatalf("closure = %#v, want [mid leaf]", closure)
 	}
 
 	// Root package.json missing → error.
@@ -226,7 +218,6 @@ func TestResolveTypeFetchDependsClosure_Edges(t *testing.T) {
 }
 
 func TestRewriteLocalInstallLookupError(t *testing.T) {
-	t.Parallel()
 	if got := rewriteLocalInstallLookupError("auth", nil); got != nil {
 		t.Fatalf("nil err = %v", got)
 	}
@@ -241,8 +232,8 @@ func TestRewriteLocalInstallLookupError(t *testing.T) {
 		t.Fatalf("fallback rewrite = %v", got)
 	}
 	other := errors.New("disk full")
-	if got := rewriteLocalInstallLookupError("auth", other); !errors.Is(got, other) && got.Error() != other.Error() {
-		t.Fatalf("passthrough = %v", got)
+	if got := rewriteLocalInstallLookupError("auth", other); got != other {
+		t.Fatalf("passthrough = %v, want same error value", got)
 	}
 
 	if isLocalInstallMissingError(nil) || isLocalInstallRegistryFallbackError(nil) {
@@ -257,7 +248,6 @@ func TestRewriteLocalInstallLookupError(t *testing.T) {
 }
 
 func TestResolveTypeFetchCompilerTypeTargets_InvalidJSON(t *testing.T) {
-	t.Parallel()
 	modulesPath := t.TempDir()
 	tsconfigPath := filepath.Join(modulesPath, "tsconfig.json")
 	if err := os.WriteFile(tsconfigPath, []byte(`{"compilerOptions":`), 0o644); err != nil {
