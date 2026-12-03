@@ -5,15 +5,15 @@ coverage:
   precision: 1
   round: down
   status:
-    # Project: Wave D floor after main 92.91% at 258eeada (D0–D5/D7; D6 skipped
-    # as already covered). Use 92.8% for ~0.1% headroom (same idea as C6's
-    # 92.18→92.1). threshold 0% matches #578; carryforward can still keep a
+    # Project: Wave E floor after main 93.26% at d9b806ac (E1–E3; E4 lockfile
+    # residual landed next). Use 93.1% for ~0.16% headroom (same idea as D8's
+    # 92.91→92.8). threshold 0% matches #578; carryforward can still keep a
     # reported total above the floor when a changed flag is skipped — that is a
     # known limit of flag carryforward, not a substitute for requiring go/unit
     # uploads on coverage-sensitive PRs.
     project:
       default:
-        target: 92.8%
+        target: 93.1%
         threshold: 0%
         if_ci_failed: error
     # Patch: every changed covered line in the PR should be tested (100%).
