@@ -17,7 +17,7 @@ test('userCleared flags read boolean from query state', () => {
 });
 
 test('buildSelectedDefaultFilterGroups: tuple query becomes single-condition group', () => {
-  const openQuery: QueryCondition<any> = ['Status', '=', 'open'];
+  const openQuery = ['Status', '=', 'open'] as QueryCondition<any>;
   const defs: NamedFilter[] = [{ name: 'Open', selected: true, query: openQuery }];
   const groups = buildSelectedDefaultFilterGroups(defs);
   expect(groups).toHaveLength(1);
@@ -39,7 +39,7 @@ test('computeInitialAppliedFilters: explicit filters win', () => {
 });
 
 test('computeInitialAppliedFilters: injects selected defaults on first emit when empty', () => {
-  const mineQuery: QueryCondition<any> = ['OwnerId', '=', 'u1'];
+  const mineQuery = ['OwnerId', '=', 'u1'] as QueryCondition<any>;
   const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: mineQuery }];
   const out = computeInitialAppliedFilters({
     qs: { appliedFilters: [] },
@@ -52,7 +52,7 @@ test('computeInitialAppliedFilters: injects selected defaults on first emit when
 });
 
 test('computeInitialAppliedFilters: userClearedDefaultFilters skips defaults', () => {
-  const mineQuery: QueryCondition<any> = ['OwnerId', '=', 'u1'];
+  const mineQuery = ['OwnerId', '=', 'u1'] as QueryCondition<any>;
   const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: mineQuery }];
   expect(
     computeInitialAppliedFilters({
