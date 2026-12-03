@@ -474,14 +474,14 @@ func TestCommandScopeInputComprehensiveGetters(t *testing.T) {
 	if got := input.ServerConfig(); got == nil || got.Environment != "development" || got.Port != 8080 {
 		t.Fatalf("ServerConfig() = %#v", got)
 	}
-	if got := input.ServerCSPConfig(); got == nil {
-		t.Fatal("ServerCSPConfig() should not be nil")
+	if got := input.ServerCSPConfig(); got == nil || !got.Enabled || len(got.Development.DefaultSrc) == 0 {
+		t.Fatalf("ServerCSPConfig() = %#v, want default enabled CSP", got)
 	}
-	if got := input.ServerHSTSConfig(); got == nil {
-		t.Fatal("ServerHSTSConfig() should not be nil")
+	if got := input.ServerHSTSConfig(); got == nil || got.MaxAge == 0 {
+		t.Fatalf("ServerHSTSConfig() = %#v, want default max-age", got)
 	}
-	if got := input.ServerCSRFConfig(); got == nil {
-		t.Fatal("ServerCSRFConfig() should not be nil")
+	if got := input.ServerCSRFConfig(); got == nil || !got.Enabled {
+		t.Fatalf("ServerCSRFConfig() = %#v, want default enabled", got)
 	}
 	taskCfg := input.TaskConfig()
 	if taskCfg == nil || taskCfg.Retention == nil || taskCfg.Retention.TaskJob == nil {
@@ -490,17 +490,31 @@ func TestCommandScopeInputComprehensiveGetters(t *testing.T) {
 	if ov := taskCfg.Retention.TaskJob.Overrides["auth.User"]; ov == nil || ov.SucceededDays != 1 {
 		t.Fatalf("TaskConfig retention override = %#v", ov)
 	}
+	taskCfg.Retention.TaskJob.Overrides["auth.User"].SucceededDays = 99
+	if got := input.TaskConfig().Retention.TaskJob.Overrides["auth.User"].SucceededDays; got == 99 {
+		t.Fatal("TaskConfig leaked nested override mutation")
+	}
 	if got := input.LogConfig(); got == nil || got.Format != "json" || got.Level != "debug" {
 		t.Fatalf("LogConfig() = %#v", got)
 	}
-	if got := input.FrontendEnv(); got == nil || got["APP_NAME"] != "demo" {
-		t.Fatalf("FrontendEnv() = %#v", got)
+	frontend := input.FrontendEnv()
+	if frontend == nil || frontend["APP_NAME"] != "demo" {
+		t.Fatalf("FrontendEnv() = %#v", frontend)
+	}
+	frontend["APP_NAME"] = "mutated"
+	if got := input.FrontendEnv()["APP_NAME"]; got == "mutated" {
+		t.Fatal("FrontendEnv leaked map mutation")
 	}
 	if got := input.BackendEnv(); got == nil || got["NESTED_LIST"] == nil {
 		t.Fatalf("BackendEnv() = %#v", got)
 	}
-	if got := input.CompileConfig(); got == nil || got.BundleMode != "bundle" {
-		t.Fatalf("CompileConfig() = %#v", got)
+	compileCfg := input.CompileConfig()
+	if compileCfg == nil || compileCfg.BundleMode != "bundle" {
+		t.Fatalf("CompileConfig() = %#v", compileCfg)
+	}
+	compileCfg.BundleMode = "mutated"
+	if got := input.CompileConfig().BundleMode; got == "mutated" {
+		t.Fatal("CompileConfig leaked pointer mutation")
 	}
 }
 
@@ -644,14 +658,20 @@ func TestCommandScopeInputNilBranches(t *testing.T) {
 func TestCommandScopeInputPathWhitespaceRuntimeFallback(t *testing.T) {
 	input := NewCommandScopeInput(
 		&ScopeInputConfigOptions{
-			ModulesPath:        "/cfg/modules",
-			TmpPath:            "/cfg/tmp",
-			DefaultChoysumPath: "/cfg/choysum",
+			ModulesPath:           "/cfg/modules",
+			TmpPath:               "/cfg/tmp",
+			DefaultChoysumPath:    "/cfg/choysum",
+			DistPath:              "/cfg/dist",
+			ConfigPath:            "/cfg/config.yaml",
+			ESMUpstreamURL:        "https://esm.cfg.example",
+			NPMRegistryURL:        "https://registry.cfg.example",
+			ModuleCatalogIndexURL: "https://index.cfg.example/v1/index.json",
 		},
 		Options{
-			ModulesPath:        " ",
-			TmpPath:            "\t",
-			DefaultChoysumPath: "",
+			ModulesPath:           " ",
+			TmpPath:               "\t",
+			DefaultChoysumPath:    "",
+			ModuleCatalogIndexURL: " ",
 		},
 	)
 	if got := input.ModulesPath(); got != "/cfg/modules" {
@@ -662,6 +682,23 @@ func TestCommandScopeInputPathWhitespaceRuntimeFallback(t *testing.T) {
 	}
 	if got := input.DefaultChoysumPath(); got != "/cfg/choysum" {
 		t.Fatalf("DefaultChoysumPath() empty runtime = %q, want config", got)
+	}
+	if got := input.ModuleCatalogIndexURL(); got != "https://index.cfg.example/v1/index.json" {
+		t.Fatalf("ModuleCatalogIndexURL() whitespace runtime = %q, want config", got)
+	}
+	// DistPath / ConfigPath / ESMUpstreamURL / NpmRegistryURL are config-only
+	// (runtime Options has no override fields for them).
+	if got := input.DistPath(); got != "/cfg/dist" {
+		t.Fatalf("DistPath() = %q, want config", got)
+	}
+	if got := input.ConfigPath(); got != "/cfg/config.yaml" {
+		t.Fatalf("ConfigPath() = %q, want config", got)
+	}
+	if got := input.ESMUpstreamURL(); got != "https://esm.cfg.example" {
+		t.Fatalf("ESMUpstreamURL() = %q, want config", got)
+	}
+	if got := input.NpmRegistryURL(); got != "https://registry.cfg.example" {
+		t.Fatalf("NpmRegistryURL() = %q, want config", got)
 	}
 }
 
