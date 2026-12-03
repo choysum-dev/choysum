@@ -156,15 +156,17 @@ func TestStoredContentDriverOpenAndDeleteReachNetworkLayer(t *testing.T) {
 	}
 
 	locator := `{"bucket":"attachments","key":"staging/up-net/abc"}`
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 
-	_, err = driver.Open(ctx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	openCtx, openCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer openCancel()
+	_, err = driver.Open(openCtx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
 	if err == nil || !strings.Contains(err.Error(), "s3 object") {
 		t.Fatalf("Open() error = %v, want s3 object failure", err)
 	}
 
-	err = driver.Delete(ctx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	deleteCtx, deleteCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer deleteCancel()
+	err = driver.Delete(deleteCtx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
 	if err == nil || !strings.Contains(err.Error(), "remove s3 object") {
 		t.Fatalf("Delete() error = %v, want remove s3 object", err)
 	}
