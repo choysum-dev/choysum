@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -294,6 +295,9 @@ func TestLookupLockedSpec_EmptyVersionFallsBack(t *testing.T) {
 
 func TestReadLockfile_PermissionDenied(t *testing.T) {
 	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits are bypassed when running as root")
+	}
 	dir := t.TempDir()
 	path := filepath.Join(dir, "esm.lock")
 	if err := os.WriteFile(path, []byte(`{"version":1,"packages":{}}`), 0644); err != nil {
@@ -352,6 +356,9 @@ func TestWriteLockfile_DestinationIsDirectory(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when destination is a directory")
 	}
+	if !strings.Contains(err.Error(), "is a directory") {
+		t.Fatalf("WriteLockfile dest-dir error = %v, want directory marker", err)
+	}
 }
 
 func TestRenameFileWithBackup_DestinationIsDirectory(t *testing.T) {
@@ -368,5 +375,8 @@ func TestRenameFileWithBackup_DestinationIsDirectory(t *testing.T) {
 	err := renameFileWithBackup(tmp, dest)
 	if err == nil {
 		t.Fatal("expected rename failure when dest is directory")
+	}
+	if !strings.Contains(err.Error(), "is a directory") {
+		t.Fatalf("renameFileWithBackup dest-dir error = %v, want directory marker", err)
 	}
 }
