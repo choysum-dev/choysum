@@ -134,4 +134,7 @@ func TestRebuildNormalizedTsExportsSkipsEmptyKeys(t *testing.T) {
 	if _, ok := norm[""]; ok {
 		t.Fatal("empty key must be skipped")
 	}
+	if exports, ok := norm["valid"]; !ok || exports["Y"] == nil {
+		t.Fatalf("expected normalized valid/Y to survive rebuild, got %#v", norm)
+	}
 }

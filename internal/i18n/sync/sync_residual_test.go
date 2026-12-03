@@ -80,17 +80,27 @@ msgstr "你好"
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := string(raw)
-	if strings.Contains(body, "fuzzy") {
-		t.Fatalf("fuzzy flag should be stripped when msgstr kept:\n%s", body)
-	}
 	entries, err := po.Parse(bytes.NewReader(raw))
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("parse synced po: %v", err)
 	}
-	for _, e := range entries {
-		if e.Msgid == "Hello" && e.Msgstr != "你好" {
-			t.Fatalf("msgstr not preserved: %+v", e)
+	var hello *po.Entry
+	for i := range entries {
+		e := &entries[i]
+		if e.Msgctxt == "web/a@title" && e.Msgid == "Hello" {
+			hello = e
+			break
+		}
+	}
+	if hello == nil {
+		t.Fatalf("missing Hello entry in synced po:\n%s", raw)
+	}
+	if hello.Msgstr != "你好" {
+		t.Fatalf("preserved msgstr = %q, want 你好", hello.Msgstr)
+	}
+	for _, flag := range hello.Flags {
+		if flag == "fuzzy" {
+			t.Fatalf("fuzzy flag should be stripped when msgstr kept: flags=%v", hello.Flags)
 		}
 	}
 	if result.Kept != 1 {

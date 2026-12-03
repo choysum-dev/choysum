@@ -39,8 +39,9 @@ func TestLoadPathAliasFromModulesTsconfig_ValidTsconfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadPathAliasFromModulesTsconfig: %v", err)
 	}
-	if len(got) == 0 {
-		t.Fatalf("expected at least one alias, got %#v", got)
+	target, ok := got["@demo/*"]
+	if !ok || !strings.HasSuffix(filepath.ToSlash(target), "/web/*") {
+		t.Fatalf("alias map = %#v, want @demo/* ending with /web/*", got)
 	}
 }
 
