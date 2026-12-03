@@ -3,9 +3,8 @@
 
 import { _debugMetrics, clearMetricsByStore, exportMetrics, registerMetric, unregisterMetric } from './metric';
 
-const storeId = 'demo.Task:metric-sandbox';
-
 test('registerMetric: count without alias uses __count key', () => {
+  const storeId = 'demo.Task:metric-count';
   clearMetricsByStore(storeId);
   registerMetric(storeId, { field: 'Id', agg: 'COUNT' });
   const metrics = exportMetrics(storeId);
@@ -18,6 +17,7 @@ test('registerMetric: count without alias uses __count key', () => {
 });
 
 test('registerMetric: duplicate registration increases refCount', () => {
+  const storeId = 'demo.Task:metric-dup';
   clearMetricsByStore(storeId);
   registerMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
   registerMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
@@ -28,6 +28,7 @@ test('registerMetric: duplicate registration increases refCount', () => {
 });
 
 test('registerMetric: alias wins as export key over field__agg', () => {
+  const storeId = 'demo.Task:metric-alias';
   clearMetricsByStore(storeId);
   registerMetric(storeId, { field: 'Qty', agg: 'avg', alias: 'avg_qty' });
   expect(exportMetrics(storeId)[0].alias).toBe('avg_qty');
