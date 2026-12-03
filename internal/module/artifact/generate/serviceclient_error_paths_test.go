@@ -5,10 +5,12 @@ package generator
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
@@ -60,8 +62,9 @@ func TestServiceClientGenerate_ErrorPaths(t *testing.T) {
 			modulesServiceDir: blockedPath,
 		}
 		_, err := gen.generate(context.Background(), testApp())
-		if err == nil || !strings.Contains(err.Error(), "not a directory") {
-			t.Fatalf("expected mkdir not-a-directory writeTo failure, got %v", err)
+		var pathErr *os.PathError
+		if err == nil || !errors.As(err, &pathErr) || pathErr.Err != syscall.ENOTDIR {
+			t.Fatalf("expected ENOTDIR writeTo failure, got %v", err)
 		}
 	})
 
@@ -140,8 +143,9 @@ func TestProtobufGenerate_PureErrorPaths(t *testing.T) {
 			distAppDir:   filepath.Join(blocker, "apps", "auth"),
 		}
 		err := gen.syncProtoToDistDirect(context.Background(), src)
-		if err == nil || !strings.Contains(err.Error(), "not a directory") {
-			t.Fatalf("expected syncProtoToDistDirect mkdir not-a-directory failure, got %v", err)
+		var pathErr *os.PathError
+		if err == nil || !errors.As(err, &pathErr) || pathErr.Err != syscall.ENOTDIR {
+			t.Fatalf("expected ENOTDIR syncProtoToDistDirect failure, got %v", err)
 		}
 	})
 }
