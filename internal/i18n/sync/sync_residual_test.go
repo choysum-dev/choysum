@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// DRAFT for Wave F PR-F2 — copy into internal/i18n/sync/sync_residual_test.go (or merge into sync_test.go).
 
 package sync
 

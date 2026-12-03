@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// DRAFT for Wave F PR-F2 — merge into internal/esbplugins/base_test.go or add base_residual_test.go.
 
 package esbplugins
 
@@ -10,6 +9,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/choysum-dev/choysum/internal/parser"
 )
@@ -86,7 +86,7 @@ func TestPublishParserResultAsyncDelivery(t *testing.T) {
 		if got != pr {
 			t.Fatalf("got %#v", got)
 		}
-	default:
+	case <-time.After(time.Second):
 		t.Fatal("expected async publish on channel")
 	}
 }

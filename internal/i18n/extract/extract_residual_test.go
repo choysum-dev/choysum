@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// DRAFT for Wave F PR-F2 — copy into internal/i18n/extract/extract_residual_test.go.
 
 package extract
 
@@ -84,7 +83,12 @@ func TestWritePotUniqueSortedAndOrdering(t *testing.T) {
 		t.Fatalf("WritePot: %v", err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "msgctxt \"a@x\"") || !strings.Contains(out, "msgid \"Alpha\"") {
-		t.Fatalf("unexpected pot output:\n%s", out)
+	if strings.Count(out, "msgid \"Alpha\"") != 1 {
+		t.Fatalf("duplicate entry not deduplicated:\n%s", out)
+	}
+	idxA := strings.Index(out, "msgctxt \"a@x\"")
+	idxB := strings.Index(out, "msgctxt \"b@x\"")
+	if idxA < 0 || idxB < 0 || idxA > idxB {
+		t.Fatalf("entries not sorted a@x before b@x:\n%s", out)
 	}
 }

@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
-// DRAFT for Wave F PR-F2 — copy into internal/i18n/status/status_residual_test.go.
 
 package status
 
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -93,15 +91,12 @@ msgstr "x"
 	if err != nil {
 		t.Fatalf("StatusReport: %v", err)
 	}
-	if !strings.Contains(FormatText(report), "pot") && !strings.Contains(FormatText(report), "dirty") {
-		// IssuePotDirty or orphan depending on pot sync semantics
-		for _, issue := range report.Issues {
-			if issue.Kind == IssuePotDirty || issue.Kind == IssueOrphan {
-				return
-			}
+	for _, issue := range report.Issues {
+		if issue.Kind == IssuePotDirty || issue.Kind == IssueOrphan {
+			return
 		}
-		t.Fatalf("expected pot drift/orphan issue, got %#v", report.Issues)
 	}
+	t.Fatalf("expected pot drift/orphan issue, got %#v", report.Issues)
 }
 
 func TestExitCodeFuzzyAndMissing(t *testing.T) {

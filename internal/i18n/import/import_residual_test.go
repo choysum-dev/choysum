@@ -10,6 +10,7 @@ import (
 
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	i18nmodels "github.com/choysum-dev/choysum/modules/core/service/i18n"
 )
 
 func TestImportModuleI18nDir_MissingDirNoOp(t *testing.T) {
@@ -22,6 +23,9 @@ func TestImportModuleI18nDir_MissingDirNoOp(t *testing.T) {
 
 func TestImportModuleI18nDir_MultiLanguage(t *testing.T) {
 	rs := newTestScope(t)
+	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatal(err)
+	}
 	reg := store.NewRegistry(rs)
 	root := t.TempDir()
 	i18nDir := filepath.Join(root, "i18n")
@@ -49,6 +53,20 @@ msgstr "Hello"
 
 	if err := i18nimport.ImportModuleI18nDir(rs, reg, "auth", "auth", root); err != nil {
 		t.Fatalf("ImportModuleI18nDir: %v", err)
+	}
+	var count int64
+	if err := rs.Session().Table("auth_translation_term").Count(&count).Error; err != nil {
+		t.Fatal(err)
+	}
+	if count < 2 {
+		t.Fatalf("expected terms from both po files, count=%d", count)
+	}
+	var langs []string
+	if err := rs.Session().Table("auth_translation_term").Distinct("lang").Order("lang").Pluck("lang", &langs).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(langs) != 2 || langs[0] != "en_US" || langs[1] != "zh_CN" {
+		t.Fatalf("langs=%v, want en_US and zh_CN", langs)
 	}
 }
 
