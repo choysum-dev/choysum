@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { clearMetricsByStore, exportMetrics, registerMetric, unregisterMetric } from './metric';
+
+const storeId = 'demo.Task:metric-sandbox';
+
+test('registerMetric: count without alias uses __count key', () => {
+  clearMetricsByStore(storeId);
+  registerMetric(storeId, { field: 'Id', agg: 'COUNT' });
+  const metrics = exportMetrics(storeId);
+  expect(metrics).toHaveLength(1);
+  expect(metrics[0].field).toBe('Id');
+  expect(metrics[0].agg).toBe('count');
+  expect(metrics[0].alias).toBeUndefined();
+  clearMetricsByStore(storeId);
+});
+
+test('registerMetric: duplicate registration increases refCount', () => {
+  clearMetricsByStore(storeId);
+  registerMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
+  registerMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
+  unregisterMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
+  expect(exportMetrics(storeId)).toEqual([{ field: 'Amount', agg: 'sum', alias: 'total' }]);
+  unregisterMetric(storeId, { field: 'Amount', agg: 'sum', alias: 'total' });
+  expect(exportMetrics(storeId)).toEqual([]);
+});
+
+test('registerMetric: alias wins as export key over field__agg', () => {
+  clearMetricsByStore(storeId);
+  registerMetric(storeId, { field: 'Qty', agg: 'avg', alias: 'avg_qty' });
+  expect(exportMetrics(storeId)[0].alias).toBe('avg_qty');
+  clearMetricsByStore(storeId);
+});
