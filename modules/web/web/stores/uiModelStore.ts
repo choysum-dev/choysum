@@ -3,13 +3,14 @@
 
 /**
  * Frontend-only ModelStore stand-in for pages with no ORM model (login/register,
- * settings sheets, PropertyDefinition dialogs, and similar pure-scalar UIs).
+ * settings sheets, PropertyDefinition dialogs, and wizard dialogs).
  * Satisfies the ModelStore slice that useField / ChoyFieldBase / ChoyFormView
  * read (storeId, metadata.fields, getFieldMeta). Values are in-memory; does not
  * call gRPC.
  *
- * Pure scalars only. Relation / monetary / binary / properties / statusbar and
- * pluggable adapters belong in a follow-up wizard store design.
+ * Supports scalars plus wizard helpers: checklist (string[] paths) and binary
+ * (pending File / attachmentObjectId). Relation / monetary / properties /
+ * statusbar still belong on a real ModelStore.
  */
 
 import { reactive } from 'vue';
@@ -29,7 +30,9 @@ export type UiModelFieldType =
   | 'datetime'
   | 'time'
   | 'html'
-  | 'jsonobject';
+  | 'jsonobject'
+  | 'checklist'
+  | 'binary';
 
 export type UiModelFieldDef = {
   name: string;
@@ -65,6 +68,8 @@ const LOCAL_FIELD_TYPES = new Set<UiModelFieldType>([
   'time',
   'html',
   'jsonobject',
+  'checklist',
+  'binary',
 ]);
 
 let uiModelStoreSeq = 0;
@@ -80,9 +85,12 @@ function defaultValueForType(type: UiModelFieldType): unknown {
     case 'date':
     case 'datetime':
     case 'time':
+    case 'binary':
       return null;
     case 'jsonobject':
       return {};
+    case 'checklist':
+      return [];
     default:
       return '';
   }
@@ -98,6 +106,10 @@ function typeAnnotationFor(type: UiModelFieldType): string {
     case 'bigint':
       return 'string';
     case 'jsonobject':
+      return 'object';
+    case 'checklist':
+      return 'string[]';
+    case 'binary':
       return 'object';
     default:
       return 'string';

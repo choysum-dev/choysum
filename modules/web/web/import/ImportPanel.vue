@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
-      class="import-panel-dialog"
+      class="import-panel-dialog max-w-2xl gap-5 p-5"
       :show-close-button="false"
       :dismissible="dialogDismissible"
       @open-auto-focus.prevent
@@ -14,16 +14,37 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyDialogHeader class="text-start">
         <ChoyDialogTitle>{{ title }}</ChoyDialogTitle>
       </ChoyDialogHeader>
-      <ChoyStepper :model-value="stepValue" :steps="stepperSteps" readonly class="import-panel-stepper my-3" />
+      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1" />
+      <ChoyDialogError v-else-if="importDone && step === 2" variant="success" class="mt-1">
+        <strong>{{ importSuccessTitle }}</strong>
+        <p class="m-0 mt-1">{{ importSuccessSubtitle }}</p>
+      </ChoyDialogError>
+      <ChoyStepper :model-value="stepValue" :steps="stepperSteps" readonly class="import-panel-stepper" />
 
       <section v-if="step === 0" class="min-h-[180px]">
         <p class="mb-3 text-muted-foreground">{{ resolvedUploadHint }}</p>
         <p v-if="defaultFieldsHint" class="mb-3 text-muted-foreground" data-test="import-default-fields">{{ defaultFieldsHint }}</p>
-        <div v-if="catalogError" role="alert" class="mt-3">{{ catalogError }}</div>
-        <label class="block">
-          <input type="file" accept=".csv,text/csv" @change="onNativeFile" />
-          <div>{{ uploadDropText }}</div>
-        </label>
+        <ChoyFormView
+          v-if="uploadFormStore"
+          ref="uploadFormViewRef"
+          class="import-panel-upload-form flex flex-col gap-2"
+          :store="uploadFormStore"
+          view-mode="create"
+          v-bind="embeddedFormChrome"
+          :initial-values="uploadFormInitialValues"
+          @change="onUploadFormChange"
+        >
+          <template #default>
+            <ChoyBinaryField
+              :store="uploadFormStore"
+              prop="ImportFile"
+              orientation="vertical"
+              buffer-strategy="live"
+              accept=".csv,text/csv"
+              data-testid="import-panel-upload-file"
+            />
+          </template>
+        </ChoyFormView>
       </section>
 
       <section v-else-if="step === 1" class="min-h-[180px]">
@@ -51,91 +72,84 @@ SPDX-License-Identifier: Apache-2.0
             />
           </template>
         </ChoyFormView>
-        <div v-if="previewReport" role="alert" class="mt-3">{{ previewSummary }}</div>
-        <table v-if="previewMessages.length" class="mt-3">
+        <p v-if="previewReport" class="mt-3 text-muted-foreground">{{ previewSummary }}</p>
+        <table v-if="previewMessages.length" class="mt-3 w-full border-collapse text-sm">
           <thead>
-            <tr>
-              <th>{{ rowLabel }}</th>
-              <th>{{ fieldLabel }}</th>
-              <th>{{ codeLabel }}</th>
-              <th>{{ messageLabel }}</th>
+            <tr class="border-b border-border text-start">
+              <th class="py-1 pr-2 font-medium">{{ rowLabel }}</th>
+              <th class="py-1 pr-2 font-medium">{{ fieldLabel }}</th>
+              <th class="py-1 pr-2 font-medium">{{ codeLabel }}</th>
+              <th class="py-1 font-medium">{{ messageLabel }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(msg, i) in previewMessages" :key="i">
-              <td>{{ msg.row }}</td>
-              <td>{{ msg.field }}</td>
-              <td>{{ msg.code }}</td>
-              <td>{{ msg.text }}</td>
+            <tr v-for="(msg, i) in previewMessages" :key="i" class="border-b border-border/60">
+              <td class="py-1 pr-2 align-top">{{ msg.row }}</td>
+              <td class="py-1 pr-2 align-top">{{ msg.field }}</td>
+              <td class="py-1 pr-2 align-top">{{ msg.code }}</td>
+              <td class="py-1 align-top">{{ msg.text }}</td>
             </tr>
           </tbody>
         </table>
       </section>
 
       <section v-else class="min-h-[180px]">
-        <div v-if="importDone" class="text-success">
-          <strong>{{ importSuccessTitle }}</strong>
-          <p>{{ importSuccessSubtitle }}</p>
-        </div>
-        <div v-else-if="importError" role="alert" class="mt-3">{{ importError }}</div>
+        <p v-if="!importDone && !bannerError" class="m-0 text-muted-foreground">{{ importActionLabel }}</p>
       </section>
 
-      <ChoyDialogFooter>
-        <ChoyButton size="sm" variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
-        <ChoyAction
-          v-if="step === 0"
-          size="sm"
-          variant="default"
-          :disabled="!selectedFile"
-          :busy="busy"
-          @execute="uploadAndPreview"
-        >
+      <ChoyDialogFooter class="border-t border-border pt-4">
+        <ChoyButton variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
+        <ChoyAction v-if="step === 0" variant="default" :disabled="!canPreview" :busy="busy" @execute="uploadAndPreview">
           {{ previewActionLabel }}
         </ChoyAction>
-        <ChoyAction v-else-if="step === 1" size="sm" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
+        <ChoyAction v-else-if="step === 1" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
           {{ importActionLabel }}
         </ChoyAction>
-        <ChoyButton v-else-if="importDone" size="sm" variant="default" @click="finish">{{ doneLabel }}</ChoyButton>
+        <ChoyButton v-else-if="importDone" variant="default" @click="finish">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
+  ChoyDialogError,
   ChoyDialogFooter,
   ChoyDialogHeader,
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
+import { stripConnectErrorMessage } from '@/web/web/composables/stripConnectErrorMessage';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyStepper, { type ChoyStepperStep } from '@/web/web/components/layout/ChoyStepper.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
+import ChoyBinaryField from '@/web/web/components/field/ChoyBinaryField.vue';
 import {
   useChoyFormDialogShell,
   type ChoyFormDialogViewApi,
 } from '@/web/web/composables/useChoyFormDialogShell';
 import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
 import type { SelectionItem } from '@/web/web/stores/modelStore';
-type UploadFile = { raw?: File | null; name?: string };
 import {
   describeImportFields,
   parseHeaders,
   previewImport,
   runImport,
   type ImportFieldNode,
-  type ImportReport
+  type ImportReport,
 } from '@/core/web/import';
 import { uploadImportCsv } from '@/core/web/import/upload_csv';
 import { createTranslate } from '@/web/web/i18n';
+import { useImportUploadForm } from '@/web/web/import/useImportUploadForm';
 
 defineOptions({ name: 'ImportPanel' });
 
 type MappingRow = { header: string; fieldPath: string };
+type UploadFile = { raw?: File | null; name?: string };
 
 const props = defineProps<{
   model: string;
@@ -163,8 +177,7 @@ let mappingStoreSeq = 0;
 
 const title = _t('Import');
 const defaultUploadHint = _t('Upload a UTF-8 CSV. Map columns to importable fields from the catalog.');
-const uploadDropText = _t('Drop CSV here or click to browse');
-const defaultFieldsLabel = _t('Suggested columns');
+const importFileLabel = _t('CSV file');
 const mappingHint = _t('Map each CSV column to an importable field. Leave blank to use the header as the field path.');
 const sameAsHeaderLabel = _t('Same as header');
 const rowLabel = _t('Row');
@@ -213,12 +226,19 @@ const previewReport = ref<ImportReport | null>(null);
 const importDone = ref(false);
 const importError = ref('');
 
+const bannerError = computed(() => {
+  const catalog = String(catalogError.value || '').trim();
+  const importMsg = String(importError.value || '').trim();
+  if (step.value === 0) return catalog || importMsg;
+  if (step.value === 2 && !importDone.value) return importMsg;
+  return '';
+});
+
 let sessionToken = 0;
 let previewAbort: AbortController | null = null;
 let catalogAbort: AbortController | null = null;
 
 const previewMessages = computed(() => previewReport.value?.messages ?? []);
-const previewAlertType = computed(() => ((previewReport.value?.stats?.error ?? 0) > 0 ? 'warning' : 'success'));
 const previewSummary = computed(() => {
   const stats = previewReport.value?.stats;
   if (!stats) return '';
@@ -283,6 +303,30 @@ function clearUploadDerivedState() {
   mappingPropByHeader.value = {};
   previewReport.value = null;
 }
+
+const {
+  uploadFormViewRef,
+  uploadFormStore,
+  uploadFormInitialValues,
+  canPreview,
+  rebuildUploadFormStore,
+  onUploadFormChange,
+  applySelectedUploadFile,
+  clearUploadFile,
+  resolvePreviewSource,
+  writeStagedAttachment,
+  disposeUploadForm,
+} = useImportUploadForm({
+  importFileLabel,
+  selectedFile,
+  sourceRef,
+  busy,
+  onInvalidateBusy: () => {
+    invalidateSession();
+    busy.value = false;
+  },
+  clearUploadDerivedState,
+});
 
 function sanitizeHeaderFieldName(header: string, used: Set<string>): string {
   let base = String(header || '')
@@ -395,33 +439,11 @@ function rebuildMappingFormStore(): void {
 }
 
 function onFileSelected(uploadFile: UploadFile) {
-  selectedFile.value = uploadFile.raw ?? null;
-  // Drop in-flight upload/preview so a pending completion cannot write a stale sourceRef.
-  // Only invalidate while busy: a first select must not abort the dialog-open catalog load.
-  if (busy.value) {
-    invalidateSession();
-    busy.value = false;
-  }
-  clearUploadDerivedState();
+  applySelectedUploadFile(uploadFile);
 }
 
-
-function onNativeFile(ev: Event) {
-  const input = ev.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) {
-    onFileRemoved();
-    return;
-  }
-  onFileSelected({ raw: file, name: file.name } as UploadFile);
-}
 function onFileRemoved() {
-  selectedFile.value = null;
-  if (busy.value) {
-    invalidateSession();
-    busy.value = false;
-  }
-  clearUploadDerivedState();
+  clearUploadFile();
 }
 
 function flattenPaths(nodes: ImportFieldNode[]): string[] {
@@ -534,7 +556,7 @@ async function loadCatalog() {
     if (err instanceof DOMException && err.name === 'AbortError') {
       return;
     }
-    catalogError.value = err instanceof Error ? err.message : String(err);
+    catalogError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -551,10 +573,18 @@ function resetState() {
   previewReport.value = null;
   importDone.value = false;
   importError.value = '';
+  catalogError.value = '';
+  disposeUploadForm();
+}
+
+function preparePanelOpen() {
+  rebuildUploadFormStore(null);
 }
 
 async function uploadAndPreview() {
-  if (!selectedFile.value) return;
+  const { pendingFile, existingObjectId, raw } = resolvePreviewSource();
+  if (!pendingFile && !existingObjectId && !sourceRef.value) return;
+
   syncMappingRowsFromStore();
   const token = sessionToken;
   busy.value = true;
@@ -570,10 +600,18 @@ async function uploadAndPreview() {
     // Re-preview after mapping edits reuses the uploaded source and keeps user row edits.
     let ref = sourceRef.value;
     if (!ref) {
-      ref = await uploadImportCsv({
-        ownerModel: props.model,
-        file: selectedFile.value,
-      });
+      if (existingObjectId && !pendingFile) {
+        ref = existingObjectId;
+      } else if (pendingFile) {
+        ref = await uploadImportCsv({
+          ownerModel: props.model,
+          file: pendingFile,
+        });
+        if (!isActiveSession(token)) return;
+        writeStagedAttachment(ref, raw, pendingFile);
+      } else {
+        return;
+      }
       if (!isActiveSession(token)) return;
       sourceRef.value = ref;
       const headerResp = await parseHeaders(ref, signal);
@@ -600,7 +638,7 @@ async function uploadAndPreview() {
     if (err instanceof DOMException && err.name === 'AbortError') {
       return;
     }
-    importError.value = err instanceof Error ? err.message : String(err);
+    importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
     step.value = 2;
   } finally {
     if (isActiveSession(token)) {
@@ -635,7 +673,7 @@ async function commitImport() {
     emit('imported');
   } catch (err) {
     if (!isActiveSession(token)) return;
-    importError.value = err instanceof Error ? err.message : String(err);
+    importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
     step.value = 2;
   } finally {
     if (isActiveSession(token)) {
@@ -651,6 +689,14 @@ function finish() {
 watch(visible, value => {
   if (!value) {
     resetState();
+    return;
+  }
+  preparePanelOpen();
+});
+
+onMounted(() => {
+  if (visible.value) {
+    preparePanelOpen();
   }
 });
 </script>

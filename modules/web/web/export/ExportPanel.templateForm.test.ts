@@ -287,7 +287,11 @@ describe('ExportPanel template save FormView / UiModel', () => {
     expect(templateStore(bare)).toBeTruthy();
     bs.preparePanelOpen();
     await flushPromises();
-    expect(templateStore(bare)).toBeNull();
+    // Field checklist Form stays mounted even when model ref has no application.model templates.
+    expect(templateStore(bare)).toBeTruthy();
+    expect(Boolean(unwrapRef((asSetup(bare) as { templatesEnabled?: boolean | { value: boolean } }).templatesEnabled))).toBe(
+      false,
+    );
     bare.unmount();
 
     hub.describeFields = origDescribe;

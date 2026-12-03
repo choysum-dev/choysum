@@ -28,6 +28,7 @@ export { default as ChoyProgress } from './components/layout/ChoyProgress.vue';
 export { default as ChoyBadge } from './components/layout/ChoyBadge.vue';
 export { default as ChoyCard } from './components/layout/ChoyCard.vue';
 export { default as ChoySection } from './components/layout/ChoySection.vue';
+export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.vue';
 export { default as ChoyGrid } from './components/layout/ChoyGrid.vue';
 export { default as ChoyCol } from './components/layout/ChoyCol.vue';
 export { default as ChoyTabs } from './components/layout/ChoyTabs.vue';
@@ -109,10 +110,12 @@ export {
   ChoyDialog,
   ChoyDialogContent,
   ChoyDialogDescription,
+  ChoyDialogError,
   ChoyDialogFooter,
   ChoyDialogHeader,
   ChoyDialogTitle,
 } from './components/layout/choyDialog';
+export { stripConnectErrorMessage } from './composables/stripConnectErrorMessage';
 export {
   ChoySheet,
   ChoySheetContent,
@@ -295,6 +298,8 @@ export { default as ChoyManyToOneRefField } from './components/field/ChoyManyToO
 export { default as ChoyManyToManyField } from './components/field/ChoyManyToManyField.vue';
 export { default as ChoyManyToManyTagsField } from './components/field/ChoyManyToManyTagsField.vue';
 export { default as ChoyManyToManyTreeField } from './components/field/ChoyManyToManyTreeField.vue';
+export { default as ChoyChecklistTreeField } from './components/field/ChoyChecklistTreeField.vue';
+export type { ChecklistTreeNode } from './components/field/ChoyChecklistTreeField.vue';
 export { default as ChoyManyToManyRefField } from './components/field/ChoyManyToManyRefField.vue';
 export { default as ChoyManyToManyRefTagsField } from './components/field/ChoyManyToManyRefTagsField.vue';
 export { default as ChoyManyToManyRefTreeField } from './components/field/ChoyManyToManyRefTreeField.vue';
