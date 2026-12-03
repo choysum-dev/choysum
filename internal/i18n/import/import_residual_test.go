@@ -10,7 +10,7 @@ import (
 
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
-	i18nmodels "github.com/choysum-dev/choysum/modules/core/service/i18n"
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 )
 
 func TestImportModuleI18nDir_MissingDirNoOp(t *testing.T) {

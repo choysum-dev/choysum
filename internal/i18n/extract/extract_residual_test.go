@@ -72,23 +72,25 @@ func TestCollectVue_MalformedSFC(t *testing.T) {
 	}
 }
 
-func TestWritePotUniqueSortedAndOrdering(t *testing.T) {
+func TestWritePotSortedAndUniqueReferences(t *testing.T) {
 	var buf strings.Builder
 	entries := []PotEntry{
-		{Msgctxt: "b@x", Msgid: "Beta", Kind: "literal"},
+		{Msgctxt: "b@x", Msgid: "Beta", Kind: "literal", References: []string{"z.ts:1", "a.ts:2", "a.ts:2", " "}},
 		{Msgctxt: "a@x", Msgid: "Alpha", Kind: "literal"},
-		{Msgctxt: "a@x", Msgid: "Alpha", Kind: "literal"}, // duplicate occurrence
 	}
 	if err := WritePot(&buf, "demo", entries); err != nil {
 		t.Fatalf("WritePot: %v", err)
 	}
 	out := buf.String()
-	if strings.Count(out, "msgid \"Alpha\"") != 1 {
-		t.Fatalf("duplicate entry not deduplicated:\n%s", out)
-	}
 	idxA := strings.Index(out, "msgctxt \"a@x\"")
 	idxB := strings.Index(out, "msgctxt \"b@x\"")
 	if idxA < 0 || idxB < 0 || idxA > idxB {
 		t.Fatalf("entries not sorted a@x before b@x:\n%s", out)
+	}
+	if strings.Count(out, "#: a.ts:2") != 1 {
+		t.Fatalf("duplicate references not uniqueSorted:\n%s", out)
+	}
+	if strings.Index(out, "#: a.ts:2") > strings.Index(out, "#: z.ts:1") {
+		t.Fatalf("references not sorted:\n%s", out)
 	}
 }
