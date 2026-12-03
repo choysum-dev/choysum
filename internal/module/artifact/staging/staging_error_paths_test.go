@@ -64,6 +64,9 @@ func TestWriteFileAtomic_ErrorPaths(t *testing.T) {
 	})
 
 	t.Run("create temp fails in read-only directory", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root bypasses directory permission bits")
+		}
 		root := t.TempDir()
 		roDir := filepath.Join(root, "ro")
 		if err := os.MkdirAll(roDir, 0o755); err != nil {

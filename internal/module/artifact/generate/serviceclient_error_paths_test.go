@@ -8,14 +8,20 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
+// templateGlobalsMu serializes tests that mutate package-level template strings.
+var templateGlobalsMu sync.Mutex
+
 func TestServiceClientGenerate_ErrorPaths(t *testing.T) {
 	t.Run("template parse error", func(t *testing.T) {
+		templateGlobalsMu.Lock()
+		t.Cleanup(templateGlobalsMu.Unlock)
 		old := serviceClientTplStr
 		serviceClientTplStr = "{{"
 		t.Cleanup(func() { serviceClientTplStr = old })
@@ -53,8 +59,9 @@ func TestServiceClientGenerate_ErrorPaths(t *testing.T) {
 			modulesProtoDir:   protoDir,
 			modulesServiceDir: blockedPath,
 		}
-		if _, err := gen.generate(context.Background(), testApp()); err == nil {
-			t.Fatal("expected write failure when modulesServiceDir cannot be created")
+		_, err := gen.generate(context.Background(), testApp())
+		if err == nil || !strings.Contains(err.Error(), "not a directory") {
+			t.Fatalf("expected mkdir not-a-directory writeTo failure, got %v", err)
 		}
 	})
 
@@ -99,6 +106,8 @@ func TestProtobufGenerate_PureErrorPaths(t *testing.T) {
 	})
 
 	t.Run("template execute error", func(t *testing.T) {
+		templateGlobalsMu.Lock()
+		t.Cleanup(templateGlobalsMu.Unlock)
 		old := tplStr
 		tplStr = `{{ call .Models }}`
 		t.Cleanup(func() { tplStr = old })
@@ -130,8 +139,9 @@ func TestProtobufGenerate_PureErrorPaths(t *testing.T) {
 			module:       &meta.Module{ApplicationStr: "auth"},
 			distAppDir:   filepath.Join(blocker, "apps", "auth"),
 		}
-		if err := gen.syncProtoToDistDirect(context.Background(), src); err == nil {
-			t.Fatal("expected syncProtoToDistDirect mkdir failure")
+		err := gen.syncProtoToDistDirect(context.Background(), src)
+		if err == nil || !strings.Contains(err.Error(), "not a directory") {
+			t.Fatalf("expected syncProtoToDistDirect mkdir not-a-directory failure, got %v", err)
 		}
 	})
 }
