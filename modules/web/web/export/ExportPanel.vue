@@ -45,6 +45,7 @@ SPDX-License-Identifier: Apache-2.0
               :loading="fieldsLoading"
               :loading-text="loadingFieldsLabel"
               :empty-text="noFieldsLabel"
+              :load-children="loadFieldChildren"
               data-testid="export-panel-field-paths"
             >
               <template #right-toolbar>
@@ -252,6 +253,14 @@ import { useExportTemplates } from '@/web/web/composables/export/useExportTempla
 
 defineOptions({ name: 'ExportPanel' });
 
+type ExportTreeNode = {
+  path: string;
+  label: string;
+  children?: ExportTreeNode[];
+  isLeaf?: boolean;
+  expandable?: boolean;
+};
+
 const props = defineProps<{
   model: string;
   companyId?: string;
@@ -282,7 +291,7 @@ const confirmTemplateAriaLabel = _t('Confirm template name');
 const cancelTemplateNameAriaLabel = _t('Cancel template name');
 const busy = ref(false);
 const fieldsLoading = ref(false);
-const fieldTree = ref<Array<{ path: string; label: string; children?: Array<{ path: string; label: string }> }>>([]);
+const fieldTree = ref<ExportTreeNode[]>([]);
 const exportDone = ref(false);
 const exportError = ref('');
 const exportSuccessSubtitle = ref('');
@@ -576,17 +585,41 @@ function buildRunInput(mode: ExportMode = ExportMode.DATA) {
   };
 }
 
-function mapFieldNodes(
-  nodes: ExportFieldNode[],
-): Array<{ path: string; label: string; children?: Array<{ path: string; label: string }> }> {
+function mapFieldNodes(nodes: ExportFieldNode[]): ExportTreeNode[] {
   return (nodes ?? [])
     .filter(node => String(node.path ?? '').trim())
-    .map(node => ({
-      path: node.path,
-      label: node.label || node.path,
-      // Empty array (not undefined) so RelationTree treats the node as a leaf.
-      children: node.children?.length ? mapFieldNodes(node.children) : [],
-    }));
+    .map(node => {
+      const expandable = node.expandable === true;
+      const mapped: ExportTreeNode = {
+        path: node.path,
+        label: node.label || node.path,
+        expandable,
+        isLeaf: !expandable && !(node.children?.length),
+      };
+      if (node.children?.length) {
+        mapped.children = mapFieldNodes(node.children);
+      } else if (!expandable) {
+        // Empty array marks a loaded leaf; omit children for expandable stubs so lazy load runs.
+        mapped.children = [];
+      }
+      return mapped;
+    });
+}
+
+/** Lazy-load related-model fields when an expandable Many2One row is expanded. */
+async function loadFieldChildren(data: { path?: string } | null | undefined): Promise<ExportTreeNode[]> {
+  const path = String(data?.path ?? '').trim();
+  if (!path) return [];
+  const token = sessionToken;
+  try {
+    const resp = await describeExportFields(props.model, undefined, path);
+    if (!isActiveSession(token)) return [];
+    return mapFieldNodes(resp.fields ?? []);
+  } catch (err) {
+    if (shouldIgnoreRpcError(token, err)) return [];
+    setExportError(err);
+    return [];
+  }
 }
 
 function isActiveSession(token: number): boolean {
@@ -610,7 +643,8 @@ async function loadFields() {
       return;
     }
     fieldTree.value = mapFieldNodes(resp.fields);
-    const defaults = (props.defaultFields?.length ? props.defaultFields : resp.defaultFields) ?? [];
+    // Seed selection from the host list columns (same as one-click export).
+    const defaults = [...(props.defaultFields ?? [])];
     const paths = pendingFieldPaths.value ?? defaults;
     pendingFieldPaths.value = null;
     selectedFieldPaths.value = normalizeExportFieldPaths(paths);
@@ -778,11 +812,15 @@ async function commitExport() {
 watch(
   () => props.defaultFields,
   value => {
-    if (Array.isArray(value) && value.length > 0 && selectedFieldPaths.value.length === 0) {
+    if (!Array.isArray(value) || value.length === 0) {
+      return;
+    }
+    // List columns may register after the panel opens; fill an empty selection then.
+    if (templateSaveFormStore.value && selectedFieldPaths.value.length === 0) {
       selectedFieldPaths.value = normalizeExportFieldPaths(value);
     }
   },
-  { immediate: true },
+  { deep: true },
 );
 
 watch(visible, open => {

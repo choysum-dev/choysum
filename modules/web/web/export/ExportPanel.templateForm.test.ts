@@ -97,7 +97,7 @@ describe('ExportPanel template save FormView / UiModel', () => {
     ensureAbortController();
     // Empty defaults: tests that set defaultFields via props stay in control of effectiveFields.
     const hub = CreateWebClient(ExportHub)() as any;
-    hub.describeFields = async () => ({ fields: [], defaultFields: [] });
+    hub.describeFields = async () => ({ fields: [] });
     templateSearch.mockReset();
     templateSearch.mockImplementation(async () => []);
     templateCreate.mockReset();
@@ -402,7 +402,7 @@ describe('ExportPanel template save FormView / UiModel', () => {
     const origDescribe = hub.describeFields;
     hub.describeFields = async () => {
       describeCalls += 1;
-      return { fields: [{ path: 'Name', label: 'Name' }], defaultFields: ['Name'] };
+      return { fields: [{ path: 'Name', label: 'Name' }] };
     };
 
     const m = mountApp(ExportPanel as any, {

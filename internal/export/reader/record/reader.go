@@ -22,7 +22,7 @@ type Reader struct{}
 func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.Plan) (registry.Result, error) {
 	_ = runtimeScope
 
-	fields, err := exportplan.ResolveExportFields(p, DefaultExportFields)
+	fields, err := exportplan.ResolveExportFields(p)
 	if err != nil {
 		return registry.Result{}, err
 	}

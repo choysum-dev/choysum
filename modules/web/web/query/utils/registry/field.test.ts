@@ -3,7 +3,9 @@
 
 import {
   clearFieldsByStore,
+  collapseExportDefaultPaths,
   exportFieldSelection,
+  exportPrimaryFieldSelection,
   pathsToFieldSelection,
   registerFieldPath,
   unregisterFieldPath,
@@ -55,6 +57,38 @@ test('exportFieldSelection unregister of nested path does not drop bare parent r
   unregisterFieldPath(storeId, 'CurrencyId.DisplayName');
 
   expect(exportFieldSelection(storeId).filter(p => p !== 'Id')).toEqual(['CurrencyId']);
+
+  clearFieldsByStore(storeId);
+});
+
+test('exportPrimaryFieldSelection keeps list column order and skips companions', () => {
+  const storeId = 'base.Company:export-order';
+  clearFieldsByStore(storeId);
+
+  // Companion registers first (Many2One setup), then list columns mount in view order.
+  registerFieldPath(storeId, 'ParentId.DisplayName', { companion: true });
+  registerFieldPath(storeId, 'Name');
+  registerFieldPath(storeId, 'Code');
+  registerFieldPath(storeId, 'ParentId.Name');
+  registerFieldPath(storeId, 'ParentId');
+  registerFieldPath(storeId, 'CreatedAt');
+  registerFieldPath(storeId, 'UpdatedAt');
+
+  expect(exportPrimaryFieldSelection(storeId)).toEqual([
+    'Name',
+    'Code',
+    'ParentId.Name',
+    'ParentId',
+    'CreatedAt',
+    'UpdatedAt',
+  ]);
+  expect(collapseExportDefaultPaths(exportPrimaryFieldSelection(storeId))).toEqual([
+    'Name',
+    'Code',
+    'ParentId',
+    'CreatedAt',
+    'UpdatedAt',
+  ]);
 
   clearFieldsByStore(storeId);
 });

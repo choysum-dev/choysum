@@ -27,12 +27,13 @@ func TestReader_TemplateMode(t *testing.T) {
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeTemplate,
+		Fields:  []string{"Name", "Code"},
 	})
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
-	if len(result.Headers) == 0 {
-		t.Fatal("expected template headers")
+	if len(result.Headers) != 2 || result.Headers[0] != "Name" {
+		t.Fatalf("headers = %#v", result.Headers)
 	}
 }
 
@@ -41,9 +42,21 @@ func TestReader_RequiresCaller(t *testing.T) {
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
+		Fields:  []string{"Name"},
 	})
 	if err == nil {
 		t.Fatal("expected caller error")
+	}
+}
+
+func TestReader_RequiresFields(t *testing.T) {
+	_, err := Reader{}.Read(context.Background(), nil, exportplan.Plan{
+		Profile: exportpkg.ProfileRecord,
+		Model:   "base.Country",
+		Mode:    exportpkg.ModeData,
+	})
+	if err == nil {
+		t.Fatal("expected missing fields error")
 	}
 }
 
@@ -53,6 +66,7 @@ func TestReader_SearchError(t *testing.T) {
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
+		Fields:  []string{"Name"},
 	})
 	if err == nil {
 		t.Fatal("expected search error")
@@ -67,6 +81,7 @@ func TestReader_WithLimitOffset(t *testing.T) {
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
+		Fields:  []string{"Name", "Code"},
 		Limit:   1,
 		Offset:  2,
 	})
@@ -78,24 +93,13 @@ func TestReader_WithLimitOffset(t *testing.T) {
 	}
 }
 
-func TestReader_InvalidModelFields(t *testing.T) {
-	ctx := importcaller.ContextWithCaller(context.Background(), &stubCaller{})
-	_, err := Reader{}.Read(ctx, nil, exportplan.Plan{
-		Profile: exportpkg.ProfileRecord,
-		Model:   "base.Partner",
-		Mode:    exportpkg.ModeData,
-	})
-	if err == nil {
-		t.Fatal("expected unsupported model error")
-	}
-}
-
 func TestReader_InvalidSearchResult(t *testing.T) {
 	ctx := importcaller.ContextWithCaller(context.Background(), &stubCaller{result: "bad"})
 	_, err := Reader{}.Read(ctx, nil, exportplan.Plan{
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
+		Fields:  []string{"Name"},
 	})
 	if err == nil {
 		t.Fatal("expected search result type error")
@@ -108,6 +112,7 @@ func TestReader_InvalidDomain(t *testing.T) {
 		Profile: exportpkg.ProfileRecord,
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
+		Fields:  []string{"Name"},
 		Domain:  "not-json",
 	})
 	if err == nil {

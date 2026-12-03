@@ -308,14 +308,17 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
     return p;
   };
 
-  function doRegister(path: string) {
+  const companionPaths = new Set<string>();
+
+  function doRegister(path: string, companion = false) {
     if (!allowFieldRegistration()) return;
     const p = normalizeRegistrationPath(path);
     if (!p) return;
     registeredPaths.add(p);
+    if (companion) companionPaths.add(p);
     const targetStoreId = currentTargetStoreId();
     if (!targetStoreId) return;
-    registerFieldPath(targetStoreId, p);
+    registerFieldPath(targetStoreId, p, companion ? { companion: true } : undefined);
   }
   function doUnregister(path: string) {
     if (!allowFieldRegistration()) return;
@@ -324,11 +327,12 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
     const targetStoreId = currentTargetStoreId();
     if (targetStoreId) unregisterFieldPath(targetStoreId, p);
     registeredPaths.delete(p);
+    companionPaths.delete(p);
   }
   function registerFields(paths: string | string[]) {
     if (!allowFieldRegistration()) return;
     const list = Array.isArray(paths) ? paths : [paths];
-    list.forEach(doRegister);
+    list.forEach(path => doRegister(path, true));
   }
 
   // Register the primary field path.
@@ -349,7 +353,9 @@ export function useField<T = any, P extends string = string, V = any>(opts: {
         for (const p of registeredPaths) unregisterFieldPath(prev, p);
       }
       if (next) {
-        for (const p of registeredPaths) registerFieldPath(next, p);
+        for (const p of registeredPaths) {
+          registerFieldPath(next, p, companionPaths.has(p) ? { companion: true } : undefined);
+        }
       }
     }
   );

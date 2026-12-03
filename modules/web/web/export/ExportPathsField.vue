@@ -70,7 +70,8 @@ SPDX-License-Identifier: Apache-2.0
               :show-checkbox="false"
               :default-expand-all="false"
               :expand-on-click-node="true"
-              :lazy="false"
+              :lazy="!!loadChildren"
+              :load="loadChildren ? onLazyLoad : undefined"
               :empty-text="emptyText || _t('No fields')"
               @node-dblclick="(data) => addPath(fieldValue, data)"
             >
@@ -197,7 +198,13 @@ export type ExportPathsNode = {
   path: string;
   label: string;
   children?: ExportPathsNode[];
+  isLeaf?: boolean;
+  expandable?: boolean;
 };
+
+export type ExportPathsLoadChildren = (
+  data: ExportPathsNode,
+) => ExportPathsNode[] | Promise<ExportPathsNode[]>;
 
 type PathRow = { path: string; Sequence: number };
 
@@ -234,6 +241,8 @@ const props = withDefaults(
     selectedTitle?: string;
     selectedEmptyText?: string;
     searchPlaceholder?: string;
+    /** When set, expandable nodes load children via RelationTree lazy expand. */
+    loadChildren?: ExportPathsLoadChildren;
   }>(),
   {
     orientation: 'vertical',
@@ -250,7 +259,8 @@ const binding = (props.binding ??
   })) as UseField<BaseModel, string[]>;
 
 const searchQuery = ref('');
-const treeProps = { label: 'label', children: 'children' };
+const treeProps = { label: 'label', children: 'children', isLeaf: 'isLeaf' };
+const loadChildren = computed(() => props.loadChildren);
 
 const availableTitle = computed(() => props.availableTitle || _t('Available fields'));
 const selectedTitle = computed(() => props.selectedTitle || _t('Fields to export'));
@@ -315,7 +325,8 @@ function filterNodes(nodes: ExportPathsNode[], query: string): ExportPathsNode[]
     if (selfMatch || children.length) {
       out.push({
         ...node,
-        children: children.length ? children : node.children,
+        // Keep undefined children for expandable stubs so lazy load still works.
+        ...(children.length ? { children } : node.children !== undefined ? { children: node.children } : {}),
       });
     }
   }
@@ -323,6 +334,20 @@ function filterNodes(nodes: ExportPathsNode[], query: string): ExportPathsNode[]
 }
 
 const filteredNodes = computed(() => filterNodes(props.nodes || [], searchQuery.value));
+
+function onLazyLoad(
+  node: { data?: ExportPathsNode },
+  resolve: (children: ExportPathsNode[]) => void,
+): void {
+  const loader = props.loadChildren;
+  if (!loader) {
+    resolve([]);
+    return;
+  }
+  void Promise.resolve(loader(node.data as ExportPathsNode))
+    .then(rows => resolve(Array.isArray(rows) ? rows : []))
+    .catch(() => resolve([]));
+}
 
 function readPaths(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];

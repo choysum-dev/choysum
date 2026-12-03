@@ -24,15 +24,10 @@ func TestSearchCondition_IdsPrecedence(t *testing.T) {
 	}
 }
 
-func TestResolveExportFields_Defaults(t *testing.T) {
-	fields, err := exportplan.ResolveExportFields(exportplan.Plan{Model: "base.Country"}, func(model string) ([]string, error) {
-		if model != "base.Country" {
-			t.Fatalf("model = %q", model)
-		}
-		return []string{"Name", "Code"}, nil
-	})
-	if err != nil || len(fields) != 2 {
-		t.Fatalf("fields = %#v, err = %v", fields, err)
+func TestResolveExportFields_RequiresFields(t *testing.T) {
+	_, err := exportplan.ResolveExportFields(exportplan.Plan{Model: "base.Country"})
+	if err == nil {
+		t.Fatal("expected missing fields error")
 	}
 }
 
@@ -85,7 +80,7 @@ func TestSearchCondition_InvalidDomainShape(t *testing.T) {
 }
 
 func TestResolveExportFields_Explicit(t *testing.T) {
-	fields, err := exportplan.ResolveExportFields(exportplan.Plan{Fields: []string{"Name"}}, nil)
+	fields, err := exportplan.ResolveExportFields(exportplan.Plan{Fields: []string{"Name"}})
 	if err != nil || len(fields) != 1 || fields[0] != "Name" {
 		t.Fatalf("fields = %#v, err = %v", fields, err)
 	}
@@ -110,12 +105,5 @@ func TestSearchCondition_NullDomain(t *testing.T) {
 	and, _ := cond["And"].([]any)
 	if len(and) != 0 {
 		t.Fatalf("cond = %#v", cond)
-	}
-}
-
-func TestResolveExportFields_NilDefault(t *testing.T) {
-	_, err := exportplan.ResolveExportFields(exportplan.Plan{Model: "base.Country"}, nil)
-	if err == nil {
-		t.Fatal("expected nil defaultFields error")
 	}
 }

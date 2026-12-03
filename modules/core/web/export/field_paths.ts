@@ -18,7 +18,7 @@ export function normalizeExportFieldPaths(paths: string[] | undefined | null): s
   const seen = new Set<string>();
   for (const path of paths ?? []) {
     const normalized = normalizeExportFieldPath(path);
-    if (!normalized || normalized === 'Id' || seen.has(normalized)) {
+    if (!normalized || seen.has(normalized)) {
       continue;
     }
     seen.add(normalized);

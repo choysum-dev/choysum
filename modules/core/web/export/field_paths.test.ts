@@ -12,8 +12,12 @@ test('normalizeExportFieldPath: returns empty for blank paths', () => {
   expect(normalizeExportFieldPath('   ')).toBe('');
 });
 
-test('normalizeExportFieldPaths: deduplicates and skips Id', () => {
-  expect(normalizeExportFieldPaths(['Name', 'Id', 'Name', 'CompanyId.Code'])).toEqual(['Name', 'CompanyId/Code']);
+test('normalizeExportFieldPaths: deduplicates and keeps Id', () => {
+  expect(normalizeExportFieldPaths(['Name', 'Id', 'Name', 'CompanyId.Code'])).toEqual([
+    'Name',
+    'Id',
+    'CompanyId/Code',
+  ]);
 });
 
 test('normalizeExportFieldPaths: handles nullish input', () => {
