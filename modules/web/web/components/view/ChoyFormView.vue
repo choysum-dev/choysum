@@ -581,10 +581,10 @@ watch(
 );
 
 /**
- * Settings chrome: form-root binds UiModelStore or draft bag so curated Settings
- * fields share one write path. Record Form keeps controller.provideToChildren().
+ * Settings chrome / wizard localStore: form-root binds UiModelStore (or draft bag)
+ * so curated fields share one write path. Record Form keeps controller.provideToChildren().
  */
-if (isSettingsPresentation.value) {
+if (isSettingsPresentation.value || props.localStore) {
   provide('form-root', {
     get mode() {
       return 'edit' as const;
@@ -713,8 +713,10 @@ provide('lastOnchangeResult', lastOnchangeResult);
 // Section 13: Computed exposed form data
 // =============================
 const exposedFormData = computed<Partial<ClientModel<T>>>(() => {
+  if (props.localStore) {
+    return props.localStore.getValues() as Partial<ClientModel<T>>;
+  }
   if (isSettingsPresentation.value) {
-    if (props.localStore) return props.localStore.getValues() as Partial<ClientModel<T>>;
     if (props.draft && typeof props.draft === 'object') {
       return settingsDraftBag as Partial<ClientModel<T>>;
     }

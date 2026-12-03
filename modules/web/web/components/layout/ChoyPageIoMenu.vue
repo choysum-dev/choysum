@@ -35,17 +35,45 @@ SPDX-License-Identifier: Apache-2.0
       @pointerenter="onContentEnter"
       @pointerleave="onContentLeave"
     >
-      <ChoyAction
-        v-for="item in visibleItems"
-        :key="item.key"
-        :disabled="item.disabled"
-        :data-testid="`page-io-menu-${item.key}`"
-        @execute="onCommand(item.key)"
-      >
-        <Upload v-if="item.key === 'import'" class="size-4" aria-hidden="true" />
-        <Download v-else-if="item.key === 'export'" class="size-4" aria-hidden="true" />
-        {{ item.label }}
-      </ChoyAction>
+      <template v-for="item in visibleItems" :key="item.key">
+        <!-- Export split: MenuItem = quick CSV; gear is OUTSIDE the item so it cannot fire @select. -->
+        <div
+          v-if="item.key === 'export' && splitExportRow"
+          class="relative flex items-stretch pe-1"
+          data-testid="page-io-menu-export-row"
+        >
+          <DropdownMenuItem
+            :disabled="item.disabled || quickExportBusy"
+            class="min-w-0 flex-1 gap-2 pe-9"
+            data-testid="page-io-menu-export"
+            @select="onQuickExportSelect"
+          >
+            <Download class="size-4 shrink-0" aria-hidden="true" />
+            <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          </DropdownMenuItem>
+          <button
+            type="button"
+            class="absolute end-1 top-1/2 z-10 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            data-testid="page-io-menu-export-settings"
+            :aria-label="exportSettingsAriaLabel"
+            :disabled="item.disabled"
+            @click.prevent="onExportSettingsClick"
+            @pointerdown.stop.prevent
+          >
+            <Settings class="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        <ChoyAction
+          v-else
+          :disabled="item.disabled"
+          :data-testid="`page-io-menu-${item.key}`"
+          @execute="onCommand(item.key)"
+        >
+          <Upload v-if="item.key === 'import'" class="size-4" aria-hidden="true" />
+          <Download v-else-if="item.key === 'export'" class="size-4" aria-hidden="true" />
+          {{ item.label }}
+        </ChoyAction>
+      </template>
       <template v-if="$slots.default">
         <DropdownMenuSeparator v-if="visibleItems.length" />
         <slot />
@@ -73,18 +101,23 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue';
-import { Download, EllipsisVertical, Upload } from 'lucide-vue-next';
+import { Download, EllipsisVertical, Settings, Upload } from 'lucide-vue-next';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyAction from '../button/ChoyAction.vue';
 import DropdownMenu from '../vendor/ui/dropdown-menu/DropdownMenu.vue';
 import DropdownMenuContent from '../vendor/ui/dropdown-menu/DropdownMenuContent.vue';
+import DropdownMenuItem from '../vendor/ui/dropdown-menu/DropdownMenuItem.vue';
 import DropdownMenuSeparator from '../vendor/ui/dropdown-menu/DropdownMenuSeparator.vue';
 import DropdownMenuTrigger from '../vendor/ui/dropdown-menu/DropdownMenuTrigger.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { useRecordIoMenu } from '@/web/web/composables/useRecordIoMenu';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import type { PageIoMenuItem, RecordIoConfig } from '@/web/web/composables/recordIoTypes';
-import type { RecordExportListRef } from '@/web/web/composables/useRecordExportScope';
+import {
+  useRecordExportScope,
+  type RecordExportListRef,
+} from '@/web/web/composables/useRecordExportScope';
+import { useQuickRecordExport } from '@/web/web/composables/export/useQuickRecordExport';
 import { useResolvedOptionalPageStore, usePageContext } from '@/web/web/composables/usePageContext';
 import { RecordImportShell } from '@/web/web/import';
 import { RecordExportShell } from '@/web/web/export';
@@ -182,6 +215,33 @@ const importEnabled = computed(() => !!props.actionImport && !!resolvedModel.val
 const exportEnabled = computed(
   () => !!props.actionExport && !!resolvedStore.value && !!resolvedModel.value,
 );
+/** Split export row only for derived actionExport (not custom items-only menus). */
+const splitExportRow = computed(() => !!props.actionExport);
+
+/** Proxy so useRecordExportScope re-reads storeId when the page store resolves. */
+const exportScopeStore = {
+  get storeId() {
+    return resolvedStore.value?.storeId;
+  },
+  get state() {
+    return resolvedStore.value?.state;
+  },
+};
+
+const exportScope = useRecordExportScope({
+  store: exportScopeStore,
+  getListRef: () => resolvedListRef.value,
+});
+
+const { busy: quickExportBusy, runQuickExport } = useQuickRecordExport({
+  model: () => resolvedModel.value,
+  companyId: () => String(props.actionCompanyId ?? '').trim() || exportScope.companyId.value,
+  ids: () => exportScope.ids.value,
+  domain: () => exportScope.domain.value,
+  fields: () => exportScope.defaultFields.value,
+});
+
+const exportSettingsAriaLabel = computed(() => _t('Customize export fields'));
 
 // Title-row entries follow the page action flags; panels still require a model.
 const menuConfig = computed<RecordIoConfig>(() => requestedConfig.value);
@@ -298,6 +358,23 @@ function onCommand(key: string) {
   if (item && !item.disabled) {
     item.onClick();
   }
+}
+
+async function onQuickExportSelect() {
+  const item = visibleItems.value.find(entry => entry.key === 'export');
+  if (!item || item.disabled) return;
+  if (!exportEnabled.value) {
+    ChoyMessage.warning(_t('No model/store available for this action.'));
+    return;
+  }
+  await runQuickExport();
+}
+
+function onExportSettingsClick() {
+  const item = visibleItems.value.find(entry => entry.key === 'export');
+  if (!item || item.disabled) return;
+  menuOpen.value = false;
+  openPanel('export');
 }
 
 function onImported() {

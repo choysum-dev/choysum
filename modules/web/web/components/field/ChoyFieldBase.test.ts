@@ -836,7 +836,8 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
     const FocusableEdit = defineComponent({
       name: 'FocusableEdit',
       setup() {
-        return () => h('button', { class: 'edit-stub', type: 'button' }, 'edit');
+        return () =>
+          h('button', { class: 'edit-stub', type: 'button', 'aria-controls': 'portal-list' }, 'edit');
       },
     });
     const binding = makeBinding({ string: 'Name' });
@@ -874,6 +875,17 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
     dispatchFocusOut(inner);
     await flushPromises();
     expect(m.q('[data-slot="field-error"]')).toBeFalsy();
+    // Focus moved into a portaled popup owned by this field — still not a blur.
+    const portal = document.createElement('div');
+    portal.id = 'portal-list';
+    const portalItem = document.createElement('button');
+    portalItem.type = 'button';
+    portal.appendChild(portalItem);
+    document.body.appendChild(portal);
+    dispatchFocusOut(portalItem);
+    await flushPromises();
+    expect(m.q('[data-slot="field-error"]')).toBeFalsy();
+    portal.remove();
     // Focus left the field — reveal client-rule errors.
     dispatchFocusOut(null);
     await flushPromises();

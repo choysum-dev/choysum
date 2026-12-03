@@ -48,16 +48,8 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('Sharing')">
+      <ChoySection :title="_t('Options')">
         <ChoyGrid :cols="12">
-          <ChoyCol :span="6">
-            <ChoyVarcharField
-              :store="store"
-              prop="UserId"
-              :label="_t('User')"
-              :help="_t('Empty means shared with all logged-in users. Cannot assign another user.')"
-            />
-          </ChoyCol>
           <ChoyCol :span="6">
             <ChoyBooleanField
               :store="store"

@@ -2626,10 +2626,10 @@ msgctxt "web/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr "CSV 已存为文档 %ref。"
 
-#: web/export/ExportPanel.vue:44
+#: web/export/ExportPanel.vue
 msgctxt "web/export/ExportPanel"
-msgid "Cancel"
-msgstr "取消"
+msgid "Close"
+msgstr "关闭"
 
 #: web/export/ExportPanel.vue:43
 msgctxt "web/export/ExportPanel"
@@ -2646,10 +2646,15 @@ msgctxt "web/export/ExportPanel"
 msgid "Done"
 msgstr "完成"
 
-#: web/export/ExportPanel.vue:42
+#: web/export/ExportPanel.vue
 msgctxt "web/export/ExportPanel"
 msgid "Export"
 msgstr "导出"
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Export Data"
+msgstr "导出数据"
 
 #: web/export/ExportPanel.vue:59
 msgctxt "web/export/ExportPanel"
@@ -2660,11 +2665,6 @@ msgstr "导出当前筛选匹配的 %count 行。"
 msgctxt "web/export/ExportPanel"
 msgid "Export %count selected row(s)."
 msgstr "导出已选中的 %count 行。"
-
-#: web/export/ExportPanel.vue:46
-msgctxt "web/export/ExportPanel"
-msgid "Export CSV"
-msgstr "导出 CSV"
 
 #: web/export/ExportPanel.vue:48
 msgctxt "web/export/ExportPanel"
@@ -2696,6 +2696,26 @@ msgctxt "web/export/ExportPanel"
 msgid "Preview"
 msgstr "预览"
 
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Cancel template name"
+msgstr "取消模板名称"
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Confirm template name"
+msgstr "确认模板名称"
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Delete template"
+msgstr "删除模板"
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Rename template"
+msgstr "重命名模板"
+
 #: web/export/ExportPanel.vue:54
 msgctxt "web/export/ExportPanel"
 msgid "Save template"
@@ -2706,6 +2726,16 @@ msgctxt "web/export/ExportPanel"
 msgid "Saved templates"
 msgstr "已保存模板"
 
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Select a template…"
+msgstr "选择模板…"
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Set the template name…"
+msgstr "设置模板名称…"
+
 #: web/export/ExportPanel.vue:57
 msgctxt "web/export/ExportPanel"
 msgid "Shared"
@@ -2715,6 +2745,41 @@ msgstr "共享"
 msgctxt "web/export/ExportPanel"
 msgid "Template name"
 msgstr "模板名称"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Add field"
+msgstr "添加字段"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Add fields with +"
+msgstr "用 + 添加字段"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Available fields"
+msgstr "可用字段"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Fields to export"
+msgstr "要导出的字段"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Remove field"
+msgstr "移除字段"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Reorder field"
+msgstr "调整字段顺序"
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Search…"
+msgstr "搜索…"
 
 #: web/import/ImportPanel.vue:71
 msgctxt "web/import/ImportPanel"

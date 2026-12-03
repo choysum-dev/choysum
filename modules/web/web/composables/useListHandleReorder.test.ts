@@ -153,6 +153,29 @@ describe('useListHandleReorder', () => {
           dataTransfer: { setDragImage: fnRecorder() },
         } as unknown as DragEvent),
       ).not.toThrow();
+
+      // Export ordered-row testid is a recognized drag-image source.
+      const exportRow = document.createElement('li');
+      exportRow.setAttribute('data-testid', 'export-paths-ordered-row');
+      const exportHandle = document.createElement('button');
+      exportRow.appendChild(exportHandle);
+      document.body.appendChild(exportRow);
+      try {
+        const setDragImage3 = fnRecorder();
+        Object.defineProperty(exportRow, 'getBoundingClientRect', {
+          value: () => ({ left: 0, top: 0, width: 80, height: 24 }),
+        });
+        setListHandleDragImage({
+          clientX: 4,
+          clientY: 5,
+          currentTarget: exportHandle,
+          dataTransfer: { setDragImage: setDragImage3 },
+        } as unknown as DragEvent);
+        expect(setDragImage3.calls.length).toBe(1);
+        expect(setDragImage3.calls[0]?.[0]).toBe(exportRow);
+      } finally {
+        exportRow.remove();
+      }
     } finally {
       el.remove();
     }

@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :ids="ids"
     :domain="domain"
     :default-fields="defaultFields"
-    :filtered-count="filteredCount"
   />
 </template>
 
@@ -44,5 +43,4 @@ const resolvedCompanyId = computed(() => props.companyId?.trim() || scope.compan
 const ids = scope.ids;
 const domain = scope.domain;
 const defaultFields = scope.defaultFields;
-const filteredCount = scope.filteredCount;
 </script>

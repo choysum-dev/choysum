@@ -2701,9 +2701,9 @@ msgctxt "web/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr ""
 
-#: web/export/ExportPanel.vue:44
+#: web/export/ExportPanel.vue
 msgctxt "web/export/ExportPanel"
-msgid "Cancel"
+msgid "Close"
 msgstr ""
 
 #: web/export/ExportPanel.vue:43
@@ -2721,9 +2721,14 @@ msgctxt "web/export/ExportPanel"
 msgid "Done"
 msgstr ""
 
-#: web/export/ExportPanel.vue:42
+#: web/export/ExportPanel.vue
 msgctxt "web/export/ExportPanel"
 msgid "Export"
+msgstr ""
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Export Data"
 msgstr ""
 
 #: web/export/ExportPanel.vue:59
@@ -2736,16 +2741,10 @@ msgctxt "web/export/ExportPanel"
 msgid "Export %count selected row(s)."
 msgstr ""
 
-#: web/export/ExportPanel.vue:46
-msgctxt "web/export/ExportPanel"
-msgid "Export CSV"
-msgstr ""
-
 #: web/export/ExportPanel.vue:48
 msgctxt "web/export/ExportPanel"
 msgid "Export completed"
 msgstr ""
-
 #: web/export/ExportPanel.vue:60
 msgctxt "web/export/ExportPanel"
 msgid "Export rows matching the current filters."
@@ -2771,6 +2770,26 @@ msgctxt "web/export/ExportPanel"
 msgid "Preview"
 msgstr ""
 
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Cancel template name"
+msgstr ""
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Confirm template name"
+msgstr ""
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Delete template"
+msgstr ""
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Rename template"
+msgstr ""
+
 #: web/export/ExportPanel.vue:54
 msgctxt "web/export/ExportPanel"
 msgid "Save template"
@@ -2781,6 +2800,16 @@ msgctxt "web/export/ExportPanel"
 msgid "Saved templates"
 msgstr ""
 
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Select a template…"
+msgstr ""
+
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "Set the template name…"
+msgstr ""
+
 #: web/export/ExportPanel.vue:57
 msgctxt "web/export/ExportPanel"
 msgid "Shared"
@@ -2789,6 +2818,41 @@ msgstr ""
 #: web/export/ExportPanel.vue:56
 msgctxt "web/export/ExportPanel"
 msgid "Template name"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Add field"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Add fields with +"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Available fields"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Fields to export"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Remove field"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Reorder field"
+msgstr ""
+
+#: web/export/ExportPathsField.vue
+msgctxt "web/export/ExportPathsField"
+msgid "Search…"
 msgstr ""
 
 #: web/import/ImportPanel.vue:71

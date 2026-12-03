@@ -15,6 +15,7 @@ const LIST_HANDLE_DRAG_IMAGE_TEST_IDS = new Set([
   'choy-o2m-kanban-card',
   'choy-properties-definition-row',
   'choy-properties-definition-selection-row',
+  'export-paths-ordered-row',
 ]);
 
 /**

@@ -1274,10 +1274,29 @@ async function evaluateClientRules(opts?: { reveal?: boolean }): Promise<string>
   return message;
 }
 
+/**
+ * Portaled overlays (Combobox/Select content) live outside the field DOM, but
+ * focus moving into a popup owned by this field is not a real blur.
+ */
+function focusMovedIntoOwnedPortal(root: HTMLElement, next: Node): boolean {
+  if (!(next instanceof Element)) return false;
+  const triggers = root.querySelectorAll('[aria-controls]');
+  for (let i = 0; i < triggers.length; i++) {
+    const id = triggers[i]?.getAttribute('aria-controls');
+    if (!id) continue;
+    const content = document.getElementById(id);
+    if (content && content.contains(next)) return true;
+  }
+  return false;
+}
+
 function onFieldFocusOut(ev: FocusEvent) {
   const root = ev.currentTarget as HTMLElement | null;
   const next = ev.relatedTarget as Node | null;
   if (root && next && root.contains(next)) return;
+  if (root && next && typeof document !== 'undefined' && focusMovedIntoOwnedPortal(root, next)) {
+    return;
+  }
   // Reveal only when evaluateClientRules actually runs (editable + visible).
   void evaluateClientRules({ reveal: true });
 }

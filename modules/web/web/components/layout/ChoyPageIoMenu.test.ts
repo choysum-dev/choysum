@@ -70,11 +70,12 @@ describe('ChoyPageIoMenu', () => {
       setup(props: any, { slots, emit, attrs }: any) {
         return () =>
           h(
-            'button',
+            'div',
             {
-              type: 'button',
-              disabled: props.disabled || undefined,
+              role: 'menuitem',
+              'aria-disabled': props.disabled ? 'true' : undefined,
               'data-testid': attrs['data-testid'],
+              class: attrs.class,
               onClick: () => {
                 if (props.disabled) return;
                 emit('select');
@@ -369,18 +370,35 @@ describe('ChoyPageIoMenu', () => {
     mounted.unmount();
   });
 
-  test('opens export from the derived menu command', async () => {
+  test('export gear opens the wizard; split settings control is present', async () => {
+    const store = { storeId: 's1', fullModelName: 'partner.Partner', state: { result: { total: 1 } } };
+    const mounted = mountMenu({
+      actionExport: true,
+      store,
+      actionCompanyId: 'co-1',
+    });
+    await flushPromises();
+    expect(mounted.q('[data-testid=page-io-menu-export]')).toBeTruthy();
+    expect(mounted.q('[data-testid=page-io-menu-export-settings]')).toBeTruthy();
+    expect(mounted.q('[data-testid=page-io-menu-import]')).toBeFalsy();
+
+    mounted.click('[data-testid=page-io-menu-export-settings]');
+    await flushPromises();
+    expect(mounted.q('[data-testid=export-shell-stub]')?.getAttribute('data-open')).toBe('true');
+    mounted.unmount();
+  });
+
+  test('export label does not open the wizard (quick path stays on the menu row)', async () => {
     const store = { storeId: 's1', fullModelName: 'partner.Partner', state: { result: { total: 1 } } };
     const mounted = mountMenu({
       actionExport: true,
       store,
     });
     await flushPromises();
-    expect(mounted.q('[data-testid=page-io-menu-export]')).toBeTruthy();
-    expect(mounted.q('[data-testid=page-io-menu-import]')).toBeFalsy();
     mounted.click('[data-testid=page-io-menu-export]');
     await flushPromises();
-    expect(mounted.q('[data-testid=export-shell-stub]')?.getAttribute('data-open')).toBe('true');
+    // Label click is quick export, not openPanel — wizard stays closed.
+    expect(mounted.q('[data-testid=export-shell-stub]')?.getAttribute('data-open')).toBe('false');
     mounted.unmount();
   });
 
