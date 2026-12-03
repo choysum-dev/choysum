@@ -22,12 +22,16 @@ func TestCollectUiResourceDecls_EmptyAndUnrecognized(t *testing.T) {
 	decls, issues = collectUiResourceDecls(sourcePath, `
 const x = 1
 unknownCall('a', {})
+`)
+	if len(decls) != 0 || len(issues) != 0 {
+		t.Fatalf("unrecognized call: decls=%#v issues=%#v", decls, issues)
+	}
+	decls, issues = collectUiResourceDecls(sourcePath, `
 defineRoute()
 `)
-	// unrecognized calls are ignored; defineRoute() with zero args is recognized
-	// but emits neither decls nor issues (options/id required for a decl).
+	// defineRoute() with zero args is recognized but emits neither decls nor issues.
 	if len(decls) != 0 || len(issues) != 0 {
-		t.Fatalf("unrecognized/empty-arg calls: decls=%#v issues=%#v", decls, issues)
+		t.Fatalf("empty-arg defineRoute: decls=%#v issues=%#v", decls, issues)
 	}
 }
 

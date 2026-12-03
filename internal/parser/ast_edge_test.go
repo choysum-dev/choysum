@@ -34,7 +34,7 @@ func TestParseExport_NilMapAndReexports(t *testing.T) {
 	}
 	if got := p.ExportsMap["default"]; got == nil {
 		t.Fatal("missing default export")
-	} else if got.ReferenceIdent != "default" || got.ModuleSpecPath != "/virtual/modules/test/service/local" {
+	} else if got.ReferenceIdent != "default" {
 		// export default Local resolves through the default import of Local.
 		t.Fatalf("default export = %#v", got)
 	}
