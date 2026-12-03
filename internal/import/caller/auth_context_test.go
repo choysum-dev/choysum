@@ -68,13 +68,18 @@ func TestAuthRPCContext_ExplicitCompanyOverridesMetadata(t *testing.T) {
 	ctx := auth.ContextWithIdentity(context.Background(), authRPCTestIdentity{
 		userID: "user-1",
 		metadata: map[string]interface{}{
-			"activeCompanyId": "co-meta",
+			"activeCompanyId":   "co-meta",
+			"enabledCompanyIds": []string{"co-meta", "co-other"},
 		},
 	})
 	got := importcaller.AuthRPCContext(ctx, " co-explicit ")
 	baseCtx, _ := got["ctx"].(map[string]any)
 	if baseCtx["activeCompanyId"] != "co-explicit" {
 		t.Fatalf("activeCompanyId = %#v", baseCtx["activeCompanyId"])
+	}
+	enabled, ok := baseCtx["enabledCompanyIds"].([]string)
+	if !ok || len(enabled) != 1 || enabled[0] != "co-explicit" {
+		t.Fatalf("enabledCompanyIds = %#v, want exclusive [co-explicit]", baseCtx["enabledCompanyIds"])
 	}
 }
 

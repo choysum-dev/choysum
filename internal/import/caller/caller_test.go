@@ -187,7 +187,29 @@ func TestBoundContextCaller(t *testing.T) {
 		t.Fatalf("req = %#v", inner.last.Context["req"])
 	}
 
-	// Non-map ctx overlay still replaces with empty clone of missing base ctx.
+	// Per-call clone: mutating the delivered req must not touch Base.
+	baseReq := map[string]any{"kind": "hub", "depth": 0}
+	baseIdentity := map[string]any{"userId": "u1"}
+	cloneCaller := importcaller.BoundContextCaller{
+		Base:  map[string]any{"req": baseReq, "identity": baseIdentity},
+		Inner: &captureCaller{},
+	}
+	if _, err := cloneCaller.Call(context.Background(), importcaller.CallRequest{}); err != nil {
+		t.Fatalf("clone Call: %v", err)
+	}
+	delivered := cloneCaller.Inner.(*captureCaller).last.Context
+	deliveredReq := delivered["req"].(map[string]any)
+	deliveredReq["depth"] = 9
+	deliveredIdentity := delivered["identity"].(map[string]any)
+	deliveredIdentity["userId"] = "mutated"
+	if baseReq["depth"] != 0 {
+		t.Fatalf("Base req mutated: %#v", baseReq)
+	}
+	if baseIdentity["userId"] != "u1" {
+		t.Fatalf("Base identity mutated: %#v", baseIdentity)
+	}
+
+	// Non-map ctx overlay keeps cloned base ctx (empty when Base has no ctx).
 	inner2 := &captureCaller{}
 	caller2 := importcaller.BoundContextCaller{Inner: inner2, Base: map[string]any{"keep": true}}
 	if _, err := caller2.Call(context.Background(), importcaller.CallRequest{

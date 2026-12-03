@@ -10,18 +10,18 @@ import (
 )
 
 func formatCell(record map[string]any, field string) string {
-	if strings.Contains(field, "/") {
-		parts := strings.SplitN(field, "/", 2)
-		if v, ok := record[field]; ok {
-			return scalarString(v)
-		}
-		rel, ok := record[parts[0]].(map[string]any)
-		if !ok {
-			return ""
-		}
-		return scalarString(rel[parts[1]])
+	if v, ok := record[field]; ok {
+		return scalarString(v)
 	}
-	return scalarString(record[field])
+	head, rest, found := strings.Cut(field, "/")
+	if !found {
+		return scalarString(record[field])
+	}
+	rel, ok := record[head].(map[string]any)
+	if !ok {
+		return ""
+	}
+	return formatCell(rel, rest)
 }
 
 func scalarString(v any) string {

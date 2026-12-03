@@ -23,6 +23,9 @@ func TestFormatCell_scalarAndM2O(t *testing.T) {
 		{name: "nil", record: map[string]any{"Name": nil}, field: "Name", want: ""},
 		{name: "slash flat", record: map[string]any{"DefaultCurrencyId/Code": "CNY"}, field: "DefaultCurrencyId/Code", want: "CNY"},
 		{name: "slash nested", record: map[string]any{"DefaultCurrencyId": map[string]any{"Code": "USD"}}, field: "DefaultCurrencyId/Code", want: "USD"},
+		{name: "slash multi-hop", record: map[string]any{
+			"ParentId": map[string]any{"ParentId": map[string]any{"Code": "ROOT"}},
+		}, field: "ParentId/ParentId/Code", want: "ROOT"},
 		{name: "slash missing", record: map[string]any{}, field: "DefaultCurrencyId/Code", want: ""},
 		{name: "default type", record: map[string]any{"X": struct{ V string }{V: "z"}}, field: "X", want: "{z}"},
 	}

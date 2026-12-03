@@ -20,6 +20,8 @@ import (
 func AuthRPCContext(ctx context.Context, companyID string) map[string]any {
 	identitySnap := map[string]any{}
 	baseCtx := map[string]any{}
+	// Explicit company scopes ORM reads to that company only (export/import target).
+	explicitCompany := strings.TrimSpace(companyID) != ""
 
 	identity := auth.IdentityFromContext(ctx)
 	if identity != nil {
@@ -41,9 +43,13 @@ func AuthRPCContext(ctx context.Context, companyID string) map[string]any {
 					companyID = strings.TrimSpace(value)
 				}
 			}
-			if value, ok := meta["enabledCompanyIds"]; ok {
-				if ids := stringSliceFromAny(value); len(ids) > 0 {
-					baseCtx["enabledCompanyIds"] = ids
+			// Keep the caller's enabled set only when not forcing a target company;
+			// otherwise enabledCompanyIds would override activeCompanyId in ORM scope.
+			if !explicitCompany {
+				if value, ok := meta["enabledCompanyIds"]; ok {
+					if ids := stringSliceFromAny(value); len(ids) > 0 {
+						baseCtx["enabledCompanyIds"] = ids
+					}
 				}
 			}
 			if value, ok := meta["allowedCompanyIds"]; ok {
@@ -57,7 +63,9 @@ func AuthRPCContext(ctx context.Context, companyID string) map[string]any {
 	companyID = strings.TrimSpace(companyID)
 	if companyID != "" {
 		baseCtx["activeCompanyId"] = companyID
-		if _, ok := baseCtx["enabledCompanyIds"]; !ok {
+		if explicitCompany {
+			baseCtx["enabledCompanyIds"] = []string{companyID}
+		} else if _, ok := baseCtx["enabledCompanyIds"]; !ok {
 			baseCtx["enabledCompanyIds"] = []string{companyID}
 		}
 	}

@@ -141,8 +141,13 @@ func (c BoundContextCaller) Call(ctx context.Context, req CallRequest) (any, err
 	if c.Inner == nil {
 		return nil, fmt.Errorf("caller: bound inner caller is required")
 	}
+	// Clone mutable Base maps so RecordRule depth / identity mutations stay per-call.
 	merged := map[string]any{}
 	for k, v := range c.Base {
+		if nested, ok := v.(map[string]any); ok {
+			merged[k] = cloneStringAnyMap(nested)
+			continue
+		}
 		merged[k] = v
 	}
 	for k, v := range req.Context {
@@ -154,10 +159,7 @@ func (c BoundContextCaller) Call(ctx context.Context, req CallRequest) (any, err
 			if baseCtx == nil {
 				baseCtx = map[string]any{}
 			}
-			cloned := map[string]any{}
-			for bk, bv := range baseCtx {
-				cloned[bk] = bv
-			}
+			cloned := cloneStringAnyMap(baseCtx)
 			if nested, ok := v.(map[string]any); ok {
 				for nk, nv := range nested {
 					cloned[nk] = nv
@@ -170,6 +172,17 @@ func (c BoundContextCaller) Call(ctx context.Context, req CallRequest) (any, err
 	}
 	req.Context = merged
 	return c.Inner.Call(ctx, req)
+}
+
+func cloneStringAnyMap(in map[string]any) map[string]any {
+	if in == nil {
+		return map[string]any{}
+	}
+	out := make(map[string]any, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }
 
 func truthyInstallMode(v any) bool {
