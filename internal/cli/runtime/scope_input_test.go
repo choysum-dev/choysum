@@ -4,6 +4,7 @@
 package runtime
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/config/snapshot"
@@ -444,20 +445,34 @@ func TestCommandScopeInputComprehensiveGetters(t *testing.T) {
 	if got := input.DatabaseConnMaxLifetimeSeconds(); got != 345 {
 		t.Fatalf("DatabaseConnMaxLifetimeSeconds() = %d, want %d", got, 345)
 	}
-	if got := input.AuthHttpAuth(); got == nil {
-		t.Fatal("AuthHttpAuth() should not be nil")
+	if got := input.AuthHttpAuth(); got == nil || !got.Enabled || len(got.ExcludedPaths) == 0 || got.ExcludedPaths[0] != "/health" {
+		t.Fatalf("AuthHttpAuth() = %#v, want Enabled with /health excluded", got)
 	}
-	if got := input.AuthConfig(); got == nil {
-		t.Fatal("AuthConfig() should not be nil")
+	if got := input.AuthConfig(); got == nil || !got.Enabled || !got.GrpcAuthentication || got.InternalKey != "internal-key" {
+		t.Fatalf("AuthConfig() = %#v", got)
 	}
-	if got := input.AuthJobTokenAllowedSANs(); len(got) == 0 {
-		t.Fatal("AuthJobTokenAllowedSANs() should not be empty")
+	wantSANs := []string{"task.choysum.internal"}
+	sans := input.AuthJobTokenAllowedSANs()
+	if !reflect.DeepEqual(sans, wantSANs) {
+		t.Fatalf("AuthJobTokenAllowedSANs() = %#v, want %#v", sans, wantSANs)
 	}
-	if got := input.AuthGrpcEntryPolicy(); len(got) == 0 {
-		t.Fatal("AuthGrpcEntryPolicy() should not be empty")
+	sans[0] = "mutated"
+	if got := input.AuthJobTokenAllowedSANs()[0]; got == "mutated" {
+		t.Fatal("AuthJobTokenAllowedSANs leaked slice mutation")
 	}
-	if got := input.ServerConfig(); got == nil {
-		t.Fatal("ServerConfig() should not be nil")
+	policy := input.AuthGrpcEntryPolicy()
+	if policy == nil || policy["auth.User/Login"] == nil || len(policy["auth.User/Login"].RecordRuleAllow) == 0 {
+		t.Fatalf("AuthGrpcEntryPolicy() = %#v", policy)
+	}
+	if got := policy["auth.User/Login"].RecordRuleAllow[0]; got.Model != "auth.User" || len(got.Ops) == 0 || got.Ops[0] != "read" {
+		t.Fatalf("AuthGrpcEntryPolicy entry = %#v", got)
+	}
+	policy["auth.User/Login"].RecordRuleAllow[0].Ops[0] = "write"
+	if got := input.AuthGrpcEntryPolicy()["auth.User/Login"].RecordRuleAllow[0].Ops[0]; got == "write" {
+		t.Fatal("AuthGrpcEntryPolicy leaked nested mutation")
+	}
+	if got := input.ServerConfig(); got == nil || got.Environment != "development" || got.Port != 8080 {
+		t.Fatalf("ServerConfig() = %#v", got)
 	}
 	if got := input.ServerCSPConfig(); got == nil {
 		t.Fatal("ServerCSPConfig() should not be nil")
@@ -468,20 +483,24 @@ func TestCommandScopeInputComprehensiveGetters(t *testing.T) {
 	if got := input.ServerCSRFConfig(); got == nil {
 		t.Fatal("ServerCSRFConfig() should not be nil")
 	}
-	if got := input.TaskConfig(); got == nil {
-		t.Fatal("TaskConfig() should not be nil")
+	taskCfg := input.TaskConfig()
+	if taskCfg == nil || taskCfg.Retention == nil || taskCfg.Retention.TaskJob == nil {
+		t.Fatalf("TaskConfig() = %#v", taskCfg)
 	}
-	if got := input.LogConfig(); got == nil {
-		t.Fatal("LogConfig() should not be nil")
+	if ov := taskCfg.Retention.TaskJob.Overrides["auth.User"]; ov == nil || ov.SucceededDays != 1 {
+		t.Fatalf("TaskConfig retention override = %#v", ov)
 	}
-	if got := input.FrontendEnv(); got == nil {
-		t.Fatal("FrontendEnv() should not be nil")
+	if got := input.LogConfig(); got == nil || got.Format != "json" || got.Level != "debug" {
+		t.Fatalf("LogConfig() = %#v", got)
 	}
-	if got := input.BackendEnv(); got == nil {
-		t.Fatal("BackendEnv() should not be nil")
+	if got := input.FrontendEnv(); got == nil || got["APP_NAME"] != "demo" {
+		t.Fatalf("FrontendEnv() = %#v", got)
 	}
-	if got := input.CompileConfig(); got == nil {
-		t.Fatal("CompileConfig() should not be nil")
+	if got := input.BackendEnv(); got == nil || got["NESTED_LIST"] == nil {
+		t.Fatalf("BackendEnv() = %#v", got)
+	}
+	if got := input.CompileConfig(); got == nil || got.BundleMode != "bundle" {
+		t.Fatalf("CompileConfig() = %#v", got)
 	}
 }
 
