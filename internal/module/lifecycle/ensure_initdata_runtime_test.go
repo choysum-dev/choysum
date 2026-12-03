@@ -475,7 +475,10 @@ func TestEnsureInitdataRuntime_emptyFilenameAndEmptyDist(t *testing.T) {
 	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
 		t.Fatalf("err=%v", err)
 	}
-	if len(exec.reloaded) < 2 {
+	if len(exec.reloaded) != 3 ||
+		exec.reloaded[0].Content != "x" ||
+		exec.reloaded[1].Content != "y" ||
+		exec.reloaded[2].Content != "build" {
 		t.Fatalf("reloaded=%#v want blank-name live entries + build", exec.reloaded)
 	}
 
