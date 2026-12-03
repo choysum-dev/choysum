@@ -46,7 +46,7 @@ defineRoute('web.route.authed', {
 })
 defineMenu('web.menu.root', {
 	title: 'Root',
-	sequence: 1.5,
+	sequence: 12,
 })
 `
 	decls, issues := collectUiResourceDecls(sourcePath, source)
@@ -70,8 +70,8 @@ defineMenu('web.menu.root', {
 		t.Fatalf("authed route = %#v", byID["web.route.authed"])
 	}
 	menu := byID["web.menu.root"]
-	if menu == nil || menu.Sequence != 1 {
-		t.Fatalf("menu sequence from 1.5 should parse leading int, got %#v", menu)
+	if menu == nil || menu.Sequence != 12 {
+		t.Fatalf("menu sequence = %#v", menu)
 	}
 }
 

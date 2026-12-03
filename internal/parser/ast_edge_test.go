@@ -35,6 +35,9 @@ func TestParseExport_NilMapAndReexports(t *testing.T) {
 	if got := p.ExportsMap["default"]; got == nil || got.ModuleSpecPath == "" {
 		t.Fatalf("default = %#v", got)
 	}
+	if got := p.ExportsMap["TypeOnly"]; got == nil || !got.IsTypeOnly {
+		t.Fatalf("TypeOnly export should be present and type-only, got %#v", got)
+	}
 }
 
 func TestConvertReferenceWithModuleSpec_StarImport(t *testing.T) {
@@ -61,6 +64,10 @@ func TestConvertReferenceWithModuleSpec_StarImport(t *testing.T) {
 	mod, ref = p.ConvertReferenceWithModuleSpec("Named")
 	if mod != "/virtual/modules/test/service/named" || ref != "Named" {
 		t.Fatalf("named import convert = %q,%q", mod, ref)
+	}
+	mod, ref = p.ConvertReferenceWithModuleSpec("Missing")
+	if mod != "/virtual/modules/test/service/star" || ref != "Missing" {
+		t.Fatalf("missing import fallback = %q,%q", mod, ref)
 	}
 }
 
