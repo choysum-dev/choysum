@@ -31,5 +31,6 @@ test('registerMetric: alias wins as export key over field__agg', () => {
   clearMetricsByStore(storeId);
   registerMetric(storeId, { field: 'Qty', agg: 'avg', alias: 'avg_qty' });
   expect(exportMetrics(storeId)[0].alias).toBe('avg_qty');
+  expect(_debugMetrics(storeId).map(m => m.key)).toEqual(['avg_qty']);
   clearMetricsByStore(storeId);
 });

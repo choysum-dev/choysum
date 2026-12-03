@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { buildQueryUpdatePayload } from './payload';
+import type { GroupBySpec } from '@/web/web/query/types';
 
 test('buildQueryUpdatePayload: trims keyword and normalizes empty groups', () => {
   const payload = buildQueryUpdatePayload('  hello  ', [], []);
@@ -16,7 +17,7 @@ test('buildQueryUpdatePayload: explicitGroups keeps empty array', () => {
 });
 
 test('buildQueryUpdatePayload: non-empty groups are preserved', () => {
-  const groups = [{ field: 'Status' }];
-  const payload = buildQueryUpdatePayload('', [{ id: 'g', logic: 'And', children: [] }], groups as any);
+  const groups: Array<GroupBySpec> = [{ field: 'Status' }];
+  const payload = buildQueryUpdatePayload('', [{ id: 'g', logic: 'And', children: [] }], groups);
   expect(payload.appliedGroups).toEqual(groups);
 });

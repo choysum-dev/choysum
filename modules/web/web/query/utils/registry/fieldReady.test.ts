@@ -4,9 +4,8 @@
 import { clearFieldsByStore, registerFieldPath } from './field';
 import { awaitFieldSelection, hasFieldSelection } from './fieldReady';
 
-const storeId = 'demo.Task:field-ready';
-
 test('hasFieldSelection: true after clearFieldsByStore seeds injected Id', () => {
+  const storeId = 'demo.Task:field-ready-has';
   clearFieldsByStore(storeId);
   expect(hasFieldSelection(storeId)).toBe(true);
   expect(hasFieldSelection({ storeId })).toBe(true);
@@ -14,6 +13,7 @@ test('hasFieldSelection: true after clearFieldsByStore seeds injected Id', () =>
 });
 
 test('hasFieldSelection: stays true after registerFieldPath adds fields', () => {
+  const storeId = 'demo.Task:field-ready-register';
   clearFieldsByStore(storeId);
   registerFieldPath(storeId, 'Name');
   expect(hasFieldSelection(storeId)).toBe(true);
@@ -21,6 +21,7 @@ test('hasFieldSelection: stays true after registerFieldPath adds fields', () => 
 });
 
 test('awaitFieldSelection: returns paths when selection exists', async () => {
+  const storeId = 'demo.Task:field-ready-await';
   clearFieldsByStore(storeId);
   registerFieldPath(storeId, 'Title');
   const paths = await awaitFieldSelection(storeId, { maxTries: 1 });
@@ -30,6 +31,7 @@ test('awaitFieldSelection: returns paths when selection exists', async () => {
 });
 
 test('awaitFieldSelection: requireNonEmpty false still returns injected Id without explicit registration', async () => {
+  const storeId = 'demo.Task:field-ready-empty';
   clearFieldsByStore(storeId);
   const paths = await awaitFieldSelection(storeId, { maxTries: 1, requireNonEmpty: false });
   expect(paths).toEqual(['Id']);
