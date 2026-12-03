@@ -5,8 +5,11 @@ package esmresolver
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -268,4 +271,126 @@ func TestLookupLockedSpec_EmptySpec(t *testing.T) {
 	if got != "" {
 		t.Fatalf("LookupLockedSpec with empty spec = %q, want empty", got)
 	}
+}
+
+func TestLookupLockedSpec_WhitespaceOnlyVersion(t *testing.T) {
+	t.Parallel()
+	lock := &EsmLockfile{
+		Version:  1,
+		Packages: map[string]LockEntry{"pkg": {Version: "  "}},
+	}
+	if got := LookupLockedSpec(lock, "pkg"); got != "pkg" {
+		t.Fatalf("LookupLockedSpec whitespace version = %q, want original specifier", got)
+	}
+}
+
+func TestLookupLockedSpec_EmptyVersionFallsBack(t *testing.T) {
+	t.Parallel()
+	lock := &EsmLockfile{
+		Version:  1,
+		Packages: map[string]LockEntry{"pkg": {Version: ""}},
+	}
+	if got := LookupLockedSpec(lock, "pkg"); got != "pkg" {
+		t.Fatalf("LookupLockedSpec empty version = %q, want original specifier", got)
+	}
+}
+
+func TestReadLockfile_PermissionDenied(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits are bypassed when running as root")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "esm.lock")
+	if err := os.WriteFile(path, []byte(`{"version":1,"packages":{}}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0644) })
+
+	lock, err := ReadLockfile(path)
+	if err == nil {
+		t.Fatal("expected permission error")
+	}
+	if lock != nil {
+		t.Fatalf("expected nil lock on read error, got %#v", lock)
+	}
+}
+
+func TestWriteLockfile_NilPackagesMap(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "esm.lock")
+	if err := WriteLockfile(path, &EsmLockfile{}); err != nil {
+		t.Fatalf("WriteLockfile nil packages: %v", err)
+	}
+	loaded, err := ReadLockfile(path)
+	if err != nil {
+		t.Fatalf("ReadLockfile: %v", err)
+	}
+	if loaded == nil || loaded.Packages == nil {
+		t.Fatalf("expected non-nil packages map, got %#v", loaded)
+	}
+}
+
+func TestWriteLockfile_CreatesNestedDir(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a", "b", "esm.lock")
+	if err := WriteLockfile(path, &EsmLockfile{Packages: map[string]LockEntry{"x": {Version: "1"}}}); err != nil {
+		t.Fatalf("WriteLockfile nested: %v", err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("nested lock missing: %v", err)
+	}
+}
+
+func TestWriteLockfile_DestinationIsDirectory(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "esm.lock")
+	if err := os.Mkdir(path, 0755); err != nil {
+		t.Fatal(err)
+	}
+	err := WriteLockfile(path, &EsmLockfile{Packages: map[string]LockEntry{"a": {Version: "1.0"}}})
+	if err == nil {
+		t.Fatal("expected error when destination is a directory")
+	}
+	if !isDestDirectoryRenameError(err) {
+		t.Fatalf("WriteLockfile dest-dir error = %v, want directory rename failure", err)
+	}
+}
+
+func TestRenameFileWithBackup_DestinationIsDirectory(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "dest")
+	if err := os.Mkdir(dest, 0755); err != nil {
+		t.Fatal(err)
+	}
+	tmp := filepath.Join(dir, "tmp")
+	if err := os.WriteFile(tmp, []byte("payload"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	err := renameFileWithBackup(tmp, dest)
+	if err == nil {
+		t.Fatal("expected rename failure when dest is directory")
+	}
+	if !isDestDirectoryRenameError(err) {
+		t.Fatalf("renameFileWithBackup dest-dir error = %v, want directory rename failure", err)
+	}
+}
+
+// isDestDirectoryRenameError matches the portable backup failure marker and/or
+// the OS rename ErrExist/EISDIR identity when dest is a directory.
+func isDestDirectoryRenameError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if strings.Contains(err.Error(), "destination path is a directory") {
+		return true
+	}
+	return errors.Is(err, fs.ErrExist)
 }
