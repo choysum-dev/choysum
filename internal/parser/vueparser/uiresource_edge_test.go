@@ -24,6 +24,8 @@ const x = 1
 unknownCall('a', {})
 defineRoute()
 `)
+	// unrecognized calls are ignored; defineRoute() with zero args is recognized
+	// but emits neither decls nor issues (options/id required for a decl).
 	if len(decls) != 0 || len(issues) != 0 {
 		t.Fatalf("unrecognized/empty-arg calls: decls=%#v issues=%#v", decls, issues)
 	}
@@ -55,8 +57,8 @@ defineMenu('web.menu.root', {
 	for _, issue := range issues {
 		issueCodes[issue.Code]++
 	}
-	if issueCodes[parser.UiResourceIssueCodePublicRouteHasActions] != 1 {
-		t.Fatalf("expected public-route-has-actions, got %#v", issues)
+	if len(issues) != 1 || issueCodes[parser.UiResourceIssueCodePublicRouteHasActions] != 1 {
+		t.Fatalf("expected only public-route-has-actions, got %#v", issues)
 	}
 
 	byID := map[string]*parser.UiResourceDecl{}
