@@ -253,6 +253,40 @@ func TestStoredContentRepositoryUsesContextScopeBeforeBaseDB(t *testing.T) {
 	}
 }
 
+func TestStoredContentRepositoryExists(t *testing.T) {
+	repo := documentdb.NewStoredContentRepository(documentdb.RepositoryDeps{DB: newStoredContentTestDB(t)})
+	now := time.Now().UTC().Truncate(time.Second)
+
+	exists, err := repo.Exists(context.Background(), "missing-id")
+	if err != nil {
+		t.Fatalf("Exists(missing) error = %v", err)
+	}
+	if exists {
+		t.Fatal("Exists(missing) = true, want false")
+	}
+
+	err = repo.Create(context.Background(), pkgstorage.CreateStoredContentInput{
+		ID:        "stored-exists-001",
+		Provider:  "db",
+		BlobData:  []byte("exists"),
+		Status:    "active",
+		CompanyID: "cmp-001",
+		CreatedAt: now,
+		UpdatedAt: now,
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	exists, err = repo.Exists(context.Background(), "stored-exists-001")
+	if err != nil {
+		t.Fatalf("Exists(present) error = %v", err)
+	}
+	if !exists {
+		t.Fatal("Exists(present) = false, want true")
+	}
+}
+
 func TestStoredContentRepositoryRejectsInvalidS3LocatorJSON(t *testing.T) {
 	repo := documentdb.NewStoredContentRepository(documentdb.RepositoryDeps{DB: newStoredContentTestDB(t)})
 	now := time.Now().UTC().Truncate(time.Second)

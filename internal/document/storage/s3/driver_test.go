@@ -111,3 +111,85 @@ func TestStoredContentDriverNilAndEmptyPaths(t *testing.T) {
 		t.Fatal("Delete bad locator")
 	}
 }
+
+func TestStoredContentDriverPutRejectsUninitializedAndReachesNetworkLayer(t *testing.T) {
+	base := &config.AttachmentConfig{S3: &config.AttachmentS3Config{
+		Endpoint:  "127.0.0.1:1",
+		Bucket:    "attachments",
+		AccessKey: "ak",
+		SecretKey: "sk",
+		UseTLS:    false,
+	}}
+	driver, err := NewStoredContentDriver(base)
+	if err != nil {
+		t.Fatalf("NewStoredContentDriver: %v", err)
+	}
+
+	_, err = driver.Put(context.Background(), pkgstorage.PutPayloadInput{
+		UploadID:       "up-content-type",
+		ChecksumSHA256: "abc123",
+		ContentType:    "text/plain",
+		Body:           []byte("payload-bytes"),
+	})
+	if err == nil {
+		t.Fatal("Put() error = nil, want minio failure")
+	}
+	if !strings.Contains(err.Error(), "put s3 object") {
+		t.Fatalf("Put() error = %v, want put s3 object prefix", err)
+	}
+}
+
+func TestStoredContentDriverOpenAndDeleteReachNetworkLayer(t *testing.T) {
+	base := &config.AttachmentConfig{S3: &config.AttachmentS3Config{
+		Endpoint:  "127.0.0.1:1",
+		Bucket:    "attachments",
+		AccessKey: "ak",
+		SecretKey: "sk",
+		UseTLS:    false,
+	}}
+	driver, err := NewStoredContentDriver(base)
+	if err != nil {
+		t.Fatalf("NewStoredContentDriver: %v", err)
+	}
+
+	locator := `{"bucket":"attachments","key":"staging/up-net/abc"}`
+
+	_, err = driver.Open(context.Background(), pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	if err == nil || !strings.Contains(err.Error(), "s3 object") {
+		t.Fatalf("Open() error = %v, want s3 object failure", err)
+	}
+
+	err = driver.Delete(context.Background(), pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	if err == nil || !strings.Contains(err.Error(), "remove s3 object") {
+		t.Fatalf("Delete() error = %v, want remove s3 object", err)
+	}
+}
+
+func TestStoredContentDriverPutWithoutContentType(t *testing.T) {
+	base := &config.AttachmentConfig{S3: &config.AttachmentS3Config{
+		Endpoint:  "127.0.0.1:1",
+		Bucket:    "attachments",
+		AccessKey: "ak",
+		SecretKey: "sk",
+		UseTLS:    false,
+	}}
+	driver, err := NewStoredContentDriver(base)
+	if err != nil {
+		t.Fatalf("NewStoredContentDriver: %v", err)
+	}
+
+	_, err = driver.Put(context.Background(), pkgstorage.PutPayloadInput{
+		UploadID:       "up-no-content-type",
+		ChecksumSHA256: "abc123",
+		Body:           []byte("bytes"),
+	})
+	if err == nil || !strings.Contains(err.Error(), "put s3 object") {
+		t.Fatalf("Put() error = %v, want put s3 object failure", err)
+	}
+}
+
+func TestParseLocatorJSONRejectsMissingKey(t *testing.T) {
+	if _, err := parseLocatorJSON(`{"bucket":"b"}`); err == nil || !strings.Contains(err.Error(), "bucket and key") {
+		t.Fatalf("missing key = %v", err)
+	}
+}
