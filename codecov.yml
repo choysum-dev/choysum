@@ -5,8 +5,8 @@ coverage:
   precision: 1
   round: down
   status:
-    # Project: Wave F floor after overnight coverage PRs. Raise target to 93.5%
-    # once main Codecov project is observed ≥93.7% (~0.2pp headroom). threshold
+    # Project: Wave F floor after overnight coverage PRs (main ~93.52% at F7).
+    # Target 93.5% keeps a thin positive margin above the floor. threshold
     # 0% matches #578; carryforward can still keep a reported total above the
     # floor when a changed flag is skipped — that is a known limit of flag
     # carryforward, not a substitute for requiring go/unit uploads on
