@@ -474,11 +474,15 @@ func TestMapToMessageHandlesRepeatedMessagesMapsAndRejectsIllegalFields(t *testi
 	containerDesc, _, _, _, _, _ := testDescriptors(t)
 	container := dynamicpb.NewMessage(containerDesc)
 	if err := MapToMessage(map[string]interface{}{
-		"name":       nil, // explicit null omits optional field
-		"items":      []interface{}{map[string]interface{}{"label": "first"}, map[string]interface{}{"label": "second"}},
-		"attributes": map[string]interface{}{"primary": map[string]interface{}{"label": "core"}},
+		"name":            "ok",
+		"__choysum_plain": true, // transport marker must not fail typed message encode
+		"items":           []interface{}{map[string]interface{}{"label": "first"}, map[string]interface{}{"label": "second"}},
+		"attributes":      map[string]interface{}{"primary": map[string]interface{}{"label": "core"}},
 	}, container); err != nil {
 		t.Fatalf("MapToMessage(valid): %v", err)
+	}
+	if container.Get(container.Descriptor().Fields().ByName("name")).String() != "ok" {
+		t.Fatalf("expected name=ok after ignoring __choysum_plain")
 	}
 
 	itemsField := containerDesc.Fields().ByName("items")

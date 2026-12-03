@@ -14,9 +14,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Follower/Follow" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Follow"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -24,9 +31,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Follower/Unfollow" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Unfollow"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -34,9 +48,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Follower/SearchByRecord" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/SearchByRecord"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -44,9 +65,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Message/Post" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Message/Post"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -54,9 +82,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Message/SearchByRecord" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Message/SearchByRecord"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -64,9 +99,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Notification/SearchInbox" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/SearchInbox"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -74,9 +116,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Notification/MarkRead" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/MarkRead"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -84,9 +133,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "message.Notification/MarkAllRead" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/MarkAllRead"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -94,10 +150,23 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "message.Follower" },
-        "Condition": { "And": [["UserId", "=", "$userId"]] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Follower"
+        },
+        "Condition": {
+          "And": [
+            [
+              "UserId",
+              "=",
+              "$userId"
+            ]
+          ]
+        },
         "PermRead": true,
         "PermWrite": false,
         "PermCreate": true,
@@ -109,10 +178,23 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "message.Follower" },
-        "Condition": { "And": [["UserId", "=", "$userId"]] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Follower"
+        },
+        "Condition": {
+          "And": [
+            [
+              "UserId",
+              "=",
+              "$userId"
+            ]
+          ]
+        },
         "PermRead": false,
         "PermWrite": true,
         "PermCreate": false,
@@ -124,10 +206,23 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "message.Notification" },
-        "Condition": { "And": [["UserId", "=", "$userId"]] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Notification"
+        },
+        "Condition": {
+          "And": [
+            [
+              "UserId",
+              "=",
+              "$userId"
+            ]
+          ]
+        },
         "PermRead": true,
         "PermWrite": false,
         "PermCreate": false,
@@ -139,10 +234,17 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "message.Message" },
-        "Condition": { "And": [] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Message"
+        },
+        "Condition": {
+          "And": []
+        },
         "PermRead": true,
         "PermWrite": false,
         "PermCreate": true,
@@ -154,10 +256,23 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "message.Notification" },
-        "Condition": { "And": [["UserId", "=", "$userId"]] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Notification"
+        },
+        "Condition": {
+          "And": [
+            [
+              "UserId",
+              "=",
+              "$userId"
+            ]
+          ]
+        },
         "PermRead": false,
         "PermWrite": true,
         "PermCreate": false,

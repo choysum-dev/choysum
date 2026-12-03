@@ -163,6 +163,12 @@ export type ConditionEnvelope =
   | { kind: 'false'; reason?: string; hitRuleIds?: string[] }
   | { kind: 'expr'; expr: unknown; reason?: string; hitRuleIds?: string[] };
 
+export type MethodAccessDecision = {
+  allowed: boolean;
+  reason: string;
+  hitRuleIds: string[];
+};
+
 export default class User {
   public static async GetFieldRuleSpec(model: string): Promise<FieldRuleSpec> {
     return { denyReadFields: [], denyWriteFields: [] }
@@ -170,6 +176,10 @@ export default class User {
 
   public static async GetRecordRuleCondition(model: string, op: string): Promise<ConditionEnvelope> {
     return { kind: 'true' }
+  }
+
+  public static async CheckMethodAccess(companyId: string, serviceFullName: string): Promise<MethodAccessDecision> {
+    return { allowed: false, reason: '', hitRuleIds: [] }
   }
 
   public static async NullableFieldRule(spec: FieldRuleSpec | null): Promise<FieldRuleSpec | null | undefined> {
@@ -206,6 +216,10 @@ export default class User {
 	cond := byName["GetRecordRuleCondition"]
 	if cond == nil || cond.ProtobufType != "ConditionEnvelope" {
 		t.Fatalf("GetRecordRuleCondition ProtobufType=%v, want ConditionEnvelope", cond)
+	}
+	access := byName["CheckMethodAccess"]
+	if access == nil || access.ProtobufType != "MethodAccessDecision" {
+		t.Fatalf("CheckMethodAccess ProtobufType=%v, want MethodAccessDecision", access)
 	}
 	nullable := byName["NullableFieldRule"]
 	if nullable == nil || nullable.ProtobufType != "FieldRuleSpec" {

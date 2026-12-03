@@ -6,6 +6,7 @@ package record
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	exportplan "github.com/choysum-dev/choysum/internal/export/plan"
 	"github.com/choysum-dev/choysum/internal/export/registry"
@@ -40,7 +41,7 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 		return registry.Result{}, err
 	}
 
-	opts := map[string]any{"fields": fields}
+	opts := map[string]any{"fields": searchSelectionFields(fields)}
 	if p.Limit > 0 {
 		opts["limit"] = p.Limit
 	}
@@ -73,6 +74,44 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 			Ok:    count,
 		},
 	}, nil
+}
+
+// searchSelectionFields converts export slash paths (ParentId/Code) into ORM
+// nested selection objects ({ParentId: ["Code"]}) expected by buildSelectionTree.
+func searchSelectionFields(fields []string) []any {
+	out := make([]any, 0, len(fields))
+	for _, field := range fields {
+		field = strings.TrimSpace(field)
+		if field == "" {
+			continue
+		}
+		if !strings.Contains(field, "/") {
+			out = append(out, field)
+			continue
+		}
+		parts := strings.Split(field, "/")
+		cleaned := make([]string, 0, len(parts))
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			if part != "" {
+				cleaned = append(cleaned, part)
+			}
+		}
+		if len(cleaned) == 0 {
+			continue
+		}
+		if len(cleaned) == 1 {
+			out = append(out, cleaned[0])
+			continue
+		}
+		// Nest from the leaf up: a/b/c → {a: [{b: ["c"]}]}.
+		var nested any = cleaned[len(cleaned)-1]
+		for i := len(cleaned) - 2; i >= 0; i-- {
+			nested = map[string]any{cleaned[i]: []any{nested}}
+		}
+		out = append(out, nested)
+	}
+	return out
 }
 
 func parseSearchRecords(raw any) ([]map[string]any, error) {

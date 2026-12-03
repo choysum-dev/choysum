@@ -5,9 +5,16 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
-        "MetaServiceId": { "serviceRef": "audit.RecordEvent/SearchByRecord" },
-        "Mode": "allow"
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "audit.RecordEvent/SearchByRecord"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
       }
     },
     {
@@ -15,10 +22,17 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_base_user" },
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
         "Kind": "grant",
-        "MetaModelId": { "modelRef": "audit.RecordEvent" },
-        "Condition": { "And": [] },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "audit.RecordEvent"
+        },
+        "Condition": {
+          "And": []
+        },
         "PermRead": true,
         "PermWrite": false,
         "PermCreate": false,

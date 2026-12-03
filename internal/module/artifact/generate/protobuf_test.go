@@ -47,6 +47,16 @@ func TestProtobufGenerateSharedObjectMessages(t *testing.T) {
 						{Name: "op", ProtobufType: "string"},
 					},
 				},
+				{
+					Name:                  "CheckMethodAccess",
+					AccessibilityModifier: "public",
+					IsStatic:              true,
+					ProtobufType:          "MethodAccessDecision",
+					Parameters: []*meta.Parameter{
+						{Name: "companyId", ProtobufType: "string"},
+						{Name: "serviceFullName", ProtobufType: "string"},
+					},
+				},
 			},
 		}},
 	}
@@ -62,10 +72,13 @@ func TestProtobufGenerateSharedObjectMessages(t *testing.T) {
 	for _, want := range []string{
 		"message ConditionEnvelope {",
 		"message FieldRuleSpec {",
+		"message MethodAccessDecision {",
 		"repeated string denyReadFields = 1;",
 		"google.protobuf.Value expr = 2;",
+		"bool allowed = 1;",
 		"FieldRuleSpec result = 1;",
 		"ConditionEnvelope result = 1;",
+		"MethodAccessDecision result = 1;",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("expected %q in proto, got:\n%s", want, text)
@@ -124,12 +137,16 @@ func TestProtobufSharedObjectMessagesNilAndSparse(t *testing.T) {
 						Name:         "List",
 						ProtobufType: "repeated ConditionEnvelope",
 					},
+					{
+						Name:         "CheckMethodAccess",
+						ProtobufType: "MethodAccessDecision",
+					},
 				},
 			},
 		},
 	}
 	got := protobufSharedObjectMessages(app)
-	if len(got) != 2 || got[0].ProtoName != "ConditionEnvelope" || got[1].ProtoName != "FieldRuleSpec" {
+	if len(got) != 3 || got[0].ProtoName != "ConditionEnvelope" || got[1].ProtoName != "FieldRuleSpec" || got[2].ProtoName != "MethodAccessDecision" {
 		t.Fatalf("shared messages: %+v", got)
 	}
 }

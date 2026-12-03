@@ -84,18 +84,25 @@ func TestMergeInstallContext_SetsInstallMode(t *testing.T) {
 			"":     "skip-nested",
 			"lang": "fr_FR",
 		},
-		"identity": "drop-me",
-		"req":      "drop-me",
+		"identity": map[string]any{"userId": "u1"},
+		"req":      map[string]any{"kind": "grpc"},
 		"keep":     true,
 	})
 	if nested["lang"] != "fr_FR" || nested["keep"] != true {
 		t.Fatalf("nested merge=%#v", nested)
 	}
-	if _, ok := nested["identity"]; ok {
-		t.Fatal("identity should be skipped")
+	identity, ok := nested["identity"].(map[string]any)
+	if !ok || identity["userId"] != "u1" {
+		t.Fatalf("identity should be preserved top-level, got %#v", nested["identity"])
 	}
-	if _, ok := nested["req"]; ok {
-		t.Fatal("req should be skipped")
+	reqMeta, ok := nested["req"].(map[string]any)
+	if !ok || reqMeta["kind"] != "grpc" {
+		t.Fatalf("req should be preserved top-level, got %#v", nested["req"])
+	}
+	if ctxMap, _ := nested["ctx"].(map[string]any); ctxMap != nil {
+		if _, ok := ctxMap["identity"]; ok {
+			t.Fatal("identity must not fold into business ctx")
+		}
 	}
 }
 

@@ -39,11 +39,14 @@ func describeFields(ctx context.Context, runtimeScope scope.Scope, req *exportpb
 	}
 
 	defaults, err := describeDefaultExportFields(modelName)
+	useDerivedDefaults := false
 	if err != nil {
 		if expErr, ok := exportpkg.AsError(err); ok && expErr.Code == exportpkg.CodeModelNotFound {
-			return nil, status.Error(codes.FailedPrecondition, expErr.Error())
+			useDerivedDefaults = true
+			defaults = nil
+		} else {
+			return nil, status.Errorf(codes.Internal, "default export fields: %v", err)
 		}
-		return nil, status.Errorf(codes.Internal, "default export fields: %v", err)
 	}
 
 	fields, err := listDescribeModelFields(session.DB, model)
@@ -60,10 +63,51 @@ func describeFields(ctx context.Context, runtimeScope scope.Scope, req *exportpb
 		nodes = append(nodes, node)
 	}
 
+	if useDerivedDefaults {
+		defaults = deriveDefaultExportFieldPaths(nodes)
+	}
+
 	return &exportpb.DescribeFieldsResponse{
 		Fields:        nodes,
 		DefaultFields: append([]string(nil), defaults...),
 	}, nil
+}
+
+// deriveDefaultExportFieldPaths picks a small top-level fallback column set when
+// the model has no approved DefaultExportFields entry.
+func deriveDefaultExportFieldPaths(nodes []*exportpb.ExportFieldNode) []string {
+	preferred := []string{"Name", "Code", "IsActive", "UpdatedAt"}
+	available := map[string]struct{}{}
+	order := make([]string, 0, len(nodes))
+	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
+		path := strings.TrimSpace(node.GetPath())
+		if path == "" || strings.Contains(path, "/") {
+			continue
+		}
+		if _, ok := available[path]; ok {
+			continue
+		}
+		available[path] = struct{}{}
+		order = append(order, path)
+	}
+
+	out := make([]string, 0, len(preferred))
+	for _, name := range preferred {
+		if _, ok := available[name]; ok {
+			out = append(out, name)
+		}
+	}
+	if len(out) > 0 {
+		return out
+	}
+	const maxDerived = 6
+	if len(order) > maxDerived {
+		order = order[:maxDerived]
+	}
+	return append([]string(nil), order...)
 }
 
 var describeDefaultExportFields = recordreader.DefaultExportFields

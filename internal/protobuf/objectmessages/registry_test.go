@@ -17,6 +17,10 @@ func TestLookupAndCollectUsed(t *testing.T) {
 	if !ok || ce.ProtoName != "ConditionEnvelope" {
 		t.Fatalf("Lookup ConditionEnvelope: %+v ok=%v", ce, ok)
 	}
+	mad, ok := Lookup("MethodAccessDecision")
+	if !ok || mad.ProtoName != "MethodAccessDecision" {
+		t.Fatalf("Lookup MethodAccessDecision: %+v ok=%v", mad, ok)
+	}
 	if _, ok := Lookup("Unknown"); ok {
 		t.Fatal("expected Unknown miss")
 	}
@@ -27,22 +31,25 @@ func TestLookupAndCollectUsed(t *testing.T) {
 	if name, ok := ProtoNameForTS("FieldRuleSpec"); !ok || name != "FieldRuleSpec" {
 		t.Fatalf("ProtoNameForTS FieldRuleSpec: %q %v", name, ok)
 	}
+	if name, ok := ProtoNameForTS("MethodAccessDecision"); !ok || name != "MethodAccessDecision" {
+		t.Fatalf("ProtoNameForTS MethodAccessDecision: %q %v", name, ok)
+	}
 	if _, ok := ProtoNameForTS("Nope"); ok {
 		t.Fatal("expected ProtoNameForTS miss")
 	}
 
-	if !IsRegisteredProtoName("FieldRuleSpec") || !IsRegisteredProtoName("ConditionEnvelope") {
+	if !IsRegisteredProtoName("FieldRuleSpec") || !IsRegisteredProtoName("ConditionEnvelope") || !IsRegisteredProtoName("MethodAccessDecision") {
 		t.Fatal("expected registered proto names")
 	}
 	if IsRegisteredProtoName("google.protobuf.Value") || IsRegisteredProtoName("  ") {
 		t.Fatal("expected unregistered proto names")
 	}
 
-	used := CollectUsed("string", "FieldRuleSpec", "repeated ConditionEnvelope", "google.protobuf.Value", "", "  ")
-	if len(used) != 2 {
-		t.Fatalf("CollectUsed len=%d want 2: %+v", len(used), used)
+	used := CollectUsed("string", "FieldRuleSpec", "repeated ConditionEnvelope", "MethodAccessDecision", "google.protobuf.Value", "", "  ")
+	if len(used) != 3 {
+		t.Fatalf("CollectUsed len=%d want 3: %+v", len(used), used)
 	}
-	if used[0].ProtoName != "ConditionEnvelope" || used[1].ProtoName != "FieldRuleSpec" {
+	if used[0].ProtoName != "ConditionEnvelope" || used[1].ProtoName != "FieldRuleSpec" || used[2].ProtoName != "MethodAccessDecision" {
 		t.Fatalf("CollectUsed order: %+v", used)
 	}
 	if got := CollectUsed(); len(got) != 0 {
@@ -82,7 +89,7 @@ func TestLookupAndCollectUsed(t *testing.T) {
 	}
 
 	all := All()
-	if len(all) != 3 || all[0].ProtoName != "ConditionEnvelope" || all[1].ProtoName != "ExternalMsg" || all[2].ProtoName != "FieldRuleSpec" {
+	if len(all) != 4 || all[0].ProtoName != "ConditionEnvelope" || all[1].ProtoName != "ExternalMsg" || all[2].ProtoName != "FieldRuleSpec" || all[3].ProtoName != "MethodAccessDecision" {
 		t.Fatalf("All: %+v", all)
 	}
 
@@ -90,6 +97,12 @@ func TestLookupAndCollectUsed(t *testing.T) {
 	for _, part := range []string{"message FieldRuleSpec {", "denyReadFields = 1", "hitRuleIds = 4"} {
 		if !strings.Contains(src, part) {
 			t.Fatalf("MessageSource missing %q:\n%s", part, src)
+		}
+	}
+	madSrc := MessageSource(mad)
+	for _, part := range []string{"message MethodAccessDecision {", "bool allowed = 1", "hitRuleIds = 3"} {
+		if !strings.Contains(madSrc, part) {
+			t.Fatalf("MessageSource missing %q:\n%s", part, madSrc)
 		}
 	}
 }

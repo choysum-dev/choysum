@@ -18,6 +18,17 @@ func DefaultImportFields(model string) ([]string, error) {
 			"StateRequired",
 			"IsActive",
 		}, nil
+	case "base.Company":
+		return []string{
+			"Name",
+			"Code",
+			"ParentId/Code",
+			"Timezone",
+			"CurrencyId/Code",
+			"LanguageId/Code",
+			"CountryId/Code",
+			"IsActive",
+		}, nil
 	case "partner.Partner":
 		return []string{
 			"Name",

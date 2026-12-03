@@ -11,6 +11,14 @@ import (
 	"google.golang.org/grpc/metadata"
 )
 
+// MethodAccessDecision is the ACL outcome for a gRPC service method check.
+// It mirrors auth.User.CheckMethodAccess / runtime MethodAccessDecision.
+type MethodAccessDecision struct {
+	Allowed    bool
+	Reason     string
+	HitRuleIds []string
+}
+
 func cloneMetadata(md metadata.MD) metadata.MD {
 	if md == nil {
 		return metadata.MD{}
@@ -24,13 +32,28 @@ func cloneMetadata(md metadata.MD) metadata.MD {
 	return out
 }
 
+func decisionFromProto(result *authpb.MethodAccessDecision) MethodAccessDecision {
+	if result == nil {
+		return MethodAccessDecision{}
+	}
+	hitRuleIds := result.GetHitRuleIds()
+	if len(hitRuleIds) > 0 {
+		hitRuleIds = append([]string(nil), hitRuleIds...)
+	}
+	return MethodAccessDecision{
+		Allowed:    result.GetAllowed(),
+		Reason:     result.GetReason(),
+		HitRuleIds: hitRuleIds,
+	}
+}
+
 // CheckMethodAccess calls auth.User.CheckMethodAccess over gRPC using typed request/response.
 //
 // Fail-closed is enforced by the caller: errors are returned for the caller to treat as deny.
-func CheckMethodAccess(ctx context.Context, companyId, serviceFullName string) (bool, error) {
+func CheckMethodAccess(ctx context.Context, companyId, serviceFullName string) (MethodAccessDecision, error) {
 	conn, err := client.Dial(ctx, "auth.User")
 	if err != nil {
-		return false, err
+		return MethodAccessDecision{}, err
 	}
 	grpcClient := authpb.NewUserClient(conn)
 
@@ -45,7 +68,7 @@ func CheckMethodAccess(ctx context.Context, companyId, serviceFullName string) (
 
 	resp, err := grpcClient.CheckMethodAccess(outCtx, req)
 	if err != nil {
-		return false, err
+		return MethodAccessDecision{}, err
 	}
-	return resp.GetResult(), nil
+	return decisionFromProto(resp.GetResult()), nil
 }

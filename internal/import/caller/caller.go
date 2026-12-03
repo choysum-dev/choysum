@@ -60,17 +60,26 @@ func ServiceName(model, method string) (string, error) {
 // MergeImportContext ensures import_file=true and merges caller-provided context keys.
 // Keys are placed both flat (legacy) and under "ctx" so TS getCtxValue can read them
 // (JsRequest.Context mirrors $choysum.request.context, and business keys live in .ctx).
+// Top-level identity/req are preserved for authz (not folded into business ctx).
 func MergeImportContext(extra map[string]any) map[string]any {
-	return mergeRPCBusinessContext(extra, false)
+	return mergeRPCBusinessContext(extra, true, false)
 }
 
 // MergeInstallContext is MergeImportContext plus install_mode=true for lifecycle ORM seeds.
 func MergeInstallContext(extra map[string]any) map[string]any {
-	return mergeRPCBusinessContext(extra, true)
+	return mergeRPCBusinessContext(extra, true, true)
 }
 
-func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]any {
+// MergeExportContext merges caller-provided context for export ORM Search/reads.
+// Preserves identity/req; does not set import_file.
+func MergeExportContext(extra map[string]any) map[string]any {
+	return mergeRPCBusinessContext(extra, false, false)
+}
+
+func mergeRPCBusinessContext(extra map[string]any, importFile, installMode bool) map[string]any {
 	biz := map[string]any{}
+	var identity any
+	var reqMeta any
 	for k, v := range extra {
 		key := strings.TrimSpace(k)
 		if key == "" {
@@ -87,12 +96,21 @@ func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]
 			}
 			continue
 		}
-		if key == "identity" || key == "req" {
+		if key == "identity" {
+			identity = v
+			continue
+		}
+		if key == "req" {
+			reqMeta = v
 			continue
 		}
 		biz[key] = v
 	}
-	biz["import_file"] = true
+	if importFile {
+		biz["import_file"] = true
+	} else {
+		delete(biz, "import_file")
+	}
 	if installMode || truthyInstallMode(biz["install_mode"]) {
 		biz["install_mode"] = true
 	} else {
@@ -103,7 +121,55 @@ func mergeRPCBusinessContext(extra map[string]any, installMode bool) map[string]
 		out[k] = v
 	}
 	out["ctx"] = biz
+	if identity != nil {
+		out["identity"] = identity
+	}
+	if reqMeta != nil {
+		out["req"] = reqMeta
+	}
 	return out
+}
+
+// BoundContextCaller injects a base JsRequest.Context into every Call.
+type BoundContextCaller struct {
+	Inner Caller
+	Base  map[string]any
+}
+
+// Call implements Caller.
+func (c BoundContextCaller) Call(ctx context.Context, req CallRequest) (any, error) {
+	if c.Inner == nil {
+		return nil, fmt.Errorf("caller: bound inner caller is required")
+	}
+	merged := map[string]any{}
+	for k, v := range c.Base {
+		merged[k] = v
+	}
+	for k, v := range req.Context {
+		if strings.TrimSpace(k) == "" {
+			continue
+		}
+		if k == "ctx" {
+			baseCtx, _ := merged["ctx"].(map[string]any)
+			if baseCtx == nil {
+				baseCtx = map[string]any{}
+			}
+			cloned := map[string]any{}
+			for bk, bv := range baseCtx {
+				cloned[bk] = bv
+			}
+			if nested, ok := v.(map[string]any); ok {
+				for nk, nv := range nested {
+					cloned[nk] = nv
+				}
+			}
+			merged["ctx"] = cloned
+			continue
+		}
+		merged[k] = v
+	}
+	req.Context = merged
+	return c.Inner.Call(ctx, req)
 }
 
 func truthyInstallMode(v any) bool {

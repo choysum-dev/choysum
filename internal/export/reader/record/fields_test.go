@@ -26,6 +26,16 @@ func TestDefaultExportFields_UnsupportedModel(t *testing.T) {
 	}
 }
 
+func TestDefaultExportFields_Company(t *testing.T) {
+	fields, err := record.DefaultExportFields("base.Company")
+	if err != nil {
+		t.Fatalf("DefaultExportFields: %v", err)
+	}
+	if len(fields) < 5 || fields[0] != "Name" || fields[1] != "Code" {
+		t.Fatalf("fields = %#v", fields)
+	}
+}
+
 func TestDefaultExportFields_Partner(t *testing.T) {
 	fields, err := record.DefaultExportFields("partner.Partner")
 	if err != nil {

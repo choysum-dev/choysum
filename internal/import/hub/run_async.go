@@ -13,6 +13,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/auth"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -92,7 +93,7 @@ func runImportAsync(
 		Profile:      string(spec.Profile),
 		SpecSnapshot: specSnapshot,
 	}
-	result, err := enqueueDataTransferJob(ctx, deps, enqueueInput, userID)
+	result, err := enqueueDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput, userID)
 	if err != nil {
 		return nil, err
 	}

@@ -41,6 +41,40 @@ func TestRecordRows_empty(t *testing.T) {
 	}
 }
 
+func TestSearchSelectionFields_slashPaths(t *testing.T) {
+	got := searchSelectionFields([]string{"Name", "ParentId/Code", " a / b / c ", "", "  "})
+	if len(got) != 3 {
+		t.Fatalf("len = %d, want 3; %#v", len(got), got)
+	}
+	if got[0] != "Name" {
+		t.Fatalf("scalar = %#v", got[0])
+	}
+	oneHop, ok := got[1].(map[string]any)
+	if !ok {
+		t.Fatalf("one-hop type = %#v", got[1])
+	}
+	leaf, ok := oneHop["ParentId"].([]any)
+	if !ok || len(leaf) != 1 || leaf[0] != "Code" {
+		t.Fatalf("one-hop = %#v", oneHop)
+	}
+	twoHop, ok := got[2].(map[string]any)
+	if !ok {
+		t.Fatalf("two-hop type = %#v", got[2])
+	}
+	mid, ok := twoHop["a"].([]any)
+	if !ok || len(mid) != 1 {
+		t.Fatalf("two-hop a = %#v", twoHop)
+	}
+	inner, ok := mid[0].(map[string]any)
+	if !ok {
+		t.Fatalf("two-hop mid = %#v", mid[0])
+	}
+	code, ok := inner["b"].([]any)
+	if !ok || len(code) != 1 || code[0] != "c" {
+		t.Fatalf("two-hop leaf = %#v", inner)
+	}
+}
+
 func TestParseSearchRecords_errors(t *testing.T) {
 	if rows, err := parseSearchRecords(nil); err != nil || rows != nil {
 		t.Fatalf("nil result = %#v, err = %v", rows, err)

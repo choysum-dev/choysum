@@ -48,10 +48,35 @@ func TestCloneMetadata(t *testing.T) {
 	})
 }
 
+func TestDecisionFromProto(t *testing.T) {
+	if got := decisionFromProto(nil); got.Allowed || got.Reason != "" || len(got.HitRuleIds) != 0 {
+		t.Fatalf("nil proto: %+v", got)
+	}
+	proto := &authpb.MethodAccessDecision{
+		Allowed:    true,
+		Reason:     "global_allow",
+		HitRuleIds: []string{"r1", "r2"},
+	}
+	got := decisionFromProto(proto)
+	if !got.Allowed || got.Reason != "global_allow" || len(got.HitRuleIds) != 2 || got.HitRuleIds[0] != "r1" {
+		t.Fatalf("decisionFromProto: %+v", got)
+	}
+	got.HitRuleIds[0] = "mutated"
+	if proto.HitRuleIds[0] != "r1" {
+		t.Fatal("expected copied hitRuleIds independent of proto slice")
+	}
+}
+
 func TestCheckMethodAccess(t *testing.T) {
 	t.Run("returns grpc result and forwards incoming metadata", func(t *testing.T) {
 		server := &recordingUserServer{
-			response: &authpb.User_CheckMethodAccess_Resp{Result: true},
+			response: &authpb.User_CheckMethodAccess_Resp{
+				Result: &authpb.MethodAccessDecision{
+					Allowed:    true,
+					Reason:     "allow_rule",
+					HitRuleIds: []string{"rule-1"},
+				},
+			},
 		}
 		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
 			"x-choysum-trace", "trace-1",
@@ -60,12 +85,12 @@ func TestCheckMethodAccess(t *testing.T) {
 		))
 		ctx = grpcclient.ContextWithServiceDialer(ctx, newUserServiceDialer(t, server))
 
-		allowed, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Read")
+		decision, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Read")
 		if err != nil {
 			t.Fatalf("CheckMethodAccess returned error: %v", err)
 		}
-		if !allowed {
-			t.Fatal("expected access to be allowed")
+		if !decision.Allowed || decision.Reason != "allow_rule" || len(decision.HitRuleIds) != 1 || decision.HitRuleIds[0] != "rule-1" {
+			t.Fatalf("unexpected decision: %+v", decision)
 		}
 		if server.lastReq == nil {
 			t.Fatal("expected server to receive a request")
@@ -78,6 +103,20 @@ func TestCheckMethodAccess(t *testing.T) {
 		}
 		if got := server.lastMD.Get("x-company"); len(got) != 1 || got[0] != "c-9" {
 			t.Fatalf("unexpected forwarded company metadata: %#v", server.lastMD)
+		}
+	})
+
+	t.Run("nil result is deny decision", func(t *testing.T) {
+		server := &recordingUserServer{
+			response: &authpb.User_CheckMethodAccess_Resp{},
+		}
+		ctx := grpcclient.ContextWithServiceDialer(context.Background(), newUserServiceDialer(t, server))
+		decision, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Read")
+		if err != nil {
+			t.Fatalf("CheckMethodAccess returned error: %v", err)
+		}
+		if decision.Allowed {
+			t.Fatalf("expected deny on nil result, got %+v", decision)
 		}
 	})
 
@@ -98,11 +137,11 @@ func TestCheckMethodAccess(t *testing.T) {
 		}
 		ctx := grpcclient.ContextWithServiceDialer(context.Background(), newUserServiceDialer(t, server))
 
-		allowed, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Delete")
+		decision, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Delete")
 		if err == nil {
 			t.Fatal("expected rpc error")
 		}
-		if allowed {
+		if decision.Allowed {
 			t.Fatal("expected fail-closed false result on rpc error")
 		}
 		if status.Code(err) != codes.PermissionDenied {

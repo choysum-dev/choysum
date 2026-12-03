@@ -87,6 +87,8 @@ func formatCallJSError(service string, toErr error, raw string) error {
 // ExecutorCaller invokes Model methods through a jsengine.JsEngine (Hub / CLI).
 type ExecutorCaller struct {
 	Engine jsengine.JsEngine
+	// MergeContext builds JsRequest.Context; defaults to MergeImportContext.
+	MergeContext func(map[string]any) map[string]any
 }
 
 // Call implements Caller.
@@ -98,11 +100,15 @@ func (c ExecutorCaller) Call(ctx context.Context, req CallRequest) (any, error) 
 	if err != nil {
 		return nil, err
 	}
+	merge := c.MergeContext
+	if merge == nil {
+		merge = MergeImportContext
+	}
 	jsReq := &jsengine.JsRequest{
 		Id:      NewRequestID(),
 		Service: service,
 		Args:    req.Args,
-		Context: MergeImportContext(req.Context),
+		Context: merge(req.Context),
 	}
 	resp, err := c.Engine.Execute(ctx, jsReq)
 	if err != nil {

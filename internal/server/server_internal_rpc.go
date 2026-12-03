@@ -8,6 +8,11 @@ import "github.com/choysum-dev/choysum/internal/jobtoken"
 func (s *GRPCWebServer) registerInternalRPCServices(opts runtimeOptions) {
 	s.registerInternalJobTokenService(opts)
 	s.registerTipHubService()
+}
+
+// registerImportExportHubServices wires Import/Export hubs after the JS
+// runtime executor exists so sync Run can inject an ORM caller.
+func (s *GRPCWebServer) registerImportExportHubServices() {
 	s.registerImportHubService()
 	s.registerExportHubService()
 }

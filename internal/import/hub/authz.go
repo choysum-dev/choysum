@@ -34,13 +34,14 @@ func checkModelImportAccess(ctx context.Context, runtimeScope scope.Scope, targe
 		return status.Error(codes.InvalidArgument, "company_id is required for company-scoped models")
 	}
 
-	for _, method := range []string{"Create", "Write"} {
-		serviceName := fmt.Sprintf("%s.%s", targetModel, method)
-		allowed, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
+	// Import writers call Create (insert) and UpdateById (match/update); there is no ORM Write RPC.
+	for _, method := range []string{"Create", "UpdateById"} {
+		serviceName := fmt.Sprintf("/%s/%s", targetModel, method)
+		decision, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
 		if err != nil {
 			return status.Errorf(codes.PermissionDenied, "import access check failed: %v", err)
 		}
-		if !allowed {
+		if !decision.Allowed {
 			return status.Error(codes.PermissionDenied, "import access denied")
 		}
 	}
@@ -145,9 +146,14 @@ func runImport(
 	if reader == nil {
 		reader = DocumentSourceReader{RuntimeScope: deps.RuntimeScope}
 	}
-	runCtx := ContextWithSourceReader(ctx, reader)
+	runCtx := ContextWithSourceReader(scope.ContextWithScope(ctx, deps.RuntimeScope), reader)
 	if deps.JSExecutor != nil {
-		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.ExecutorCaller{Engine: jsExecutorAdapter{inner: deps.JSExecutor}})
+		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.BoundContextCaller{
+			Base: importcaller.AuthRPCContext(ctx, companyID),
+			Inner: importcaller.ExecutorCaller{
+				Engine: jsExecutorAdapter{inner: deps.JSExecutor},
+			},
+		})
 	}
 
 	runFn := deps.Run

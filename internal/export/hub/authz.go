@@ -44,12 +44,12 @@ func checkModelExportAccess(ctx context.Context, runtimeScope scope.Scope, targe
 		return status.Error(codes.InvalidArgument, "company_id is required for company-scoped models")
 	}
 
-	serviceName := fmt.Sprintf("%s.Search", targetModel)
-	allowed, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
+	serviceName := fmt.Sprintf("/%s/Search", targetModel)
+	decision, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
 	if err != nil {
 		return status.Errorf(codes.PermissionDenied, "export access check failed: %v", err)
 	}
-	if !allowed {
+	if !decision.Allowed {
 		return status.Error(codes.PermissionDenied, "export access denied")
 	}
 	return nil
@@ -152,9 +152,19 @@ func runExport(
 		return nil, status.Errorf(codes.InvalidArgument, "invalid export spec: %v", err)
 	}
 
-	runCtx := ctx
+	runCtx := scope.ContextWithScope(ctx, deps.RuntimeScope)
 	if deps.JSExecutor != nil {
-		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.ExecutorCaller{Engine: jsExecutorAdapter{inner: deps.JSExecutor}})
+		companyID := strings.TrimSpace(spec.Options.CompanyID)
+		if companyID == "" {
+			companyID = activeCompanyID(ctx)
+		}
+		runCtx = importcaller.ContextWithCaller(runCtx, importcaller.BoundContextCaller{
+			Base: importcaller.AuthRPCContext(ctx, companyID),
+			Inner: importcaller.ExecutorCaller{
+				Engine:       jsExecutorAdapter{inner: deps.JSExecutor},
+				MergeContext: importcaller.MergeExportContext,
+			},
+		})
 	}
 
 	runFn := deps.Run

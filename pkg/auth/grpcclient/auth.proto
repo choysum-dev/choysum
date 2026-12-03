@@ -10,14 +10,21 @@ option go_package = "github.com/choysum-dev/choysum/pkg/auth/grpcclient/authpb;a
 // Minimal stable contract for pkg/auth/grpcclient.
 //
 // This file intentionally includes only the fallback permission-check RPC used
-// by the service guard. It is not a full copy of the runtime auth module proto.
-// Keep wire-compatible with runtime auth.User.CheckMethodAccess:
+// by the service guard and export/import hubs. It is not a full copy of the
+// runtime auth module proto. Keep the same shape as runtime
+// auth.User.CheckMethodAccess:
 // - Service name: auth.User
 // - Method name: CheckMethodAccess
-// - Field numbers must not change.
+// - Resp.result is MethodAccessDecision (field number 1)
 
 service User {
   rpc CheckMethodAccess(User_CheckMethodAccess_Req) returns (User_CheckMethodAccess_Resp);
+}
+
+message MethodAccessDecision {
+  bool allowed = 1;
+  string reason = 2;
+  repeated string hitRuleIds = 3;
 }
 
 message User_CheckMethodAccess_Req {
@@ -26,5 +33,5 @@ message User_CheckMethodAccess_Req {
 }
 
 message User_CheckMethodAccess_Resp {
-  bool result = 1;
+  MethodAccessDecision result = 1;
 }
