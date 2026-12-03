@@ -80,7 +80,6 @@ func TestPublishParserResultAsyncDelivery(t *testing.T) {
 	plugin := &BasePlugin{ParserResultChan: make(chan *parser.ParserResult, 1)}
 	pr := &parser.ParserResult{Path: "/x.ts"}
 	plugin.PublishParserResult(pr)
-	plugin.Wg.Wait()
 	select {
 	case got := <-plugin.ParserResultChan:
 		if got != pr {

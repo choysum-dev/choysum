@@ -61,18 +61,18 @@ msgstr "Hello"
 	if count != 2 {
 		t.Fatalf("expected exactly 2 terms from po files (notes.txt ignored), count=%d", count)
 	}
-	var zhVal, enVal string
-	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "zh_CN", "web/a@title").Scan(&zhVal).Error; err != nil {
-		t.Fatal(err)
+	var zhRow, enRow struct{ Value string }
+	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "zh_CN", "web/a@title").Take(&zhRow).Error; err != nil {
+		t.Fatalf("zh_CN term: %v", err)
 	}
-	if zhVal != "你好" {
-		t.Fatalf("zh_CN value = %q, want 你好", zhVal)
+	if zhRow.Value != "你好" {
+		t.Fatalf("zh_CN value = %q, want 你好", zhRow.Value)
 	}
-	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "en_US", "web/a@title").Scan(&enVal).Error; err != nil {
-		t.Fatal(err)
+	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "en_US", "web/a@title").Take(&enRow).Error; err != nil {
+		t.Fatalf("en_US term: %v", err)
 	}
-	if enVal != "Hello" {
-		t.Fatalf("en_US value = %q, want Hello", enVal)
+	if enRow.Value != "Hello" {
+		t.Fatalf("en_US value = %q, want Hello", enRow.Value)
 	}
 }
 

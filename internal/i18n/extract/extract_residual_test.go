@@ -94,4 +94,7 @@ func TestWritePotSortedAndUniqueReferences(t *testing.T) {
 	if strings.Index(out, "#: a.ts:2") > strings.Index(out, "#: z.ts:1") {
 		t.Fatalf("references not sorted:\n%s", out)
 	}
+	if strings.Contains(out, "#:  \n") || strings.Contains(out, "#: \n") {
+		t.Fatalf("blank reference should be dropped:\n%s", out)
+	}
 }

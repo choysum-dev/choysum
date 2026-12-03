@@ -53,7 +53,7 @@ msgstr ""
 	}
 }
 
-func TestStatusReportPotDirtyExtraPoKey(t *testing.T) {
+func TestStatusReportOrphanAndMissingFromExtraPoKey(t *testing.T) {
 	root := t.TempDir()
 	moduleRoot := filepath.Join(root, "demo")
 	serviceDir := filepath.Join(moduleRoot, "web")
