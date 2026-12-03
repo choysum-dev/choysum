@@ -7,6 +7,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/choysum-dev/choysum/pkg/config"
 	pkgstorage "github.com/choysum-dev/choysum/pkg/storage"
@@ -125,7 +126,9 @@ func TestStoredContentDriverPutRejectsUninitializedAndReachesNetworkLayer(t *tes
 		t.Fatalf("NewStoredContentDriver: %v", err)
 	}
 
-	_, err = driver.Put(context.Background(), pkgstorage.PutPayloadInput{
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err = driver.Put(ctx, pkgstorage.PutPayloadInput{
 		UploadID:       "up-content-type",
 		ChecksumSHA256: "abc123",
 		ContentType:    "text/plain",
@@ -153,13 +156,15 @@ func TestStoredContentDriverOpenAndDeleteReachNetworkLayer(t *testing.T) {
 	}
 
 	locator := `{"bucket":"attachments","key":"staging/up-net/abc"}`
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-	_, err = driver.Open(context.Background(), pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	_, err = driver.Open(ctx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
 	if err == nil || !strings.Contains(err.Error(), "s3 object") {
 		t.Fatalf("Open() error = %v, want s3 object failure", err)
 	}
 
-	err = driver.Delete(context.Background(), pkgstorage.StoredContentRecord{LocatorJSON: locator})
+	err = driver.Delete(ctx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
 	if err == nil || !strings.Contains(err.Error(), "remove s3 object") {
 		t.Fatalf("Delete() error = %v, want remove s3 object", err)
 	}
@@ -178,7 +183,9 @@ func TestStoredContentDriverPutWithoutContentType(t *testing.T) {
 		t.Fatalf("NewStoredContentDriver: %v", err)
 	}
 
-	_, err = driver.Put(context.Background(), pkgstorage.PutPayloadInput{
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err = driver.Put(ctx, pkgstorage.PutPayloadInput{
 		UploadID:       "up-no-content-type",
 		ChecksumSHA256: "abc123",
 		Body:           []byte("bytes"),

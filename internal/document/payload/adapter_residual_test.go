@@ -166,11 +166,12 @@ func TestAdapterOpenNotFoundAndInactive(t *testing.T) {
 	}
 
 	_, err = adapter.Open(context.Background(), OpenRequest{
-		BindingID:         "bnd-inactive",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-inactive","storedContentId":"%s"}`, inactiveID),
+		BindingID: "bnd-inactive",
+		// Matching company isolates inactive-status NotFound from company scoping.
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-inactive","storedContentId":"%s","companyId":"cmp-001","activeCompanyId":"cmp-001"}`, inactiveID),
 	})
 	code, ok = CodeOf(err)
-	if err == nil || !ok || code != CodeNotFound {
+	if err == nil || !ok || code != CodeNotFound || !strings.Contains(err.Error(), "active stored content not found") {
 		t.Fatalf("open inactive err = %v, code=%q", err, code)
 	}
 }
@@ -368,7 +369,7 @@ func TestAdapterUsesDBBackendWhenDocumentAttachmentMissing(t *testing.T) {
 
 	storedContentID := strings.TrimPrefix(receipt.PayloadID, "sc:")
 	var provider string
-	err = db.Table(documentStoredContentTable).Select("provider").Where("id = ?", storedContentID).Scan(&provider).Error
+	err = db.Table(documentStoredContentTable).Select("provider").Where("id = ?", storedContentID).Take(&provider).Error
 	if err != nil {
 		t.Fatalf("query provider: %v", err)
 	}
@@ -380,7 +381,9 @@ func TestAdapterUsesDBBackendWhenDocumentAttachmentMissing(t *testing.T) {
 func TestAdapterNewDriverFactoryUnavailable(t *testing.T) {
 	db := newPayloadTestDB(t)
 	runtimeScope := newPayloadTestScope(t, "db", db)
-	adapter := newAdapter(runtimeScope, Options{DriverFactory: nil})
+	// newAdapter replaces a nil Options.DriverFactory with the default factory,
+	// so the unavailable branch is only reachable via an explicit nil assign.
+	adapter := newAdapter(runtimeScope, Options{})
 	adapter.driverFactory = nil
 
 	now := time.Now().UTC()
