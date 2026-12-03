@@ -160,8 +160,9 @@ func TestStoredContentDriverOpenAndDeleteReachNetworkLayer(t *testing.T) {
 	openCtx, openCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer openCancel()
 	_, err = driver.Open(openCtx, pkgstorage.StoredContentRecord{LocatorJSON: locator})
-	if err == nil || !strings.Contains(err.Error(), "s3 object") {
-		t.Fatalf("Open() error = %v, want s3 object failure", err)
+	// MinIO may fail on GetObject or lazily on ReadAll depending on client behavior.
+	if err == nil || (!strings.Contains(err.Error(), "get s3 object") && !strings.Contains(err.Error(), "read s3 object")) {
+		t.Fatalf("Open() error = %v, want get/read s3 object failure", err)
 	}
 
 	deleteCtx, deleteCancel := context.WithTimeout(context.Background(), 5*time.Second)
