@@ -9,6 +9,7 @@ import {
   userClearedDefaultGroups,
 } from './initialQueryState';
 import type { NamedFilter } from '@/web/web/query/types';
+import type { QueryCondition } from '@/core/service/api/query';
 
 test('userCleared flags read boolean from query state', () => {
   expect(userClearedDefaultFilters({ userClearedDefaultFilters: true })).toBe(true);
@@ -16,9 +17,8 @@ test('userCleared flags read boolean from query state', () => {
 });
 
 test('buildSelectedDefaultFilterGroups: tuple query becomes single-condition group', () => {
-  const defs: NamedFilter[] = [
-    { name: 'Open', selected: true, query: ['Status', '=', 'open'] } as any,
-  ];
+  const openQuery: QueryCondition<any> = ['Status', '=', 'open'];
+  const defs: NamedFilter[] = [{ name: 'Open', selected: true, query: openQuery }];
   const groups = buildSelectedDefaultFilterGroups(defs);
   expect(groups).toHaveLength(1);
   expect(groups[0].name).toBe('Open');
@@ -39,7 +39,8 @@ test('computeInitialAppliedFilters: explicit filters win', () => {
 });
 
 test('computeInitialAppliedFilters: injects selected defaults on first emit when empty', () => {
-  const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: ['OwnerId', '=', 'u1'] } as any];
+  const mineQuery: QueryCondition<any> = ['OwnerId', '=', 'u1'];
+  const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: mineQuery }];
   const out = computeInitialAppliedFilters({
     qs: { appliedFilters: [] },
     mounted: false,
@@ -51,7 +52,8 @@ test('computeInitialAppliedFilters: injects selected defaults on first emit when
 });
 
 test('computeInitialAppliedFilters: userClearedDefaultFilters skips defaults', () => {
-  const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: ['OwnerId', '=', 'u1'] } as any];
+  const mineQuery: QueryCondition<any> = ['OwnerId', '=', 'u1'];
+  const defaults: NamedFilter[] = [{ name: 'Mine', selected: true, query: mineQuery }];
   expect(
     computeInitialAppliedFilters({
       qs: { userClearedDefaultFilters: true },

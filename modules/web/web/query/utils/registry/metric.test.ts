@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { clearMetricsByStore, exportMetrics, registerMetric, unregisterMetric } from './metric';
+import { _debugMetrics, clearMetricsByStore, exportMetrics, registerMetric, unregisterMetric } from './metric';
 
 const storeId = 'demo.Task:metric-sandbox';
 
@@ -13,6 +13,7 @@ test('registerMetric: count without alias uses __count key', () => {
   expect(metrics[0].field).toBe('Id');
   expect(metrics[0].agg).toBe('count');
   expect(metrics[0].alias).toBeUndefined();
+  expect(_debugMetrics(storeId).map(m => m.key)).toEqual(['__count']);
   clearMetricsByStore(storeId);
 });
 

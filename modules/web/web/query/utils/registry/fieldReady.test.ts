@@ -6,7 +6,7 @@ import { awaitFieldSelection, hasFieldSelection } from './fieldReady';
 
 const storeId = 'demo.Task:field-ready';
 
-test('hasFieldSelection: true once export yields paths (Id is always injected)', () => {
+test('hasFieldSelection: true after clearFieldsByStore seeds injected Id', () => {
   clearFieldsByStore(storeId);
   expect(hasFieldSelection(storeId)).toBe(true);
   expect(hasFieldSelection({ storeId })).toBe(true);

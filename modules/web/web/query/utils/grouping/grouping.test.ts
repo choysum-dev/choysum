@@ -8,7 +8,8 @@ test('normalizeGroupby: string with known granularity splits field and gran', ()
   expect(normalizeGroupby('CreatedAt:month')).toEqual([{ field: 'CreatedAt', granularity: 'month' }]);
 });
 
-test('normalizeGroupby: unknown granularity suffix keeps whole string as field', () => {
+test('normalizeGroupby: unknown string granularity drops suffix and keeps base field only', () => {
+  // normalizeGroupby splits on ':' then discards unknown gran; parseGbString keeps the raw string.
   expect(normalizeGroupby('Foo:bar')).toEqual([{ field: 'Foo' }]);
 });
 
@@ -27,7 +28,7 @@ test('getGroupKeyAliases: prefers alias over field name', () => {
   ).toEqual(['st', 'Priority']);
 });
 
-test('parseGbString: invalid granularity returns original field string', () => {
+test('parseGbString: unknown granularity keeps the original colon-joined string as field', () => {
   expect(parseGbString('X:unknown')).toEqual({ field: 'X:unknown' });
 });
 

@@ -26,6 +26,7 @@ test('createAbortableRequests: superseded execute rejects with CancellationError
     await gate;
     return 'first';
   });
+  // expectRejects is provided by the QuickJS choysumtest harness.
   const p1Rejects = expectRejects(p1, /Superseded/);
   const p2 = execute('k', async () => 'second');
   releaseFirst?.();
@@ -36,10 +37,20 @@ test('createAbortableRequests: superseded execute rejects with CancellationError
 test('createAbortableRequests: cancel aborts inflight execute', async () => {
   const { execute, cancel } = createAbortableRequests();
   const pending = execute('x', async signal => {
-    while (!signal.aborted) {
-      await Promise.resolve();
-    }
-    throw new CancellationError();
+    await new Promise<void>((_resolve, reject) => {
+      if (signal.aborted) {
+        reject(new CancellationError());
+        return;
+      }
+      signal.addEventListener(
+        'abort',
+        () => {
+          reject(new CancellationError());
+        },
+        { once: true }
+      );
+    });
+    return 'never';
   });
   const pendingRejects = expectRejects(pending, 'Operation canceled');
   cancel('x');
