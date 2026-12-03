@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/evolution/hooks"
@@ -25,10 +24,11 @@ var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
 // EnsureInitdataRuntime loads the canonical initdata script set onto the
 // executor so ORM initdata can resolve cross-app Model services.
 // Prefer dist/bundles/index.js when present; otherwise dist/apps/<app>/index.js.
-// Mid-install (before those exist) keeps the live executor prefix. The module
-// being installed/upgraded uses buildResult so loading does not wait for Persist.
-// Unchanged scripts skip; strict suffix growth uses LoadAppend when available;
-// otherwise Reload.
+// Dist and live history are never merged together (avoids dual-loading apps/*
+// with a bundle). Mid-install with a stale pre-plan bundle keeps the live
+// executor prefix so earlier staging scripts stay registered. The module being
+// installed/upgraded uses buildResult so loading does not wait for Persist.
+// Unchanged scripts skip; otherwise full Reload (no LoadAppend).
 func EnsureInitdataRuntime(
 	jsExec jsexecutor.ScriptExecutor,
 	runtimeScope scope.Scope,
@@ -46,67 +46,25 @@ func ensureInitdataRuntime(
 		return nil
 	}
 
-	started := time.Now()
-	mode := "empty"
-	var added, scriptCount int
-	var desireMs, decideMs, loadMs int64
-	var loadBytes int
-	defer func() {
-		logInitdataRuntimeTiming(runtimeScope, mode, added, scriptCount, loadBytes,
-			desireMs, decideMs, loadMs, time.Since(started).Milliseconds())
-	}()
-
-	desireStarted := time.Now()
 	desired := buildInitdataDesiredScripts(jsExec, runtimeScope, buildResult)
-	desireMs = time.Since(desireStarted).Milliseconds()
-	scriptCount = len(desired)
-	if scriptCount == 0 {
+	if len(desired) == 0 {
 		return nil
 	}
-
-	decideStarted := time.Now()
-	current := jsExec.GetJsScripts()
-	if scriptsUnchanged(current, desired) {
-		decideMs = time.Since(decideStarted).Milliseconds()
-		mode = "skip"
+	if scriptsUnchanged(jsExec.GetJsScripts(), desired) {
 		return nil
 	}
-
-	if suffix, ok := scriptsPrefixExtend(current, desired); ok {
-		if appender, ok := jsExec.(jsexecutor.InitScriptAppender); ok {
-			decideMs = time.Since(decideStarted).Milliseconds()
-			loadBytes = scriptsContentBytes(suffix)
-			loadStarted := time.Now()
-			if err := appender.LoadAppend(suffix...); err != nil {
-				mode = "append_error"
-				return xfmt.Errorf("append initdata runtime scripts: %w", err)
-			}
-			loadMs = time.Since(loadStarted).Milliseconds()
-			mode = "append"
-			added = len(suffix)
-			logLoadAppendPoolTiming(runtimeScope, jsExec, loadMs)
-			return nil
-		}
-	}
-	decideMs = time.Since(decideStarted).Milliseconds()
-
-	loadBytes = scriptsContentBytes(desired)
-	loadStarted := time.Now()
 	if err := jsExec.Reload(desired...); err != nil {
-		mode = "reload_error"
 		return xfmt.Errorf("reload initdata runtime scripts: %w", err)
 	}
-	loadMs = time.Since(loadStarted).Milliseconds()
-	mode = "reload"
-	added = len(desired)
 	return nil
 }
 
 // buildInitdataDesiredScripts returns the canonical initdata script set:
 // installed dist scripts (bundle or apps) when present; otherwise the live
 // executor prefix (needed mid-install before dist/apps or bundles exist).
-// Build content wins on the same FileName. Dist and live history are never
-// merged together, so staging vs dist FileNames do not double-stack.
+// Mid-install with buildResult keeps the live prefix when dist still only
+// exposes a stale pre-plan bundle. Build content wins on the same FileName.
+// Nil scripts are dropped; duplicate FileNames keep the last write.
 func buildInitdataDesiredScripts(
 	jsExec jsexecutor.ScriptExecutor,
 	runtimeScope scope.Scope,
@@ -133,14 +91,26 @@ func buildInitdataDesiredScripts(
 	}
 
 	installed := installedAppScriptsForInitdata(runtimeScope)
-	if len(installed) > 0 {
+	live := []*jsengine.JsScript(nil)
+	if jsExec != nil {
+		live = jsExec.GetJsScripts()
+	}
+	// Mid-install/upgrade with a buildResult: a published bundles/index.js is
+	// often still the pre-plan snapshot. Prefer the live executor prefix so
+	// sibling app services stay registered while we Reload with the current
+	// module's staging script.
+	useLivePrefix := buildResult != nil && len(live) > 0 && isBundleOnlyScripts(installed)
+	switch {
+	case useLivePrefix:
+		for _, script := range live {
+			appendOrReplace(script)
+		}
+	case len(installed) > 0:
 		for _, script := range installed {
 			appendOrReplace(script)
 		}
-	} else if jsExec != nil {
-		// Cold install / pre-publish: dist has no apps or bundle yet, so keep the
-		// already-loaded executor prefix and extend it with the current build.
-		for _, script := range jsExec.GetJsScripts() {
+	default:
+		for _, script := range live {
 			appendOrReplace(script)
 		}
 	}
@@ -153,57 +123,14 @@ func buildInitdataDesiredScripts(
 	return desired
 }
 
-func scriptsContentBytes(scripts []*jsengine.JsScript) int {
-	n := 0
-	for _, s := range scripts {
-		if s != nil {
-			n += len(s.Content)
-		}
+// isBundleOnlyScripts reports whether scripts is a single dist/bundles/index.js
+// entry (bundle mode from installedAppScripts).
+func isBundleOnlyScripts(scripts []*jsengine.JsScript) bool {
+	if len(scripts) != 1 || scripts[0] == nil {
+		return false
 	}
-	return n
-}
-
-func logInitdataRuntimeTiming(
-	runtimeScope scope.Scope,
-	mode string,
-	added, scriptCount, loadBytes int,
-	desireMs, decideMs, loadMs, totalMs int64,
-) {
-	if runtimeScope == nil || runtimeScope.Logger() == nil {
-		return
-	}
-	runtimeScope.Logger().Debug("initdata runtime timing",
-		"mode", mode,
-		"added", added,
-		"script_count", scriptCount,
-		"load_bytes", loadBytes,
-		"desire_ms", desireMs,
-		"decide_ms", decideMs,
-		"load_ms", loadMs,
-		"total_ms", totalMs,
-	)
-}
-
-func logLoadAppendPoolTiming(runtimeScope scope.Scope, jsExec jsexecutor.ScriptExecutor, loadMs int64) {
-	if runtimeScope == nil || runtimeScope.Logger() == nil {
-		return
-	}
-	timer, ok := jsExec.(jsexecutor.LoadAppendTimer)
-	if !ok {
-		return
-	}
-	t := timer.LastLoadAppendTiming()
-	runtimeScope.Logger().Debug("initdata runtime loadappend detail",
-		"thread_count", t.ThreadCount,
-		"added", t.Added,
-		"bytes", t.Bytes,
-		"pool_total_ms", t.TotalMs,
-		"thread_ms_sum", t.ThreadMsSum,
-		"thread_ms_max", t.ThreadMsMax,
-		"eval_ms_max", t.EvalMsMax,
-		"compile_probe_ms_max", t.CompileProbeMsMax,
-		"ensure_load_ms", loadMs,
-	)
+	name := filepath.ToSlash(strings.TrimSpace(scripts[0].FileName))
+	return strings.HasSuffix(name, "/bundles/index.js") || name == "bundles/index.js"
 }
 
 // scriptsUnchanged reports whether current and merged script lists match by
@@ -213,38 +140,20 @@ func scriptsUnchanged(current, merged []*jsengine.JsScript) bool {
 		return false
 	}
 	for i := range merged {
-		if !scriptEntryEqual(current[i], merged[i]) {
+		var curName, curContent, merName, merContent string
+		if current[i] != nil {
+			curName = current[i].FileName
+			curContent = current[i].Content
+		}
+		if merged[i] != nil {
+			merName = merged[i].FileName
+			merContent = merged[i].Content
+		}
+		if curName != merName || curContent != merContent {
 			return false
 		}
 	}
 	return true
-}
-
-// scriptsPrefixExtend reports whether desired extends current as a strict
-// suffix (same FileName+Content prefix). Returns the new trailing scripts.
-func scriptsPrefixExtend(current, desired []*jsengine.JsScript) ([]*jsengine.JsScript, bool) {
-	if len(desired) <= len(current) {
-		return nil, false
-	}
-	for i := range current {
-		if !scriptEntryEqual(current[i], desired[i]) {
-			return nil, false
-		}
-	}
-	return append([]*jsengine.JsScript{}, desired[len(current):]...), true
-}
-
-func scriptEntryEqual(a, b *jsengine.JsScript) bool {
-	var aName, aContent, bName, bContent string
-	if a != nil {
-		aName = a.FileName
-		aContent = a.Content
-	}
-	if b != nil {
-		bName = b.FileName
-		bContent = b.Content
-	}
-	return aName == bName && aContent == bContent
 }
 
 func installedAppScripts(runtimeScope scope.Scope) []*jsengine.JsScript {
