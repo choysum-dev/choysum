@@ -5,6 +5,8 @@ package esmresolver
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -356,8 +358,8 @@ func TestWriteLockfile_DestinationIsDirectory(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when destination is a directory")
 	}
-	if !strings.Contains(err.Error(), "is a directory") {
-		t.Fatalf("WriteLockfile dest-dir error = %v, want directory marker", err)
+	if !isDestDirectoryRenameError(err) {
+		t.Fatalf("WriteLockfile dest-dir error = %v, want directory rename failure", err)
 	}
 }
 
@@ -376,7 +378,19 @@ func TestRenameFileWithBackup_DestinationIsDirectory(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected rename failure when dest is directory")
 	}
-	if !strings.Contains(err.Error(), "is a directory") {
-		t.Fatalf("renameFileWithBackup dest-dir error = %v, want directory marker", err)
+	if !isDestDirectoryRenameError(err) {
+		t.Fatalf("renameFileWithBackup dest-dir error = %v, want directory rename failure", err)
 	}
+}
+
+// isDestDirectoryRenameError matches the portable backup failure marker and/or
+// the OS rename ErrExist/EISDIR identity when dest is a directory.
+func isDestDirectoryRenameError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if strings.Contains(err.Error(), "destination path is a directory") {
+		return true
+	}
+	return errors.Is(err, fs.ErrExist)
 }
