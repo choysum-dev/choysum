@@ -175,9 +175,6 @@ func (c BoundContextCaller) Call(ctx context.Context, req CallRequest) (any, err
 }
 
 func cloneStringAnyMap(in map[string]any) map[string]any {
-	if in == nil {
-		return map[string]any{}
-	}
 	out := make(map[string]any, len(in))
 	for k, v := range in {
 		out[k] = v
