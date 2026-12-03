@@ -58,15 +58,21 @@ msgstr "Hello"
 	if err := rs.Session().Table("auth_translation_term").Count(&count).Error; err != nil {
 		t.Fatal(err)
 	}
-	if count < 2 {
-		t.Fatalf("expected terms from both po files, count=%d", count)
+	if count != 2 {
+		t.Fatalf("expected exactly 2 terms from po files (notes.txt ignored), count=%d", count)
 	}
-	var langs []string
-	if err := rs.Session().Table("auth_translation_term").Distinct("lang").Order("lang").Pluck("lang", &langs).Error; err != nil {
+	var zhVal, enVal string
+	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "zh_CN", "web/a@title").Scan(&zhVal).Error; err != nil {
 		t.Fatal(err)
 	}
-	if len(langs) != 2 || langs[0] != "en_US" || langs[1] != "zh_CN" {
-		t.Fatalf("langs=%v, want en_US and zh_CN", langs)
+	if zhVal != "你好" {
+		t.Fatalf("zh_CN value = %q, want 你好", zhVal)
+	}
+	if err := rs.Session().Table("auth_translation_term").Select("value").Where("lang = ? AND scope = ?", "en_US", "web/a@title").Scan(&enVal).Error; err != nil {
+		t.Fatal(err)
+	}
+	if enVal != "Hello" {
+		t.Fatalf("en_US value = %q, want Hello", enVal)
 	}
 }
 

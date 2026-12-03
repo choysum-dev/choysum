@@ -127,11 +127,26 @@ func TestSyncModulePoDerivesModuleNameFromRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	// pot filename must match basename when moduleName is empty
-	if err := os.WriteFile(filepath.Join(i18nDir, filepath.Base(root)+".pot"), []byte(`msgctxt "a@b" msgid "x" msgstr ""`), 0o644); err != nil {
+	pot := `msgctxt "a@b"
+msgid "x"
+msgstr ""
+`
+	if err := os.WriteFile(filepath.Join(i18nDir, filepath.Base(root)+".pot"), []byte(pot), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := SyncModulePo(root, "", "zh_CN")
+	result, err := SyncModulePo(root, "", "zh_CN")
 	if err != nil {
 		t.Fatalf("SyncModulePo with empty module name: %v", err)
+	}
+	wantSuffix := filepath.Join("i18n", "zh_CN.po")
+	if !strings.HasSuffix(result.PoPath, wantSuffix) {
+		t.Fatalf("PoPath=%q, want suffix %q", result.PoPath, wantSuffix)
+	}
+	raw, err := os.ReadFile(result.PoPath)
+	if err != nil {
+		t.Fatalf("synced po missing: %v", err)
+	}
+	if !strings.Contains(string(raw), `msgctxt "a@b"`) || !strings.Contains(string(raw), `msgid "x"`) {
+		t.Fatalf("derived pot entry missing from po:\n%s", raw)
 	}
 }

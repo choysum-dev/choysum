@@ -7,9 +7,11 @@ package backendplugin
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
+	"github.com/choysum-dev/choysum/internal/parser"
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
@@ -78,5 +80,23 @@ func TestEnforceServiceImportBoundary_CleanImport(t *testing.T) {
 	}
 	if err := plugin.enforceServiceImportBoundary(nil); err != nil {
 		t.Fatalf("same-app should pass: %v", err)
+	}
+
+	writeBoundaryPackageJSON(t, modulesPath, "partner", "partner")
+	plugin.runtimeOptions = runtimeOptions{modulesPath: modulesPath}
+	partnerSpec := filepath.Join(modulesPath, "partner", "service", "main")
+	err := plugin.enforceServiceImportBoundary([]*parser.ParserResult{{
+		Path: filepath.Join(moduleRoot, "service", "x.ts"),
+		Imports: map[string]*parser.Import{
+			"Partner": {
+				ModuleSpecPath: partnerSpec,
+				ModuleSpecText: "@/partner/service/main",
+				Line:           1,
+				Column:         1,
+			},
+		},
+	}})
+	if err == nil || !strings.Contains(err.Error(), "cross-app service import boundary violation") {
+		t.Fatalf("cross-app import error = %v, want boundary violation", err)
 	}
 }

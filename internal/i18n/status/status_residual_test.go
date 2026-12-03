@@ -91,12 +91,18 @@ msgstr "x"
 	if err != nil {
 		t.Fatalf("StatusReport: %v", err)
 	}
+	hasOrphan, hasMissing := false, false
 	for _, issue := range report.Issues {
-		if issue.Kind == IssuePotDirty || issue.Kind == IssueOrphan {
-			return
+		if issue.Kind == IssueOrphan && issue.Scope == "web/a@orphan" {
+			hasOrphan = true
+		}
+		if issue.Kind == IssueMissing && issue.Scope == "web/a@title" {
+			hasMissing = true
 		}
 	}
-	t.Fatalf("expected pot drift/orphan issue, got %#v", report.Issues)
+	if !hasOrphan || !hasMissing {
+		t.Fatalf("expected orphan web/a@orphan and missing web/a@title, got %#v", report.Issues)
+	}
 }
 
 func TestExitCodeFuzzyAndMissing(t *testing.T) {
