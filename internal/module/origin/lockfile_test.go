@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -451,4 +452,68 @@ func TestAcquireModulesLockLeaseConflictAndStaleRecovery(t *testing.T) {
 	if err := release(); err != nil {
 		t.Fatalf("release lock failed: %v", err)
 	}
+}
+
+func TestLockStoreLookupBindingRejectsEmptyModuleName(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	store := NewLockStore(WithLockStoreDefaultChoysumPath(t.TempDir()))
+	if _, _, err := store.LookupBinding(t.TempDir(), "   "); err == nil || !strings.Contains(err.Error(), "module name is empty") {
+		t.Fatalf("expected empty module name error, got %v", err)
+	}
+}
+
+func TestLockStoreUpsertBindingRejectsEmptyModuleName(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	store := NewLockStore(WithLockStoreDefaultChoysumPath(t.TempDir()))
+	if err := store.UpsertBinding(t.TempDir(), Binding{}); err == nil || !strings.Contains(err.Error(), "moduleName is empty") {
+		t.Fatalf("expected empty moduleName error, got %v", err)
+	}
+}
+
+func TestLockStoreDeleteBindingRejectsEmptyModuleName(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	store := NewLockStore(WithLockStoreDefaultChoysumPath(t.TempDir()))
+	if err := store.DeleteBinding(t.TempDir(), ""); err == nil || !strings.Contains(err.Error(), "module name is empty") {
+		t.Fatalf("expected empty module name error, got %v", err)
+	}
+}
+
+func TestLockStoreReadDecodingAndNormalization(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	workspaceRoot := t.TempDir()
+	defaultChoysumPath := t.TempDir()
+	lockPath, err := modulesLockFilePath(workspaceRoot, defaultChoysumPath)
+	if err != nil {
+		t.Fatalf("modulesLockFilePath() error = %v", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(lockPath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	t.Run("invalid json", func(t *testing.T) {
+		if err := os.WriteFile(lockPath, []byte(`{"modules":`), 0o644); err != nil {
+			t.Fatalf("write corrupt lock: %v", err)
+		}
+		store := NewLockStore(WithLockStoreDefaultChoysumPath(defaultChoysumPath))
+		if _, err := store.Read(workspaceRoot); err == nil || !strings.Contains(err.Error(), "decode modules lock file") {
+			t.Fatalf("expected decode error, got %v", err)
+		}
+	})
+
+	t.Run("version zero and null modules normalized", func(t *testing.T) {
+		if err := os.WriteFile(lockPath, []byte(`{"version":0,"modules":null}`), 0o644); err != nil {
+			t.Fatalf("write sparse lock: %v", err)
+		}
+		store := NewLockStore(WithLockStoreDefaultChoysumPath(defaultChoysumPath))
+		lock, err := store.Read(workspaceRoot)
+		if err != nil {
+			t.Fatalf("Read() error = %v", err)
+		}
+		if lock.Version != ModulesLockVersion {
+			t.Fatalf("version = %d, want %d", lock.Version, ModulesLockVersion)
+		}
+		if lock.Modules == nil {
+			t.Fatal("expected non-nil modules map after normalization")
+		}
+	})
 }
