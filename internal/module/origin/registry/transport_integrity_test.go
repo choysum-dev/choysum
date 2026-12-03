@@ -193,8 +193,12 @@ func TestExtractTarballFromReaderIntegrityPaths(t *testing.T) {
 		if err := tw.WriteHeader(hdr); err != nil {
 			t.Fatalf("WriteHeader: %v", err)
 		}
-		_ = tw.Close()
-		_ = gz.Close()
+		if err := tw.Close(); err != nil {
+			t.Fatalf("close tar writer: %v", err)
+		}
+		if err := gz.Close(); err != nil {
+			t.Fatalf("close gzip writer: %v", err)
+		}
 		if err := extractTarballFromReader(bytes.NewReader(buf.Bytes()), t.TempDir()); err == nil || !strings.Contains(err.Error(), "link entry not allowed") {
 			t.Fatalf("expected symlink rejection, got %v", err)
 		}
@@ -282,8 +286,9 @@ func TestDownloadTarballToFileErrorBranches(t *testing.T) {
 
 	t.Run("invalid tarball url", func(t *testing.T) {
 		provider := NewProvider(runtimeScope)
-		if _, err := provider.downloadTarballToFile(context.Background(), "ftp://bad.example/pkg.zip", filepath.Join(t.TempDir(), "x.tgz")); err == nil {
-			t.Fatal("expected invalid tarball url error")
+		_, err := provider.downloadTarballToFile(context.Background(), "ftp://bad.example/pkg.zip", filepath.Join(t.TempDir(), "x.tgz"))
+		if err == nil || !strings.Contains(err.Error(), "invalid url scheme") {
+			t.Fatalf("expected invalid url scheme error, got %v", err)
 		}
 	})
 }
@@ -291,7 +296,8 @@ func TestDownloadTarballToFileErrorBranches(t *testing.T) {
 func TestExtractTarballToDirInvalidURL(t *testing.T) {
 	t.Parallel()
 	provider := NewProvider(&providerTestScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: t.TempDir()}})
-	if err := provider.extractTarballToDir(context.Background(), "https://example.com/archive.zip", t.TempDir()); err == nil {
-		t.Fatal("expected invalid tarball url validation error")
+	err := provider.extractTarballToDir(context.Background(), "https://example.com/archive.zip", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "invalid file type") {
+		t.Fatalf("expected invalid file type validation error, got %v", err)
 	}
 }

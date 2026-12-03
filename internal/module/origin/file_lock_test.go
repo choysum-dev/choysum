@@ -45,7 +45,7 @@ func TestModulesLockLeaseLabel(t *testing.T) {
 func TestLeaseExpired(t *testing.T) {
 	t.Parallel()
 
-	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().UTC()
 
 	tests := []struct {
 		name  string
@@ -146,6 +146,23 @@ func TestAcquireModulesLockLeaseCorruptExistingLease(t *testing.T) {
 	}
 	if conflict.Metadata.Owner != "unknown" {
 		t.Fatalf("corrupt lease metadata owner = %q, want unknown", conflict.Metadata.Owner)
+	}
+	if conflict.Path != lockPath {
+		t.Fatalf("conflict path = %q, want %q", conflict.Path, lockPath)
+	}
+	// Corrupt lease is not auto-removed; acquisition stays blocked until the file is cleared.
+	if _, err := AcquireModulesLockLease(workspaceRoot, "op", defaultChoysumPath); err == nil {
+		t.Fatal("expected second acquire to still conflict while corrupt lease remains")
+	}
+	if err := os.Remove(lockPath); err != nil {
+		t.Fatalf("remove corrupt lease: %v", err)
+	}
+	release, err := AcquireModulesLockLease(workspaceRoot, "op", defaultChoysumPath)
+	if err != nil {
+		t.Fatalf("AcquireModulesLockLease after clearing corrupt lease: %v", err)
+	}
+	if err := release(); err != nil {
+		t.Fatalf("release: %v", err)
 	}
 }
 
