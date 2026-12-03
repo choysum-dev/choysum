@@ -9,6 +9,7 @@ import (
 	"math"
 	"reflect"
 	"strconv"
+	"strings"
 	"time"
 
 	xfmt "golang.org/x/exp/errors/fmt"
@@ -285,10 +286,21 @@ func AnyToMessage(v interface{}, msg *dynamicpb.Message) error {
 	}
 }
 
+// isTransportInternalKey reports JS/runtime-only map keys that must not be
+// projected onto protobuf messages (e.g. __choysum_plain markers).
+func isTransportInternalKey(k string) bool {
+	return strings.HasPrefix(k, "__choysum_")
+}
+
 // MapToMessage converts a map to a message.
 // Unknown keys, wrong container shapes, and per-field conversion failures return an error.
+// Transport-internal keys (__choysum_*) are ignored so typed object-message returns
+// (MethodAccessDecision, FieldRuleSpec, …) can round-trip after plain-object marking.
 func MapToMessage(m map[string]interface{}, msg *dynamicpb.Message) error {
 	for k, v := range m {
+		if isTransportInternalKey(k) {
+			continue
+		}
 		field := msg.Descriptor().Fields().ByTextName(k)
 		if field == nil {
 			return xfmt.Errorf("unknown field %q on message %s", k, msg.Descriptor().FullName())

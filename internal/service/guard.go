@@ -303,24 +303,21 @@ func normalizeHitRuleIdsFromAny(raw any) []string {
 	return out
 }
 
-// parseCheckMethodAccessResult accepts legacy bool results and PR-E-5 decision envelopes.
+// parseCheckMethodAccessResult accepts MethodAccessDecision envelopes from JS.
 func parseCheckMethodAccessResult(result any) (allowed bool, diag methodAccessDiagnostics, err error) {
-	switch typed := result.(type) {
-	case bool:
-		return typed, methodAccessDiagnostics{}, nil
-	case map[string]any:
-		allowedVal, ok := typed["allowed"].(bool)
-		if !ok {
-			return false, methodAccessDiagnostics{}, fmt.Errorf("invalid or missing 'allowed' field in CheckMethodAccess result map")
-		}
-		reason, _ := typed["reason"].(string)
-		return allowedVal, methodAccessDiagnostics{
-			reason:     strings.TrimSpace(reason),
-			hitRuleIds: normalizeHitRuleIdsFromAny(typed["hitRuleIds"]),
-		}, nil
-	default:
+	typed, ok := result.(map[string]any)
+	if !ok {
 		return false, methodAccessDiagnostics{}, fmt.Errorf("invalid CheckMethodAccess result type: %T", result)
 	}
+	allowedVal, ok := typed["allowed"].(bool)
+	if !ok {
+		return false, methodAccessDiagnostics{}, fmt.Errorf("invalid or missing 'allowed' field in CheckMethodAccess result map")
+	}
+	reason, _ := typed["reason"].(string)
+	return allowedVal, methodAccessDiagnostics{
+		reason:     strings.TrimSpace(reason),
+		hitRuleIds: normalizeHitRuleIdsFromAny(typed["hitRuleIds"]),
+	}, nil
 }
 
 func (g serviceGuard) checkMethodAccess(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, fullMethod string, companyID string) (bool, *jsengine.JsExecutionRouting, methodAccessDiagnostics, error) {
@@ -348,8 +345,14 @@ func (g serviceGuard) checkMethodAccess(ctx context.Context, runtimeScope scope.
 		return allowed, nil, diag, nil
 	}
 
-	allowed, err := authgrpcclient.CheckMethodAccess(ctx, companyID, fullMethod)
-	return allowed, nil, methodAccessDiagnostics{}, err
+	decision, err := authgrpcclient.CheckMethodAccess(ctx, companyID, fullMethod)
+	if err != nil {
+		return false, nil, methodAccessDiagnostics{}, err
+	}
+	return decision.Allowed, nil, methodAccessDiagnostics{
+		reason:     decision.Reason,
+		hitRuleIds: append([]string(nil), decision.HitRuleIds...),
+	}, nil
 }
 
 func (g serviceGuard) injectMethodMetaAndEntryPolicy(jsCtx map[string]interface{}, fullMethod string) {

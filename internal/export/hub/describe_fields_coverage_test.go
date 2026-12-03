@@ -142,15 +142,25 @@ func TestDescribeFieldsUnavailableSession(t *testing.T) {
 func TestDescribeFieldsDefaultFieldsUnsupportedModel(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	db := runtimeScope.Session().DB
-	if err := db.AutoMigrate(&meta.Model{}); err != nil {
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Create(&meta.Model{Name: "Currency", Application: "base", Path: "/tmp", ModelTable: "base_currency"}).Error; err != nil {
+	model := &meta.Model{Name: "Currency", Application: "base", Path: "/tmp", ModelTable: "base_currency"}
+	if err := db.Create(model).Error; err != nil {
 		t.Fatal(err)
 	}
-	_, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
-	if err == nil || status.Code(err) != codes.FailedPrecondition {
-		t.Fatalf("err = %v", err)
+	if err := db.Create(&meta.Field{Name: "Name", FieldType: "varchar", ModelId: model.Id, FieldString: "Name"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Field{Name: "Code", FieldType: "varchar", ModelId: model.Id, FieldString: "Code"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	resp, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
+	if err != nil {
+		t.Fatalf("describeFields: %v", err)
+	}
+	if got := resp.GetDefaultFields(); len(got) < 2 || got[0] != "Name" || got[1] != "Code" {
+		t.Fatalf("default_fields = %#v", got)
 	}
 }
 
@@ -266,17 +276,24 @@ func TestExportFieldNodeBasicField(t *testing.T) {
 func TestHubDescribeFieldsUnsupportedExportModel(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	db := runtimeScope.Session().DB
-	if err := db.AutoMigrate(&meta.Model{}); err != nil {
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Create(&meta.Model{Name: "Currency", Application: "base", Path: "/tmp", ModelTable: "base_currency"}).Error; err != nil {
+	model := &meta.Model{Name: "Currency", Application: "base", Path: "/tmp", ModelTable: "base_currency"}
+	if err := db.Create(model).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Field{Name: "Name", FieldType: "varchar", ModelId: model.Id, FieldString: "Name"}).Error; err != nil {
 		t.Fatal(err)
 	}
 	h := New(Deps{RuntimeScope: runtimeScope})
 	ctx := authCtx(t)
-	_, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
-	if err == nil || status.Code(err) != codes.FailedPrecondition {
-		t.Fatalf("err = %v", err)
+	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
+	if err != nil {
+		t.Fatalf("DescribeFields: %v", err)
+	}
+	if got := resp.GetDefaultFields(); len(got) != 1 || got[0] != "Name" {
+		t.Fatalf("default_fields = %#v", got)
 	}
 }
 
@@ -446,5 +463,31 @@ func TestDescribeFieldsSkipsBrokenFieldNodes(t *testing.T) {
 	}
 	if len(resp.GetFields()) == 0 {
 		t.Fatal("expected at least one field node")
+	}
+}
+
+func TestDeriveDefaultExportFieldPaths(t *testing.T) {
+	// Preferred hits Name/Code when present; skips nil/blank/slash/dup paths.
+	got := deriveDefaultExportFieldPaths([]*exportpb.ExportFieldNode{
+		nil,
+		{Path: "  "},
+		{Path: "ParentId/Code"},
+		{Path: "Name"},
+		{Path: "Name"},
+		{Path: "Code"},
+		{Path: "Other"},
+	})
+	if len(got) != 2 || got[0] != "Name" || got[1] != "Code" {
+		t.Fatalf("preferred = %#v", got)
+	}
+
+	// No preferred names → first six unique top-level paths.
+	nodes := make([]*exportpb.ExportFieldNode, 0, 8)
+	for _, name := range []string{"A", "B", "C", "D", "E", "F", "G", "H"} {
+		nodes = append(nodes, &exportpb.ExportFieldNode{Path: name})
+	}
+	got = deriveDefaultExportFieldPaths(nodes)
+	if len(got) != 6 || got[0] != "A" || got[5] != "F" {
+		t.Fatalf("truncated = %#v", got)
 	}
 }

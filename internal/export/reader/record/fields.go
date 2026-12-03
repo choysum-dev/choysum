@@ -5,7 +5,9 @@ package record
 
 import exportpkg "github.com/choysum-dev/choysum/pkg/export"
 
-// DefaultExportFields returns the approved default CSV columns for a model (EX14).
+// DefaultExportFields returns the approved default CSV columns for a model.
+// Models without an approved set return CodeModelNotFound; DescribeFields may
+// still derive a fallback column list from meta.
 func DefaultExportFields(model string) ([]string, error) {
 	switch model {
 	case "base.Country":
@@ -15,6 +17,17 @@ func DefaultExportFields(model string) ([]string, error) {
 			"DefaultCurrencyId/Code",
 			"ZipRequired",
 			"StateRequired",
+			"IsActive",
+		}, nil
+	case "base.Company":
+		return []string{
+			"Name",
+			"Code",
+			"ParentId/Code",
+			"Timezone",
+			"CurrencyId/Code",
+			"LanguageId/Code",
+			"CountryId/Code",
 			"IsActive",
 		}, nil
 	case "partner.Partner":

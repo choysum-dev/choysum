@@ -62,6 +62,7 @@ func (s *GRPCWebServer) startRuntimeOwners(reload bool, opts runtimeOptions) (st
 	if err != nil {
 		return startupPhaseModeRuntime, modeRuntime, taskRuntimeStartupSummary{}, err
 	}
+	s.registerImportExportHubServices()
 	taskRuntime := s.startTaskRuntime()
 	if err := s.startTransportIngress(opts, reload); err != nil {
 		return startupPhaseTransportIngress, modeRuntime, taskRuntime, err

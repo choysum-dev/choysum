@@ -14,6 +14,7 @@ import (
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -91,7 +92,7 @@ func runExportAsync(
 		Profile:      string(spec.Profile),
 		SpecSnapshot: specSnapshot,
 	}
-	result, err := enqueueExportDataTransferJob(ctx, deps, enqueueInput, userID)
+	result, err := enqueueExportDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput, userID)
 	if err != nil {
 		return nil, err
 	}

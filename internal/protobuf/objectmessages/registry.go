@@ -47,6 +47,15 @@ var registry = []Def{
   repeated string hitRuleIds = 4;
 `),
 	},
+	{
+		TSName:    "MethodAccessDecision",
+		ProtoName: "MethodAccessDecision",
+		Body: strings.TrimSpace(`
+  bool allowed = 1;
+  string reason = 2;
+  repeated string hitRuleIds = 3;
+`),
+	},
 }
 
 var byTSName map[string]Def

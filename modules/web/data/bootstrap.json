@@ -150,7 +150,8 @@
         },
         "MetaFieldId": null,
         "PermRead": "allow",
-        "PermWrite": "allow"
+        "PermWrite": "allow",
+        "LogicalModelName": null
       }
     },
     {
@@ -397,7 +398,8 @@
         },
         "MetaFieldId": null,
         "PermRead": "allow",
-        "PermWrite": "allow"
+        "PermWrite": "allow",
+        "LogicalModelName": null
       }
     },
     {

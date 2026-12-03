@@ -45,7 +45,9 @@ type allowAuthServer struct {
 }
 
 func (allowAuthServer) CheckMethodAccess(_ context.Context, _ *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{Result: true}, nil
+	return &authpb.User_CheckMethodAccess_Resp{
+		Result: &authpb.MethodAccessDecision{Allowed: true, Reason: "test_allow"},
+	}, nil
 }
 
 func authCtx(t *testing.T) context.Context {
@@ -163,7 +165,9 @@ type denyAuthServer struct {
 }
 
 func (denyAuthServer) CheckMethodAccess(context.Context, *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{Result: false}, nil
+	return &authpb.User_CheckMethodAccess_Resp{
+		Result: &authpb.MethodAccessDecision{Allowed: false, Reason: "test_deny"},
+	}, nil
 }
 
 type errAuthServer struct {

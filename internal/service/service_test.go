@@ -175,7 +175,7 @@ func (e *aclTestEngine) Execute(ctx context.Context, req *jsengine.JsRequest) (*
 	if e.execute != nil {
 		return e.execute(ctx, req)
 	}
-	return &jsengine.JsResponse{Id: req.Id, Result: true}, nil
+	return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": true, "reason": "test_allow"}}, nil
 }
 
 func (e *aclTestEngine) Close() error { return nil }
@@ -1253,8 +1253,12 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
 			capturedReq = req
 			return &jsengine.JsResponse{
-				Id:      req.Id,
-				Result:  true,
+				Id: req.Id,
+				Result: map[string]any{
+					"allowed":    true,
+					"reason":     "method_access_allow",
+					"hitRuleIds": []string{"ma_allow"},
+				},
 				Routing: &jsengine.JsExecutionRouting{ThreadID: uint32(7)},
 			}, nil
 		})
@@ -1378,7 +1382,7 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		runtimeScope.cfg.Auth.GrpcEntryPolicy = nil
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
-			return &jsengine.JsResponse{Id: req.Id, Result: false}, nil
+			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": false, "reason": "method_access_deny"}}, nil
 		})
 
 		svc := &ApplicationService{
@@ -1406,7 +1410,7 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 			if len(req.Args) != 2 || req.Args[1] != deniedMethod {
 				t.Fatalf("unexpected ACL args for storage non-whitelist check: %#v", req.Args)
 			}
-			return &jsengine.JsResponse{Id: req.Id, Result: false}, nil
+			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": false, "reason": "method_access_deny"}}, nil
 		})
 
 		svc := &ApplicationService{
@@ -1434,7 +1438,7 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		}
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
-			return &jsengine.JsResponse{Id: req.Id, Result: false}, nil
+			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": false, "reason": "method_access_deny"}}, nil
 		})
 
 		svc := &ApplicationService{
@@ -1574,12 +1578,14 @@ func TestEnforceMethodAccessDecisionObservabilityLogging(t *testing.T) {
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
 			allowed := false
+			reason := "method_access_deny"
 			if len(req.Args) == 2 {
 				if method, ok := req.Args[1].(string); ok && method == "/sales.Order/Allow" {
 					allowed = true
+					reason = "method_access_allow"
 				}
 			}
-			return &jsengine.JsResponse{Id: req.Id, Result: allowed}, nil
+			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": allowed, "reason": reason}}, nil
 		})
 
 		svc := &ApplicationService{
@@ -1634,7 +1640,7 @@ func TestEnforceMethodAccessDecisionObservabilityLogging(t *testing.T) {
 		runtimeScope.logger = slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
-			return &jsengine.JsResponse{Id: req.Id, Result: false}, nil
+			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": false, "reason": "method_access_deny"}}, nil
 		})
 
 		svc := &ApplicationService{

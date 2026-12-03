@@ -67,12 +67,12 @@ func checkTerminologyExportAccess(ctx context.Context, runtimeScope scope.Scope,
 		return status.Error(codes.InvalidArgument, "module does not belong to application")
 	}
 
-	serviceName := fmt.Sprintf("%s.TranslationTerm.Search", application)
-	allowed, err := grpcclient.CheckMethodAccess(ctx, "", serviceName)
+	serviceName := fmt.Sprintf("/%s.TranslationTerm/Search", application)
+	decision, err := grpcclient.CheckMethodAccess(ctx, "", serviceName)
 	if err != nil {
 		return status.Errorf(codes.PermissionDenied, "terminology export access check failed: %v", err)
 	}
-	if !allowed {
+	if !decision.Allowed {
 		return status.Error(codes.PermissionDenied, "terminology export access denied")
 	}
 	return nil

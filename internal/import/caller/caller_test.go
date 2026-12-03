@@ -84,18 +84,25 @@ func TestMergeInstallContext_SetsInstallMode(t *testing.T) {
 			"":     "skip-nested",
 			"lang": "fr_FR",
 		},
-		"identity": "drop-me",
-		"req":      "drop-me",
+		"identity": map[string]any{"userId": "u1"},
+		"req":      map[string]any{"kind": "grpc"},
 		"keep":     true,
 	})
 	if nested["lang"] != "fr_FR" || nested["keep"] != true {
 		t.Fatalf("nested merge=%#v", nested)
 	}
-	if _, ok := nested["identity"]; ok {
-		t.Fatal("identity should be skipped")
+	identity, ok := nested["identity"].(map[string]any)
+	if !ok || identity["userId"] != "u1" {
+		t.Fatalf("identity should be preserved top-level, got %#v", nested["identity"])
 	}
-	if _, ok := nested["req"]; ok {
-		t.Fatal("req should be skipped")
+	reqMeta, ok := nested["req"].(map[string]any)
+	if !ok || reqMeta["kind"] != "grpc" {
+		t.Fatalf("req should be preserved top-level, got %#v", nested["req"])
+	}
+	if ctxMap, _ := nested["ctx"].(map[string]any); ctxMap != nil {
+		if _, ok := ctxMap["identity"]; ok {
+			t.Fatal("identity must not fold into business ctx")
+		}
 	}
 }
 
@@ -139,6 +146,79 @@ func TestInstallModeCaller(t *testing.T) {
 	}
 	if inner.last.Context["install_mode"] != true || inner.last.Context["import_file"] != true {
 		t.Fatalf("context = %#v", inner.last.Context)
+	}
+}
+
+func TestBoundContextCaller(t *testing.T) {
+	t.Parallel()
+	if _, err := (importcaller.BoundContextCaller{}).Call(context.Background(), importcaller.CallRequest{}); err == nil {
+		t.Fatal("expected nil inner error")
+	}
+
+	inner := &captureCaller{}
+	caller := importcaller.BoundContextCaller{
+		Base: map[string]any{
+			"identity": map[string]any{"userId": "u1"},
+			"ctx":      map[string]any{"activeCompanyId": "co-base"},
+		},
+		Inner: inner,
+	}
+	got, err := caller.Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Search",
+		Context: map[string]any{
+			"":    "skip",
+			"  ":  "skip",
+			"ctx": map[string]any{"lang": "zh_CN"},
+			"req": map[string]any{"kind": "hub"},
+		},
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("Call = %#v %v", got, err)
+	}
+	mergedCtx, ok := inner.last.Context["ctx"].(map[string]any)
+	if !ok || mergedCtx["activeCompanyId"] != "co-base" || mergedCtx["lang"] != "zh_CN" {
+		t.Fatalf("merged ctx = %#v", inner.last.Context["ctx"])
+	}
+	if _, ok := inner.last.Context["identity"].(map[string]any); !ok {
+		t.Fatalf("identity missing: %#v", inner.last.Context)
+	}
+	if reqMeta, ok := inner.last.Context["req"].(map[string]any); !ok || reqMeta["kind"] != "hub" {
+		t.Fatalf("req = %#v", inner.last.Context["req"])
+	}
+
+	// Per-call clone: mutating the delivered req must not touch Base.
+	baseReq := map[string]any{"kind": "hub", "depth": 0}
+	baseIdentity := map[string]any{"userId": "u1"}
+	cloneCaller := importcaller.BoundContextCaller{
+		Base:  map[string]any{"req": baseReq, "identity": baseIdentity},
+		Inner: &captureCaller{},
+	}
+	if _, err := cloneCaller.Call(context.Background(), importcaller.CallRequest{}); err != nil {
+		t.Fatalf("clone Call: %v", err)
+	}
+	delivered := cloneCaller.Inner.(*captureCaller).last.Context
+	deliveredReq := delivered["req"].(map[string]any)
+	deliveredReq["depth"] = 9
+	deliveredIdentity := delivered["identity"].(map[string]any)
+	deliveredIdentity["userId"] = "mutated"
+	if baseReq["depth"] != 0 {
+		t.Fatalf("Base req mutated: %#v", baseReq)
+	}
+	if baseIdentity["userId"] != "u1" {
+		t.Fatalf("Base identity mutated: %#v", baseIdentity)
+	}
+
+	// Non-map ctx overlay keeps cloned base ctx (empty when Base has no ctx).
+	inner2 := &captureCaller{}
+	caller2 := importcaller.BoundContextCaller{Inner: inner2, Base: map[string]any{"keep": true}}
+	if _, err := caller2.Call(context.Background(), importcaller.CallRequest{
+		Context: map[string]any{"ctx": "not-a-map"},
+	}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if ctxMap, ok := inner2.last.Context["ctx"].(map[string]any); !ok || len(ctxMap) != 0 {
+		t.Fatalf("non-map ctx overlay = %#v", inner2.last.Context["ctx"])
 	}
 }
 
