@@ -9,70 +9,69 @@ SPDX-License-Identifier: Apache-2.0
     data-testid="choy-import-review-grid"
   >
     <!--
-      Mapping fields bind a local UiModelStore. ImportPanel nests this grid inside the
-      upload FormView, so MappingFormRoot re-provides form-root for SelectionField
-      (empty-body BinaryField stays outside and keeps the upload form-root).
+      Mapping SelectionFields bind mappingFormStore. ImportPanel wraps this grid in a
+      sibling mapping ChoyFormView so form-root matches that store (not the upload form).
+      Standalone mounts create a local store and rely on the :store prop (no alien root).
     -->
-    <ImportReviewMappingFormRoot v-if="mappingFormStore" :store="mappingFormStore">
-      <ChoyTableHost
-        class="import-review-table import-review-table--mapped min-h-0 flex-1"
-        :data="tableRows"
-        row-key="__rowKey"
-        :row-height="REVIEW_ROW_HEIGHT"
-        :header-height="REVIEW_MAPPING_HEADER_HEIGHT"
-        :table-height="tableHeight"
-        :virtualize="false"
-        :frameless="true"
-        :enable-sorting="false"
-        :enable-column-resize="true"
-        column-fill-mode="embed-auto"
-        :store="mappingFormStore"
+    <ChoyTableHost
+      v-if="mappingFormStore"
+      class="import-review-table import-review-table--mapped min-h-0 flex-1"
+      :data="tableRows"
+      row-key="__rowKey"
+      :row-height="REVIEW_ROW_HEIGHT"
+      :header-height="REVIEW_MAPPING_HEADER_HEIGHT"
+      :table-height="tableHeight"
+      :virtualize="false"
+      :frameless="true"
+      :enable-sorting="false"
+      :enable-column-resize="true"
+      column-fill-mode="embed-auto"
+      :store="mappingFormStore"
+    >
+      <ChoyTableColumn
+        v-for="col in columns"
+        :key="col.prop"
+        :prop="col.dataKey"
+        :data-key="col.dataKey"
+        :col-key="col.prop"
+        :label="col.header"
+        :sortable="false"
+        :header-interactive="true"
+        :width="REVIEW_COL_WIDTH"
+        :min-width="REVIEW_COL_MIN_WIDTH"
       >
-        <ChoyTableColumn
-          v-for="col in columns"
-          :key="col.prop"
-          :prop="col.dataKey"
-          :data-key="col.dataKey"
-          :col-key="col.prop"
-          :label="col.header"
-          :sortable="false"
-          :header-interactive="true"
-          :width="REVIEW_COL_WIDTH"
-          :min-width="REVIEW_COL_MIN_WIDTH"
-        >
-          <template #header>
-            <div
-              class="import-review-col-head flex w-full min-w-0 max-w-full flex-col gap-1 overflow-hidden py-0.5"
-              :data-import-map-state="isIgnoredHeader(col.header) ? 'ignored' : 'mapped'"
-              @click.stop
+        <template #header>
+          <div
+            class="import-review-col-head flex w-full min-w-0 max-w-full flex-col gap-1 overflow-hidden py-0.5"
+            :data-import-map-state="isIgnoredHeader(col.header) ? 'ignored' : 'mapped'"
+            @click.stop
+          >
+            <span
+              class="block truncate text-[0.7rem] font-medium leading-4 tracking-wide text-foreground"
+              :title="col.header"
             >
-              <span
-                class="block truncate text-[0.7rem] font-medium leading-4 tracking-wide text-foreground"
-                :title="col.header"
-              >
-                {{ col.header }}
-              </span>
-              <ChoySelectionField
-                :key="`${col.prop}:${String(mapping?.[col.header] ?? '')}`"
-                :store="mappingFormStore"
-                :prop="col.prop"
-                hide-label
-                orientation="vertical"
-                buffer-strategy="live"
-                clearable
-                :placeholder="resolvedMapPlaceholder"
-                render-mode="inline"
-                class="import-review-map-field w-full min-w-0 max-w-full"
-                :data-testid="`import-review-map-${col.prop}`"
-              />
-            </div>
-          </template>
-        </ChoyTableColumn>
-        <template #empty>
-          <div class="min-h-[4.5rem]" />
+              {{ col.header }}
+            </span>
+            <ChoySelectionField
+              :key="`${col.prop}:${String(mapping?.[col.header] ?? '')}`"
+              :store="mappingFormStore"
+              :prop="col.prop"
+              hide-label
+              orientation="vertical"
+              buffer-strategy="live"
+              clearable
+              :placeholder="resolvedMapPlaceholder"
+              render-mode="inline"
+              class="import-review-map-field w-full min-w-0 max-w-full"
+              :data-testid="`import-review-map-${col.prop}`"
+            />
+          </div>
         </template>
-      </ChoyTableHost>
-    </ImportReviewMappingFormRoot>
+      </ChoyTableColumn>
+      <template #empty>
+        <div class="min-h-[4.5rem]" />
+      </template>
+    </ChoyTableHost>
     <!-- No CSV headers yet: keep table chrome so the dialog shell does not look empty. -->
     <ChoyTableHost
       v-else
@@ -124,15 +123,19 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
 import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
 import ChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
-import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
+import type { UiModelStore } from '@/web/web/stores/uiModelStore';
 import type { SelectionItem } from '@/web/web/stores/modelStore';
 import { createTranslate } from '@/web/web/i18n';
-import ImportReviewMappingFormRoot from '@/web/web/import/ImportReviewMappingFormRoot.vue';
+import {
+  buildImportReviewPropByHeader,
+  createImportReviewMappingStore,
+  type ImportReviewFieldOption,
+} from '@/web/web/import/importReviewMappingStore';
 import { IMPORT_REVIEW_SAMPLE_ROW_LIMIT } from '@/web/web/import/peekImportCsv';
 
 defineOptions({ name: 'ChoyImportReviewGrid' });
 
-export type ImportReviewFieldOption = { value: string; label: string };
+export type { ImportReviewFieldOption };
 
 /** Fixed track: compact sample columns; the portaled option list uses its own min width. */
 const REVIEW_COL_WIDTH = 140;
@@ -156,14 +159,25 @@ const props = withDefaults(
     mapPlaceholder?: string;
     /** Optional max height; omit so the table sizes to its rows. */
     tableHeight?: number;
+    /**
+     * Parent-owned mapping UiModelStore (ImportPanel FormView). Omit so this
+     * component creates a local store (standalone mounts / unit tests).
+     */
+    mappingStore?: UiModelStore | null;
+    /** Prop-name map paired with a parent-owned mappingStore. */
+    mappingPropByHeader?: Record<string, string> | null;
   }>(),
   {
     sampleRows: () => [],
     fieldOptions: () => [],
     mapping: () => ({}),
     mapPlaceholder: '',
+    mappingStore: undefined,
+    mappingPropByHeader: undefined,
   },
 );
+
+const parentOwnsStore = computed(() => props.mappingStore !== undefined);
 
 const emit = defineEmits<{
   (e: 'update:mapping', mapping: Record<string, string>): void;
@@ -178,11 +192,27 @@ const resolvedMapPlaceholder = computed(
   () => String(props.mapPlaceholder || '').trim() || _t('Select a field…'),
 );
 
-const mappingFormStore = shallowRef<UiModelStore | null>(null);
-const mappingPropByHeader = ref<Record<string, string>>({});
+const ownedMappingFormStore = shallowRef<UiModelStore | null>(null);
+const ownedMappingPropByHeader = ref<Record<string, string>>({});
 let mappingStoreSeq = 0;
 let suppressEmit = false;
 let suppressEmitToken = 0;
+
+/** Active mapping store: parent FormView store when provided, else locally owned. */
+const mappingFormStore = computed(() =>
+  parentOwnsStore.value ? props.mappingStore ?? null : ownedMappingFormStore.value,
+);
+
+const mappingPropByHeader = computed(() => {
+  if (parentOwnsStore.value) {
+    if (props.mappingPropByHeader && Object.keys(props.mappingPropByHeader).length) {
+      return props.mappingPropByHeader;
+    }
+    if (!props.mappingStore) return {} as Record<string, string>;
+    return buildImportReviewPropByHeader(props.headers ?? []);
+  }
+  return ownedMappingPropByHeader.value;
+});
 
 type GridColumn = { header: string; prop: string; dataKey: string };
 
@@ -364,39 +394,23 @@ async function releaseSuppressEmit(token: number): Promise<void> {
 }
 
 function rebuildMappingFormStore(): void {
+  if (parentOwnsStore.value) return;
   const headers = props.headers ?? [];
   if (!headers.length) {
-    mappingFormStore.value = null;
-    mappingPropByHeader.value = {};
+    ownedMappingFormStore.value = null;
+    ownedMappingPropByHeader.value = {};
     return;
-  }
-  const used = new Set<string>();
-  const propByHeader: Record<string, string> = {};
-  const selection = selectionItems.value;
-  const valid = selectionValueSet(selection);
-  const fields = headers.map(header => {
-    const prop = sanitizeHeaderFieldName(header, used);
-    propByHeader[header] = prop;
-    return {
-      name: prop,
-      label: header,
-      type: 'selection' as const,
-      selection,
-    };
-  });
-  const initialValues: Record<string, unknown> = {};
-  for (const header of headers) {
-    const prop = propByHeader[header]!;
-    initialValues[prop] = desiredStoreValueForHeader(header, valid);
   }
   const token = ++suppressEmitToken;
   suppressEmit = true;
-  mappingPropByHeader.value = propByHeader;
-  mappingFormStore.value = createUiModelStore({
+  const built = createImportReviewMappingStore({
+    headers,
+    fieldOptions: props.fieldOptions,
+    mapping: props.mapping,
     storeId: `ui-model:import-review-grid:${++mappingStoreSeq}`,
-    fields,
-    initialValues,
   });
+  ownedMappingPropByHeader.value = built.propByHeader;
+  ownedMappingFormStore.value = built.store;
   // Only seed parent when it has no mapping yet. If parent already set identity mapping
   // (ImportPanel buildInitialMapping), emitting here can race and wipe it.
   const parentMapping = props.mapping ?? {};
@@ -408,11 +422,25 @@ function rebuildMappingFormStore(): void {
 
 watch(
   () =>
-    `${(props.headers ?? []).join('\0')}\n${(props.fieldOptions ?? []).map(o => `${o.value}\0${o.label}`).join('\n')}`,
+    parentOwnsStore.value
+      ? ''
+      : `${(props.headers ?? []).join('\0')}\n${(props.fieldOptions ?? []).map(o => `${o.value}\0${o.label}`).join('\n')}`,
   () => {
-    rebuildMappingFormStore();
+    if (!parentOwnsStore.value) rebuildMappingFormStore();
   },
   { immediate: true },
+);
+
+// When parent swaps the mapping store, re-bind suppress and sync from mapping prop.
+watch(
+  () => (parentOwnsStore.value ? props.mappingStore : null),
+  store => {
+    if (!parentOwnsStore.value || !store) return;
+    const token = ++suppressEmitToken;
+    suppressEmit = true;
+    applyDesiredMappingToStore(selectionValueSet(selectionItems.value));
+    void releaseSuppressEmit(token);
+  },
 );
 
 watch(

@@ -16,37 +16,72 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyDialogHeader>
       <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1 shrink-0" />
 
-      <ChoyFormView
-        v-if="uploadFormStore"
-        ref="uploadFormViewRef"
-        class="import-panel-form flex min-h-0 flex-col gap-3 overflow-hidden"
-        :store="uploadFormStore"
-        :local-store="uploadFormStore"
-        view-mode="create"
-        v-bind="embeddedFormChrome"
-        :initial-values="uploadFormInitialValues"
-        @change="onUploadFormChange"
-      >
-        <template #default>
-          <!-- Selected file: compact bar above the mapping table (replace / remove). -->
-          <ChoyBinaryField
-            v-if="hasUploadSelection"
-            :store="uploadFormStore"
-            prop="ImportFile"
-            hide-label
-            orientation="vertical"
-            buffer-strategy="live"
-            accept=".csv,text/csv"
-            class="import-panel-upload-bar shrink-0"
-            data-testid="import-panel-upload-file"
-          />
-          <ChoyDialogError
-            v-if="headers.length > 0 && !hasMappedColumn"
-            variant="warning"
-            class="shrink-0"
-            :message="noMappedBanner"
-            data-testid="import-panel-no-mapped-columns"
-          />
+      <!--
+        Upload FormView (ImportFile) and mapping ReviewGrid are siblings so SelectionField
+        does not inherit the upload form-root. Empty drop lives only in the upload view.
+      -->
+      <div class="import-panel-body flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+        <ChoyFormView
+          v-if="uploadFormStore"
+          ref="uploadFormViewRef"
+          class="import-panel-form"
+          :class="
+            hasUploadSelection
+              ? 'import-panel-form--bar shrink-0'
+              : 'import-panel-form--drop flex min-h-0 flex-1 flex-col overflow-hidden'
+          "
+          :store="uploadFormStore"
+          :local-store="uploadFormStore"
+          view-mode="create"
+          v-bind="embeddedFormChrome"
+          :initial-values="uploadFormInitialValues"
+          @change="onUploadFormChange"
+        >
+          <template #default>
+            <ChoyBinaryField
+              v-if="hasUploadSelection"
+              :store="uploadFormStore"
+              prop="ImportFile"
+              hide-label
+              orientation="vertical"
+              buffer-strategy="live"
+              accept=".csv,text/csv"
+              class="import-panel-upload-bar shrink-0"
+              data-testid="import-panel-upload-file"
+            />
+            <ChoyBinaryField
+              v-else
+              :store="uploadFormStore"
+              prop="ImportFile"
+              hide-label
+              :compact="false"
+              orientation="vertical"
+              buffer-strategy="live"
+              accept=".csv,text/csv"
+              :upload-drop-text="csvDropLabel"
+              class="import-panel-upload-drop w-full min-h-0 flex-1"
+              data-testid="import-panel-upload-file"
+            />
+          </template>
+        </ChoyFormView>
+
+        <ChoyDialogError
+          v-if="hasUploadSelection && headers.length > 0 && !hasMappedColumn"
+          variant="warning"
+          class="shrink-0"
+          :message="noMappedBanner"
+          data-testid="import-panel-no-mapped-columns"
+        />
+
+        <ChoyFormView
+          v-if="hasUploadSelection && mappingFormStore"
+          class="import-panel-mapping-form flex min-h-0 flex-1 flex-col overflow-hidden"
+          :store="mappingFormStore"
+          :local-store="mappingFormStore"
+          view-mode="create"
+          embedded
+          :resolve-record-id-from-route="false"
+        >
           <ChoyImportReviewGrid
             v-model:mapping="columnMappingState"
             class="min-h-0 flex-1"
@@ -54,71 +89,58 @@ SPDX-License-Identifier: Apache-2.0
             :sample-rows="sampleRows"
             :field-options="catalogOptions"
             :map-placeholder="mapFieldPlaceholder"
+            :mapping-store="mappingFormStore"
+            :mapping-prop-by-header="mappingPropByHeader"
             @mapping-change="onReviewMappingChange"
+          />
+        </ChoyFormView>
+
+        <div v-if="showPreviewSummary" class="flex shrink-0 flex-col gap-2">
+          <button
+            type="button"
+            class="import-panel-preview-summary inline-flex w-fit max-w-full items-center gap-1 text-start text-sm disabled:cursor-default"
+            data-testid="import-panel-preview-summary"
+            :disabled="!previewMessages.length"
+            :aria-expanded="previewMessagesExpanded"
+            :aria-controls="previewMessages.length ? 'import-panel-preview-messages' : undefined"
+            @click="togglePreviewMessages"
           >
-            <!-- Empty table body is the primary drop target (no separate upload card). -->
-            <template v-if="!hasUploadSelection" #empty-body>
-              <ChoyBinaryField
-                :store="uploadFormStore"
-                prop="ImportFile"
-                hide-label
-                :compact="false"
-                orientation="vertical"
-                buffer-strategy="live"
-                accept=".csv,text/csv"
-                :upload-drop-text="csvDropLabel"
-                class="import-panel-upload-in-empty w-full"
-                data-testid="import-panel-upload-file"
-              />
-            </template>
-          </ChoyImportReviewGrid>
-          <div v-if="showPreviewSummary" class="flex shrink-0 flex-col gap-2">
-            <button
-              type="button"
-              class="import-panel-preview-summary inline-flex w-fit max-w-full items-center gap-1 text-start text-sm disabled:cursor-default"
-              data-testid="import-panel-preview-summary"
-              :disabled="!previewMessages.length"
-              :aria-expanded="previewMessagesExpanded"
-              :aria-controls="previewMessages.length ? 'import-panel-preview-messages' : undefined"
-              @click="togglePreviewMessages"
+            <ChevronRight
+              v-if="previewMessages.length"
+              class="size-3.5 shrink-0 transition-transform"
+              :class="previewMessagesExpanded ? 'rotate-90' : ''"
+              aria-hidden="true"
+            />
+            <span class="min-w-0">{{ previewSummary }}</span>
+          </button>
+          <ul
+            v-if="previewMessagesExpanded && previewMessages.length"
+            id="import-panel-preview-messages"
+            class="import-panel-preview-messages m-0 list-none overflow-auto p-0"
+            data-testid="import-panel-preview-messages"
+            :style="{ maxHeight: PREVIEW_MESSAGES_MAX_HEIGHT }"
+          >
+            <li
+              v-for="(msg, i) in previewMessages"
+              :key="i"
+              class="import-panel-preview-messages__item py-0.5 text-sm"
             >
-              <ChevronRight
-                v-if="previewMessages.length"
-                class="size-3.5 shrink-0 transition-transform"
-                :class="previewMessagesExpanded ? 'rotate-90' : ''"
-                aria-hidden="true"
-              />
-              <span class="min-w-0">{{ previewSummary }}</span>
-            </button>
-            <ul
-              v-if="previewMessagesExpanded && previewMessages.length"
-              id="import-panel-preview-messages"
-              class="import-panel-preview-messages m-0 list-none overflow-auto p-0"
-              data-testid="import-panel-preview-messages"
-              :style="{ maxHeight: PREVIEW_MESSAGES_MAX_HEIGHT }"
-            >
-              <li
-                v-for="(msg, i) in previewMessages"
-                :key="i"
-                class="import-panel-preview-messages__item py-0.5 text-sm"
-              >
-                <span class="tabular-nums">{{ formatPreviewMessageRow(msg.row) }}</span>
-                <template v-if="String(msg.field || '').trim()">
-                  <span> · </span>
-                  <span>{{ String(msg.field).trim() }}</span>
-                </template>
-                <template v-if="String(msg.text || '').trim()">
-                  <span> · </span>
-                  <span>{{ String(msg.text).trim() }}</span>
-                </template>
-                <template v-if="String(msg.code || '').trim()">
-                  <span> · {{ String(msg.code).trim() }}</span>
-                </template>
-              </li>
-            </ul>
-          </div>
-        </template>
-      </ChoyFormView>
+              <span class="tabular-nums">{{ formatPreviewMessageRow(msg.row) }}</span>
+              <template v-if="String(msg.field || '').trim()">
+                <span> · </span>
+                <span>{{ String(msg.field).trim() }}</span>
+              </template>
+              <template v-if="String(msg.text || '').trim()">
+                <span> · </span>
+                <span>{{ String(msg.text).trim() }}</span>
+              </template>
+              <template v-if="String(msg.code || '').trim()">
+                <span> · {{ String(msg.code).trim() }}</span>
+              </template>
+            </li>
+          </ul>
+        </div>
+      </div>
 
       <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
         <ChoyAction
@@ -167,6 +189,7 @@ import {
 import { uploadImportCsv } from '@/core/web/import/upload_csv';
 import { createTranslate } from '@/web/web/i18n';
 import { useImportUploadForm } from '@/web/web/import/useImportUploadForm';
+import { useImportReviewMappingForm } from '@/web/web/import/useImportReviewMappingForm';
 import ChoyImportReviewGrid from '@/web/web/import/ChoyImportReviewGrid.vue';
 import { peekImportCsv } from '@/web/web/import/peekImportCsv';
 
@@ -356,6 +379,16 @@ const {
 });
 
 const {
+  mappingFormStore,
+  mappingPropByHeader,
+  disposeMappingForm,
+} = useImportReviewMappingForm({
+  headers,
+  fieldOptions: catalogOptions,
+  mapping: columnMappingState,
+});
+
+const {
   embeddedFormChrome,
   dismissible: dialogDismissible,
 } = useChoyFormDialogShell({
@@ -483,6 +516,7 @@ function resetState() {
   catalogError.value = '';
   lastAutoPreviewFile = null;
   disposeUploadForm();
+  disposeMappingForm();
 }
 
 function preparePanelOpen() {
@@ -678,14 +712,20 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.import-panel-form {
+.import-panel-form,
+.import-panel-mapping-form {
   flex: 1 1 auto;
   min-height: 0;
 }
 
 .import-panel-form :deep([data-testid='form-sheet']),
 .import-panel-form :deep(.choy-form-view__sheet),
-.import-panel-form :deep(form) {
+.import-panel-form :deep(form),
+.import-panel-mapping-form :deep([data-testid='form-sheet']),
+.import-panel-mapping-form :deep(.choy-form-view__sheet),
+.import-panel-mapping-form :deep(form),
+.import-panel-mapping-form :deep(.choy-view-base__sheet),
+.import-panel-mapping-form :deep(.choy-view-base__body) {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
@@ -696,24 +736,29 @@ onBeforeUnmount(() => {
   box-shadow: none;
 }
 
-/*
- * Empty-table drop target: stretch through FieldBase → field-content → Attachment
- * so the drag surface fills the table body (no white band under the chrome).
- */
-.import-panel-upload-in-empty {
+/* Empty-state drop: fill the dialog body under the title (not nested in ReviewGrid). */
+.import-panel-form--drop :deep([data-testid='form-sheet']),
+.import-panel-form--drop :deep(.choy-view-base__sheet),
+.import-panel-form--drop :deep(.choy-view-base__body) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.import-panel-upload-drop {
   display: flex !important;
   height: 100%;
   min-height: 100%;
   flex: 1 1 auto;
   flex-direction: column;
 }
-.import-panel-upload-in-empty :deep([data-slot='field-content']),
-.import-panel-upload-in-empty :deep(.choy-field-base__content),
-.import-panel-upload-in-empty :deep(.choy-field-base__body),
-.import-panel-upload-in-empty :deep(.choy-field-base__edit-wrap),
-.import-panel-upload-in-empty :deep(.choy-field-base__edit-control),
-.import-panel-upload-in-empty :deep(.choy-binary-field),
-.import-panel-upload-in-empty :deep(label.choy-binary-upload) {
+.import-panel-upload-drop :deep([data-slot='field-content']),
+.import-panel-upload-drop :deep(.choy-field-base__content),
+.import-panel-upload-drop :deep(.choy-field-base__body),
+.import-panel-upload-drop :deep(.choy-field-base__edit-wrap),
+.import-panel-upload-drop :deep(.choy-field-base__edit-control),
+.import-panel-upload-drop :deep(.choy-binary-field),
+.import-panel-upload-drop :deep(label.choy-binary-upload) {
   display: flex;
   width: 100%;
   height: 100%;
@@ -723,7 +768,7 @@ onBeforeUnmount(() => {
   align-items: stretch;
   gap: 0;
 }
-.import-panel-upload-in-empty :deep(.choy-attachment-upload--drag) {
+.import-panel-upload-drop :deep(.choy-attachment-upload--drag) {
   display: flex;
   width: 100%;
   height: 100%;
@@ -732,16 +777,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 0;
-  /* Light dashed affordance inside the table body (not a separate card). */
+  border-radius: var(--radius);
   border-style: dashed;
   border-width: 1px;
   border-color: color-mix(in oklab, var(--border) 85%, var(--primary));
   background: color-mix(in oklab, var(--muted) 35%, transparent);
   box-shadow: none;
 }
-.import-panel-upload-in-empty :deep(label.choy-binary-upload:hover .choy-attachment-upload--drag),
-.import-panel-upload-in-empty :deep(label.choy-binary-upload:focus-within .choy-attachment-upload--drag) {
+.import-panel-upload-drop :deep(label.choy-binary-upload:hover .choy-attachment-upload--drag),
+.import-panel-upload-drop :deep(label.choy-binary-upload:focus-within .choy-attachment-upload--drag) {
   border-color: var(--primary);
   background: color-mix(in oklab, var(--primary) 8%, transparent);
 }

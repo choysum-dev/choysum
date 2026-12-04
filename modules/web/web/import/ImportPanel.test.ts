@@ -64,22 +64,17 @@ test('ImportPanel smoke: mounts with minimal props', async () => {
   expect(content!.querySelector('[data-testid="import-panel-import-action"]')).not.toBeNull();
   expect(content!.querySelector('[data-testid="import-panel-review-action"]')).toBeNull();
   expect(content!.querySelector('[data-testid="import-panel-back"]')).toBeNull();
-  // Upload + review chrome live inside one FormView; empty body is the drop target.
+  // Upload FormView owns the empty drop; ReviewGrid mounts only after a file is selected.
   expect(content!.querySelector('.import-panel-form')).not.toBeNull();
-  expect(content!.querySelector('[data-testid="choy-import-review-grid"]')).not.toBeNull();
-  expect(content!.querySelector('[data-testid="choy-import-review-grid-empty-table"]')).not.toBeNull();
-  const emptyBody = content!.querySelector('[data-testid="choy-import-review-grid-empty-body"]');
-  expect(emptyBody).not.toBeNull();
-  expect(emptyBody!.querySelector('[data-testid="import-panel-upload-file"]')).not.toBeNull();
+  expect(content!.querySelector('[data-testid="choy-import-review-grid"]')).toBeNull();
+  expect(content!.querySelector('.import-panel-upload-drop')).not.toBeNull();
+  expect(content!.querySelector('[data-testid="import-panel-upload-file"]')).not.toBeNull();
   expect(content!.querySelector('.import-panel-upload-bar')).toBeNull();
   const panelText = content!.textContent || '';
   expect(panelText.includes('No columns') || panelText.includes('无列')).toBe(false);
   expect(
     panelText.includes('Drop a CSV file here, or click to choose') ||
       panelText.includes('拖放 CSV 文件到此处，或点击选择'),
-  ).toBe(true);
-  expect(
-    panelText.includes('Column mapping') || panelText.includes('列映射'),
   ).toBe(true);
   expect(content!.querySelector('[data-testid="import-panel-mapping-placeholder"]')).toBeNull();
   expect(content!.querySelector('[data-testid="import-panel-no-mapped-columns"]')).toBeNull();
