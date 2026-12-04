@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/choysum-dev/choysum/internal/parser"
 )
 
 func TestRecommendedSegmentAndQuotedStringResiduals(t *testing.T) {
@@ -50,8 +52,8 @@ func TestParseRequireObjectLiteralResiduals(t *testing.T) {
 	if err != nil {
 		t.Fatalf("valid require: %v", err)
 	}
-	if !strings.Contains(got, "auth.User") || !strings.Contains(got, "Search") {
-		t.Fatalf("parsed require = %q", got)
+	if got != "rpc:/auth.User/Search" {
+		t.Fatalf("parsed require = %q, want rpc:/auth.User/Search", got)
 	}
 }
 
@@ -62,12 +64,19 @@ func TestCollectUiResourceDecls_NonObjectRequireMeta(t *testing.T) {
 defineRoute('web.route.bad_require', {
 	path: '/x',
 	component: './X.vue',
-	meta: { pageTitle: 'X', require: 'not-an-object' },
+	requires: 'not-an-object',
+	meta: { pageTitle: 'X' },
 })
 `
 	decls, issues := collectUiResourceDecls(sourcePath, source)
-	if len(decls) == 0 && len(issues) == 0 {
-		t.Fatal("expected decl and/or issue for non-object require")
+	if len(decls) != 0 {
+		t.Fatalf("fatal requires parse should drop decl, got %#v", decls)
+	}
+	if len(issues) != 1 || issues[0].Code != parser.UiResourceIssueCodeDeclRequiresNotLiteral {
+		t.Fatalf("issues=%#v", issues)
+	}
+	if !strings.Contains(issues[0].Message, "requires must be an object-literal array") {
+		t.Fatalf("issue message=%q", issues[0].Message)
 	}
 }
 
