@@ -57,7 +57,7 @@ func TestParseRequireObjectLiteralResiduals(t *testing.T) {
 	}
 }
 
-func TestCollectUiResourceDecls_NonObjectRequireMeta(t *testing.T) {
+func TestCollectUiResourceDecls_NonObjectRequires(t *testing.T) {
 	t.Parallel()
 	sourcePath := filepath.Join(t.TempDir(), "bad_require.ts")
 	source := `
@@ -69,8 +69,11 @@ defineRoute('web.route.bad_require', {
 })
 `
 	decls, issues := collectUiResourceDecls(sourcePath, source)
-	if len(decls) != 0 {
-		t.Fatalf("fatal requires parse should drop decl, got %#v", decls)
+	if len(decls) != 1 || decls[0].ID != "web.route.bad_require" {
+		t.Fatalf("decls=%#v", decls)
+	}
+	if len(decls[0].Requires) != 0 {
+		t.Fatalf("requires should stay empty on parse failure, got %#v", decls[0].Requires)
 	}
 	if len(issues) != 1 || issues[0].Code != parser.UiResourceIssueCodeDeclRequiresNotLiteral {
 		t.Fatalf("issues=%#v", issues)
