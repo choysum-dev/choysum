@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
+
+describe('focusMovedIntoOwnedPortal', () => {
+  test('returns false when related target is not an Element', () => {
+    const root = document.createElement('div');
+    expect(focusMovedIntoOwnedPortal(root, {} as Node)).toBe(false);
+  });
+
+  test('ignores triggers with empty aria-controls and missing portals', () => {
+    const root = document.createElement('div');
+    const skip = document.createElement('button');
+    skip.setAttribute('aria-controls', '');
+    root.appendChild(skip);
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    expect(focusMovedIntoOwnedPortal(root, outside)).toBe(false);
+    outside.remove();
+  });
+
+  test('walks parentNode when Element.contains is unavailable', () => {
+    const root = document.createElement('div');
+    const portal = document.createElement('div');
+    portal.id = 'walk-portal';
+    const item = document.createElement('span');
+    portal.appendChild(item);
+    document.body.appendChild(portal);
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-controls', 'walk-portal');
+    root.appendChild(trigger);
+    const originalContains = portal.contains;
+    Object.defineProperty(portal, 'contains', { value: undefined });
+    expect(focusMovedIntoOwnedPortal(root, item)).toBe(true);
+    Object.defineProperty(portal, 'contains', { value: originalContains });
+    portal.remove();
+  });
+
+  test('returns true when focus moves into a portaled popup owned by the field', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-controls', 'owned-portal');
+    root.appendChild(trigger);
+    const portal = document.createElement('div');
+    portal.id = 'owned-portal';
+    const item = document.createElement('button');
+    portal.appendChild(item);
+    document.body.appendChild(portal);
+    expect(focusMovedIntoOwnedPortal(root, item)).toBe(true);
+    portal.remove();
+  });
+});

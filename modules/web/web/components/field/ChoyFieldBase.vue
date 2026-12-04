@@ -529,6 +529,7 @@ import { resolveFieldHelp } from '@/web/web/composables/resolveFieldHelp';
 import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 import FieldTranslationsDialog from './ChoyFieldTranslationsDialog.vue';
 import FieldCompanyValuesDialog from './ChoyFieldCompanyValuesDialog.vue';
+import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
 import { defaultListColumnAlignForFieldType } from './numericFieldHelpers';
 import { defaultListColumnSortable } from './listColumnSortable';
 import { defaultListColumnMinWidth } from './listColumnSizeDefaults';
@@ -1272,22 +1273,6 @@ async function evaluateClientRules(opts?: { reveal?: boolean }): Promise<string>
   clientRuleShowsMessage.value = !(message && chromeOnlyRequired);
   if (opts?.reveal) clientRulesRevealed.value = true;
   return message;
-}
-
-/**
- * Portaled overlays (Combobox/Select content) live outside the field DOM, but
- * focus moving into a popup owned by this field is not a real blur.
- */
-function focusMovedIntoOwnedPortal(root: HTMLElement, next: Node): boolean {
-  if (!(next instanceof Element)) return false;
-  const triggers = root.querySelectorAll('[aria-controls]');
-  for (let i = 0; i < triggers.length; i++) {
-    const id = triggers[i]?.getAttribute('aria-controls');
-    if (!id) continue;
-    const content = document.getElementById(id);
-    if (content && content.contains(next)) return true;
-  }
-  return false;
 }
 
 function onFieldFocusOut(ev: FocusEvent) {

@@ -206,6 +206,40 @@ describe('ImportPanel upload FormView shell', () => {
     }
   });
 
+  test('clearUploadFile while busy invalidates session and clears busy flag', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    hub.run = () => new Promise(() => {});
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        rebuildUploadFormStore: (v: unknown) => void;
+        applySelectedUploadFile: (f: { raw: File; name?: string }) => void;
+        clearUploadFile: () => void;
+        commitImport: () => Promise<void>;
+        sourceRef: { value: string } | string;
+        busy: { value: boolean } | boolean;
+      };
+      s.rebuildUploadFormStore(null);
+      s.applySelectedUploadFile({ raw: new File(['h\n'], 'busy.csv'), name: 'busy.csv' });
+      const refTarget = s.sourceRef;
+      if (refTarget && typeof refTarget === 'object' && 'value' in refTarget) {
+        refTarget.value = 'doc-busy';
+      } else {
+        (s as { sourceRef: string }).sourceRef = 'doc-busy';
+      }
+      void s.commitImport();
+      await flushPromises();
+      expect(unwrapRef((s as any).busy)).toBe(true);
+      s.clearUploadFile();
+      expect(unwrapRef((s as any).busy)).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
   test('onUploadFormChange clears busy when file changes during preview', async () => {
     const restoreHub = stubImportHub();
     try {

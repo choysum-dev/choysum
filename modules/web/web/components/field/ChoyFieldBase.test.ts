@@ -14,6 +14,7 @@ import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests_
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
 import ChoyFieldBase from './ChoyFieldBase.vue';
+import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
 import FieldCompanyValuesDialog from './ChoyFieldCompanyValuesDialog.vue';
 import FieldTranslationsDialog from './ChoyFieldTranslationsDialog.vue';
 
@@ -865,14 +866,14 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
     });
     await flushPromises();
     expect(m.q('[data-slot="field-error"]')).toBeFalsy();
-    const root = m.q('.choy-field-base') as HTMLElement;
+    const root = m.q('[data-anchor="choy.field-base"]') as HTMLElement;
     const inner = m.q('.edit-stub') as HTMLElement;
     expect(root && inner).toBeTruthy();
     // QuickJS FE harness has no FocusEvent; synthesize focusout with relatedTarget.
     const dispatchFocusOut = (relatedTarget: EventTarget | null) => {
       const ev = new Event('focusout', { bubbles: true });
-      Object.defineProperty(ev, 'relatedTarget', { value: relatedTarget });
-      root.dispatchEvent(ev);
+      Object.defineProperty(ev, 'relatedTarget', { value: relatedTarget, configurable: true });
+      inner.dispatchEvent(ev);
     };
     // Focus moved to a control still inside the field root — do not reveal.
     dispatchFocusOut(inner);
@@ -894,6 +895,7 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
     portalItem.type = 'button';
     portal.appendChild(portalItem);
     document.body.appendChild(portal);
+    expect(focusMovedIntoOwnedPortal(root, portalItem)).toBe(true);
     dispatchFocusOut(portalItem);
     await flushPromises();
     expect(m.q('[data-slot="field-error"]')).toBeFalsy();

@@ -304,6 +304,11 @@ function clearUploadDerivedState() {
   previewReport.value = null;
 }
 
+function invalidateImportBusy(): void {
+  invalidateSession();
+  busy.value = false;
+}
+
 const {
   uploadFormViewRef,
   uploadFormStore,
@@ -321,10 +326,7 @@ const {
   selectedFile,
   sourceRef,
   busy,
-  onInvalidateBusy: () => {
-    invalidateSession();
-    busy.value = false;
-  },
+  onInvalidateBusy: invalidateImportBusy,
   clearUploadDerivedState,
 });
 
