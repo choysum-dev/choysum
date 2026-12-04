@@ -461,11 +461,14 @@ defineExpose({
   font-size: 0.75rem;
   line-height: 1.25rem;
   cursor: pointer;
+  /* Opaque so table-header muted chrome does not show through. */
+  background-color: var(--background);
   transition: border-color 120ms ease;
 }
 .import-review-map-field :deep([data-slot='combobox-trigger']:hover:not(:disabled)),
 .import-review-map-field :deep([data-slot='combobox-trigger'][data-state='open']) {
   border-color: var(--color-ring);
+  background-color: var(--background);
 }
 </style>
 

@@ -66,7 +66,7 @@ SPDX-License-Identifier: Apache-2.0
           @mapping-change="onReviewMappingChange"
         />
         <p
-          v-if="hasMappedColumn && previewReport"
+          v-if="showPreviewSummary"
           class="shrink-0 text-muted-foreground"
           data-testid="import-panel-preview-summary"
         >
@@ -108,7 +108,6 @@ SPDX-License-Identifier: Apache-2.0
         >
           {{ backLabel }}
         </ChoyButton>
-        <ChoyButton variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
         <ChoyAction
           v-if="step === 0"
           variant="default"
@@ -188,7 +187,6 @@ const rowLabel = _t('Row');
 const fieldLabel = _t('Field');
 const codeLabel = _t('Code');
 const messageLabel = _t('Message');
-const cancelLabel = _t('Cancel');
 const backLabel = _t('Back');
 const reviewActionLabel = _t('Review');
 const importActionLabel = _t('Import');
@@ -212,7 +210,6 @@ const busy = ref(false);
 
 const {
   embeddedFormChrome,
-  onFooterCancel,
   dismissible: dialogDismissible,
 } = useChoyFormDialogShell({
   onClose: closeImportPanel,
@@ -262,6 +259,12 @@ const previewSummary = computed(() => {
 const hasMappedColumn = computed(() =>
   Object.values(columnMappingState.value).some(v => String(v ?? '').trim() !== ''),
 );
+
+/** Only surface the one-line preview stats when dry-run found errors. */
+const showPreviewSummary = computed(() => {
+  if (!hasMappedColumn.value || !previewReport.value) return false;
+  return (previewReport.value.stats?.error ?? 0) > 0;
+});
 
 const canImport = computed(
   () =>

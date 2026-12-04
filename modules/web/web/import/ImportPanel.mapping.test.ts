@@ -209,20 +209,6 @@ describe('ImportPanel review mapping', () => {
     }
   });
 
-  test('onFooterCancel closes via defineModel', async () => {
-    const restoreHub = stubImportHub();
-    try {
-      const m = mountPanel();
-      await flushPromises();
-      const s = m.setupState() as PanelSetup;
-      await s.onFooterCancel();
-      expect(s.visible === false || s.modelValue === false).toBe(true);
-      m.unmount();
-    } finally {
-      restoreHub();
-    }
-  });
-
   test('uploadAndPreview peeks sample rows and maps export-style headers', async () => {
     ensureFilePolyfill();
     const restoreHub = stubImportHub();
