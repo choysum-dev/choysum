@@ -14,6 +14,12 @@ func snapshotFixtureConfig() *config.Config {
 		ConfigPath:            "/workspace/config.yaml",
 		NPMRegistryURL:        "https://registry.npmmirror.com",
 		ModuleCatalogIndexURL: "https://index.choysum.dev/v1/index.json",
+		Log: &config.LogConfig{
+			Format:       "json",
+			Level:        "info",
+			Access:       true,
+			AccessSlowMs: 250,
+		},
 		Compile: &config.CompileConfig{
 			BundleMode:  "bundle",
 			Production:  true,
@@ -26,6 +32,20 @@ func snapshotFixtureConfig() *config.Config {
 			GrpcAuthentication:  true,
 			InternalKey:         "internal-key",
 			JobTokenAllowedSANs: []string{"task.choysum.internal"},
+			JWT: &config.JWTConfig{
+				AccessTokenExpiry:  15,
+				RefreshTokenExpiry: 30,
+				PrivateKeyFile:     "/tmp/private.pem",
+				PublicKeyFile:      "/tmp/public.pem",
+				AutoGenerateKeys:   true,
+				RevokeStore:        "memory",
+				IdentityCache: &config.JWTIdentityCacheConfig{
+					Enabled: true,
+					Backend: "memory",
+					Size:    128,
+					TTL:     60,
+				},
+			},
 			HttpAuth: &config.HttpAuthConfig{
 				Enabled:         true,
 				ExcludedPaths:   []string{"/health"},
