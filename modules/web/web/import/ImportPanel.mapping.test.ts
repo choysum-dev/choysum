@@ -161,29 +161,6 @@ describe('ImportPanel review mapping', () => {
     }
   });
 
-  test('goBackToUpload keeps file and source while returning to upload step', async () => {
-    const restoreHub = stubImportHub();
-    try {
-      const m = mountPanel();
-      await flushPromises();
-      const s = m.setupState() as PanelSetup;
-      expect(typeof s.goBackToUpload).toBe('function');
-      writeSetup(s, 'step', 1);
-      writeSetup(s, 'sourceRef', 'src-kept');
-      writeSetup(s, 'headers', ['Username']);
-      writeSetup(s, 'columnMappingState', { Username: 'Username' });
-      writeSetup(s, 'selectedFile', { name: 'user.csv' } as any);
-      s.goBackToUpload();
-      expect(Number(unwrapRef(s.step))).toBe(0);
-      expect(unwrapRef(s.sourceRef)).toBe('src-kept');
-      expect(unwrapRef(s.headers)).toEqual(['Username']);
-      expect((unwrapRef(s.selectedFile) as { name?: string } | null)?.name).toBe('user.csv');
-      m.unmount();
-    } finally {
-      restoreHub();
-    }
-  });
-
   test('onReviewMappingChange clears preview and tracks ignored warning', async () => {
     const restoreHub = stubImportHub();
     try {
@@ -194,7 +171,6 @@ describe('ImportPanel review mapping', () => {
       writeSetup(s, 'columnMappingState', { Name: 'Name', Extra: '' });
       writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 } });
       writeSetup(s, 'sourceRef', 'src-1');
-      writeSetup(s, 'step', 1);
 
       s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
       expect(unwrapRef(s.previewReport)).toBeNull();
@@ -209,7 +185,7 @@ describe('ImportPanel review mapping', () => {
     }
   });
 
-  test('uploadAndPreview peeks sample rows and maps export-style headers', async () => {
+  test('uploadAndPreview peeks sample rows and commitImport toasts then closes', async () => {
     ensureFilePolyfill();
     const restoreHub = stubImportHub();
     const prepare = fnRecorder(async () => ({
@@ -223,6 +199,12 @@ describe('ImportPanel review mapping', () => {
     }));
     const origFetch = globalThis.fetch;
     globalThis.fetch = fnRecorder(async () => ({ ok: true, status: 200 })) as any;
+    const { ChoyMessage } = await import('@/web/web/composables/useChoyMessage');
+    const origSuccess = ChoyMessage.success;
+    const successCalls: string[] = [];
+    ChoyMessage.success = ((msg: string) => {
+      successCalls.push(String(msg));
+    }) as typeof ChoyMessage.success;
 
     try {
       const m = mountPanel();
@@ -244,14 +226,17 @@ describe('ImportPanel review mapping', () => {
         Extra: '',
       });
       expect((unwrapRef(s.sampleRows) || []).length).toBeGreaterThan(0);
-      expect(Number(unwrapRef(s.step))).toBe(1);
+      expect((unwrapRef(s.headers) || []).length).toBeGreaterThan(0);
       expect(unwrapRef(s.hasMappedColumn)).toBe(true);
 
       await s.commitImport();
       await flushPromises();
-      expect(unwrapRef(s.importDone)).toBe(true);
+      expect(successCalls.length).toBe(1);
+      expect(successCalls[0]).toContain('1');
+      expect(unwrapRef(s.visible)).toBe(false);
       m.unmount();
     } finally {
+      ChoyMessage.success = origSuccess;
       globalThis.fetch = origFetch;
       restoreAttach();
       restoreHub();
@@ -268,9 +253,31 @@ describe('ImportPanel review mapping', () => {
       writeSetup(s, 'headers', ['Extra']);
       writeSetup(s, 'columnMappingState', { Extra: '' });
       writeSetup(s, 'previewReport', { stats: { ok: 0, error: 0, total: 0 } });
-      writeSetup(s, 'step', 1);
       expect(unwrapRef(s.hasMappedColumn)).toBe(false);
       expect(unwrapRef(s.canImport)).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('clearUploadFile resets mapping headers and sample rows', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name', 'Email']);
+      writeSetup(s, 'sampleRows', [['a', 'b']]);
+      writeSetup(s, 'columnMappingState', { Name: 'Name', Email: 'Email' });
+      writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 } });
+      s.clearUploadFile();
+      expect(unwrapRef(s.sourceRef)).toBe('');
+      expect(unwrapRef(s.headers)).toEqual([]);
+      expect(unwrapRef(s.sampleRows)).toEqual([]);
+      expect(unwrapRef(s.columnMappingState)).toEqual({});
+      expect(unwrapRef(s.previewReport)).toBeNull();
       m.unmount();
     } finally {
       restoreHub();

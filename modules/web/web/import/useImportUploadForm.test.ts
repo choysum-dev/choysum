@@ -79,6 +79,19 @@ describe('useImportUploadForm', () => {
     expect(clearUploadDerivedState.calls.length).toBe(1);
   });
 
+  test('onUploadFormChange clears selectedFile and derived state when BinaryField removes file', () => {
+    const { api, clearUploadDerivedState, selectedFile } = mountForm();
+    const file = new File(['1'], 'gone.csv');
+    api.applySelectedUploadFile({ raw: file });
+    expect(clearUploadDerivedState.calls.length).toBe(1);
+    api.uploadFormViewRef.value = {
+      getFormData: () => ({ ImportFile: null }),
+    } as any;
+    api.onUploadFormChange();
+    expect(selectedFile.value).toBeNull();
+    expect(clearUploadDerivedState.calls.length).toBe(2);
+  });
+
   test('resolvePreviewSource prefers draft pending file and writeStagedAttachment', () => {
     const { api } = mountForm();
     const file = new File(['1'], 'stage.csv');
@@ -87,13 +100,35 @@ describe('useImportUploadForm', () => {
     expect(resolved.pendingFile?.name).toBe('stage.csv');
     api.writeStagedAttachment('obj-9', resolved.raw, file);
     // Content ids must not be written as attachmentObjectId (that id is Binding-shaped).
+    // Keep pending File so upload chrome still shows the CSV after staging / Back.
     expect(api.uploadFormStore.value?.getField('ImportFile')).toMatchObject({
       fileName: 'stage.csv',
+      file,
+    });
+    expect(api.uploadFormInitialValues.value.ImportFile).toMatchObject({
+      fileName: 'stage.csv',
+      file,
     });
     expect(
       (api.uploadFormStore.value?.getField('ImportFile') as { attachmentObjectId?: string } | null)
         ?.attachmentObjectId,
     ).toBeUndefined();
+  });
+
+  test('restoreUploadChromeFromSelection rehydrates empty ImportFile from selectedFile', () => {
+    const { api, selectedFile } = mountForm();
+    const file = new File(['1'], 'kept.csv');
+    api.rebuildUploadFormStore(null);
+    selectedFile.value = file;
+    api.restoreUploadChromeFromSelection();
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toMatchObject({
+      fileName: 'kept.csv',
+      file,
+    });
+    expect(api.uploadFormInitialValues.value.ImportFile).toMatchObject({
+      fileName: 'kept.csv',
+      file,
+    });
   });
 
   test('disposeUploadForm drops store reference', () => {

@@ -111,7 +111,7 @@ describe('ImportPanel upload FormView shell', () => {
       const importErr = unwrapRef(s.importError) as string | undefined;
       expect(String(importErr || '')).toContain('commit broke');
       expect(String(importErr || '')).not.toContain('[invalid_argument]');
-      expect(Number(unwrapRef(s.step))).toBe(2);
+      expect(unwrapRef(s.visible)).toBe(true);
       m.unmount();
     } finally {
       restoreHub();
@@ -154,7 +154,7 @@ describe('ImportPanel upload FormView shell', () => {
         rebuildUploadFormStore: (v: unknown) => void;
         uploadAndPreview: () => Promise<void>;
         sourceRef: { value: string } | string;
-        step: { value: number } | number;
+        headers: { value: string[] } | string[];
       };
       s.rebuildUploadFormStore({
         kind: 'set',
@@ -164,7 +164,7 @@ describe('ImportPanel upload FormView shell', () => {
       await s.uploadAndPreview();
       await flushPromises();
       expect(String(unwrapRef((s as any).sourceRef))).toBe('existing-att');
-      expect(Number(unwrapRef((s as any).step))).toBe(1);
+      expect(unwrapRef((s as any).headers)).toEqual(['Name']);
       m.unmount();
     } finally {
       restoreHub();
@@ -186,7 +186,7 @@ describe('ImportPanel upload FormView shell', () => {
         rebuildUploadFormStore: (v: unknown) => void;
         uploadAndPreview: () => Promise<void>;
         importError: { value: string } | string;
-        step: { value: number } | number;
+        visible: { value: boolean } | boolean;
       };
       s.rebuildUploadFormStore({
         kind: 'set',
@@ -198,7 +198,7 @@ describe('ImportPanel upload FormView shell', () => {
       const importErr = String(unwrapRef((s as any).importError) || '');
       expect(importErr).toContain('preview failed');
       expect(importErr).not.toContain('[invalid_argument]');
-      expect(Number(unwrapRef((s as any).step))).toBe(2);
+      expect(unwrapRef((s as any).visible)).toBe(true);
       m.unmount();
     } finally {
       restoreHub();
@@ -221,7 +221,7 @@ describe('ImportPanel upload FormView shell', () => {
         catalogFields: { value: unknown[] } | unknown[];
         uploadAndPreview: () => Promise<void>;
         busy: { value: boolean } | boolean;
-        step: { value: number } | number;
+        headers: { value: string[] } | string[];
       };
       // Force catalog reload path inside uploadAndPreview.
       writeSetup(s as any, 'catalogFields', []);
@@ -238,7 +238,7 @@ describe('ImportPanel upload FormView shell', () => {
       await s.uploadAndPreview();
       await flushPromises();
       expect(unwrapRef((s as any).busy)).toBe(false);
-      expect(Number(unwrapRef((s as any).step))).toBe(0);
+      expect(unwrapRef((s as any).headers) || []).toEqual([]);
       m.unmount();
     } finally {
       restoreHub();

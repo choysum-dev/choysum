@@ -26,7 +26,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAttachmentFieldChrome
         mode="edit"
         class="choy-binary-field"
-        compact
+        :compact="compact"
         current-class="choy-binary-current"
         upload-class="choy-binary-upload"
         :has-value="hasAttachment(fieldValue().value)"
@@ -70,7 +70,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAttachmentFieldChrome
         mode="display"
         class="choy-binary-field"
-        compact
+        :compact="compact"
         :has-value="hasAttachment(fieldValue().value)"
         :title="toDisplayText(fieldValue().value)"
         :meta="isTableRenderMode(slotRenderMode) ? undefined : toAttachmentCompactMetaText(fieldValue().value)"
@@ -181,6 +181,8 @@ const props = withDefaults(
     uploadDropText?: string;
     /** Show dashed drop zone when empty (default true). */
     drag?: boolean;
+    /** Compact chrome (default); false uses the taller drag-area empty state. */
+    compact?: boolean;
     disabled?: boolean;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;
@@ -199,6 +201,7 @@ const props = withDefaults(
     uploadText: '',
     uploadDropText: '',
     drag: true,
+    compact: true,
     disabled: false,
     renderMode: 'auto',
     showInlineError: false,

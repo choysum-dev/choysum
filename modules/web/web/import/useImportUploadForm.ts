@@ -3,6 +3,7 @@
 
 import { computed, ref, shallowRef, type Ref, type ShallowRef } from 'vue';
 import {
+  hasAttachment,
   hasPendingLocalFile,
   resolveFileName,
   resolveObjectId,
@@ -52,19 +53,42 @@ export function useImportUploadForm(opts: {
     const raw = readImportFileRaw();
     if (hasPendingLocalFile(raw)) {
       opts.selectedFile.value = ((raw as { file?: File | null }).file as File | null) ?? null;
+      return;
     }
-    // Do not clear selectedFile when the store has no pending file — Preview may
-    // still use a bridge File set by tests or a prior pick.
+    // Remove / clear in BinaryField must drop the bridge File so mapping resets.
+    if (!hasAttachment(raw)) {
+      opts.selectedFile.value = null;
+    }
   }
 
   function writeImportFileValue(value: unknown): void {
     suppressUploadChange = true;
     try {
       uploadFormStore.value?.setField('ImportFile', value);
+      // Keep create-seed in sync so a remounted FormView does not wipe ImportFile back to null.
+      uploadFormInitialValues.value = { ImportFile: value ?? null };
     } finally {
       suppressUploadChange = false;
     }
     syncSelectedFileFromStore();
+  }
+
+  /** Ensure upload chrome still shows the selected CSV after leaving the upload step. */
+  function restoreUploadChromeFromSelection(): void {
+    const raw = readImportFileRaw();
+    if (hasAttachment(raw)) {
+      uploadFormInitialValues.value = { ImportFile: raw };
+      return;
+    }
+    const file = opts.selectedFile.value;
+    if (!file) return;
+    writeImportFileValue({
+      kind: 'set',
+      file,
+      fileName: file.name,
+      mimeType: file.type || 'text/csv',
+      sizeBytes: file.size,
+    });
   }
 
   function onUploadFormChange(): void {
@@ -146,9 +170,11 @@ export function useImportUploadForm(opts: {
     // Import staging returns AttachmentContentId. Do not write it as attachmentObjectId —
     // BinaryField / document chrome treat that as AttachmentBindingId and call
     // ResolveDownloadContent (NOT_FOUND). Panel keeps sourceRef separately for Preview/Run.
+    // Keep `file` so upload-step chrome still shows the picked CSV after staging / Back.
     void sourceRef;
     writeImportFileValue({
       kind: 'set',
+      file: pendingFile,
       fileName: resolveFileName(raw) || pendingFile.name,
       mimeType: pendingFile.type || 'text/csv',
       sizeBytes: pendingFile.size,
@@ -172,5 +198,6 @@ export function useImportUploadForm(opts: {
     writeStagedAttachment,
     disposeUploadForm,
     syncSelectedFileFromStore,
+    restoreUploadChromeFromSelection,
   };
 }

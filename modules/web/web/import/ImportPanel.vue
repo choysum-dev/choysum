@@ -6,129 +6,137 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
-      class="import-panel-dialog flex max-h-[90vh] w-[min(92vw,64rem)] max-w-[min(92vw,64rem)] flex-col gap-4 overflow-hidden p-5"
-      :class="step === 1 ? 'h-[min(90vh,42rem)]' : 'h-auto'"
+      class="import-panel-dialog flex w-full max-w-5xl flex-col gap-4 overflow-hidden p-5"
+      :style="{ maxHeight: '90vh', minHeight: 'min(90vh, 28rem)' }"
       :show-close-button="dialogDismissible"
       :dismissible="dialogDismissible"
-      @open-auto-focus.prevent
     >
-      <ChoyDialogHeader class="text-start">
+      <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ title }}</ChoyDialogTitle>
       </ChoyDialogHeader>
-      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1" />
-      <ChoyDialogError v-else-if="importDone && step === 2" variant="success" class="mt-1">
-        <strong>{{ importSuccessTitle }}</strong>
-        <p class="m-0 mt-1">{{ importSuccessSubtitle }}</p>
-      </ChoyDialogError>
-      <ChoyStepper :model-value="stepValue" :steps="stepperSteps" readonly class="import-panel-stepper" />
+      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1 shrink-0" />
 
-      <section v-if="step === 0" class="min-h-[180px]">
-        <p class="mb-3 text-muted-foreground">{{ resolvedUploadHint }}</p>
-        <p v-if="defaultFieldsHint" class="mb-3 text-muted-foreground" data-test="import-default-fields">{{ defaultFieldsHint }}</p>
-        <ChoyFormView
-          v-if="uploadFormStore"
-          ref="uploadFormViewRef"
-          class="import-panel-upload-form flex flex-col gap-2"
-          :store="uploadFormStore"
-          view-mode="create"
-          v-bind="embeddedFormChrome"
-          :initial-values="uploadFormInitialValues"
-          @change="onUploadFormChange"
-        >
-          <template #default>
-            <ChoyBinaryField
-              :store="uploadFormStore"
-              prop="ImportFile"
-              orientation="vertical"
-              buffer-strategy="live"
-              accept=".csv,text/csv"
-              data-testid="import-panel-upload-file"
-            />
-          </template>
-        </ChoyFormView>
-      </section>
-
-      <section v-else-if="step === 1" class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
-        <ChoyDialogError
-          v-if="!hasMappedColumn"
-          variant="warning"
-          class="shrink-0"
-          :message="noMappedBanner"
-          data-testid="import-panel-no-mapped-columns"
-        />
-        <ChoyImportReviewGrid
-          v-model:mapping="columnMappingState"
-          class="min-h-0 flex-1"
-          :headers="headers"
-          :sample-rows="sampleRows"
-          :field-options="catalogOptions"
-          :ignore-label="ignoreLabel"
-          @mapping-change="onReviewMappingChange"
-        />
-        <p
-          v-if="showPreviewSummary"
-          class="shrink-0 text-muted-foreground"
-          data-testid="import-panel-preview-summary"
-        >
-          {{ previewSummary }}
-        </p>
-        <div v-if="previewMessages.length" class="min-h-0 max-h-40 shrink-0 overflow-auto">
-          <table class="w-full border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-border text-start">
-                <th class="py-1 pr-2 font-medium">{{ rowLabel }}</th>
-                <th class="py-1 pr-2 font-medium">{{ fieldLabel }}</th>
-                <th class="py-1 pr-2 font-medium">{{ codeLabel }}</th>
-                <th class="py-1 font-medium">{{ messageLabel }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(msg, i) in previewMessages" :key="i" class="border-b border-border/60">
-                <td class="py-1 pr-2 align-top">{{ msg.row }}</td>
-                <td class="py-1 pr-2 align-top">{{ msg.field }}</td>
-                <td class="py-1 pr-2 align-top">{{ msg.code }}</td>
-                <td class="py-1 align-top">{{ msg.text }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section v-else class="min-h-[180px]">
-        <p v-if="!importDone && !bannerError" class="m-0 text-muted-foreground">{{ importActionLabel }}</p>
-      </section>
+      <ChoyFormView
+        v-if="uploadFormStore"
+        ref="uploadFormViewRef"
+        class="import-panel-form flex min-h-0 flex-col gap-3 overflow-hidden"
+        :store="uploadFormStore"
+        :local-store="uploadFormStore"
+        view-mode="create"
+        v-bind="embeddedFormChrome"
+        :initial-values="uploadFormInitialValues"
+        @change="onUploadFormChange"
+      >
+        <template #default>
+          <!-- Selected file: compact bar above the mapping table (replace / remove). -->
+          <ChoyBinaryField
+            v-if="hasUploadSelection"
+            :store="uploadFormStore"
+            prop="ImportFile"
+            hide-label
+            orientation="vertical"
+            buffer-strategy="live"
+            accept=".csv,text/csv"
+            class="import-panel-upload-bar shrink-0"
+            data-testid="import-panel-upload-file"
+          />
+          <ChoyDialogError
+            v-if="headers.length > 0 && !hasMappedColumn"
+            variant="warning"
+            class="shrink-0"
+            :message="noMappedBanner"
+            data-testid="import-panel-no-mapped-columns"
+          />
+          <ChoyImportReviewGrid
+            v-model:mapping="columnMappingState"
+            class="min-h-0 flex-1"
+            :headers="headers"
+            :sample-rows="sampleRows"
+            :field-options="catalogOptions"
+            :map-placeholder="mapFieldPlaceholder"
+            @mapping-change="onReviewMappingChange"
+          >
+            <!-- Empty table body is the primary drop target (no separate upload card). -->
+            <template v-if="!hasUploadSelection" #empty-body>
+              <ChoyBinaryField
+                :store="uploadFormStore"
+                prop="ImportFile"
+                hide-label
+                :compact="false"
+                orientation="vertical"
+                buffer-strategy="live"
+                accept=".csv,text/csv"
+                :upload-drop-text="csvDropLabel"
+                class="import-panel-upload-in-empty w-full"
+                data-testid="import-panel-upload-file"
+              />
+            </template>
+          </ChoyImportReviewGrid>
+          <div v-if="showPreviewSummary" class="flex shrink-0 flex-col gap-2">
+            <button
+              type="button"
+              class="import-panel-preview-summary inline-flex w-fit max-w-full items-center gap-1 text-start text-sm disabled:cursor-default"
+              data-testid="import-panel-preview-summary"
+              :disabled="!previewMessages.length"
+              :aria-expanded="previewMessagesExpanded"
+              :aria-controls="previewMessages.length ? 'import-panel-preview-messages' : undefined"
+              @click="togglePreviewMessages"
+            >
+              <ChevronRight
+                v-if="previewMessages.length"
+                class="size-3.5 shrink-0 transition-transform"
+                :class="previewMessagesExpanded ? 'rotate-90' : ''"
+                aria-hidden="true"
+              />
+              <span class="min-w-0">{{ previewSummary }}</span>
+            </button>
+            <ul
+              v-if="previewMessagesExpanded && previewMessages.length"
+              id="import-panel-preview-messages"
+              class="import-panel-preview-messages m-0 list-none overflow-auto p-0"
+              data-testid="import-panel-preview-messages"
+              :style="{ maxHeight: PREVIEW_MESSAGES_MAX_HEIGHT }"
+            >
+              <li
+                v-for="(msg, i) in previewMessages"
+                :key="i"
+                class="import-panel-preview-messages__item py-0.5 text-sm"
+              >
+                <span class="tabular-nums">{{ formatPreviewMessageRow(msg.row) }}</span>
+                <template v-if="String(msg.field || '').trim()">
+                  <span> · </span>
+                  <span>{{ String(msg.field).trim() }}</span>
+                </template>
+                <template v-if="String(msg.text || '').trim()">
+                  <span> · </span>
+                  <span>{{ String(msg.text).trim() }}</span>
+                </template>
+                <template v-if="String(msg.code || '').trim()">
+                  <span> · {{ String(msg.code).trim() }}</span>
+                </template>
+              </li>
+            </ul>
+          </div>
+        </template>
+      </ChoyFormView>
 
       <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
-        <ChoyButton
-          v-if="step === 1"
-          variant="outline"
-          :disabled="busy"
-          data-testid="import-panel-back"
-          @click="goBackToUpload"
-        >
-          {{ backLabel }}
-        </ChoyButton>
         <ChoyAction
-          v-if="step === 0"
           variant="default"
-          :disabled="!canPreview"
+          :disabled="!canImport"
           :busy="busy"
-          data-testid="import-panel-review-action"
-          @execute="uploadAndPreview"
+          data-testid="import-panel-import-action"
+          @execute="commitImport"
         >
-          {{ reviewActionLabel }}
-        </ChoyAction>
-        <ChoyAction v-else-if="step === 1" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
           {{ importActionLabel }}
         </ChoyAction>
-        <ChoyButton v-else-if="importDone" variant="default" @click="finish">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
@@ -138,11 +146,15 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import { stripConnectErrorMessage } from '@/web/web/composables/stripConnectErrorMessage';
-import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
+import { ChevronRight } from 'lucide-vue-next';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
-import ChoyStepper, { type ChoyStepperStep } from '@/web/web/components/layout/ChoyStepper.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoyBinaryField from '@/web/web/components/field/ChoyBinaryField.vue';
+import {
+  hasAttachment,
+  hasPendingLocalFile,
+} from '@/web/web/components/field/attachmentFieldHelpers';
 import { useChoyFormDialogShell } from '@/web/web/composables/useChoyFormDialogShell';
 import {
   describeImportFields,
@@ -179,44 +191,24 @@ function closeImportPanel(): void {
   visible.value = false;
 }
 
-const title = _t('Import');
-const defaultUploadHint = _t('Upload a UTF-8 CSV exported from Choysum, or any CSV whose headers are field paths.');
+const title = _t('Import data');
 const importFileLabel = _t('CSV file');
-const ignoreLabel = _t('Ignore');
-const rowLabel = _t('Row');
-const fieldLabel = _t('Field');
-const codeLabel = _t('Code');
-const messageLabel = _t('Message');
-const backLabel = _t('Back');
-const reviewActionLabel = _t('Review');
+const csvDropLabel = _t('Drop a CSV file here, or click to choose');
+const mapFieldPlaceholder = _t('Select a field…');
 const importActionLabel = _t('Import');
-const doneLabel = _t('Done');
-const importSuccessTitle = _t('Import completed');
-const importSuccessSubtitle = _t('Rows were imported successfully.');
-const noMappedBanner = _t(
-  'No mapped columns. Map at least one CSV column to an importable field, or re-export with field-path headers.',
-);
+const noMappedBanner = _t('Map at least one column before importing.');
 
-const resolvedUploadHint = computed(() => String(props.uploadHint || '').trim() || defaultUploadHint);
+function formatPreviewMessageRow(row: unknown): string {
+  const n = String(row ?? '').trim();
+  return _t('Row %s', n || '—');
+}
 
-const step = ref(0);
-const stepperSteps = computed<ChoyStepperStep[]>(() => [
-  { value: 'upload', label: _t('Upload CSV') },
-  { value: 'review', label: _t('Review') },
-  { value: 'import', label: _t('Import') },
-]);
-const stepValue = computed(() => stepperSteps.value[step.value]?.value ?? 'upload');
+/** Cap expanded preview rows so the dialog footer stays on screen. */
+const PREVIEW_MESSAGES_MAX_HEIGHT = '12rem';
+
 const busy = ref(false);
-
-const {
-  embeddedFormChrome,
-  dismissible: dialogDismissible,
-} = useChoyFormDialogShell({
-  onClose: closeImportPanel,
-  formViewRef: ref(null),
-  saving: busy,
-  skipFormCancel: () => true,
-});
+/** Preview message rows stay collapsed until the user expands them. */
+const previewMessagesExpanded = ref(false);
 
 const selectedFile = ref<File | null>(null);
 const sourceRef = ref('');
@@ -227,16 +219,12 @@ const catalogFields = ref<ImportFieldNode[]>([]);
 const catalogDefaults = ref<string[]>([]);
 const catalogError = ref('');
 const previewReport = ref<ImportReport | null>(null);
-const importDone = ref(false);
 const importError = ref('');
 
 const bannerError = computed(() => {
   const catalog = String(catalogError.value || '').trim();
   const importMsg = String(importError.value || '').trim();
-  // Keep catalog failures visible on Review — otherwise users only see “no mapped columns”.
-  if (step.value === 0 || step.value === 1) return catalog || importMsg;
-  if (step.value === 2 && !importDone.value) return importMsg;
-  return '';
+  return catalog || importMsg;
 });
 
 let sessionToken = 0;
@@ -249,12 +237,17 @@ const previewSummary = computed(() => {
   const stats = previewReport.value?.stats;
   if (!stats) return '';
   return _t(
-    'Preview: %s ok, %s errors, %s total',
+    'Preview: %s succeeded, %s failed (%s rows)',
     String(stats.ok ?? 0),
     String(stats.error ?? 0),
     String(stats.total ?? 0),
   );
 });
+
+function togglePreviewMessages(): void {
+  if (!previewMessages.value.length) return;
+  previewMessagesExpanded.value = !previewMessagesExpanded.value;
+}
 
 const hasMappedColumn = computed(() =>
   Object.values(columnMappingState.value).some(v => String(v ?? '').trim() !== ''),
@@ -274,27 +267,24 @@ const canImport = computed(
     (previewReport.value.stats?.error ?? 0) === 0,
 );
 
-const defaultFieldsHint = computed(() => {
-  const fields = catalogDefaults.value.map(v => String(v || '').trim()).filter(Boolean);
-  if (!fields.length) return '';
-  return _t('Suggested fields: %s', fields.join(', '));
-});
-
 const catalogOptions = computed(() => {
   const out: Array<{ value: string; label: string }> = [];
+  const seen = new Set<string>();
+  const push = (path: string, labelRaw: string) => {
+    if (!path || seen.has(path)) return;
+    seen.add(path);
+    const label = String(labelRaw || path).trim() || path;
+    // Keep labels short in Review header selects; append path only when it differs.
+    out.push({ value: path, label: label === path ? path : `${label} (${path})` });
+  };
   const walk = (nodes: ImportFieldNode[] | null | undefined) => {
     if (nodes == null) return;
     for (const node of nodes) {
       const path = String(node.path == null ? '' : node.path).trim();
       const children = node.children;
-      if (children != null && children.length > 0) {
-        walk(children);
-        continue;
-      }
-      if (!path) continue;
-      const label = String(node.label || path).trim() || path;
-      // Keep labels short in Review header selects; append path only when it differs.
-      out.push({ value: path, label: label === path ? path : `${label} (${path})` });
+      // Parent paths stay selectable (e.g. translated Char) alongside locale children.
+      if (path) push(path, String(node.label || path));
+      if (children != null && children.length > 0) walk(children);
     }
   };
   walk(catalogFields.value);
@@ -326,7 +316,7 @@ function invalidateSession() {
   }
 }
 
-/** Last File that already triggered auto upload→review (dedupe + keep Back from re-jumping). */
+/** Last File that already triggered auto upload→preview (dedupe identical picks). */
 let lastAutoPreviewFile: File | null = null;
 
 function clearUploadDerivedState() {
@@ -335,13 +325,8 @@ function clearUploadDerivedState() {
   sampleRows.value = [];
   columnMappingState.value = {};
   previewReport.value = null;
+  previewMessagesExpanded.value = false;
   lastAutoPreviewFile = null;
-}
-
-function goBackToUpload(): void {
-  if (busy.value) return;
-  importError.value = '';
-  step.value = 0;
 }
 
 function invalidateImportBusy(): void {
@@ -370,24 +355,43 @@ const {
   clearUploadDerivedState,
 });
 
+const {
+  embeddedFormChrome,
+  dismissible: dialogDismissible,
+} = useChoyFormDialogShell({
+  onClose: closeImportPanel,
+  formViewRef: uploadFormViewRef,
+  saving: busy,
+  skipFormCancel: () => true,
+});
+
+/** Compact file bar vs empty-table drop target (mutually exclusive BinaryField mounts). */
+const hasUploadSelection = computed(() => {
+  if (selectedFile.value || String(sourceRef.value || '').trim()) return true;
+  const raw = uploadFormStore.value?.getField('ImportFile');
+  return hasPendingLocalFile(raw) || hasAttachment(raw);
+});
+
 // Keep upload helpers reachable from unit tests via setupState.
 void applySelectedUploadFile;
 void clearUploadFile;
-void goBackToUpload;
+void canPreview;
 
 function flattenPaths(nodes: ImportFieldNode[]): string[] {
   const out: string[] = [];
+  const seen = new Set<string>();
   const walk = (list: ImportFieldNode[] | null | undefined) => {
     if (list == null) return;
     for (let i = 0; i < list.length; i += 1) {
       const node = list[i]!;
       const path = String(node.path == null ? '' : node.path).trim();
       const children = node.children;
-      if (children != null && children.length > 0) {
-        walk(children);
-        continue;
+      // Include parents too — translated fields are importable at the parent path.
+      if (path && !seen.has(path)) {
+        seen.add(path);
+        out.push(path);
       }
-      if (path !== '') out.push(path);
+      if (children != null && children.length > 0) walk(children);
     }
   };
   walk(nodes);
@@ -437,7 +441,7 @@ function onReviewMappingChange(next: Record<string, string>): void {
 }
 
 function scheduleRepreview(): void {
-  if (step.value !== 1 || !sourceRef.value) return;
+  if (!sourceRef.value || headers.value.length === 0) return;
   if (repreviewTimer) clearTimeout(repreviewTimer);
   repreviewTimer = setTimeout(() => {
     repreviewTimer = null;
@@ -468,7 +472,6 @@ async function loadCatalog() {
 
 function resetState() {
   invalidateSession();
-  step.value = 0;
   busy.value = false;
   selectedFile.value = null;
   sourceRef.value = '';
@@ -476,7 +479,6 @@ function resetState() {
   sampleRows.value = [];
   columnMappingState.value = {};
   previewReport.value = null;
-  importDone.value = false;
   importError.value = '';
   catalogError.value = '';
   lastAutoPreviewFile = null;
@@ -485,7 +487,7 @@ function resetState() {
 
 function preparePanelOpen() {
   rebuildUploadFormStore(null);
-  // Prefetch catalog for suggested-fields hint (errors stay in catalogError).
+  // Prefetch catalog so mapping can resolve as soon as headers arrive.
   void loadCatalog();
 }
 
@@ -570,15 +572,24 @@ async function uploadAndPreview() {
       sourceRef.value = ref;
       const headerResp = await parseHeaders(ref, signal);
       if (!isActiveSession(token)) return;
-      headers.value = headerResp.headers ?? [];
-      columnMappingState.value = buildInitialMapping(headers.value);
+      const nextHeaders = headerResp.headers ?? [];
+      // Mapping before headers so the grid rebuild sees identity values on first paint.
+      columnMappingState.value = buildInitialMapping(nextHeaders);
+      headers.value = nextHeaders;
       if (!pendingFile && selectedFile.value) {
         await peekSampleFromFile(selectedFile.value);
       }
+    } else if (headers.value.length === 0) {
+      // File chrome / sourceRef can exist while headers never landed (failed first pass).
+      const headerResp = await parseHeaders(ref, signal);
+      if (!isActiveSession(token)) return;
+      const nextHeaders = headerResp.headers ?? [];
+      columnMappingState.value = buildInitialMapping(nextHeaders);
+      headers.value = nextHeaders;
+      if (selectedFile.value) await peekSampleFromFile(selectedFile.value);
     }
     if (!hasMappedColumn.value) {
       previewReport.value = null;
-      step.value = 1;
       lastAutoPreviewFile = pendingFile || selectedFile.value || lastAutoPreviewFile;
       return;
     }
@@ -593,21 +604,18 @@ async function uploadAndPreview() {
     );
     if (!isActiveSession(token)) return;
     previewReport.value = previewResp.report ?? null;
-    step.value = 1;
     lastAutoPreviewFile = pendingFile || selectedFile.value || lastAutoPreviewFile;
   } catch (err) {
     if (!isActiveSession(token)) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
-    step.value = 2;
   } finally {
     if (isActiveSession(token)) busy.value = false;
   }
 }
 
-/** Auto-advance Upload → Review once a new CSV File is selected (manual Review remains as retry). */
+/** Auto-run upload→preview once a new CSV File is selected. */
 watch(selectedFile, file => {
-  if (step.value !== 0) return;
   if (!(file instanceof File) || busy.value) return;
   if (file === lastAutoPreviewFile) return;
   lastAutoPreviewFile = file;
@@ -627,40 +635,42 @@ async function commitImport() {
       columnMapping: resolvedMapping.value,
     });
     if (!isActiveSession(token)) return;
-    const errCount = res.report?.stats?.error ?? 0;
+    const stats = res.report?.stats;
+    const errCount = stats?.error ?? 0;
     if (errCount > 0) {
       const firstMsg = res.report?.messages?.find(m => m?.text)?.text;
       importError.value = firstMsg || _t('Import failed with %s error(s).', String(errCount));
-      step.value = 2;
       return;
     }
-    importDone.value = true;
-    step.value = 2;
+    const ok = String(stats?.ok ?? 0);
+    const error = String(stats?.error ?? 0);
+    const total = String(stats?.total ?? 0);
+    ChoyMessage.success(_t('Import finished: %s ok, %s errors (%s total)', ok, error, total));
     emit('imported');
+    visible.value = false;
   } catch (err) {
     if (!isActiveSession(token)) return;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
-    step.value = 2;
   } finally {
     if (isActiveSession(token)) busy.value = false;
   }
 }
 
-function finish() {
-  visible.value = false;
-}
-
-watch(visible, value => {
-  if (!value) {
-    resetState();
-    return;
-  }
-  preparePanelOpen();
+watch(previewReport, () => {
+  previewMessagesExpanded.value = false;
 });
 
-onMounted(() => {
-  if (visible.value) preparePanelOpen();
-});
+watch(
+  visible,
+  value => {
+    if (!value) {
+      resetState();
+      return;
+    }
+    preparePanelOpen();
+  },
+  { immediate: true },
+);
 
 onBeforeUnmount(() => {
   if (repreviewTimer) clearTimeout(repreviewTimer);
@@ -668,14 +678,98 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.import-panel-upload-form :deep([data-testid='form-sheet']),
-.import-panel-upload-form :deep(.choy-form-view__sheet),
-.import-panel-upload-form :deep(form) {
+.import-panel-form {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.import-panel-form :deep([data-testid='form-sheet']),
+.import-panel-form :deep(.choy-form-view__sheet),
+.import-panel-form :deep(form) {
   display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.75rem;
   padding: 0;
   border: 0;
   box-shadow: none;
+}
+
+/*
+ * Empty-table drop target: stretch through FieldBase → field-content → Attachment
+ * so the drag surface fills the table body (no white band under the chrome).
+ */
+.import-panel-upload-in-empty {
+  display: flex !important;
+  height: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.import-panel-upload-in-empty :deep([data-slot='field-content']),
+.import-panel-upload-in-empty :deep(.choy-field-base__content),
+.import-panel-upload-in-empty :deep(.choy-field-base__body),
+.import-panel-upload-in-empty :deep(.choy-field-base__edit-wrap),
+.import-panel-upload-in-empty :deep(.choy-field-base__edit-control),
+.import-panel-upload-in-empty :deep(.choy-binary-field),
+.import-panel-upload-in-empty :deep(label.choy-binary-upload) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.import-panel-upload-in-empty :deep(.choy-attachment-upload--drag) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 100% !important; /* override kit min-h-32 */
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  /* Light dashed affordance inside the table body (not a separate card). */
+  border-style: dashed;
+  border-width: 1px;
+  border-color: color-mix(in oklab, var(--border) 85%, var(--primary));
+  background: color-mix(in oklab, var(--muted) 35%, transparent);
+  box-shadow: none;
+}
+.import-panel-upload-in-empty :deep(label.choy-binary-upload:hover .choy-attachment-upload--drag),
+.import-panel-upload-in-empty :deep(label.choy-binary-upload:focus-within .choy-attachment-upload--drag) {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+
+/* Same weight as ChoyDialogError text — clickable, not a toast card. */
+.import-panel-preview-summary {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--destructive);
+}
+.import-panel-preview-summary:hover:not(:disabled) span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.import-panel-preview-summary:disabled {
+  cursor: default;
+  color: var(--muted-foreground);
+}
+
+.import-panel-preview-messages {
+  overflow: auto;
+  /* Prefer scoped tokens — Tailwind muted utilities can be missing at runtime. */
+  padding-inline-start: 1.25rem;
+  color: color-mix(in oklab, var(--muted-foreground) 85%, var(--background));
+}
+.import-panel-preview-messages__item {
+  word-break: break-word;
 }
 </style>

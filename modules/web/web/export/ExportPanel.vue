@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
       class="export-panel-dialog flex h-[min(90vh,42rem)] max-h-[90vh] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-4 overflow-hidden p-5"
       :show-close-button="dialogDismissible"
       :dismissible="dialogDismissible"
-      @open-auto-focus.prevent
     >
       <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ title }}</ChoyDialogTitle>
@@ -146,7 +145,6 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
-        <ChoyButton variant="outline" :disabled="busy" @click="onFooterCancel">{{ closeLabel }}</ChoyButton>
         <ChoyAction v-if="!exportDone" variant="default" :busy="busy" @execute="commitExport">
           {{ exportActionLabel }}
         </ChoyAction>
@@ -275,7 +273,6 @@ const visible = defineModel<boolean>({ default: false });
 
 const title = _t('Export Data');
 const customFieldsLabel = _t('Customize fields…');
-const closeLabel = _t('Close');
 const exportActionLabel = _t('Export');
 const doneLabel = _t('Done');
 const exportSuccessTitle = _t('Export completed');
@@ -330,7 +327,6 @@ function closeExportPanel(): void {
 const {
   embeddedFormChrome,
   cancelHandler,
-  onFooterCancel,
   dismissible: dialogDismissible,
 } = useChoyFormDialogShell({
   onClose: closeExportPanel,

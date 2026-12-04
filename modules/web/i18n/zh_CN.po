@@ -2818,28 +2818,8 @@ msgstr "CSV 文件"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Cancel"
-msgstr "取消"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Back"
-msgstr "上一步"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Code"
-msgstr "编码"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Done"
-msgstr "完成"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Field"
-msgstr "字段"
+msgid "Drop a CSV file here, or click to choose"
+msgstr "拖放 CSV 文件到此处，或点击选择"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
@@ -2853,8 +2833,8 @@ msgstr "导入"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Import completed"
-msgstr "导入完成"
+msgid "Import data"
+msgstr "导入数据"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
@@ -2863,48 +2843,33 @@ msgstr "导入失败，共 %s 个错误。"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Message"
-msgstr "消息"
+msgid "Import finished: %s ok, %s errors (%s total)"
+msgstr "导入完成：成功 %s，失败 %s（共 %s 行）"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "No mapped columns. Map at least one CSV column to an importable field, or re-export with field-path headers."
-msgstr "没有已映射的列。请至少将一列映射到可导入字段，或使用字段路径表头重新导出。"
+msgid "Map at least one column before importing."
+msgstr "请至少映射一列后再导入。"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Preview: %s ok, %s errors, %s total"
-msgstr "预览：%s 成功，%s 错误，共 %s 行"
+msgid "Preview: %s succeeded, %s failed (%s rows)"
+msgstr "预览：%s 成功，%s 失败（共 %s 行）"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Review"
-msgstr "核对"
+msgid "Row %s"
+msgstr "第 %s 行"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Suggested fields: %s"
-msgstr "建议字段：%s"
+msgid "Select a field…"
+msgstr "选择字段…"
 
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Row"
-msgstr "行"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Rows were imported successfully."
-msgstr "行已成功导入。"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Upload CSV"
-msgstr "上传 CSV"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
-msgid "Upload a UTF-8 CSV exported from Choysum, or any CSV whose headers are field paths."
-msgstr "上传 Choysum 导出的 UTF-8 CSV，或表头为字段路径的 CSV。"
+#: web/import/ChoyImportReviewGrid.vue
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Column mapping"
+msgstr "列映射"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
@@ -2913,13 +2878,13 @@ msgstr "忽略"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
-msgid "No columns"
-msgstr "无列"
+msgid "Select a field…"
+msgstr "选择字段…"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
-msgid "Upload a CSV with at least one header to review mappings."
-msgstr "请上传至少包含一个表头的 CSV 以核对映射。"
+msgid "Upload a file to review column mappings."
+msgstr "请上传文件，以便核对映射。"
 
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
