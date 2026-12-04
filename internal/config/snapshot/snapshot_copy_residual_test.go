@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package snapshot
+
+import "testing"
+
+func TestConfigSnapshotNilReceiverCopyHelpers(t *testing.T) {
+	t.Parallel()
+	var s *ConfigSnapshot
+	if s.CopyLogConfig() != nil ||
+		s.CopyCompileConfig() != nil ||
+		s.CopyAuthConfig() != nil ||
+		s.CopyAuthHttpAuth() != nil ||
+		s.CopyAuthJobTokenAllowedSANs() != nil ||
+		s.CopyAuthGrpcEntryPolicy() != nil ||
+		s.CopyServerConfig() != nil ||
+		s.CopyServerCSPConfig() != nil ||
+		s.CopyServerHSTSConfig() != nil ||
+		s.CopyServerCSRFConfig() != nil ||
+		s.CopyTaskConfig() != nil ||
+		s.CopyFrontendEnv() != nil ||
+		s.CopyBackendEnv() != nil {
+		t.Fatal("nil snapshot copy helpers must return nil")
+	}
+}
+
+func TestConfigSnapshotNestedCopyHelpersIsolation(t *testing.T) {
+	t.Parallel()
+	snapshot := New(snapshotFixtureConfig())
+	if snapshot == nil {
+		t.Fatal("expected non-nil snapshot")
+	}
+
+	logCfg := snapshot.CopyLogConfig()
+	if logCfg == nil || logCfg.Level != "info" || !logCfg.Access {
+		t.Fatalf("CopyLogConfig = %#v", logCfg)
+	}
+	logCfg.Level = "debug"
+	if snapshot.Log.Level != "info" {
+		t.Fatal("Log mutated via CopyLogConfig")
+	}
+
+	compile := snapshot.CopyCompileConfig()
+	if compile == nil || !compile.Production {
+		t.Fatalf("CopyCompileConfig = %#v", compile)
+	}
+	compile.Production = false
+	if !snapshot.Compile.Production {
+		t.Fatal("Compile mutated via CopyCompileConfig")
+	}
+
+	authCopy := snapshot.CopyAuthConfig()
+	if authCopy == nil || authCopy.JWT == nil || authCopy.JWT.IdentityCache == nil {
+		t.Fatalf("CopyAuthConfig JWT = %#v", authCopy)
+	}
+	authCopy.JWT.IdentityCache.Size = 1
+	if snapshot.Auth.JWT.IdentityCache.Size != 128 {
+		t.Fatal("JWT identity cache mutated via CopyAuthConfig")
+	}
+
+	httpAuth := snapshot.CopyAuthHttpAuth()
+	if httpAuth == nil || len(httpAuth.ExcludedPaths) == 0 {
+		t.Fatalf("CopyAuthHttpAuth = %#v", httpAuth)
+	}
+	httpAuth.ExcludedPaths[0] = "/mutated"
+	if snapshot.Auth.HttpAuth.ExcludedPaths[0] != "/health" {
+		t.Fatal("HttpAuth mutated via CopyAuthHttpAuth")
+	}
+
+	sans := snapshot.CopyAuthJobTokenAllowedSANs()
+	if len(sans) != 1 || sans[0] != "task.choysum.internal" {
+		t.Fatalf("CopyAuthJobTokenAllowedSANs = %#v", sans)
+	}
+	sans[0] = "mutated"
+	if snapshot.Auth.JobTokenAllowedSANs[0] != "task.choysum.internal" {
+		t.Fatal("JobTokenAllowedSANs mutated via copy")
+	}
+
+	policy := snapshot.CopyAuthGrpcEntryPolicy()
+	entry := policy["auth.User/Login"]
+	if entry == nil || len(entry.RecordRuleAllow) == 0 {
+		t.Fatalf("CopyAuthGrpcEntryPolicy = %#v", policy)
+	}
+	entry.RecordRuleAllow[0].Ops[0] = "write"
+	if snapshot.Auth.GrpcEntryPolicy["auth.User/Login"].RecordRuleAllow[0].Ops[0] != "read" {
+		t.Fatal("GrpcEntryPolicy mutated via copy")
+	}
+
+	csp := snapshot.CopyServerCSPConfig()
+	if csp == nil || len(csp.Development.ScriptSrc) == 0 {
+		t.Fatalf("CopyServerCSPConfig = %#v", csp)
+	}
+	csp.Development.ScriptSrc[0] = "'unsafe-inline'"
+	if snapshot.Server.Security.CSP.Development.ScriptSrc[0] != "'self'" {
+		t.Fatal("CSP mutated via CopyServerCSPConfig")
+	}
+
+	hsts := snapshot.CopyServerHSTSConfig()
+	if hsts == nil || !hsts.Enabled {
+		t.Fatalf("CopyServerHSTSConfig = %#v", hsts)
+	}
+	hsts.Enabled = false
+	if !snapshot.Server.Security.HSTS.Enabled {
+		t.Fatal("HSTS mutated via CopyServerHSTSConfig")
+	}
+
+	csrf := snapshot.CopyServerCSRFConfig()
+	if csrf == nil || !csrf.Enabled {
+		t.Fatalf("CopyServerCSRFConfig = %#v", csrf)
+	}
+	csrf.Enabled = false
+	if !snapshot.Server.Security.CSRF.Enabled {
+		t.Fatal("CSRF mutated via CopyServerCSRFConfig")
+	}
+}
+
+func TestConfigSnapshotNestedCopyHelpersWhenAuthOrServerNil(t *testing.T) {
+	t.Parallel()
+	s := &ConfigSnapshot{}
+	if s.CopyAuthHttpAuth() != nil ||
+		s.CopyAuthJobTokenAllowedSANs() != nil ||
+		s.CopyAuthGrpcEntryPolicy() != nil ||
+		s.CopyServerCSPConfig() != nil ||
+		s.CopyServerHSTSConfig() != nil ||
+		s.CopyServerCSRFConfig() != nil {
+		t.Fatal("nested copies with nil Auth/Server must return nil")
+	}
+}
