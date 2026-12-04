@@ -29,9 +29,14 @@ type Options struct {
 	WithDemo          bool              `json:"with_demo,omitempty"`
 	InitdataFiles     []string          `json:"initdata_files,omitempty"`
 	DemoFiles         []string          `json:"demo_files,omitempty"`
-	ColumnMapping     map[string]string `json:"column_mapping,omitempty"`
-	CompanyID         string            `json:"company_id,omitempty"`
-	Limit             int               `json:"limit,omitempty"`
+	ColumnMapping map[string]string `json:"column_mapping,omitempty"`
+	// CompanyID is the active company for auth / error artifacts. Row injection
+	// only happens when CompanyField is also set (company-scoped models).
+	CompanyID string `json:"company_id,omitempty"`
+	// CompanyField is the model's company FK name (e.g. "CompanyId"). Empty
+	// means the target is not company-scoped — do not inject into CSV units.
+	CompanyField string `json:"company_field,omitempty"`
+	Limit        int    `json:"limit,omitempty"`
 	NextOffset        int               `json:"next_offset,omitempty"`
 	StubUnitCount     int               `json:"stub_unit_count,omitempty"`      // skeleton/tests only
 	StubFailUnitIndex int               `json:"stub_fail_unit_index,omitempty"` // skeleton/tests only; 1-based

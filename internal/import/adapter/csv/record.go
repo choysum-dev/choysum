@@ -48,7 +48,7 @@ func (Builder) Build(ctx context.Context, spec importpkg.Spec) (plan.Plan, error
 	if err != nil {
 		return plan.Plan{}, err
 	}
-	return injectCompanyID(p, spec.Options.CompanyID), nil
+	return injectCompanyID(p, spec.Options.CompanyID, spec.Options.CompanyField), nil
 }
 
 // BuildRecordPlan parses CSV bytes into record units for one target model.

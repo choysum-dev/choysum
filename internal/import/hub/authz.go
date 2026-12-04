@@ -49,22 +49,31 @@ func checkModelImportAccess(ctx context.Context, runtimeScope scope.Scope, targe
 }
 
 func companyFieldRequired(ctx context.Context, runtimeScope scope.Scope, targetModel string) bool {
+	return resolveModelCompanyField(ctx, runtimeScope, targetModel) != ""
+}
+
+// resolveModelCompanyField returns the model's company FK name, or "" when the
+// model is not company-scoped / meta is unavailable.
+func resolveModelCompanyField(ctx context.Context, runtimeScope scope.Scope, targetModel string) string {
 	if runtimeScope == nil {
-		return false
+		return ""
 	}
 	session, ok := scope.SessionForScope(ctx, runtimeScope)
 	if !ok || session == nil || session.DB == nil {
-		return false
+		return ""
 	}
 	app, name, err := splitModelFullName(targetModel)
 	if err != nil {
-		return false
+		return ""
 	}
 	model := &meta.Model{}
 	if err := session.DB.Where("application = ? AND name = ?", app, name).First(model).Error; err != nil {
-		return false
+		return ""
 	}
-	return model.CompanyField != nil && strings.TrimSpace(*model.CompanyField) != ""
+	if model.CompanyField == nil {
+		return ""
+	}
+	return strings.TrimSpace(*model.CompanyField)
 }
 
 func splitModelFullName(full string) (application, name string, err error) {
@@ -135,6 +144,8 @@ func runImport(
 		companyID = activeCompanyID(ctx)
 		spec.Options.CompanyID = companyID
 	}
+	// Gate CSV row injection: only company-scoped models get CompanyField set.
+	spec.Options.CompanyField = resolveModelCompanyField(ctx, deps.RuntimeScope, spec.Model)
 	if err := checkModelImportAccess(ctx, deps.RuntimeScope, spec.Model, companyID); err != nil {
 		return nil, err
 	}

@@ -176,6 +176,10 @@ func TestRunImportUsesActiveCompanyAndDefaultReader(t *testing.T) {
 			if spec.Options.CompanyID != "cmp_test" {
 				t.Fatalf("company_id = %q", spec.Options.CompanyID)
 			}
+			// base.Country is not company-scoped — do not set CompanyField for CSV inject.
+			if spec.Options.CompanyField != "" {
+				t.Fatalf("company_field = %q, want empty for shared model", spec.Options.CompanyField)
+			}
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
 	})
