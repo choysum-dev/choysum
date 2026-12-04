@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,17 +12,24 @@ import (
 )
 
 func TestResolveTypeFetchMissingDepPolicy_Residuals(t *testing.T) {
+	if typeFetchMissingDepPolicyError != "error" || typeFetchMissingDepPolicyWarn != "warn" {
+		t.Fatalf("policy constants = %q/%q", typeFetchMissingDepPolicyError, typeFetchMissingDepPolicyWarn)
+	}
 	got, err := resolveTypeFetchMissingDepPolicy("", true)
-	if err != nil || got != typeFetchMissingDepPolicyError {
+	if err != nil || got != typeFetchMissingDepPolicyError || got != "error" {
 		t.Fatalf("single empty = %q %v", got, err)
 	}
 	got, err = resolveTypeFetchMissingDepPolicy("", false)
-	if err != nil || got != typeFetchMissingDepPolicyWarn {
+	if err != nil || got != typeFetchMissingDepPolicyWarn || got != "warn" {
 		t.Fatalf("multi empty = %q %v", got, err)
 	}
 	got, err = resolveTypeFetchMissingDepPolicy("WARN", false)
 	if err != nil || got != typeFetchMissingDepPolicyWarn {
 		t.Fatalf("warn = %q %v", got, err)
+	}
+	got, err = resolveTypeFetchMissingDepPolicy("error", true)
+	if err != nil || got != typeFetchMissingDepPolicyError {
+		t.Fatalf("error = %q %v", got, err)
 	}
 	if _, err := resolveTypeFetchMissingDepPolicy("explode", false); err == nil || !strings.Contains(err.Error(), "missing-dep-policy") {
 		t.Fatalf("invalid policy err = %v", err)
@@ -35,16 +43,17 @@ func TestValidateTypeFetchDependsCompleteness_Residuals(t *testing.T) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		deps := "[]"
-		if len(depends) > 0 {
-			quoted := make([]string, 0, len(depends))
-			for _, d := range depends {
-				quoted = append(quoted, `"`+d+`"`)
-			}
-			deps = "[" + strings.Join(quoted, ",") + "]"
+		payload := map[string]any{
+			"name": name,
+			"choysum": map[string]any{
+				"depends": depends,
+			},
 		}
-		body := "{\n  \"name\": \"" + name + "\",\n  \"choysum\": { \"depends\": " + deps + " }\n}\n"
-		if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(body), 0o644); err != nil {
+		body, err := json.MarshalIndent(payload, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "package.json"), append(body, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -87,6 +96,12 @@ func TestReadTypeFetchPackageVersion_Residuals(t *testing.T) {
 	if _, ok := readTypeFetchPackageVersion(root, "vue"); ok {
 		t.Fatal("empty version should fail")
 	}
+	if err := os.WriteFile(filepath.Join(pkgDir, "package.json"), []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := readTypeFetchPackageVersion(root, "vue"); ok {
+		t.Fatal("invalid JSON should fail")
+	}
 }
 
 func TestResolveTypeFetchCompilerTypeVersion_Residuals(t *testing.T) {
@@ -103,6 +118,12 @@ func TestResolveTypeFetchCompilerTypeVersion_Residuals(t *testing.T) {
 	}
 	if got := resolveTypeFetchCompilerTypeVersion(modulesPath, "vue", ""); got != "9.9.9" {
 		t.Fatalf("from node_modules = %q", got)
+	}
+	if err := os.WriteFile(filepath.Join(nm, "package.json"), []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolveTypeFetchCompilerTypeVersion(modulesPath, "vue", ""); got != "latest" {
+		t.Fatalf("invalid package.json should fall back to latest, got %q", got)
 	}
 	if got := resolveTypeFetchCompilerTypeVersion(t.TempDir(), "missing-pkg", ""); got != "latest" {
 		t.Fatalf("fallback latest = %q", got)
