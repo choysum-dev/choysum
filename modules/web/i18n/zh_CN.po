@@ -2464,12 +2464,12 @@ msgstr "移除分组"
 #: web/composables/export/useQuickRecordExport.ts:93
 msgctxt "web/composables/export/useQuickRecordExport"
 msgid "Export failed."
-msgstr ""
+msgstr "导出失败。"
 
 #: web/composables/export/useQuickRecordExport.ts:85
 msgctxt "web/composables/export/useQuickRecordExport"
 msgid "Export finished."
-msgstr ""
+msgstr "导出完成。"
 
 #: web/composables/export/useQuickRecordExport.ts:88
 msgctxt "web/composables/export/useQuickRecordExport"
@@ -2479,12 +2479,12 @@ msgstr "导出未返回文件。"
 #: web/composables/export/useQuickRecordExport.ts:58
 msgctxt "web/composables/export/useQuickRecordExport"
 msgid "No columns available to export."
-msgstr ""
+msgstr "没有可导出的列。"
 
 #: web/composables/export/useQuickRecordExport.ts:48
 msgctxt "web/composables/export/useQuickRecordExport"
 msgid "No model/store available for this action."
-msgstr ""
+msgstr "此操作没有可用的模型/存储。"
 
 #: web/composables/resolveViewSurfaceErrorCopy.ts:76
 msgctxt "web/composables/resolveViewSurfaceErrorCopy@resolveViewSurfaceErrorCopy"
@@ -2759,7 +2759,7 @@ msgstr "设置模板名称…"
 #: web/export/ExportPathsField.vue:256
 msgctxt "web/export/ExportPathsField"
 msgid "%count fields"
-msgstr ""
+msgstr "%count 个字段"
 
 #: web/export/ExportPathsField.vue:101
 msgctxt "web/export/ExportPathsField"
@@ -2784,17 +2784,17 @@ msgstr "要导出的字段"
 #: web/export/ExportPathsField.vue:17
 msgctxt "web/export/ExportPathsField"
 msgid "Loading…"
-msgstr ""
+msgstr "加载中…"
 
 #: web/export/ExportPathsField.vue:20
 msgctxt "web/export/ExportPathsField"
 msgid "No fields"
-msgstr ""
+msgstr "无可用字段"
 
 #: web/export/ExportPathsField.vue:254
 msgctxt "web/export/ExportPathsField"
 msgid "No fields selected"
-msgstr ""
+msgstr "未选择字段"
 
 #: web/export/ExportPathsField.vue:102
 msgctxt "web/export/ExportPathsField"
@@ -2814,7 +2814,7 @@ msgstr "搜索…"
 #: web/import/ImportPanel.vue:67
 msgctxt "web/import/ImportPanel"
 msgid "CSV file"
-msgstr ""
+msgstr "CSV 文件"
 
 #: web/import/ImportPanel.vue:74
 msgctxt "web/import/ImportPanel"
@@ -3314,7 +3314,7 @@ msgstr "名称"
 #: web/views/ExportTemplateFormView.vue:27
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Options"
-msgstr ""
+msgstr "选项"
 
 #: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"

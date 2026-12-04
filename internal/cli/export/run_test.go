@@ -34,6 +34,7 @@ func TestRecordSpecFromOptions(t *testing.T) {
 	spec, err := recordSpecFromOptions(RecordOptions{
 		Model:      "base.Country",
 		OutputPath: filepath.Join(t.TempDir(), "base.Country.csv"),
+		Fields:     []string{"Name", "Code"},
 	})
 	if err != nil {
 		t.Fatalf("recordSpecFromOptions: %v", err)
@@ -43,6 +44,9 @@ func TestRecordSpecFromOptions(t *testing.T) {
 	}
 	if spec.Format != "csv" || spec.Mode != exportpkg.ModeData {
 		t.Fatalf("format/mode = %q/%q", spec.Format, spec.Mode)
+	}
+	if len(spec.Fields) != 2 || spec.Fields[0] != "Name" || spec.Fields[1] != "Code" {
+		t.Fatalf("fields = %#v", spec.Fields)
 	}
 }
 
@@ -65,11 +69,18 @@ func TestRecordSpecFromOptionsValidation(t *testing.T) {
 			t.Fatal("expected error")
 		}
 	})
+	t.Run("requires fields", func(t *testing.T) {
+		_, err := recordSpecFromOptions(RecordOptions{Model: "base.Country", OutputPath: "base.Country.csv"})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
 	t.Run("template mode", func(t *testing.T) {
 		spec, err := recordSpecFromOptions(RecordOptions{
 			Model:      "base.Country",
 			OutputPath: "base.Country.csv",
 			Mode:       exportpkg.ModeTemplate,
+			Fields:     []string{"Name"},
 		})
 		if err != nil {
 			t.Fatalf("recordSpecFromOptions: %v", err)
@@ -111,6 +122,7 @@ func TestRunRecord_CountryCSV(t *testing.T) {
 	report, csvBytes, err := RunRecord(context.Background(), runtimeScope, RecordOptions{
 		Model:      "base.Country",
 		OutputPath: outPath,
+		Fields:     []string{"Name", "Code"},
 	})
 	if err != nil {
 		t.Fatalf("RunRecord: %v", err)

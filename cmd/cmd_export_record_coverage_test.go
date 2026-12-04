@@ -34,7 +34,7 @@ func TestRunRecordExportCommandDefaultEmptyMode(t *testing.T) {
 	outPath := filepath.Join(t.TempDir(), "base.Country.csv")
 	cmd := &cobra.Command{}
 	cmd.SetOut(&bytes.Buffer{})
-	if err := runRecordExportCommand(cmd, func() scope.Scope { return runtimeScope }, []string{outPath}, "", ""); err != nil {
+	if err := runRecordExportCommand(cmd, func() scope.Scope { return runtimeScope }, []string{outPath}, "", "", "Name,Code"); err != nil {
 		t.Fatalf("runRecordExportCommand: %v", err)
 	}
 }
@@ -52,7 +52,7 @@ func TestRunRecordExportCommandNilContext(t *testing.T) {
 	outPath := filepath.Join(t.TempDir(), "base.Country.csv")
 	cmd := &cobra.Command{}
 	cmd.SetOut(&bytes.Buffer{})
-	if err := runRecordExportCommand(cmd, func() scope.Scope { return runtimeScope }, []string{outPath}, "base.Country", "data"); err != nil {
+	if err := runRecordExportCommand(cmd, func() scope.Scope { return runtimeScope }, []string{outPath}, "base.Country", "data", "Name,Code"); err != nil {
 		t.Fatalf("runRecordExportCommand: %v", err)
 	}
 	if gotCtx == nil {
@@ -76,7 +76,7 @@ func TestCLI_ExportRecordModelOverride(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{"--model", "partner.Partner", outPath})
+	cmd.SetArgs([]string{"--fields", "Name,Code", "--model", "partner.Partner", outPath})
 
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -106,7 +106,7 @@ func TestCLI_ExportRecordUninferableModel(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "countries.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "countries.csv")})
 
 	if err := cmd.Execute(); err == nil {
 		t.Fatal("expected model inference error")
@@ -135,7 +135,7 @@ func TestCLI_ExportRecordRequiresScope(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "scope") {
 		t.Fatalf("Execute() err = %v", err)
@@ -157,7 +157,7 @@ func TestCLI_ExportRecordNilContext(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(nil)
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -179,7 +179,7 @@ func TestCLI_ExportRecordRunError(t *testing.T) {
 	cmd.SetOut(&stdout)
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "record run boom") {
 		t.Fatalf("Execute() err = %v", err)
@@ -203,7 +203,7 @@ func TestCLI_ExportRecordStatsError(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "export finished with 2 error") {
 		t.Fatalf("Execute() err = %v", err)
@@ -231,7 +231,7 @@ func TestCLI_ExportRecordMarshalReportError(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "marshal export report") {
 		t.Fatalf("Execute() err = %v", err)
@@ -252,7 +252,7 @@ func TestCLI_ExportRecordStdoutWriteError(t *testing.T) {
 	cmd.SetOut(failWriter{})
 	cmd.SetErr(io.Discard)
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{filepath.Join(t.TempDir(), "base.Country.csv")})
+	cmd.SetArgs([]string{"--fields", "Name,Code", filepath.Join(t.TempDir(), "base.Country.csv")})
 
 	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "stdout write failed") {
 		t.Fatalf("Execute() err = %v", err)
@@ -278,7 +278,7 @@ func TestCLI_ExportRecordWriteCSVError(t *testing.T) {
 	if err := os.Mkdir(csvPath, 0o755); err != nil {
 		t.Fatalf("Mkdir: %v", err)
 	}
-	cmd.SetArgs([]string{csvPath})
+	cmd.SetArgs([]string{"--fields", "Name,Code", csvPath})
 
 	if err := cmd.Execute(); err == nil {
 		t.Fatal("expected write CSV error")
@@ -301,7 +301,7 @@ func TestCLI_ExportRecordExplicitProfile(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{"--profile", "record", outPath})
+	cmd.SetArgs([]string{"--fields", "Name,Code", "--profile", "record", outPath})
 
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)

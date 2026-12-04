@@ -89,7 +89,7 @@ func TestCLI_ExportRecordWritesCSVFile(t *testing.T) {
 	cmd.SetOut(&stdout)
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{outPath})
+	cmd.SetArgs([]string{"--fields", "Name,Code", outPath})
 
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -146,7 +146,7 @@ func TestCLI_ExportRecordTemplateMode(t *testing.T) {
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
 	cmd.SetContext(context.Background())
-	cmd.SetArgs([]string{"--mode", "template", outPath})
+	cmd.SetArgs([]string{"--fields", "Name,Code", "--mode", "template", outPath})
 
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
