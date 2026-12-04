@@ -324,7 +324,7 @@ SPDX-License-Identifier: Apache-2.0
     </Popover>
 
     <ChoyDialog v-model:open="isEditorOpen">
-      <ChoyDialogContent class="max-w-5xl gap-5" :show-close-button="false">
+      <ChoyDialogContent class="max-w-5xl gap-5">
         <ChoyDialogHeader class="text-start">
           <ChoyDialogTitle>{{ filterEditorTitle }}</ChoyDialogTitle>
         </ChoyDialogHeader>
@@ -346,7 +346,7 @@ SPDX-License-Identifier: Apache-2.0
     </ChoyDialog>
 
     <ChoyDialog v-model:open="saveFavoriteOpen">
-      <ChoyDialogContent class="max-w-md" :show-close-button="false" :dismissible="dismissible">
+      <ChoyDialogContent class="max-w-md" :show-close-button="dismissible" :dismissible="dismissible">
         <ChoyDialogHeader class="text-start">
           <ChoyDialogTitle>{{ saveFavoriteDialogTitle }}</ChoyDialogTitle>
         </ChoyDialogHeader>

@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
       class="choy-change-password-dialog max-w-md gap-4 p-5"
-      :show-close-button="false"
+      :show-close-button="dismissible"
       :dismissible="dismissible"
       data-testid="change-password-dialog"
     >
