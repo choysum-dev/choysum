@@ -37,7 +37,7 @@ func TestSyncMissingProtos_GeneratedIsFile(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 
-	_, err := SyncMissingProtos(distRoot, []string{"auth", "auth"})
+	_, err := SyncMissingProtos(distRoot, []string{"auth"})
 	if err == nil || !strings.Contains(err.Error(), "generated proto is not a directory") {
 		t.Fatalf("expected not-a-directory error, got %v", err)
 	}

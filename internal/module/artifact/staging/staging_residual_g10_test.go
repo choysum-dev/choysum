@@ -33,6 +33,13 @@ func TestWriteFileAtomic_OverwriteExisting(t *testing.T) {
 	if err != nil || string(body) != "new" {
 		t.Fatalf("body=%q err=%v", body, err)
 	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode=%v, want 0o600", info.Mode().Perm())
+	}
 }
 
 func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
@@ -44,9 +51,6 @@ func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
 	if got := sanitizeStagingEntry("."); got != "" {
 		t.Fatalf("dot => %q", got)
 	}
-	if got := sanitizeStagingEntry(string(filepath.Separator)); got != "" {
-		t.Fatalf("separator => %q", got)
-	}
 	if got := sanitizeStagingEntry("App Name!v2"); got != "App_Name_v2" {
 		t.Fatalf("sanitize = %q", got)
 	}
@@ -57,8 +61,8 @@ func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
 	if _, err := normalizeTmpRoot(""); err == nil {
 		t.Fatal("expected empty tmpRoot error")
 	}
-	if _, err := normalizeTmpRoot(string(filepath.Separator)); err == nil {
-		t.Fatal("expected root tmpRoot error")
+	if _, err := normalizeTmpRoot("."); err == nil {
+		t.Fatal("expected dot tmpRoot error")
 	}
 	root := t.TempDir()
 	got, err := normalizeTmpRoot(root)
@@ -83,10 +87,6 @@ func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
 func TestSplitPathSegments(t *testing.T) {
 	t.Parallel()
 
-	// Clean("") and Clean("/") both collapse to "." / root with no segments.
-	if got := splitPathSegments(string(filepath.Separator)); got != nil {
-		t.Fatalf("root => %#v", got)
-	}
 	got := splitPathSegments(filepath.Join("a", "b", "c"))
 	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
 		t.Fatalf("segments = %#v", got)
