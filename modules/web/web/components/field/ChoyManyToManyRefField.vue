@@ -143,7 +143,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDialogContent
       class="choy-relation-picker-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-3 overflow-hidden"
       :style="{ width: typeof searchViewWidth === 'number' ? searchViewWidth + 'px' : searchViewWidth }"
-      :show-close-button="false"
     >
       <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ effectiveSearchViewTitle }}</ChoyDialogTitle>
@@ -318,6 +317,8 @@ const effectiveSearchViewTitle = computed(() => props.searchViewTitle || _t('Sel
 const addLineFooterHeight = 36;
 
 const binding = (props.binding ?? useField<T, P, V>({ store: props.store as ModelStore<T>, prop: props.prop as P })) as UseField<T, V>;
+// Host nested selection so Browse/Search dial-expands *Ref lists (skip FE Search when labeled).
+binding.registerFields(`${binding.prop}.DisplayName`);
 
 const authStore = useAuthStore();
 const embedPrefsUserId = computed(() =>
@@ -527,12 +528,27 @@ function pickHydrationFields() {
   return ensureRootId(pathsToFieldSelection(own) ?? own) || [];
 }
 
+function seedHydratedFromDraft() {
+  for (const item of getItems() || []) {
+    if (!item || typeof item !== 'object') continue;
+    const id = String((item as any).Id ?? '');
+    if (!id) continue;
+    const row = { ...(item as any) };
+    defineHiddenRowKey(row, '__rowKey', readRowKeySeed(row) ?? id);
+    hydratedCache.value = { ...hydratedCache.value, [id]: row };
+  }
+}
+
 async function ensureHydrated(ids: string[]) {
   const store = relationStore.value;
   if (!store) return;
+  // Prefer objects already returned by host Browse/Search dial expand.
+  seedHydratedFromDraft();
   const fields = pickHydrationFields();
   const missing = ids.filter(id => !hydratedCache.value[id] && !hydratingIds.value.has(id));
   if (!missing.length) return;
+  // Host nested leaves: ORM dial expand owns initial labels; skip racing FE Search.
+  if (hostRegisteredNestedLeaves()) return;
 
   for (const id of missing) hydratingIds.value.add(id);
   try {
@@ -554,10 +570,26 @@ async function ensureHydrated(ids: string[]) {
   }
 }
 
+let hydrateTimer: ReturnType<typeof setTimeout> | null = null;
+
+function hostRegisteredNestedLeaves(): boolean {
+  const storeId = binding.store?.storeId;
+  const prop = String(binding.prop || '').trim();
+  if (!storeId || !prop) return false;
+  const prefix = `${prop}.`;
+  return (exportFieldSelection(storeId) || []).some(path => path.startsWith(prefix));
+}
+
 watch(
   selectedIds,
   ids => {
-    void ensureHydrated(ids);
+    seedHydratedFromDraft();
+    if (hydrateTimer) clearTimeout(hydrateTimer);
+    const delayMs = hostRegisteredNestedLeaves() ? 250 : 0;
+    hydrateTimer = setTimeout(() => {
+      hydrateTimer = null;
+      void ensureHydrated(ids);
+    }, delayMs);
   },
   { immediate: true }
 );
@@ -593,6 +625,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  if (hydrateTimer) clearTimeout(hydrateTimer);
   syncRemoteFieldRegistration(null, []);
 });
 

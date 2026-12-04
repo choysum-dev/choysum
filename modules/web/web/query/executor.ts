@@ -30,10 +30,18 @@ function manyToOneRefFields(store: ModelStore<any>): Array<[string, { type?: str
   >;
 }
 
+function hostRegisteredRefLeaves(storeId: string, fieldName: string): boolean {
+  const selection = exportFieldSelection(storeId) || [];
+  const prefix = `${fieldName}.`;
+  return selection.some(path => path.startsWith(prefix));
+}
+
 /**
  * Hydrates ManyToOneRef fields in bulk.
  * Replaces string ids in the result set with { Id, DisplayName } objects.
  * Used only by execute() browse/search (cross-app via createModelStore).
+ * Skips when host did not register nested leaves, or values are already objects
+ * (ORM dial expand / prior hydrate).
  */
 async function hydrateManyToOneRefs(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
   if (!items || items.length === 0) return;
@@ -46,6 +54,7 @@ async function hydrateManyToOneRefs(store: ModelStore<any>, items: any[], deps: 
     for (const item of items) {
       if (!item) continue;
       for (const [fieldName, f] of refFields) {
+        if (!hostRegisteredRefLeaves(store.storeId, fieldName)) continue;
         const val = item[fieldName];
         // Only process string ids so objects are not hydrated twice.
         if (val && typeof val === 'string') {
@@ -56,11 +65,14 @@ async function hydrateManyToOneRefs(store: ModelStore<any>, items: any[], deps: 
       }
     }
 
+    if (batch.size === 0) return;
+
     const lookups = await batchLoadRefRecordsByModel(batch, deps.createModelStore);
 
     for (const item of items) {
       if (!item) continue;
       for (const [fieldName, f] of refFields) {
+        if (!hostRegisteredRefLeaves(store.storeId, fieldName)) continue;
         const val = item[fieldName];
         if (val && typeof val === 'string') {
           const map = lookups.get(f.relationModel!);
@@ -158,9 +170,20 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
   }
 }
 
+function manyToManyRefEntryNeedsHydrate(entry: unknown): boolean {
+  if (typeof entry === 'string') return Boolean(String(entry).trim());
+  if (!entry || typeof entry !== 'object') return false;
+  const row = entry as { Id?: unknown; DisplayName?: unknown; Name?: unknown; Title?: unknown; Code?: unknown };
+  const id = String(row.Id ?? '').trim();
+  if (!id) return false;
+  // Host Browse/Search already dial-expanded this entry — keep it.
+  return !String(row.DisplayName ?? row.Name ?? row.Title ?? row.Code ?? '').trim();
+}
+
 /**
  * Hydrates ManyToManyRef fields in bulk.
- * Replaces id lists with target-model objects that at least contain Id and DisplayName.
+ * Replaces bare id lists with target-model objects that at least contain Id and DisplayName.
+ * Skips entries that already carry a displayable label (ORM dial expand / prior hydrate).
  */
 async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
   if (!items || items.length === 0) return;
@@ -175,17 +198,21 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
     for (const item of items) {
       if (!item) continue;
       for (const [fieldName, f] of refFields) {
+        if (!hostRegisteredRefLeaves(store.storeId, fieldName)) continue;
         const val = item[fieldName];
         if (!Array.isArray(val)) continue;
         for (const entry of val) {
-          const id = typeof entry === 'string' ? entry : (entry?.Id);
+          if (!manyToManyRefEntryNeedsHydrate(entry)) continue;
+          const id = typeof entry === 'string' ? entry.trim() : String((entry as { Id?: unknown })?.Id ?? '').trim();
           if (!id) continue;
           const target = f.relationModel!;
           if (!batch.has(target)) batch.set(target, new Set());
-          batch.get(target)!.add(String(id));
+          batch.get(target)!.add(id);
         }
       }
     }
+
+    if (batch.size === 0) return;
 
     const lookups = new Map<string, Map<string, any>>();
 
@@ -215,15 +242,17 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
     for (const item of items) {
       if (!item) continue;
       for (const [fieldName, f] of refFields) {
+        if (!hostRegisteredRefLeaves(store.storeId, fieldName)) continue;
         const val = item[fieldName];
         if (!Array.isArray(val)) continue;
         const target = f.relationModel!;
         const map = lookups.get(target);
         if (!map) continue;
         item[fieldName] = val.map((entry: any) => {
-          const id = typeof entry === 'string' ? entry : (entry?.Id);
+          if (!manyToManyRefEntryNeedsHydrate(entry)) return entry;
+          const id = typeof entry === 'string' ? entry.trim() : String(entry?.Id ?? '').trim();
           if (!id) return entry;
-          return map.get(String(id)) ?? entry;
+          return map.get(id) ?? entry;
         });
       }
     }

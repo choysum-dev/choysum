@@ -3,6 +3,7 @@
 
 import { setTokenProvider } from '@/core/web/rpc';
 import { execute } from './executor';
+import { registerFieldPath, unregisterFieldPath } from './utils/registry/field';
 
 function resetTokenProvider() {
   setTokenProvider({
@@ -69,19 +70,25 @@ describe('query executor browse attachment descriptor regression', () => {
       }),
     } as any;
 
-    const snapshot = await execute(
-      {
-        main: {
-          kind: 'browse',
-          params: { id: 'USR-1' },
-          hash: 'browse-hash',
-        },
-        auxiliary: [],
-      } as any,
-      store,
-      undefined,
-      { createModelStore }
-    );
+    registerFieldPath(store.storeId, 'CompanyId.DisplayName', { companion: true });
+    let snapshot: Awaited<ReturnType<typeof execute>>;
+    try {
+      snapshot = await execute(
+        {
+          main: {
+            kind: 'browse',
+            params: { id: 'USR-1' },
+            hash: 'browse-hash',
+          },
+          auxiliary: [],
+        } as any,
+        store,
+        undefined,
+        { createModelStore }
+      );
+    } finally {
+      unregisterFieldPath(store.storeId, 'CompanyId.DisplayName');
+    }
 
     const row = snapshot.rows[0] as any;
     expect(row?.payload?.CompanyId).toEqual({

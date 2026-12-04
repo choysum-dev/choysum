@@ -403,14 +403,47 @@ watch(
   allowedCompanyIds,
   ids => {
     seedCompanyOptions(ids);
-    void ensureCompanies();
+    // Do not Search here: JWT allowlist races User.Browse dial expand in refreshAllowlist.
+    // When live allowlist is ready, ensureCompanies no-ops if Browse already labeled rows.
+    if (liveAllowlistReady.value) {
+      void ensureCompanies();
+    }
   },
   { immediate: true },
 );
 
+function companyRefId(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (value && typeof value === 'object') return String((value as any).Id ?? '').trim();
+  return '';
+}
+
+function companyRefRow(value: unknown): SwitchCompanyRow | null {
+  if (!value || typeof value !== 'object') return null;
+  const id = String((value as any).Id ?? '').trim();
+  if (!id) return null;
+  return {
+    Id: id,
+    DisplayName: String((value as any).DisplayName ?? '').trim(),
+    Code: String((value as any).Code ?? '').trim(),
+    Logo: (value as any).Logo,
+    ParentId: (value as any).ParentId,
+  };
+}
+
+/** Nested leaves so one User.Browse dial-expands company labels for the switcher. */
+const userCompanyBrowseFields = [
+  'Id',
+  'CompanyId',
+  { CompanyId: ['Id', 'DisplayName', 'Code', 'Logo', 'ParentId'] },
+  'CompanyIds',
+  { CompanyIds: ['Id', 'DisplayName', 'Code', 'Logo', 'ParentId'] },
+] as any;
+
 /**
  * Load the current user's CompanyId/CompanyIds so the switcher does not stay stuck
  * on stale JWT allowedCompanyIds after the user record was edited.
+ * Nested *Ref selection lets ORM dial expand labels so ensureCompanies can skip Search.
  */
 async function syncAllowedCompaniesFromUser(): Promise<void> {
   const userId = String((authStore.identity as any)?.userId || '').trim();
@@ -423,15 +456,35 @@ async function syncAllowedCompaniesFromUser(): Promise<void> {
   const gen = ++allowlistBrowseGeneration;
   try {
     const userStore = createModelStore('auth.User');
-    const user = (await userStore.Browse(userId, ['Id', 'CompanyId', 'CompanyIds'] as any)) as any;
+    const user = (await userStore.Browse(userId, userCompanyBrowseFields)) as any;
     // Discard superseded or post-logout Browse results.
     if (gen !== allowlistBrowseGeneration) return;
     if (String((authStore.identity as any)?.userId || '').trim() !== userId) return;
+    const companyIdsList = Array.isArray(user?.CompanyIds) ? user.CompanyIds : [];
     liveAllowedCompanyIds.value = uniqCompanyIds([
-      String(user?.CompanyId ?? '').trim(),
-      ...(Array.isArray(user?.CompanyIds) ? user.CompanyIds.map((x: any) => String(x ?? '').trim()) : []),
+      companyRefId(user?.CompanyId),
+      ...companyIdsList.map((x: any) => companyRefId(x)),
     ]);
     liveAllowlistReady.value = true;
+
+    // Prefer dial-expanded company maps from Browse; skip a follow-up Company.Search.
+    const byId = new Map<string, SwitchCompanyRow>();
+    const primary = companyRefRow(user?.CompanyId);
+    if (primary) byId.set(primary.Id, primary);
+    for (const entry of companyIdsList) {
+      const row = companyRefRow(entry);
+      if (row) byId.set(row.Id, row);
+    }
+    if (byId.size > 0) {
+      const ids = liveAllowedCompanyIds.value;
+      companies.value = ids.map(id => byId.get(id) ?? { Id: id, DisplayName: '' });
+      const labeled = companies.value.every(c => String(c.DisplayName || '').trim());
+      if (labeled) {
+        fetchedSig.value = ids.slice().sort().join(',');
+        labelsReady.value = true;
+        hierarchyReady.value = companies.value.every(c => Object.prototype.hasOwnProperty.call(c, 'ParentId'));
+      }
+    }
   } catch {
     if (gen !== allowlistBrowseGeneration) return;
     // Fail soft: keep metadata-derived allowlist.
