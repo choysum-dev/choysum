@@ -61,8 +61,8 @@ func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
 	if _, err := normalizeTmpRoot(""); err == nil {
 		t.Fatal("expected empty tmpRoot error")
 	}
-	if _, err := normalizeTmpRoot("."); err == nil {
-		t.Fatal("expected dot tmpRoot error")
+	if _, err := normalizeTmpRoot(" \t "); err == nil {
+		t.Fatal("expected whitespace-only tmpRoot error")
 	}
 	root := t.TempDir()
 	got, err := normalizeTmpRoot(root)
