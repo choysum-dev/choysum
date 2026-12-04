@@ -309,9 +309,10 @@ describe('ExportPathsField mount', () => {
         slots: { edit?: (p: { fieldValue: () => { value: unknown } }) => unknown };
       }) {
         const fieldValue = () => props.binding?.asView?.().fieldValue() ?? { value: [] as unknown };
-        return () => h('div', { class: 'field-base-readonly-probe' }, [ctx.slots.edit?.({ fieldValue })]);
+        return () =>
+          h('div', { class: 'field-base-readonly-probe' }, [ctx.slots.edit?.({ fieldValue }) as any]);
       },
-    });
+    } as any);
     const { mounted, store } = mountExportPaths(['Name', 'Email'], { readonly: true });
     await flushPromises();
     const before = store.getField('FieldPaths');
