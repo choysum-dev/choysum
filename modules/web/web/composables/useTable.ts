@@ -196,6 +196,8 @@ export type TableColumnMeta = {
     | { type: 'auto' }
     | { type: 'capped'; max: number };
   fieldType?: string;
+  /** When true, DataTable renders the header in a div (not a sort button) so controls like Selection can live in the header. */
+  headerInteractive?: boolean;
 };
 const TABLE_COL_META_KEY = Symbol('choy-table:col-meta');
 

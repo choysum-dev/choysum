@@ -42,4 +42,16 @@ describe('ChoyDialogError mount', () => {
     expect(mounted.text()).toContain('Done');
     mounted.unmount();
   });
+
+  test('supports warning variant', async () => {
+    const mounted = mountApp(ChoyDialogError as any, {
+      props: { message: 'Extra columns ignored', variant: 'warning' },
+    });
+    await flushPromises();
+    const el = mounted.q('[data-testid=choy-dialog-error]') as HTMLElement | null;
+    expect(el?.getAttribute('data-variant')).toBe('warning');
+    expect(el?.className || '').toContain('text-warning');
+    expect(mounted.text()).toContain('Extra columns ignored');
+    mounted.unmount();
+  });
 });

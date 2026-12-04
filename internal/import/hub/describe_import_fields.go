@@ -37,12 +37,15 @@ func describeImportFields(ctx context.Context, runtimeScope scope.Scope, req *im
 		return nil, status.Errorf(codes.InvalidArgument, "model lookup failed: %v", err)
 	}
 
+	// Curated defaults are optional. Models without an approved default set still
+	// expose their importable field tree so round-trip CSV headers can auto-map.
 	defaults, err := describeDefaultImportFields(modelName)
 	if err != nil {
 		if impErr, ok := importpkg.AsError(err); ok && impErr.Code == importpkg.CodeModelNotFound {
-			return nil, status.Error(codes.FailedPrecondition, impErr.Error())
+			defaults = nil
+		} else {
+			return nil, status.Errorf(codes.Internal, "default import fields: %v", err)
 		}
-		return nil, status.Errorf(codes.Internal, "default import fields: %v", err)
 	}
 
 	fields, err := listDescribeImportModelFields(session.DB, model)

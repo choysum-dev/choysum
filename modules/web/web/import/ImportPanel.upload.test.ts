@@ -12,6 +12,44 @@ function unwrapRef<T>(v: T | { value: T } | undefined | null): T | undefined {
   return v as T;
 }
 
+function writeSetup(s: Record<string, any>, key: string, next: unknown): void {
+  const cur = s[key];
+  if (cur && typeof cur === 'object' && 'value' in cur && !Array.isArray(cur)) {
+    cur.value = next;
+    return;
+  }
+  s[key] = next;
+}
+
+function ensureFilePolyfill(): void {
+  const g = globalThis as any;
+  if (typeof g.File !== 'function') {
+    g.Blob =
+      g.Blob ||
+      class Blob {
+        parts: unknown[];
+        type: string;
+        constructor(parts: unknown[] = [], opts?: { type?: string }) {
+          this.parts = parts;
+          this.type = opts?.type || '';
+        }
+        async arrayBuffer(): Promise<ArrayBuffer> {
+          const text = this.parts.map(p => String(p ?? '')).join('');
+          const bytes = new Uint8Array(text.length);
+          for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i) & 0xff;
+          return bytes.buffer;
+        }
+      };
+    g.File = class File extends g.Blob {
+      name: string;
+      constructor(parts: unknown[], name: string, opts?: { type?: string }) {
+        super(parts, opts);
+        this.name = name || '';
+      }
+    };
+  }
+}
+
 function stubImportHub() {
   const hub = CreateWebClient(ImportHub)() as any;
   const originals = { run: hub.run, preview: hub.preview, describeImportFields: hub.describeImportFields };
@@ -39,14 +77,19 @@ function mountImport(extra: Record<string, unknown> = {}) {
 
 describe('ImportPanel upload FormView shell', () => {
   test('preparePanelOpen builds upload form when dialog opens', async () => {
-    const m = mountImport();
-    await flushPromises();
-    expect(unwrapRef(m.setupState().uploadFormStore)).toBeNull();
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountImport();
+      await flushPromises();
+      expect(unwrapRef(m.setupState().uploadFormStore)).toBeNull();
 
-    (m.props as { modelValue: boolean }).modelValue = true;
-    await flushPromises();
-    expect(unwrapRef(m.setupState().uploadFormStore)).toBeTruthy();
-    m.unmount();
+      (m.props as { modelValue: boolean }).modelValue = true;
+      await flushPromises();
+      expect(unwrapRef(m.setupState().uploadFormStore)).toBeTruthy();
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
   });
 
   test('commitImport surfaces stripped transport errors on banner', async () => {
@@ -58,24 +101,17 @@ describe('ImportPanel upload FormView shell', () => {
     try {
       const m = mountImport({ modelValue: true });
       await flushPromises();
-      const s = m.setupState() as {
-        sourceRef: { value: string } | string;
-        commitImport: () => Promise<void>;
-        importError: { value: string } | string;
-        step: { value: number } | number;
-      };
-      const refTarget = s.sourceRef;
-      if (refTarget && typeof refTarget === 'object' && 'value' in refTarget) {
-        refTarget.value = 'doc-ref';
-      } else {
-        (s as { sourceRef: string }).sourceRef = 'doc-ref';
-      }
+      const s = m.setupState() as Record<string, any>;
+      writeSetup(s, 'sourceRef', 'doc-ref');
+      writeSetup(s, 'headers', ['Name']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name' });
+      writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 }, messages: [] });
       await s.commitImport();
       await flushPromises();
-      const importErr = unwrapRef((s as any).importError) as string | undefined;
+      const importErr = unwrapRef(s.importError) as string | undefined;
       expect(String(importErr || '')).toContain('commit broke');
       expect(String(importErr || '')).not.toContain('[invalid_argument]');
-      expect(Number(unwrapRef((s as any).step))).toBe(2);
+      expect(Number(unwrapRef(s.step))).toBe(2);
       m.unmount();
     } finally {
       restoreHub();
@@ -182,10 +218,13 @@ describe('ImportPanel upload FormView shell', () => {
       await flushPromises();
       const s = m.setupState() as {
         sourceRef: { value: string } | string;
+        catalogFields: { value: unknown[] } | unknown[];
         uploadAndPreview: () => Promise<void>;
         busy: { value: boolean } | boolean;
         step: { value: number } | number;
       };
+      // Force catalog reload path inside uploadAndPreview.
+      writeSetup(s as any, 'catalogFields', []);
       const refTarget = s.sourceRef;
       const assignSourceRef = (value: string) => {
         if (refTarget && typeof refTarget === 'object' && 'value' in refTarget) {
@@ -207,33 +246,28 @@ describe('ImportPanel upload FormView shell', () => {
   });
 
   test('clearUploadFile while busy invalidates session and clears busy flag', async () => {
+    ensureFilePolyfill();
     const restoreHub = stubImportHub();
     const hub = CreateWebClient(ImportHub)() as any;
     hub.run = () => new Promise(() => {});
     try {
       const m = mountImport({ modelValue: true });
       await flushPromises();
-      const s = m.setupState() as {
-        rebuildUploadFormStore: (v: unknown) => void;
-        applySelectedUploadFile: (f: { raw: File; name?: string }) => void;
-        clearUploadFile: () => void;
-        commitImport: () => Promise<void>;
-        sourceRef: { value: string } | string;
-        busy: { value: boolean } | boolean;
-      };
+      const s = m.setupState() as Record<string, any>;
       s.rebuildUploadFormStore(null);
-      s.applySelectedUploadFile({ raw: new File(['h\n'], 'busy.csv'), name: 'busy.csv' });
-      const refTarget = s.sourceRef;
-      if (refTarget && typeof refTarget === 'object' && 'value' in refTarget) {
-        refTarget.value = 'doc-busy';
-      } else {
-        (s as { sourceRef: string }).sourceRef = 'doc-busy';
-      }
+      s.applySelectedUploadFile({
+        raw: new (globalThis as any).File(['h\n'], 'busy.csv'),
+        name: 'busy.csv',
+      });
+      writeSetup(s, 'sourceRef', 'doc-busy');
+      writeSetup(s, 'headers', ['Name']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name' });
+      writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 }, messages: [] });
       void s.commitImport();
       await flushPromises();
-      expect(unwrapRef((s as any).busy)).toBe(true);
+      expect(unwrapRef(s.busy)).toBe(true);
       s.clearUploadFile();
-      expect(unwrapRef((s as any).busy)).toBe(false);
+      expect(unwrapRef(s.busy)).toBe(false);
       m.unmount();
     } finally {
       restoreHub();

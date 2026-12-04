@@ -43,6 +43,13 @@ describe('columnsToColumnDefs', () => {
     expect(defs[1].enableSorting).toBe(true);
   });
 
+  test('forwards headerInteractive meta for interactive header cells', () => {
+    const col: Column = { key: 'Name', dataKey: 'Name', title: 'Name', sortable: false };
+    setTableColumnMeta(col, { headerInteractive: true });
+    const defs = columnsToColumnDefs([col]);
+    expect((defs[0].meta as { headerInteractive?: boolean }).headerInteractive).toBe(true);
+  });
+
   test('orderListTableColumns puts selection, handle, index, group label first', () => {
     const cols: Column[] = [
       { key: 'Name', dataKey: 'Name', title: 'Name' },

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Compute, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { condition } from '@/core/service/api/query';
 import { raiseDomainError } from '@/core/service/error';
@@ -356,6 +356,27 @@ export default class Language extends BaseModel {
     }),
   })
   PersonNameFormat?: string;
+
+  /** Form/onchange number format preview (store:false @Compute). */
+  @Field({
+    type: 'varchar',
+    size: 64,
+    readonly: true,
+    string: _lt('Number Preview', { scope: 'base.model.Language.fields' }),
+  })
+  readonly NumberPreview?: string;
+
+  @Compute<Language>('NumberPreview', {
+    deps: ['DecimalSeparator', 'ThousandSeparator', 'Grouping'],
+    store: false,
+  })
+  computeNumberPreview() {
+    try {
+      return formatNumberWithLanguage(1234.56, this, { digits: 2 });
+    } catch {
+      return '';
+    }
+  }
 
   /**
    * Active languages for Preferences / guest switcher (POSIX Code + format projection).

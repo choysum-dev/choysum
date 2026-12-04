@@ -143,10 +143,15 @@ export function useImportUploadForm(opts: {
   }
 
   function writeStagedAttachment(sourceRef: string, raw: unknown, pendingFile: File): void {
+    // Import staging returns AttachmentContentId. Do not write it as attachmentObjectId —
+    // BinaryField / document chrome treat that as AttachmentBindingId and call
+    // ResolveDownloadContent (NOT_FOUND). Panel keeps sourceRef separately for Preview/Run.
+    void sourceRef;
     writeImportFileValue({
       kind: 'set',
-      attachmentObjectId: sourceRef,
       fileName: resolveFileName(raw) || pendingFile.name,
+      mimeType: pendingFile.type || 'text/csv',
+      sizeBytes: pendingFile.size,
     });
   }
 

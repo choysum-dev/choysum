@@ -31,6 +31,13 @@ func TestDefaultImportFields(t *testing.T) {
 	if len(company) == 0 {
 		t.Fatal("company defaults empty")
 	}
+	user, err := DefaultImportFields("auth.User")
+	if err != nil {
+		t.Fatalf("user: %v", err)
+	}
+	if len(user) == 0 {
+		t.Fatal("user defaults empty")
+	}
 	_, err = DefaultImportFields("base.Currency")
 	if err == nil {
 		t.Fatal("expected unsupported model error")

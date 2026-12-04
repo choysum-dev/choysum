@@ -5,6 +5,12 @@ import { createApp } from 'vue';
 import { flushPromises } from '@/web/web/__tests__/mountApp';
 
 test('ImportPanel smoke: mounts with minimal props', async () => {
+  const { CreateWebClient } = await import('@/core/web/rpc/client_factory');
+  const { ImportHub } = await import('@/core/web/import/pb/import_pb');
+  const hub = CreateWebClient(ImportHub)() as any;
+  const originalDescribe = hub.describeImportFields;
+  hub.describeImportFields = async () => ({ fields: [], defaultFields: [] });
+
   const { default: Comp } = await import('./ImportPanel.vue');
   expect(Comp).toBeTruthy();
 
@@ -28,10 +34,11 @@ test('ImportPanel smoke: mounts with minimal props', async () => {
   expect(stepper).not.toBeNull();
   expect(stepper!.getAttribute('data-readonly')).toBe('true');
   expect(stepper!.querySelector('[data-step="upload"]')!.getAttribute('data-state')).toBe('active');
-  for (const value of ['upload', 'preview', 'import']) {
+  for (const value of ['upload', 'review', 'import']) {
     expect(stepper!.querySelector(`[data-step="${value}"]`)!.hasAttribute('data-disabled')).toBe(true);
   }
   expect(content!.querySelector('.import-panel-steps')).toBeNull();
   app.unmount();
   el.remove();
+  hub.describeImportFields = originalDescribe;
 });

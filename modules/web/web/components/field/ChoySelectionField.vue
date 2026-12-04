@@ -83,6 +83,7 @@ SPDX-License-Identifier: Apache-2.0
                 variant="bare"
                 :placeholder="_t('Search…')"
                 :disabled="disabled || optionsLoading"
+                :display-value="selectionSearchDisplayValue"
               />
             </div>
             <ComboboxViewport>
@@ -234,6 +235,11 @@ function onOpenChange(open: boolean) {
   if (!active || active === document.body || (content && content.contains(active))) {
     triggerEl.focus();
   }
+}
+
+/** Panel search is filter-only; never seed the input with the selected option value. */
+function selectionSearchDisplayValue(): string {
+  return '';
 }
 
 /** Caller-supplied `aria-label` / `aria-labelledby` in selectProps win over the field label reference. */

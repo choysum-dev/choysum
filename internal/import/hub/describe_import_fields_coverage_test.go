@@ -50,14 +50,20 @@ func TestDescribeImportFieldsDefaultFieldsUnsupportedModelDirect(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatalf("AutoMigrate: %v", err)
+	}
 	if err := db.Where("application = ? AND name = ?", "base", "Currency").FirstOrCreate(&meta.Model{
 		Name: "Currency", Application: "base", Path: "/tmp", ModelTable: "base_currency",
 	}).Error; err != nil {
 		t.Fatalf("seed currency: %v", err)
 	}
-	_, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{Model: "base.Currency"})
-	if err == nil || status.Code(err) != codes.FailedPrecondition {
-		t.Fatalf("err = %v", err)
+	resp, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{Model: "base.Currency"})
+	if err != nil {
+		t.Fatalf("err = %v, want ok with empty defaults", err)
+	}
+	if len(resp.GetDefaultFields()) != 0 {
+		t.Fatalf("DefaultFields = %#v, want empty", resp.GetDefaultFields())
 	}
 }
 

@@ -86,10 +86,14 @@ describe('useImportUploadForm', () => {
     const resolved = api.resolvePreviewSource();
     expect(resolved.pendingFile?.name).toBe('stage.csv');
     api.writeStagedAttachment('obj-9', resolved.raw, file);
+    // Content ids must not be written as attachmentObjectId (that id is Binding-shaped).
     expect(api.uploadFormStore.value?.getField('ImportFile')).toMatchObject({
-      attachmentObjectId: 'obj-9',
       fileName: 'stage.csv',
     });
+    expect(
+      (api.uploadFormStore.value?.getField('ImportFile') as { attachmentObjectId?: string } | null)
+        ?.attachmentObjectId,
+    ).toBeUndefined();
   });
 
   test('disposeUploadForm drops store reference', () => {

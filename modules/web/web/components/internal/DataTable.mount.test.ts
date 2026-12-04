@@ -125,6 +125,34 @@ describe('DataTable chrome', () => {
     mounted.unmount();
   });
 
+  test('meta.headerInteractive renders header in a div instead of a sort button', async () => {
+    const interactiveColumns: ColumnDef<Row, unknown>[] = [
+      {
+        accessorKey: 'Name',
+        header: () => 'Map Name',
+        cell: (ctx) => String(ctx.getValue() ?? ''),
+        enableSorting: false,
+        meta: { headerInteractive: true },
+      },
+    ];
+    const mounted = mountApp(DataTable as any, {
+      props: {
+        columns: interactiveColumns,
+        data: rows,
+        height: 120,
+        virtualize: false,
+        enableRowSelection: false,
+        enableSorting: false,
+      },
+    });
+    await flushPromises();
+    const header = mounted.q('[role=columnheader]');
+    expect(header?.querySelector('[data-interactive-header]')).not.toBeNull();
+    expect(header?.querySelector('button')).toBeNull();
+    expect(mounted.text()).toContain('Map Name');
+    mounted.unmount();
+  });
+
   test('selected rows expose data-state and keep dense header/body classes', async () => {
     const mounted = mountApp(DataTable as any, {
       props: {

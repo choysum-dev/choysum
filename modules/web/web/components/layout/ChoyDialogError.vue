@@ -15,8 +15,8 @@ const props = withDefaults(
     class?: HTMLAttributes['class'];
     /** When empty and no default slot content would render, the banner is omitted. */
     message?: string;
-    /** destructive = failure; success = completed banner in the same slot. */
-    variant?: 'destructive' | 'success';
+    /** destructive = failure; success = completed; warning = soft non-blocking notice. */
+    variant?: 'destructive' | 'success' | 'warning';
   }>(),
   {
     message: '',
@@ -38,7 +38,11 @@ const hasMessage = computed(() => text.value.length > 0);
     :class="
       cn(
         'text-sm',
-        variant === 'success' ? 'text-success' : 'text-destructive',
+        variant === 'success'
+          ? 'text-success'
+          : variant === 'warning'
+            ? 'text-warning'
+            : 'text-destructive',
         props.class,
       )
     "

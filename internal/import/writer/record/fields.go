@@ -38,6 +38,13 @@ func DefaultImportFields(model string) ([]string, error) {
 			"SupplierRank",
 			"IsActive",
 		}, nil
+	case "auth.User":
+		return []string{
+			"Username",
+			"Email",
+			"Phone",
+			"CompanyId",
+		}, nil
 	default:
 		return nil, importpkg.Errorf(importpkg.CodeModelNotFound, "import describe is not implemented for model "+model)
 	}
