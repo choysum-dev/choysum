@@ -28,9 +28,15 @@ describe('elementContains', () => {
     const ancestor = document.createElement('div');
     const other = document.createElement('span');
     document.body.appendChild(other);
-    Object.defineProperty(ancestor, 'contains', { value: undefined });
-    expect(elementContains(ancestor, other)).toBe(false);
-    other.remove();
+    Object.defineProperty(ancestor, 'contains', {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      expect(elementContains(ancestor, other)).toBe(false);
+    } finally {
+      other.remove();
+    }
   });
 });
 
@@ -89,10 +95,19 @@ describe('focusMovedIntoOwnedPortal', () => {
     trigger.setAttribute('aria-controls', 'walk-portal');
     root.appendChild(trigger);
     const originalContains = portal.contains;
-    Object.defineProperty(portal, 'contains', { value: undefined });
-    expect(focusMovedIntoOwnedPortal(root, item)).toBe(true);
-    Object.defineProperty(portal, 'contains', { value: originalContains });
-    portal.remove();
+    Object.defineProperty(portal, 'contains', {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      expect(focusMovedIntoOwnedPortal(root, item)).toBe(true);
+    } finally {
+      Object.defineProperty(portal, 'contains', {
+        configurable: true,
+        value: originalContains,
+      });
+      portal.remove();
+    }
   });
 
   test('returns true when focus moves into a portaled popup owned by the field', () => {

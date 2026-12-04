@@ -878,15 +878,6 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
     dispatchFocusOut(inner);
     await flushPromises();
     expect(m.q('[data-slot="field-error"]')).toBeFalsy();
-    // Exercise owned-portal helper branches without affecting reveal assertions below.
-    dispatchFocusOut({} as unknown as EventTarget);
-    await flushPromises();
-    const missingPortalTarget = document.createElement('button');
-    missingPortalTarget.type = 'button';
-    document.body.appendChild(missingPortalTarget);
-    dispatchFocusOut(missingPortalTarget);
-    await flushPromises();
-    missingPortalTarget.remove();
     // Focus moved into a portaled popup owned by this field — still not a blur.
     const portal = document.createElement('div');
     portal.id = 'portal-list';
