@@ -572,4 +572,17 @@ describe('ChoyFormView workspace height', () => {
     expect(holder.target).toBeNull();
     embedded.unmount();
   });
+
+  test('exposedFormData prefers localStore values over controller draft', async () => {
+    const local = createUiModelStore({
+      fields: [{ name: 'WizardStep', label: 'Step', type: 'varchar' }],
+      initialValues: { WizardStep: 'local-only' },
+    });
+    const m = mountForm({ localStore: local, viewMode: 'edit' });
+    await flushPromises();
+    const exposed = m.setupState().exposedFormData as { value?: Record<string, unknown> } | Record<string, unknown>;
+    const data = 'value' in (exposed as object) ? (exposed as { value: Record<string, unknown> }).value : exposed;
+    expect(data).toEqual({ WizardStep: 'local-only' });
+    m.unmount();
+  });
 });

@@ -601,12 +601,12 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:183
+#: web/components/field/ChoyManyToManyRefTagsField.vue:191
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Create \"%s\""
 msgstr "创建“%s”"
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:192
+#: web/components/field/ChoyManyToManyRefTagsField.vue:200
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Create failed"
 msgstr "创建失败"
@@ -616,7 +616,7 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "OK"
 msgstr "确定"
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:127
+#: web/components/field/ChoyManyToManyRefTagsField.vue:133
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Please select..."
 msgstr "请选择…"
@@ -626,7 +626,7 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Remove"
 msgstr "移除"
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:128
+#: web/components/field/ChoyManyToManyRefTagsField.vue:134
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Select related items"
 msgstr "选择关联项"
@@ -1101,7 +1101,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Clear"
 msgstr "清除"
 
-#: web/components/field/ChoySelectionField.vue:443
+#: web/components/field/ChoySelectionField.vue:456
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Invalid option value: %s"
 msgstr "无效的选项值：%s"
@@ -1131,7 +1131,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Show options"
 msgstr "显示选项"
 
-#: web/components/field/ChoySelectionField.vue:441
+#: web/components/field/ChoySelectionField.vue:451
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Value must be a string"
 msgstr "值必须为字符串"
@@ -1496,17 +1496,17 @@ msgctxt "web/components/layout/ChoyConnectivityPill"
 msgid "Retry connection"
 msgstr "重试连接"
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:36 web/components/layout/ChoyCopyablePageTitle.vue:55
+#: web/components/layout/ChoyCopyablePageTitle.vue:39 web/components/layout/ChoyCopyablePageTitle.vue:62
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copied"
 msgstr "已复制"
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:36
+#: web/components/layout/ChoyCopyablePageTitle.vue:40
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copy"
 msgstr "复制"
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:59
+#: web/components/layout/ChoyCopyablePageTitle.vue:67
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copy failed"
 msgstr "复制失败"
@@ -1551,17 +1551,22 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Update on %s (%s)"
 msgstr "%s (%s) 有更新"
 
-#: web/components/layout/ChoyPageIoMenu.vue:149
+#: web/components/layout/ChoyPageIoMenu.vue:143
+msgctxt "web/components/layout/ChoyPageIoMenu"
+msgid "Customize export fields"
+msgstr "自定义导出字段"
+
+#: web/components/layout/ChoyPageIoMenu.vue:181
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Import and export"
 msgstr "导入与导出"
 
-#: web/components/layout/ChoyPageIoMenu.vue:149
+#: web/components/layout/ChoyPageIoMenu.vue:181
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "More actions"
 msgstr "更多操作"
 
-#: web/components/layout/ChoyPageIoMenu.vue:128
+#: web/components/layout/ChoyPageIoMenu.vue:160 web/components/layout/ChoyPageIoMenu.vue:266
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "No model/store available for this action."
 msgstr "此操作没有可用的模型/存储。"
@@ -1851,7 +1856,7 @@ msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:566
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
@@ -1886,12 +1891,22 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr "请先修正表单中的错误"
 
+#: web/composables/useFormViewLifecycle.ts:358
+msgctxt "web/components/view/FormView"
+msgid "Refresh failed"
+msgstr "刷新失败"
+
+#: web/composables/useFormViewLifecycle.ts:355
+msgctxt "web/components/view/FormView"
+msgid "Refreshed"
+msgstr "已刷新"
+
 #: web/components/view/ChoyFormView.vue:77
 msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr "重置"
 
-#: web/components/view/ChoyFormView.vue:555 web/components/view/ChoyFormView.vue:562
+#: web/components/view/ChoyFormView.vue:557 web/components/view/ChoyFormView.vue:564
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -1901,7 +1916,7 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:555 web/components/view/ChoyFormView.vue:562
+#: web/components/view/ChoyFormView.vue:557 web/components/view/ChoyFormView.vue:564
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
@@ -2001,10 +2016,20 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr "重排后刷新失败"
 
+#: web/composables/useListViewActions.ts:52
+msgctxt "web/components/view/ListView"
+msgid "Failed to refresh list"
+msgstr "列表刷新失败"
+
 #: web/components/view/ChoyListView.vue:472
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr "行重排失败"
+
+#: web/composables/useListViewActions.ts:45
+msgctxt "web/components/view/ListView"
+msgid "List data refreshed"
+msgstr "列表数据已刷新"
 
 #: web/components/view/ChoyListView.vue:105 web/components/view/ChoyListView.vue:43
 msgctxt "web/components/view/ListView"
@@ -2436,6 +2461,31 @@ msgctxt "web/components/view/search/SearchFilterGroup"
 msgid "Remove group"
 msgstr "移除分组"
 
+#: web/composables/export/useQuickRecordExport.ts:93
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export failed."
+msgstr "导出失败。"
+
+#: web/composables/export/useQuickRecordExport.ts:85
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export finished."
+msgstr "导出完成。"
+
+#: web/composables/export/useQuickRecordExport.ts:88
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export returned no file."
+msgstr "导出未返回文件。"
+
+#: web/composables/export/useQuickRecordExport.ts:58
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "No columns available to export."
+msgstr "没有可导出的列。"
+
+#: web/composables/export/useQuickRecordExport.ts:48
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "No model/store available for this action."
+msgstr "此操作没有可用的模型/存储。"
+
 #: web/composables/resolveViewSurfaceErrorCopy.ts:76
 msgctxt "web/composables/resolveViewSurfaceErrorCopy@resolveViewSurfaceErrorCopy"
 msgid "Connection lost"
@@ -2541,22 +2591,22 @@ msgctxt "web/composables/useChoyMessage"
 msgid "Warning"
 msgstr "警告"
 
-#: web/composables/useFormViewLifecycle.ts:145
+#: web/composables/useFormViewLifecycle.ts:148
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/composables/useFormViewLifecycle.ts:144
+#: web/composables/useFormViewLifecycle.ts:147
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/composables/useFormViewLifecycle.ts:141
+#: web/composables/useFormViewLifecycle.ts:144
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
-#: web/composables/useFormViewLifecycle.ts:140
+#: web/composables/useFormViewLifecycle.ts:143
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "You have unsaved changes. Discard them?"
 msgstr "有未保存的更改。要放弃吗？"
@@ -2621,177 +2671,217 @@ msgctxt "web/composables/useRecordIoMenu"
 msgid "Import"
 msgstr "导入"
 
-#: web/export/ExportPanel.vue:49
+#: web/export/ExportPanel.vue:66
 msgctxt "web/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr "CSV 已存为文档 %ref。"
 
-#: web/export/ExportPanel.vue:44
+#: web/export/ExportPanel.vue:76
 msgctxt "web/export/ExportPanel"
-msgid "Cancel"
-msgstr "取消"
+msgid "Cancel template name"
+msgstr "取消模板名称"
 
-#: web/export/ExportPanel.vue:43
+#: web/export/ExportPanel.vue:62
+msgctxt "web/export/ExportPanel"
+msgid "Close"
+msgstr "关闭"
+
+#: web/export/ExportPanel.vue:75
+msgctxt "web/export/ExportPanel"
+msgid "Confirm template name"
+msgstr "确认模板名称"
+
+#: web/export/ExportPanel.vue:61
 msgctxt "web/export/ExportPanel"
 msgid "Customize fields…"
 msgstr "自定义字段…"
 
-#: web/export/ExportPanel.vue:55
+#: web/export/ExportPanel.vue:74
 msgctxt "web/export/ExportPanel"
-msgid "Delete"
-msgstr "删除"
+msgid "Delete template"
+msgstr "删除模板"
 
-#: web/export/ExportPanel.vue:47
+#: web/export/ExportPanel.vue:64
 msgctxt "web/export/ExportPanel"
 msgid "Done"
 msgstr "完成"
 
-#: web/export/ExportPanel.vue:42
+#: web/export/ExportPanel.vue:63
 msgctxt "web/export/ExportPanel"
 msgid "Export"
 msgstr "导出"
 
-#: web/export/ExportPanel.vue:59
+#: web/export/ExportPanel.vue:60
 msgctxt "web/export/ExportPanel"
-msgid "Export %count row(s) matching the current filters."
-msgstr "导出当前筛选匹配的 %count 行。"
+msgid "Export Data"
+msgstr "导出数据"
 
-#: web/export/ExportPanel.vue:58
-msgctxt "web/export/ExportPanel"
-msgid "Export %count selected row(s)."
-msgstr "导出已选中的 %count 行。"
-
-#: web/export/ExportPanel.vue:46
-msgctxt "web/export/ExportPanel"
-msgid "Export CSV"
-msgstr "导出 CSV"
-
-#: web/export/ExportPanel.vue:48
+#: web/export/ExportPanel.vue:65
 msgctxt "web/export/ExportPanel"
 msgid "Export completed"
 msgstr "导出完成"
 
-#: web/export/ExportPanel.vue:60
+#: web/export/ExportPanel.vue:67
 msgctxt "web/export/ExportPanel"
-msgid "Export rows matching the current filters."
-msgstr "导出当前筛选匹配的行。"
+msgid "Export returned no file."
+msgstr "导出未返回文件。"
 
-#: web/export/ExportPanel.vue:53
-msgctxt "web/export/ExportPanel"
-msgid "Load template"
-msgstr "加载模板"
-
-#: web/export/ExportPanel.vue:50
+#: web/export/ExportPanel.vue:68
 msgctxt "web/export/ExportPanel"
 msgid "Loading fields…"
 msgstr "正在加载字段…"
 
-#: web/export/ExportPanel.vue:51
+#: web/export/ExportPanel.vue:69
 msgctxt "web/export/ExportPanel"
 msgid "No exportable fields were returned."
 msgstr "未返回可导出字段。"
 
-#: web/export/ExportPanel.vue:45
+#: web/export/ExportPanel.vue:73
 msgctxt "web/export/ExportPanel"
-msgid "Preview"
-msgstr "预览"
+msgid "Rename template"
+msgstr "重命名模板"
 
-#: web/export/ExportPanel.vue:54
+#: web/export/ExportPanel.vue:72
 msgctxt "web/export/ExportPanel"
 msgid "Save template"
 msgstr "保存模板"
 
-#: web/export/ExportPanel.vue:52
+#: web/export/ExportPanel.vue:70
 msgctxt "web/export/ExportPanel"
-msgid "Saved templates"
-msgstr "已保存模板"
+msgid "Select a template…"
+msgstr "选择模板…"
 
-#: web/export/ExportPanel.vue:57
+#: web/export/ExportPanel.vue:71
 msgctxt "web/export/ExportPanel"
-msgid "Shared"
-msgstr "共享"
+msgid "Set the template name…"
+msgstr "设置模板名称…"
 
-#: web/export/ExportPanel.vue:56
-msgctxt "web/export/ExportPanel"
-msgid "Template name"
-msgstr "模板名称"
+#: web/export/ExportPathsField.vue:256
+msgctxt "web/export/ExportPathsField"
+msgid "%count fields"
+msgstr "%count 个字段"
 
-#: web/import/ImportPanel.vue:71
+#: web/export/ExportPathsField.vue:101
+msgctxt "web/export/ExportPathsField"
+msgid "Add field"
+msgstr "添加字段"
+
+#: web/export/ExportPathsField.vue:99
+msgctxt "web/export/ExportPathsField"
+msgid "Add fields with +"
+msgstr "用 + 添加字段"
+
+#: web/export/ExportPathsField.vue:97
+msgctxt "web/export/ExportPathsField"
+msgid "Available fields"
+msgstr "可用字段"
+
+#: web/export/ExportPathsField.vue:98
+msgctxt "web/export/ExportPathsField"
+msgid "Fields to export"
+msgstr "要导出的字段"
+
+#: web/export/ExportPathsField.vue:17
+msgctxt "web/export/ExportPathsField"
+msgid "Loading…"
+msgstr "加载中…"
+
+#: web/export/ExportPathsField.vue:20
+msgctxt "web/export/ExportPathsField"
+msgid "No fields"
+msgstr "无可用字段"
+
+#: web/export/ExportPathsField.vue:254
+msgctxt "web/export/ExportPathsField"
+msgid "No fields selected"
+msgstr "未选择字段"
+
+#: web/export/ExportPathsField.vue:102
+msgctxt "web/export/ExportPathsField"
+msgid "Remove field"
+msgstr "移除字段"
+
+#: web/export/ExportPathsField.vue:103
+msgctxt "web/export/ExportPathsField"
+msgid "Reorder field"
+msgstr "调整字段顺序"
+
+#: web/export/ExportPathsField.vue:100
+msgctxt "web/export/ExportPathsField"
+msgid "Search…"
+msgstr "搜索…"
+
+#: web/import/ImportPanel.vue:67
+msgctxt "web/import/ImportPanel"
+msgid "CSV file"
+msgstr "CSV 文件"
+
+#: web/import/ImportPanel.vue:74
 msgctxt "web/import/ImportPanel"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/import/ImportPanel.vue:69
+#: web/import/ImportPanel.vue:72
 msgctxt "web/import/ImportPanel"
 msgid "Code"
 msgstr "编码"
 
-#: web/import/ImportPanel.vue:74
+#: web/import/ImportPanel.vue:77
 msgctxt "web/import/ImportPanel"
 msgid "Done"
 msgstr "完成"
 
-#: web/import/ImportPanel.vue:63
-msgctxt "web/import/ImportPanel"
-msgid "Drop CSV here or click to browse"
-msgstr "拖放 CSV 到此处或点击浏览"
-
-#: web/import/ImportPanel.vue:68
+#: web/import/ImportPanel.vue:71
 msgctxt "web/import/ImportPanel"
 msgid "Field"
 msgstr "字段"
 
-#: web/import/ImportPanel.vue:61 web/import/ImportPanel.vue:73 web/import/ImportPanel.vue:85
+#: web/import/ImportPanel.vue:65 web/import/ImportPanel.vue:76 web/import/ImportPanel.vue:88
 msgctxt "web/import/ImportPanel"
 msgid "Import"
 msgstr "导入"
 
-#: web/import/ImportPanel.vue:75
+#: web/import/ImportPanel.vue:78
 msgctxt "web/import/ImportPanel"
 msgid "Import completed"
 msgstr "导入完成"
 
-#: web/import/ImportPanel.vue:65
+#: web/import/ImportPanel.vue:68
 msgctxt "web/import/ImportPanel"
 msgid "Map each CSV column to an importable field. Leave blank to use the header as the field path."
 msgstr "将每个 CSV 列映射到可导入字段。留空则使用表头作为字段路径。"
 
-#: web/import/ImportPanel.vue:70
+#: web/import/ImportPanel.vue:73
 msgctxt "web/import/ImportPanel"
 msgid "Message"
 msgstr "消息"
 
-#: web/import/ImportPanel.vue:72 web/import/ImportPanel.vue:84
+#: web/import/ImportPanel.vue:75 web/import/ImportPanel.vue:87
 msgctxt "web/import/ImportPanel"
 msgid "Preview"
 msgstr "预览"
 
-#: web/import/ImportPanel.vue:67
+#: web/import/ImportPanel.vue:70
 msgctxt "web/import/ImportPanel"
 msgid "Row"
 msgstr "行"
 
-#: web/import/ImportPanel.vue:76
+#: web/import/ImportPanel.vue:79
 msgctxt "web/import/ImportPanel"
 msgid "Rows were imported successfully."
 msgstr "行已成功导入。"
 
-#: web/import/ImportPanel.vue:66
+#: web/import/ImportPanel.vue:69
 msgctxt "web/import/ImportPanel"
 msgid "Same as header"
 msgstr "与表头相同"
 
-#: web/import/ImportPanel.vue:64
-msgctxt "web/import/ImportPanel"
-msgid "Suggested columns"
-msgstr "建议列"
-
-#: web/import/ImportPanel.vue:83
+#: web/import/ImportPanel.vue:86
 msgctxt "web/import/ImportPanel"
 msgid "Upload CSV"
 msgstr "上传 CSV"
 
-#: web/import/ImportPanel.vue:62
+#: web/import/ImportPanel.vue:66
 msgctxt "web/import/ImportPanel"
 msgid "Upload a UTF-8 CSV. Map columns to importable fields from the catalog."
 msgstr "上传 UTF-8 CSV。将列映射到目录中的可导入字段。"
@@ -3191,17 +3281,12 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Edit Export Template"
 msgstr "编辑导出模板"
 
-#: web/views/ExportTemplateFormView.vue:30
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Empty means shared with all logged-in users. Cannot assign another user."
-msgstr "留空表示对所有登录用户共享。不能指定其他用户。"
-
 #: web/views/export_template_actions.ts:14
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Export Template"
 msgstr "导出模板"
 
-#: web/views/ExportTemplateFormView.vue:41
+#: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Fields"
 msgstr "字段"
@@ -3211,7 +3296,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Identity"
 msgstr "标识"
 
-#: web/views/ExportTemplateFormView.vue:33
+#: web/views/ExportTemplateFormView.vue:30
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Import Compatible"
 msgstr "兼容导入"
@@ -3226,12 +3311,17 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Name"
 msgstr "名称"
 
-#: web/views/ExportTemplateFormView.vue:41
+#: web/views/ExportTemplateFormView.vue:27
+msgctxt "web/views/ExportTemplateFormView"
+msgid "Options"
+msgstr "选项"
+
+#: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Ordered export field paths (slash-separated). Prefer ExportPanel to pick fields."
 msgstr "有序导出字段路径（斜杠分隔）。推荐在导出面板中勾选字段。"
 
-#: web/views/ExportTemplateFormView.vue:38
+#: web/views/ExportTemplateFormView.vue:35
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr "载荷"
@@ -3240,16 +3330,6 @@ msgstr "载荷"
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
 msgstr "必填"
-
-#: web/views/ExportTemplateFormView.vue:27
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Sharing"
-msgstr "共享"
-
-#: web/views/ExportTemplateFormView.vue:30
-msgctxt "web/views/ExportTemplateFormView"
-msgid "User"
-msgstr "用户"
 
 #: web/views/ExportTemplateListView.vue:13
 msgctxt "web/views/ExportTemplateListView"
@@ -4015,14 +4095,6 @@ msgstr "用户"
 #~ msgstr "刷新"
 
 #~ msgctxt "web/components/view/FormView"
-#~ msgid "Refresh failed"
-#~ msgstr "刷新失败"
-
-#~ msgctxt "web/components/view/FormView"
-#~ msgid "Refreshed"
-#~ msgstr "已刷新"
-
-#~ msgctxt "web/components/view/FormView"
 #~ msgid "System actions"
 #~ msgstr "系统操作"
 
@@ -4073,14 +4145,6 @@ msgstr "用户"
 #~ msgctxt "web/components/view/ListView"
 #~ msgid "Delete failed"
 #~ msgstr "删除失败"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "Failed to refresh list"
-#~ msgstr "列表刷新失败"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "List data refreshed"
-#~ msgstr "列表数据已刷新"
 
 #~ msgctxt "web/components/view/ListView"
 #~ msgid "Refresh"
@@ -4182,13 +4246,57 @@ msgstr "用户"
 #~ msgid "No menus available"
 #~ msgstr "暂无可用菜单"
 
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Delete"
+#~ msgstr "删除"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Export %count row(s) matching the current filters."
+#~ msgstr "导出当前筛选匹配的 %count 行。"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Export %count selected row(s)."
+#~ msgstr "导出已选中的 %count 行。"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Export rows matching the current filters."
+#~ msgstr "导出当前筛选匹配的行。"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Load template"
+#~ msgstr "加载模板"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Preview"
+#~ msgstr "预览"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Saved templates"
+#~ msgstr "已保存模板"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Shared"
+#~ msgstr "共享"
+
+#~ msgctxt "web/export/ExportPanel"
+#~ msgid "Template name"
+#~ msgstr "模板名称"
+
 #~ msgctxt "web/import/ImportPanel"
 #~ msgid "CSV column"
 #~ msgstr "CSV 列"
 
 #~ msgctxt "web/import/ImportPanel"
+#~ msgid "Drop CSV here or click to browse"
+#~ msgstr "拖放 CSV 到此处或点击浏览"
+
+#~ msgctxt "web/import/ImportPanel"
 #~ msgid "Import field"
 #~ msgstr "导入字段"
+
+#~ msgctxt "web/import/ImportPanel"
+#~ msgid "Suggested columns"
+#~ msgstr "建议列"
 
 #~ msgctxt "web/menu/menus"
 #~ msgid "Favorites"
@@ -4245,6 +4353,18 @@ msgstr "用户"
 #~ msgctxt "web/views/AppSettingListView"
 #~ msgid "Settings View"
 #~ msgstr "设置视图"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "Empty means shared with all logged-in users. Cannot assign another user."
+#~ msgstr "留空表示对所有登录用户共享。不能指定其他用户。"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "Sharing"
+#~ msgstr "共享"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "User"
+#~ msgstr "用户"
 
 #~ msgctxt "web/views/UserFilterFormView"
 #~ msgid "Copy Favorite"

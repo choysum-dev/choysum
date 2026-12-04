@@ -36,11 +36,19 @@ const Create = mutableFn(async (values: any) => ({
   CreatedUid: 'me',
 }));
 const DeleteById = mutableFn(async () => 1);
+const UpdateById = mutableFn(async (id: string, values: any) => ({
+  Id: id,
+  Name: values.Name,
+  Fields: values.Fields ?? ['Name'],
+  ImportCompatible: !!values.ImportCompatible,
+  UserId: 'me',
+  CreatedUid: 'me',
+}));
 
 function deps() {
   return {
     createModelStore: ((model: string) =>
-      model === 'web.ExportTemplate' ? { Search, Create, DeleteById } : {}) as any,
+      model === 'web.ExportTemplate' ? { Search, Create, DeleteById, UpdateById } : {}) as any,
     actorUserId: (() => actorId) as any,
   };
 }
@@ -89,6 +97,14 @@ describe('useExportTemplates', () => {
       CreatedUid: 'me',
     }));
     DeleteById.reset(async () => 1);
+    UpdateById.reset(async (id: string, values: any) => ({
+      Id: id,
+      Name: values.Name,
+      Fields: values.Fields ?? ['Name'],
+      ImportCompatible: !!values.ImportCompatible,
+      UserId: 'me',
+      CreatedUid: 'me',
+    }));
   });
 
   test('load queries own and shared templates for target model', async () => {
@@ -304,17 +320,18 @@ describe('useExportTemplates', () => {
     Create.setImpl(async () => ({
       Id: 'tpl-2',
       Fields: ['Name'],
-      UserId: null,
+      UserId: 'me',
     }));
     const api = runHook();
-    const saved = await api.saveCurrent({ name: 'Fallback', shared: true, fields: ['Name'] });
+    const saved = await api.saveCurrent({ name: 'Fallback', fields: ['Name'] });
     expect(saved).toMatchObject({
       Id: 'tpl-2',
       Name: 'Fallback',
-      shared: true,
+      shared: false,
       createUid: 'me',
       canDelete: true,
     });
+    expect(Create.calls[0]![0]).toMatchObject({ UserId: 'me' });
   });
 
   test('saveCurrent treats omitted fields as empty and returns null', async () => {
@@ -332,26 +349,27 @@ describe('useExportTemplates', () => {
       UserId: null,
     }));
     const api = runHook();
-    const saved = await api.saveCurrent({ name: 'FallbackName', shared: true, fields: ['Name'] });
+    const saved = await api.saveCurrent({ name: 'FallbackName', fields: ['Name'] });
     expect(saved).toMatchObject({
       Id: 'tpl-3',
       Name: 'FallbackName',
       createUid: '',
       shared: true,
     });
+    const payload = Create.calls[0]![0] as Record<string, unknown>;
+    expect(!('UserId' in payload)).toBe(true);
   });
 
-  test('saveCurrent supports shared and import-compatible templates', async () => {
+  test('saveCurrent supports import-compatible private templates', async () => {
     const api = runHook();
     const saved = await api.saveCurrent({
-      name: 'Shared cols',
-      shared: true,
+      name: 'Import cols',
       fields: ['Name'],
       importCompatible: true,
     });
-    expect(saved?.shared).toBe(true);
+    expect(saved?.shared).toBe(false);
     expect(Create.calls[0]![0]).toMatchObject({
-      UserId: null,
+      UserId: 'me',
       ImportCompatible: true,
     });
     expect(Array.isArray(Create.calls[0]![1])).toBe(true);
@@ -383,5 +401,42 @@ describe('useExportTemplates', () => {
     await api.remove('   ');
     await api.remove(null as any);
     expect(DeleteById.calls.length).toBe(0);
+  });
+
+  test('rename updates Name and reloads', async () => {
+    Search.setImpl(async () => [
+      { Id: 'tpl-1', Name: 'Renamed', Fields: ['Name'], UserId: 'me', CreatedUid: 'me' },
+    ]);
+    const api = runHook();
+    const renamed = await api.rename('tpl-1', 'Renamed');
+    expect(UpdateById.calls.length).toBe(1);
+    expect(UpdateById.calls[0]).toEqual([
+      'tpl-1',
+      { Name: 'Renamed' },
+      ['Id', 'Name', 'Fields', 'ImportCompatible', 'UserId', 'CreatedUid'],
+    ]);
+    expect(renamed).toMatchObject({ Id: 'tpl-1', Name: 'Renamed', canDelete: true });
+  });
+
+  test('rename returns null for blank id or name', async () => {
+    const api = runHook();
+    expect(await api.rename('', 'x')).toBeNull();
+    expect(await api.rename('tpl-1', '  ')).toBeNull();
+    expect(UpdateById.calls.length).toBe(0);
+  });
+
+  test('rename rebuilds item from UpdateById when reload list omits id', async () => {
+    Search.setImpl(async () => []);
+    UpdateById.setImpl(async (id: string, values: any) => ({
+      Id: id,
+      Name: values.Name,
+      Fields: ['Code'],
+      ImportCompatible: false,
+      UserId: 'me',
+      CreatedUid: 'me',
+    }));
+    const api = runHook();
+    const hit = await api.rename('tpl-miss', 'After');
+    expect(hit).toMatchObject({ Id: 'tpl-miss', Name: 'After', Fields: ['Code'], canDelete: true });
   });
 });

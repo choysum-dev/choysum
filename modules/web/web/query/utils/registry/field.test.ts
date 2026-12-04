@@ -3,7 +3,9 @@
 
 import {
   clearFieldsByStore,
+  collapseExportDefaultPaths,
   exportFieldSelection,
+  exportPrimaryFieldSelection,
   pathsToFieldSelection,
   registerFieldPath,
   unregisterFieldPath,
@@ -57,4 +59,57 @@ test('exportFieldSelection unregister of nested path does not drop bare parent r
   expect(exportFieldSelection(storeId).filter(p => p !== 'Id')).toEqual(['CurrencyId']);
 
   clearFieldsByStore(storeId);
+});
+
+test('exportPrimaryFieldSelection keeps list column order and skips companions', () => {
+  const storeId = 'base.Company:export-order';
+  clearFieldsByStore(storeId);
+
+  // Companion registers first (Many2One setup), then list columns mount in view order.
+  registerFieldPath(storeId, 'ParentId.DisplayName', { companion: true });
+  registerFieldPath(storeId, 'Name');
+  registerFieldPath(storeId, 'Code');
+  registerFieldPath(storeId, 'ParentId.Name');
+  registerFieldPath(storeId, 'ParentId');
+  registerFieldPath(storeId, 'CreatedAt');
+  registerFieldPath(storeId, 'UpdatedAt');
+
+  expect(exportPrimaryFieldSelection(storeId)).toEqual([
+    'Name',
+    'Code',
+    'ParentId.Name',
+    'ParentId',
+    'CreatedAt',
+    'UpdatedAt',
+  ]);
+  expect(collapseExportDefaultPaths(exportPrimaryFieldSelection(storeId))).toEqual([
+    'Name',
+    'Code',
+    'ParentId',
+    'CreatedAt',
+    'UpdatedAt',
+  ]);
+
+  clearFieldsByStore(storeId);
+});
+
+test('registerFieldPath companion does not add to primary order', () => {
+  const storeId = 'demo.OnlyCompanion';
+  clearFieldsByStore(storeId);
+  registerFieldPath(storeId, 'PartnerId.DisplayName', { companion: true });
+  expect(exportFieldSelection(storeId)).toContain('PartnerId.DisplayName');
+  expect(exportPrimaryFieldSelection(storeId)).toEqual([]);
+  clearFieldsByStore(storeId);
+});
+
+test('collapseExportDefaultPaths prefers bare root segment when nested paths exist', () => {
+  expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId', 'Code'])).toEqual(['ParentId', 'Code']);
+});
+
+test('collapseExportDefaultPaths picks shortest nested path when bare root is absent', () => {
+  // Same length → localeCompare; Code sorts before Name.
+  expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId.Code', 'Email'])).toEqual([
+    'ParentId.Code',
+    'Email',
+  ]);
 });

@@ -41,11 +41,21 @@ function installClient() {
 
 test('core/web export client: calls ExportHub describeFields with model', async () => {
   const { client, describeFields } = installClient();
-  describeFields.resolve({ fields: [], defaultFields: ['Name'] });
+  describeFields.resolve({ fields: [{ path: 'Name', label: 'Name' }] });
   const resp = await client.describeExportFields('partner.Partner');
-  expect(resp.defaultFields).toEqual(['Name']);
+  expect(resp.fields).toEqual([{ path: 'Name', label: 'Name' }]);
   expect(describeFields.calls[0]?.args).toEqual([
-    create(DescribeFieldsRequestSchema, { model: 'partner.Partner' }),
+    create(DescribeFieldsRequestSchema, { model: 'partner.Partner', parentPath: '' }),
+    undefined,
+  ]);
+});
+
+test('core/web export client: describeExportFields passes parentPath', async () => {
+  const { client, describeFields } = installClient();
+  describeFields.resolve({ fields: [{ path: 'CompanyId/Code', label: 'Company / Code' }] });
+  await client.describeExportFields('partner.Partner', undefined, 'CompanyId');
+  expect(describeFields.calls[0]?.args).toEqual([
+    create(DescribeFieldsRequestSchema, { model: 'partner.Partner', parentPath: 'CompanyId' }),
     undefined,
   ]);
 });
@@ -86,7 +96,7 @@ test('core/web export client: passes abort signal to export hub calls', async ()
   await client.previewExport({ model: 'base.Country' }, signal);
   await client.runExport({ model: 'base.Country' }, signal);
   expect(describeFields.calls[0]?.args).toEqual([
-    create(DescribeFieldsRequestSchema, { model: 'base.Country' }),
+    create(DescribeFieldsRequestSchema, { model: 'base.Country', parentPath: '' }),
     { signal },
   ]);
   expect(preview.calls[0]?.args[1]).toEqual({ signal });

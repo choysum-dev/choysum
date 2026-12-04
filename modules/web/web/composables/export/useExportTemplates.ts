@@ -129,7 +129,6 @@ export function useExportTemplates(modelRef: () => string, deps: ExportTemplates
 
   async function saveCurrent(opts: {
     name: string;
-    shared?: boolean;
     fields: string[];
     importCompatible?: boolean;
   }): Promise<ExportTemplateItem | null> {
@@ -138,6 +137,7 @@ export function useExportTemplates(modelRef: () => string, deps: ExportTemplates
     const fields = (opts.fields ?? []).map(String).filter(Boolean);
     if (!application || !modelName || !name || fields.length === 0) return null;
 
+    // Wizard/admin UIs always create private templates (UserId = actor).
     const me = resolveActorUserId();
     const store = exportTemplateStore() as any;
     const values: Record<string, unknown> = {
@@ -147,9 +147,7 @@ export function useExportTemplates(modelRef: () => string, deps: ExportTemplates
       Fields: fields,
       ImportCompatible: !!opts.importCompatible,
     };
-    if (opts.shared) {
-      values.UserId = null;
-    } else if (me) {
+    if (me) {
       values.UserId = me;
     }
     const created = await store.Create(values, [
@@ -174,6 +172,40 @@ export function useExportTemplates(modelRef: () => string, deps: ExportTemplates
     };
   }
 
+  async function rename(id: string, name: string): Promise<ExportTemplateItem | null> {
+    const trimmedId = String(id || '').trim();
+    const nextName = String(name || '').trim();
+    if (!trimmedId || !nextName) return null;
+    const store = exportTemplateStore() as any;
+    const updated = await store.UpdateById(trimmedId, { Name: nextName }, [
+      'Id',
+      'Name',
+      'Fields',
+      'ImportCompatible',
+      'UserId',
+      'CreatedUid',
+    ]);
+    await load();
+    const hit = templates.value.find(item => item.Id === trimmedId);
+    if (hit) return hit;
+    if (!updated) return null;
+    const me = resolveActorUserId();
+    const createUid = String((updated as ExportTemplateRow)?.CreatedUid || me || '').trim();
+    const ownerId = resolveUserFilterUserId((updated as ExportTemplateRow).UserId);
+    const shared = !ownerId;
+    return {
+      ...(updated as ExportTemplateRow),
+      Id: String((updated as any).Id || trimmedId),
+      Name: String((updated as any).Name || nextName),
+      Fields: Array.isArray((updated as any).Fields)
+        ? (updated as any).Fields.map(String)
+        : [],
+      shared,
+      createUid,
+      canDelete: shared ? !!me && createUid === me : !!me && ownerId === me,
+    };
+  }
+
   async function remove(id: string): Promise<void> {
     const trimmedId = String(id || '').trim();
     if (!trimmedId) return;
@@ -189,6 +221,7 @@ export function useExportTemplates(modelRef: () => string, deps: ExportTemplates
     load,
     apply,
     saveCurrent,
+    rename,
     remove,
   } as const;
 }

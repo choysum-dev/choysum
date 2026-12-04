@@ -224,7 +224,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDialogContent
       class="choy-relation-picker-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,48rem)] max-w-[min(90vw,48rem)] flex-col gap-3 overflow-hidden"
       :style="{ width: typeof dialogWidth === 'number' ? dialogWidth + 'px' : dialogWidth }"
-      :show-close-button="false"
     >
       <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ dialogTitleText }}</ChoyDialogTitle>

@@ -52,13 +52,13 @@ SPDX-License-Identifier: Apache-2.0
             >
               <span
                 class="min-w-0 flex-1 truncate text-start"
-                :class="fieldValue().value == null ? 'text-muted-foreground' : undefined"
+                :class="!hasSelectionValue(fieldValue().value) ? 'text-muted-foreground' : undefined"
               >
                 {{ displayLabelFor(record, fieldValue().value) || effectivePlaceholder }}
               </span>
               <span class="inline-flex shrink-0 items-center gap-1">
                 <button
-                  v-if="clearable && fieldValue().value != null && !(disabled || optionsLoading)"
+                  v-if="clearable && hasSelectionValue(fieldValue().value) && !(disabled || optionsLoading)"
                   type="button"
                   class="choy-selection-field__clear inline-flex text-foreground/50 hover:text-foreground"
                   :aria-label="_t('Clear')"
@@ -246,8 +246,11 @@ const triggerAriaLabel = computed(() => props.label || _t('Show options'));
 
 const binding = (props.binding ?? useField<T, P, V>({ store: props.store as ModelStore<T>, prop: props.prop as P, agg: props.agg })) as UseField<T, V>;
 
-const toView = (raw: any): string | null => (raw == null ? null : String(raw));
-const fromView = (v: string | null) => (v ?? null) as unknown as V;
+const toView = (raw: any): string | null => {
+  if (raw == null || raw === '') return null;
+  return String(raw);
+};
+const fromView = (v: string | null) => (v == null || v === '' ? null : v) as unknown as V;
 
 const lastOnchangeResult = inject<Ref<any | null>>('lastOnchangeResult', ref(null));
 
@@ -548,15 +551,25 @@ function displayLabelFor(rowRef: any | undefined, value: string | null): string 
   return opt?.label || String(value);
 }
 
+function hasSelectionValue(value: string | null | undefined): boolean {
+  return value != null && String(value).trim() !== '';
+}
+
 function onUpdate(getter: () => WritableComputedRef<string | null>, v: string | null) {
-  getter().value = (v ?? null) as any;
+  // Normalize Combobox empty commits so clear chrome and validators stay aligned.
+  getter().value = (hasSelectionValue(v) ? String(v) : null) as any;
 }
 
 const internalRule = {
   validator: (_r: unknown, value: unknown, cb: (error?: Error) => void) => {
-    if (value == null) return cb();
+    // Unset selection: null/undefined/blank are "no value" (required rule handles empty).
+    // Combobox may emit '' when a controlled null model opens/closes without a pick.
+    if (value == null || (typeof value === 'string' && value.trim() === '')) return cb();
     if (typeof value !== 'string') return cb(new Error(_t('Value must be a string')));
-    const ok = optionsFor().some(o => o.value === value);
+    const options = optionsFor();
+    // Options may still be loading (e.g. ExportTemplate Search); do not false-invalid.
+    if (options.length === 0) return cb();
+    const ok = options.some(o => o.value === value);
     if (!ok) return cb(new Error(_t('Invalid option value: %s', value)));
     cb();
   },

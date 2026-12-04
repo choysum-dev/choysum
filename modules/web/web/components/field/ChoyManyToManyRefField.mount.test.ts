@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { computed, defineComponent, h, nextTick, ref } from 'vue';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { ChoyMessage } from '../../composables/useChoyMessage';
 
 import type { UseField } from '@/web/web/composables/useField';
@@ -9,7 +10,13 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToManyRefField from './ChoyManyToManyRefField.vue';
-import { ChoyDialog, ChoyDialogContent, ChoyDialogTitle } from '@/web/web/components/layout/choyDialog';
+import {
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
+} from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
 import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
@@ -160,6 +167,18 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
       return () => h('div', { class: 'dialog-title' }, slots.default?.());
     },
   });
+  stubSfc(ChoyDialogHeader as any, {
+    name: 'DialogHeader',
+    setup(_: any, { slots }: any) {
+      return () => h('div', { class: 'dialog-header' }, slots.default?.());
+    },
+  });
+  stubSfc(ChoyDialogFooter as any, {
+    name: 'DialogFooter',
+    setup(_: any, { slots }: any) {
+      return () => h('div', { class: 'dialog-footer' }, slots.default?.());
+    },
+  });
   stubSfc(ChoyButton as any, {
     name: 'ChoyButton',
     props: {
@@ -268,8 +287,11 @@ describe('ChoyManyToManyRefField mount coverage', () => {
   let lastOnchangeResult: any;
   let msgWarn: ReturnType<typeof fnRecorder>;
   let restoreFactory: (() => void) | undefined;
+  let pinia: Pinia;
 
   beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
     lastOnchangeResult = ref(null);
     msgWarn = fnRecorder();
     ChoyMessage.warning = msgWarn as typeof ChoyMessage.warning;
@@ -284,6 +306,8 @@ describe('ChoyManyToManyRefField mount coverage', () => {
     restoreSfc(ChoyFieldBase as any);
     restoreSfc(ChoyDialog as any);
     restoreSfc(ChoyDialogContent as any);
+    restoreSfc(ChoyDialogHeader as any);
+    restoreSfc(ChoyDialogFooter as any);
     restoreSfc(ChoyDialogTitle as any);
     restoreSfc(ChoyButton as any);
     restoreSfc(ChoyViewScope as any);
@@ -294,6 +318,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
   function mountField(props: Record<string, unknown>) {
     return mountApp(ChoyManyToManyRefField as any, {
       props: { renderMode: 'form', showIndex: true, ...props },
+      plugins: [pinia],
       provide: { lastOnchangeResult },
     });
   }
@@ -525,6 +550,52 @@ describe('ChoyManyToManyRefField mount coverage', () => {
     await nextTick();
     expect(m.q('.dialog')?.getAttribute('data-open')).toBe('1');
     m.unmount();
+  });
+
+  test('seeds hydrated cache from object draft rows before Search', async () => {
+    const search = fnRecorder(async () => [{ Id: 'seed-1', DisplayName: 'FromSearch' }]);
+    const { binding } = makeBinding({
+      items: [{ Id: 'seed-1', DisplayName: 'Preloaded' }],
+      relationStore: {
+        fullModelName: 'demo.Tag',
+        storeId: 'rel-seed',
+        Search: search,
+      },
+    });
+    const m = mountField({ binding, searchList: SearchListStub });
+    await flushPromises();
+    await nextTick();
+    expect(search.calls.length).toBe(0);
+    expect(m.q('.ov-table-stub')?.getAttribute('data-rows')).toBe('1');
+    m.unmount();
+  });
+
+  test('clears pending hydrate timer on unmount', async () => {
+    const { registerFieldPath, unregisterFieldPath } = await import('@/web/web/query/utils/registry/field');
+    const storeId = 'demo.Item:hydrate-timer';
+    registerFieldPath(storeId, 'Tags.DisplayName', { companion: true });
+    const search = fnRecorder(
+      async () =>
+        new Promise(resolve => {
+          setTimeout(() => resolve([{ Id: 't1', DisplayName: 'T' }]), 500);
+        }),
+    );
+    const { binding } = makeBinding({
+      items: ['t1'],
+      prop: 'Tags',
+      relationStore: {
+        fullModelName: 'demo.Tag',
+        storeId: 'rel-timer',
+        Search: search,
+      },
+    });
+    binding.store = { storeId, metadata: { fields: { Tags: { type: 'ManyToManyRef' } } } } as any;
+    const m = mountField({ binding, searchList: SearchListStub });
+    await flushPromises();
+    m.unmount();
+    await new Promise(r => setTimeout(r, 300));
+    expect(search.calls.length).toBe(0);
+    unregisterFieldPath(storeId, 'Tags.DisplayName');
   });
 
   test('list-cell display shows count summary instead of table', async () => {

@@ -121,4 +121,95 @@ describe('RelationTree cascade selection', () => {
     expect(ss.getHalfCheckedKeys()).toEqual([]);
     m.unmount();
   });
+
+  test('non-lazy: missing/empty children are leaves (no expand control)', async () => {
+    const data = [
+      { __id: 'leaf-missing', __label: 'Leaf missing children' },
+      { __id: 'leaf-empty', __label: 'Leaf empty', children: [] },
+      {
+        __id: 'branch',
+        __label: 'Branch',
+        children: [{ __id: 'child', __label: 'Child', children: [] }],
+      },
+    ];
+    const m = mountApp(RelationTree as any, {
+      props: {
+        data,
+        lazy: false,
+        showCheckbox: false,
+        props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const rows = ss.visibleRows as Array<{ key: string; isLeaf: boolean }>;
+    expect(rows.find(r => r.key === 'leaf-missing')?.isLeaf).toBe(true);
+    expect(rows.find(r => r.key === 'leaf-empty')?.isLeaf).toBe(true);
+    expect(rows.find(r => r.key === 'branch')?.isLeaf).toBe(false);
+    expect(m.qa('.choy-relation-tree__expand').length).toBe(1);
+    const rowClass = String(m.q('.choy-relation-tree__row')?.className || '');
+    expect(rowClass).toContain('hover:bg-muted');
+    m.unmount();
+  });
+
+  test('expandOnClickNode expands on detail=1 and emits node-dblclick', async () => {
+    const dblclicks: string[] = [];
+    const data = [
+      {
+        __id: 'branch',
+        __label: 'Branch',
+        children: [{ __id: 'child', __label: 'Child', children: [] }],
+      },
+      { __id: 'leaf', __label: 'Leaf', children: [] },
+    ];
+    const m = mountApp(RelationTree as any, {
+      props: {
+        data,
+        lazy: false,
+        showCheckbox: false,
+        expandOnClickNode: true,
+        props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
+      },
+      on: {
+        onNodeDblclick: (nodeData: { __id?: string }) => {
+          dblclicks.push(String(nodeData?.__id || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const branch = (ss.visibleRows as Array<{ key: string; isLeaf: boolean; data: any }>).find(
+      r => r.key === 'branch',
+    );
+    expect(branch).toBeTruthy();
+    ss.onRowClick(branch, { detail: 1, target: null });
+    await nextTick();
+    expect(m.q('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    // Second click of a double-click must not collapse.
+    ss.onRowClick(branch, { detail: 2, target: null });
+    await nextTick();
+    expect(m.q('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    ss.onRowDblClick(branch, { detail: 2, target: null });
+    await nextTick();
+    expect(dblclicks).toEqual(['branch']);
+    m.unmount();
+  });
+
+  test('lazy: missing children are expandable stubs, not leaves', async () => {
+    const data = [{ __id: 'lazy-parent', __label: 'Lazy parent' }];
+    const m = mountApp(RelationTree as any, {
+      props: {
+        data,
+        lazy: true,
+        showCheckbox: false,
+        props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const rows = ss.visibleRows as Array<{ key: string; isLeaf: boolean }>;
+    expect(rows.find(r => r.key === 'lazy-parent')?.isLeaf).toBe(false);
+    expect(m.qa('.choy-relation-tree__expand').length).toBe(1);
+    m.unmount();
+  });
 });

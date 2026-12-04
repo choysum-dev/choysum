@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
       class="choy-preferences-dialog flex max-h-[90vh] w-full max-w-lg flex-col gap-0 overflow-hidden p-5"
-      :show-close-button="false"
+      :show-close-button="dismissible"
       :dismissible="dismissible"
       data-testid="preferences-dialog"
     >

@@ -145,7 +145,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDialogContent
       class="choy-relation-picker-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-3 overflow-hidden"
       :style="{ width: typeof searchViewWidth === 'number' ? searchViewWidth + 'px' : searchViewWidth }"
-      :show-close-button="false"
     >
       <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ effectiveSearchViewTitle }}</ChoyDialogTitle>

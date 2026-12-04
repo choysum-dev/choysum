@@ -6,124 +6,260 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
-      class="export-panel-dialog"
-      :show-close-button="false"
+      class="export-panel-dialog flex h-[min(90vh,42rem)] max-h-[90vh] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-4 overflow-hidden p-5"
+      :show-close-button="dialogDismissible"
       :dismissible="dialogDismissible"
       @open-auto-focus.prevent
     >
-      <ChoyDialogHeader class="text-start">
+      <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ title }}</ChoyDialogTitle>
       </ChoyDialogHeader>
-      <div class="flex flex-col gap-3">
-        <p class="m-0 text-foreground">{{ scopeSummary }}</p>
+      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1 shrink-0" />
+      <ChoyDialogError v-else-if="exportDone" variant="success" class="mt-1 shrink-0">
+        <strong>{{ exportSuccessTitle }}</strong>
+        <p v-if="exportSuccessSubtitle" class="m-0 mt-1">{{ exportSuccessSubtitle }}</p>
+      </ChoyDialogError>
 
-        <details class="export-panel-fields" :open="customFieldsOpen.includes('fields')" @toggle="onFieldsToggle">
-          <summary>{{ customFieldsLabel }}</summary>
-          <div v-if="templatesEnabled" class="mb-3 flex flex-col gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <select v-model="selectedTemplateId" class="min-w-[220px] flex-[1_1_220px]">
-                <option value="">{{ templateSelectLabel }}</option>
-                <option v-for="item in exportTemplateItems" :key="item.Id" :value="item.Id">
-                  {{ item.shared ? `${item.Name} (${sharedTemplateLabel})` : item.Name }}
-                </option>
-              </select>
-              <ChoyAction size="sm" variant="outline" :disabled="!selectedTemplateId" :busy="busy" @execute="applySelectedTemplate">{{ loadTemplateLabel }}</ChoyAction>
-              <ChoyAction size="sm" variant="destructive" :disabled="!selectedTemplateCanDelete" :busy="busy" @execute="deleteSelectedTemplate">{{ deleteTemplateLabel }}</ChoyAction>
-            </div>
-            <div class="flex flex-wrap items-end gap-2">
-              <ChoyFormView
-                v-if="templateSaveFormStore"
-                :key="templateSaveFormKey"
-                ref="templateSaveFormViewRef"
-                class="flex min-w-0 flex-[1_1_280px] flex-wrap items-end gap-2"
-                :store="templateSaveFormStore"
-                view-mode="create"
-                v-bind="embeddedFormChrome"
-                :initial-values="templateSaveFormInitialValues"
-                :submit-handler="submitTemplateForm"
-                :cancel-handler="cancelHandler"
-                @change="syncTemplateStoreFromDraft"
-              >
-                <template #default>
-                  <ChoyVarcharField
-                    :store="templateSaveFormStore"
-                    prop="Name"
-                    orientation="vertical"
-                    buffer-strategy="live"
-                    class="min-w-[180px] flex-[1_1_180px]"
-                    :placeholder="templateNameLabel"
-                    data-testid="export-panel-template-name"
-                  />
-                  <ChoyBooleanField
-                    :store="templateSaveFormStore"
-                    prop="Shared"
-                    orientation="horizontal"
-                    buffer-strategy="live"
-                    data-testid="export-panel-template-shared"
-                  />
-                </template>
-              </ChoyFormView>
-              <ChoyAction size="sm" variant="outline" :disabled="!canSaveTemplate" :busy="busy" @execute="saveCurrentTemplate">{{ saveTemplateLabel }}</ChoyAction>
-            </div>
-            <p v-if="exportTemplatesLoadError" class="m-0 text-muted-foreground">{{ exportTemplatesLoadError }}</p>
-          </div>
-          <ul v-if="fieldTree.length" class="export-panel-field-list">
-            <li v-for="node in flatFieldNodes" :key="node.path">
-              <label class="inline-flex items-center gap-2">
-                <input type="checkbox" :checked="selectedFieldPaths.includes(node.path)" @change="toggleFieldPath(node.path, ($event.target as HTMLInputElement).checked)" />
-                <span>{{ node.label }}</span>
-              </label>
-            </li>
-          </ul>
-          <p v-else-if="fieldsLoading" class="m-0 text-muted-foreground">{{ loadingFieldsLabel }}</p>
-          <p v-else class="m-0 text-muted-foreground">{{ noFieldsLabel }}</p>
-        </details>
-
-        <div v-if="previewReport" role="alert" class="mt-1">{{ previewSummary }}</div>
-        <div v-if="exportDone" class="export-panel-success">
-          <strong>{{ exportSuccessTitle }}</strong>
-          <p>{{ exportSuccessSubtitle }}</p>
-        </div>
-        <div v-else-if="exportError" role="alert" class="mt-1">{{ exportError }}</div>
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <ChoyFormView
+          v-if="templateSaveFormStore"
+          :key="templateSaveFormKey"
+          ref="templateSaveFormViewRef"
+          class="export-panel-form flex min-h-0 flex-1 flex-col overflow-hidden"
+          :store="templateSaveFormStore"
+          :local-store="templateSaveFormStore"
+          view-mode="create"
+          v-bind="embeddedFormChrome"
+          :initial-values="templateSaveFormInitialValues"
+          :submit-handler="submitTemplateForm"
+          :cancel-handler="cancelHandler"
+        >
+          <template #default>
+            <ExportPathsField
+              :store="templateSaveFormStore"
+              prop="FieldPaths"
+              orientation="vertical"
+              buffer-strategy="live"
+              :hide-label="true"
+              :nodes="fieldTree"
+              :loading="fieldsLoading"
+              :loading-text="loadingFieldsLabel"
+              :empty-text="noFieldsLabel"
+              :load-children="loadFieldChildren"
+              data-testid="export-panel-field-paths"
+            >
+              <template #right-toolbar>
+                <div
+                  v-if="templatesEnabled"
+                  class="flex shrink-0 flex-col gap-1"
+                  data-testid="export-panel-template-bar"
+                >
+                  <div class="flex min-h-control min-w-0 items-center gap-1">
+                    <template v-if="templateBarMode === 'browse'">
+                      <div class="min-w-0 flex-1" data-testid="export-panel-template-select">
+                        <ChoySelectionField
+                          :store="templateSaveFormStore"
+                          prop="SelectedTemplateId"
+                          orientation="vertical"
+                          buffer-strategy="live"
+                          class="min-w-0 w-full"
+                          :clearable="true"
+                          :hide-label="true"
+                          :placeholder="templateSelectPlaceholder"
+                        />
+                      </div>
+                      <!-- Odoo: no selection → save; selected → rename + delete. -->
+                      <button
+                        v-if="!selectedTemplateId"
+                        type="button"
+                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        data-testid="export-panel-template-save"
+                        :aria-label="saveTemplateAriaLabel"
+                        :disabled="!canStartTemplateSave || busy"
+                        @click="beginTemplateCreate"
+                      >
+                        <Save class="size-3.5" aria-hidden="true" />
+                      </button>
+                      <template v-else>
+                        <button
+                          type="button"
+                          class="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                          data-testid="export-panel-template-rename"
+                          :aria-label="renameTemplateAriaLabel"
+                          :disabled="!canManageSelectedTemplate || busy"
+                          @click="beginTemplateRename"
+                        >
+                          <Pencil class="size-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          class="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                          data-testid="export-panel-template-delete"
+                          :aria-label="deleteTemplateAriaLabel"
+                          :disabled="!canManageSelectedTemplate || busy"
+                          @click="deleteSelectedTemplate"
+                        >
+                          <Trash2 class="size-3.5" aria-hidden="true" />
+                        </button>
+                      </template>
+                    </template>
+                    <template v-else>
+                      <Input
+                        v-model="pendingTemplateName"
+                        class="min-w-0 flex-1"
+                        :placeholder="templateNamePlaceholder"
+                        data-testid="export-panel-template-name"
+                        :disabled="busy"
+                        @keydown.enter.prevent="confirmTemplateNaming"
+                        @keydown.escape.prevent="cancelTemplateNaming"
+                      />
+                      <button
+                        type="button"
+                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        data-testid="export-panel-template-confirm"
+                        :aria-label="confirmTemplateAriaLabel"
+                        :disabled="!canSaveTemplate || busy"
+                        @click="confirmTemplateNaming"
+                      >
+                        <Check class="size-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        data-testid="export-panel-template-cancel-name"
+                        :aria-label="cancelTemplateNameAriaLabel"
+                        :disabled="busy"
+                        @click="cancelTemplateNaming"
+                      >
+                        <X class="size-3.5" aria-hidden="true" />
+                      </button>
+                    </template>
+                  </div>
+                  <p v-if="exportTemplatesLoadError" class="m-0 text-muted-foreground">
+                    {{ exportTemplatesLoadError }}
+                  </p>
+                </div>
+              </template>
+            </ExportPathsField>
+          </template>
+        </ChoyFormView>
       </div>
 
-      <ChoyDialogFooter>
-        <ChoyButton size="sm" variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
-        <ChoyAction v-if="!exportDone" size="sm" variant="outline" :busy="busy" @execute="runPreview">{{ previewActionLabel }}</ChoyAction>
-        <ChoyAction v-if="!exportDone" size="sm" variant="default" :busy="busy" @execute="commitExport">{{ exportActionLabel }}</ChoyAction>
-        <ChoyButton v-else size="sm" variant="default" @click="visible = false">{{ doneLabel }}</ChoyButton>
+      <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
+        <ChoyButton variant="outline" :disabled="busy" @click="onFooterCancel">{{ closeLabel }}</ChoyButton>
+        <ChoyAction v-if="!exportDone" variant="default" :busy="busy" @execute="commitExport">
+          {{ exportActionLabel }}
+        </ChoyAction>
+        <ChoyButton v-else variant="default" @click="visible = false">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
 </template>
+
+<style scoped>
+/*
+ * Height chain: dialog body → FormView → form-sheet → <form> → ExportPathsField host → dual-pane.
+ * Only RelationTree / ordered list scroll. Do NOT apply flex height-chain styles to nested
+ * fields in the template bar (SelectionField) — that caused first-focus layout jump.
+ */
+.export-panel-form :deep([data-testid='form-sheet']),
+.export-panel-form :deep(.choy-form-view__sheet),
+.export-panel-form :deep(form) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+.export-panel-form :deep(.export-paths-field-host) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+}
+.export-panel-form :deep(.export-paths-field-host > [data-slot='field-content']),
+.export-panel-form :deep(.export-paths-field-host > [data-slot='field-content'] > .choy-field-base__body),
+.export-panel-form
+  :deep(
+    .export-paths-field-host > [data-slot='field-content'] > .choy-field-base__body > .choy-field-base__edit-wrap
+  ),
+.export-panel-form
+  :deep(
+    .export-paths-field-host
+      > [data-slot='field-content']
+      > .choy-field-base__body
+      > .choy-field-base__edit-wrap
+      > .choy-field-base__edit-control
+  ) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+}
+.export-panel-form
+  :deep(
+    .export-paths-field-host > [data-slot='field-content'] > .choy-field-base__body > .choy-field-base__edit-wrap
+  ) {
+  align-items: stretch;
+}
+.export-panel-form :deep([data-testid='export-paths-field']) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.export-panel-form :deep([data-testid='export-panel-template-bar']) {
+  overflow-anchor: none;
+}
+</style>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
+  ChoyDialogError,
   ChoyDialogFooter,
   ChoyDialogHeader,
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
+import { Check, Pencil, Save, Trash2, X } from 'lucide-vue-next';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
-import ChoyVarcharField from '@/web/web/components/field/ChoyVarcharField.vue';
-import ChoyBooleanField from '@/web/web/components/field/ChoyBooleanField.vue';
+import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
+import Input from '@/web/web/components/vendor/ui/input/Input.vue';
+import ExportPathsField from '@/web/web/export/ExportPathsField.vue';
 import {
   useChoyFormDialogShell,
   type ChoyFormDialogViewApi,
 } from '@/web/web/composables/useChoyFormDialogShell';
+import { stripConnectErrorMessage } from '@/web/web/composables/stripConnectErrorMessage';
 import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
-import { describeExportFields, previewExport, runExport, ExportMode, type ExportFieldNode, type ExportReport } from '@/core/web/export/client';
+import type { SelectionItem } from '@/web/web/stores/modelStore';
+import {
+  describeExportFields,
+  runExport,
+  ExportMode,
+  type ExportFieldNode,
+} from '@/core/web/export/client';
 import { downloadExportCsvBytes, suggestExportFileName } from '@/core/web/export/download_csv';
 import { normalizeExportFieldPaths } from '@/core/web/export/field_paths';
-import { exportReportErrorText, exportReportHasErrors, exportPreviewSummary } from '@/core/web/export/report';
+import { exportReportErrorText, exportReportHasErrors } from '@/core/web/export/report';
 import { createTranslate } from '@/web/web/i18n';
 import { useExportTemplates } from '@/web/web/composables/export/useExportTemplates';
 
 defineOptions({ name: 'ExportPanel' });
+
+type ExportTreeNode = {
+  path: string;
+  label: string;
+  children?: ExportTreeNode[];
+  isLeaf?: boolean;
+  expandable?: boolean;
+};
 
 const props = defineProps<{
   model: string;
@@ -131,52 +267,61 @@ const props = defineProps<{
   ids?: string[];
   domain?: string;
   defaultFields?: string[];
-  filteredCount?: number;
 }>();
 
 const { _t } = createTranslate('web', { scope: 'web/export/ExportPanel' });
 
 const visible = defineModel<boolean>({ default: false });
 
-const title = _t('Export');
+const title = _t('Export Data');
 const customFieldsLabel = _t('Customize fields…');
-const cancelLabel = _t('Cancel');
-const previewActionLabel = _t('Preview');
-const exportActionLabel = _t('Export CSV');
+const closeLabel = _t('Close');
+const exportActionLabel = _t('Export');
 const doneLabel = _t('Done');
 const exportSuccessTitle = _t('Export completed');
 const exportArtifactSubtitle = _t('CSV stored as document %ref.');
+const exportNoFileLabel = _t('Export returned no file.');
 const loadingFieldsLabel = _t('Loading fields…');
 const noFieldsLabel = _t('No exportable fields were returned.');
-const templateSelectLabel = _t('Saved templates');
-const loadTemplateLabel = _t('Load template');
-const saveTemplateLabel = _t('Save template');
-const deleteTemplateLabel = _t('Delete');
-const templateNameLabel = _t('Template name');
-const sharedTemplateLabel = _t('Shared');
-const selectedScopeLabel = _t('Export %count selected row(s).');
-const filteredScopeLabel = _t('Export %count row(s) matching the current filters.');
-const filteredScopeUnknownLabel = _t('Export rows matching the current filters.');
-
+const templateSelectPlaceholder = _t('Select a template…');
+const templateNamePlaceholder = _t('Set the template name…');
+const saveTemplateAriaLabel = _t('Save template');
+const renameTemplateAriaLabel = _t('Rename template');
+const deleteTemplateAriaLabel = _t('Delete template');
+const confirmTemplateAriaLabel = _t('Confirm template name');
+const cancelTemplateNameAriaLabel = _t('Cancel template name');
 const busy = ref(false);
-const customFieldsOpen = ref<string[]>([]);
 const fieldsLoading = ref(false);
-const fieldTree = ref<Array<{ path: string; label: string; children?: Array<{ path: string; label: string }> }>>([]);
-const selectedFieldPaths = ref<string[]>([]);
-const previewReport = ref<ExportReport | null>(null);
+const fieldTree = ref<ExportTreeNode[]>([]);
 const exportDone = ref(false);
 const exportError = ref('');
 const exportSuccessSubtitle = ref('');
-const fieldTreeRef = ref<HTMLElement | null>(null);
 const exportTemplates = useExportTemplates(() => props.model);
-const { templates: exportTemplateItems, loading: exportTemplatesLoading, loadError: exportTemplatesLoadError, load: loadExportTemplates, apply: applyExportTemplate, saveCurrent: saveExportTemplate, remove: removeExportTemplate } = exportTemplates;
-const selectedTemplateId = ref('');
+const {
+  templates: exportTemplateItems,
+  loadError: exportTemplatesLoadError,
+  load: loadExportTemplates,
+  apply: applyExportTemplate,
+  saveCurrent: saveExportTemplate,
+  rename: renameExportTemplate,
+  remove: removeExportTemplate,
+} = exportTemplates;
 const templateSaveFormViewRef = ref<ChoyFormDialogViewApi | null>(null);
+/** Unified export Form store (template select + field paths). Kept name for existing tests. */
 const templateSaveFormStore = shallowRef<UiModelStore | null>(null);
-const templateSaveFormInitialValues = shallowRef<Record<string, unknown>>({ Name: '', Shared: false });
-/** Bump on each reset so ChoyFormView remounts onto the replacement store / empty draft. */
+const templateSaveFormInitialValues = shallowRef<Record<string, unknown>>({
+  SelectedTemplateId: null,
+  FieldPaths: [],
+});
 const templateSaveFormKey = ref(0);
 const pendingFieldPaths = ref<string[] | null>(null);
+/** Odoo-style template bar: browse select vs inline name entry. */
+const templateBarMode = ref<'browse' | 'naming'>('browse');
+/** Naming flow: create a new template or rename the selected one. */
+const templateNamingIntent = ref<'create' | 'rename'>('create');
+const pendingTemplateName = ref('');
+
+const bannerError = computed(() => String(exportError.value || '').trim());
 
 function closeExportPanel(): void {
   visible.value = false;
@@ -194,68 +339,183 @@ const {
   skipFormCancel: () => !templateSaveFormStore.value,
 });
 
-function resetTemplateSaveForm(): void {
+function templateSelectionItems(): SelectionItem[] {
+  return exportTemplateItems.value.map(item => ({
+    value: item.Id,
+    label: item.Name,
+  }));
+}
+
+function rebuildExportForm(initial: { SelectedTemplateId?: string; FieldPaths?: string[] }): void {
   templateSaveFormKey.value += 1;
-  const initialValues = { Name: '', Shared: false };
+  const selectedId = String(initial.SelectedTemplateId ?? '').trim();
+  const initialValues = {
+    // null (not '') so SelectionField clear/control chrome stays hidden until a template is chosen.
+    SelectedTemplateId: selectedId || null,
+    FieldPaths: normalizeExportFieldPaths(initial.FieldPaths ?? []),
+  };
   templateSaveFormInitialValues.value = { ...initialValues };
-  templateSaveFormStore.value = createUiModelStore({
-    storeId: `ui-model:export-template-save:${templateSaveFormKey.value}`,
+  const store = createUiModelStore({
+    storeId: `ui-model:export-panel:${templateSaveFormKey.value}`,
     fields: [
-      { name: 'Name', label: templateNameLabel, type: 'varchar' },
-      { name: 'Shared', label: sharedTemplateLabel, type: 'boolean' },
+      {
+        name: 'SelectedTemplateId',
+        label: templateSelectPlaceholder,
+        type: 'selection',
+        selection: templateSelectionItems(),
+      },
+      { name: 'FieldPaths', label: customFieldsLabel, type: 'checklist' },
     ],
     initialValues,
+  });
+  templateSaveFormStore.value = store;
+  templateBarMode.value = 'browse';
+  templateNamingIntent.value = 'create';
+  pendingTemplateName.value = '';
+}
+
+function resetTemplateSaveForm(): void {
+  rebuildExportForm({
+    SelectedTemplateId: selectedTemplateId.value,
+    FieldPaths: selectedFieldPaths.value,
   });
 }
 
 const templatesEnabled = computed(() => String(props.model || '').includes('.'));
 
-const selectedTemplateCanDelete = computed(() => {
-  const id = String(selectedTemplateId.value || '').trim();
-  if (!id) return false;
-  return exportTemplates.templates.value.some(item => item.Id === id && item.canDelete);
+const selectedTemplateId = computed({
+  get(): string {
+    return String(templateSaveFormStore.value?.getField('SelectedTemplateId') ?? '').trim();
+  },
+  set(id: string) {
+    const next = String(id || '').trim();
+    templateSaveFormStore.value?.setField('SelectedTemplateId', next || null);
+  },
 });
 
-/** Prefer FormView draft (fields write there under form-root); fall back to UiModel store. */
-function templateFormValues(): { Name: string; Shared: boolean } {
-  const draft = templateSaveFormViewRef.value?.getFormData?.() as Record<string, unknown> | undefined;
-  if (draft && typeof draft === 'object') {
-    return {
-      Name: String(draft.Name ?? ''),
-      Shared: !!draft.Shared,
-    };
-  }
-  const values = templateSaveFormStore.value?.getValues() ?? {};
-  return {
-    Name: String(values.Name ?? ''),
-    Shared: !!values.Shared,
-  };
-}
-
-/** Mirror FormView draft into the UiModel store so canSaveTemplate stays reactive. */
-function syncTemplateStoreFromDraft() {
-  const draft = templateSaveFormViewRef.value?.getFormData?.() as Record<string, unknown> | undefined;
-  const store = templateSaveFormStore.value;
-  if (!draft || typeof draft !== 'object' || !store) return;
-  for (const name of store.fieldNames) {
-    if (Object.prototype.hasOwnProperty.call(draft, name)) {
-      store.setField(name, draft[name]);
+const selectedFieldPaths = computed({
+  get(): string[] {
+    const raw = templateSaveFormStore.value?.getField('FieldPaths');
+    if (Array.isArray(raw)) {
+      return raw as string[];
     }
+    return [];
+  },
+  set(paths: string[]) {
+    templateSaveFormStore.value?.setField('FieldPaths', normalizeExportFieldPaths(paths));
+  },
+});
+
+const effectiveFields = computed(() => {
+  const paths = selectedFieldPaths.value.map(String).filter(Boolean);
+  if (paths.length > 0) {
+    return paths;
   }
-}
+  return [...(props.defaultFields ?? [])];
+});
+
+const selectedTemplate = computed(() => {
+  const id = selectedTemplateId.value;
+  if (!id) return null;
+  return exportTemplateItems.value.find(item => item.Id === id) ?? null;
+});
+
+const canManageSelectedTemplate = computed(() => !!selectedTemplate.value?.canDelete);
+
+const canStartTemplateSave = computed(() => effectiveFields.value.length > 0);
 
 const canSaveTemplate = computed(() => {
-  const name = String(templateSaveFormStore.value?.getValues().Name ?? '').trim();
-  return name.length > 0 && effectiveFields.value.length > 0;
+  if (pendingTemplateName.value.trim().length === 0) return false;
+  if (templateNamingIntent.value === 'rename') return !!selectedTemplateId.value;
+  return effectiveFields.value.length > 0;
 });
+
+const canRunExport = computed(() => effectiveFields.value.length > 0);
+
+function setPendingTemplateName(name: string): void {
+  pendingTemplateName.value = String(name ?? '');
+}
+
+function beginTemplateCreate(): void {
+  if (!canStartTemplateSave.value || busy.value) return;
+  templateNamingIntent.value = 'create';
+  setPendingTemplateName('');
+  templateBarMode.value = 'naming';
+}
+
+/** @deprecated Prefer beginTemplateCreate; kept for existing tests. */
+function beginTemplateNaming(): void {
+  beginTemplateCreate();
+}
+
+function beginTemplateRename(): void {
+  if (!canManageSelectedTemplate.value || busy.value) return;
+  const current = selectedTemplate.value;
+  if (!current) return;
+  templateNamingIntent.value = 'rename';
+  setPendingTemplateName(current.Name);
+  templateBarMode.value = 'naming';
+}
+
+function cancelTemplateNaming(): void {
+  setPendingTemplateName('');
+  templateNamingIntent.value = 'create';
+  templateBarMode.value = 'browse';
+}
+
+async function confirmTemplateNaming(): Promise<void> {
+  if (!canSaveTemplate.value || busy.value) return;
+  if (templateNamingIntent.value === 'rename') {
+    await renameCurrentTemplate();
+    return;
+  }
+  await saveCurrentTemplate();
+}
+
+async function renameCurrentTemplate(): Promise<boolean> {
+  if (busy.value) return false;
+  const id = selectedTemplateId.value;
+  const name = pendingTemplateName.value.trim();
+  if (!id || !name) return false;
+  busy.value = true;
+  exportError.value = '';
+  try {
+    const renamed = await renameExportTemplate(id, name);
+    if (renamed) {
+      selectedTemplateId.value = renamed.Id;
+      cancelTemplateNaming();
+      return true;
+    }
+    return false;
+  } catch (err) {
+    setExportError(err);
+    return false;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function deleteSelectedTemplate(): Promise<void> {
+  if (!canManageSelectedTemplate.value || busy.value) return;
+  const id = selectedTemplateId.value;
+  if (!id) return;
+  busy.value = true;
+  exportError.value = '';
+  try {
+    await removeExportTemplate(id);
+    selectedTemplateId.value = '';
+  } catch (err) {
+    setExportError(err);
+  } finally {
+    busy.value = false;
+  }
+}
 
 let sessionToken = 0;
 let activeRpcAbort: AbortController | null = null;
-/** Separate from preview/export abort so Preview does not cancel field discovery. */
 let fieldsRpcAbort: AbortController | null = null;
 
 function isAbortError(err: unknown): boolean {
-  // FE unit host may lack DOMException; guard before instanceof.
   if (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') {
     return true;
   }
@@ -272,14 +532,12 @@ function abortFieldsRpc() {
   fieldsRpcAbort = null;
 }
 
-/** AbortSignal when AbortController exists; undefined means RPC proceeds without abort. */
 function beginActiveRpc(): AbortSignal | undefined {
   abortActiveRpc();
   try {
     activeRpcAbort = new AbortController();
     return activeRpcAbort.signal;
   } catch {
-    // FE unit host may lack AbortController; callers pass optional signal.
     activeRpcAbort = null;
     return undefined;
   }
@@ -312,32 +570,11 @@ function shouldIgnoreRpcError(token: number, err: unknown): boolean {
   return !isActiveSession(token) || isAbortError(err);
 }
 
-const treeProps = { label: 'label', children: 'children' };
+function setExportError(err: unknown) {
+  exportError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err ?? ''));
+}
 
-const scopeSummary = computed(() => {
-  const selected = (props.ids ?? []).filter(Boolean);
-  if (selected.length > 0) {
-    return selectedScopeLabel.replace('%count', String(selected.length));
-  }
-  const count = Number(props.filteredCount ?? 0);
-  if (count > 0) {
-    return filteredScopeLabel.replace('%count', String(count));
-  }
-  return filteredScopeUnknownLabel;
-});
-
-const effectiveFields = computed(() => {
-  const paths = selectedFieldPaths.value.map(String).filter(Boolean);
-  if (paths.length > 0) {
-    return paths;
-  }
-  return [...(props.defaultFields ?? [])];
-});
-
-const previewAlertType = computed(() => (exportReportHasErrors(previewReport.value) ? 'warning' : 'info'));
-const previewSummary = computed(() => exportPreviewSummary(previewReport.value));
-
-function buildRunInput() {
+function buildRunInput(mode: ExportMode = ExportMode.DATA) {
   const ids = (props.ids ?? []).filter(Boolean);
   return {
     model: props.model,
@@ -345,18 +582,45 @@ function buildRunInput() {
     fields: normalizeExportFieldPaths(effectiveFields.value),
     ids: ids.length > 0 ? ids : [],
     domain: ids.length > 0 ? '' : props.domain ?? '',
-    mode: ExportMode.DATA,
+    mode,
   };
 }
 
-function mapFieldNodes(nodes: ExportFieldNode[]): Array<{ path: string; label: string; children?: Array<{ path: string; label: string }> }> {
+function mapFieldNodes(nodes: ExportFieldNode[]): ExportTreeNode[] {
   return (nodes ?? [])
     .filter(node => String(node.path ?? '').trim())
-    .map(node => ({
-      path: node.path,
-      label: node.label || node.path,
-      children: node.children?.length ? mapFieldNodes(node.children) : undefined,
-    }));
+    .map(node => {
+      const expandable = node.expandable === true;
+      const mapped: ExportTreeNode = {
+        path: node.path,
+        label: node.label || node.path,
+        expandable,
+        isLeaf: !expandable && !(node.children?.length),
+      };
+      if (node.children?.length) {
+        mapped.children = mapFieldNodes(node.children);
+      } else if (!expandable) {
+        // Empty array marks a loaded leaf; omit children for expandable stubs so lazy load runs.
+        mapped.children = [];
+      }
+      return mapped;
+    });
+}
+
+/** Lazy-load related-model fields when an expandable Many2One row is expanded. */
+async function loadFieldChildren(data: { path?: string } | null | undefined): Promise<ExportTreeNode[]> {
+  const path = String(data?.path ?? '').trim();
+  if (!path) return [];
+  const token = sessionToken;
+  try {
+    const resp = await describeExportFields(props.model, undefined, path);
+    if (!isActiveSession(token)) return [];
+    return mapFieldNodes(resp.fields ?? []);
+  } catch (err) {
+    if (shouldIgnoreRpcError(token, err)) return [];
+    setExportError(err);
+    return [];
+  }
 }
 
 function isActiveSession(token: number): boolean {
@@ -380,7 +644,8 @@ async function loadFields() {
       return;
     }
     fieldTree.value = mapFieldNodes(resp.fields);
-    const defaults = (props.defaultFields?.length ? props.defaultFields : resp.defaultFields) ?? [];
+    // Seed selection from the host list columns (same as one-click export).
+    const defaults = [...(props.defaultFields ?? [])];
     const paths = pendingFieldPaths.value ?? defaults;
     pendingFieldPaths.value = null;
     selectedFieldPaths.value = normalizeExportFieldPaths(paths);
@@ -389,7 +654,7 @@ async function loadFields() {
     if (shouldIgnoreRpcError(token, err)) {
       return;
     }
-    exportError.value = err instanceof Error ? err.message : String(err);
+    setExportError(err);
   } finally {
     endFieldsRpc(signal);
     if (isActiveSession(token)) {
@@ -399,14 +664,13 @@ async function loadFields() {
 }
 
 function applyFieldPaths(paths: string[]) {
-  const normalized = normalizeExportFieldPaths(paths);
-  selectedFieldPaths.value = normalized;
+  selectedFieldPaths.value = normalizeExportFieldPaths(paths);
   invalidateSession();
-  previewReport.value = null;
 }
 
 function applySelectedTemplate() {
-  const id = String(selectedTemplateId.value || '').trim();
+  const id = selectedTemplateId.value;
+  if (!id) return;
   const template = exportTemplateItems.value.find(item => item.Id === id);
   if (!template) return;
   const paths = applyExportTemplate(template);
@@ -420,146 +684,123 @@ function applySelectedTemplate() {
 
 async function saveCurrentTemplate(): Promise<boolean> {
   if (busy.value) return false;
-  const values = templateFormValues();
+  const name = pendingTemplateName.value.trim();
+  if (!name || effectiveFields.value.length === 0) return false;
   busy.value = true;
   exportError.value = '';
   try {
     const saved = await saveExportTemplate({
-      name: String(values.Name ?? ''),
-      shared: !!values.Shared,
+      name,
       fields: effectiveFields.value,
+      importCompatible: false,
     });
     if (saved) {
       selectedTemplateId.value = saved.Id;
-      // Recreate store + FormView baseline so the displayed draft clears with Save.
-      resetTemplateSaveForm();
+      cancelTemplateNaming();
       return true;
     }
     return false;
   } catch (err) {
-    exportError.value = err instanceof Error ? err.message : String(err);
+    setExportError(err);
     return false;
   } finally {
     busy.value = false;
   }
 }
 
-/** Enter in the template name field — same path as Save template (skip UiModel Create). */
 async function submitTemplateForm() {
-  const ok = await saveCurrentTemplate();
+  const ok =
+    templateNamingIntent.value === 'rename'
+      ? await renameCurrentTemplate()
+      : await saveCurrentTemplate();
   if (!ok) {
-    // Throw so FormView takes the catch/action-error path (do not return handled:false —
-    // that would run the default Create on the UiModel store).
     throw new Error(exportError.value || 'Failed to save export template');
   }
   return { handled: true, skipSuccessMessage: true };
 }
 
-async function deleteSelectedTemplate() {
-  const id = String(selectedTemplateId.value || '').trim();
-  if (!id || busy.value) return;
-  busy.value = true;
-  exportError.value = '';
-  try {
-    await removeExportTemplate(id);
-    selectedTemplateId.value = '';
-  } catch (err) {
-    exportError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    busy.value = false;
-  }
-}
-
-
-const flatFieldNodes = computed(() => {
-  const out: Array<{ path: string; label: string }> = [];
-  const walk = (nodes: any[], prefix = '') => {
-    for (const n of nodes || []) {
-      const label = String(n.label ?? n.path ?? '');
-      if (n.path) out.push({ path: String(n.path), label: prefix ? `${prefix} / ${label}` : label });
-      if (Array.isArray(n.children) && n.children.length) walk(n.children, prefix ? `${prefix} / ${label}` : label);
-    }
-  };
-  walk(fieldTree.value as any[]);
-  return out;
-});
-
-function toggleFieldPath(path: string, on: boolean) {
-  const set = new Set(selectedFieldPaths.value);
-  if (on) set.add(path);
-  else set.delete(path);
-  selectedFieldPaths.value = Array.from(set);
-  onFieldCheck();
-}
-
-function onFieldsToggle(ev: Event) {
-  const open = (ev.target as HTMLDetailsElement).open;
-  customFieldsOpen.value = open ? ['fields'] : [];
-}
-
-/** Reset per-open state and load exportable fields (also used when mounted open). */
 function preparePanelOpen() {
   invalidateSession();
   busy.value = false;
   exportError.value = '';
   exportDone.value = false;
-  previewReport.value = null;
-  customFieldsOpen.value = [];
-  selectedTemplateId.value = '';
-  if (templatesEnabled.value) {
-    resetTemplateSaveForm();
-  } else {
-    templateSaveFormStore.value = null;
-  }
   pendingFieldPaths.value = null;
-  // Catch so FE unit hosts without an ExportHub stub do not surface unhandled rejections.
+  rebuildExportForm({
+    SelectedTemplateId: undefined,
+    FieldPaths: props.defaultFields ?? [],
+  });
+  if (templatesEnabled.value) {
+    void loadExportTemplates();
+  }
   void loadFields().catch(() => {});
 }
 
 watch(
-  customFieldsOpen,
-  value => {
-    if (Array.isArray(value) && value.includes('fields') && templatesEnabled.value) {
-      void loadExportTemplates();
+  exportTemplateItems,
+  () => {
+    const store = templateSaveFormStore.value;
+    if (!store) return;
+    try {
+      store.setFieldSelection('SelectedTemplateId', templateSelectionItems());
+    } catch {
+      // Store may briefly lack selection meta while remounting.
     }
   },
-  { deep: true }
+  { deep: true },
 );
+
+// Selecting a saved template applies its field paths immediately (no separate Load).
+watch(selectedTemplateId, (id, prev) => {
+  if (!id || id === prev) return;
+  applySelectedTemplate();
+});
 
 function resetState() {
   invalidateSession();
   busy.value = false;
   exportDone.value = false;
   exportError.value = '';
-  previewReport.value = null;
   fieldTree.value = [];
   selectedFieldPaths.value = [];
   selectedTemplateId.value = '';
   templateSaveFormStore.value = null;
   pendingFieldPaths.value = null;
+  templateBarMode.value = 'browse';
+  templateNamingIntent.value = 'create';
+  pendingTemplateName.value = '';
 }
 
-function onFieldCheck() {
-  invalidateSession();
-  previewReport.value = null;
-}
-
-async function runPreview() {
+async function runExportWithMode(mode: ExportMode) {
   const token = sessionToken;
   const signal = beginActiveRpc();
   busy.value = true;
   exportError.value = '';
   try {
-    const resp = await previewExport(buildRunInput(), signal);
+    const resp = await runExport(buildRunInput(mode), signal);
     if (!isActiveSession(token)) {
       return;
     }
-    previewReport.value = resp.report ?? null;
+    const report = resp.report ?? null;
+    if (exportReportHasErrors(report)) {
+      exportError.value = exportReportErrorText(report);
+      return;
+    }
+    if (resp.csvData?.length) {
+      downloadExportCsvBytes(resp.csvData, suggestExportFileName(props.model));
+      closeExportPanel();
+      return;
+    }
+    if (report?.artifactRef) {
+      exportSuccessSubtitle.value = exportArtifactSubtitle.replace('%ref', report.artifactRef);
+      exportDone.value = true;
+      return;
+    }
+    exportError.value = exportNoFileLabel;
   } catch (err) {
     if (shouldIgnoreRpcError(token, err)) {
       return;
     }
-    exportError.value = err instanceof Error ? err.message : String(err);
+    setExportError(err);
   } finally {
     endActiveRpc(signal);
     if (isActiveSession(token)) {
@@ -569,49 +810,21 @@ async function runPreview() {
 }
 
 async function commitExport() {
-  const token = sessionToken;
-  const signal = beginActiveRpc();
-  busy.value = true;
-  exportError.value = '';
-  try {
-    const resp = await runExport(buildRunInput(), signal);
-    if (!isActiveSession(token)) {
-      return;
-    }
-    const report = resp.report ?? null;
-    if (exportReportHasErrors(report)) {
-      exportError.value = exportReportErrorText(report);
-      return;
-    }
-    const stats = report?.stats;
-    exportSuccessSubtitle.value = stats ? `${stats.ok ?? 0} row(s) exported.` : '';
-    if (resp.csvData?.length) {
-      downloadExportCsvBytes(resp.csvData, suggestExportFileName(props.model));
-    } else if (report?.artifactRef) {
-      exportSuccessSubtitle.value = exportArtifactSubtitle.replace('%ref', report.artifactRef);
-    }
-    exportDone.value = true;
-  } catch (err) {
-    if (shouldIgnoreRpcError(token, err)) {
-      return;
-    }
-    exportError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    endActiveRpc(signal);
-    if (isActiveSession(token)) {
-      busy.value = false;
-    }
-  }
+  await runExportWithMode(ExportMode.DATA);
 }
 
 watch(
   () => props.defaultFields,
   value => {
-    if (Array.isArray(value) && value.length > 0 && selectedFieldPaths.value.length === 0) {
+    if (!Array.isArray(value) || value.length === 0) {
+      return;
+    }
+    // List columns may register after the panel opens; fill an empty selection then.
+    if (templateSaveFormStore.value && selectedFieldPaths.value.length === 0) {
       selectedFieldPaths.value = normalizeExportFieldPaths(value);
     }
   },
-  { immediate: true }
+  { deep: true },
 );
 
 watch(visible, open => {
@@ -623,11 +836,8 @@ watch(visible, open => {
 });
 
 onMounted(() => {
-  // Mounted already-open: same path as visible false→true (loadFields is caught when
-  // the FE unit host has no ExportHub / AbortController).
   if (visible.value) {
     preparePanelOpen();
   }
 });
 </script>
-

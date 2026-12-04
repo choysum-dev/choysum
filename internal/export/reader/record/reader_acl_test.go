@@ -29,6 +29,7 @@ func TestRecordReader_RespectsRecordRule(t *testing.T) {
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
 		Format:  "csv",
+		Fields:  []string{"Name", "Code"},
 	})
 	if err != nil {
 		t.Fatalf("Read: %v", err)

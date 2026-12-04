@@ -43,7 +43,11 @@ export type ExportClientDeps = {
 };
 
 export type ExportClient = {
-  describeExportFields(model: string, signal?: AbortSignal): Promise<DescribeFieldsResponse>;
+  describeExportFields(
+    model: string,
+    signal?: AbortSignal,
+    parentPath?: string,
+  ): Promise<DescribeFieldsResponse>;
   previewExport(input: ExportRunInput, signal?: AbortSignal): Promise<ExportRunResponse>;
   runExport(input: ExportRunInput, signal?: AbortSignal): Promise<ExportRunResponse>;
   runTerminologyExport(input: ExportTerminologyRunInput, signal?: AbortSignal): Promise<ExportRunResponse>;
@@ -82,8 +86,14 @@ export function createExportClient(deps: ExportClientDeps = {}): ExportClient {
   const hub = (): ExportHubClient => deps.hub ?? (defaultHub() as unknown as ExportHubClient);
 
   return {
-    describeExportFields(model, signal) {
-      return hub().describeFields(create(DescribeFieldsRequestSchema, { model }), callOptions(signal));
+    describeExportFields(model, signal, parentPath) {
+      return hub().describeFields(
+        create(DescribeFieldsRequestSchema, {
+          model,
+          parentPath: parentPath ?? '',
+        }),
+        callOptions(signal),
+      );
     },
     previewExport(input, signal) {
       return hub().preview(toRunRequest(input), callOptions(signal));

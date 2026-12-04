@@ -43,15 +43,14 @@ func SearchCondition(p Plan) (map[string]any, error) {
 	}
 }
 
-// ResolveExportFields returns explicit plan fields or the model default export set.
-func ResolveExportFields(p Plan, defaultFields func(string) ([]string, error)) ([]string, error) {
-	if len(p.Fields) > 0 {
-		out := make([]string, len(p.Fields))
-		copy(out, p.Fields)
-		return out, nil
-	}
-	if defaultFields == nil {
+// ResolveExportFields returns a copy of the plan's explicit field list.
+// Callers must supply fields (list columns / wizard selection); there is no
+// server-side model whitelist fallback.
+func ResolveExportFields(p Plan) ([]string, error) {
+	if len(p.Fields) == 0 {
 		return nil, exportpkg.Errorf(exportpkg.CodeInvalidSpec, "export fields are required")
 	}
-	return defaultFields(p.Model)
+	out := make([]string, len(p.Fields))
+	copy(out, p.Fields)
+	return out, nil
 }

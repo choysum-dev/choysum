@@ -422,10 +422,13 @@ func (x *ExportReport) GetMeta() *ExportReportMeta {
 }
 
 type ExportFieldNode struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
-	Children      []*ExportFieldNode     `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Path     string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Label    string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Children []*ExportFieldNode     `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	// When true, the node is a Many2One (or similar) that can be expanded via a
+	// follow-up DescribeFields call with parent_path set to this node's path.
+	Expandable    bool `protobuf:"varint,4,opt,name=expandable,proto3" json:"expandable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -481,9 +484,20 @@ func (x *ExportFieldNode) GetChildren() []*ExportFieldNode {
 	return nil
 }
 
+func (x *ExportFieldNode) GetExpandable() bool {
+	if x != nil {
+		return x.Expandable
+	}
+	return false
+}
+
 type DescribeFieldsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Model         string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Model string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	// Optional slash path of an expandable relation on model (e.g. CompanyId or
+	// CompanyId/CountryId). When set, response fields are that target model's
+	// exportable fields with paths prefixed by parent_path.
+	ParentPath    string `protobuf:"bytes,2,opt,name=parent_path,json=parentPath,proto3" json:"parent_path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -525,10 +539,16 @@ func (x *DescribeFieldsRequest) GetModel() string {
 	return ""
 }
 
+func (x *DescribeFieldsRequest) GetParentPath() string {
+	if x != nil {
+		return x.ParentPath
+	}
+	return ""
+}
+
 type DescribeFieldsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Fields        []*ExportFieldNode     `protobuf:"bytes,1,rep,name=fields,proto3" json:"fields,omitempty"`
-	DefaultFields []string               `protobuf:"bytes,2,rep,name=default_fields,json=defaultFields,proto3" json:"default_fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -566,13 +586,6 @@ func (*DescribeFieldsResponse) Descriptor() ([]byte, []int) {
 func (x *DescribeFieldsResponse) GetFields() []*ExportFieldNode {
 	if x != nil {
 		return x.Fields
-	}
-	return nil
-}
-
-func (x *DescribeFieldsResponse) GetDefaultFields() []string {
-	if x != nil {
-		return x.DefaultFields
 	}
 	return nil
 }
@@ -886,16 +899,20 @@ const file_export_proto_rawDesc = "" +
 	"\x05stats\x18\x03 \x01(\v2\x13.export.ExportStatsR\x05stats\x121\n" +
 	"\bmessages\x18\x04 \x03(\v2\x15.export.ExportMessageR\bmessages\x12!\n" +
 	"\fartifact_ref\x18\x05 \x01(\tR\vartifactRef\x12,\n" +
-	"\x04meta\x18\x06 \x01(\v2\x18.export.ExportReportMetaR\x04meta\"p\n" +
+	"\x04meta\x18\x06 \x01(\v2\x18.export.ExportReportMetaR\x04meta\"\x90\x01\n" +
 	"\x0fExportFieldNode\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x123\n" +
-	"\bchildren\x18\x03 \x03(\v2\x17.export.ExportFieldNodeR\bchildren\"-\n" +
+	"\bchildren\x18\x03 \x03(\v2\x17.export.ExportFieldNodeR\bchildren\x12\x1e\n" +
+	"\n" +
+	"expandable\x18\x04 \x01(\bR\n" +
+	"expandable\"N\n" +
 	"\x15DescribeFieldsRequest\x12\x14\n" +
-	"\x05model\x18\x01 \x01(\tR\x05model\"p\n" +
+	"\x05model\x18\x01 \x01(\tR\x05model\x12\x1f\n" +
+	"\vparent_path\x18\x02 \x01(\tR\n" +
+	"parentPath\"I\n" +
 	"\x16DescribeFieldsResponse\x12/\n" +
-	"\x06fields\x18\x01 \x03(\v2\x17.export.ExportFieldNodeR\x06fields\x12%\n" +
-	"\x0edefault_fields\x18\x02 \x03(\tR\rdefaultFields\"\x99\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x17.export.ExportFieldNodeR\x06fields\"\x99\x02\n" +
 	"\x10ExportRunRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12&\n" +
 	"\x04mode\x18\x02 \x01(\x0e2\x12.export.ExportModeR\x04mode\x12\x16\n" +

@@ -136,7 +136,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDialogContent
       class="choy-relation-picker-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-3 overflow-hidden"
       :style="{ width: typeof searchViewWidth === 'number' ? searchViewWidth + 'px' : searchViewWidth }"
-      :show-close-button="false"
     >
       <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ effectiveSearchViewTitle }}</ChoyDialogTitle>
@@ -193,7 +192,13 @@ import { buildRelationConditionSource } from '@/web/web/composables/relationalFo
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
 import type { SelectionExpose } from '@/web/web/components/view/listViewTypes';
 import { createModelStore } from '@/web/web/stores/registry';
-import { registerFieldPath, unregisterFieldPath, pathsToFieldSelection, ensureRootId } from '@/web/web/query/utils/registry/field';
+import {
+  registerFieldPath,
+  unregisterFieldPath,
+  pathsToFieldSelection,
+  ensureRootId,
+  exportFieldSelection,
+} from '@/web/web/query/utils/registry/field';
 import { choyListPickerChromeProps } from '@/web/web/composables/choyListPickerChrome';
 import { createTranslate } from '@/web/web/i18n';
 import { controlFocusWithinRing } from '@/web/web/lib/utils';
@@ -298,6 +303,8 @@ const effectivePlaceholder = computed(() => props.placeholder || _t('Please sele
 const effectiveSearchViewTitle = computed(() => props.searchViewTitle || _t('Select related items'));
 
 const binding = (props.binding ?? useField<T, P, V>({ store: props.store as ModelStore<T>, prop: props.prop as P })) as UseField<T, V>;
+// Host nested selection so Browse/Search dial-expands *Ref lists (skip FE Search when labeled).
+binding.registerFields(`${binding.prop}.DisplayName`);
 const { getItems, insertItem, clearItems } = binding.asMutableArray<any>();
 
 const relationStore = computed<ModelStore<any> | undefined>(() => {
@@ -495,11 +502,22 @@ function pickHydrationFields() {
   return ensured;
 }
 
+function seedHydratedFromDraft() {
+  for (const item of getItems() || []) {
+    if (item && typeof item === 'object') upsertHydrated(item);
+  }
+}
+
 async function ensureHydrated(ids: string[]) {
   const store = relationStore.value;
   if (!store) return;
+  // Prefer objects already returned by host Browse/Search dial expand.
+  seedHydratedFromDraft();
   const missing = ids.filter(id => !hydratedCache.value[id] && !hydratingIds.value.has(id));
   if (!missing.length) return;
+  // Host registered nested leaves (e.g. CompanyIds.DisplayName): ORM dial expand owns
+  // the initial labels. Skip FE target Search to avoid racing a scalar pre-load.
+  if (hostRegisteredNestedLeaves()) return;
 
   for (const id of missing) hydratingIds.value.add(id);
   try {
@@ -654,17 +672,37 @@ watch(
   { immediate: true }
 );
 
-onBeforeUnmount(() => {
-  syncRemoteFieldRegistration(null, []);
-});
+let hydrateTimer: ReturnType<typeof setTimeout> | null = null;
+
+function hostRegisteredNestedLeaves(): boolean {
+  const storeId = binding.store?.storeId;
+  const prop = String(binding.prop || '').trim();
+  if (!storeId || !prop) return false;
+  const prefix = `${prop}.`;
+  return (exportFieldSelection(storeId) || []).some(path => path.startsWith(prefix));
+}
 
 watch(
   selectedIds,
   ids => {
-    void ensureHydrated(ids);
+    // Seed immediately from dial-expanded draft objects.
+    seedHydratedFromDraft();
+    if (hydrateTimer) clearTimeout(hydrateTimer);
+    // When host Browse requests nested *Ref leaves, wait briefly for ORM dial expand
+    // so we do not race a scalar pre-load with a redundant target Search.
+    const delayMs = hostRegisteredNestedLeaves() ? 250 : 0;
+    hydrateTimer = setTimeout(() => {
+      hydrateTimer = null;
+      void ensureHydrated(ids);
+    }, delayMs);
   },
   { immediate: true }
 );
+
+onBeforeUnmount(() => {
+  if (hydrateTimer) clearTimeout(hydrateTimer);
+  syncRemoteFieldRegistration(null, []);
+});
 
 function onSelectedIdsChange(values: any[]) {
   const prevIds = selectedIds.value;

@@ -55,15 +55,21 @@ message ExportFieldNode {
   string path = 1;
   string label = 2;
   repeated ExportFieldNode children = 3;
+  // When true, the node is a Many2One (or similar) that can be expanded via a
+  // follow-up DescribeFields call with parent_path set to this node's path.
+  bool expandable = 4;
 }
 
 message DescribeFieldsRequest {
   string model = 1;
+  // Optional slash path of an expandable relation on model (e.g. CompanyId or
+  // CompanyId/CountryId). When set, response fields are that target model's
+  // exportable fields with paths prefixed by parent_path.
+  string parent_path = 2;
 }
 
 message DescribeFieldsResponse {
   repeated ExportFieldNode fields = 1;
-  repeated string default_fields = 2;
 }
 
 message ExportRunRequest {

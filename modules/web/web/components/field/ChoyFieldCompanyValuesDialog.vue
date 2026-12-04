@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
       class="choy-field-company-values-dialog max-w-xl"
-      :show-close-button="false"
+      :show-close-button="dismissible"
       :dismissible="dismissible"
       @open-auto-focus.prevent
     >

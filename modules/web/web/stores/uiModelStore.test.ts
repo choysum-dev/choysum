@@ -38,6 +38,24 @@ test('createUiModelStore reads and writes declared fields only', () => {
   expect(store.getValues().Extra).toBeUndefined();
 });
 
+test('createUiModelStore supports checklist and binary wizard types', () => {
+  const store = createUiModelStore({
+    fields: [
+      { name: 'FieldPaths', label: 'Fields', type: 'checklist' },
+      { name: 'ImportFile', label: 'CSV', type: 'binary' },
+    ],
+  });
+  expect(store.getField('FieldPaths')).toEqual([]);
+  expect(store.getField('ImportFile')).toBeNull();
+  expect(store.getFieldMeta('FieldPaths')?.typeAnnotation).toBe('string[]');
+  expect(store.getFieldMeta('ImportFile')?.type).toBe('binary');
+
+  store.setField('FieldPaths', ['Name', 'Code']);
+  store.setField('ImportFile', { kind: 'set', fileName: 'a.csv', attachmentObjectId: 'att-1' });
+  expect(store.getField('FieldPaths')).toEqual(['Name', 'Code']);
+  expect((store.getField('ImportFile') as any)?.attachmentObjectId).toBe('att-1');
+});
+
 test('createUiModelStore treats undefined initialValues as type defaults', () => {
   const store = createUiModelStore({
     fields: loginFields(),

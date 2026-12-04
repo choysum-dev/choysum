@@ -8,7 +8,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDialogContent
       class="choy-properties-definition-item-dialog flex max-h-[min(85vh,44rem)] w-[min(90vw,32rem)] max-w-[min(90vw,32rem)] flex-col gap-4 overflow-hidden"
       data-testid="choy-properties-definition-item-dialog"
-      :show-close-button="false"
       @open-auto-focus.prevent
     >
       <ChoyDialogHeader class="shrink-0 text-start">

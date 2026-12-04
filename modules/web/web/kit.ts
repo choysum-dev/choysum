@@ -28,6 +28,7 @@ export { default as ChoyProgress } from './components/layout/ChoyProgress.vue';
 export { default as ChoyBadge } from './components/layout/ChoyBadge.vue';
 export { default as ChoyCard } from './components/layout/ChoyCard.vue';
 export { default as ChoySection } from './components/layout/ChoySection.vue';
+export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.vue';
 export { default as ChoyGrid } from './components/layout/ChoyGrid.vue';
 export { default as ChoyCol } from './components/layout/ChoyCol.vue';
 export { default as ChoyTabs } from './components/layout/ChoyTabs.vue';
@@ -109,10 +110,12 @@ export {
   ChoyDialog,
   ChoyDialogContent,
   ChoyDialogDescription,
+  ChoyDialogError,
   ChoyDialogFooter,
   ChoyDialogHeader,
   ChoyDialogTitle,
 } from './components/layout/choyDialog';
+export { stripConnectErrorMessage } from './composables/stripConnectErrorMessage';
 export {
   ChoySheet,
   ChoySheetContent,

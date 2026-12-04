@@ -91,6 +91,7 @@ export const Quote = icon('Quote');
 export const Redo2 = icon('Redo2');
 export const RefreshCw = icon('RefreshCw');
 export const RotateCcw = icon('RotateCcw');
+export const Save = icon('Save');
 export const School = icon('School');
 export const Search = icon('Search');
 export const Settings = icon('Settings');

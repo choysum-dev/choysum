@@ -14,9 +14,22 @@ type TemplateFormSetup = {
   templateSaveFormStore: UiModelStore | null | { value: UiModelStore | null };
   templateSaveFormInitialValues: Record<string, unknown> | { value: Record<string, unknown> };
   canSaveTemplate: boolean | { value: boolean };
+  canStartTemplateSave: boolean | { value: boolean };
   selectedFieldPaths: string[] | { value: string[] };
   selectedTemplateId: string | { value: string };
+  templateBarMode: 'browse' | 'naming' | { value: 'browse' | 'naming' };
+  pendingTemplateName: string | { value: string };
+  setPendingTemplateName: (name: string) => void;
+  beginTemplateNaming: () => void;
+  beginTemplateCreate: () => void;
+  beginTemplateRename: () => void;
+  cancelTemplateNaming: () => void;
+  confirmTemplateNaming: () => Promise<void>;
+  deleteSelectedTemplate: () => Promise<void>;
+  applySelectedTemplate: () => void;
   saveCurrentTemplate: () => Promise<boolean>;
+  renameCurrentTemplate: () => Promise<boolean>;
+  canManageSelectedTemplate: boolean | { value: boolean };
   onFooterCancel: () => Promise<void>;
   busy: boolean | { value: boolean };
 };
@@ -70,12 +83,21 @@ describe('ExportPanel template save FormView / UiModel', () => {
     UserId: values.UserId,
     CreatedUid: 'me',
   }));
+  const templateUpdateById = fnRecorder(async (id: string, values: Record<string, unknown>) => ({
+    Id: id,
+    Name: values.Name,
+    Fields: values.Fields ?? ['Name'],
+    ImportCompatible: !!values.ImportCompatible,
+    UserId: 'me',
+    CreatedUid: 'me',
+  }));
+  const templateDeleteById = fnRecorder(async () => 1);
 
   beforeEach(() => {
     ensureAbortController();
     // Empty defaults: tests that set defaultFields via props stay in control of effectiveFields.
     const hub = CreateWebClient(ExportHub)() as any;
-    hub.describeFields = async () => ({ fields: [], defaultFields: [] });
+    hub.describeFields = async () => ({ fields: [] });
     templateSearch.mockReset();
     templateSearch.mockImplementation(async () => []);
     templateCreate.mockReset();
@@ -87,9 +109,22 @@ describe('ExportPanel template save FormView / UiModel', () => {
       UserId: values.UserId,
       CreatedUid: 'me',
     }));
+    templateUpdateById.mockReset();
+    templateUpdateById.mockImplementation(async (id: string, values: Record<string, unknown>) => ({
+      Id: id,
+      Name: values.Name,
+      Fields: values.Fields ?? ['Name'],
+      ImportCompatible: !!values.ImportCompatible,
+      UserId: 'me',
+      CreatedUid: 'me',
+    }));
+    templateDeleteById.mockReset();
+    templateDeleteById.mockImplementation(async () => 1);
     restoreExportTemplate = replaceStoreFactory('web.ExportTemplate', () => ({
       Search: templateSearch,
       Create: templateCreate,
+      UpdateById: templateUpdateById,
+      DeleteById: templateDeleteById,
     }));
   });
 
@@ -98,13 +133,15 @@ describe('ExportPanel template save FormView / UiModel', () => {
     restoreExportTemplate = undefined;
   });
 
-  test('resetTemplateSaveForm opens Name and Shared on a fresh UiModel store', async () => {
+  test('resetTemplateSaveForm keeps SelectedTemplateId/FieldPaths and returns to browse mode', async () => {
     const m = mountPanel();
     await flushPromises();
     const s = asSetup(m) as TemplateFormSetup & {
       templateSaveFormKey: number | { value: number };
     };
     const keyBefore = Number(unwrapRef(s.templateSaveFormKey) ?? 0);
+    s.beginTemplateNaming();
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('naming');
     s.resetTemplateSaveForm();
     const after = asSetup(m) as TemplateFormSetup & {
       templateSaveFormKey: number | { value: number };
@@ -112,98 +149,269 @@ describe('ExportPanel template save FormView / UiModel', () => {
     expect(Number(unwrapRef(after.templateSaveFormKey) ?? 0)).toBe(keyBefore + 1);
     const store = templateStore(m);
     expect(store).toBeTruthy();
-    expect(store!.getField('Name')).toBe('');
-    expect(store!.getField('Shared')).toBe(false);
+    expect(store!.getField('Name')).toBeUndefined();
+    expect(store!.getField('Shared')).toBeUndefined();
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('browse');
     const initial = unwrapRef(s.templateSaveFormInitialValues);
-    expect(initial).toMatchObject({ Name: '', Shared: false });
-    const nameMeta = store!.getFieldMeta('Name') as { string?: string; type?: string } | undefined;
-    expect(nameMeta?.type).toBe('varchar');
+    expect(initial).toMatchObject({ SelectedTemplateId: null, FieldPaths: ['Name', 'Email'] });
     m.unmount();
   });
 
-  test('canSaveTemplate is false without Name and true when Name is set', async () => {
+  test('canSaveTemplate requires naming mode name and export fields', async () => {
     const m = mountPanel();
     await flushPromises();
     const s = asSetup(m);
-    s.resetTemplateSaveForm();
+    expect(!!unwrapRef(s.canStartTemplateSave)).toBe(true);
     expect(canSave(m)).toBe(false);
 
-    const store = templateStore(m)!;
-    store.setField('Name', '  ');
+    s.beginTemplateNaming();
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('naming');
     expect(canSave(m)).toBe(false);
 
-    store.setField('Name', 'My columns');
-    expect(canSave(m)).toBe(true);
-
-    const paths = unwrapRef(freshSetup(m).selectedFieldPaths) ?? [];
-    paths.splice(0, paths.length);
-    // effectiveFields falls back to defaultFields when selection is empty.
+    s.setPendingTemplateName('  ');
+    expect(canSave(m)).toBe(false);
+    s.setPendingTemplateName('My columns');
     expect(canSave(m)).toBe(true);
 
     const noDefaults = mountPanel({ defaultFields: [] });
     await flushPromises();
-    noDefaults.setupState().resetTemplateSaveForm();
-    const bare = templateStore(noDefaults)!;
-    bare.setField('Name', 'Named only');
-    expect(canSave(noDefaults)).toBe(false);
+    const bare = asSetup(noDefaults);
+    expect(!!unwrapRef(bare.canStartTemplateSave)).toBe(false);
+    bare.beginTemplateNaming();
+    expect(unwrapRef(freshSetup(noDefaults).templateBarMode)).toBe('browse');
     noDefaults.unmount();
     m.unmount();
   });
 
-  test('saveCurrentTemplate reads Name/Shared from the store and clears fields after save', async () => {
+  test('confirmTemplateNaming saves private template and returns to browse', async () => {
     const m = mountPanel();
     await flushPromises();
-    const s = asSetup(m) as TemplateFormSetup & {
-      templateSaveFormKey: number | { value: number };
-      templateFormValues: () => { Name: string; Shared: boolean };
-      templateSaveFormViewRef:
-        | { getFormData?: () => unknown }
-        | { value: { getFormData?: () => unknown } | null }
-        | null;
-    };
-    s.resetTemplateSaveForm();
-    const keyBeforeSave = Number(unwrapRef(s.templateSaveFormKey) ?? 0);
-    const store = templateStore(m)!;
-    store.setField('Name', 'Cols');
-    store.setField('Shared', true);
-    // Simulate FormView draft (fields write there under form-root).
-    const draftApi = { getFormData: () => ({ Name: 'Cols', Shared: true }) };
-    const rawRef = s.templateSaveFormViewRef as any;
-    if (rawRef && typeof rawRef === 'object' && 'value' in rawRef) rawRef.value = draftApi;
-    else (s as any).templateSaveFormViewRef = draftApi;
-    expect(store.getValues().Name).toBe('Cols');
-    expect(templateStore(m)!.getField('Name')).toBe('Cols');
+    const s = asSetup(m);
+    s.beginTemplateNaming();
+    s.setPendingTemplateName('Cols');
 
-    await s.saveCurrentTemplate();
+    await s.confirmTemplateNaming();
     await flushPromises();
 
     expect(templateCreate.calls.length).toBe(1);
-    expect(templateCreate.calls[0]![0]).toMatchObject({
+    const payload = templateCreate.calls[0]![0] as Record<string, unknown>;
+    expect(payload).toMatchObject({
       Name: 'Cols',
       Application: 'partner',
       ModelName: 'Partner',
       Fields: ['Name', 'Email'],
-      UserId: null,
     });
+    expect(payload.UserId === null).toBe(false);
     expect(unwrapRef(freshSetup(m).selectedTemplateId)).toBe('tpl-new');
-    const after = asSetup(m) as TemplateFormSetup & {
-      templateSaveFormKey: number | { value: number };
-      templateFormValues: () => { Name: string; Shared: boolean };
-      templateSaveFormViewRef:
-        | { getFormData?: () => unknown }
-        | { value: { getFormData?: () => unknown } | null }
-        | null;
-    };
-    // Remount key bumped so ChoyFormView reseeds from empty initial values.
-    expect(Number(unwrapRef(after.templateSaveFormKey) ?? 0)).toBe(keyBeforeSave + 1);
-    expect(templateStore(m)!.getField('Name')).toBe('');
-    expect(templateStore(m)!.getField('Shared')).toBe(false);
-    // Remount drops the old FormView instance; until the new one mounts, draft is absent.
-    const afterRef = after.templateSaveFormViewRef as any;
-    if (afterRef && typeof afterRef === 'object' && 'value' in afterRef) afterRef.value = null;
-    else (after as any).templateSaveFormViewRef = null;
-    expect(after.templateFormValues()).toEqual({ Name: '', Shared: false });
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('browse');
+    expect(unwrapRef(freshSetup(m).pendingTemplateName)).toBe('');
     expect(unwrapRef(freshSetup(m).busy)).toBe(false);
+    m.unmount();
+  });
+
+  test('cancelTemplateNaming exits naming without Create', async () => {
+    const m = mountPanel();
+    await flushPromises();
+    const s = asSetup(m);
+    s.beginTemplateNaming();
+    s.setPendingTemplateName('Draft');
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('naming');
+    expect(unwrapRef(freshSetup(m).pendingTemplateName)).toBe('Draft');
+    s.cancelTemplateNaming();
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('browse');
+    expect(unwrapRef(freshSetup(m).pendingTemplateName)).toBe('');
+    expect(templateCreate.calls.length).toBe(0);
+    m.unmount();
+  });
+
+  test('selecting a template applies fields without a Load control', async () => {
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Basic',
+        Fields: ['Code', 'Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    const m = mountPanel({ defaultFields: ['Email'] });
+    await flushPromises();
+    expect(
+      m.qa('button').some(el => {
+        const text = String(el.textContent || '').trim();
+        return text === 'Load template' || text === '加载模板';
+      }),
+    ).toBe(false);
+
+    const store = templateStore(m)!;
+    store.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+    expect(unwrapRef(freshSetup(m).selectedFieldPaths)).toEqual(['Code', 'Name']);
+    m.unmount();
+  });
+
+  test('selected template toggles manage actions via selectedTemplateId', async () => {
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Basic',
+        Fields: ['Code', 'Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    const m = mountPanel({ defaultFields: ['Email'] });
+    await flushPromises();
+
+    expect(unwrapRef(freshSetup(m).selectedTemplateId)).toBe('');
+    expect(!!unwrapRef(freshSetup(m).canManageSelectedTemplate)).toBe(false);
+
+    // FE harness may lack auth actor; mark ownership so rename/delete gates open.
+    const items = unwrapRef((freshSetup(m) as any).exportTemplateItems) as Array<{
+      Id: string;
+      canDelete: boolean;
+    }>;
+    expect(items?.some(i => i.Id === 'tpl-1')).toBe(true);
+    for (const item of items || []) {
+      if (item.Id === 'tpl-1') item.canDelete = true;
+    }
+
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+    expect(unwrapRef(freshSetup(m).selectedTemplateId)).toBe('tpl-1');
+    expect(!!unwrapRef(freshSetup(m).canManageSelectedTemplate)).toBe(true);
+
+    const bar = m.q('[data-testid="export-panel-template-bar"]');
+    if (bar) {
+      expect(m.q('[data-testid="export-panel-template-save"]')).toBeFalsy();
+      expect(m.q('[data-testid="export-panel-template-rename"]')).toBeTruthy();
+      expect(m.q('[data-testid="export-panel-template-delete"]')).toBeTruthy();
+    }
+    m.unmount();
+  });
+
+  test('rename flow updates Name and delete clears selection', async () => {
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Basic',
+        Fields: ['Code', 'Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    const m = mountPanel({ defaultFields: ['Email'] });
+    await flushPromises();
+
+    const items = unwrapRef((freshSetup(m) as any).exportTemplateItems) as Array<{
+      Id: string;
+      canDelete: boolean;
+    }>;
+    for (const item of items || []) {
+      if (item.Id === 'tpl-1') item.canDelete = true;
+    }
+
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+
+    const s = asSetup(m);
+    s.beginTemplateRename();
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('naming');
+    expect(unwrapRef(freshSetup(m).pendingTemplateName)).toBe('Basic');
+    s.setPendingTemplateName('Renamed');
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Renamed',
+        Fields: ['Code', 'Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    await s.confirmTemplateNaming();
+    await flushPromises();
+    expect(templateUpdateById.calls.length).toBe(1);
+    expect(templateUpdateById.calls[0]![0]).toBe('tpl-1');
+    expect((templateUpdateById.calls[0]![1] as Record<string, unknown>).Name).toBe('Renamed');
+    expect(unwrapRef(freshSetup(m).templateBarMode)).toBe('browse');
+
+    // Re-assert manage gate after reload mapped canDelete from empty actor.
+    const afterRename = unwrapRef((freshSetup(m) as any).exportTemplateItems) as Array<{
+      Id: string;
+      canDelete: boolean;
+    }>;
+    for (const item of afterRename || []) {
+      if (item.Id === 'tpl-1') item.canDelete = true;
+    }
+
+    templateSearch.mockImplementation(async () => []);
+    await freshSetup(m).deleteSelectedTemplate();
+    await flushPromises();
+    expect(templateDeleteById.calls.length).toBe(1);
+    expect(unwrapRef(freshSetup(m).selectedTemplateId)).toBe('');
+    m.unmount();
+  });
+
+  test('deleteSelectedTemplate and renameCurrentTemplate surface errors', async () => {
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Basic',
+        Fields: ['Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    const m = mountPanel();
+    await flushPromises();
+    const items = unwrapRef((freshSetup(m) as any).exportTemplateItems) as Array<{
+      Id: string;
+      canDelete: boolean;
+    }>;
+    for (const item of items || []) {
+      if (item.Id === 'tpl-1') item.canDelete = true;
+    }
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+
+    templateUpdateById.mockImplementation(async () => {
+      throw new Error('rename failed');
+    });
+    const s = asSetup(m);
+    s.beginTemplateRename();
+    s.setPendingTemplateName('Bad');
+    await s.confirmTemplateNaming();
+    await flushPromises();
+    expect(String(unwrapRef((freshSetup(m) as { exportError?: string | { value: string } }).exportError) || '')).toContain(
+      'rename failed',
+    );
+
+    templateDeleteById.mockImplementation(async () => {
+      throw new Error('delete failed');
+    });
+    await freshSetup(m).deleteSelectedTemplate();
+    await flushPromises();
+    expect(String(unwrapRef((freshSetup(m) as { exportError?: string | { value: string } }).exportError) || '')).toContain(
+      'delete failed',
+    );
+    m.unmount();
+  });
+
+  test('renameCurrentTemplate returns false when update yields no row', async () => {
+    templateSearch.mockImplementation(async () => [
+      { Id: 'tpl-1', Name: 'Basic', Fields: ['Name'], UserId: 'me', CreatedUid: 'me' },
+    ]);
+    const m = mountPanel();
+    await flushPromises();
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+    templateUpdateById.mockImplementation(async () => null);
+    templateSearch.mockImplementation(async () => []);
+    const s = asSetup(m);
+    s.beginTemplateRename();
+    s.setPendingTemplateName('Ghost');
+    const ok = await s.renameCurrentTemplate();
+    expect(ok).toBe(false);
     m.unmount();
   });
 
@@ -216,7 +424,6 @@ describe('ExportPanel template save FormView / UiModel', () => {
     m.unmount();
   });
 
-
   test('submitTemplateForm returns handled on success and throws when save fails', async () => {
     const m = mountPanel();
     await flushPromises();
@@ -224,9 +431,8 @@ describe('ExportPanel template save FormView / UiModel', () => {
       submitTemplateForm: () => Promise<{ handled: boolean; skipSuccessMessage?: boolean }>;
       exportError: string | { value: string };
     };
-    s.resetTemplateSaveForm();
-    templateStore(m)!.setField('Name', 'Cols');
-    templateStore(m)!.setField('Shared', false);
+    s.beginTemplateNaming();
+    s.setPendingTemplateName('Cols');
 
     const ok = await s.submitTemplateForm();
     expect(ok).toEqual({ handled: true, skipSuccessMessage: true });
@@ -234,7 +440,8 @@ describe('ExportPanel template save FormView / UiModel', () => {
     templateCreate.mockImplementation(async () => {
       throw new Error('save failed');
     });
-    templateStore(m)!.setField('Name', 'Again');
+    s.beginTemplateNaming();
+    s.setPendingTemplateName('Again');
     let thrown: unknown;
     try {
       await s.submitTemplateForm();
@@ -245,7 +452,7 @@ describe('ExportPanel template save FormView / UiModel', () => {
     expect(String(unwrapRef(s.exportError) || '')).toContain('save failed');
 
     templateCreate.mockImplementation(async () => null as any);
-    templateStore(m)!.setField('Name', '');
+    s.setPendingTemplateName('');
     const saved = await s.saveCurrentTemplate();
     expect(saved).toBe(false);
     m.unmount();
@@ -258,7 +465,7 @@ describe('ExportPanel template save FormView / UiModel', () => {
     const origDescribe = hub.describeFields;
     hub.describeFields = async () => {
       describeCalls += 1;
-      return { fields: [{ path: 'Name', label: 'Name' }], defaultFields: ['Name'] };
+      return { fields: [{ path: 'Name', label: 'Name' }] };
     };
 
     const m = mountApp(ExportPanel as any, {
@@ -287,13 +494,15 @@ describe('ExportPanel template save FormView / UiModel', () => {
     expect(templateStore(bare)).toBeTruthy();
     bs.preparePanelOpen();
     await flushPromises();
-    expect(templateStore(bare)).toBeNull();
+    // Field checklist Form stays mounted even when model ref has no application.model templates.
+    expect(templateStore(bare)).toBeTruthy();
+    expect(Boolean(unwrapRef((asSetup(bare) as { templatesEnabled?: boolean | { value: boolean } }).templatesEnabled))).toBe(
+      false,
+    );
     bare.unmount();
 
     hub.describeFields = origDescribe;
   });
-
-
 
   test('abort helpers: AbortController path, host fallback, and DOMException AbortError', async () => {
     ensureAbortController();
@@ -348,29 +557,4 @@ describe('ExportPanel template save FormView / UiModel', () => {
     }
     m.unmount();
   });
-
-  test('templateFormValues prefers FormView draft and syncTemplateStoreFromDraft mirrors it', async () => {
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m) as TemplateFormSetup & {
-      templateFormValues: () => { Name: string; Shared: boolean };
-      syncTemplateStoreFromDraft: () => void;
-      templateSaveFormViewRef: { getFormData?: () => unknown } | { value: { getFormData?: () => unknown } | null } | null;
-    };
-    s.resetTemplateSaveForm();
-    const store = templateStore(m)!;
-    store.setField('Name', 'FromStore');
-    // Inject a FormView-like draft API.
-    const api = { getFormData: () => ({ Name: 'FromDraft', Shared: true }) };
-    const raw = s.templateSaveFormViewRef as any;
-    if (raw && typeof raw === 'object' && 'value' in raw) raw.value = api;
-    else (s as any).templateSaveFormViewRef = api;
-    expect(s.templateFormValues()).toEqual({ Name: 'FromDraft', Shared: true });
-    s.syncTemplateStoreFromDraft();
-    expect(store.getField('Name')).toBe('FromDraft');
-    expect(store.getField('Shared')).toBe(true);
-    expect(canSave(m)).toBe(true);
-    m.unmount();
-  });
-
 });

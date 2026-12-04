@@ -12,7 +12,14 @@ interface FieldNode {
   refCount: number;
 }
 
+export type RegisterFieldPathOptions = {
+  /** Companion / helper path (e.g. Many2One DisplayName); omitted from export defaults. */
+  companion?: boolean;
+};
+
 const storeRoots: Map<StoreId, FieldNode> = new Map();
+/** Primary (column) paths in first-registration order — drives export / quick-export defaults. */
+const storePrimaryOrder: Map<StoreId, string[]> = new Map();
 
 // A reactive version counter to notify listeners when registry changes
 const registryVersion = ref(0);
@@ -70,11 +77,45 @@ function removePath(root: FieldNode, path: string[]): void {
   }
 }
 
-export function registerFieldPath(storeId: StoreId, path: string | string[]): void {
+function leafRefCount(root: FieldNode, parts: string[]): number {
+  let node: FieldNode | undefined = root;
+  for (const seg of parts) {
+    node = node.children?.get(seg);
+    if (!node) return 0;
+  }
+  return node.refCount;
+}
+
+function rememberPrimaryPath(storeId: StoreId, pathKey: string): void {
+  const order = storePrimaryOrder.get(storeId) ?? [];
+  if (order.includes(pathKey)) return;
+  order.push(pathKey);
+  storePrimaryOrder.set(storeId, order);
+}
+
+function forgetPrimaryPath(storeId: StoreId, pathKey: string): void {
+  const order = storePrimaryOrder.get(storeId);
+  if (!order) return;
+  const idx = order.indexOf(pathKey);
+  if (idx < 0) return;
+  order.splice(idx, 1);
+  if (order.length === 0) storePrimaryOrder.delete(storeId);
+}
+
+export function registerFieldPath(
+  storeId: StoreId,
+  path: string | string[],
+  opts?: RegisterFieldPathOptions,
+): void {
   const root = getOrCreateRoot(storeId);
   const parts = Array.isArray(path) ? path : path.split('.').filter(Boolean);
   if (parts.length === 0) return;
+  const pathKey = parts.join('.');
+  const before = leafRefCount(root, parts);
   mergePath(root, parts);
+  if (!opts?.companion && before === 0 && leafRefCount(root, parts) > 0) {
+    rememberPrimaryPath(storeId, pathKey);
+  }
   bumpVersion();
 }
 
@@ -82,7 +123,11 @@ export function unregisterFieldPath(storeId: StoreId, path: string | string[]): 
   const root = getOrCreateRoot(storeId);
   const parts = Array.isArray(path) ? path : path.split('.').filter(Boolean);
   if (parts.length === 0) return;
+  const pathKey = parts.join('.');
   removePath(root, parts);
+  if (leafRefCount(root, parts) <= 0) {
+    forgetPrimaryPath(storeId, pathKey);
+  }
   bumpVersion();
 }
 
@@ -111,8 +156,44 @@ export function exportFieldSelection(storeId: StoreId): string[] {
   return paths;
 }
 
+/**
+ * Primary list/form column paths in registration order (excludes companion helpers
+ * like Many2One `.DisplayName`). Used for export / quick-export defaults.
+ */
+export function exportPrimaryFieldSelection(storeId: StoreId): string[] {
+  const root = getOrCreateRoot(storeId);
+  const live = new Set(collectPaths(root));
+  const order = storePrimaryOrder.get(storeId) ?? [];
+  return order.filter(path => live.has(path));
+}
+
+/**
+ * Collapse nested primaries that share a root segment so one list column yields one
+ * export path (prefer the bare root when present, else the shortest path).
+ */
+export function collapseExportDefaultPaths(paths: string[]): string[] {
+  const groups = new Map<string, string[]>();
+  const groupOrder: string[] = [];
+  for (const path of paths) {
+    const trimmed = String(path ?? '').trim();
+    if (!trimmed) continue;
+    const root = trimmed.split('.')[0]!;
+    if (!groups.has(root)) {
+      groups.set(root, []);
+      groupOrder.push(root);
+    }
+    groups.get(root)!.push(trimmed);
+  }
+  return groupOrder.map(root => {
+    const group = groups.get(root)!;
+    if (group.includes(root)) return root;
+    return group.slice().sort((a, b) => a.length - b.length || a.localeCompare(b))[0]!;
+  });
+}
+
 export function clearFieldsByStore(storeId: StoreId): void {
   storeRoots.delete(storeId);
+  storePrimaryOrder.delete(storeId);
   bumpVersion();
 }
 

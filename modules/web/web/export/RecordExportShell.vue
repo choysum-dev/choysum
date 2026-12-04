@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
     :ids="ids"
     :domain="domain"
     :default-fields="defaultFields"
-    :filtered-count="filteredCount"
   />
 </template>
 
@@ -35,8 +34,18 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 
+/** Re-read storeId/state from props so defaults track the live page store. */
+const scopeStore = {
+  get storeId() {
+    return props.store?.storeId;
+  },
+  get state() {
+    return props.store?.state;
+  },
+};
+
 const scope = useRecordExportScope({
-  store: props.store,
+  store: scopeStore,
   getListRef: () => props.listRef ?? null,
 });
 
@@ -44,5 +53,4 @@ const resolvedCompanyId = computed(() => props.companyId?.trim() || scope.compan
 const ids = scope.ids;
 const domain = scope.domain;
 const defaultFields = scope.defaultFields;
-const filteredCount = scope.filteredCount;
 </script>

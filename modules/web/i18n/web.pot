@@ -621,12 +621,12 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:183
+#: web/components/field/ChoyManyToManyRefTagsField.vue:191
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:192
+#: web/components/field/ChoyManyToManyRefTagsField.vue:200
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Create failed"
 msgstr ""
@@ -636,7 +636,7 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:127
+#: web/components/field/ChoyManyToManyRefTagsField.vue:133
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Please select..."
 msgstr ""
@@ -646,7 +646,7 @@ msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Remove"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyRefTagsField.vue:128
+#: web/components/field/ChoyManyToManyRefTagsField.vue:134
 msgctxt "web/components/field/ChoyManyToManyRefTagsField"
 msgid "Select related items"
 msgstr ""
@@ -1140,7 +1140,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Clear"
 msgstr ""
 
-#: web/components/field/ChoySelectionField.vue:443
+#: web/components/field/ChoySelectionField.vue:456
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Invalid option value: %s"
 msgstr ""
@@ -1170,7 +1170,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Show options"
 msgstr ""
 
-#: web/components/field/ChoySelectionField.vue:441
+#: web/components/field/ChoySelectionField.vue:451
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Value must be a string"
 msgstr ""
@@ -1542,18 +1542,18 @@ msgctxt "web/components/layout/ChoyConnectivityPill"
 msgid "Retry connection"
 msgstr ""
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:36
-#: web/components/layout/ChoyCopyablePageTitle.vue:55
+#: web/components/layout/ChoyCopyablePageTitle.vue:39
+#: web/components/layout/ChoyCopyablePageTitle.vue:62
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copied"
 msgstr ""
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:36
+#: web/components/layout/ChoyCopyablePageTitle.vue:40
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copy"
 msgstr ""
 
-#: web/components/layout/ChoyCopyablePageTitle.vue:59
+#: web/components/layout/ChoyCopyablePageTitle.vue:67
 msgctxt "web/components/layout/ChoyCopyablePageTitle"
 msgid "Copy failed"
 msgstr ""
@@ -1599,17 +1599,23 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Update on %s (%s)"
 msgstr ""
 
-#: web/components/layout/ChoyPageIoMenu.vue:149
+#: web/components/layout/ChoyPageIoMenu.vue:143
+msgctxt "web/components/layout/ChoyPageIoMenu"
+msgid "Customize export fields"
+msgstr ""
+
+#: web/components/layout/ChoyPageIoMenu.vue:181
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Import and export"
 msgstr ""
 
-#: web/components/layout/ChoyPageIoMenu.vue:149
+#: web/components/layout/ChoyPageIoMenu.vue:181
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "More actions"
 msgstr ""
 
-#: web/components/layout/ChoyPageIoMenu.vue:128
+#: web/components/layout/ChoyPageIoMenu.vue:160
+#: web/components/layout/ChoyPageIoMenu.vue:266
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "No model/store available for this action."
 msgstr ""
@@ -1904,7 +1910,7 @@ msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:566
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -1940,13 +1946,23 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr ""
 
+#: web/composables/useFormViewLifecycle.ts:358
+msgctxt "web/components/view/FormView"
+msgid "Refresh failed"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:355
+msgctxt "web/components/view/FormView"
+msgid "Refreshed"
+msgstr ""
+
 #: web/components/view/ChoyFormView.vue:77
 msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:555
-#: web/components/view/ChoyFormView.vue:562
+#: web/components/view/ChoyFormView.vue:557
+#: web/components/view/ChoyFormView.vue:564
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -1957,8 +1973,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:555
-#: web/components/view/ChoyFormView.vue:562
+#: web/components/view/ChoyFormView.vue:557
+#: web/components/view/ChoyFormView.vue:564
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -2063,9 +2079,19 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
 
+#: web/composables/useListViewActions.ts:52
+msgctxt "web/components/view/ListView"
+msgid "Failed to refresh list"
+msgstr ""
+
 #: web/components/view/ChoyListView.vue:472
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:45
+msgctxt "web/components/view/ListView"
+msgid "List data refreshed"
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:105
@@ -2503,6 +2529,31 @@ msgctxt "web/components/view/search/SearchFilterGroup"
 msgid "Remove group"
 msgstr ""
 
+#: web/composables/export/useQuickRecordExport.ts:93
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export failed."
+msgstr ""
+
+#: web/composables/export/useQuickRecordExport.ts:85
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export finished."
+msgstr ""
+
+#: web/composables/export/useQuickRecordExport.ts:88
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "Export returned no file."
+msgstr ""
+
+#: web/composables/export/useQuickRecordExport.ts:58
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "No columns available to export."
+msgstr ""
+
+#: web/composables/export/useQuickRecordExport.ts:48
+msgctxt "web/composables/export/useQuickRecordExport"
+msgid "No model/store available for this action."
+msgstr ""
+
 #: web/composables/resolveViewSurfaceErrorCopy.ts:76
 msgctxt "web/composables/resolveViewSurfaceErrorCopy@resolveViewSurfaceErrorCopy"
 msgid "Connection lost"
@@ -2615,22 +2666,22 @@ msgctxt "web/composables/useChoyMessage"
 msgid "Warning"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:145
+#: web/composables/useFormViewLifecycle.ts:148
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:144
+#: web/composables/useFormViewLifecycle.ts:147
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Discard"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:141
+#: web/composables/useFormViewLifecycle.ts:144
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Unsaved changes"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:140
+#: web/composables/useFormViewLifecycle.ts:143
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
@@ -2696,180 +2747,220 @@ msgctxt "web/composables/useRecordIoMenu"
 msgid "Import"
 msgstr ""
 
-#: web/export/ExportPanel.vue:49
+#: web/export/ExportPanel.vue:66
 msgctxt "web/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr ""
 
-#: web/export/ExportPanel.vue:44
+#: web/export/ExportPanel.vue:76
 msgctxt "web/export/ExportPanel"
-msgid "Cancel"
+msgid "Cancel template name"
 msgstr ""
 
-#: web/export/ExportPanel.vue:43
+#: web/export/ExportPanel.vue:62
+msgctxt "web/export/ExportPanel"
+msgid "Close"
+msgstr ""
+
+#: web/export/ExportPanel.vue:75
+msgctxt "web/export/ExportPanel"
+msgid "Confirm template name"
+msgstr ""
+
+#: web/export/ExportPanel.vue:61
 msgctxt "web/export/ExportPanel"
 msgid "Customize fields…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:55
+#: web/export/ExportPanel.vue:74
 msgctxt "web/export/ExportPanel"
-msgid "Delete"
+msgid "Delete template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:47
+#: web/export/ExportPanel.vue:64
 msgctxt "web/export/ExportPanel"
 msgid "Done"
 msgstr ""
 
-#: web/export/ExportPanel.vue:42
+#: web/export/ExportPanel.vue:63
 msgctxt "web/export/ExportPanel"
 msgid "Export"
 msgstr ""
 
-#: web/export/ExportPanel.vue:59
+#: web/export/ExportPanel.vue:60
 msgctxt "web/export/ExportPanel"
-msgid "Export %count row(s) matching the current filters."
+msgid "Export Data"
 msgstr ""
 
-#: web/export/ExportPanel.vue:58
-msgctxt "web/export/ExportPanel"
-msgid "Export %count selected row(s)."
-msgstr ""
-
-#: web/export/ExportPanel.vue:46
-msgctxt "web/export/ExportPanel"
-msgid "Export CSV"
-msgstr ""
-
-#: web/export/ExportPanel.vue:48
+#: web/export/ExportPanel.vue:65
 msgctxt "web/export/ExportPanel"
 msgid "Export completed"
 msgstr ""
 
-#: web/export/ExportPanel.vue:60
+#: web/export/ExportPanel.vue:67
 msgctxt "web/export/ExportPanel"
-msgid "Export rows matching the current filters."
+msgid "Export returned no file."
 msgstr ""
 
-#: web/export/ExportPanel.vue:53
-msgctxt "web/export/ExportPanel"
-msgid "Load template"
-msgstr ""
-
-#: web/export/ExportPanel.vue:50
+#: web/export/ExportPanel.vue:68
 msgctxt "web/export/ExportPanel"
 msgid "Loading fields…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:51
+#: web/export/ExportPanel.vue:69
 msgctxt "web/export/ExportPanel"
 msgid "No exportable fields were returned."
 msgstr ""
 
-#: web/export/ExportPanel.vue:45
+#: web/export/ExportPanel.vue:73
 msgctxt "web/export/ExportPanel"
-msgid "Preview"
+msgid "Rename template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:54
+#: web/export/ExportPanel.vue:72
 msgctxt "web/export/ExportPanel"
 msgid "Save template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:52
+#: web/export/ExportPanel.vue:70
 msgctxt "web/export/ExportPanel"
-msgid "Saved templates"
+msgid "Select a template…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:57
+#: web/export/ExportPanel.vue:71
 msgctxt "web/export/ExportPanel"
-msgid "Shared"
+msgid "Set the template name…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:56
-msgctxt "web/export/ExportPanel"
-msgid "Template name"
+#: web/export/ExportPathsField.vue:256
+msgctxt "web/export/ExportPathsField"
+msgid "%count fields"
 msgstr ""
 
-#: web/import/ImportPanel.vue:71
-msgctxt "web/import/ImportPanel"
-msgid "Cancel"
+#: web/export/ExportPathsField.vue:101
+msgctxt "web/export/ExportPathsField"
+msgid "Add field"
 msgstr ""
 
-#: web/import/ImportPanel.vue:69
-msgctxt "web/import/ImportPanel"
-msgid "Code"
+#: web/export/ExportPathsField.vue:99
+msgctxt "web/export/ExportPathsField"
+msgid "Add fields with +"
 msgstr ""
 
-#: web/import/ImportPanel.vue:74
-msgctxt "web/import/ImportPanel"
-msgid "Done"
+#: web/export/ExportPathsField.vue:97
+msgctxt "web/export/ExportPathsField"
+msgid "Available fields"
 msgstr ""
 
-#: web/import/ImportPanel.vue:63
-msgctxt "web/import/ImportPanel"
-msgid "Drop CSV here or click to browse"
+#: web/export/ExportPathsField.vue:98
+msgctxt "web/export/ExportPathsField"
+msgid "Fields to export"
 msgstr ""
 
-#: web/import/ImportPanel.vue:68
-msgctxt "web/import/ImportPanel"
-msgid "Field"
+#: web/export/ExportPathsField.vue:17
+msgctxt "web/export/ExportPathsField"
+msgid "Loading…"
 msgstr ""
 
-#: web/import/ImportPanel.vue:61
-#: web/import/ImportPanel.vue:73
-#: web/import/ImportPanel.vue:85
-msgctxt "web/import/ImportPanel"
-msgid "Import"
+#: web/export/ExportPathsField.vue:20
+msgctxt "web/export/ExportPathsField"
+msgid "No fields"
 msgstr ""
 
-#: web/import/ImportPanel.vue:75
-msgctxt "web/import/ImportPanel"
-msgid "Import completed"
+#: web/export/ExportPathsField.vue:254
+msgctxt "web/export/ExportPathsField"
+msgid "No fields selected"
 msgstr ""
 
-#: web/import/ImportPanel.vue:65
-msgctxt "web/import/ImportPanel"
-msgid "Map each CSV column to an importable field. Leave blank to use the header as the field path."
+#: web/export/ExportPathsField.vue:102
+msgctxt "web/export/ExportPathsField"
+msgid "Remove field"
 msgstr ""
 
-#: web/import/ImportPanel.vue:70
-msgctxt "web/import/ImportPanel"
-msgid "Message"
+#: web/export/ExportPathsField.vue:103
+msgctxt "web/export/ExportPathsField"
+msgid "Reorder field"
 msgstr ""
 
-#: web/import/ImportPanel.vue:72
-#: web/import/ImportPanel.vue:84
-msgctxt "web/import/ImportPanel"
-msgid "Preview"
+#: web/export/ExportPathsField.vue:100
+msgctxt "web/export/ExportPathsField"
+msgid "Search…"
 msgstr ""
 
 #: web/import/ImportPanel.vue:67
 msgctxt "web/import/ImportPanel"
+msgid "CSV file"
+msgstr ""
+
+#: web/import/ImportPanel.vue:74
+msgctxt "web/import/ImportPanel"
+msgid "Cancel"
+msgstr ""
+
+#: web/import/ImportPanel.vue:72
+msgctxt "web/import/ImportPanel"
+msgid "Code"
+msgstr ""
+
+#: web/import/ImportPanel.vue:77
+msgctxt "web/import/ImportPanel"
+msgid "Done"
+msgstr ""
+
+#: web/import/ImportPanel.vue:71
+msgctxt "web/import/ImportPanel"
+msgid "Field"
+msgstr ""
+
+#: web/import/ImportPanel.vue:65
+#: web/import/ImportPanel.vue:76
+#: web/import/ImportPanel.vue:88
+msgctxt "web/import/ImportPanel"
+msgid "Import"
+msgstr ""
+
+#: web/import/ImportPanel.vue:78
+msgctxt "web/import/ImportPanel"
+msgid "Import completed"
+msgstr ""
+
+#: web/import/ImportPanel.vue:68
+msgctxt "web/import/ImportPanel"
+msgid "Map each CSV column to an importable field. Leave blank to use the header as the field path."
+msgstr ""
+
+#: web/import/ImportPanel.vue:73
+msgctxt "web/import/ImportPanel"
+msgid "Message"
+msgstr ""
+
+#: web/import/ImportPanel.vue:75
+#: web/import/ImportPanel.vue:87
+msgctxt "web/import/ImportPanel"
+msgid "Preview"
+msgstr ""
+
+#: web/import/ImportPanel.vue:70
+msgctxt "web/import/ImportPanel"
 msgid "Row"
 msgstr ""
 
-#: web/import/ImportPanel.vue:76
+#: web/import/ImportPanel.vue:79
 msgctxt "web/import/ImportPanel"
 msgid "Rows were imported successfully."
 msgstr ""
 
-#: web/import/ImportPanel.vue:66
+#: web/import/ImportPanel.vue:69
 msgctxt "web/import/ImportPanel"
 msgid "Same as header"
 msgstr ""
 
-#: web/import/ImportPanel.vue:64
-msgctxt "web/import/ImportPanel"
-msgid "Suggested columns"
-msgstr ""
-
-#: web/import/ImportPanel.vue:83
+#: web/import/ImportPanel.vue:86
 msgctxt "web/import/ImportPanel"
 msgid "Upload CSV"
 msgstr ""
 
-#: web/import/ImportPanel.vue:62
+#: web/import/ImportPanel.vue:66
 msgctxt "web/import/ImportPanel"
 msgid "Upload a UTF-8 CSV. Map columns to importable fields from the catalog."
 msgstr ""
@@ -3289,17 +3380,12 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Edit Export Template"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:30
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Empty means shared with all logged-in users. Cannot assign another user."
-msgstr ""
-
 #: web/views/export_template_actions.ts:14
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Export Template"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:41
+#: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Fields"
 msgstr ""
@@ -3309,7 +3395,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Identity"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:33
+#: web/views/ExportTemplateFormView.vue:30
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Import Compatible"
 msgstr ""
@@ -3324,12 +3410,17 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Name"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:41
+#: web/views/ExportTemplateFormView.vue:27
+msgctxt "web/views/ExportTemplateFormView"
+msgid "Options"
+msgstr ""
+
+#: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Ordered export field paths (slash-separated). Prefer ExportPanel to pick fields."
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:38
+#: web/views/ExportTemplateFormView.vue:35
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr ""
@@ -3337,16 +3428,6 @@ msgstr ""
 #: web/views/ExportTemplateFormView.vue:20
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:27
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Sharing"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:30
-msgctxt "web/views/ExportTemplateFormView"
-msgid "User"
 msgstr ""
 
 #: web/views/ExportTemplateListView.vue:13

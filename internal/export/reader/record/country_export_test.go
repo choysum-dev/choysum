@@ -38,6 +38,14 @@ func TestExport_Country_CSVRoundTripShape(t *testing.T) {
 		Model:   "base.Country",
 		Mode:    exportpkg.ModeData,
 		Format:  "csv",
+		Fields: []string{
+			"Name",
+			"Code",
+			"DefaultCurrencyId/Code",
+			"ZipRequired",
+			"StateRequired",
+			"IsActive",
+		},
 	}
 
 	result, err := record.Reader{}.Read(ctx, runtimeScope, spec)
@@ -81,6 +89,14 @@ func TestExport_Country_RunIntegration(t *testing.T) {
 		Caller:  exportpkg.CallerUser,
 		Model:   "base.Country",
 		Format:  "csv",
+		Fields: []string{
+			"Name",
+			"Code",
+			"DefaultCurrencyId/Code",
+			"ZipRequired",
+			"StateRequired",
+			"IsActive",
+		},
 	})
 	if err != nil {
 		t.Fatalf("Run: %v", err)

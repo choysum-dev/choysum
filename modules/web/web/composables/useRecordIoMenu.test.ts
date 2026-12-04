@@ -180,6 +180,17 @@ describe('useRecordExportScope', () => {
     expect(scope.ids.value).toEqual([]);
   });
 
+  test('recomputes default fields after list columns register', () => {
+    const scope = useRecordExportScope({
+      store: { storeId: 's1' },
+      getListRef: () => null,
+    });
+    expect(scope.defaultFields.value).toEqual([]);
+    registerFieldPath('s1', 'Username');
+    registerFieldPath('s1', 'Email');
+    expect(scope.defaultFields.value).toEqual(['Username', 'Email']);
+  });
+
   test('uses empty filters when buildUnifiedQuery omits filters', () => {
     const scope = useRecordExportScope({
       store: { storeId: 's3' },

@@ -5,7 +5,11 @@ import { computed } from 'vue';
 import { getCurrentRequestContext as defaultGetCurrentRequestContext } from '@/core/rpc/context';
 import { normalizeExportFieldPaths } from '@/core/web/export/field_paths';
 import { buildUnifiedQuery as defaultBuildUnifiedQuery } from '@/web/web/query/context';
-import { exportFieldSelection as defaultExportFieldSelection } from '@/web/web/query/utils/registry/field';
+import {
+  collapseExportDefaultPaths,
+  exportPrimaryFieldSelection as defaultExportPrimaryFieldSelection,
+  useFieldRegistryVersion,
+} from '@/web/web/query/utils/registry/field';
 
 export type RecordExportListRef = {
   selectedItems?: { value?: Array<{ Id?: string }> } | Array<{ Id?: string }> | null;
@@ -17,7 +21,8 @@ export type UseRecordExportScopeOptions = {
   /** Optional overrides for request context / query helpers (tests inject stubs). */
   getCurrentRequestContext?: typeof defaultGetCurrentRequestContext;
   buildUnifiedQuery?: typeof defaultBuildUnifiedQuery;
-  exportFieldSelection?: typeof defaultExportFieldSelection;
+  /** Override primary list-column paths (tests inject stubs). */
+  exportPrimaryFieldSelection?: typeof defaultExportPrimaryFieldSelection;
 };
 
 function collectSelectedIds(listRef: RecordExportListRef): string[] {
@@ -38,7 +43,10 @@ function collectSelectedIds(listRef: RecordExportListRef): string[] {
 export function useRecordExportScope(options: UseRecordExportScopeOptions) {
   const getCtx = options.getCurrentRequestContext ?? defaultGetCurrentRequestContext;
   const buildQuery = options.buildUnifiedQuery ?? defaultBuildUnifiedQuery;
-  const selectFields = options.exportFieldSelection ?? defaultExportFieldSelection;
+  const selectPrimaryFields =
+    options.exportPrimaryFieldSelection ?? defaultExportPrimaryFieldSelection;
+  // List columns register asynchronously; track registry bumps so defaults recompute.
+  const registryVersion = useFieldRegistryVersion();
 
   const companyId = computed(() => {
     const ctx = getCtx();
@@ -55,9 +63,13 @@ export function useRecordExportScope(options: UseRecordExportScopeOptions) {
   });
 
   const defaultFields = computed(() => {
+    void registryVersion.value;
     const storeId = String(options.store.storeId ?? '');
-    const paths = selectFields(storeId) ?? [];
-    return normalizeExportFieldPaths(paths.filter(path => path !== 'Id'));
+    // Primary column paths in list order; collapse ParentId + ParentId.Name → ParentId.
+    const paths = collapseExportDefaultPaths(selectPrimaryFields(storeId) ?? []).filter(
+      path => path !== 'Id',
+    );
+    return normalizeExportFieldPaths(paths);
   });
 
   const filteredCount = computed(() =>

@@ -31,6 +31,7 @@ type RecordOptions struct {
 	Model      string
 	OutputPath string
 	Mode       exportpkg.Mode
+	Fields     []string
 }
 
 // RunRecord executes a record export from CLI flags and returns the report and CSV bytes.
@@ -87,11 +88,24 @@ func recordSpecFromOptions(opts RecordOptions) (exportpkg.Spec, error) {
 		return exportpkg.Spec{}, fmt.Errorf("unsupported export mode %q", opts.Mode)
 	}
 
+	fields := make([]string, 0, len(opts.Fields))
+	for _, field := range opts.Fields {
+		field = strings.TrimSpace(field)
+		if field == "" {
+			continue
+		}
+		fields = append(fields, field)
+	}
+	if len(fields) == 0 {
+		return exportpkg.Spec{}, fmt.Errorf("export fields are required")
+	}
+
 	return exportpkg.Spec{
 		Profile: exportpkg.ProfileRecord,
 		Caller:  exportpkg.CallerCLI,
 		Model:   model,
 		Format:  "csv",
 		Mode:    mode,
+		Fields:  fields,
 	}, nil
 }

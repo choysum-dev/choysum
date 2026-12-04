@@ -7,7 +7,12 @@ import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountAp
 import { useField, useStandaloneField } from '@/web/web/composables/useField';
 import type { ViewKindId, ViewMode } from '@/web/web/components/view/ChoyViewScope.vue';
 import { useProvideViewScope } from '@/web/web/components/view/viewScopeKeys';
-import { clearFieldsByStore, exportFieldSelection } from '@/web/web/query/utils/registry/field';
+import {
+  clearFieldsByStore,
+  exportFieldSelection,
+  exportPrimaryFieldSelection,
+  registerFieldPath,
+} from '@/web/web/query/utils/registry/field';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 
 function mountFieldEnv(opts: {
@@ -194,6 +199,81 @@ describe('useField useStandaloneField env', () => {
     });
     const { unmount } = mountApp(Host);
     expect(presentation).toBe('none');
+    unmount();
+  });
+});
+
+describe('useField registerFields companion paths', () => {
+  test('registers helper paths as companions excluded from primary export order', async () => {
+    const storeId = 'demo.Order:companions';
+    clearFieldsByStore(storeId);
+
+    const Host = defineComponent({
+      setup() {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        const Probe = defineComponent({
+          setup() {
+            const field = useField({
+              store: {
+                storeId,
+                metadata: { fields: { PartnerId: { type: 'many2one', relationModel: 'partner.Partner' } } },
+              } as any,
+              prop: 'PartnerId',
+            });
+            field.registerFields('PartnerId.DisplayName');
+            return () => h('span');
+          },
+        });
+        return () => h(Probe);
+      },
+    });
+
+    const { unmount } = mountApp(Host);
+    await flushPromises();
+    expect(exportFieldSelection(storeId)).toContain('PartnerId.DisplayName');
+    expect(exportPrimaryFieldSelection(storeId)).toEqual(['PartnerId']);
+    clearFieldsByStore(storeId);
+    unmount();
+  });
+
+  test('re-registers companion paths when alt store target changes', async () => {
+    const altRef = ref<{ storeId: string } | null>({ storeId: 'alt-a' });
+    clearFieldsByStore('alt-a');
+    clearFieldsByStore('alt-b');
+
+    const Host = defineComponent({
+      setup() {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('suppress-field-registration', true);
+        provide('alt-field-registration-store', altRef);
+        const Probe = defineComponent({
+          setup() {
+            const field = useField({
+              store: {
+                storeId: 'main-alt-switch',
+                metadata: { fields: { PartnerId: { type: 'many2one' } } },
+              } as any,
+              prop: 'PartnerId',
+            });
+            field.registerFields('PartnerId.DisplayName');
+            return () => h('span');
+          },
+        });
+        return () => h(Probe);
+      },
+    });
+
+    const { unmount } = mountApp(Host);
+    await flushPromises();
+    expect(exportFieldSelection('alt-a')).toContain('PartnerId.DisplayName');
+
+    altRef.value = { storeId: 'alt-b' };
+    await flushPromises();
+    expect(exportFieldSelection('alt-a').filter(p => p !== 'Id')).toEqual([]);
+    expect(exportFieldSelection('alt-b')).toContain('PartnerId.DisplayName');
+    expect(exportPrimaryFieldSelection('alt-b')).toEqual(['PartnerId']);
+
+    clearFieldsByStore('alt-b');
     unmount();
   });
 });

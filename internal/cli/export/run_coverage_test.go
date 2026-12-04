@@ -56,6 +56,7 @@ func TestRunRecord_ValidateSpecError(t *testing.T) {
 	_, _, err := RunRecord(context.Background(), nil, RecordOptions{
 		Model:      "base.Country",
 		OutputPath: "base.Country.csv",
+		Fields:     []string{"Name"},
 	})
 	if err == nil || err.Error() != "validate boom" {
 		t.Fatalf("RunRecord() err = %v", err)
@@ -72,6 +73,7 @@ func TestRunRecord_ExecutorCreateError(t *testing.T) {
 	_, _, err := RunRecord(context.Background(), nil, RecordOptions{
 		Model:      "base.Country",
 		OutputPath: "base.Country.csv",
+		Fields:     []string{"Name"},
 	})
 	if err == nil || err.Error() != "executor create boom" {
 		t.Fatalf("RunRecord() err = %v", err)
@@ -88,6 +90,7 @@ func TestRunRecord_ExecutorStartError(t *testing.T) {
 	_, _, err := RunRecord(context.Background(), nil, RecordOptions{
 		Model:      "base.Country",
 		OutputPath: "base.Country.csv",
+		Fields:     []string{"Name"},
 	})
 	if err == nil || err.Error() != "start boom" {
 		t.Fatalf("RunRecord() err = %v", err)
@@ -111,6 +114,7 @@ func TestRunRecord_RunExportError(t *testing.T) {
 	_, _, err := RunRecord(context.Background(), nil, RecordOptions{
 		Model:      "base.Country",
 		OutputPath: "base.Country.csv",
+		Fields:     []string{"Name"},
 	})
 	if err == nil || err.Error() != "run boom" {
 		t.Fatalf("RunRecord() err = %v", err)
@@ -122,6 +126,7 @@ func TestRecordSpecFromOptions_InvalidMode(t *testing.T) {
 		Model:      "base.Country",
 		OutputPath: "base.Country.csv",
 		Mode:       exportpkg.Mode("bogus"),
+		Fields:     []string{"Name"},
 	})
 	if err == nil {
 		t.Fatal("expected mode error")

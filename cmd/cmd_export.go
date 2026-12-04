@@ -40,6 +40,7 @@ func newExportCmd(envGetter func() scope.Scope) *cobra.Command {
 		lang        string
 		model       string
 		mode        string
+		fieldsRaw   string
 		reportOnly  bool
 	)
 
@@ -50,9 +51,9 @@ func newExportCmd(envGetter func() scope.Scope) *cobra.Command {
 
 Record profile writes CSV for one model:
 
-  choysum export base.Country.csv
-  choysum export --model base.Country ./out/base_Country.csv
-  choysum export --mode template base.Country.csv
+  choysum export --fields Name,Code base.Country.csv
+  choysum export --model base.Country --fields Name ./out/base_Country.csv
+  choysum export --mode template --fields Name base.Country.csv
 
 Terminology profile writes a gettext PO catalog for one module:
 
@@ -65,7 +66,7 @@ Record export always writes the CSV to the output path and prints JSON ExportRep
 			profileName := strings.TrimSpace(profile)
 			switch profileName {
 			case "", "record":
-				return runRecordExportCommand(cmd, envGetter, args, model, mode)
+				return runRecordExportCommand(cmd, envGetter, args, model, mode, fieldsRaw)
 			case "terminology":
 				return runTerminologyExportCommand(cmd, envGetter, args, application, module, lang, reportOnly)
 			default:
@@ -77,6 +78,7 @@ Record export always writes the CSV to the output path and prints JSON ExportRep
 	cmd.Flags().StringVar(&profile, "profile", "", "export profile: record (default) or terminology")
 	cmd.Flags().StringVar(&model, "model", "", "record: override target model when filename cannot be inferred")
 	cmd.Flags().StringVar(&mode, "mode", string(exportpkg.ModeData), "record: data or template")
+	cmd.Flags().StringVar(&fieldsRaw, "fields", "", "record: comma-separated field paths to export (required)")
 	cmd.Flags().StringVar(&application, "application", "", "terminology: host application (e.g. auth)")
 	cmd.Flags().StringVar(&module, "module", "", "terminology: module name (e.g. base)")
 	cmd.Flags().StringVar(&lang, "lang", "", "terminology: language code (e.g. zh_CN)")
@@ -84,7 +86,7 @@ Record export always writes the CSV to the output path and prints JSON ExportRep
 	return cmd
 }
 
-func runRecordExportCommand(cmd *cobra.Command, envGetter func() scope.Scope, args []string, modelOverride, modeRaw string) error {
+func runRecordExportCommand(cmd *cobra.Command, envGetter func() scope.Scope, args []string, modelOverride, modeRaw, fieldsRaw string) error {
 	if len(args) != 1 {
 		return xfmt.Errorf("export: record export requires exactly one output .csv path")
 	}
@@ -120,10 +122,16 @@ func runRecordExportCommand(cmd *cobra.Command, envGetter func() scope.Scope, ar
 		ctx = context.Background()
 	}
 
+	fields := splitExportFields(fieldsRaw)
+	if len(fields) == 0 {
+		return xfmt.Errorf("export: --fields is required (comma-separated field paths)")
+	}
+
 	report, csvBytes, runErr := runExportRecord(ctx, runtimeScope, exportcli.RecordOptions{
 		Model:      model,
 		OutputPath: outputPath,
 		Mode:       exportMode,
+		Fields:     fields,
 	})
 
 	encoded, err := marshalExportReport(report)
@@ -233,6 +241,19 @@ func writeExportCSV(path string, csvBytes []byte) error {
 	}
 	removeTmp = false
 	return nil
+}
+
+func splitExportFields(raw string) []string {
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		out = append(out, part)
+	}
+	return out
 }
 
 func writeExportPO(path string, poBytes []byte) error {

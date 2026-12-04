@@ -633,9 +633,34 @@ describe('SelectionField FieldsGet wiring', () => {
     }
 
     expect(await validate(null)).toBeUndefined();
+    expect(await validate('')).toBeUndefined();
+    expect(await validate('   ')).toBeUndefined();
     expect((await validate(12))?.message).toMatch(/string/i);
     expect((await validate('missing'))?.message).toMatch(/Invalid option/i);
     expect(await validate('active')).toBeUndefined();
+    m.unmount();
+  });
+
+  test('validator skips invalid-option checks while selection options are empty', async () => {
+    installFieldBaseStub('edit');
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({
+          meta: { ...staticMeta, selection: [] },
+          store: { metadata: { fields: { Status: { ...staticMeta, selection: [] } } } },
+        }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const rule = (m.setupState().mergedRules as Array<{ validator?: Function }>).find(
+      r => typeof r.validator === 'function'
+    )!;
+    const err = await new Promise<Error | undefined>(resolve => {
+      rule.validator!({}, 'pending-id', (e?: Error) => resolve(e));
+    });
+    expect(err).toBeUndefined();
     m.unmount();
   });
 
@@ -809,6 +834,30 @@ describe('SelectionField FieldsGet wiring', () => {
     ) => string;
     expect(displayLabelFor({}, 'v8')).toBe('Label 8');
     m.unmount();
+  });
+
+  test('toView normalizes empty strings to null for FieldBase binding', async () => {
+    const toViewCalls: unknown[] = [];
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBaseToViewProbe',
+      props: ['toView'],
+      setup(props: { toView?: (raw: unknown) => unknown }) {
+        toViewCalls.push(props.toView?.(null));
+        toViewCalls.push(props.toView?.(''));
+        toViewCalls.push(props.toView?.('draft'));
+        return () => h('span');
+      },
+    });
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: staticMeta, store: { metadata: { fields: { Status: staticMeta } } } }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    expect(toViewCalls).toEqual([null, null, 'draft']);
+    m.unmount();
+    restoreSfc(ChoyFieldBase as any);
   });
 
   test('display mode ensureLeafSelectionMeta does not leave loading chrome', async () => {

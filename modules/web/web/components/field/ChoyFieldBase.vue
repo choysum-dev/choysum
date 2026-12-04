@@ -529,6 +529,7 @@ import { resolveFieldHelp } from '@/web/web/composables/resolveFieldHelp';
 import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 import FieldTranslationsDialog from './ChoyFieldTranslationsDialog.vue';
 import FieldCompanyValuesDialog from './ChoyFieldCompanyValuesDialog.vue';
+import { handleFieldFocusOutEvent } from './fieldOwnedPortalFocus';
 import { defaultListColumnAlignForFieldType } from './numericFieldHelpers';
 import { defaultListColumnSortable } from './listColumnSortable';
 import { defaultListColumnMinWidth } from './listColumnSizeDefaults';
@@ -1275,11 +1276,10 @@ async function evaluateClientRules(opts?: { reveal?: boolean }): Promise<string>
 }
 
 function onFieldFocusOut(ev: FocusEvent) {
-  const root = ev.currentTarget as HTMLElement | null;
-  const next = ev.relatedTarget as Node | null;
-  if (root && next && root.contains(next)) return;
-  // Reveal only when evaluateClientRules actually runs (editable + visible).
-  void evaluateClientRules({ reveal: true });
+  handleFieldFocusOutEvent(ev, () => {
+    // Reveal only when evaluateClientRules actually runs (editable + visible).
+    void evaluateClientRules({ reveal: true });
+  });
 }
 
 /** Per-instance key so list/table mounts of the same prop do not clobber each other. */

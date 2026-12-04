@@ -28,9 +28,10 @@ SPDX-License-Identifier: Apache-2.0
         :data-node-key="row.key"
       >
         <div
-          class="choy-relation-tree__row flex items-center gap-1 py-0.5 text-sm"
+          class="choy-relation-tree__row flex items-center gap-1 rounded-sm py-0.5 text-sm hover:bg-muted"
           :style="{ paddingInlineStart: `${row.depth * 16}px` }"
           @click="onRowClick(row, $event)"
+          @dblclick="onRowDblClick(row, $event)"
         >
           <button
             v-if="!row.isLeaf"
@@ -153,6 +154,7 @@ const emit = defineEmits<{
     info: { checkedKeys: string[]; checkedNodes: any[]; halfCheckedKeys: string[] },
   ];
   'node-click': [data: any, node: RelationTreeNodeProxy, treeNode: null, event: MouseEvent];
+  'node-dblclick': [data: any, node: RelationTreeNodeProxy, treeNode: null, event: MouseEvent];
 }>();
 
 const labelKey = computed(() => String(props.props?.label || '__label'));
@@ -192,7 +194,8 @@ function isLeafOf(data: any): boolean {
   if (flag === false) return false;
   const kids = childrenOf(data);
   if (Array.isArray(kids)) return kids.length === 0 && !props.lazy;
-  return false;
+  // Missing children: leaf when not lazy (no load path); expandable when lazy.
+  return !props.lazy;
 }
 
 function collectKeys(nodes: any[] | undefined, out: string[]): void {
@@ -367,10 +370,16 @@ function toggleExpanded(key: string): void {
 function onRowClick(row: VisibleRow, event: MouseEvent): void {
   const proxy = toTreeNodeProxy(row);
   emit('node-click', row.data, proxy, null, event);
-  if (!props.expandOnClickNode) return;
+  if (!props.expandOnClickNode || row.isLeaf) return;
+  // Ignore the 2nd click of a double-click so expand does not toggle then collapse.
+  if (event.detail !== 1) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest('.choy-relation-tree__checkbox')) return;
   toggleExpanded(row.key);
+}
+
+function onRowDblClick(row: VisibleRow, event: MouseEvent): void {
+  emit('node-dblclick', row.data, toTreeNodeProxy(row), null, event);
 }
 
 function emitCheck(data: any): void {

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
-	recordreader "github.com/choysum-dev/choysum/internal/export/reader/record"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
@@ -48,9 +47,6 @@ func TestDescribeFields(t *testing.T) {
 	}
 	if len(resp.GetFields()) < 2 {
 		t.Fatalf("fields = %#v", resp.GetFields())
-	}
-	if len(resp.GetDefaultFields()) == 0 {
-		t.Fatalf("default_fields empty")
 	}
 }
 
@@ -134,16 +130,6 @@ func TestToRecordSpecPreviewLimit(t *testing.T) {
 	}
 	if spec.Limit != previewRowLimit {
 		t.Fatalf("limit = %d, want %d", spec.Limit, previewRowLimit)
-	}
-}
-
-func TestDefaultExportFieldsPartner(t *testing.T) {
-	fields, err := recordreader.DefaultExportFields("partner.Partner")
-	if err != nil {
-		t.Fatalf("DefaultExportFields: %v", err)
-	}
-	if len(fields) < 5 {
-		t.Fatalf("fields = %#v", fields)
 	}
 }
 

@@ -15,7 +15,7 @@ function deps(overrides: {
     buildUnifiedQuery: (() => ({
       filters: overrides.filters ?? { And: [{ field: 'Name', op: 'eq', value: 'A' }] },
     })) as any,
-    exportFieldSelection: (() => overrides.fields ?? ['Name', 'Id']) as any,
+    exportPrimaryFieldSelection: (() => overrides.fields ?? ['Name', 'Id']) as any,
   };
 }
 

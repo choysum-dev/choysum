@@ -91,7 +91,7 @@ func TestPerformExportRun_SuccessPath(t *testing.T) {
 	restore := engine.SwapExecContext(execCtx)
 	defer restore()
 
-	arg := engine.Ctx.ParseJSON(`{"profile":"record","caller":"user","model":"base.Country","format":"csv","mode":"template"}`)
+	arg := engine.Ctx.ParseJSON(`{"profile":"record","caller":"user","model":"base.Country","format":"csv","mode":"template","fields":["Name","Code"]}`)
 	defer arg.Free()
 	ret := performExportRun(engine.Ctx, engine, jsengine.StaticScopeProvider(runtimeScope), []*quickjs.Value{arg})
 	defer ret.Free()
@@ -120,7 +120,7 @@ func TestPerformExportRun_HappyPromiseResolve(t *testing.T) {
 	restore := engine.SwapExecContext(execCtx)
 	defer restore()
 
-	promise := engine.Ctx.Eval(`$choysum.export.run('{"profile":"record","caller":"user","model":"base.Country","format":"csv","mode":"template"}')`)
+	promise := engine.Ctx.Eval(`$choysum.export.run('{"profile":"record","caller":"user","model":"base.Country","format":"csv","mode":"template","fields":["Name","Code"]}')`)
 	defer promise.Free()
 	result := promise.Await()
 	defer result.Free()
