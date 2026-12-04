@@ -75,6 +75,16 @@ func TestRecordSpecFromOptionsValidation(t *testing.T) {
 			t.Fatal("expected error")
 		}
 	})
+	t.Run("requires fields after trimming blanks", func(t *testing.T) {
+		_, err := recordSpecFromOptions(RecordOptions{
+			Model:      "base.Country",
+			OutputPath: "base.Country.csv",
+			Fields:     []string{"  ", ""},
+		})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
 	t.Run("template mode", func(t *testing.T) {
 		spec, err := recordSpecFromOptions(RecordOptions{
 			Model:      "base.Country",

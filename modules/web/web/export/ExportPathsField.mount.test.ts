@@ -361,6 +361,87 @@ describe('ExportPathsField mount', () => {
     expect(parentRow?.querySelector('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
     mounted.unmount();
   });
+
+  test('onLazyLoad resolves empty array when loader is absent', async () => {
+    const store = createUiModelStore({
+      storeId: 'ui-model:export-paths-lazy-direct',
+      fields: [{ name: 'FieldPaths', label: 'Fields', type: 'checklist' }],
+      initialValues: { FieldPaths: ['Name'] },
+    });
+    const mounted = mountApp(ExportPathsField as any, {
+      props: {
+        store,
+        prop: 'FieldPaths',
+        nodes: [{ path: 'Name', label: 'Name', children: [], isLeaf: true }],
+        hideLabel: true,
+      },
+    });
+    await flushPromises();
+    const state = mounted.setupState() as {
+      onLazyLoad: (node: { data?: ExportPathsNode }, resolve: (rows: ExportPathsNode[]) => void) => void;
+    };
+    const resolved: ExportPathsNode[] = [{ path: 'X', label: 'X', children: [], isLeaf: true }];
+    state.onLazyLoad({ data: { path: 'Parent', label: 'Parent' } }, rows => {
+      resolved.splice(0, resolved.length, ...rows);
+    });
+    expect(resolved).toEqual([]);
+    mounted.unmount();
+  });
+
+  test('list handle reorder onReorder keeps internal row snapshot', async () => {
+    const store = createUiModelStore({
+      storeId: 'ui-model:export-paths-reorder-callback',
+      fields: [{ name: 'FieldPaths', label: 'Fields', type: 'checklist' }],
+      initialValues: { FieldPaths: ['Name', 'Email'] },
+    });
+    const mounted = mountApp(ExportPathsField as any, {
+      props: {
+        store,
+        prop: 'FieldPaths',
+        nodes: [
+          { path: 'Name', label: 'Name', children: [], isLeaf: true },
+          { path: 'Email', label: 'Email', children: [], isLeaf: true },
+        ],
+        hideLabel: true,
+      },
+      provide: {
+        'form-root': {
+          mode: 'edit',
+          get draft() {
+            return store.getValues();
+          },
+          getField(path: string) {
+            return store.getField(path);
+          },
+          setField(path: string, value: unknown) {
+            store.setField(path, value);
+          },
+          onChange() {},
+        },
+      },
+    });
+    await flushPromises();
+    const state = mounted.setupState() as {
+      reorder: {
+        onDragStart: (index: number, event: DragEvent) => void;
+        onDrop: (index: number, event: DragEvent) => void | Promise<void>;
+      };
+      reorderRows: { value: Array<{ path: string; Sequence: number }> };
+      onReorderDragStart: (fieldValue: () => { value: unknown }, index: number, event: DragEvent) => void;
+    };
+    const binding = { value: store.getField('FieldPaths') };
+    const fieldValue = () => binding;
+    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true }) as DragEvent;
+    Object.defineProperty(dragStart, 'dataTransfer', {
+      value: { effectAllowed: '', dropEffect: '', setData: () => {} },
+    });
+    state.onReorderDragStart(fieldValue, 0, dragStart);
+    const drop = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
+    drop.preventDefault = () => {};
+    await state.reorder.onDrop(1, drop);
+    expect(store.getField('FieldPaths')).toEqual(['Name', 'Email']);
+    mounted.unmount();
+  });
 });
 
 function rowHasAdd(row: Element): boolean {

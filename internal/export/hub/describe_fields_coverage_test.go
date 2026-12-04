@@ -6,12 +6,15 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 func TestDescribeFieldsNilRequestDirect(t *testing.T) {
@@ -467,6 +470,103 @@ func TestImportwriterFieldRelationTargetUsesRelationModel(t *testing.T) {
 	})
 	if err != nil || target != "base.Company" {
 		t.Fatalf("target=%q err=%v", target, err)
+	}
+}
+
+func TestDescribeFieldsParentPathErrors(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	if err := db.Create(partner).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []meta.Field{
+		{Name: "Name", FieldType: "varchar", ModelId: partner.Id},
+		{Name: "CompanyId", FieldType: "ManyToOne", RelationModel: "base.Company", ModelId: partner.Id},
+	} {
+		if err := db.Create(&field).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cases := []struct {
+		parentPath string
+		wantSub    string
+	}{
+		{parentPath: "//Name", wantSub: "empty path segment"},
+		{parentPath: "MissingRelation", wantSub: "unknown field"},
+		{parentPath: "Name", wantSub: "not an expandable relation"},
+	}
+	for _, tc := range cases {
+		_, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{
+			Model:      "partner.Partner",
+			ParentPath: tc.parentPath,
+		})
+		if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), tc.wantSub) {
+			t.Fatalf("parent_path=%q err = %v, want invalid argument containing %q", tc.parentPath, err, tc.wantSub)
+		}
+	}
+}
+
+func TestResolveExportPathTargetListFieldsError(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	company := &meta.Model{Name: "Company", Application: "base", Path: "/tmp", ModelTable: "base_company"}
+	for _, model := range []*meta.Model{partner, company} {
+		if err := db.Create(model).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Create(&meta.Field{
+		Name: "CompanyId", FieldType: "ManyToOne", RelationModel: "base.Company", ModelId: partner.Id,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	prev := listDescribeModelFields
+	listDescribeModelFields = func(*gorm.DB, *meta.Model) ([]meta.Field, error) {
+		return nil, fmt.Errorf("list fields boom")
+	}
+	t.Cleanup(func() { listDescribeModelFields = prev })
+
+	_, _, err := resolveExportPathTarget(db, partner, "CompanyId")
+	if err == nil || !strings.Contains(err.Error(), "list fields boom") {
+		t.Fatalf("resolveExportPathTarget() err = %v", err)
+	}
+}
+
+func TestResolveExportPathTargetRelationTargetAndModelErrors(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	if err := db.Create(partner).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	brokenTarget := meta.Field{Name: "BrokenTarget", FieldType: "ManyToOne", ModelId: partner.Id}
+	if err := db.Create(&brokenTarget).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := resolveExportPathTarget(db, partner, "BrokenTarget"); err == nil {
+		t.Fatal("expected relation target error")
+	}
+	if err := db.Create(&meta.Field{
+		Name: "CurrencyId", FieldType: "ManyToOne", RelationModel: "missing.Model", ModelId: partner.Id,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := resolveExportPathTarget(db, partner, "CurrencyId"); err == nil {
+		t.Fatal("expected model lookup error")
 	}
 }
 

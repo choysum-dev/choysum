@@ -135,6 +135,77 @@ describe('ImportPanel upload FormView shell', () => {
     }
   });
 
+  test('uploadAndPreview surfaces preview transport errors on banner', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    hub.preview = async () => {
+      throw new Error('[invalid_argument] preview failed');
+    };
+    const parseHeaders = async () => ({ headers: ['Name'] });
+    hub.parseHeaders = parseHeaders;
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        rebuildUploadFormStore: (v: unknown) => void;
+        uploadAndPreview: () => Promise<void>;
+        importError: { value: string } | string;
+        step: { value: number } | number;
+      };
+      s.rebuildUploadFormStore({
+        kind: 'set',
+        attachmentObjectId: 'doc-preview-err',
+        fileName: 'rows.csv',
+      });
+      await s.uploadAndPreview();
+      await flushPromises();
+      const importErr = String(unwrapRef((s as any).importError) || '');
+      expect(importErr).toContain('preview failed');
+      expect(importErr).not.toContain('[invalid_argument]');
+      expect(Number(unwrapRef((s as any).step))).toBe(2);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('uploadAndPreview returns when sourceRef is cleared during catalog load', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    let clearSourceRef: (() => void) | null = null;
+    hub.describeImportFields = async () => {
+      clearSourceRef?.();
+      return { fields: [{ path: 'Name', label: 'Name' }], defaultFields: ['Name'] };
+    };
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        sourceRef: { value: string } | string;
+        uploadAndPreview: () => Promise<void>;
+        busy: { value: boolean } | boolean;
+        step: { value: number } | number;
+      };
+      const refTarget = s.sourceRef;
+      const assignSourceRef = (value: string) => {
+        if (refTarget && typeof refTarget === 'object' && 'value' in refTarget) {
+          refTarget.value = value;
+        } else {
+          (s as { sourceRef: string }).sourceRef = value;
+        }
+      };
+      assignSourceRef('stale-ref');
+      clearSourceRef = () => assignSourceRef('');
+      await s.uploadAndPreview();
+      await flushPromises();
+      expect(unwrapRef((s as any).busy)).toBe(false);
+      expect(Number(unwrapRef((s as any).step))).toBe(0);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
   test('onUploadFormChange clears busy when file changes during preview', async () => {
     const restoreHub = stubImportHub();
     try {
@@ -145,7 +216,6 @@ describe('ImportPanel upload FormView shell', () => {
         onUploadFormChange: () => void;
         uploadFormViewRef: { value: { getFormData: () => Record<string, unknown> } | null };
         rebuildUploadFormStore: (v: unknown) => void;
-        sessionToken?: number;
       };
       const busyRef = (s as any).busy;
       if (busyRef && typeof busyRef === 'object' && 'value' in busyRef) busyRef.value = true;

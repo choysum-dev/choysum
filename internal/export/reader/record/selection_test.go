@@ -57,3 +57,13 @@ func TestSelectionNodeAddScalarDedupes(t *testing.T) {
 		t.Fatalf("expected 2 scalars, got %v", n.scalars)
 	}
 }
+
+func TestSelectionNodeAddPathEmptyPartsNoop(t *testing.T) {
+	t.Parallel()
+	n := newSelectionNode()
+	n.addPath(nil)
+	n.addPath([]string{})
+	if len(n.scalars) != 0 {
+		t.Fatalf("expected no scalars, got %v", n.scalars)
+	}
+}

@@ -20,6 +20,24 @@ import (
 	"github.com/spf13/cobra"
 )
 
+func TestSplitExportFieldsSkipsEmptyParts(t *testing.T) {
+	got := splitExportFields(" Name , ,Code ")
+	if len(got) != 2 || got[0] != "Name" || got[1] != "Code" {
+		t.Fatalf("splitExportFields() = %#v", got)
+	}
+}
+
+func TestRunRecordExportCommandRequiresFields(t *testing.T) {
+	runtimeScope := newExportCLITestScope(t)
+	outPath := filepath.Join(t.TempDir(), "base.Country.csv")
+	cmd := &cobra.Command{}
+	cmd.SetOut(&bytes.Buffer{})
+	err := runRecordExportCommand(cmd, func() scope.Scope { return runtimeScope }, []string{outPath}, "base.Country", "data", " , ")
+	if err == nil || !strings.Contains(err.Error(), "--fields is required") {
+		t.Fatalf("runRecordExportCommand() err = %v", err)
+	}
+}
+
 func TestRunRecordExportCommandDefaultEmptyMode(t *testing.T) {
 	runtimeScope := newExportCLITestScope(t)
 	prev := runExportRecord
