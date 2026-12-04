@@ -11,17 +11,30 @@ import (
 
 func formatCell(record map[string]any, field string) string {
 	if v, ok := record[field]; ok {
+		// Bare M2O column after hydrate: prefer the FK id over dumping the map.
+		if m, isMap := v.(map[string]any); isMap {
+			if id, hasID := m["Id"]; hasID {
+				return scalarString(id)
+			}
+		}
 		return scalarString(v)
 	}
 	head, rest, found := strings.Cut(field, "/")
 	if !found {
 		return scalarString(record[field])
 	}
-	rel, ok := record[head].(map[string]any)
-	if !ok {
+	switch rel := record[head].(type) {
+	case map[string]any:
+		return formatCell(rel, rest)
+	case string:
+		// Scalar FK only: CompanyId/Id can still resolve from the id string.
+		if rest == "Id" {
+			return strings.TrimSpace(rel)
+		}
+		return ""
+	default:
 		return ""
 	}
-	return formatCell(rel, rest)
 }
 
 func scalarString(v any) string {

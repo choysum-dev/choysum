@@ -27,6 +27,10 @@ func TestFormatCell_scalarAndM2O(t *testing.T) {
 			"ParentId": map[string]any{"ParentId": map[string]any{"Code": "ROOT"}},
 		}, field: "ParentId/ParentId/Code", want: "ROOT"},
 		{name: "slash missing", record: map[string]any{}, field: "DefaultCurrencyId/Code", want: ""},
+		{name: "bare m2o map exports Id", record: map[string]any{"CompanyId": map[string]any{"Id": "c1", "DisplayName": "Main"}}, field: "CompanyId", want: "c1"},
+		{name: "nested from hydrated map", record: map[string]any{"CompanyId": map[string]any{"Id": "c1", "DisplayName": "Main"}}, field: "CompanyId/DisplayName", want: "Main"},
+		{name: "slash Id from scalar fk", record: map[string]any{"CompanyId": "c1"}, field: "CompanyId/Id", want: "c1"},
+		{name: "slash DisplayName from scalar fk empty", record: map[string]any{"CompanyId": "c1"}, field: "CompanyId/DisplayName", want: ""},
 		{name: "default type", record: map[string]any{"X": struct{ V string }{V: "z"}}, field: "X", want: "{z}"},
 	}
 	for _, tc := range tests {
@@ -44,40 +48,55 @@ func TestRecordRows_empty(t *testing.T) {
 	}
 }
 
-func TestSearchSelectionFields_slashPaths(t *testing.T) {
-	got := searchSelectionFields([]string{"Name", "ParentId/Code", " a / b / c ", "", "  "})
+func TestSearchSelectionFields_mergesSameRelation(t *testing.T) {
+	got := searchSelectionFields([]string{
+		"Avatar",
+		"CompanyId",
+		"CompanyId/Id",
+		"CompanyId/DisplayName",
+		"",
+		"  ",
+	})
 	if len(got) != 3 {
 		t.Fatalf("len = %d, want 3; %#v", len(got), got)
 	}
-	if got[0] != "Name" {
-		t.Fatalf("scalar = %#v", got[0])
+	if got[0] != "Avatar" || got[1] != "CompanyId" {
+		t.Fatalf("scalars = %#v", got[:2])
 	}
-	oneHop, ok := got[1].(map[string]any)
+	rel, ok := got[2].(map[string]any)
 	if !ok {
-		t.Fatalf("one-hop type = %#v", got[1])
+		t.Fatalf("relation type = %#v", got[2])
 	}
-	leaf, ok := oneHop["ParentId"].([]any)
-	if !ok || len(leaf) != 1 || leaf[0] != "Code" {
-		t.Fatalf("one-hop = %#v", oneHop)
+	leaves, ok := rel["CompanyId"].([]any)
+	if !ok || len(leaves) != 2 {
+		t.Fatalf("CompanyId leaves = %#v", rel["CompanyId"])
 	}
-	twoHop, ok := got[2].(map[string]any)
-	if !ok {
-		t.Fatalf("two-hop type = %#v", got[2])
-	}
-	mid, ok := twoHop["a"].([]any)
-	if !ok || len(mid) != 1 {
-		t.Fatalf("two-hop a = %#v", twoHop)
-	}
-	inner, ok := mid[0].(map[string]any)
-	if !ok {
-		t.Fatalf("two-hop mid = %#v", mid[0])
-	}
-	code, ok := inner["b"].([]any)
-	if !ok || len(code) != 1 || code[0] != "c" {
-		t.Fatalf("two-hop leaf = %#v", inner)
+	// Nested selections prepend Id when missing; Id already requested stays once.
+	if leaves[0] != "Id" || leaves[1] != "DisplayName" {
+		t.Fatalf("leaves = %#v", leaves)
 	}
 
-	// Slash-only / whitespace segments collapse; a lone cleaned segment stays scalar.
+	deep := searchSelectionFields([]string{"a/b/c"})
+	if len(deep) != 1 {
+		t.Fatalf("deep len = %#v", deep)
+	}
+	a, ok := deep[0].(map[string]any)
+	if !ok {
+		t.Fatalf("deep a = %#v", deep[0])
+	}
+	bNode, ok := a["a"].([]any)
+	if !ok || len(bNode) != 2 || bNode[0] != "Id" {
+		t.Fatalf("deep child = %#v", a["a"])
+	}
+	inner, ok := bNode[1].(map[string]any)
+	if !ok {
+		t.Fatalf("deep b map = %#v", bNode[1])
+	}
+	cLeaves, ok := inner["b"].([]any)
+	if !ok || len(cLeaves) != 2 || cLeaves[0] != "Id" || cLeaves[1] != "c" {
+		t.Fatalf("deep c = %#v", inner["b"])
+	}
+
 	edge := searchSelectionFields([]string{"///", " /Code/ "})
 	if len(edge) != 1 || edge[0] != "Code" {
 		t.Fatalf("edge = %#v", edge)
