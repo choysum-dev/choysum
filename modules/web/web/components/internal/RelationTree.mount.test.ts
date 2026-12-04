@@ -194,4 +194,22 @@ describe('RelationTree cascade selection', () => {
     expect(dblclicks).toEqual(['branch']);
     m.unmount();
   });
+
+  test('lazy: missing children are expandable stubs, not leaves', async () => {
+    const data = [{ __id: 'lazy-parent', __label: 'Lazy parent' }];
+    const m = mountApp(RelationTree as any, {
+      props: {
+        data,
+        lazy: true,
+        showCheckbox: false,
+        props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const rows = ss.visibleRows as Array<{ key: string; isLeaf: boolean }>;
+    expect(rows.find(r => r.key === 'lazy-parent')?.isLeaf).toBe(false);
+    expect(m.qa('.choy-relation-tree__expand').length).toBe(1);
+    m.unmount();
+  });
 });

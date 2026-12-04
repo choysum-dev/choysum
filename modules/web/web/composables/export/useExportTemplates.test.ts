@@ -424,4 +424,19 @@ describe('useExportTemplates', () => {
     expect(await api.rename('tpl-1', '  ')).toBeNull();
     expect(UpdateById.calls.length).toBe(0);
   });
+
+  test('rename rebuilds item from UpdateById when reload list omits id', async () => {
+    Search.setImpl(async () => []);
+    UpdateById.setImpl(async (id: string, values: any) => ({
+      Id: id,
+      Name: values.Name,
+      Fields: ['Code'],
+      ImportCompatible: false,
+      UserId: 'me',
+      CreatedUid: 'me',
+    }));
+    const api = runHook();
+    const hit = await api.rename('tpl-miss', 'After');
+    expect(hit).toMatchObject({ Id: 'tpl-miss', Name: 'After', Fields: ['Code'], canDelete: true });
+  });
 });

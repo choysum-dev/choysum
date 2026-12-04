@@ -92,3 +92,16 @@ test('exportPrimaryFieldSelection keeps list column order and skips companions',
 
   clearFieldsByStore(storeId);
 });
+
+test('registerFieldPath companion does not add to primary order', () => {
+  const storeId = 'demo.OnlyCompanion';
+  clearFieldsByStore(storeId);
+  registerFieldPath(storeId, 'PartnerId.DisplayName', { companion: true });
+  expect(exportFieldSelection(storeId)).toContain('PartnerId.DisplayName');
+  expect(exportPrimaryFieldSelection(storeId)).toEqual([]);
+  clearFieldsByStore(storeId);
+});
+
+test('collapseExportDefaultPaths prefers bare root segment when nested paths exist', () => {
+  expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId', 'Code'])).toEqual(['ParentId', 'Code']);
+});

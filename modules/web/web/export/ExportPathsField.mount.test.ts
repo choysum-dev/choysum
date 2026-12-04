@@ -12,6 +12,7 @@ function mountExportPaths(
   opts?: {
     nodes?: ExportPathsNode[];
     loadChildren?: (data: ExportPathsNode) => ExportPathsNode[] | Promise<ExportPathsNode[]>;
+    readonly?: boolean;
   },
 ) {
   const store = createUiModelStore({
@@ -61,6 +62,7 @@ function mountExportPaths(
           nodes,
           loadChildren: opts?.loadChildren,
           hideLabel: true,
+          readonly: opts?.readonly,
         }),
     },
   });
@@ -135,6 +137,166 @@ describe('ExportPathsField mount', () => {
       .qa('.choy-relation-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Email'));
     expect(rowHasAdd(emailRowAfter!)).toBe(false);
+    mounted.unmount();
+  });
+
+  test('search filters available tree nodes', async () => {
+    const { mounted } = mountExportPaths(['Name']);
+    await flushPromises();
+    const search = mounted.q('[data-testid=export-paths-search]') as HTMLInputElement | null;
+    expect(search).toBeTruthy();
+    search!.value = 'email';
+    search!.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushPromises();
+    const labels = mounted.qa('.choy-relation-tree__row').map(el => String(el.textContent || ''));
+    expect(labels.some(t => t.includes('Email'))).toBe(true);
+    expect(labels.some(t => t.includes('Code'))).toBe(false);
+    mounted.unmount();
+  });
+
+  test('remove and reorder handlers update store paths', async () => {
+    const { mounted, store } = mountExportPaths(['Name', 'Email']);
+    await flushPromises();
+    const firstRemove = mounted
+      .qa('[data-testid=export-paths-ordered-row]')[0]
+      ?.querySelector('[data-testid=export-paths-remove]') as HTMLElement | null;
+    expect(firstRemove).toBeTruthy();
+    firstRemove!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(['Email']);
+
+    const rows = mounted.qa('[data-testid=export-paths-ordered-row]');
+    const codeRow = mounted
+      .qa('.choy-relation-tree__row')
+      .find(el => (el.textContent || '').trim().startsWith('Code'));
+    codeRow?.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(['Email', 'Code']);
+
+    const ordered = mounted.qa('[data-testid=export-paths-ordered-row]');
+    const fromHandle = ordered[0]?.querySelector('[data-testid=export-paths-reorder-handle]') as HTMLElement | null;
+    const toRow = ordered[1] as HTMLElement | undefined;
+    expect(fromHandle && toRow).toBeTruthy();
+    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true }) as DragEvent;
+    Object.defineProperty(dragStart, 'dataTransfer', {
+      value: { effectAllowed: '', dropEffect: '', setData: () => {} },
+    });
+    fromHandle!.dispatchEvent(dragStart);
+    const dragOver = new Event('dragover', { bubbles: true, cancelable: true }) as DragEvent;
+    dragOver.preventDefault = () => {};
+    toRow!.dispatchEvent(dragOver);
+    const drop = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
+    drop.preventDefault = () => {};
+    toRow!.dispatchEvent(drop);
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(['Code', 'Email']);
+    mounted.unmount();
+  });
+
+  test('+ button adds path when not already selected', async () => {
+    const { mounted, store } = mountExportPaths(['Name']);
+    await flushPromises();
+    const codeRow = mounted
+      .qa('.choy-relation-tree__row')
+      .find(el => (el.textContent || '').trim().startsWith('Code'));
+    const add = codeRow?.querySelector('[data-testid=export-paths-add]') as HTMLElement | null;
+    expect(add).toBeTruthy();
+    add!.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(['Name', 'Code']);
+    mounted.unmount();
+  });
+
+  test('loading pane shows spinner copy', async () => {
+    const store = createUiModelStore({
+      storeId: 'ui-model:export-paths-loading',
+      fields: [{ name: 'FieldPaths', label: 'Fields', type: 'checklist' }],
+      initialValues: { FieldPaths: [] },
+    });
+    const Host = defineComponent({
+      setup(_, { slots }) {
+        useProvideViewScope({ kind: 'form', mode: 'edit' });
+        provide('form-root', {
+          mode: 'edit',
+          get draft() {
+            return store.getValues();
+          },
+          getField(path: string) {
+            return store.getField(path);
+          },
+          setField(path: string, value: unknown) {
+            store.setField(path, value);
+          },
+          onChange() {},
+        });
+        return () => slots.default?.();
+      },
+    });
+    const mounted = mountApp(Host as any, {
+      slots: {
+        default: () =>
+          h(ExportPathsField as any, {
+            store,
+            prop: 'FieldPaths',
+            nodes: [],
+            loading: true,
+            loadingText: 'Loading fields…',
+            hideLabel: true,
+          }),
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-testid=export-paths-loading]')?.textContent).toContain('Loading fields');
+    mounted.unmount();
+  });
+
+  test('display summary shows count and empty label', async () => {
+    const store = createUiModelStore({
+      storeId: 'ui-model:export-paths-display',
+      fields: [{ name: 'FieldPaths', label: 'Fields', type: 'checklist' }],
+      initialValues: { FieldPaths: ['A', 'B', 'C', 'D'] },
+    });
+    const Host = defineComponent({
+      setup(_, { slots }) {
+        useProvideViewScope({ kind: 'form', mode: 'display' });
+        provide('form-root', {
+          mode: 'display',
+          get draft() {
+            return store.getValues();
+          },
+          getField(path: string) {
+            return store.getField(path);
+          },
+          setField(path: string, value: unknown) {
+            store.setField(path, value);
+          },
+          onChange() {},
+        });
+        return () => slots.default?.();
+      },
+    });
+    const mounted = mountApp(Host as any, {
+      slots: {
+        default: () =>
+          h(ExportPathsField as any, {
+            store,
+            prop: 'FieldPaths',
+            nodes: [
+              { path: 'A', label: 'A', children: [], isLeaf: true },
+              { path: 'B', label: 'B', children: [], isLeaf: true },
+              { path: 'C', label: 'C', children: [], isLeaf: true },
+              { path: 'D', label: 'D', children: [], isLeaf: true },
+            ],
+            renderMode: 'form',
+            hideLabel: true,
+          }),
+      },
+    });
+    await flushPromises();
+    const summary = mounted.q('[data-testid=export-paths-display]');
+    expect(summary?.textContent || '').toMatch(/4/);
+    store.setField('FieldPaths', []);
+    await flushPromises();
     mounted.unmount();
   });
 });

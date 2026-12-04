@@ -12,6 +12,7 @@ import { ChoyMessage } from '../../composables/useChoyMessage';
 
 import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import { clearFieldsByStore, registerFieldPath } from '@/web/web/query/utils/registry/field';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToManyRefTagsField from './ChoyManyToManyRefTagsField.vue';
@@ -96,8 +97,10 @@ function makeBinding(opts: {
   items?: any[];
   relationStore?: any;
   meta?: any;
+  parentStoreId?: string;
 }): UseField {
   const items = ref(opts.items ? opts.items.slice() : []);
+  const parentStoreId = opts.parentStoreId;
   return {
     env: { isForm: true, isEditMode: true, viewMode: 'edit', fieldPrefix: null },
     prop: 'TagIds',
@@ -105,9 +108,13 @@ function makeBinding(opts: {
     fieldRef: () => items as any,
     fieldRefOf: () => items as any,
     recordRef: () => computed(() => ({ Id: 'parent' })) as any,
-    registerFields: () => {},
+    registerFields: (paths: string | string[]) => {
+      if (!parentStoreId) return;
+      const list = Array.isArray(paths) ? paths : [paths];
+      for (const path of list) registerFieldPath(parentStoreId, path, { companion: true });
+    },
     relationStore: opts.relationStore,
-    store: undefined,
+    store: parentStoreId ? ({ storeId: parentStoreId } as any) : undefined,
     asMutableArray: () => ({
       getItems: () => items.value,
       insertItem: (row: any) => {
@@ -254,6 +261,25 @@ describe('ChoyManyToManyRefTagsField patch coverage', () => {
       provide: { lastOnchangeResult },
     });
   }
+
+  test('dial-expanded object items seed cache without target Search', async () => {
+    const Search = fnRecorder(async () => [{ Id: 't1', DisplayName: 'ShouldNotRun' }]);
+    const parentStoreId = 'demo.Parent:dial-tags';
+    clearFieldsByStore(parentStoreId);
+    registerFieldPath(parentStoreId, 'TagIds.DisplayName', { companion: true });
+    const binding = makeBinding({
+      items: [{ Id: 't1', DisplayName: 'FromBrowse' }],
+      parentStoreId,
+      relationStore: relationStoreStub({ Search }),
+    });
+    const m = mountField({ binding, searchList: SearchListStub });
+    await flushPromises();
+    await flushPromises();
+    expect(Search.calls.length).toBe(0);
+    expect(m.text()).toContain('FromBrowse');
+    clearFieldsByStore(parentStoreId);
+    m.unmount();
+  });
 
   test('string ids hydrate via Search and render selected chips', async () => {
     const Search = fnRecorder(async () => [

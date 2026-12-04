@@ -352,6 +352,51 @@ describe('ExportPanel template save FormView / UiModel', () => {
     m.unmount();
   });
 
+  test('deleteSelectedTemplate and renameCurrentTemplate surface errors', async () => {
+    templateSearch.mockImplementation(async () => [
+      {
+        Id: 'tpl-1',
+        Name: 'Basic',
+        Fields: ['Name'],
+        UserId: 'me',
+        CreatedUid: 'me',
+      },
+    ]);
+    const m = mountPanel();
+    await flushPromises();
+    const items = unwrapRef((freshSetup(m) as any).exportTemplateItems) as Array<{
+      Id: string;
+      canDelete: boolean;
+    }>;
+    for (const item of items || []) {
+      if (item.Id === 'tpl-1') item.canDelete = true;
+    }
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+
+    templateUpdateById.mockImplementation(async () => {
+      throw new Error('rename failed');
+    });
+    const s = asSetup(m);
+    s.beginTemplateRename();
+    s.setPendingTemplateName('Bad');
+    await s.confirmTemplateNaming();
+    await flushPromises();
+    expect(String(unwrapRef((freshSetup(m) as { exportError?: string | { value: string } }).exportError) || '')).toContain(
+      'rename failed',
+    );
+
+    templateDeleteById.mockImplementation(async () => {
+      throw new Error('delete failed');
+    });
+    await freshSetup(m).deleteSelectedTemplate();
+    await flushPromises();
+    expect(String(unwrapRef((freshSetup(m) as { exportError?: string | { value: string } }).exportError) || '')).toContain(
+      'delete failed',
+    );
+    m.unmount();
+  });
+
   test('onFooterCancel emits update:modelValue false', async () => {
     const m = mountPanel();
     await flushPromises();

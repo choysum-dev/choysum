@@ -100,3 +100,71 @@ test('execute skips ManyToManyRef hydrate when entries already carry labels', as
     unregisterFieldPath(store.storeId, 'Tags.DisplayName');
   }
 });
+
+test('execute skips ManyToManyRef hydrate when host did not register nested leaves', async () => {
+  const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'Red' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'demo.Tag') {
+      return { storeId: 'demo.Tag', Search: tagSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const store = {
+    storeId: 'demo.ItemBare',
+    fullModelName: 'demo.ItemBare',
+    metadata: {
+      fields: {
+        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1'] }]),
+  } as any;
+
+  const snapshot = await execute(
+    {
+      main: { kind: 'search', params: {}, hash: 'search-m2m-skip' },
+      auxiliary: [],
+    } as any,
+    store,
+    'list',
+    { createModelStore },
+  );
+
+  expect(tagSearch.calls.length).toBe(0);
+  expect((snapshot.rows[0] as any)?.payload?.Tags).toEqual(['t1']);
+});
+
+test('execute skips ManyToOneRef hydrate without host nested registration', async () => {
+  const partnerSearch = asyncFnRecorder(async () => [{ Id: 'p1', DisplayName: 'Acme' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'partner.Partner') {
+      return { storeId: 'partner.Partner', Search: partnerSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const store = {
+    storeId: 'sale.Order',
+    fullModelName: 'sale.Order',
+    metadata: {
+      fields: {
+        PartnerId: { type: 'ManyToOneRef', relationModel: 'partner.Partner' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [{ Id: 'o1', PartnerId: 'p1' }]),
+  } as any;
+
+  const snapshot = await execute(
+    {
+      main: { kind: 'search', params: {}, hash: 'search-m2o-skip' },
+      auxiliary: [],
+    } as any,
+    store,
+    'list',
+    { createModelStore },
+  );
+
+  expect(partnerSearch.calls.length).toBe(0);
+  expect((snapshot.rows[0] as any)?.payload?.PartnerId).toBe('p1');
+});

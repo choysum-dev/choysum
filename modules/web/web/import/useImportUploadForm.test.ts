@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { ref } from 'vue';
+import { fnRecorder } from '@/web/web/__tests__/mountApp';
+import { useImportUploadForm } from './useImportUploadForm';
+
+describe('useImportUploadForm', () => {
+  function mountForm() {
+    const selectedFile = ref<File | null>(null);
+    const sourceRef = ref('');
+    const busy = ref(false);
+    const onInvalidateBusy = fnRecorder();
+    const clearUploadDerivedState = fnRecorder();
+    const api = useImportUploadForm({
+      importFileLabel: 'Import file',
+      selectedFile,
+      sourceRef,
+      busy,
+      onInvalidateBusy,
+      clearUploadDerivedState,
+    });
+    return { api, selectedFile, sourceRef, busy, onInvalidateBusy, clearUploadDerivedState };
+  }
+
+  test('rebuildUploadFormStore creates binary store with initial value', () => {
+    const { api } = mountForm();
+    api.rebuildUploadFormStore({ kind: 'set', file: null, fileName: 'a.csv' });
+    expect(api.uploadFormStore.value).toBeTruthy();
+    expect(api.uploadFormInitialValues.value.ImportFile).toEqual({
+      kind: 'set',
+      file: null,
+      fileName: 'a.csv',
+    });
+  });
+
+  test('canPreview is true for pending file, object id, or sourceRef', () => {
+    const { api, selectedFile, sourceRef } = mountForm();
+    expect(api.canPreview.value).toBe(false);
+    selectedFile.value = new File(['x'], 'x.csv');
+    expect(api.canPreview.value).toBe(true);
+    selectedFile.value = null;
+    sourceRef.value = 'att-1';
+    expect(api.canPreview.value).toBe(true);
+    api.rebuildUploadFormStore({ kind: 'set', attachmentObjectId: 'att-2', fileName: 'b.csv' });
+    expect(api.canPreview.value).toBe(true);
+  });
+
+  test('applySelectedUploadFile rebuilds store and clears derived state when busy', () => {
+    const { api, busy, onInvalidateBusy, clearUploadDerivedState, selectedFile } = mountForm();
+    const file = new File(['1'], 'pick.csv');
+    busy.value = true;
+    api.applySelectedUploadFile({ raw: file, name: 'pick.csv' });
+    expect(onInvalidateBusy.calls.length).toBe(1);
+    expect(clearUploadDerivedState.calls.length).toBe(1);
+    expect(selectedFile.value?.name).toBe('pick.csv');
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toMatchObject({ fileName: 'pick.csv' });
+  });
+
+  test('clearUploadFile resets store field and selectedFile', () => {
+    const { api, selectedFile } = mountForm();
+    const file = new File(['1'], 'pick.csv');
+    api.applySelectedUploadFile({ raw: file });
+    api.clearUploadFile();
+    expect(selectedFile.value).toBeNull();
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toBeNull();
+  });
+
+  test('onUploadFormChange syncs draft and clears derived state when file changes', () => {
+    const { api, clearUploadDerivedState, selectedFile } = mountForm();
+    api.rebuildUploadFormStore(null);
+    const file = new File(['1'], 'draft.csv');
+    api.uploadFormViewRef.value = {
+      getFormData: () => ({ ImportFile: { kind: 'set', file, fileName: 'draft.csv' } }),
+    } as any;
+    selectedFile.value = null;
+    api.onUploadFormChange();
+    expect(selectedFile.value?.name).toBe('draft.csv');
+    expect(clearUploadDerivedState.calls.length).toBe(1);
+  });
+
+  test('resolvePreviewSource prefers draft pending file and writeStagedAttachment', () => {
+    const { api } = mountForm();
+    const file = new File(['1'], 'stage.csv');
+    api.rebuildUploadFormStore({ kind: 'set', file, fileName: 'stage.csv' });
+    const resolved = api.resolvePreviewSource();
+    expect(resolved.pendingFile?.name).toBe('stage.csv');
+    api.writeStagedAttachment('obj-9', resolved.raw, file);
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toMatchObject({
+      attachmentObjectId: 'obj-9',
+      fileName: 'stage.csv',
+    });
+  });
+
+  test('disposeUploadForm drops store reference', () => {
+    const { api } = mountForm();
+    api.rebuildUploadFormStore(null);
+    api.disposeUploadForm();
+    expect(api.uploadFormStore.value).toBeNull();
+  });
+});

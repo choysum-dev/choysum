@@ -88,6 +88,98 @@ describe('useQuickRecordExport', () => {
     expect(download.calls.length).toBe(1);
   });
 
+  test('warns when model is blank', async () => {
+    const warnings: string[] = [];
+    ChoyMessage.warning = ((msg: string) => {
+      warnings.push(String(msg));
+    }) as typeof ChoyMessage.warning;
+    const runExport = fnRecorder(async () => ({}));
+    const { runQuickExport } = useQuickRecordExport({
+      model: '  ',
+      companyId: 'c1',
+      ids: [],
+      domain: '',
+      fields: ['Name'],
+      runExport: runExport as any,
+    });
+    expect(await runQuickExport()).toBe(false);
+    expect(runExport.calls.length).toBe(0);
+    expect(warnings[0]).toMatch(/model/i);
+  });
+
+  test('returns false while busy without re-entering run', async () => {
+    const runExport = fnRecorder(async () => ({ csvData: new Uint8Array([1]) }));
+    const { runQuickExport, busy } = useQuickRecordExport({
+      model: 'partner.Partner',
+      companyId: 'c1',
+      ids: [],
+      domain: '',
+      fields: ['Name'],
+      runExport: runExport as any,
+    });
+    busy.value = true;
+    expect(await runQuickExport()).toBe(false);
+    expect(runExport.calls.length).toBe(0);
+  });
+
+  test('success toast when only artifactRef is returned', async () => {
+    const successes: string[] = [];
+    ChoyMessage.success = ((msg: string) => {
+      successes.push(String(msg));
+    }) as typeof ChoyMessage.success;
+    const runExport = fnRecorder(async () => ({
+      report: { stats: { ok: 1, error: 0, total: 1 }, artifactRef: 'doc-1' },
+    }));
+    const { runQuickExport } = useQuickRecordExport({
+      model: 'partner.Partner',
+      companyId: 'c1',
+      ids: [],
+      domain: '',
+      fields: ['Name'],
+      runExport: runExport as any,
+    });
+    expect(await runQuickExport()).toBe(true);
+    expect(successes[0]).toMatch(/finished|Export/i);
+  });
+
+  test('warns when export returns no file', async () => {
+    const warnings: string[] = [];
+    ChoyMessage.warning = ((msg: string) => {
+      warnings.push(String(msg));
+    }) as typeof ChoyMessage.warning;
+    const runExport = fnRecorder(async () => ({ report: { stats: { ok: 0, error: 0, total: 0 } } }));
+    const { runQuickExport } = useQuickRecordExport({
+      model: 'partner.Partner',
+      companyId: 'c1',
+      ids: [],
+      domain: '',
+      fields: ['Name'],
+      runExport: runExport as any,
+    });
+    expect(await runQuickExport()).toBe(false);
+    expect(warnings[0]).toMatch(/no file/i);
+  });
+
+  test('surfaces transport errors via ChoyMessage.error', async () => {
+    const errors: string[] = [];
+    ChoyMessage.error = ((msg: string) => {
+      errors.push(String(msg));
+    }) as typeof ChoyMessage.error;
+    const runExport = fnRecorder(async () => {
+      throw new Error('network down');
+    });
+    const { runQuickExport } = useQuickRecordExport({
+      model: 'partner.Partner',
+      companyId: 'c1',
+      ids: [],
+      domain: '',
+      fields: ['Name'],
+      runExport: runExport as any,
+    });
+    expect(await runQuickExport()).toBe(false);
+    expect(errors[0]).toContain('network down');
+  });
+
   test('surfaces report errors via ChoyMessage.error', async () => {
     const errors: string[] = [];
     ChoyMessage.error = ((msg: string) => {
