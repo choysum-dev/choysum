@@ -4,6 +4,8 @@
 package esmresolver
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -32,7 +34,7 @@ func TestInferTypeDiscoveryFallbackURL(t *testing.T) {
 		Request: &http.Request{URL: jsURL},
 		Header:  http.Header{"Location": []string{"https://cdn.example/types/index.d.mts"}},
 	}
-	if got := inferTypeDiscoveryFallbackURL(absLoc, "https://esm.sh/pkg", "", ""); !strings.HasSuffix(got, "index.d.mts") {
+	if got := inferTypeDiscoveryFallbackURL(absLoc, "https://esm.sh/pkg", "", ""); got != "https://cdn.example/types/index.d.mts" {
 		t.Fatalf("absolute location = %q", got)
 	}
 
@@ -41,7 +43,7 @@ func TestInferTypeDiscoveryFallbackURL(t *testing.T) {
 		Header:  http.Header{"Location": []string{"../types/index.d.cts"}},
 	}
 	gotRel := inferTypeDiscoveryFallbackURL(relLoc, "https://esm.sh/pkg@1.0.0/entry", "", "")
-	if !strings.Contains(gotRel, "index.d.cts") {
+	if gotRel != "https://esm.sh/types/index.d.cts" {
 		t.Fatalf("relative location = %q", gotRel)
 	}
 
@@ -54,9 +56,34 @@ func TestInferTypeDiscoveryFallbackURL(t *testing.T) {
 }
 
 func TestWriteTypeFetchProgressLine(t *testing.T) {
-	t.Parallel()
+	// Capture stderr; not Parallel because we swap process-wide os.Stderr.
+	orig := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	defer func() {
+		os.Stderr = orig
+	}()
+
 	writeTypeFetchProgressLine("   ")
 	writeTypeFetchProgressLine("g2 residual progress")
+	_ = w.Close()
+	os.Stderr = orig
+
+	var buf bytes.Buffer
+	if _, err := io.Copy(&buf, r); err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Close()
+	out := buf.String()
+	if strings.Contains(out, "g2 residual progress") == false {
+		t.Fatalf("stderr missing progress line, got %q", out)
+	}
+	if strings.TrimSpace(out) == "" {
+		t.Fatal("expected non-empty stderr for non-blank progress message")
+	}
 }
 
 func TestWriteAtomicFile_HappyAndDestDir(t *testing.T) {
@@ -138,6 +165,8 @@ func TestRenameFileWithBackup_OverwriteExistingFile(t *testing.T) {
 	if string(data) != "new" {
 		t.Fatalf("dest = %q, want new", data)
 	}
+	// On Unix the first Rename usually replaces dest and skips the backup branch;
+	// assert the public contract (dest content) rather than forcing EXDEV.
 }
 
 func TestFindMatchingBrace_TemplateAndEscape(t *testing.T) {
@@ -164,7 +193,7 @@ func TestNormalizeBridgeCachedTypeFile_MissingAndRewrite(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(cacheFile), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "import type X from './child.d.ts';\nexport type { X };\n"
+	content := "declare module 'https://esm.sh/vue@3.5.35/dist/vue.d.ts' {}\n"
 	if err := os.WriteFile(cacheFile, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -175,9 +204,20 @@ func TestNormalizeBridgeCachedTypeFile_MissingAndRewrite(t *testing.T) {
 	if !seen[filepath.Clean(cacheFile)] {
 		t.Fatal("expected cache file marked seen")
 	}
-	// Second call should short-circuit on seen.
+	rewritten, err := os.ReadFile(cacheFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rewritten), "declare module 'vue'") {
+		t.Fatalf("expected vue bridge rewrite, got %q", rewritten)
+	}
+
+	// Delete the file; seen short-circuit must still succeed without re-reading.
+	if err := os.Remove(cacheFile); err != nil {
+		t.Fatal(err)
+	}
 	if err := normalizeBridgeCachedTypeFile(typesDir, cacheFile, seen); err != nil {
-		t.Fatalf("second normalize: %v", err)
+		t.Fatalf("second normalize after delete: %v", err)
 	}
 }
 
@@ -188,5 +228,8 @@ func TestShouldNormalizeBridgeChildCacheFile(t *testing.T) {
 	}
 	if shouldNormalizeBridgeChildCacheFile("./relative.d.ts") {
 		t.Fatal("relative local path should not normalize as bridge child package")
+	}
+	if !shouldNormalizeBridgeChildCacheFile("./esm.sh_vue@3.5.35_dist_vue.d.ts.d.ts") {
+		t.Fatal("vue cached child should normalize")
 	}
 }
