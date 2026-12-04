@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 
 func TestDBScheduleStoreUpdateNextRunAndDisable(t *testing.T) {
 	ctx := context.Background()
-	dsn := "file:task_schedule_store_g9?mode=memory&cache=shared"
+	dsn := "file:"+strings.ReplaceAll(t.Name(), "/", "_")+"?mode=memory&cache=shared"
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
