@@ -16,11 +16,11 @@ func TestResolveTypeFetchMissingDepPolicy_Residuals(t *testing.T) {
 		t.Fatalf("policy constants = %q/%q", typeFetchMissingDepPolicyError, typeFetchMissingDepPolicyWarn)
 	}
 	got, err := resolveTypeFetchMissingDepPolicy("", true)
-	if err != nil || got != typeFetchMissingDepPolicyError || got != "error" {
+	if err != nil || got != typeFetchMissingDepPolicyError {
 		t.Fatalf("single empty = %q %v", got, err)
 	}
 	got, err = resolveTypeFetchMissingDepPolicy("", false)
-	if err != nil || got != typeFetchMissingDepPolicyWarn || got != "warn" {
+	if err != nil || got != typeFetchMissingDepPolicyWarn {
 		t.Fatalf("multi empty = %q %v", got, err)
 	}
 	got, err = resolveTypeFetchMissingDepPolicy("WARN", false)
