@@ -235,6 +235,27 @@ describe('ChoyImportReviewGrid', () => {
     mounted.unmount();
   });
 
+  test('shows sample caption and includes total when provided', async () => {
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      props: {
+        headers: ['Name'],
+        sampleRows: [['a'], ['b'], ['c']],
+        fieldOptions: [{ value: 'Name', label: 'Name' }],
+        mapping: { Name: 'Name' },
+        sampleTotalRows: 90,
+      },
+    });
+    await flushPromises();
+    const caption = mounted.q('[data-testid=import-review-sample-caption]');
+    expect(caption).not.toBeNull();
+    const text = String(caption?.textContent || '');
+    expect(text.includes('3') && text.includes('90')).toBe(true);
+    expect(
+      text.includes('sample') || text.includes('样例') || text.includes('Showing') || text.includes('显示'),
+    ).toBe(true);
+    mounted.unmount();
+  });
+
   test('keeps identity values on a locally owned mapping store', async () => {
     // Standalone mounts own mappingFormStore; ImportPanel instead passes a parent store
     // wrapped in a sibling mapping ChoyFormView.

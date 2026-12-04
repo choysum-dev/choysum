@@ -91,6 +91,7 @@ SPDX-License-Identifier: Apache-2.0
             :map-placeholder="mapFieldPlaceholder"
             :mapping-store="mappingFormStore"
             :mapping-prop-by-header="mappingPropByHeader"
+            :sample-total-rows="previewReport?.stats?.total ?? null"
             @mapping-change="onReviewMappingChange"
           />
         </ChoyFormView>

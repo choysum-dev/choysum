@@ -2883,6 +2883,16 @@ msgstr "选择字段…"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Showing first %s sample rows"
+msgstr "显示前 %s 行样例"
+
+#: web/import/ChoyImportReviewGrid.vue
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Showing first %s sample rows (%s total)"
+msgstr "显示前 %s 行样例（共 %s 行）"
+
+#: web/import/ChoyImportReviewGrid.vue
+msgctxt "web/import/ChoyImportReviewGrid"
 msgid "Upload a file to review column mappings."
 msgstr "请上传文件，以便核对映射。"
 
