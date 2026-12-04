@@ -161,7 +161,7 @@ describe('ImportPanel review mapping', () => {
     }
   });
 
-  test('onReviewMappingChange clears preview and tracks ignored warning', async () => {
+  test('onReviewMappingChange clears preview and asks to re-validate', async () => {
     const restoreHub = stubImportHub();
     try {
       const m = mountPanel();
@@ -174,6 +174,8 @@ describe('ImportPanel review mapping', () => {
 
       s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
       expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.mappingNeedsRevalidate)).toBe(true);
+      expect(String(unwrapRef(s.footerHint) || '')).toMatch(/Mapping changed|映射已更改/);
       expect(unwrapRef(s.columnMappingState)).toEqual({ Name: 'Name', Extra: 'Name' });
 
       s.onReviewMappingChange({ Name: 'Name', Extra: '' });
@@ -185,7 +187,7 @@ describe('ImportPanel review mapping', () => {
     }
   });
 
-  test('uploadAndPreview peeks sample rows and commitImport toasts then closes', async () => {
+  test('uploadSelectedCsv peeks sample rows; Validate then Import toasts and closes', async () => {
     ensureFilePolyfill();
     const restoreHub = stubImportHub();
     const prepare = fnRecorder(async () => ({
@@ -216,7 +218,7 @@ describe('ImportPanel review mapping', () => {
         { type: 'text/csv' },
       );
       s.applySelectedUploadFile({ raw: file, name: 'rows.csv' });
-      await s.uploadAndPreview();
+      await s.uploadSelectedCsv();
       await flushPromises();
       expect(unwrapRef(s.sourceRef)).toBe('src-1');
       expect(unwrapRef(s.headers)).toEqual(['Name', 'Email', 'Extra']);
@@ -228,6 +230,20 @@ describe('ImportPanel review mapping', () => {
       expect((unwrapRef(s.sampleRows) || []).length).toBeGreaterThan(0);
       expect((unwrapRef(s.headers) || []).length).toBeGreaterThan(0);
       expect(unwrapRef(s.hasMappedColumn)).toBe(true);
+      expect(unwrapRef(s.canImport)).toBe(false);
+      expect(unwrapRef(s.canValidate)).toBe(true);
+      expect(String(unwrapRef(s.footerHint) || '')).toMatch(/Validate before|校验通过后/);
+      expect(String(unwrapRef(s.validateActionLabel) || '')).toMatch(/Validate|校验/);
+      expect(unwrapRef(s.validateActionVariant)).toBe('default');
+      expect(unwrapRef(s.importActionVariant)).toBe('outline');
+
+      await s.runValidate();
+      await flushPromises();
+      expect(unwrapRef(s.canImport)).toBe(true);
+      expect(unwrapRef(s.footerHint)).toBe('');
+      expect(String(unwrapRef(s.validateActionLabel) || '')).toMatch(/Re-validate|重新校验/);
+      expect(unwrapRef(s.validateActionVariant)).toBe('outline');
+      expect(unwrapRef(s.importActionVariant)).toBe('default');
 
       await s.commitImport();
       await flushPromises();

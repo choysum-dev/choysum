@@ -142,7 +142,7 @@ describe('ImportPanel upload FormView shell', () => {
     }
   });
 
-  test('uploadAndPreview reuses existingObjectId without uploading a file', async () => {
+  test('uploadSelectedCsv reuses existingObjectId without uploading a file', async () => {
     const restoreHub = stubImportHub();
     const hub = CreateWebClient(ImportHub)() as any;
     const parseHeaders = async () => ({ headers: ['Name'] });
@@ -152,7 +152,7 @@ describe('ImportPanel upload FormView shell', () => {
       await flushPromises();
       const s = m.setupState() as {
         rebuildUploadFormStore: (v: unknown) => void;
-        uploadAndPreview: () => Promise<void>;
+        uploadSelectedCsv: () => Promise<void>;
         sourceRef: { value: string } | string;
         headers: { value: string[] } | string[];
       };
@@ -161,39 +161,35 @@ describe('ImportPanel upload FormView shell', () => {
         attachmentObjectId: 'existing-att',
         fileName: 'rows.csv',
       });
-      await s.uploadAndPreview();
+      await s.uploadSelectedCsv();
       await flushPromises();
       expect(String(unwrapRef((s as any).sourceRef))).toBe('existing-att');
       expect(unwrapRef((s as any).headers)).toEqual(['Name']);
+      expect(unwrapRef((s as any).previewReport)).toBeNull();
       m.unmount();
     } finally {
       restoreHub();
     }
   });
 
-  test('uploadAndPreview surfaces preview transport errors on banner', async () => {
+  test('runValidate surfaces preview transport errors on banner', async () => {
     const restoreHub = stubImportHub();
     const hub = CreateWebClient(ImportHub)() as any;
     hub.preview = async () => {
       throw new Error('[invalid_argument] preview failed');
     };
-    const parseHeaders = async () => ({ headers: ['Name'] });
-    hub.parseHeaders = parseHeaders;
     try {
       const m = mountImport({ modelValue: true });
       await flushPromises();
       const s = m.setupState() as {
-        rebuildUploadFormStore: (v: unknown) => void;
-        uploadAndPreview: () => Promise<void>;
+        runValidate: () => Promise<void>;
         importError: { value: string } | string;
         visible: { value: boolean } | boolean;
       };
-      s.rebuildUploadFormStore({
-        kind: 'set',
-        attachmentObjectId: 'doc-preview-err',
-        fileName: 'rows.csv',
-      });
-      await s.uploadAndPreview();
+      writeSetup(s as any, 'sourceRef', 'doc-preview-err');
+      writeSetup(s as any, 'headers', ['Name']);
+      writeSetup(s as any, 'columnMappingState', { Name: 'Name' });
+      await s.runValidate();
       await flushPromises();
       const importErr = String(unwrapRef((s as any).importError) || '');
       expect(importErr).toContain('preview failed');
@@ -205,7 +201,7 @@ describe('ImportPanel upload FormView shell', () => {
     }
   });
 
-  test('uploadAndPreview returns when sourceRef is cleared during catalog load', async () => {
+  test('uploadSelectedCsv returns when sourceRef is cleared during catalog load', async () => {
     const restoreHub = stubImportHub();
     const hub = CreateWebClient(ImportHub)() as any;
     let clearSourceRef: (() => void) | null = null;
@@ -219,11 +215,11 @@ describe('ImportPanel upload FormView shell', () => {
       const s = m.setupState() as {
         sourceRef: { value: string } | string;
         catalogFields: { value: unknown[] } | unknown[];
-        uploadAndPreview: () => Promise<void>;
+        uploadSelectedCsv: () => Promise<void>;
         busy: { value: boolean } | boolean;
         headers: { value: string[] } | string[];
       };
-      // Force catalog reload path inside uploadAndPreview.
+      // Force catalog reload path inside uploadSelectedCsv.
       writeSetup(s as any, 'catalogFields', []);
       const refTarget = s.sourceRef;
       const assignSourceRef = (value: string) => {
@@ -235,7 +231,7 @@ describe('ImportPanel upload FormView shell', () => {
       };
       assignSourceRef('stale-ref');
       clearSourceRef = () => assignSourceRef('');
-      await s.uploadAndPreview();
+      await s.uploadSelectedCsv();
       await flushPromises();
       expect(unwrapRef((s as any).busy)).toBe(false);
       expect(unwrapRef((s as any).headers) || []).toEqual([]);

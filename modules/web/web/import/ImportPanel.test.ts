@@ -62,7 +62,7 @@ test('ImportPanel smoke: mounts with minimal props', async () => {
   expect(content!.querySelector('[data-anchor="choy.stepper"]')).toBeNull();
   expect(content!.querySelector('.import-panel-steps')).toBeNull();
   expect(content!.querySelector('[data-testid="import-panel-import-action"]')).not.toBeNull();
-  expect(content!.querySelector('[data-testid="import-panel-review-action"]')).toBeNull();
+  expect(content!.querySelector('[data-testid="import-panel-validate-action"]')).not.toBeNull();
   expect(content!.querySelector('[data-testid="import-panel-back"]')).toBeNull();
   // Upload FormView owns the empty drop; ReviewGrid mounts only after a file is selected.
   expect(content!.querySelector('.import-panel-form')).not.toBeNull();

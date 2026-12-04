@@ -91,15 +91,15 @@ SPDX-License-Identifier: Apache-2.0
             :map-placeholder="mapFieldPlaceholder"
             :mapping-store="mappingFormStore"
             :mapping-prop-by-header="mappingPropByHeader"
-            :sample-total-rows="previewReport?.stats?.total ?? null"
             @mapping-change="onReviewMappingChange"
           />
         </ChoyFormView>
 
-        <div v-if="showPreviewSummary" class="flex shrink-0 flex-col gap-2">
+        <div v-if="showValidateSummary" class="flex shrink-0 flex-col gap-2">
           <button
             type="button"
             class="import-panel-preview-summary inline-flex w-fit max-w-full items-center gap-1 text-start text-sm disabled:cursor-default"
+            :class="validateSummaryToneClass"
             data-testid="import-panel-preview-summary"
             :disabled="!previewMessages.length"
             :aria-expanded="previewMessagesExpanded"
@@ -112,7 +112,7 @@ SPDX-License-Identifier: Apache-2.0
               :class="previewMessagesExpanded ? 'rotate-90' : ''"
               aria-hidden="true"
             />
-            <span class="min-w-0">{{ previewSummary }}</span>
+            <span class="min-w-0">{{ validateSummary }}</span>
           </button>
           <ul
             v-if="previewMessagesExpanded && previewMessages.length"
@@ -144,8 +144,24 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
+        <p
+          v-if="footerHint"
+          class="import-panel-footer-hint me-auto max-w-[min(100%,22rem)] text-sm"
+          data-testid="import-panel-footer-hint"
+        >
+          {{ footerHint }}
+        </p>
         <ChoyAction
-          variant="default"
+          :variant="validateActionVariant"
+          :disabled="!canValidate"
+          :busy="busy"
+          data-testid="import-panel-validate-action"
+          @execute="runValidate"
+        >
+          {{ validateActionLabel }}
+        </ChoyAction>
+        <ChoyAction
+          :variant="importActionVariant"
           :disabled="!canImport"
           :busy="busy"
           data-testid="import-panel-import-action"
@@ -219,8 +235,12 @@ const title = _t('Import data');
 const importFileLabel = _t('CSV file');
 const csvDropLabel = _t('Drop a CSV file here, or click to choose');
 const mapFieldPlaceholder = _t('Select a field…');
+const validateLabel = _t('Validate');
+const revalidateLabel = _t('Re-validate');
 const importActionLabel = _t('Import');
 const noMappedBanner = _t('Map at least one column before importing.');
+const validateBeforeImportHint = _t('Validate before importing.');
+const mappingChangedHint = _t('Mapping changed. Validate again.');
 
 function formatPreviewMessageRow(row: unknown): string {
   const n = String(row ?? '').trim();
@@ -244,6 +264,8 @@ const catalogDefaults = ref<string[]>([]);
 const catalogError = ref('');
 const previewReport = ref<ImportReport | null>(null);
 const importError = ref('');
+/** True after mapping edits clear a prior Validate result. */
+const mappingNeedsRevalidate = ref(false);
 
 const bannerError = computed(() => {
   const catalog = String(catalogError.value || '').trim();
@@ -254,19 +276,25 @@ const bannerError = computed(() => {
 let sessionToken = 0;
 let previewAbort: AbortController | null = null;
 let catalogAbort: AbortController | null = null;
-let repreviewTimer: ReturnType<typeof setTimeout> | null = null;
 
 const previewMessages = computed(() => previewReport.value?.messages ?? []);
-const previewSummary = computed(() => {
+const validateFailed = computed(() => (previewReport.value?.stats?.error ?? 0) > 0);
+const validateSummary = computed(() => {
   const stats = previewReport.value?.stats;
   if (!stats) return '';
-  return _t(
-    'Preview: %s succeeded, %s failed (%s rows)',
-    String(stats.ok ?? 0),
-    String(stats.error ?? 0),
-    String(stats.total ?? 0),
-  );
+  if ((stats.error ?? 0) > 0) {
+    return _t(
+      'Validation: %s succeeded, %s failed (%s rows)',
+      String(stats.ok ?? 0),
+      String(stats.error ?? 0),
+      String(stats.total ?? 0),
+    );
+  }
+  return _t('Validated: %s rows', String(stats.total ?? 0));
 });
+const validateSummaryToneClass = computed(() =>
+  validateFailed.value ? 'import-panel-preview-summary--error' : 'import-panel-preview-summary--ok',
+);
 
 function togglePreviewMessages(): void {
   if (!previewMessages.value.length) return;
@@ -277,12 +305,14 @@ const hasMappedColumn = computed(() =>
   Object.values(columnMappingState.value).some(v => String(v ?? '').trim() !== ''),
 );
 
-/** Only surface the one-line preview stats when dry-run found errors. */
-const showPreviewSummary = computed(() => {
-  if (!hasMappedColumn.value || !previewReport.value) return false;
-  return (previewReport.value.stats?.error ?? 0) > 0;
-});
+/** Show validate outcome after an explicit Validate click (pass or fail). */
+const showValidateSummary = computed(
+  () => hasMappedColumn.value && previewReport.value != null,
+);
 
+const canValidate = computed(() => !!sourceRef.value && hasMappedColumn.value);
+
+/** Import stays gated on a successful explicit Validate. */
 const canImport = computed(
   () =>
     !!sourceRef.value &&
@@ -290,6 +320,21 @@ const canImport = computed(
     previewReport.value != null &&
     (previewReport.value.stats?.error ?? 0) === 0,
 );
+
+const validateActionLabel = computed(() =>
+  previewReport.value != null ? revalidateLabel : validateLabel,
+);
+
+/** Validate is primary until Import becomes available. */
+const validateActionVariant = computed(() => (canImport.value ? 'outline' : 'default'));
+const importActionVariant = computed(() => (canImport.value ? 'default' : 'outline'));
+
+const footerHint = computed(() => {
+  if (!canValidate.value) return '';
+  if (mappingNeedsRevalidate.value) return mappingChangedHint;
+  if (previewReport.value == null) return validateBeforeImportHint;
+  return '';
+});
 
 const catalogOptions = computed(() => {
   const out: Array<{ value: string; label: string }> = [];
@@ -334,14 +379,10 @@ function invalidateSession() {
   previewAbort = null;
   catalogAbort?.abort();
   catalogAbort = null;
-  if (repreviewTimer) {
-    clearTimeout(repreviewTimer);
-    repreviewTimer = null;
-  }
 }
 
-/** Last File that already triggered auto upload→preview (dedupe identical picks). */
-let lastAutoPreviewFile: File | null = null;
+/** Last File that already triggered auto upload→parse (dedupe identical picks). */
+let lastAutoUploadFile: File | null = null;
 
 function clearUploadDerivedState() {
   sourceRef.value = '';
@@ -349,8 +390,9 @@ function clearUploadDerivedState() {
   sampleRows.value = [];
   columnMappingState.value = {};
   previewReport.value = null;
+  mappingNeedsRevalidate.value = false;
   previewMessagesExpanded.value = false;
-  lastAutoPreviewFile = null;
+  lastAutoUploadFile = null;
 }
 
 function invalidateImportBusy(): void {
@@ -470,17 +512,12 @@ function onReviewMappingChange(next: Record<string, string>): void {
     return;
   }
   columnMappingState.value = normalized;
+  // Mapping edits invalidate prior Validate; user must click Validate again.
+  if (previewReport.value != null) {
+    mappingNeedsRevalidate.value = true;
+  }
   previewReport.value = null;
-  scheduleRepreview();
-}
-
-function scheduleRepreview(): void {
-  if (!sourceRef.value || headers.value.length === 0) return;
-  if (repreviewTimer) clearTimeout(repreviewTimer);
-  repreviewTimer = setTimeout(() => {
-    repreviewTimer = null;
-    void runPreviewOnly();
-  }, 280);
+  previewMessagesExpanded.value = false;
 }
 
 async function loadCatalog() {
@@ -513,9 +550,10 @@ function resetState() {
   sampleRows.value = [];
   columnMappingState.value = {};
   previewReport.value = null;
+  mappingNeedsRevalidate.value = false;
   importError.value = '';
   catalogError.value = '';
-  lastAutoPreviewFile = null;
+  lastAutoUploadFile = null;
   disposeUploadForm();
   disposeMappingForm();
 }
@@ -539,7 +577,8 @@ async function peekSampleFromFile(file: File | null): Promise<void> {
   }
 }
 
-async function runPreviewOnly(): Promise<void> {
+/** Explicit full-file dry-run; required before Import. */
+async function runValidate(): Promise<void> {
   if (!sourceRef.value || !hasMappedColumn.value) {
     previewReport.value = null;
     return;
@@ -547,6 +586,8 @@ async function runPreviewOnly(): Promise<void> {
   const token = sessionToken;
   busy.value = true;
   importError.value = '';
+  mappingNeedsRevalidate.value = false;
+  previewMessagesExpanded.value = false;
   previewAbort?.abort();
   previewAbort = new AbortController();
   const signal = previewAbort.signal;
@@ -565,19 +606,24 @@ async function runPreviewOnly(): Promise<void> {
   } catch (err) {
     if (!isActiveSession(token)) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
+    previewReport.value = null;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
   } finally {
     if (isActiveSession(token)) busy.value = false;
   }
 }
 
-async function uploadAndPreview() {
+/** Upload CSV + parse headers/sample only — does not run dry-run Validate. */
+async function uploadSelectedCsv() {
   const { pendingFile, existingObjectId, raw } = resolvePreviewSource();
   if (!pendingFile && !existingObjectId && !sourceRef.value) return;
 
   const token = sessionToken;
   busy.value = true;
   importError.value = '';
+  previewReport.value = null;
+  mappingNeedsRevalidate.value = false;
+  previewMessagesExpanded.value = false;
   previewAbort?.abort();
   previewAbort = new AbortController();
   const signal = previewAbort.signal;
@@ -623,23 +669,7 @@ async function uploadAndPreview() {
       headers.value = nextHeaders;
       if (selectedFile.value) await peekSampleFromFile(selectedFile.value);
     }
-    if (!hasMappedColumn.value) {
-      previewReport.value = null;
-      lastAutoPreviewFile = pendingFile || selectedFile.value || lastAutoPreviewFile;
-      return;
-    }
-    const previewResp = await previewImport(
-      {
-        targetModel: props.model,
-        sourceRef: ref,
-        companyId: props.companyId ?? '',
-        columnMapping: resolvedMapping.value,
-      },
-      signal,
-    );
-    if (!isActiveSession(token)) return;
-    previewReport.value = previewResp.report ?? null;
-    lastAutoPreviewFile = pendingFile || selectedFile.value || lastAutoPreviewFile;
+    lastAutoUploadFile = pendingFile || selectedFile.value || lastAutoUploadFile;
   } catch (err) {
     if (!isActiveSession(token)) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -649,12 +679,12 @@ async function uploadAndPreview() {
   }
 }
 
-/** Auto-run upload→preview once a new CSV File is selected. */
+/** Auto-run upload→parse once a new CSV File is selected (Validate stays explicit). */
 watch(selectedFile, file => {
   if (!(file instanceof File) || busy.value) return;
-  if (file === lastAutoPreviewFile) return;
-  lastAutoPreviewFile = file;
-  void uploadAndPreview();
+  if (file === lastAutoUploadFile) return;
+  lastAutoUploadFile = file;
+  void uploadSelectedCsv();
 });
 
 async function commitImport() {
@@ -708,7 +738,8 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  if (repreviewTimer) clearTimeout(repreviewTimer);
+  previewAbort?.abort();
+  catalogAbort?.abort();
 });
 </script>
 
@@ -791,21 +822,30 @@ onBeforeUnmount(() => {
   background: color-mix(in oklab, var(--primary) 8%, transparent);
 }
 
-/* Same weight as ChoyDialogError text — clickable, not a toast card. */
+.import-panel-footer-hint {
+  color: color-mix(in oklab, var(--muted-foreground) 90%, var(--background));
+}
+
+/* Validate outcome line — not a toast card. */
 .import-panel-preview-summary {
-  cursor: pointer;
+  cursor: default;
   border: 0;
   background: transparent;
   padding: 0;
+}
+.import-panel-preview-summary--error {
+  cursor: pointer;
   color: var(--destructive);
 }
-.import-panel-preview-summary:hover:not(:disabled) span {
+.import-panel-preview-summary--error:hover:not(:disabled) span {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.import-panel-preview-summary--ok {
+  color: var(--muted-foreground);
+}
 .import-panel-preview-summary:disabled {
   cursor: default;
-  color: var(--muted-foreground);
 }
 
 .import-panel-preview-messages {

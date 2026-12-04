@@ -2853,11 +2853,6 @@ msgstr "请至少映射一列后再导入。"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
-msgid "Preview: %s succeeded, %s failed (%s rows)"
-msgstr "预览：%s 成功，%s 失败（共 %s 行）"
-
-#: web/import/ImportPanel.vue
-msgctxt "web/import/ImportPanel"
 msgid "Row %s"
 msgstr "第 %s 行"
 
@@ -2865,6 +2860,36 @@ msgstr "第 %s 行"
 msgctxt "web/import/ImportPanel"
 msgid "Select a field…"
 msgstr "选择字段…"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Validate"
+msgstr "校验"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Re-validate"
+msgstr "重新校验"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Validate before importing."
+msgstr "校验通过后方可导入。"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Mapping changed. Validate again."
+msgstr "映射已更改，请重新校验。"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Validated: %s rows"
+msgstr "已校验通过 · %s 行"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Validation: %s succeeded, %s failed (%s rows)"
+msgstr "校验：%s 成功，%s 失败（共 %s 行）"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
@@ -2888,13 +2913,11 @@ msgstr "显示前 %s 行样例"
 
 #: web/import/ChoyImportReviewGrid.vue
 msgctxt "web/import/ChoyImportReviewGrid"
-msgid "Showing first %s sample rows (%s total)"
-msgstr "显示前 %s 行样例（共 %s 行）"
-
-#: web/import/ChoyImportReviewGrid.vue
-msgctxt "web/import/ChoyImportReviewGrid"
 msgid "Upload a file to review column mappings."
 msgstr "请上传文件，以便核对映射。"
+
+#~ msgid "Showing first %s sample rows (%s total)"
+#~ msgstr "显示前 %s 行样例（共 %s 行）"
 
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"

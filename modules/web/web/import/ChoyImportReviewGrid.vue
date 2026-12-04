@@ -167,11 +167,6 @@ const props = withDefaults(
     /** Optional max height; omit so the table sizes to its rows. */
     tableHeight?: number;
     /**
-     * Full CSV row count from dry-run preview (when known). Used only for the
-     * sample caption under the mapped table.
-     */
-    sampleTotalRows?: number | null;
-    /**
      * Parent-owned mapping UiModelStore (ImportPanel FormView). Omit so this
      * component creates a local store (standalone mounts / unit tests).
      */
@@ -184,7 +179,6 @@ const props = withDefaults(
     fieldOptions: () => [],
     mapping: () => ({}),
     mapPlaceholder: '',
-    sampleTotalRows: null,
     mappingStore: undefined,
     mappingPropByHeader: undefined,
   },
@@ -227,15 +221,10 @@ const mappingPropByHeader = computed(() => {
   return ownedMappingPropByHeader.value;
 });
 
-/** Muted note under the mapped table: peek is capped; dry-run may cover the full file. */
+/** Muted note under the mapped table: local peek only (full-file counts live in Validate). */
 const sampleCaption = computed(() => {
   const shown = (props.sampleRows ?? []).length;
   if (!shown || !mappingFormStore.value) return '';
-  const totalRaw = props.sampleTotalRows;
-  const total = totalRaw == null ? NaN : Number(totalRaw);
-  if (Number.isFinite(total) && total > shown) {
-    return _t('Showing first %s sample rows (%s total)', String(shown), String(total));
-  }
   return _t('Showing first %s sample rows', String(shown));
 });
 
