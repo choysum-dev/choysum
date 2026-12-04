@@ -107,8 +107,9 @@ test('collapseExportDefaultPaths prefers bare root segment when nested paths exi
 });
 
 test('collapseExportDefaultPaths picks shortest nested path when bare root is absent', () => {
+  // Same length → localeCompare; Code sorts before Name.
   expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId.Code', 'Email'])).toEqual([
-    'ParentId.Name',
+    'ParentId.Code',
     'Email',
   ]);
 });
