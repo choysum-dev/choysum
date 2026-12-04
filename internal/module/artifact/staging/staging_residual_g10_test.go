@@ -94,4 +94,8 @@ func TestSplitPathSegments(t *testing.T) {
 	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
 		t.Fatalf("segments = %#v", got)
 	}
+	abs := splitPathSegments(filepath.Join(t.TempDir(), "a", "b"))
+	if len(abs) < 2 || abs[len(abs)-2] != "a" || abs[len(abs)-1] != "b" {
+		t.Fatalf("absolute segments = %#v", abs)
+	}
 }
