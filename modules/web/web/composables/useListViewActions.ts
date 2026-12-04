@@ -9,6 +9,10 @@ import type { BaseModel, QueryCondition } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { createListController } from '@/web/web/controllers/listController';
 import { RELATION_PICKER_CLOSE_KEY } from '@/web/web/components/field/relationPickerContext';
+import { createTranslate } from '@/web/web/i18n';
+
+/** Same scope as ChoyListView so refresh toasts extract into ListView msgctxt. */
+const { _t: _tListRefresh } = createTranslate('web', { scope: 'web/components/view/ListView' });
 
 type ListController = ReturnType<typeof createListController>;
 
@@ -38,14 +42,14 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
     try {
       await opts.controller.apply();
-      ChoyMessage.success(opts._t('List data refreshed'));
+      ChoyMessage.success(_tListRefresh('List data refreshed'));
       const total = Number(((opts.store.state as any).result?.total ?? 0) as any) || 0;
       opts.emit('refresh-success', { items: (opts.items.value as any) || [], total });
       await opts.afterLayoutRecompute();
     } catch (e: unknown) {
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'refresh', error: err });
-      ChoyMessage.error(opts._t('Failed to refresh list'));
+      ChoyMessage.error(_tListRefresh('Failed to refresh list'));
     }
   }
 

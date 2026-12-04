@@ -39,29 +39,38 @@ SPDX-License-Identifier: Apache-2.0
         <!-- Export split: MenuItem = quick CSV; gear is OUTSIDE the item so it cannot fire @select. -->
         <div
           v-if="item.key === 'export' && splitExportRow"
-          class="relative flex items-stretch pe-1"
+          class="group/export-row relative flex items-stretch rounded-sm pe-1 hover:bg-accent"
           data-testid="page-io-menu-export-row"
         >
           <DropdownMenuItem
             :disabled="item.disabled || quickExportBusy"
-            class="min-w-0 flex-1 gap-2 pe-9"
+            class="min-w-0 flex-1 gap-2 bg-transparent pe-9 focus:bg-transparent data-[highlighted]:bg-transparent"
             data-testid="page-io-menu-export"
             @select="onQuickExportSelect"
           >
             <Download class="size-4 shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
           </DropdownMenuItem>
-          <button
-            type="button"
-            class="absolute end-1 top-1/2 z-10 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            data-testid="page-io-menu-export-settings"
-            :aria-label="exportSettingsAriaLabel"
-            :disabled="item.disabled"
-            @click.prevent="onExportSettingsClick"
-            @pointerdown.stop.prevent
-          >
-            <Settings class="size-4" aria-hidden="true" />
-          </button>
+          <TooltipProvider :delay-duration="300">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <button
+                  type="button"
+                  class="absolute end-1 top-1/2 z-10 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground group-hover/export-row:text-accent-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-testid="page-io-menu-export-settings"
+                  :aria-label="exportSettingsAriaLabel"
+                  :disabled="item.disabled"
+                  @click.prevent="onExportSettingsClick"
+                  @pointerdown.stop.prevent
+                >
+                  <SlidersHorizontal class="size-4" aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" :side-offset="6">
+                {{ exportSettingsAriaLabel }}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <ChoyAction
           v-else
@@ -101,7 +110,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue';
-import { Download, EllipsisVertical, Settings, Upload } from 'lucide-vue-next';
+import { Download, EllipsisVertical, SlidersHorizontal, Upload } from 'lucide-vue-next';
 import ChoyButton from '../button/ChoyButton.vue';
 import ChoyAction from '../button/ChoyAction.vue';
 import DropdownMenu from '../vendor/ui/dropdown-menu/DropdownMenu.vue';
@@ -109,6 +118,10 @@ import DropdownMenuContent from '../vendor/ui/dropdown-menu/DropdownMenuContent.
 import DropdownMenuItem from '../vendor/ui/dropdown-menu/DropdownMenuItem.vue';
 import DropdownMenuSeparator from '../vendor/ui/dropdown-menu/DropdownMenuSeparator.vue';
 import DropdownMenuTrigger from '../vendor/ui/dropdown-menu/DropdownMenuTrigger.vue';
+import Tooltip from '../vendor/ui/tooltip/Tooltip.vue';
+import TooltipContent from '../vendor/ui/tooltip/TooltipContent.vue';
+import TooltipProvider from '../vendor/ui/tooltip/TooltipProvider.vue';
+import TooltipTrigger from '../vendor/ui/tooltip/TooltipTrigger.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { useRecordIoMenu } from '@/web/web/composables/useRecordIoMenu';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';

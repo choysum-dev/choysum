@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
       class="export-panel-dialog flex h-[min(90vh,42rem)] max-h-[90vh] w-[min(90vw,56rem)] max-w-[min(90vw,56rem)] flex-col gap-4 overflow-hidden p-5"
-      :show-close-button="false"
+      :show-close-button="dialogDismissible"
       :dismissible="dialogDismissible"
       @open-auto-focus.prevent
     >
@@ -280,6 +280,7 @@ const exportActionLabel = _t('Export');
 const doneLabel = _t('Done');
 const exportSuccessTitle = _t('Export completed');
 const exportArtifactSubtitle = _t('CSV stored as document %ref.');
+const exportNoFileLabel = _t('Export returned no file.');
 const loadingFieldsLabel = _t('Loading fields…');
 const noFieldsLabel = _t('No exportable fields were returned.');
 const templateSelectPlaceholder = _t('Select a template…');
@@ -784,14 +785,17 @@ async function runExportWithMode(mode: ExportMode) {
       exportError.value = exportReportErrorText(report);
       return;
     }
-    const stats = report?.stats;
-    exportSuccessSubtitle.value = stats ? `${stats.ok ?? 0} row(s) exported.` : '';
     if (resp.csvData?.length) {
       downloadExportCsvBytes(resp.csvData, suggestExportFileName(props.model));
-    } else if (report?.artifactRef) {
-      exportSuccessSubtitle.value = exportArtifactSubtitle.replace('%ref', report.artifactRef);
+      closeExportPanel();
+      return;
     }
-    exportDone.value = true;
+    if (report?.artifactRef) {
+      exportSuccessSubtitle.value = exportArtifactSubtitle.replace('%ref', report.artifactRef);
+      exportDone.value = true;
+      return;
+    }
+    exportError.value = exportNoFileLabel;
   } catch (err) {
     if (shouldIgnoreRpcError(token, err)) {
       return;
