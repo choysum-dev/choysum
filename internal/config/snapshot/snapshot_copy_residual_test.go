@@ -54,8 +54,14 @@ func TestConfigSnapshotNestedCopyHelpersIsolation(t *testing.T) {
 	if authCopy == nil || authCopy.JWT == nil || authCopy.JWT.IdentityCache == nil {
 		t.Fatalf("CopyAuthConfig JWT = %#v", authCopy)
 	}
+	if authCopy.JWT.IdentityCache.Size != 128 {
+		t.Fatalf("CopyAuthConfig identity cache size = %d, want 128", authCopy.JWT.IdentityCache.Size)
+	}
 	authCopy.JWT.IdentityCache.Size = 1
-	if snapshot.Auth.JWT.IdentityCache.Size != 128 {
+	if authCopy.JWT.IdentityCache.Size != 1 {
+		t.Fatal("authCopy identity cache size should reflect mutation")
+	}
+	if snapshot.Auth.JWT == nil || snapshot.Auth.JWT.IdentityCache == nil || snapshot.Auth.JWT.IdentityCache.Size != 128 {
 		t.Fatal("JWT identity cache mutated via CopyAuthConfig")
 	}
 
@@ -78,17 +84,24 @@ func TestConfigSnapshotNestedCopyHelpersIsolation(t *testing.T) {
 	}
 
 	policy := snapshot.CopyAuthGrpcEntryPolicy()
+	if policy == nil {
+		t.Fatal("CopyAuthGrpcEntryPolicy returned nil")
+	}
 	entry := policy["auth.User/Login"]
-	if entry == nil || len(entry.RecordRuleAllow) == 0 {
+	if entry == nil || len(entry.RecordRuleAllow) == 0 || len(entry.RecordRuleAllow[0].Ops) == 0 {
 		t.Fatalf("CopyAuthGrpcEntryPolicy = %#v", policy)
 	}
 	entry.RecordRuleAllow[0].Ops[0] = "write"
-	if snapshot.Auth.GrpcEntryPolicy["auth.User/Login"].RecordRuleAllow[0].Ops[0] != "read" {
+	origEntry := snapshot.Auth.GrpcEntryPolicy["auth.User/Login"]
+	if origEntry == nil || len(origEntry.RecordRuleAllow) == 0 || origEntry.RecordRuleAllow[0].Ops[0] != "read" {
 		t.Fatal("GrpcEntryPolicy mutated via copy")
 	}
 
 	csp := snapshot.CopyServerCSPConfig()
-	if csp == nil || len(csp.Development.ScriptSrc) == 0 {
+	if csp == nil {
+		t.Fatal("CopyServerCSPConfig returned nil")
+	}
+	if len(csp.Development.ScriptSrc) == 0 {
 		t.Fatalf("CopyServerCSPConfig = %#v", csp)
 	}
 	csp.Development.ScriptSrc[0] = "'unsafe-inline'"
@@ -106,12 +119,16 @@ func TestConfigSnapshotNestedCopyHelpersIsolation(t *testing.T) {
 	}
 
 	csrf := snapshot.CopyServerCSRFConfig()
-	if csrf == nil || !csrf.Enabled {
+	if csrf == nil || !csrf.Enabled || len(csrf.ExcludedPaths) == 0 {
 		t.Fatalf("CopyServerCSRFConfig = %#v", csrf)
 	}
 	csrf.Enabled = false
+	csrf.ExcludedPaths[0] = "/mutated"
 	if !snapshot.Server.Security.CSRF.Enabled {
-		t.Fatal("CSRF mutated via CopyServerCSRFConfig")
+		t.Fatal("CSRF Enabled mutated via CopyServerCSRFConfig")
+	}
+	if snapshot.Server.Security.CSRF.ExcludedPaths[0] != "/health" {
+		t.Fatal("CSRF ExcludedPaths mutated via CopyServerCSRFConfig")
 	}
 }
 
