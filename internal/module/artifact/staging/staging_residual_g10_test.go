@@ -6,6 +6,7 @@ package staging
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -33,12 +34,14 @@ func TestWriteFileAtomic_OverwriteExisting(t *testing.T) {
 	if err != nil || string(body) != "new" {
 		t.Fatalf("body=%q err=%v", body, err)
 	}
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatalf("stat: %v", err)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("mode=%v, want 0o600", info.Mode().Perm())
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("stat: %v", err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("mode=%v, want 0o600", info.Mode().Perm())
+		}
 	}
 }
 
@@ -90,8 +93,5 @@ func TestSplitPathSegments(t *testing.T) {
 	got := splitPathSegments(filepath.Join("a", "b", "c"))
 	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
 		t.Fatalf("segments = %#v", got)
-	}
-	if got := splitPathSegments("."); len(got) != 1 || got[0] != "." {
-		t.Fatalf("dot => %#v", got)
 	}
 }

@@ -41,6 +41,9 @@ func TestSyncMissingProtos_GeneratedIsFile(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "generated proto is not a directory") {
 		t.Fatalf("expected not-a-directory error, got %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(root, "api", "auth", "proto")); !os.IsNotExist(err) {
+		t.Fatalf("expected no partial runtime proto dir after error, err=%v", err)
+	}
 }
 
 func TestGeneratedProtoRootFromDist(t *testing.T) {

@@ -24,6 +24,16 @@ func TestMirrorDir_CopiesNestedTree(t *testing.T) {
 		t.Fatalf("write root: %v", err)
 	}
 
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		t.Fatalf("mkdir dst: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "root.txt"), []byte("old-root"), 0o644); err != nil {
+		t.Fatalf("seed overwrite target: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "stale.txt"), []byte("stale"), 0o644); err != nil {
+		t.Fatalf("seed stale: %v", err)
+	}
+
 	if err := mirrorDir(src, dst); err != nil {
 		t.Fatalf("mirrorDir: %v", err)
 	}
@@ -34,6 +44,10 @@ func TestMirrorDir_CopiesNestedTree(t *testing.T) {
 	rootBody, err := os.ReadFile(filepath.Join(dst, "root.txt"))
 	if err != nil || string(rootBody) != "root" {
 		t.Fatalf("root body=%q err=%v", rootBody, err)
+	}
+	// mirrorDir overlays files; it does not delete destinations absent from src.
+	if stale, err := os.ReadFile(filepath.Join(dst, "stale.txt")); err != nil || string(stale) != "stale" {
+		t.Fatalf("stale should remain, got %q err=%v", stale, err)
 	}
 }
 
