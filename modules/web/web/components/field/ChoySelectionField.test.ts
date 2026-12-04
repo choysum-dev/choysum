@@ -836,6 +836,30 @@ describe('SelectionField FieldsGet wiring', () => {
     m.unmount();
   });
 
+  test('toView normalizes empty strings to null for FieldBase binding', async () => {
+    const toViewCalls: unknown[] = [];
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBaseToViewProbe',
+      props: ['toView'],
+      setup(props: { toView?: (raw: unknown) => unknown }) {
+        toViewCalls.push(props.toView?.(null));
+        toViewCalls.push(props.toView?.(''));
+        toViewCalls.push(props.toView?.('draft'));
+        return () => h('span');
+      },
+    });
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: staticMeta, store: { metadata: { fields: { Status: staticMeta } } } }),
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    expect(toViewCalls).toEqual([null, null, 'draft']);
+    m.unmount();
+    restoreSfc(ChoyFieldBase as any);
+  });
+
   test('display mode ensureLeafSelectionMeta does not leave loading chrome', async () => {
     installFieldBaseStub('edit');
     const FieldsGet = fnRecorder(async () => ({

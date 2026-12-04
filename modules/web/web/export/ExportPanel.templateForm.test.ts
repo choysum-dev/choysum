@@ -397,6 +397,24 @@ describe('ExportPanel template save FormView / UiModel', () => {
     m.unmount();
   });
 
+  test('renameCurrentTemplate returns false when update yields no row', async () => {
+    templateSearch.mockImplementation(async () => [
+      { Id: 'tpl-1', Name: 'Basic', Fields: ['Name'], UserId: 'me', CreatedUid: 'me' },
+    ]);
+    const m = mountPanel();
+    await flushPromises();
+    templateStore(m)!.setField('SelectedTemplateId', 'tpl-1');
+    await flushPromises();
+    templateUpdateById.mockImplementation(async () => null);
+    templateSearch.mockImplementation(async () => []);
+    const s = asSetup(m);
+    s.beginTemplateRename();
+    s.setPendingTemplateName('Ghost');
+    const ok = await s.renameCurrentTemplate();
+    expect(ok).toBe(false);
+    m.unmount();
+  });
+
   test('onFooterCancel emits update:modelValue false', async () => {
     const m = mountPanel();
     await flushPromises();

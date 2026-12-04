@@ -837,7 +837,10 @@ describe('ChoyFieldBase list-editing-row-id gate', () => {
       name: 'FocusableEdit',
       setup() {
         return () =>
-          h('button', { class: 'edit-stub', type: 'button', 'aria-controls': 'portal-list' }, 'edit');
+          h('div', {}, [
+            h('button', { class: 'edit-empty-ac', type: 'button', 'aria-controls': '' }, 'skip'),
+            h('button', { class: 'edit-stub', type: 'button', 'aria-controls': 'portal-list' }, 'edit'),
+          ]);
       },
     });
     const binding = makeBinding({ string: 'Name' });

@@ -105,3 +105,10 @@ test('registerFieldPath companion does not add to primary order', () => {
 test('collapseExportDefaultPaths prefers bare root segment when nested paths exist', () => {
   expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId', 'Code'])).toEqual(['ParentId', 'Code']);
 });
+
+test('collapseExportDefaultPaths picks shortest nested path when bare root is absent', () => {
+  expect(collapseExportDefaultPaths(['ParentId.Name', 'ParentId.Code', 'Email'])).toEqual([
+    'ParentId.Name',
+    'Email',
+  ]);
+});

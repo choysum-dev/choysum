@@ -81,4 +81,86 @@ describe('ImportPanel upload FormView shell', () => {
       restoreHub();
     }
   });
+
+  test('loadCatalog sets catalogError when describe fails', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    hub.describeImportFields = async () => {
+      throw new Error('[permission_denied] catalog blocked');
+    };
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        loadCatalog: () => Promise<void>;
+        catalogError: { value: string } | string;
+      };
+      await s.loadCatalog();
+      await flushPromises();
+      const err = String(unwrapRef((s as any).catalogError) || '');
+      expect(err).toContain('catalog blocked');
+      expect(err).not.toContain('[permission_denied]');
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('uploadAndPreview reuses existingObjectId without uploading a file', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    const parseHeaders = async () => ({ headers: ['Name'] });
+    hub.parseHeaders = parseHeaders;
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        rebuildUploadFormStore: (v: unknown) => void;
+        uploadAndPreview: () => Promise<void>;
+        sourceRef: { value: string } | string;
+        step: { value: number } | number;
+      };
+      s.rebuildUploadFormStore({
+        kind: 'set',
+        attachmentObjectId: 'existing-att',
+        fileName: 'rows.csv',
+      });
+      await s.uploadAndPreview();
+      await flushPromises();
+      expect(String(unwrapRef((s as any).sourceRef))).toBe('existing-att');
+      expect(Number(unwrapRef((s as any).step))).toBe(1);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('onUploadFormChange clears busy when file changes during preview', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountImport({ modelValue: true });
+      await flushPromises();
+      const s = m.setupState() as {
+        busy: { value: boolean } | boolean;
+        onUploadFormChange: () => void;
+        uploadFormViewRef: { value: { getFormData: () => Record<string, unknown> } | null };
+        rebuildUploadFormStore: (v: unknown) => void;
+        sessionToken?: number;
+      };
+      const busyRef = (s as any).busy;
+      if (busyRef && typeof busyRef === 'object' && 'value' in busyRef) busyRef.value = true;
+      s.rebuildUploadFormStore(null);
+      const file = new File(['h\n'], 'busy.csv');
+      if (s.uploadFormViewRef && 'value' in s.uploadFormViewRef) {
+        s.uploadFormViewRef.value = {
+          getFormData: () => ({ ImportFile: { kind: 'set', file, fileName: 'busy.csv' } }),
+        };
+      }
+      s.onUploadFormChange();
+      expect(unwrapRef((s as any).busy)).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
 });

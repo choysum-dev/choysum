@@ -19,4 +19,11 @@ describe('exportPathsSelection', () => {
     expect(moveExportPath(['A', 'B', 'C'], 2, 0)).toEqual(['C', 'A', 'B']);
     expect(moveExportPath(['A', 'B'], 0, 0)).toEqual(['A', 'B']);
   });
+
+  test('moveExportPath returns a copy when indices are out of range', () => {
+    const base = ['A', 'B'];
+    expect(moveExportPath(base, -1, 0)).toEqual(['A', 'B']);
+    expect(moveExportPath(base, 0, 9)).toEqual(['A', 'B']);
+    expect(moveExportPath(base, 9, 0)).toEqual(['A', 'B']);
+  });
 });

@@ -235,6 +235,47 @@ describe('useField registerFields companion paths', () => {
     clearFieldsByStore(storeId);
     unmount();
   });
+
+  test('re-registers companion paths when alt store target changes', async () => {
+    const altRef = ref<{ storeId: string } | null>({ storeId: 'alt-a' });
+    clearFieldsByStore('alt-a');
+    clearFieldsByStore('alt-b');
+
+    const Host = defineComponent({
+      setup() {
+        useProvideViewScope({ kind: 'Form', mode: 'edit' });
+        provide('suppress-field-registration', true);
+        provide('alt-field-registration-store', altRef);
+        const Probe = defineComponent({
+          setup() {
+            const field = useField({
+              store: {
+                storeId: 'main-alt-switch',
+                metadata: { fields: { PartnerId: { type: 'many2one' } } },
+              } as any,
+              prop: 'PartnerId',
+            });
+            field.registerFields('PartnerId.DisplayName');
+            return () => h('span');
+          },
+        });
+        return () => h(Probe);
+      },
+    });
+
+    const { unmount } = mountApp(Host);
+    await flushPromises();
+    expect(exportFieldSelection('alt-a')).toContain('PartnerId.DisplayName');
+
+    altRef.value = { storeId: 'alt-b' };
+    await flushPromises();
+    expect(exportFieldSelection('alt-a').filter(p => p !== 'Id')).toEqual([]);
+    expect(exportFieldSelection('alt-b')).toContain('PartnerId.DisplayName');
+    expect(exportPrimaryFieldSelection('alt-b')).toEqual(['PartnerId']);
+
+    clearFieldsByStore('alt-b');
+    unmount();
+  });
 });
 
 describe('useField registration path prefix strip (suppressFieldRegistration)', () => {

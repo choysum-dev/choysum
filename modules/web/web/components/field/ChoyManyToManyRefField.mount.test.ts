@@ -552,6 +552,52 @@ describe('ChoyManyToManyRefField mount coverage', () => {
     m.unmount();
   });
 
+  test('seeds hydrated cache from object draft rows before Search', async () => {
+    const search = fnRecorder(async () => [{ Id: 'seed-1', DisplayName: 'FromSearch' }]);
+    const { binding } = makeBinding({
+      items: [{ Id: 'seed-1', DisplayName: 'Preloaded' }],
+      relationStore: {
+        fullModelName: 'demo.Tag',
+        storeId: 'rel-seed',
+        Search: search,
+      },
+    });
+    const m = mountField({ binding, searchList: SearchListStub });
+    await flushPromises();
+    await nextTick();
+    expect(search.calls.length).toBe(0);
+    expect(m.q('.ov-table-stub')?.getAttribute('data-rows')).toBe('1');
+    m.unmount();
+  });
+
+  test('clears pending hydrate timer on unmount', async () => {
+    const { registerFieldPath, unregisterFieldPath } = await import('@/web/web/query/utils/registry/field');
+    const storeId = 'demo.Item:hydrate-timer';
+    registerFieldPath(storeId, 'Tags.DisplayName', { companion: true });
+    const search = fnRecorder(
+      async () =>
+        new Promise(resolve => {
+          setTimeout(() => resolve([{ Id: 't1', DisplayName: 'T' }]), 500);
+        }),
+    );
+    const { binding } = makeBinding({
+      items: ['t1'],
+      prop: 'Tags',
+      relationStore: {
+        fullModelName: 'demo.Tag',
+        storeId: 'rel-timer',
+        Search: search,
+      },
+    });
+    binding.store = { storeId, metadata: { fields: { Tags: { type: 'ManyToManyRef' } } } } as any;
+    const m = mountField({ binding, searchList: SearchListStub });
+    await flushPromises();
+    m.unmount();
+    await new Promise(r => setTimeout(r, 300));
+    expect(search.calls.length).toBe(0);
+    unregisterFieldPath(storeId, 'Tags.DisplayName');
+  });
+
   test('list-cell display shows count summary instead of table', async () => {
     restoreSfc(ChoyFieldBase as any);
     installStubs('display');

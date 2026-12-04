@@ -75,7 +75,7 @@ describe('useImportUploadForm', () => {
     } as any;
     selectedFile.value = null;
     api.onUploadFormChange();
-    expect(selectedFile.value?.name).toBe('draft.csv');
+    expect((selectedFile.value as File | null)?.name).toBe('draft.csv');
     expect(clearUploadDerivedState.calls.length).toBe(1);
   });
 
@@ -97,5 +97,33 @@ describe('useImportUploadForm', () => {
     api.rebuildUploadFormStore(null);
     api.disposeUploadForm();
     expect(api.uploadFormStore.value).toBeNull();
+  });
+
+  test('onUploadFormChange invalidates busy session when selected file changes', () => {
+    const { api, busy, onInvalidateBusy, clearUploadDerivedState } = mountForm();
+    api.rebuildUploadFormStore(null);
+    busy.value = true;
+    const file = new File(['1'], 'busy.csv');
+    api.uploadFormViewRef.value = {
+      getFormData: () => ({ ImportFile: { kind: 'set', file, fileName: 'busy.csv' } }),
+    } as any;
+    api.onUploadFormChange();
+    expect(onInvalidateBusy.calls.length).toBe(1);
+    expect(clearUploadDerivedState.calls.length).toBe(1);
+  });
+
+  test('applySelectedUploadFile with empty raw clears upload like remove', () => {
+    const { api, selectedFile } = mountForm();
+    api.applySelectedUploadFile({ raw: new File(['x'], 'x.csv') });
+    api.applySelectedUploadFile({ raw: null });
+    expect(selectedFile.value).toBeNull();
+  });
+
+  test('clearUploadFile invalidates when import is busy', () => {
+    const { api, busy, onInvalidateBusy } = mountForm();
+    api.applySelectedUploadFile({ raw: new File(['1'], 'a.csv') });
+    busy.value = true;
+    api.clearUploadFile();
+    expect(onInvalidateBusy.calls.length).toBe(1);
   });
 });

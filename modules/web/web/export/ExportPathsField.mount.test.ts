@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { defineComponent, h, nextTick, provide } from 'vue';
-import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { createUiModelStore } from '@/web/web/stores/uiModelStore';
 import { useProvideViewScope } from '@/web/web/components/view/viewScopeKeys';
+import ChoyFieldBase from '@/web/web/components/field/ChoyFieldBase.vue';
 import ExportPathsField, { type ExportPathsNode } from './ExportPathsField.vue';
 
 function mountExportPaths(
@@ -297,6 +298,66 @@ describe('ExportPathsField mount', () => {
     expect(summary?.textContent || '').toMatch(/4/);
     store.setField('FieldPaths', []);
     await flushPromises();
+    mounted.unmount();
+  });
+
+  test('readonly blocks add, remove, and drag reorder handlers', async () => {
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBaseReadonlyProbe',
+      props: ['binding', 'readonly', 'toView', 'fromView'],
+      setup(props: { binding?: { asView?: () => { fieldValue: () => { value: unknown } } } }, ctx: {
+        slots: { edit?: (p: { fieldValue: () => { value: unknown } }) => unknown };
+      }) {
+        const fieldValue = () => props.binding?.asView?.().fieldValue() ?? { value: [] as unknown };
+        return () => h('div', { class: 'field-base-readonly-probe' }, [ctx.slots.edit?.({ fieldValue })]);
+      },
+    });
+    const { mounted, store } = mountExportPaths(['Name', 'Email'], { readonly: true });
+    await flushPromises();
+    const before = store.getField('FieldPaths');
+    const codeRow = mounted
+      .qa('.choy-relation-tree__row')
+      .find(el => (el.textContent || '').trim().startsWith('Code'));
+    codeRow?.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(before);
+
+    const remove = mounted.q('[data-testid=export-paths-remove]') as HTMLElement | null;
+    remove?.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(before);
+
+    const ordered = mounted.qa('[data-testid=export-paths-ordered-row]');
+    const handle = ordered[0]?.querySelector('[data-testid=export-paths-reorder-handle]') as HTMLElement | null;
+    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true }) as DragEvent;
+    let prevented = false;
+    dragStart.preventDefault = () => {
+      prevented = true;
+    };
+    handle?.dispatchEvent(dragStart);
+    expect(prevented).toBe(true);
+
+    const drop = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
+    drop.preventDefault = () => {};
+    ordered[1]?.dispatchEvent(drop);
+    await flushPromises();
+    expect(store.getField('FieldPaths')).toEqual(before);
+    mounted.unmount();
+    restoreSfc(ChoyFieldBase as any);
+  });
+
+  test('lazy load resolves empty children when loadChildren is omitted', async () => {
+    const { mounted } = mountExportPaths(['Name'], { loadChildren: undefined });
+    await flushPromises();
+    const parentRow = mounted
+      .qa('.choy-relation-tree__row')
+      .find(el => (el.textContent || '').includes('Parent') && el.querySelector('.choy-relation-tree__expand'));
+    const expandClick = new Event('click', { bubbles: true, cancelable: true });
+    Object.defineProperty(expandClick, 'detail', { value: 1 });
+    parentRow?.dispatchEvent(expandClick);
+    await flushPromises();
+    await nextTick();
+    expect(parentRow?.querySelector('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
     mounted.unmount();
   });
 });

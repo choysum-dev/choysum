@@ -168,3 +168,127 @@ test('execute skips ManyToOneRef hydrate without host nested registration', asyn
   expect(partnerSearch.calls.length).toBe(0);
   expect((snapshot.rows[0] as any)?.payload?.PartnerId).toBe('p1');
 });
+
+test('execute hydrates partial ManyToManyRef maps and keeps unknown ids', async () => {
+  const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'Only' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'demo.Tag') {
+      return { storeId: 'demo.Tag', Search: tagSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const store = {
+    storeId: 'demo.ItemPartial',
+    fullModelName: 'demo.ItemPartial',
+    metadata: {
+      fields: {
+        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1', 't2'] }]),
+  } as any;
+
+  registerFieldPath(store.storeId, 'Tags.DisplayName', { companion: true });
+  try {
+    const snapshot = await execute(
+      {
+        main: { kind: 'search', params: {}, hash: 'search-m2m-partial' },
+        auxiliary: [],
+      } as any,
+      store,
+      'list',
+      { createModelStore },
+    );
+    const tags = (snapshot.rows[0] as any)?.payload?.Tags;
+    expect(tags[0]).toMatchObject({ Id: 't1', DisplayName: 'Only' });
+    expect(tags[1]).toBe('t2');
+  } finally {
+    unregisterFieldPath(store.storeId, 'Tags.DisplayName');
+  }
+});
+
+test('execute skips blank and already-labeled ManyToManyRef entries', async () => {
+  const tagSearch = asyncFnRecorder(async () => [{ Id: 't9', DisplayName: 'Nine' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'demo.Tag') {
+      return { storeId: 'demo.Tag', Search: tagSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const store = {
+    storeId: 'demo.ItemSkip',
+    fullModelName: 'demo.ItemSkip',
+    metadata: {
+      fields: {
+        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [
+      {
+        Id: 'i1',
+        Tags: ['  ', { Id: '' }, { Id: 't0', DisplayName: 'Labeled' }, { Id: 't9' }],
+      },
+    ]),
+  } as any;
+
+  registerFieldPath(store.storeId, 'Tags.DisplayName', { companion: true });
+  try {
+    const snapshot = await execute(
+      {
+        main: { kind: 'search', params: {}, hash: 'search-m2m-skip-entries' },
+        auxiliary: [],
+      } as any,
+      store,
+      'list',
+      { createModelStore },
+    );
+    expect(tagSearch.calls[0]?.[0]).toEqual(['Id', 'in', ['t9']]);
+    const tags = (snapshot.rows[0] as any)?.payload?.Tags;
+    expect(tags[2]).toMatchObject({ Id: 't0', DisplayName: 'Labeled' });
+    expect(tags[3]).toMatchObject({ Id: 't9', DisplayName: 'Nine' });
+  } finally {
+    unregisterFieldPath(store.storeId, 'Tags.DisplayName');
+  }
+});
+
+test('execute tolerates failed ManyToManyRef target Search', async () => {
+  const tagSearch = asyncFnRecorder(async () => {
+    throw new Error('tag search down');
+  });
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'demo.Tag') {
+      return { storeId: 'demo.Tag', Search: tagSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const store = {
+    storeId: 'demo.ItemFail',
+    fullModelName: 'demo.ItemFail',
+    metadata: {
+      fields: {
+        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1'] }]),
+  } as any;
+
+  registerFieldPath(store.storeId, 'Tags.DisplayName', { companion: true });
+  try {
+    const snapshot = await execute(
+      {
+        main: { kind: 'search', params: {}, hash: 'search-m2m-fail' },
+        auxiliary: [],
+      } as any,
+      store,
+      'list',
+      { createModelStore },
+    );
+    expect(tagSearch.calls.length).toBe(1);
+    expect((snapshot.rows[0] as any)?.payload?.Tags).toEqual(['t1']);
+  } finally {
+    unregisterFieldPath(store.storeId, 'Tags.DisplayName');
+  }
+});

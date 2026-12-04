@@ -27,8 +27,8 @@ function mountPanel(extra: Record<string, unknown> = {}) {
   });
 }
 
-function asSetup(m: ReturnType<typeof mountPanel>) {
-  return m.setupState() as Record<string, unknown>;
+function asSetup(m: ReturnType<typeof mountPanel>): any {
+  return m.setupState() as any;
 }
 
 ensureAbortController();
@@ -149,6 +149,58 @@ describe('ExportPanel export RPC flow', () => {
     const s = asSetup(m);
     s.applyFieldPaths?.(['Applied', 'Name']);
     expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Applied', 'Name']);
+    m.unmount();
+  });
+
+  test('commitExport sets banner when run throws', async () => {
+    hub.run = async () => {
+      throw new Error('run exploded');
+    };
+    const m = mountPanel();
+    await flushPromises();
+    await asSetup(m).commitExport?.();
+    await flushPromises();
+    expect(String(unwrapRef(asSetup(m).bannerError) || '')).toContain('run exploded');
+    m.unmount();
+  });
+
+  test('loadFieldChildren surfaces describe errors on banner', async () => {
+    const m = mountPanel();
+    await flushPromises();
+    hub.describeFields = async () => {
+      throw new Error('children down');
+    };
+    await asSetup(m).loadFieldChildren?.({ path: 'Parent' });
+    await flushPromises();
+    expect(String(unwrapRef(asSetup(m).bannerError) || '')).toContain('children down');
+    m.unmount();
+  });
+
+  test('describeFields maps nested children on initial load', async () => {
+    hub.describeFields = async () => ({
+      fields: [
+        {
+          path: 'Parent',
+          label: 'Parent',
+          expandable: true,
+          children: [{ path: 'Parent/Code', label: 'Parent / Code', expandable: false }],
+        },
+      ],
+    });
+    const m = mountPanel();
+    await flushPromises();
+    const tree = unwrapRef(asSetup(m).fieldTree) as Array<{ path: string; children?: unknown[] }>;
+    expect(tree?.[0]?.children?.length).toBe(1);
+    m.unmount();
+  });
+
+  test('defaultFields watcher ignores empty arrays', async () => {
+    const m = mountPanel({ defaultFields: ['Name'] });
+    await flushPromises();
+    const before = [...(unwrapRef(asSetup(m).selectedFieldPaths) || [])];
+    (m.props as { defaultFields: string[] }).defaultFields = [];
+    await flushPromises();
+    expect(unwrapRef(asSetup(m).selectedFieldPaths)).toEqual(before);
     m.unmount();
   });
 });
