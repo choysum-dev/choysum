@@ -1,7 +1,65 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
+import {
+  elementContains,
+  focusMovedIntoOwnedPortal,
+  handleFieldFocusOutEvent,
+} from './fieldOwnedPortalFocus';
+
+describe('elementContains', () => {
+  test('uses native contains when available', () => {
+    const ancestor = document.createElement('div');
+    const child = document.createElement('span');
+    ancestor.appendChild(child);
+    let usedNativeContains = false;
+    Object.defineProperty(ancestor, 'contains', {
+      configurable: true,
+      value: function (this: Element, node: Node) {
+        usedNativeContains = true;
+        return this === node || child === node;
+      },
+    });
+    expect(elementContains(ancestor, child)).toBe(true);
+    expect(usedNativeContains).toBe(true);
+  });
+
+  test('parent walk returns false when the node is outside the ancestor', () => {
+    const ancestor = document.createElement('div');
+    const other = document.createElement('span');
+    document.body.appendChild(other);
+    Object.defineProperty(ancestor, 'contains', { value: undefined });
+    expect(elementContains(ancestor, other)).toBe(false);
+    other.remove();
+  });
+});
+
+describe('handleFieldFocusOutEvent', () => {
+  test('does not reveal when focus moves into an owned portal', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-controls', 'focusout-portal');
+    root.appendChild(trigger);
+    Object.defineProperty(root, 'contains', {
+      configurable: true,
+      value: () => false,
+    });
+    const portal = document.createElement('div');
+    portal.id = 'focusout-portal';
+    const item = document.createElement('button');
+    portal.appendChild(item);
+    document.body.appendChild(portal);
+    let revealed = false;
+    handleFieldFocusOutEvent(
+      { currentTarget: root, relatedTarget: item },
+      () => {
+        revealed = true;
+      },
+    );
+    expect(revealed).toBe(false);
+    portal.remove();
+  });
+});
 
 describe('focusMovedIntoOwnedPortal', () => {
   test('returns false when related target is not an Element', () => {

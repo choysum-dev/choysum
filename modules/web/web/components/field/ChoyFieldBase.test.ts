@@ -17,7 +17,6 @@ import ChoyFieldBase from './ChoyFieldBase.vue';
 import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
 import FieldCompanyValuesDialog from './ChoyFieldCompanyValuesDialog.vue';
 import FieldTranslationsDialog from './ChoyFieldTranslationsDialog.vue';
-
 function makeBinding(
   meta?: {
     string?: string;
