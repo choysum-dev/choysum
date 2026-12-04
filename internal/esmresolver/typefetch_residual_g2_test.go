@@ -62,15 +62,16 @@ func TestWriteTypeFetchProgressLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.Stderr = w
-	defer func() {
+	restore := func() {
 		os.Stderr = orig
-	}()
+	}
+	defer restore()
+	os.Stderr = w
 
 	writeTypeFetchProgressLine("   ")
 	writeTypeFetchProgressLine("g2 residual progress")
 	_ = w.Close()
-	os.Stderr = orig
+	restore()
 
 	var buf bytes.Buffer
 	if _, err := io.Copy(&buf, r); err != nil {
@@ -78,11 +79,8 @@ func TestWriteTypeFetchProgressLine(t *testing.T) {
 	}
 	_ = r.Close()
 	out := buf.String()
-	if strings.Contains(out, "g2 residual progress") == false {
+	if !strings.Contains(out, "g2 residual progress") {
 		t.Fatalf("stderr missing progress line, got %q", out)
-	}
-	if strings.TrimSpace(out) == "" {
-		t.Fatal("expected non-empty stderr for non-blank progress message")
 	}
 }
 
@@ -124,8 +122,8 @@ func TestMoveExistingFileToBackup_Edges(t *testing.T) {
 	if err := os.Mkdir(asDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := moveExistingFileToBackup(asDir); err == nil || !strings.Contains(err.Error(), "directory") {
-		t.Fatalf("dir dest err = %v", err)
+	if _, _, err := moveExistingFileToBackup(asDir); err == nil || err.Error() != "destination path is a directory" {
+		t.Fatalf("dir dest err = %v, want exact directory message", err)
 	}
 
 	filePath := filepath.Join(dir, "file")
