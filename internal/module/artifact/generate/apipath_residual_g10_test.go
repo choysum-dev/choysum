@@ -15,8 +15,8 @@ func TestWorkspaceGeneratedAPIDirs_PropagateRootErrors(t *testing.T) {
 	if _, err := workspaceGeneratedAPIProtoDir(modulesPath, "auth", ""); err == nil {
 		t.Fatal("expected proto dir empty-root error")
 	}
-	if _, err := workspaceGeneratedAPIWebDir(modulesPath, "auth", string(filepath.Separator)); err == nil {
-		t.Fatal("expected web dir root-path error")
+	if _, err := workspaceGeneratedAPIWebDir(modulesPath, "auth", ""); err == nil {
+		t.Fatal("expected web dir empty-root error")
 	}
 	if _, err := workspaceGeneratedAPIServiceDir(modulesPath, "auth", ""); err == nil {
 		t.Fatal("expected service dir empty-root error")

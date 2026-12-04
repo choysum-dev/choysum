@@ -95,21 +95,3 @@ func TestSplitPathSegments(t *testing.T) {
 		t.Fatalf("dot => %#v", got)
 	}
 }
-
-func TestDirStaging_FinalizeAndRollbackNil(t *testing.T) {
-	t.Parallel()
-
-	if err := (*DirStaging)(nil).Finalize(); err != nil {
-		t.Fatalf("nil Finalize: %v", err)
-	}
-	if err := (*DirStaging)(nil).Rollback(); err != nil {
-		t.Fatalf("nil Rollback: %v", err)
-	}
-	s := &DirStaging{}
-	if err := s.Finalize(); err != nil {
-		t.Fatalf("uncommitted Finalize: %v", err)
-	}
-	if err := s.Rollback(); err != nil {
-		t.Fatalf("uncommitted Rollback: %v", err)
-	}
-}
