@@ -143,7 +143,7 @@ SPDX-License-Identifier: Apache-2.0
         </div>
       </div>
 
-      <ChoyDialogFooter class="shrink-0 border-t border-border pt-4">
+      <ChoyDialogFooter class="shrink-0 items-center border-t border-border pt-4">
         <p
           v-if="footerHint"
           class="import-panel-footer-hint me-auto max-w-[min(100%,22rem)] text-sm"
@@ -750,6 +750,16 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
+/*
+  Selected-file bar must not grow: shared .import-panel-form { flex: 1 }
+  would stretch the Attachment card into a tall empty bordered shell under
+  the filename row (especially visible after Replace).
+*/
+.import-panel-form--bar {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
 .import-panel-form :deep([data-testid='form-sheet']),
 .import-panel-form :deep(.choy-form-view__sheet),
 .import-panel-form :deep(form),
@@ -765,6 +775,32 @@ onBeforeUnmount(() => {
   gap: 0.75rem;
   padding: 0;
   border: 0;
+  box-shadow: none;
+}
+
+.import-panel-form--bar :deep([data-slot='view-container']),
+.import-panel-form--bar :deep([data-slot='view-body']),
+.import-panel-form--bar :deep([data-testid='form-sheet']),
+.import-panel-form--bar :deep(.choy-form-view__sheet),
+.import-panel-form--bar :deep(.choy-view-base__sheet),
+.import-panel-form--bar :deep(.choy-view-base__body),
+.import-panel-form--bar :deep(form) {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Flat toolbar row — not an input card (kit Attachment defaults border + shadow). */
+.import-panel-upload-bar :deep([data-slot='attachment'].choy-attachment-current) {
+  width: 100%;
+  height: auto;
+  min-height: var(--choy-control-height, 2rem);
+  flex-wrap: nowrap;
+  align-self: stretch;
+  border-color: transparent;
+  border-width: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -823,6 +859,8 @@ onBeforeUnmount(() => {
 }
 
 .import-panel-footer-hint {
+  margin: 0;
+  line-height: 1.25;
   color: color-mix(in oklab, var(--muted-foreground) 90%, var(--background));
 }
 
