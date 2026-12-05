@@ -58,4 +58,9 @@ test('translateCatalogFieldLabel localizes nested ExternalId when the label has 
     }),
   ).toBe('CompanyId (CompanyId/Code)');
 });
+
+test('translateCatalogFieldLabel keeps slash-only paths without a leaf segment', () => {
+  expect(translateCatalogFieldLabel('Bare', '///')).toBe('Bare (///)');
+  expect(formatCatalogFieldLabel('Bare', '///')).toBe('Bare (///)');
+});
 });
