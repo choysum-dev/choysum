@@ -29,7 +29,7 @@ function leafPath(path: string): string {
     .map(s => s.trim())
     .filter(Boolean);
   if (segs.length > 0) return segs[segs.length - 1]!;
-  return String(path || '').trim();
+  return String(path).trim();
 }
 
 /**

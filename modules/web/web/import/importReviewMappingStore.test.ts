@@ -30,4 +30,20 @@ test('createImportReviewMappingStore assigns unique props for colliding headers'
   });
   expect(buildImportReviewPropByHeader(['A', 'A!'])).toEqual({ A: 'A', 'A!': 'A_2' });
 });
+
+test('createImportReviewMappingStore keeps catalog group captions on selection meta', () => {
+  const built = createImportReviewMappingStore({
+    headers: ['Name', 'Extra'],
+    fieldOptions: [
+      { value: 'Name', label: 'Name', group: 'Scalars' },
+      { value: 'ExternalId', label: 'External ID', group: 'External ID' },
+    ],
+    storeId: 'import-review-groups',
+  });
+  const selection = built.store.getFieldMeta(built.propByHeader.Name!)?.selection || [];
+  const byValue = Object.fromEntries(selection.map(o => [o.value, o]));
+  expect(byValue.Name?.group).toBe('Scalars');
+  expect(byValue.ExternalId?.group).toBe('External ID');
+  expect(byValue.Extra?.label).toBe('Extra');
+});
 });

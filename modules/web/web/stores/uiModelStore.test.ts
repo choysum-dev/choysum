@@ -207,7 +207,15 @@ test('createUiModelStore pure-scalar types set defaults and selection meta', () 
     fields: [
       { name: 'Title', label: 'Title', type: 'char', size: 32 },
       { name: 'Body', label: 'Body', type: 'text' },
-      { name: 'Kind', label: 'Kind', type: 'selection', selection: [{ value: 'a', label: 'A' }] },
+      {
+        name: 'Kind',
+        label: 'Kind',
+        type: 'selection',
+        selection: [
+          { value: 'a', label: 'A', group: 'Scalars' },
+          { value: 'xid', label: 'External ID', group: '  External ID  ' },
+        ],
+      },
       { name: 'Count', label: 'Count', type: 'integer' },
       { name: 'Big', label: 'Big', type: 'bigint' },
       { name: 'Amt', label: 'Amt', type: 'float' },
@@ -225,7 +233,10 @@ test('createUiModelStore pure-scalar types set defaults and selection meta', () 
   expect(store.getField('Body')).toBe('');
   expect(store.getField('Kind')).toBeNull();
   expect(store.getFieldMeta('Kind')?.selectionKind).toBe('static');
-  expect(store.getFieldMeta('Kind')?.selection).toEqual([{ value: 'a', label: 'A' }]);
+  expect(store.getFieldMeta('Kind')?.selection).toEqual([
+    { value: 'a', label: 'A', group: 'Scalars' },
+    { value: 'xid', label: 'External ID', group: 'External ID' },
+  ]);
   expect(store.getField('Count')).toBeNull();
   expect(store.getFieldMeta('Count')?.typeAnnotation).toBe('number');
   expect(store.getField('Big')).toBeNull();
@@ -257,9 +268,12 @@ test('createUiModelStore setFieldSelection replaces options reactively', () => {
   const stop = watchEffect(() => {
     seen = store.getFieldMeta('Kind')?.selection?.length ?? -1;
   }, { flush: 'sync' });
-  store.setFieldSelection('Kind', [{ value: 'a', label: 'A' }, { value: 1 as any, label: undefined as any }]);
+  store.setFieldSelection('Kind', [
+    { value: 'a', label: 'A', group: 'Scalars' },
+    { value: 1 as any, label: undefined as any },
+  ]);
   expect(store.getFieldMeta('Kind')?.selection).toEqual([
-    { value: 'a', label: 'A' },
+    { value: 'a', label: 'A', group: 'Scalars' },
     { value: '1', label: '1' },
   ]);
   expect(seen).toBe(2);

@@ -127,10 +127,14 @@ function emptyDict<T>(): Record<string, T> {
 }
 
 function normalizeSelection(items: readonly SelectionItem[]): SelectionItem[] {
-  return items.map(item => ({
-    value: String(item.value),
-    label: String(item.label ?? item.value),
-  }));
+  return items.map(item => {
+    const group = typeof item.group === 'string' ? String(item.group).trim() : '';
+    return {
+      value: String(item.value),
+      label: String(item.label ?? item.value),
+      ...(group ? { group } : {}),
+    };
+  });
 }
 
 function buildFieldsMetadata(fields: readonly UiModelFieldDef[]): Record<string, WebFieldMetadata> {
