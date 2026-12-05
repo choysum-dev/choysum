@@ -124,6 +124,98 @@ describe('ExportPanel export RPC flow', () => {
     m.unmount();
   });
 
+  test('soft loadFields preserves selection and skips loading overlay', async () => {
+    const m = mountPanel({ defaultFields: ['Name', 'Email'] });
+    await flushPromises();
+    const s = asSetup(m);
+    s.applyFieldPaths?.(['Name', 'Email']);
+    let describeCalls = 0;
+    hub.describeFields = async () => {
+      describeCalls += 1;
+      return {
+        fields: [
+          { path: 'Name', label: 'Name' },
+          { path: 'Email', label: 'Email' },
+          { path: 'ExternalId', label: 'External Id' },
+        ],
+      };
+    };
+    const pending = s.loadFields?.({ soft: true, preserveSelection: true });
+    expect(unwrapRef(s.fieldsLoading)).toBe(false);
+    await pending;
+    await flushPromises();
+    expect(describeCalls).toBe(1);
+    expect(unwrapRef(s.fieldsLoading)).toBe(false);
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Name', 'Email']);
+    expect((unwrapRef(s.fieldTree) as Array<{ path: string }>).some(n => n.path === 'ExternalId')).toBe(
+      true,
+    );
+    m.unmount();
+  });
+
+  test('import-compatible soft reload drops paths that left the catalog', async () => {
+    const m = mountPanel({ defaultFields: ['Username', 'FullName', 'CreatedAt'] });
+    await flushPromises();
+    const s = asSetup(m);
+    s.applyFieldPaths?.(['Username', 'FullName', 'CreatedAt', 'Email']);
+    const store = unwrapRef(s.templateSaveFormStore) as {
+      setField: (n: string, v: unknown) => void;
+    } | null;
+    store?.setField('ImportCompatible', true);
+    hub.describeFields = async () => ({
+      fields: [
+        { path: 'Username', label: 'Username' },
+        { path: 'Email', label: 'Email' },
+        { path: 'Phone', label: 'Phone' },
+      ],
+    });
+    await s.loadFields?.({ soft: true, preserveSelection: true });
+    await flushPromises();
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Username', 'Email']);
+    expect(unwrapRef(s.fieldsLoading)).toBe(false);
+    m.unmount();
+  });
+
+  test('disabling import-compatible re-adds only auto-pruned paths', async () => {
+    const m = mountPanel({ defaultFields: ['Username', 'FullName', 'CreatedAt'] });
+    await flushPromises();
+    const s = asSetup(m);
+    const before = ['Username', 'FullName', 'CreatedAt', 'Email'];
+    s.applyFieldPaths?.(before);
+    const store = unwrapRef(s.templateSaveFormStore) as {
+      setField: (n: string, v: unknown) => void;
+    } | null;
+    store?.setField('ImportCompatible', true);
+    hub.describeFields = async () => ({
+      fields: [
+        { path: 'Username', label: 'Username' },
+        { path: 'Email', label: 'Email' },
+        { path: 'Phone', label: 'Phone' },
+      ],
+    });
+    await s.loadFields?.({ soft: true, preserveSelection: true });
+    await flushPromises();
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Username', 'Email']);
+    // User adds Phone and removes Email while import-compatible is on.
+    s.applyFieldPaths?.(['Username', 'Phone']);
+    const autoRemoved = ['FullName', 'CreatedAt'];
+    const merged = ['Username', 'Phone', ...autoRemoved];
+    store?.setField('ImportCompatible', false);
+    hub.describeFields = async () => ({
+      fields: [
+        { path: 'Username', label: 'Username' },
+        { path: 'FullName', label: 'Full Name' },
+        { path: 'CreatedAt', label: 'Created At' },
+        { path: 'Email', label: 'Email' },
+        { path: 'Phone', label: 'Phone' },
+      ],
+    });
+    await s.loadFields?.({ soft: true, preserveSelection: true, restoreSelection: merged });
+    await flushPromises();
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Username', 'Phone', 'FullName', 'CreatedAt']);
+    m.unmount();
+  });
+
   test('defaultFields watcher fills empty selection after open', async () => {
     const m = mountApp(ExportPanel as any, {
       props: {

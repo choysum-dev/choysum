@@ -303,9 +303,17 @@ func TestHubDescribeFieldsUnsupportedExportModel(t *testing.T) {
 	}
 }
 
-func TestDescribeFieldsImportCompatibleSkipsId(t *testing.T) {
+func TestDescribeFieldsImportCompatibleKeepsId(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelFields(t, runtimeScope.Session().DB)
+	db := runtimeScope.Session().DB
+	partnerModel := &meta.Model{}
+	if err := db.Where("application = ? AND name = ?", "partner", "Partner").First(partnerModel).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Field{Name: "Id", FieldType: "varchar", ModelId: partnerModel.Id, FieldString: "Id"}).Error; err != nil {
+		t.Fatal(err)
+	}
 	resp, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{
 		Model:            "partner.Partner",
 		ImportCompatible: true,
@@ -313,13 +321,21 @@ func TestDescribeFieldsImportCompatibleSkipsId(t *testing.T) {
 	if err != nil {
 		t.Fatalf("describeFields: %v", err)
 	}
+	found := false
 	for _, node := range resp.GetFields() {
 		if node.GetPath() == "Id" {
-			t.Fatal("Id must be skipped in import-compatible catalog")
+			found = true
+			break
 		}
 	}
-	if !shouldSkipExportField(&meta.Field{Name: "Id", FieldType: "varchar"}, true) {
-		t.Fatal("SkipImportWritable should skip Id")
+	if !found {
+		t.Fatal("Id must remain in import-compatible export catalog")
+	}
+	if shouldSkipExportField(&meta.Field{Name: "Id", FieldType: "varchar"}, true) {
+		t.Fatal("import-compatible export must keep root Id")
+	}
+	if !shouldSkipExportField(&meta.Field{Name: "DisplayName", FieldType: "varchar", IsReadonly: true}, true) {
+		t.Fatal("readonly fields must still be skipped")
 	}
 }
 

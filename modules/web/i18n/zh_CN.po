@@ -2726,6 +2726,11 @@ msgctxt "web/export/ExportPanel"
 msgid "Export returned no file."
 msgstr "导出未返回文件。"
 
+#: web/export/ExportPanel.vue:287
+msgctxt "web/export/ExportPanel"
+msgid "Import Compatible"
+msgstr "兼容导入"
+
 #: web/export/ExportPanel.vue:68
 msgctxt "web/export/ExportPanel"
 msgid "Loading fields…"

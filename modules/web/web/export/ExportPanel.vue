@@ -140,7 +140,10 @@ SPDX-License-Identifier: Apache-2.0
                 </div>
               </template>
             </ExportPathsField>
-            <div class="mt-2 shrink-0" data-testid="export-panel-import-compatible">
+            <div
+              class="export-panel-import-compatible mt-2 shrink-0"
+              data-testid="export-panel-import-compatible"
+            >
               <ChoyBooleanField
                 :store="templateSaveFormStore"
                 prop="ImportCompatible"
@@ -221,6 +224,10 @@ SPDX-License-Identifier: Apache-2.0
 .export-panel-form :deep([data-testid='export-panel-template-bar']) {
   overflow-anchor: none;
 }
+.export-panel-import-compatible :deep(.choy-field-base__label-row),
+.export-panel-import-compatible :deep([data-slot='field-label']) {
+  white-space: nowrap;
+}
 </style>
 
 <script setup lang="ts">
@@ -284,7 +291,7 @@ const visible = defineModel<boolean>({ default: false });
 
 const title = _t('Export Data');
 const customFieldsLabel = _t('Customize fields…');
-const importCompatibleLabel = _t('Import compatible / update');
+const importCompatibleLabel = _t('Import Compatible');
 const exportActionLabel = _t('Export');
 const doneLabel = _t('Done');
 const exportSuccessTitle = _t('Export completed');
@@ -325,6 +332,11 @@ const templateSaveFormInitialValues = shallowRef<Record<string, unknown>>({
 });
 const templateSaveFormKey = ref(0);
 const pendingFieldPaths = ref<string[] | null>(null);
+/**
+ * Paths present before enabling import-compatible but dropped by the auto-prune.
+ * Re-applied when disabling so manual add/remove while ON is preserved.
+ */
+const importCompatibleAutoRemoved = ref<string[] | null>(null);
 /** Odoo-style template bar: browse select vs inline name entry. */
 const templateBarMode = ref<'browse' | 'naming'>('browse');
 /** Naming flow: create a new template or rename the selected one. */
@@ -637,6 +649,20 @@ function mapFieldNodes(nodes: ExportFieldNode[]): ExportTreeNode[] {
     });
 }
 
+/** Flatten catalog paths (including loaded relation children) for selection pruning. */
+function collectCatalogPaths(nodes: ExportTreeNode[] | undefined): Set<string> {
+  const out = new Set<string>();
+  const walk = (list: ExportTreeNode[] | undefined) => {
+    for (const node of list ?? []) {
+      const path = String(node.path ?? '').trim();
+      if (path) out.add(path);
+      walk(node.children);
+    }
+  };
+  walk(nodes);
+  return out;
+}
+
 /** Lazy-load related-model fields when an expandable Many2One row is expanded. */
 async function loadFieldChildren(data: { path?: string } | null | undefined): Promise<ExportTreeNode[]> {
   const path = String(data?.path ?? '').trim();
@@ -664,21 +690,44 @@ function invalidateSession() {
   busy.value = false;
 }
 
-async function loadFields() {
+/** Soft reload keeps the current tree visible so import-compatible toggles do not flash. */
+async function loadFields(opts?: {
+  soft?: boolean;
+  preserveSelection?: boolean;
+  /** When set, replace selection after reload (used to undo import-compatible prune). */
+  restoreSelection?: string[] | null;
+}) {
   const token = sessionToken;
   const signal = beginFieldsRpc();
-  fieldsLoading.value = true;
+  const soft = !!opts?.soft && fieldTree.value.length > 0;
+  const preserveSelection = !!opts?.preserveSelection;
+  const restoreSelection = opts?.restoreSelection ?? null;
+  const previousPaths = preserveSelection ? [...selectedFieldPaths.value] : null;
+  const pruneToCatalog = preserveSelection && importCompatible.value && !restoreSelection;
+  if (!soft) {
+    fieldsLoading.value = true;
+  }
   try {
     const resp = await describeExportFields(props.model, signal, undefined, importCompatible.value);
     if (!isActiveSession(token)) {
       return;
     }
     fieldTree.value = mapFieldNodes(resp.fields);
-    // Seed selection from the host list columns (same as one-click export).
-    const defaults = [...(props.defaultFields ?? [])];
-    const paths = pendingFieldPaths.value ?? defaults;
-    pendingFieldPaths.value = null;
-    selectedFieldPaths.value = normalizeExportFieldPaths(paths);
+    if (restoreSelection) {
+      selectedFieldPaths.value = normalizeExportFieldPaths(restoreSelection);
+    } else if (preserveSelection && previousPaths) {
+      // Import-compatible: drop selected paths that left the writable catalog (readonly).
+      const kept = pruneToCatalog
+        ? previousPaths.filter(path => collectCatalogPaths(fieldTree.value).has(path))
+        : previousPaths;
+      selectedFieldPaths.value = normalizeExportFieldPaths(kept);
+    } else {
+      // Seed selection from the host list columns (same as one-click export).
+      const defaults = [...(props.defaultFields ?? [])];
+      const paths = pendingFieldPaths.value ?? defaults;
+      pendingFieldPaths.value = null;
+      selectedFieldPaths.value = normalizeExportFieldPaths(paths);
+    }
     await nextTick();
   } catch (err) {
     if (shouldIgnoreRpcError(token, err)) {
@@ -687,7 +736,7 @@ async function loadFields() {
     setExportError(err);
   } finally {
     endFieldsRpc(signal);
-    if (isActiveSession(token)) {
+    if (isActiveSession(token) && !soft) {
       fieldsLoading.value = false;
     }
   }
@@ -756,6 +805,7 @@ function preparePanelOpen() {
   exportError.value = '';
   exportDone.value = false;
   pendingFieldPaths.value = null;
+  importCompatibleAutoRemoved.value = null;
   rebuildExportForm({
     SelectedTemplateId: undefined,
     FieldPaths: props.defaultFields ?? [],
@@ -787,10 +837,25 @@ watch(selectedTemplateId, (id, prev) => {
   applySelectedTemplate();
 });
 
-// Import-compatible toggles the catalog skip rules; reload the field tree.
+// Import-compatible toggles the catalog skip rules; soft-reload keeps layout stable.
+// Enabling records auto-pruned paths; disabling re-adds only those (keeps manual edits while ON).
 watch(importCompatible, (next, prev) => {
   if (next === prev || !visible.value) return;
-  void loadFields().catch(() => {});
+  if (next) {
+    const before = [...selectedFieldPaths.value];
+    void loadFields({ soft: true, preserveSelection: true })
+      .then(() => {
+        if (!visible.value || !importCompatible.value) return;
+        const after = new Set(selectedFieldPaths.value);
+        importCompatibleAutoRemoved.value = before.filter(path => !after.has(path));
+      })
+      .catch(() => {});
+    return;
+  }
+  const readd = importCompatibleAutoRemoved.value ?? [];
+  importCompatibleAutoRemoved.value = null;
+  const merged = normalizeExportFieldPaths([...selectedFieldPaths.value, ...readd]);
+  void loadFields({ soft: true, preserveSelection: true, restoreSelection: merged }).catch(() => {});
 });
 
 function resetState() {
@@ -803,6 +868,7 @@ function resetState() {
   selectedTemplateId.value = '';
   templateSaveFormStore.value = null;
   pendingFieldPaths.value = null;
+  importCompatibleAutoRemoved.value = null;
   templateBarMode.value = 'browse';
   templateNamingIntent.value = 'create';
   pendingTemplateName.value = '';

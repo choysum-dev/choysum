@@ -165,8 +165,13 @@ func resolveExportPathTarget(db *gorm.DB, rootModel *meta.Model, parentPath stri
 }
 
 func shouldSkipExportField(field *meta.Field, importCompatible bool) bool {
-	if importCompatible {
-		return importwriter.SkipImportWritable(field)
+	if !importCompatible {
+		return importwriter.SkipUnsupportedRelationOrBlob(field)
 	}
-	return importwriter.SkipUnsupportedRelationOrBlob(field)
+	// Import-compatible export follows the import-writable catalog, but keeps root Id
+	// as an optional informative column. Row identity on re-import remains ExternalId.
+	if field != nil && strings.TrimSpace(field.Name) == "Id" {
+		return false
+	}
+	return importwriter.SkipImportWritable(field)
 }
