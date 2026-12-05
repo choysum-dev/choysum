@@ -114,6 +114,9 @@ func fillRelatedExternalIDCells(
 			return exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("unknown relation model for %s", field))
 		}
 		for i, rec := range records {
+			if rec == nil {
+				continue
+			}
 			relID := strings.TrimSpace(formatCell(rec, rel+"/Id"))
 			if relID == "" {
 				// Empty FK: leave ExternalId blank.

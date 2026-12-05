@@ -327,3 +327,10 @@ func seedExportRelationMeta(t *testing.T, db *gorm.DB) {
 		}
 	}
 }
+
+func TestFillExternalIDColumn_NilRecord(t *testing.T) {
+	err := fillExternalIDColumn(context.Background(), &scriptedCaller{}, "base.Country", []map[string]any{nil})
+	if err == nil || !strings.Contains(err.Error(), "is nil") {
+		t.Fatalf("nil record: %v", err)
+	}
+}

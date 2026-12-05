@@ -127,6 +127,7 @@ func TestFillRelatedExternalIDCells(t *testing.T) {
 
 	blankFK := []map[string]any{
 		{},
+		nil,
 		{"CompanyId": nil},
 		{"CompanyId": map[string]any{"Name": "no-id"}},
 		{"CompanyId": "  "},

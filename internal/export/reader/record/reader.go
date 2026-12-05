@@ -94,6 +94,9 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 
 func fillExternalIDColumn(ctx context.Context, caller importcaller.Caller, model string, records []map[string]any) error {
 	for i, rec := range records {
+		if rec == nil {
+			return exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("record at index %d is nil", i))
+		}
 		resID := strings.TrimSpace(scalarString(rec["Id"]))
 		if resID == "" {
 			return exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("record at index %d missing Id for ExternalId", i))
