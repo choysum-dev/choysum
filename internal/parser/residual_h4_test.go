@@ -4,6 +4,7 @@
 package parser
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -66,7 +67,7 @@ func TestTsgoConvertLiterals_Residuals(t *testing.T) {
 		t.Fatalf("nil object = %#v %v", obj, err)
 	}
 
-	// Nested array + non-literal element + object element via real parse.
+	// Real parse supplies KindArrayLiteralExpression nodes for nested/non-literal cases.
 	path := "/virtual/modules/auth/service/tests/literal_h4.ts"
 	content := `const flags = [1, {deep: 'v'}, [2, 3], User.create()];`
 	_, parseCtx := mustParseTSGoCtx(t, path, content)
@@ -79,13 +80,14 @@ func TestTsgoConvertLiterals_Residuals(t *testing.T) {
 		t.Fatalf("got len=%d %#v", len(got), got)
 	}
 	nested, ok := got[2].([]interface{})
-	if !ok || len(nested) != 2 {
-		t.Fatalf("nested = %#v", got[2])
+	if !ok || len(nested) != 2 || nested[0] != float64(2) || nested[1] != float64(3) {
+		t.Fatalf("nested = %#v, want [2 3]", got[2])
 	}
-	if _, isMap := got[1].(map[string]interface{}); !isMap {
+	objEl, isMap := got[1].(map[string]interface{})
+	if !isMap || objEl["deep"] != "v" {
 		t.Fatalf("object element = %#v", got[1])
 	}
-	if _, isStr := got[3].(string); !isStr {
-		t.Fatalf("non-literal element should be node text string, got %#v", got[3])
+	if text, _ := got[3].(string); strings.TrimSpace(text) != "User.create()" {
+		t.Fatalf("non-literal element = %#v, want User.create()", got[3])
 	}
 }
