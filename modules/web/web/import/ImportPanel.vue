@@ -175,7 +175,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
@@ -213,6 +213,8 @@ import {
   buildImportCatalogFieldOptions,
 } from '@/web/web/import/importCatalogOptions';
 import { peekImportCsv } from '@/web/web/import/peekImportCsv';
+import { createModelStore } from '@/web/web/stores/registry';
+import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 
 defineOptions({ name: 'ImportPanel' });
 
@@ -245,6 +247,10 @@ const importActionLabel = _t('Import');
 const noMappedBanner = _t('Map at least one column before importing.');
 const validateBeforeImportHint = _t('Validate before importing.');
 const mappingChangedHint = _t('Mapping changed. Validate again.');
+const externalIdFieldLabel = _t('External ID');
+const scalarsGroupLabel = _t('Scalars');
+const externalIdGroupLabel = _t('External ID');
+const advancedFieldLabel = _t('advanced');
 
 function formatPreviewMessageRow(row: unknown): string {
   const n = String(row ?? '').trim();
@@ -270,6 +276,8 @@ const previewReport = ref<ImportReport | null>(null);
 const importError = ref('');
 /** True after mapping edits clear a prior Validate result. */
 const mappingNeedsRevalidate = ref(false);
+/** FieldsGet-translated titles for the active model (root field names). */
+const fieldTitleByName = shallowRef<Record<string, string>>({});
 
 const bannerError = computed(() => {
   const catalog = String(catalogError.value || '').trim();
@@ -340,7 +348,37 @@ const footerHint = computed(() => {
   return '';
 });
 
-const catalogOptions = computed(() => buildImportCatalogFieldOptions(catalogFields.value));
+const catalogOptions = computed(() =>
+  buildImportCatalogFieldOptions(catalogFields.value, {
+    translate: {
+      fieldString: name => fieldTitleByName.value[name],
+      externalIdLabel: () => externalIdFieldLabel,
+    },
+    scalarsGroup: scalarsGroupLabel,
+    externalIdGroup: externalIdGroupLabel,
+    advancedLabel: advancedFieldLabel,
+  }),
+);
+
+async function refreshFieldTitles(): Promise<void> {
+  const model = String(props.model || '').trim();
+  if (!model || !model.includes('.')) {
+    fieldTitleByName.value = {};
+    return;
+  }
+  try {
+    const store = createModelStore(model);
+    await store.ensureFieldsGet(undefined, [...FIELD_PRESENTATION_FIELDS_GET_ATTRS]);
+    const next: Record<string, string> = {};
+    for (const name of Object.keys(store.metadata?.fields ?? {})) {
+      const title = store.getFieldsGetTranslatedString(name);
+      if (title && String(title).trim()) next[name] = String(title).trim();
+    }
+    fieldTitleByName.value = next;
+  } catch {
+    fieldTitleByName.value = {};
+  }
+}
 
 /** Mapping sent to hub: include empty strings so unknown columns are skipped. */
 const resolvedMapping = computed(() => {
@@ -538,12 +576,15 @@ async function loadCatalog() {
   catalogError.value = '';
   catalogFields.value = [];
   catalogDefaults.value = [];
+  fieldTitleByName.value = {};
   if (!String(props.model || '').trim()) return;
   const token = sessionToken;
   catalogAbort?.abort();
   const request = new AbortController();
   catalogAbort = request;
   try {
+    await refreshFieldTitles();
+    if (!isActiveSession(token) || catalogAbort !== request) return;
     const resp = await describeImportFields(props.model, request.signal);
     if (!isActiveSession(token) || catalogAbort !== request) return;
     const root = resp.fields ?? [];

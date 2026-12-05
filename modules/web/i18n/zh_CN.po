@@ -2726,6 +2726,11 @@ msgctxt "web/export/ExportPanel"
 msgid "Export returned no file."
 msgstr "导出未返回文件。"
 
+#: web/export/ExportPanel.vue
+msgctxt "web/export/ExportPanel"
+msgid "External ID"
+msgstr "外部 ID"
+
 #: web/export/ExportPanel.vue:287
 msgctxt "web/export/ExportPanel"
 msgid "Import Compatible"
@@ -2828,6 +2833,11 @@ msgstr "拖放 CSV 文件到此处，或点击选择"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
+msgid "External ID"
+msgstr "外部 ID"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
 msgid "Ignore"
 msgstr "忽略"
 
@@ -2858,8 +2868,18 @@ msgstr "请至少映射一列后再导入。"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
+msgid "advanced"
+msgstr "高级"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
 msgid "Row %s"
 msgstr "第 %s 行"
+
+#: web/import/ImportPanel.vue
+msgctxt "web/import/ImportPanel"
+msgid "Scalars"
+msgstr "标量字段"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"

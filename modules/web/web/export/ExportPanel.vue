@@ -253,8 +253,11 @@ import {
   type ChoyFormDialogViewApi,
 } from '@/web/web/composables/useChoyFormDialogShell';
 import { stripConnectErrorMessage } from '@/web/web/composables/stripConnectErrorMessage';
+import { translateCatalogFieldLabel } from '@/web/web/composables/catalogFieldLabel';
 import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
 import type { SelectionItem } from '@/web/web/stores/modelStore';
+import { createModelStore } from '@/web/web/stores/registry';
+import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 import {
   describeExportFields,
   runExport,
@@ -306,9 +309,12 @@ const renameTemplateAriaLabel = _t('Rename template');
 const deleteTemplateAriaLabel = _t('Delete template');
 const confirmTemplateAriaLabel = _t('Confirm template name');
 const cancelTemplateNameAriaLabel = _t('Cancel template name');
+const externalIdFieldLabel = _t('External ID');
 const busy = ref(false);
 const fieldsLoading = ref(false);
 const fieldTree = ref<ExportTreeNode[]>([]);
+/** FieldsGet-translated titles for the active model (root field names). */
+const fieldTitleByName = shallowRef<Record<string, string>>({});
 const exportDone = ref(false);
 const exportError = ref('');
 const exportSuccessSubtitle = ref('');
@@ -628,14 +634,23 @@ function buildRunInput(mode: ExportMode = ExportMode.DATA) {
   };
 }
 
+function catalogLabelTranslate() {
+  return {
+    fieldString: (name: string) => fieldTitleByName.value[name],
+    externalIdLabel: () => externalIdFieldLabel,
+  };
+}
+
 function mapFieldNodes(nodes: ExportFieldNode[]): ExportTreeNode[] {
+  const translate = catalogLabelTranslate();
   return (nodes ?? [])
     .filter(node => String(node.path ?? '').trim())
     .map(node => {
       const expandable = node.expandable === true;
+      const path = String(node.path ?? '').trim();
       const mapped: ExportTreeNode = {
-        path: node.path,
-        label: node.label || node.path,
+        path,
+        label: translateCatalogFieldLabel(node.label || path, path, translate),
         expandable,
         isLeaf: !expandable && !(node.children?.length),
       };
@@ -647,6 +662,27 @@ function mapFieldNodes(nodes: ExportFieldNode[]): ExportTreeNode[] {
       }
       return mapped;
     });
+}
+
+async function refreshFieldTitles(): Promise<void> {
+  const model = String(props.model || '').trim();
+  if (!model || !model.includes('.')) {
+    fieldTitleByName.value = {};
+    return;
+  }
+  try {
+    const store = createModelStore(model);
+    await store.ensureFieldsGet(undefined, [...FIELD_PRESENTATION_FIELDS_GET_ATTRS]);
+    const next: Record<string, string> = {};
+    const names = Object.keys(store.metadata?.fields ?? {});
+    for (const name of names) {
+      const title = store.getFieldsGetTranslatedString(name);
+      if (title && String(title).trim()) next[name] = String(title).trim();
+    }
+    fieldTitleByName.value = next;
+  } catch {
+    fieldTitleByName.value = {};
+  }
 }
 
 /** Flatten catalog paths (including loaded relation children) for selection pruning. */
@@ -708,6 +744,10 @@ async function loadFields(opts?: {
     fieldsLoading.value = true;
   }
   try {
+    await refreshFieldTitles();
+    if (!isActiveSession(token)) {
+      return;
+    }
     const resp = await describeExportFields(props.model, signal, undefined, importCompatible.value);
     if (!isActiveSession(token)) {
       return;
@@ -806,6 +846,7 @@ function preparePanelOpen() {
   exportDone.value = false;
   pendingFieldPaths.value = null;
   importCompatibleAutoRemoved.value = null;
+  fieldTitleByName.value = {};
   rebuildExportForm({
     SelectedTemplateId: undefined,
     FieldPaths: props.defaultFields ?? [],
@@ -869,6 +910,7 @@ function resetState() {
   templateSaveFormStore.value = null;
   pendingFieldPaths.value = null;
   importCompatibleAutoRemoved.value = null;
+  fieldTitleByName.value = {};
   templateBarMode.value = 'browse';
   templateNamingIntent.value = 'create';
   pendingTemplateName.value = '';
