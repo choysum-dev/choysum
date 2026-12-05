@@ -28,6 +28,7 @@ type Spec struct {
 // Options carries profile-specific extensions.
 type Options struct {
 	CompanyID         string `json:"company_id,omitempty"`
+	ImportCompatible  bool   `json:"import_compatible,omitempty"`
 	StubUnitCount     int    `json:"stub_unit_count,omitempty"`      // test hook
 	StubFailUnitIndex int    `json:"stub_fail_unit_index,omitempty"` // test hook; 1-based
 }

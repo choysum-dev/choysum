@@ -140,6 +140,16 @@ SPDX-License-Identifier: Apache-2.0
                 </div>
               </template>
             </ExportPathsField>
+            <div class="mt-2 shrink-0" data-testid="export-panel-import-compatible">
+              <ChoyBooleanField
+                :store="templateSaveFormStore"
+                prop="ImportCompatible"
+                :label="importCompatibleLabel"
+                widget="switch"
+                orientation="horizontal"
+                buffer-strategy="live"
+              />
+            </div>
           </template>
         </ChoyFormView>
       </div>
@@ -228,6 +238,7 @@ import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
+import ChoyBooleanField from '@/web/web/components/field/ChoyBooleanField.vue';
 import Input from '@/web/web/components/vendor/ui/input/Input.vue';
 import ExportPathsField from '@/web/web/export/ExportPathsField.vue';
 import {
@@ -273,6 +284,7 @@ const visible = defineModel<boolean>({ default: false });
 
 const title = _t('Export Data');
 const customFieldsLabel = _t('Customize fields…');
+const importCompatibleLabel = _t('Import compatible / update');
 const exportActionLabel = _t('Export');
 const doneLabel = _t('Done');
 const exportSuccessTitle = _t('Export completed');
@@ -309,6 +321,7 @@ const templateSaveFormStore = shallowRef<UiModelStore | null>(null);
 const templateSaveFormInitialValues = shallowRef<Record<string, unknown>>({
   SelectedTemplateId: null,
   FieldPaths: [],
+  ImportCompatible: false,
 });
 const templateSaveFormKey = ref(0);
 const pendingFieldPaths = ref<string[] | null>(null);
@@ -342,13 +355,18 @@ function templateSelectionItems(): SelectionItem[] {
   }));
 }
 
-function rebuildExportForm(initial: { SelectedTemplateId?: string; FieldPaths?: string[] }): void {
+function rebuildExportForm(initial: {
+  SelectedTemplateId?: string;
+  FieldPaths?: string[];
+  ImportCompatible?: boolean;
+}): void {
   templateSaveFormKey.value += 1;
   const selectedId = String(initial.SelectedTemplateId ?? '').trim();
   const initialValues = {
     // null (not '') so SelectionField clear/control chrome stays hidden until a template is chosen.
     SelectedTemplateId: selectedId || null,
     FieldPaths: normalizeExportFieldPaths(initial.FieldPaths ?? []),
+    ImportCompatible: !!initial.ImportCompatible,
   };
   templateSaveFormInitialValues.value = { ...initialValues };
   const store = createUiModelStore({
@@ -361,6 +379,11 @@ function rebuildExportForm(initial: { SelectedTemplateId?: string; FieldPaths?: 
         selection: templateSelectionItems(),
       },
       { name: 'FieldPaths', label: customFieldsLabel, type: 'checklist' },
+      {
+        name: 'ImportCompatible',
+        label: importCompatibleLabel,
+        type: 'boolean',
+      },
     ],
     initialValues,
   });
@@ -374,6 +397,7 @@ function resetTemplateSaveForm(): void {
   rebuildExportForm({
     SelectedTemplateId: selectedTemplateId.value,
     FieldPaths: selectedFieldPaths.value,
+    ImportCompatible: importCompatible.value,
   });
 }
 
@@ -399,6 +423,15 @@ const selectedFieldPaths = computed({
   },
   set(paths: string[]) {
     templateSaveFormStore.value?.setField('FieldPaths', normalizeExportFieldPaths(paths));
+  },
+});
+
+const importCompatible = computed({
+  get(): boolean {
+    return !!templateSaveFormStore.value?.getField('ImportCompatible');
+  },
+  set(next: boolean) {
+    templateSaveFormStore.value?.setField('ImportCompatible', !!next);
   },
 });
 
@@ -579,6 +612,7 @@ function buildRunInput(mode: ExportMode = ExportMode.DATA) {
     ids: ids.length > 0 ? ids : [],
     domain: ids.length > 0 ? '' : props.domain ?? '',
     mode,
+    importCompatible: importCompatible.value,
   };
 }
 
@@ -609,7 +643,7 @@ async function loadFieldChildren(data: { path?: string } | null | undefined): Pr
   if (!path) return [];
   const token = sessionToken;
   try {
-    const resp = await describeExportFields(props.model, undefined, path);
+    const resp = await describeExportFields(props.model, undefined, path, importCompatible.value);
     if (!isActiveSession(token)) return [];
     return mapFieldNodes(resp.fields ?? []);
   } catch (err) {
@@ -635,7 +669,7 @@ async function loadFields() {
   const signal = beginFieldsRpc();
   fieldsLoading.value = true;
   try {
-    const resp = await describeExportFields(props.model, signal);
+    const resp = await describeExportFields(props.model, signal, undefined, importCompatible.value);
     if (!isActiveSession(token)) {
       return;
     }
@@ -669,6 +703,7 @@ function applySelectedTemplate() {
   if (!id) return;
   const template = exportTemplateItems.value.find(item => item.Id === id);
   if (!template) return;
+  importCompatible.value = !!template.ImportCompatible;
   const paths = applyExportTemplate(template);
   if (fieldsLoading.value || fieldTree.value.length === 0) {
     pendingFieldPaths.value = paths;
@@ -688,7 +723,7 @@ async function saveCurrentTemplate(): Promise<boolean> {
     const saved = await saveExportTemplate({
       name,
       fields: effectiveFields.value,
-      importCompatible: false,
+      importCompatible: importCompatible.value,
     });
     if (saved) {
       selectedTemplateId.value = saved.Id;
@@ -724,6 +759,7 @@ function preparePanelOpen() {
   rebuildExportForm({
     SelectedTemplateId: undefined,
     FieldPaths: props.defaultFields ?? [],
+    ImportCompatible: false,
   });
   if (templatesEnabled.value) {
     void loadExportTemplates();
@@ -749,6 +785,12 @@ watch(
 watch(selectedTemplateId, (id, prev) => {
   if (!id || id === prev) return;
   applySelectedTemplate();
+});
+
+// Import-compatible toggles the catalog skip rules; reload the field tree.
+watch(importCompatible, (next, prev) => {
+  if (next === prev || !visible.value) return;
+  void loadFields().catch(() => {});
 });
 
 function resetState() {

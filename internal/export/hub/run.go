@@ -51,7 +51,8 @@ func toRecordSpec(req *exportpb.ExportRunRequest, preview bool) (exportpkg.Spec,
 		Domain:  strings.TrimSpace(req.GetDomain()),
 		Ids:     append([]string(nil), req.GetIds()...),
 		Options: exportpkg.Options{
-			CompanyID: strings.TrimSpace(req.GetCompanyId()),
+			CompanyID:        strings.TrimSpace(req.GetCompanyId()),
+			ImportCompatible: req.GetImportCompatible(),
 		},
 	}
 	if preview && mode != exportpkg.ModeTemplate {

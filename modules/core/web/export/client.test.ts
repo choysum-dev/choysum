@@ -45,7 +45,11 @@ test('core/web export client: calls ExportHub describeFields with model', async 
   const resp = await client.describeExportFields('partner.Partner');
   expect(resp.fields).toEqual([{ path: 'Name', label: 'Name' }]);
   expect(describeFields.calls[0]?.args).toEqual([
-    create(DescribeFieldsRequestSchema, { model: 'partner.Partner', parentPath: '' }),
+    create(DescribeFieldsRequestSchema, {
+      model: 'partner.Partner',
+      parentPath: '',
+      importCompatible: false,
+    }),
     undefined,
   ]);
 });
@@ -55,7 +59,25 @@ test('core/web export client: describeExportFields passes parentPath', async () 
   describeFields.resolve({ fields: [{ path: 'CompanyId/Code', label: 'Company / Code' }] });
   await client.describeExportFields('partner.Partner', undefined, 'CompanyId');
   expect(describeFields.calls[0]?.args).toEqual([
-    create(DescribeFieldsRequestSchema, { model: 'partner.Partner', parentPath: 'CompanyId' }),
+    create(DescribeFieldsRequestSchema, {
+      model: 'partner.Partner',
+      parentPath: 'CompanyId',
+      importCompatible: false,
+    }),
+    undefined,
+  ]);
+});
+
+test('core/web export client: describeExportFields passes importCompatible', async () => {
+  const { client, describeFields } = installClient();
+  describeFields.resolve({ fields: [{ path: 'Name', label: 'Name' }] });
+  await client.describeExportFields('partner.Partner', undefined, undefined, true);
+  expect(describeFields.calls[0]?.args).toEqual([
+    create(DescribeFieldsRequestSchema, {
+      model: 'partner.Partner',
+      parentPath: '',
+      importCompatible: true,
+    }),
     undefined,
   ]);
 });
@@ -80,10 +102,33 @@ test('core/web export client: calls previewExport and runExport with ids and dom
       domain: '',
       ids: ['p1'],
       companyId: 'cmp-1',
+      importCompatible: false,
     }),
     undefined,
   ]);
   expect(run.calls.length).toBe(1);
+});
+
+test('core/web export client: runExport passes importCompatible', async () => {
+  const { client, run } = installClient();
+  run.resolve({ report: { stats: { ok: 1 } }, csvData: new Uint8Array([1]) });
+  await client.runExport({
+    model: 'base.Country',
+    fields: ['Name', 'Code'],
+    importCompatible: true,
+  });
+  expect(run.calls[0]?.args).toEqual([
+    create(ExportRunRequestSchema, {
+      model: 'base.Country',
+      mode: ExportMode.DATA,
+      fields: ['Name', 'Code'],
+      domain: '',
+      ids: [],
+      companyId: '',
+      importCompatible: true,
+    }),
+    undefined,
+  ]);
 });
 
 test('core/web export client: passes abort signal to export hub calls', async () => {
@@ -96,7 +141,11 @@ test('core/web export client: passes abort signal to export hub calls', async ()
   await client.previewExport({ model: 'base.Country' }, signal);
   await client.runExport({ model: 'base.Country' }, signal);
   expect(describeFields.calls[0]?.args).toEqual([
-    create(DescribeFieldsRequestSchema, { model: 'base.Country', parentPath: '' }),
+    create(DescribeFieldsRequestSchema, {
+      model: 'base.Country',
+      parentPath: '',
+      importCompatible: false,
+    }),
     { signal },
   ]);
   expect(preview.calls[0]?.args[1]).toEqual({ signal });

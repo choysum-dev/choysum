@@ -23,6 +23,7 @@ export type ExportRunInput = {
   domain?: string;
   ids?: string[];
   companyId?: string;
+  importCompatible?: boolean;
 };
 
 export type ExportTerminologyRunInput = {
@@ -47,6 +48,7 @@ export type ExportClient = {
     model: string,
     signal?: AbortSignal,
     parentPath?: string,
+    importCompatible?: boolean,
   ): Promise<DescribeFieldsResponse>;
   previewExport(input: ExportRunInput, signal?: AbortSignal): Promise<ExportRunResponse>;
   runExport(input: ExportRunInput, signal?: AbortSignal): Promise<ExportRunResponse>;
@@ -68,6 +70,7 @@ function toRunRequest(input: ExportRunInput) {
     domain: input.domain ?? '',
     ids: input.ids ?? [],
     companyId: input.companyId ?? '',
+    importCompatible: !!input.importCompatible,
   });
 }
 
@@ -86,11 +89,12 @@ export function createExportClient(deps: ExportClientDeps = {}): ExportClient {
   const hub = (): ExportHubClient => deps.hub ?? (defaultHub() as unknown as ExportHubClient);
 
   return {
-    describeExportFields(model, signal, parentPath) {
+    describeExportFields(model, signal, parentPath, importCompatible) {
       return hub().describeFields(
         create(DescribeFieldsRequestSchema, {
           model,
           parentPath: parentPath ?? '',
+          importCompatible: !!importCompatible,
         }),
         callOptions(signal),
       );

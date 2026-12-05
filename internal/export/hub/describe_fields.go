@@ -26,6 +26,7 @@ func describeFields(ctx context.Context, runtimeScope scope.Scope, req *exportpb
 		return nil, status.Error(codes.InvalidArgument, "model is required")
 	}
 	parentPath := strings.TrimSpace(req.GetParentPath())
+	importCompatible := req.GetImportCompatible()
 
 	session, ok := scope.SessionForScope(ctx, runtimeScope)
 	if !ok || session == nil || session.DB == nil {
@@ -41,7 +42,7 @@ func describeFields(ctx context.Context, runtimeScope scope.Scope, req *exportpb
 	labelPrefix := ""
 	listModel := rootModel
 	if parentPath != "" {
-		target, parentLabel, resolveErr := resolveExportPathTarget(session.DB, rootModel, parentPath)
+		target, parentLabel, resolveErr := resolveExportPathTarget(session.DB, rootModel, parentPath, importCompatible)
 		if resolveErr != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "parent_path: %v", resolveErr)
 		}
@@ -55,13 +56,24 @@ func describeFields(ctx context.Context, runtimeScope scope.Scope, req *exportpb
 		return nil, status.Errorf(codes.Internal, "list fields: %v", err)
 	}
 
-	nodes := make([]*exportpb.ExportFieldNode, 0, len(fields))
+	nodes := make([]*exportpb.ExportFieldNode, 0, len(fields)+1)
 	for _, field := range fields {
-		node, nodeErr := exportFieldNode(session.DB, field, pathPrefix, labelPrefix)
+		node, nodeErr := exportFieldNode(session.DB, field, pathPrefix, labelPrefix, importCompatible)
 		if nodeErr != nil || node == nil {
 			continue
 		}
 		nodes = append(nodes, node)
+	}
+	// Import-compatible relation expand: expose synthetic {Rel}/ExternalId alongside lookup/scalars.
+	if importCompatible && pathPrefix != "" {
+		extLabel := "External ID"
+		if labelPrefix != "" {
+			extLabel = labelPrefix + " / " + extLabel
+		}
+		nodes = append([]*exportpb.ExportFieldNode{{
+			Path:  pathPrefix + "/" + importwriter.ExternalIDPath,
+			Label: extLabel,
+		}}, nodes...)
 	}
 
 	// Catalog only. Wizard defaults come from the list-view column registry on the client
@@ -75,13 +87,13 @@ var listDescribeModelFields = importwriter.ListFields
 
 // exportFieldNode builds one catalog node. Many2One fields are marked expandable
 // without prefilled children; callers load children via parent_path.
-func exportFieldNode(db *gorm.DB, field meta.Field, pathPrefix, labelPrefix string) (*exportpb.ExportFieldNode, error) {
-	if shouldSkipExportField(&field) {
+func exportFieldNode(db *gorm.DB, field meta.Field, pathPrefix, labelPrefix string, importCompatible bool) (*exportpb.ExportFieldNode, error) {
+	if shouldSkipExportField(&field, importCompatible) {
 		return nil, nil
 	}
 
 	name := strings.TrimSpace(field.Name)
-	label := fieldLabel(&field)
+	label := importwriter.FieldLabel(&field)
 	path := name
 	if pathPrefix != "" {
 		path = pathPrefix + "/" + name
@@ -95,11 +107,11 @@ func exportFieldNode(db *gorm.DB, field meta.Field, pathPrefix, labelPrefix stri
 		Label: label,
 	}
 
-	if !importwriterFieldIsManyToOne(&field) {
+	if !importwriter.FieldIsManyToOne(&field) {
 		return node, nil
 	}
 
-	target, err := importwriterFieldRelationTarget(&field)
+	target, err := importwriter.FieldRelationTarget(&field)
 	if err != nil {
 		return node, nil
 	}
@@ -112,7 +124,7 @@ func exportFieldNode(db *gorm.DB, field meta.Field, pathPrefix, labelPrefix stri
 
 // resolveExportPathTarget walks parentPath M2O segments from rootModel and returns
 // the target model plus a " / "-joined label for the path.
-func resolveExportPathTarget(db *gorm.DB, rootModel *meta.Model, parentPath string) (*meta.Model, string, error) {
+func resolveExportPathTarget(db *gorm.DB, rootModel *meta.Model, parentPath string, importCompatible bool) (*meta.Model, string, error) {
 	segments := strings.Split(parentPath, "/")
 	current := rootModel
 	labelParts := make([]string, 0, len(segments))
@@ -135,10 +147,10 @@ func resolveExportPathTarget(db *gorm.DB, rootModel *meta.Model, parentPath stri
 		if match == nil {
 			return nil, "", fmt.Errorf("unknown field %q", seg)
 		}
-		if shouldSkipExportField(match) || !importwriterFieldIsManyToOne(match) {
+		if shouldSkipExportField(match, importCompatible) || !importwriter.FieldIsManyToOne(match) {
 			return nil, "", fmt.Errorf("field %q is not an expandable relation", seg)
 		}
-		target, err := importwriterFieldRelationTarget(match)
+		target, err := importwriter.FieldRelationTarget(match)
 		if err != nil {
 			return nil, "", err
 		}
@@ -146,64 +158,15 @@ func resolveExportPathTarget(db *gorm.DB, rootModel *meta.Model, parentPath stri
 		if err != nil {
 			return nil, "", err
 		}
-		labelParts = append(labelParts, fieldLabel(match))
+		labelParts = append(labelParts, importwriter.FieldLabel(match))
 		current = next
 	}
 	return current, strings.Join(labelParts, " / "), nil
 }
 
-func shouldSkipExportField(field *meta.Field) bool {
-	if field == nil {
-		return true
+func shouldSkipExportField(field *meta.Field, importCompatible bool) bool {
+	if importCompatible {
+		return importwriter.SkipImportWritable(field)
 	}
-	name := strings.TrimSpace(field.Name)
-	if name == "" {
-		return true
-	}
-	ft := strings.ToLower(strings.TrimSpace(field.FieldType))
-	switch ft {
-	case "one2many", "one2manyref", "many2many", "many2manyref", "binary", "json", "jsonb":
-		return true
-	}
-	if strings.EqualFold(strings.TrimSpace(field.Relation), "One2Many") ||
-		strings.EqualFold(strings.TrimSpace(field.Relation), "Many2Many") {
-		return true
-	}
-	return false
-}
-
-func fieldLabel(field *meta.Field) string {
-	if field == nil {
-		return ""
-	}
-	if label := strings.TrimSpace(field.FieldString); label != "" {
-		return label
-	}
-	return field.Name
-}
-
-func importwriterFieldIsManyToOne(field *meta.Field) bool {
-	if field == nil {
-		return false
-	}
-	ft := strings.TrimSpace(field.FieldType)
-	return ft == "ManyToOne" || ft == "ManyToOneRef" || strings.EqualFold(field.Relation, "ManyToOne")
-}
-
-func importwriterFieldRelationTarget(field *meta.Field) (string, error) {
-	target := strings.TrimSpace(field.RelationModel)
-	if target == "" {
-		if spec, err := field.GetResolvedSpec(); err == nil && spec != nil && spec.Structural.Relation != nil {
-			if v, ok := spec.Structural.Relation["targetModel"].(string); ok {
-				target = strings.TrimSpace(v)
-			}
-		}
-	}
-	if target == "" {
-		return "", fmt.Errorf("relation target missing")
-	}
-	if !strings.Contains(target, ".") {
-		return "", fmt.Errorf("relation target must be app.Model")
-	}
-	return target, nil
+	return importwriter.SkipUnsupportedRelationOrBlob(field)
 }

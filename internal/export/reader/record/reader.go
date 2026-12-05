@@ -6,10 +6,12 @@ package record
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	exportplan "github.com/choysum-dev/choysum/internal/export/plan"
 	"github.com/choysum-dev/choysum/internal/export/registry"
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
+	importwriter "github.com/choysum-dev/choysum/internal/import/writer/record"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -22,6 +24,9 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 	fields, err := exportplan.ResolveExportFields(p)
 	if err != nil {
 		return registry.Result{}, err
+	}
+	if p.ImportCompatible {
+		fields = prependExternalIDPath(fields)
 	}
 
 	if p.Mode == exportpkg.ModeTemplate {
@@ -38,7 +43,8 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 		return registry.Result{}, err
 	}
 
-	opts := map[string]any{"fields": searchSelectionFields(fields)}
+	searchFields := searchFieldsForExport(fields, p.ImportCompatible)
+	opts := map[string]any{"fields": searchSelectionFields(searchFields)}
 	if p.Limit > 0 {
 		opts["limit"] = p.Limit
 	}
@@ -60,6 +66,19 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 		return registry.Result{}, err
 	}
 
+	if p.ImportCompatible {
+		if err := fillExternalIDColumn(ctx, caller, p.Model, records); err != nil {
+			return registry.Result{}, err
+		}
+		relModels, relErr := relationModelsForExternalIDFields(ctx, runtimeScope, p.Model, fields)
+		if relErr != nil {
+			return registry.Result{}, relErr
+		}
+		if err := fillRelatedExternalIDCells(ctx, caller, records, fields, relModels); err != nil {
+			return registry.Result{}, err
+		}
+	}
+
 	rows := recordRows(records, fields)
 	count := len(rows)
 	return registry.Result{
@@ -71,6 +90,63 @@ func (Reader) Read(ctx context.Context, runtimeScope scope.Scope, p exportplan.P
 			Ok:    count,
 		},
 	}, nil
+}
+
+func fillExternalIDColumn(ctx context.Context, caller importcaller.Caller, model string, records []map[string]any) error {
+	for i, rec := range records {
+		resID := strings.TrimSpace(scalarString(rec["Id"]))
+		if resID == "" {
+			return exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("record at index %d missing Id for ExternalId", i))
+		}
+		ext, err := ensureExportExternalID(ctx, caller, model, resID)
+		if err != nil {
+			return err
+		}
+		rec[ExternalIDPath] = ext
+	}
+	return nil
+}
+
+func relationModelsForExternalIDFields(
+	ctx context.Context,
+	runtimeScope scope.Scope,
+	model string,
+	fields []string,
+) (map[string]string, error) {
+	needed := map[string]bool{}
+	for _, field := range fields {
+		rel, ok := strings.CutSuffix(strings.TrimSpace(field), "/"+ExternalIDPath)
+		if ok && rel != "" && !strings.Contains(rel, "/") {
+			needed[rel] = true
+		}
+	}
+	if len(needed) == 0 {
+		return nil, nil
+	}
+	session, ok := scope.SessionForScope(ctx, runtimeScope)
+	if !ok || session == nil || session.DB == nil {
+		return nil, exportpkg.Errorf(exportpkg.CodeInvalidSpec, "database session unavailable for ExternalId relations")
+	}
+	root, err := importwriter.LookupModel(session.DB, model)
+	if err != nil {
+		return nil, exportpkg.ErrorfWrap(exportpkg.CodeInvalidSpec, "model lookup failed", err)
+	}
+	out := make(map[string]string, len(needed))
+	for rel := range needed {
+		field, err := importwriter.LookupField(session.DB, root, rel)
+		if err != nil {
+			return nil, exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("unknown relation %s", rel))
+		}
+		if !importwriter.FieldIsManyToOne(field) {
+			return nil, exportpkg.Errorf(exportpkg.CodeInvalidSpec, fmt.Sprintf("field %s is not ManyToOne", rel))
+		}
+		target, err := importwriter.FieldRelationTarget(field)
+		if err != nil {
+			return nil, exportpkg.ErrorfWrap(exportpkg.CodeInvalidSpec, rel, err)
+		}
+		out[rel] = target
+	}
+	return out, nil
 }
 
 func parseSearchRecords(raw any) ([]map[string]any, error) {

@@ -79,6 +79,84 @@ test('MetaModelData.ModelId is a physical effective FK column, not tip SqlComput
   expect(proto.sqlModelId).toBeUndefined();
 });
 
+test('MetaModelData.EnsureImportExternalId reuses mapping and creates import.<resId>', async () => {
+  const store: Array<{
+    Module: string;
+    Name: string;
+    Application: string;
+    ModelName: string;
+    ResId: string;
+    ModelId?: string;
+  }> = [
+    {
+      Module: 'base',
+      Name: 'currency_cny',
+      Application: 'base',
+      ModelName: 'Currency',
+      ResId: 'cur-existing',
+    },
+  ];
+  const created: any[] = [];
+  const originalSearch = MetaModelData.Search;
+  const originalCreate = MetaModelData.Create;
+  const originalSudo = MetaModelData.sudo;
+  const MetaModel = (await import('../models/model')).default;
+  const originalModelSearch = MetaModel.Search;
+
+  MetaModelData.sudo = ((fn: () => any) => fn()) as any;
+  MetaModelData.Search = (async (condition: any) => {
+    const and = condition?.And || [];
+    const resId = and.find((x: any) => x[0] === 'ResId')?.[2];
+    const application = and.find((x: any) => x[0] === 'Application')?.[2];
+    const modelName = and.find((x: any) => x[0] === 'ModelName')?.[2];
+    return store.filter(
+      row => row.ResId === resId && row.Application === application && row.ModelName === modelName
+    );
+  }) as any;
+  MetaModel.Search = (async () => [{ Id: 'meta-model-currency' }]) as any;
+  MetaModelData.Create = (async (values: any) => {
+    created.push(values);
+    store.push({
+      Module: values.Module,
+      Name: values.Name,
+      Application: values.Application,
+      ModelName: values.ModelName,
+      ResId: values.ResId,
+      ModelId: values.ModelId,
+    });
+    return values;
+  }) as any;
+
+  try {
+    expect(
+      await MetaModelData.EnsureImportExternalId({ Model: 'base.Currency', ResId: 'cur-existing' })
+    ).toEqual({ ExternalId: 'base.currency_cny' });
+    expect(created.length).toBe(0);
+
+    expect(
+      await MetaModelData.EnsureImportExternalId({ Model: 'base.Currency', ResId: 'cur-new' })
+    ).toEqual({ ExternalId: 'import.cur-new' });
+    expect(created.length).toBe(1);
+    expect(created[0].Module).toBe('import');
+    expect(created[0].Name).toBe('cur-new');
+    expect(created[0].ModelId).toBe('meta-model-currency');
+
+    await expectRejects(
+      MetaModelData.EnsureImportExternalId({ Model: 'base.Currency', ResId: '' }),
+      'EXTERNAL_ID_INVALID_KEY'
+    );
+    await expectRejects(
+      MetaModelData.EnsureImportExternalId({ Model: 'Currency', ResId: 'x' }),
+      'EXTERNAL_ID_INVALID_KEY'
+    );
+  } finally {
+    MetaModelData.Search = originalSearch;
+    MetaModelData.Create = originalCreate;
+    MetaModelData.sudo = originalSudo;
+    MetaModel.Search = originalModelSearch;
+  }
+});
+
 test('createServiceByModel(meta.MetaModelData) dials Ref after factory registration', async () => {
   // Production registers meta.MetaModelData via generated service clients
   // (internal/module/artifact/generate/serviceclient.ts.tpl → home/generated/service/meta/service.ts).
