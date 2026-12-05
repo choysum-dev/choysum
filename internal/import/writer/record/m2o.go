@@ -101,6 +101,9 @@ func resolveM2OByExternalID(
 		return "", rowError(unit, fieldPath, importpkg.CodeInvalidFormat, err.Error())
 	}
 
+	// External ids are unique on (Module, Name). Application and ModelName are
+	// not part of that key; they are read back and checked against targetModel
+	// so a hit that points at a different comodel is rejected.
 	result, err := modelCaller.Call(ctx, importcaller.CallRequest{
 		Model:  "meta.MetaModelData",
 		Method: "Search",

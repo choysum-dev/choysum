@@ -53,4 +53,31 @@ describe('peekImportCsv', () => {
     const peeked = await peekImportCsv(makeFile(''));
     expect(peeked).toEqual({ headers: [], rows: [] });
   });
+
+  test('decodes arrayBuffer when text() is missing and unescapes doubled quotes', async () => {
+    const g = globalThis as any;
+    if (typeof g.TextDecoder !== 'function') {
+      g.TextDecoder = class TextDecoder {
+        decode(buf: ArrayBuffer): string {
+          const bytes = new Uint8Array(buf);
+          let out = '';
+          for (let i = 0; i < bytes.length; i += 1) out += String.fromCharCode(bytes[i]!);
+          return out;
+        }
+      };
+    }
+    const text = 'Name,Note\n"Say ""hi""",ok\n';
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i += 1) bytes[i] = text.charCodeAt(i) & 0xff;
+    const peeked = await peekImportCsv({
+      arrayBuffer: async () => bytes.buffer,
+    } as File);
+    expect(peeked.headers).toEqual(['Name', 'Note']);
+    expect(peeked.rows).toEqual([['Say "hi"', 'ok']]);
+  });
+
+  test('returns empty when the blob cannot be read', async () => {
+    const peeked = await peekImportCsv({} as File);
+    expect(peeked).toEqual({ headers: [], rows: [] });
+  });
 });

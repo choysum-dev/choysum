@@ -97,21 +97,23 @@ function stubImportHub() {
   };
 }
 
-function mountPanel() {
+function mountPanel(extra: Record<string, unknown> = {}) {
   return mountApp(ImportPanel as any, {
     props: {
       model: 'partner.Partner',
       companyId: 'c1',
       modelValue: true,
+      ...extra,
     },
   });
 }
 
 describe('ImportPanel review mapping', () => {
-  test('buildInitialMapping identities known paths and ignores unknown', () => {
+  test('buildInitialMapping identities known paths and ignores unknown', async () => {
     const restoreHub = stubImportHub();
     try {
       const m = mountPanel();
+      await flushPromises();
       const s = m.setupState() as PanelSetup;
       writeSetup(s, 'catalogFields', [
         { path: 'Name', label: 'Name' },
@@ -124,16 +126,18 @@ describe('ImportPanel review mapping', () => {
         'DefaultCurrencyId/Code': 'DefaultCurrencyId/Code',
         Extra: '',
       });
+      await flushPromises();
       m.unmount();
     } finally {
       restoreHub();
     }
   });
 
-  test('buildInitialMapping maps catalogDefaults even when absent from field tree', () => {
+  test('buildInitialMapping maps catalogDefaults even when absent from field tree', async () => {
     const restoreHub = stubImportHub();
     try {
       const m = mountPanel();
+      await flushPromises();
       const s = m.setupState() as PanelSetup;
       writeSetup(s, 'catalogFields', [{ path: 'Username', label: 'Username' }]);
       writeSetup(s, 'catalogDefaults', ['Username', 'Email', 'Phone', 'CompanyId']);
@@ -155,6 +159,7 @@ describe('ImportPanel review mapping', () => {
         FullName: '',
         CreatedAt: '',
       });
+      await flushPromises();
       m.unmount();
     } finally {
       restoreHub();
@@ -181,6 +186,45 @@ describe('ImportPanel review mapping', () => {
       s.onReviewMappingChange({ Name: 'Name', Extra: '' });
       expect(unwrapRef(s.columnMappingState)).toEqual({ Name: 'Name', Extra: '' });
       expect(unwrapRef(s.hasMappedColumn)).toBe(true);
+
+      writeSetup(s, 'previewReport', { stats: { ok: 4, error: 0, total: 4 }, messages: [] });
+      s.onReviewMappingChange({ Name: 'Name', Extra: '' });
+      expect((unwrapRef(s.previewReport) as { stats?: { ok?: number } } | null)?.stats?.ok).toBe(4);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Name' })).toBe(true);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Code' })).toBe(false);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Name', Extra: '' })).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('runValidate ignores stale preview after mapping changes mid-flight', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    let releasePreview: (() => void) | null = null;
+    hub.preview = () =>
+      new Promise(resolve => {
+        releasePreview = () =>
+          resolve({ report: { stats: { ok: 9, error: 0, total: 9 }, messages: [] } });
+      });
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name', 'Extra']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name', Extra: '' });
+      const validating = s.runValidate();
+      await flushPromises();
+      s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.canImport)).toBe(false);
+      releasePreview?.();
+      await validating;
+      await flushPromises();
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.canImport)).toBe(false);
       m.unmount();
     } finally {
       restoreHub();
@@ -294,6 +338,81 @@ describe('ImportPanel review mapping', () => {
       expect(unwrapRef(s.sampleRows)).toEqual([]);
       expect(unwrapRef(s.columnMappingState)).toEqual({});
       expect(unwrapRef(s.previewReport)).toBeNull();
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('buildInitialMapping honors columnMapping and identity-falls back when the catalog is empty', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const mapped = mountPanel({ columnMapping: { Extra: ' Name ', Ghost: '   ' } });
+      await flushPromises();
+      const mappedState = mapped.setupState() as PanelSetup;
+      writeSetup(mappedState, 'catalogFields', [{ path: 'Name', label: 'Name' }]);
+      writeSetup(mappedState, 'catalogDefaults', ['', '  ']);
+      expect(mappedState.buildInitialMapping(['Extra', 'Ghost', 'Name', 'Other'])).toEqual({
+        Extra: 'Name',
+        Ghost: '',
+        Name: 'Name',
+        Other: '',
+      });
+      mapped.unmount();
+
+      const empty = mountPanel();
+      await flushPromises();
+      const emptyState = empty.setupState() as PanelSetup;
+      writeSetup(emptyState, 'catalogFields', []);
+      writeSetup(emptyState, 'catalogDefaults', ['', '   ']);
+      expect(emptyState.buildInitialMapping(['Foo', 'ExternalId'])).toEqual({
+        Foo: 'Foo',
+        ExternalId: 'ExternalId',
+      });
+      empty.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('expands preview messages and summarizes validation failures', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name' });
+      writeSetup(s, 'previewReport', {
+        stats: { ok: 1, error: 2, total: 3 },
+        messages: [],
+      });
+      await flushPromises();
+      writeSetup(s, 'previewMessagesExpanded', true);
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(true);
+      expect(String(unwrapRef(s.validateSummary))).toMatch(/failed|失败/);
+      expect(String(unwrapRef(s.validateSummaryToneClass))).toContain('error');
+      expect(String(s.formatPreviewMessageRow('   '))).toMatch(/Row|行/);
+      expect(String(s.formatPreviewMessageRow(2))).toMatch(/Row|行/);
+
+      writeSetup(s, 'previewReport', {
+        stats: { ok: 1, error: 2, total: 3 },
+        messages: [
+          { row: 2, field: ' Name ', text: ' bad ', code: ' E1 ' },
+          { row: '  ', field: '', text: '', code: '' },
+        ],
+      });
+      await flushPromises();
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(true);
+      await flushPromises();
+      const list = document.body.querySelector('[data-testid="import-panel-preview-messages"]');
+      expect(list).not.toBeNull();
+      expect(String(list?.textContent || '')).toMatch(/Row|行/);
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(false);
       m.unmount();
     } finally {
       restoreHub();

@@ -46,6 +46,21 @@ func TestSkipUnsupportedAndImportWritable(t *testing.T) {
 	if SkipImportWritable(&meta.Field{Name: "Name", FieldType: "varchar"}) {
 		t.Fatal("Name importable")
 	}
+	if !SkipUnsupportedRelationOrBlob(&meta.Field{Name: "   ", FieldType: "varchar"}) {
+		t.Fatal("blank name")
+	}
+	if !SkipUnsupportedRelationOrBlob(&meta.Field{Name: "Contacts", FieldType: "varchar", Relation: "One2Many"}) {
+		t.Fatal("One2Many relation")
+	}
+	if !SkipUnsupportedRelationOrBlob(&meta.Field{Name: "Tags", FieldType: "varchar", Relation: " Many2Many "}) {
+		t.Fatal("Many2Many relation")
+	}
+	if !SkipImportWritable(nil) {
+		t.Fatal("nil import")
+	}
+	if !SkipImportWritable(&meta.Field{Name: "Blob", FieldType: "binary"}) {
+		t.Fatal("binary import")
+	}
 }
 
 func TestFieldLabelAndRelationTarget(t *testing.T) {

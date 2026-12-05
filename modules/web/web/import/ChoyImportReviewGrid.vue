@@ -383,8 +383,10 @@ function mappingHasMappedColumn(mapping: Record<string, string>): boolean {
 }
 
 function emitMapping(next: Record<string, string>): void {
-  emit('update:mapping', next);
+  // mapping-change first so parents can compare against the pre-v-model value
+  // (v-model:mapping would otherwise make equality guards always see a match).
   emit('mapping-change', next);
+  emit('update:mapping', next);
 }
 
 function applyDesiredMappingToStore(valid: Set<string>): void {

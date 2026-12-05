@@ -165,4 +165,20 @@ describe('useImportUploadForm', () => {
     api.clearUploadFile();
     expect(onInvalidateBusy.calls.length).toBe(1);
   });
+
+  test('restoreUploadChromeFromSelection keeps an existing attachment and ignores an empty selection', () => {
+    const { api, selectedFile } = mountForm();
+    api.rebuildUploadFormStore(null);
+    selectedFile.value = null;
+    api.restoreUploadChromeFromSelection();
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toBeNull();
+
+    const attached = { kind: 'set', attachmentObjectId: 'att-9', fileName: 'kept.csv' };
+    api.rebuildUploadFormStore(attached);
+    selectedFile.value = new File(['1'], 'other.csv');
+    api.restoreUploadChromeFromSelection();
+    expect(api.uploadFormInitialValues.value.ImportFile).toEqual(attached);
+    expect(api.uploadFormStore.value?.getField('ImportFile')).toEqual(attached);
+    expect(selectedFile.value?.name).toBe('other.csv');
+  });
 });

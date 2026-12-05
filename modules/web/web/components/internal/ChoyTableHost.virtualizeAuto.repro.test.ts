@@ -110,7 +110,7 @@ describe('ChoyTableHost virtualizeAuto.repro', () => {
             },
             {
               header: () =>
-                h(ChoySelectionField, {
+                h(ChoySelectionField as any, {
                   store,
                   prop: 'Name',
                   hideLabel: true,

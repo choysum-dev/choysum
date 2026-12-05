@@ -3,6 +3,7 @@
 
 import { formatCatalogFieldLabel, translateCatalogFieldLabel } from './catalogFieldLabel';
 
+describe('catalogFieldLabel', () => {
 test('formatCatalogFieldLabel appends path when label differs', () => {
   expect(formatCatalogFieldLabel('Full Name', 'FullName')).toBe('Full Name (FullName)');
   expect(formatCatalogFieldLabel('Company', 'CompanyId')).toBe('Company (CompanyId)');
@@ -40,4 +41,21 @@ test('translateCatalogFieldLabel localizes reserved ExternalId root', () => {
       externalIdLabel: () => '外部 ID',
     }),
   ).toBe('外部 ID (ExternalId)');
+});
+
+test('translateCatalogFieldLabel localizes nested ExternalId when the label has no parent segment', () => {
+  expect(
+    translateCatalogFieldLabel('ExternalId', 'CompanyId/ExternalId', {
+      externalIdLabel: () => '外部 ID',
+    }),
+  ).toBe('外部 ID (CompanyId/ExternalId)');
+  expect(translateCatalogFieldLabel('', 'CompanyId/ExternalId')).toBe(
+    'External ID (CompanyId/ExternalId)',
+  );
+  expect(
+    translateCatalogFieldLabel('CompanyId', 'CompanyId/Code', {
+      fieldString: () => '公司',
+    }),
+  ).toBe('CompanyId (CompanyId/Code)');
+});
 });

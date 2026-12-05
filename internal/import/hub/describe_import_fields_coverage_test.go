@@ -11,6 +11,7 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
 	recordwriter "github.com/choysum-dev/choysum/internal/import/writer/record"
+	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -444,5 +445,130 @@ func TestImportFieldNodeListRelFieldsError(t *testing.T) {
 	})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
+	}
+}
+
+func TestDescribeImportFieldsModelNotFoundDefaults(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	seedCountryModelMeta(t, runtimeScope.Session().DB)
+	if err := runtimeScope.Session().DB.AutoMigrate(&meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	prev := describeDefaultImportFields
+	describeDefaultImportFields = func(string) ([]string, error) {
+		return nil, importpkg.Errorf(importpkg.CodeModelNotFound, "no curated defaults")
+	}
+	t.Cleanup(func() { describeDefaultImportFields = prev })
+
+	resp, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{Model: "base.Country"})
+	if err != nil {
+		t.Fatalf("err = %v, want catalog despite missing defaults", err)
+	}
+	if len(resp.GetDefaultFields()) != 0 {
+		t.Fatalf("DefaultFields = %#v", resp.GetDefaultFields())
+	}
+}
+
+func TestDescribeImportLookupChildrenErrors(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	seedPartnerModelMeta(t, runtimeScope.Session().DB)
+	_, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+		Model:      "partner.Partner",
+		ParentPath: "CompanyId",
+	})
+	if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "meta_field") {
+		t.Fatalf("list fields err = %v", err)
+	}
+
+	runtimeScope = newHubTestScope(t)
+	seedPartnerModelMeta(t, runtimeScope.Session().DB)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{}
+	if err := db.Where("application = ? AND name = ?", "partner", "Partner").First(partner).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []meta.Field{
+		{Name: "Broken", FieldType: "ManyToOne", ModelId: partner.Id},
+		{Name: "Ghost", FieldType: "ManyToOne", RelationModel: "missing.Ghost", ModelId: partner.Id},
+	} {
+		if err := db.Create(&field).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err = describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+		Model:      "partner.Partner",
+		ParentPath: "Broken",
+	})
+	if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "RelationModel") {
+		t.Fatalf("relation target err = %v", err)
+	}
+	_, err = describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+		Model:      "partner.Partner",
+		ParentPath: "Ghost",
+	})
+	if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "record not found") {
+		t.Fatalf("lookup model err = %v", err)
+	}
+
+	runtimeScope = newHubTestScope(t)
+	db = runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner = &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	company := &meta.Model{Name: "Company", Application: "base", Path: "/tmp", ModelTable: "base_company"}
+	for _, model := range []*meta.Model{partner, company} {
+		if err := db.Create(model).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Exec("DROP TABLE meta_field").Error; err != nil {
+		t.Fatal(err)
+	}
+	prev := listDescribeImportModelFields
+	listDescribeImportModelFields = func(*gorm.DB, *meta.Model) ([]meta.Field, error) {
+		return []meta.Field{{
+			Name:          "CompanyId",
+			FieldType:     "ManyToOne",
+			RelationModel: "base.Company",
+		}}, nil
+	}
+	t.Cleanup(func() { listDescribeImportModelFields = prev })
+	_, err = describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+		Model:      "partner.Partner",
+		ParentPath: "CompanyId",
+	})
+	if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "meta_field") {
+		t.Fatalf("rel list err = %v", err)
+	}
+}
+
+func TestSingleImportExpandSegmentEmpty(t *testing.T) {
+	if _, err := singleImportExpandSegment("   "); err == nil || !strings.Contains(err.Error(), "empty path segment") {
+		t.Fatalf("err = %v", err)
+	}
+	seg, err := singleImportExpandSegment(" CompanyId ")
+	if err != nil || seg != "CompanyId" {
+		t.Fatalf("seg=%q err=%v", seg, err)
+	}
+}
+
+func TestM2OLookupChildFieldsSkips(t *testing.T) {
+	got := m2oLookupChildFields([]meta.Field{
+		{Name: "   "},
+		{Name: "Id", FieldType: "varchar", IsReadonly: true},
+		{Name: "DisplayName", FieldType: "varchar", IsReadonly: true},
+		{Name: "Name", FieldType: "json"},
+		{Name: "Code", FieldType: "varchar", IsReadonly: true},
+	})
+	names := map[string]bool{}
+	for _, field := range got {
+		names[field.Name] = true
+	}
+	if !names["Id"] || !names["DisplayName"] || names["Name"] || names["Code"] || len(got) != 2 {
+		t.Fatalf("fields = %#v", got)
 	}
 }

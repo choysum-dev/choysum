@@ -537,6 +537,9 @@ function onReviewMappingChange(next: Record<string, string>): void {
     return;
   }
   columnMappingState.value = normalized;
+  // Drop in-flight Validate so a stale preview cannot arm Import for the new mapping.
+  previewAbort?.abort();
+  previewAbort = null;
   // Mapping edits invalidate prior Validate; user must click Validate again.
   if (previewReport.value != null) {
     mappingNeedsRevalidate.value = true;
@@ -641,6 +644,7 @@ async function runValidate(): Promise<void> {
     return;
   }
   const token = sessionToken;
+  const mappingAtStart = { ...resolvedMapping.value };
   busy.value = true;
   importError.value = '';
   mappingNeedsRevalidate.value = false;
@@ -654,15 +658,18 @@ async function runValidate(): Promise<void> {
         targetModel: props.model,
         sourceRef: sourceRef.value,
         companyId: props.companyId ?? '',
-        columnMapping: resolvedMapping.value,
+        columnMapping: mappingAtStart,
       },
       signal,
     );
     if (!isActiveSession(token)) return;
+    // Mapping may have changed (and aborted) while preview was in flight.
+    if (!mappingsEqual(resolvedMapping.value, mappingAtStart)) return;
     previewReport.value = previewResp.report ?? null;
   } catch (err) {
     if (!isActiveSession(token)) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
+    if (!mappingsEqual(resolvedMapping.value, mappingAtStart)) return;
     previewReport.value = null;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
   } finally {

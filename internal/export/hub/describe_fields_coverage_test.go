@@ -628,3 +628,48 @@ func TestDescribeFieldsSkipsBrokenFieldNodes(t *testing.T) {
 		t.Fatal("expected at least one field node")
 	}
 }
+
+func TestDescribeFieldsImportCompatibleParentPathExternalID(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	company := &meta.Model{Name: "Company", Application: "base", Path: "/tmp", ModelTable: "base_company"}
+	partner := &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	for _, model := range []*meta.Model{company, partner} {
+		if err := db.Create(model).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, field := range []meta.Field{
+		{Name: "Code", FieldType: "varchar", ModelId: company.Id, FieldString: "Code"},
+		{Name: "CompanyId", FieldType: "ManyToOne", RelationModel: "base.Company", ModelId: partner.Id, FieldString: "Company"},
+	} {
+		if err := db.Create(&field).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	resp, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{
+		Model:            "partner.Partner",
+		ParentPath:       "CompanyId",
+		ImportCompatible: true,
+	})
+	if err != nil {
+		t.Fatalf("describeFields: %v", err)
+	}
+	fields := resp.GetFields()
+	if len(fields) == 0 || fields[0].GetPath() != "CompanyId/"+importwriter.ExternalIDPath || fields[0].GetLabel() != "Company / External ID" {
+		t.Fatalf("fields = %#v", fields)
+	}
+	foundCode := false
+	for _, node := range fields[1:] {
+		if node.GetPath() == "CompanyId/Code" && node.GetLabel() == "Company / Code" {
+			foundCode = true
+		}
+	}
+	if !foundCode {
+		t.Fatalf("missing prefixed code in %#v", fields)
+	}
+}

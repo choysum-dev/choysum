@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
@@ -145,6 +146,94 @@ func TestWithImportFileContext_AllBranches(t *testing.T) {
 	again := recordwriter.WithImportFileContext(marked)
 	if again != marked {
 		t.Fatal("expected idempotent WithImportFileContext")
+	}
+}
+
+func TestResolveM2O_ExternalIDBranches(t *testing.T) {
+	runtimeScope := newCountryImportScope(t)
+	db := runtimeScope.Session().DB
+	unit := recordplan.Unit{Index: 3, Model: "base.Country"}
+	path := "DefaultCurrencyId/ExternalId"
+	ctx := context.Background()
+
+	caller := &scriptedCaller{responses: map[string]any{}}
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "  "); err == nil {
+		t.Fatal("expected empty ExternalId")
+	}
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "mod."); err == nil {
+		t.Fatal("expected invalid ExternalId")
+	}
+
+	caller.fail = errors.New("search down")
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1"); err == nil || !strings.Contains(err.Error(), "search down") {
+		t.Fatalf("search err = %v", err)
+	}
+	caller.fail = nil
+
+	caller.responses["meta.MetaModelData.Search"] = "nope"
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1"); err == nil {
+		t.Fatal("expected not found for non-slice")
+	}
+	caller.responses["meta.MetaModelData.Search"] = []map[string]any{}
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1"); err == nil {
+		t.Fatal("expected not found for empty slice")
+	}
+
+	caller.responses["meta.MetaModelData.Search"] = []map[string]any{
+		{"ResId": "a", "Application": "base", "ModelName": "Currency"},
+		{"ResId": "b", "Application": "base", "ModelName": "Currency"},
+	}
+	_, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1")
+	imp, ok := importpkg.AsError(err)
+	if !ok || imp.Code != importpkg.CodeConstraint {
+		t.Fatalf("ambiguous = %v", err)
+	}
+
+	caller.responses["meta.MetaModelData.Search"] = []map[string]any{{
+		"ResId": "cur-1", "Application": "partner", "ModelName": "Partner",
+	}}
+	_, err = recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1")
+	imp, ok = importpkg.AsError(err)
+	if !ok || imp.Code != importpkg.CodeInvalidFormat {
+		t.Fatalf("model mismatch = %v", err)
+	}
+
+	for _, resID := range []any{"", nil} {
+		caller.responses["meta.MetaModelData.Search"] = []any{map[string]any{
+			"ResId": resID, "Application": "base", "ModelName": "Currency",
+		}}
+		_, err = recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1")
+		imp, ok = importpkg.AsError(err)
+		if !ok || imp.Code != importpkg.CodeExternalIDNotFound {
+			t.Fatalf("empty ResId %#v = %v", resID, err)
+		}
+	}
+
+	caller.responses["meta.MetaModelData.Search"] = []map[string]any{{
+		"ResId": "cur-9", "Application": "base", "ModelName": "Currency",
+	}}
+	id, err := recordwriter.ResolveM2O(ctx, db, caller, unit, path, "  import.cur-9  ")
+	if err != nil || id != "cur-9" {
+		t.Fatalf("[]map ExternalId = %q %v", id, err)
+	}
+}
+
+func TestResolveM2O_SearchResultShapes(t *testing.T) {
+	runtimeScope := newCountryImportScope(t)
+	db := runtimeScope.Session().DB
+	unit := recordplan.Unit{Index: 4, Model: "base.Country"}
+	ctx := context.Background()
+	caller := &scriptedCaller{responses: map[string]any{
+		"base.Currency.Search": []map[string]any{{"Id": "cur-map"}, {"Name": "skip"}},
+	}}
+	id, err := recordwriter.ResolveM2O(ctx, db, caller, unit, "DefaultCurrencyId/Id", "x")
+	if err != nil || id != "cur-map" {
+		t.Fatalf("map slice id = %q %v", id, err)
+	}
+
+	caller.responses["base.Currency.Search"] = 7
+	if _, err := recordwriter.ResolveM2O(ctx, db, caller, unit, "DefaultCurrencyId/Code", "CNY"); err == nil {
+		t.Fatal("expected not found for unexpected search type")
 	}
 }
 

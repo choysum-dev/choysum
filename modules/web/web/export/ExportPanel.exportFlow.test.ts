@@ -31,6 +31,16 @@ function asSetup(m: ReturnType<typeof mountPanel>): any {
   return m.setupState() as any;
 }
 
+function installFieldsGetStore(factory: (model: string, opts?: unknown) => unknown): () => void {
+  const g = globalThis as any;
+  const prev = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = factory;
+  return () => {
+    if (prev === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = prev;
+  };
+}
+
 ensureAbortController();
 
 describe('ExportPanel export RPC flow', () => {
@@ -293,6 +303,87 @@ describe('ExportPanel export RPC flow', () => {
     (m.props as { defaultFields: string[] }).defaultFields = [];
     await flushPromises();
     expect(unwrapRef(asSetup(m).selectedFieldPaths)).toEqual(before);
+    m.unmount();
+  });
+
+  test('refreshFieldTitles keeps trimmed FieldsGet strings', async () => {
+    const m = mountPanel();
+    await flushPromises();
+    const s = asSetup(m);
+    const restore = installFieldsGetStore(() => ({
+      metadata: { fields: { Name: {}, Space: {}, Missing: {} } },
+      ensureFieldsGet: async () => ({}),
+      getFieldsGetTranslatedString(name: string) {
+        if (name === 'Name') return '  名称  ';
+        if (name === 'Space') return ' \t ';
+        return undefined;
+      },
+    }));
+    try {
+      await s.refreshFieldTitles();
+      expect(unwrapRef(s.fieldTitleByName)).toEqual({ Name: '名称' });
+      await s.loadFields();
+      await flushPromises();
+      const tree = unwrapRef(s.fieldTree) as Array<{ path: string; label: string }>;
+      expect(tree.find(node => node.path === 'Name')?.label).toBe('名称 (Name)');
+    } finally {
+      restore();
+      m.unmount();
+    }
+  });
+
+  test('loadFields returns when the session ends during title refresh', async () => {
+    const m = mountPanel();
+    await flushPromises();
+    const s = asSetup(m);
+    const before = (unwrapRef(s.fieldTree) as Array<{ path: string }>).map(node => node.path);
+    let calls = 0;
+    hub.describeFields = async () => {
+      calls += 1;
+      return { fields: [{ path: 'ShouldNotApply', label: 'ShouldNotApply' }] };
+    };
+    const restore = installFieldsGetStore(() => ({
+      metadata: { fields: { Name: {} } },
+      ensureFieldsGet: async () => {
+        s.invalidateSession();
+      },
+      getFieldsGetTranslatedString() {
+        return '名称';
+      },
+    }));
+    try {
+      await s.loadFields();
+      await flushPromises();
+      expect(calls).toBe(0);
+      expect((unwrapRef(s.fieldTree) as Array<{ path: string }>).map(node => node.path)).toEqual(before);
+    } finally {
+      restore();
+      m.unmount();
+    }
+  });
+
+  test('import-compatible toggle records pruned paths and restores only those', async () => {
+    const m = mountPanel({ defaultFields: ['Username', 'FullName'] });
+    await flushPromises();
+    const s = asSetup(m);
+    s.applyFieldPaths(['Username', 'FullName', 'CreatedAt']);
+    hub.describeFields = async () => ({
+      fields: [{ path: 'Username', label: 'Username' }],
+    });
+    const store = unwrapRef(s.templateSaveFormStore) as {
+      setField: (name: string, value: unknown) => void;
+    };
+    store.setField('ImportCompatible', true);
+    await flushPromises();
+    await flushPromises();
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Username']);
+    expect(unwrapRef(s.importCompatibleAutoRemoved)).toEqual(['FullName', 'CreatedAt']);
+
+    store.setField('ImportCompatible', false);
+    await flushPromises();
+    await flushPromises();
+    expect(unwrapRef(s.selectedFieldPaths)).toEqual(['Username', 'FullName', 'CreatedAt']);
+    expect(unwrapRef(s.importCompatibleAutoRemoved)).toBeNull();
     m.unmount();
   });
 });

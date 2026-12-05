@@ -28,7 +28,8 @@ function leafPath(path: string): string {
     .split('/')
     .map(s => s.trim())
     .filter(Boolean);
-  return segs[segs.length - 1] || String(path || '').trim();
+  if (segs.length > 0) return segs[segs.length - 1]!;
+  return String(path || '').trim();
 }
 
 /**

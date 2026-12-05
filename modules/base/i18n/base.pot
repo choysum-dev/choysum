@@ -402,6 +402,11 @@ msgctxt "base.model.Language.fields"
 msgid "None ([])"
 msgstr ""
 
+#: service/models/language.ts:365
+msgctxt "base.model.Language.fields"
+msgid "Number Preview"
+msgstr ""
+
 #: service/models/language.ts:222
 msgctxt "base.model.Language.fields"
 msgid "POSIX locale code (e.g. en_US); cannot be changed after create."
@@ -1062,7 +1067,7 @@ msgctxt "service/models/exchange_rate"
 msgid "Rate must be greater than 0"
 msgstr ""
 
-#: service/models/language.ts:602
+#: service/models/language.ts:623
 msgctxt "service/models/language"
 msgid "At least one language must stay active"
 msgstr ""
@@ -1082,52 +1087,52 @@ msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is still referenced by inactive users."
 msgstr ""
 
-#: service/models/language.ts:458
-#: service/models/language.ts:507
+#: service/models/language.ts:479
+#: service/models/language.ts:528
 msgctxt "service/models/language"
 msgid "Code or LanguageId is required"
 msgstr ""
 
-#: service/models/language.ts:406
-#: service/models/language.ts:431
+#: service/models/language.ts:427
+#: service/models/language.ts:452
 msgctxt "service/models/language"
 msgid "Id is required"
 msgstr ""
 
-#: service/models/language.ts:575
+#: service/models/language.ts:596
 msgctxt "service/models/language"
 msgid "Language code cannot be changed"
 msgstr ""
 
-#: service/models/language.ts:472
+#: service/models/language.ts:493
 msgctxt "service/models/language"
 msgid "Language code is required"
 msgstr ""
 
-#: service/models/language.ts:411
-#: service/models/language.ts:436
-#: service/models/language.ts:467
-#: service/models/language.ts:528
+#: service/models/language.ts:432
+#: service/models/language.ts:457
+#: service/models/language.ts:488
+#: service/models/language.ts:549
 msgctxt "service/models/language"
 msgid "Language not found"
 msgstr ""
 
-#: service/models/language.ts:556
+#: service/models/language.ts:577
 msgctxt "service/models/language"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr ""
 
-#: service/models/language.ts:480
+#: service/models/language.ts:501
 msgctxt "service/models/language"
 msgid "Terminology reload is not available in this runtime"
 msgstr ""
 
-#: service/models/language.ts:607
+#: service/models/language.ts:628
 msgctxt "service/models/language"
 msgid "The root language en_US cannot be deactivated"
 msgstr ""
 
-#: service/models/language.ts:582
+#: service/models/language.ts:603
 msgctxt "service/models/language"
 msgid "Use Language.Activate or Language.Deactivate to change active state"
 msgstr ""

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { createUiModelStore } from '@/web/web/stores/uiModelStore';
 import ChoyImportReviewGrid from './ChoyImportReviewGrid.vue';
 
 describe('ChoyImportReviewGrid', () => {
@@ -298,6 +299,186 @@ describe('ChoyImportReviewGrid', () => {
     expect(String(ss.mappingFormStore?.getField(propsBy.Name || 'Name') ?? '')).toBe('Name');
     expect(String(ss.mappingFormStore?.getField(propsBy.Code || 'Code') ?? '')).toBe('Code');
     expect(mounted.q('.import-review-table--mapped')).not.toBeNull();
+    mounted.unmount();
+  });
+
+  test('sanitizes missing props and resolves store values without a parent map', async () => {
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      reactiveProps: true,
+      props: {
+        headers: ['***', '9', 'Name'],
+        sampleRows: [['only']],
+        fieldOptions: [] as Array<{ value: string; label?: string }>,
+        mapping: {} as Record<string, string>,
+        mappingStore: null,
+      },
+    });
+    await flushPromises();
+    const ss = mounted.setupState() as {
+      columns: Array<{ header: string; prop: string }>;
+      tableRows: Array<Record<string, unknown>>;
+      mappingPropByHeader: Record<string, string>;
+      selectionItems: Array<{ value: string }>;
+      effectiveFieldOptions: Array<{ value: string; label: string }>;
+      sanitizeHeaderFieldName: (header: string, used: Set<string>) => string;
+      selectionValueSet: (items: Array<{ value?: string }>) => Set<string>;
+      desiredStoreValueForHeader: (header: string, valid: Set<string>) => string | null;
+      readMappingFromStore: () => Record<string, string>;
+      applyDesiredMappingToStore: (valid: Set<string>) => void;
+    };
+    expect(ss.mappingPropByHeader).toEqual({});
+    expect(ss.columns.map(col => col.prop)).toEqual(['column', 'c_9', 'Name']);
+    expect(ss.tableRows[0]?.['***']).toBe('only');
+    expect(ss.tableRows[0]?.Name).toBe('');
+    expect(ss.tableRows[0]?.['9']).toBe('');
+    const used = new Set<string>();
+    expect(ss.sanitizeHeaderFieldName('Full Name', used)).toBe('Full_Name');
+    expect(ss.sanitizeHeaderFieldName('Full-Name', used)).toBe('Full_Name_2');
+    expect(ss.sanitizeHeaderFieldName('!!!', used)).toBe('column');
+    const valid = ss.selectionValueSet(ss.selectionItems);
+    expect(ss.desiredStoreValueForHeader('Name', valid)).toBe('Name');
+    expect(ss.desiredStoreValueForHeader('Missing', valid)).toBeNull();
+    expect(ss.readMappingFromStore().Name).toBe('Name');
+    ss.applyDesiredMappingToStore(valid);
+
+    (mounted.props as { fieldOptions: Array<{ value: string; label?: string }> }).fieldOptions = [
+      { value: 'Name', label: '' },
+      { value: ' ', label: 'skip' },
+    ];
+    (mounted.props as { mapping: Record<string, string> }).mapping = {
+      Name: 'Name',
+      Extra: '',
+      Missing: 'NotAField',
+    };
+    await flushPromises();
+    const validAfter = ss.selectionValueSet(ss.selectionItems);
+    expect(ss.effectiveFieldOptions.some(o => o.value === ' ')).toBe(false);
+    expect(ss.effectiveFieldOptions.find(o => o.value === 'Name')?.label).toBe('Name');
+    expect(ss.desiredStoreValueForHeader('Name', validAfter)).toBe('Name');
+    expect(ss.desiredStoreValueForHeader('Extra', validAfter)).toBeNull();
+    expect(ss.desiredStoreValueForHeader('Missing', validAfter)).toBeNull();
+    expect(ss.desiredStoreValueForHeader('Other', validAfter)).toBeNull();
+    mounted.unmount();
+  });
+
+  test('parent mapping store prefers an explicit prop map and writes differing values', async () => {
+    const store = createUiModelStore({
+      storeId: 'parent-import-map',
+      fields: [
+        { name: 'Name', label: 'Name', type: 'selection', selection: [{ value: 'Name', label: 'Name' }] },
+        { name: 'Extra', label: 'Extra', type: 'selection', selection: [{ value: 'Name', label: 'Name' }] },
+      ],
+      initialValues: { Name: null, Extra: null },
+    });
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      reactiveProps: true,
+      props: {
+        headers: ['Name', 'Extra'],
+        sampleRows: [['Acme']],
+        fieldOptions: [{ value: 'Name', label: 'Name' }],
+        mapping: { Name: 'Name', Extra: '' },
+        mappingStore: store,
+      },
+    });
+    await flushPromises();
+    const ss = mounted.setupState() as {
+      mappingPropByHeader: Record<string, string>;
+      columns: Array<{ header: string; prop: string }>;
+      selectionItems: Array<{ value: string }>;
+      selectionValueSet: (items: Array<{ value?: string }>) => Set<string>;
+      applyDesiredMappingToStore: (valid: Set<string>) => void;
+    };
+    expect(ss.mappingPropByHeader).toEqual({ Name: 'Name', Extra: 'Extra' });
+    (mounted.props as { mappingPropByHeader: Record<string, string> }).mappingPropByHeader = { Name: 'Name' };
+    await flushPromises();
+    expect(ss.mappingPropByHeader.Extra).toBeUndefined();
+    expect(ss.columns.find(col => col.header === 'Extra')?.prop).toBe('Extra');
+    store.setField('Name', null);
+    ss.applyDesiredMappingToStore(ss.selectionValueSet(ss.selectionItems));
+    expect(store.getField('Name')).toBe('Name');
+    expect(store.getField('Extra')).toBeNull();
+    mounted.unmount();
+  });
+
+  test('puts parent mapping back when the store is cleared', async () => {
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      props: {
+        headers: ['Name'],
+        sampleRows: [['Acme']],
+        fieldOptions: [{ value: 'Name', label: 'Name' }],
+        mapping: { Name: 'Name' },
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    const ss = mounted.setupState() as {
+      mappingFormStore: { getField: (name: string) => unknown; setField: (name: string, value: unknown) => void };
+      mappingPropByHeader: Record<string, string>;
+      rebuildMappingFormStore: () => void;
+      onMappingStoreChange: () => void;
+    };
+    ss.rebuildMappingFormStore();
+    ss.onMappingStoreChange();
+    await flushPromises();
+    const prop = ss.mappingPropByHeader.Name!;
+    ss.mappingFormStore.setField(prop, null);
+    ss.onMappingStoreChange();
+    expect(ss.mappingFormStore.getField(prop)).toBe('Name');
+    mounted.unmount();
+  });
+
+  test('emits the current mapping and resyncs when mapping or the parent store changes', async () => {
+    const onUpdate = { calls: [] as Record<string, string>[] };
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      reactiveProps: true,
+      props: {
+        headers: ['Name'],
+        sampleRows: [['Acme']],
+        fieldOptions: [
+          { value: 'Name', label: 'Name' },
+          { value: 'Code', label: 'Code' },
+        ],
+        mapping: { Name: 'Name' },
+        'onUpdate:mapping': (mapping: Record<string, string>) => {
+          onUpdate.calls.push({ ...mapping });
+        },
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    const ss = mounted.setupState() as {
+      mappingFormStore: { getField: (name: string) => unknown };
+      mappingPropByHeader: Record<string, string>;
+      onMappingStoreChange: () => void;
+    };
+    const before = onUpdate.calls.length;
+    ss.onMappingStoreChange();
+    expect(onUpdate.calls.length).toBeGreaterThan(before);
+    expect(onUpdate.calls[onUpdate.calls.length - 1]?.Name).toBe('Name');
+
+    (mounted.props as { mapping: Record<string, string> }).mapping = { Name: 'Code' };
+    await flushPromises();
+    const prop = ss.mappingPropByHeader.Name!;
+    expect(ss.mappingFormStore.getField(prop)).toBe('Code');
+
+    const store = createUiModelStore({
+      storeId: 'parent-import-map-swap',
+      fields: [
+        {
+          name: 'Name',
+          label: 'Name',
+          type: 'selection',
+          selection: [
+            { value: 'Name', label: 'Name' },
+            { value: 'Code', label: 'Code' },
+          ],
+        },
+      ],
+      initialValues: { Name: null },
+    });
+    (mounted.props as { mappingStore: unknown }).mappingStore = store;
+    await flushPromises();
+    expect(store.getField('Name')).toBe('Code');
     mounted.unmount();
   });
 });
