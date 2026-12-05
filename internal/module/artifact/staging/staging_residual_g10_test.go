@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package staging
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func TestWriteFileAtomic_EmptyPath(t *testing.T) {
+	t.Parallel()
+
+	if err := WriteFileAtomic("", []byte("x"), 0o644); err == nil || !strings.Contains(err.Error(), "path is empty") {
+		t.Fatalf("expected empty path error, got %v", err)
+	}
+}
+
+func TestWriteFileAtomic_OverwriteExisting(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "out.txt")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := WriteFileAtomic(path, []byte("new"), 0o600); err != nil {
+		t.Fatalf("WriteFileAtomic: %v", err)
+	}
+	body, err := os.ReadFile(path)
+	if err != nil || string(body) != "new" {
+		t.Fatalf("body=%q err=%v", body, err)
+	}
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("stat: %v", err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("mode=%v, want 0o600", info.Mode().Perm())
+		}
+	}
+}
+
+func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
+	t.Parallel()
+
+	if got := sanitizeStagingEntry(""); got != "" {
+		t.Fatalf("empty => %q", got)
+	}
+	if got := sanitizeStagingEntry("."); got != "" {
+		t.Fatalf("dot => %q", got)
+	}
+	if got := sanitizeStagingEntry("App Name!v2"); got != "App_Name_v2" {
+		t.Fatalf("sanitize = %q", got)
+	}
+	if got := sanitizeStagingEntry("___"); got != "" {
+		t.Fatalf("trim-only => %q", got)
+	}
+
+	if _, err := normalizeTmpRoot(""); err == nil {
+		t.Fatal("expected empty tmpRoot error")
+	}
+	if _, err := normalizeTmpRoot(" \t "); err == nil {
+		t.Fatal("expected whitespace-only tmpRoot error")
+	}
+	root := t.TempDir()
+	got, err := normalizeTmpRoot(root)
+	if err != nil {
+		t.Fatalf("normalizeTmpRoot: %v", err)
+	}
+	abs, _ := filepath.Abs(root)
+	if got != filepath.Clean(abs) {
+		t.Fatalf("normalizeTmpRoot = %q, want %q", got, filepath.Clean(abs))
+	}
+
+	name := stagingEntryName("dir", filepath.Join(root, "My App"))
+	if !strings.HasPrefix(name, "My_App-") {
+		t.Fatalf("stagingEntryName = %q", name)
+	}
+	nameEmpty := stagingEntryName("dir", "___")
+	if !strings.HasPrefix(nameEmpty, "dir-") {
+		t.Fatalf("stagingEntryName fallback = %q", nameEmpty)
+	}
+}
+
+func TestSplitPathSegments(t *testing.T) {
+	t.Parallel()
+
+	got := splitPathSegments(filepath.Join("a", "b", "c"))
+	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
+		t.Fatalf("segments = %#v", got)
+	}
+	abs := splitPathSegments(filepath.Join(t.TempDir(), "a", "b"))
+	if len(abs) < 2 || abs[len(abs)-2] != "a" || abs[len(abs)-1] != "b" {
+		t.Fatalf("absolute segments = %#v", abs)
+	}
+}
