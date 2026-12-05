@@ -4,7 +4,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -69,10 +68,24 @@ func TestTsgoConvertLiterals_Residuals(t *testing.T) {
 
 	// Real parse supplies KindArrayLiteralExpression nodes for nested/non-literal cases.
 	path := "/virtual/modules/auth/service/tests/literal_h4.ts"
-	content := `const flags = [1, {deep: 'v'}, [2, 3], User.create()];`
+	content := `const flags = [1,{deep:'v'},[2,3],User.create()];`
 	_, parseCtx := mustParseTSGoCtx(t, path, content)
-	var arrayNode = parseCtx.source.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
-	got, err := p.tsgoConvertArrayLiteralToArray(parseCtx, arrayNode)
+	if len(parseCtx.source.Statements.Nodes) != 1 {
+		t.Fatalf("expected 1 statement, got %d", len(parseCtx.source.Statements.Nodes))
+	}
+	stmt := parseCtx.source.Statements.Nodes[0].AsVariableStatement()
+	if stmt == nil || stmt.DeclarationList == nil {
+		t.Fatal("expected variable statement")
+	}
+	declList := stmt.DeclarationList.AsVariableDeclarationList()
+	if declList == nil || len(declList.Declarations.Nodes) != 1 {
+		t.Fatal("expected one variable declaration")
+	}
+	decl := declList.Declarations.Nodes[0].AsVariableDeclaration()
+	if decl == nil || decl.Initializer == nil {
+		t.Fatal("expected initializer")
+	}
+	got, err := p.tsgoConvertArrayLiteralToArray(parseCtx, decl.Initializer)
 	if err != nil {
 		t.Fatalf("nested array convert: %v", err)
 	}
@@ -87,7 +100,7 @@ func TestTsgoConvertLiterals_Residuals(t *testing.T) {
 	if !isMap || objEl["deep"] != "v" {
 		t.Fatalf("object element = %#v", got[1])
 	}
-	if text, _ := got[3].(string); strings.TrimSpace(text) != "User.create()" {
+	if text, _ := got[3].(string); text != "User.create()" {
 		t.Fatalf("non-literal element = %#v, want User.create()", got[3])
 	}
 }
