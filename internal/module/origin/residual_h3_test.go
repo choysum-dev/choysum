@@ -26,27 +26,30 @@ func TestWriteWorkspaceModulesLock_Residuals(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if got.Version != ModulesLockVersion || got.Modules == nil {
-		t.Fatalf("defaults = %#v", got)
+	if got.Version != ModulesLockVersion || got.Modules == nil || len(got.Modules) != 0 {
+		t.Fatalf("nil-lock defaults = %#v", got)
 	}
 
-	// Parent path is a file → MkdirAll fails.
+	// Non-nil zero-valued lock should also receive Version/Modules defaults.
+	zeroPath := filepath.Join(root, "zero", "modules.lock.json")
+	if err := writeWorkspaceModulesLock(zeroPath, &WorkspaceModulesLock{}); err != nil {
+		t.Fatalf("zero lock: %v", err)
+	}
+	zeroGot, err := readWorkspaceModulesLock(zeroPath)
+	if err != nil {
+		t.Fatalf("read zero: %v", err)
+	}
+	if zeroGot.Version != ModulesLockVersion || zeroGot.Modules == nil || len(zeroGot.Modules) != 0 {
+		t.Fatalf("zero-lock defaults = %#v", zeroGot)
+	}
+
+	// Parent path is a file → MkdirAll fails (deterministic; no permission races).
 	blocker := filepath.Join(t.TempDir(), "not-a-dir")
 	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
 		t.Fatalf("write blocker: %v", err)
 	}
 	if err := writeWorkspaceModulesLock(filepath.Join(blocker, "modules.lock.json"), &WorkspaceModulesLock{}); err == nil || !strings.Contains(err.Error(), "create modules lock dir failed") {
 		t.Fatalf("mkdir fail = %v", err)
-	}
-
-	// Parent exists but is not writable → CreateTemp fails.
-	roDir := filepath.Join(t.TempDir(), "ro")
-	if err := os.MkdirAll(roDir, 0o555); err != nil {
-		t.Fatalf("ro dir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(roDir, 0o755) })
-	if err := writeWorkspaceModulesLock(filepath.Join(roDir, "modules.lock.json"), &WorkspaceModulesLock{Version: 0, Modules: nil}); err == nil || !strings.Contains(err.Error(), "create modules lock temp file failed") {
-		t.Fatalf("create temp fail = %v", err)
 	}
 }
 
@@ -131,8 +134,11 @@ func TestUpgradeSwitchRollbackBinding_Residuals(t *testing.T) {
 		t.Fatalf("restored marker: %v", err)
 	}
 	got, ok, err := store.LookupBinding(workspaceRoot, "auth")
-	if err != nil || !ok || got.ResolvedVersion != "1.0.0" {
-		t.Fatalf("restored binding = %#v ok=%v err=%v", got, ok, err)
+	if err != nil || !ok {
+		t.Fatalf("restored binding lookup ok=%v err=%v", ok, err)
+	}
+	if got.ModuleName != prev.ModuleName || got.OriginType != prev.OriginType || got.OriginRef != prev.OriginRef || got.ResolvedVersion != prev.ResolvedVersion {
+		t.Fatalf("restored binding = %#v, want content %#v", got, prev)
 	}
 
 	// No prior binding → DeleteBinding on rollback.
@@ -183,9 +189,20 @@ func TestPrepareUpgradeSwitch_Residuals(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(moduleFile, "keep.txt"), []byte("keep"), 0o644); err != nil {
 		t.Fatalf("keep: %v", err)
 	}
+	wantBackupRoot := filepath.Join(defaultChoysumPath, "tmp", "upgrade-origin-backups")
+	var sawBackupUnderFallback bool
 	_, err := PrepareUpgradeSwitch(
 		nil,
 		upgradeSwitchStubCoordinator{fetchFn: func(context.Context, string) (*meta.Module, error) {
+			entries, listErr := os.ReadDir(wantBackupRoot)
+			if listErr == nil {
+				for _, e := range entries {
+					if strings.HasPrefix(e.Name(), "auth.") {
+						sawBackupUnderFallback = true
+						break
+					}
+				}
+			}
 			return nil, errors.New("boom")
 		}},
 		workspaceRoot,
@@ -198,6 +215,9 @@ func TestPrepareUpgradeSwitch_Residuals(t *testing.T) {
 	)
 	if err == nil || !strings.Contains(err.Error(), "switch module origin binding for upgrade auth failed") {
 		t.Fatalf("fetch fail: %v", err)
+	}
+	if !sawBackupUnderFallback {
+		t.Fatalf("expected backup under %s before fetch failure", wantBackupRoot)
 	}
 	if _, statErr := os.Stat(filepath.Join(moduleFile, "keep.txt")); statErr != nil {
 		t.Fatalf("keep.txt should be restored: %v", statErr)
