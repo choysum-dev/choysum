@@ -198,6 +198,15 @@ func TestResolveM2O_ExternalIDBranches(t *testing.T) {
 		t.Fatalf("model mismatch = %v", err)
 	}
 
+	caller.responses["meta.MetaModelData.Search"] = []map[string]any{{
+		"ResId": "cur-1", "Application": "", "ModelName": "Currency",
+	}}
+	_, err = recordwriter.ResolveM2O(ctx, db, caller, unit, path, "import.cur-1")
+	imp, ok = importpkg.AsError(err)
+	if !ok || imp.Code != importpkg.CodeExternalIDNotFound {
+		t.Fatalf("empty Application = %v", err)
+	}
+
 	for _, resID := range []any{"", nil} {
 		caller.responses["meta.MetaModelData.Search"] = []any{map[string]any{
 			"ResId": resID, "Application": "base", "ModelName": "Currency",

@@ -70,6 +70,9 @@ func ensureExportExternalID(ctx context.Context, caller importcaller.Caller, mod
 	if resID == "" {
 		return "", exportpkg.Errorf(exportpkg.CodeInvalidSpec, "record id is required for ExternalId")
 	}
+	if caller == nil {
+		return "", exportpkg.Errorf(exportpkg.CodeInvalidSpec, "import caller is required for ExternalId")
+	}
 	raw, err := caller.Call(ctx, importcaller.CallRequest{
 		Model:  "meta.MetaModelData",
 		Method: "EnsureImportExternalId",

@@ -128,6 +128,10 @@ func resolveM2OByExternalID(
 	row := rows[0]
 	app := strings.TrimSpace(fmt.Sprint(row["Application"]))
 	modelName := strings.TrimSpace(fmt.Sprint(row["ModelName"]))
+	if app == "" || app == "<nil>" || modelName == "" || modelName == "<nil>" {
+		return "", rowError(unit, fieldPath, importpkg.CodeExternalIDNotFound,
+			fmt.Sprintf("external id %q has no Application/ModelName", raw))
+	}
 	mappedModel := app + "." + modelName
 	if mappedModel != targetModel {
 		return "", rowError(unit, fieldPath, importpkg.CodeInvalidFormat,

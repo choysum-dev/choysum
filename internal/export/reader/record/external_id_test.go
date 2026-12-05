@@ -89,6 +89,9 @@ func TestEnsureExportExternalIDBranches(t *testing.T) {
 	if _, err := ensureExportExternalID(context.Background(), &scriptedCaller{}, "base.Country", "  "); err == nil {
 		t.Fatal("expected missing id")
 	}
+	if _, err := ensureExportExternalID(context.Background(), nil, "base.Country", "row-1"); err == nil || !strings.Contains(err.Error(), "import caller is required") {
+		t.Fatalf("nil caller: %v", err)
+	}
 
 	caller := &scriptedCaller{fail: errors.New("dial down")}
 	if _, err := ensureExportExternalID(context.Background(), caller, "base.Country", "row-1"); err == nil || !strings.Contains(err.Error(), "dial down") {
