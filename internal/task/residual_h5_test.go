@@ -6,6 +6,7 @@ package task
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"testing"
@@ -44,9 +45,14 @@ func TestTryClaim_Residuals(t *testing.T) {
 		t.Fatalf("queue claim true: calls=%d", stub.calls)
 	}
 	stub.claimed = false
+	stub.err = nil
+	if d.tryClaim(nil, "job-1", now) {
+		t.Fatal("queue claimed=false err=nil should reject")
+	}
+	stub.claimed = true
 	stub.err = errors.New("claim failed")
 	if d.tryClaim(nil, "job-1", now) {
-		t.Fatal("queue claim error should be false")
+		t.Fatal("queue claimed=true with error should reject")
 	}
 
 	// DB fallback when queue is unset.
@@ -55,10 +61,13 @@ func TestTryClaim_Residuals(t *testing.T) {
 		t.Fatal("nil db should be false")
 	}
 
-	dsn := "file:task_tryclaim_h5?mode=memory&cache=shared"
+	dsn := fmt.Sprintf("file:task_tryclaim_h5_%d?mode=memory&cache=shared", time.Now().UnixNano())
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open: %v", err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
 	if err := db.AutoMigrate(&Job{}); err != nil {
 		t.Fatalf("migrate: %v", err)
@@ -90,6 +99,9 @@ func TestTryClaim_Residuals(t *testing.T) {
 	if d.tryClaim(db, job.Id, now) {
 		t.Fatal("already dispatching should not claim again")
 	}
+	if d.tryClaim(db, "does-not-exist", now) {
+		t.Fatal("missing job should not claim")
+	}
 }
 
 func TestReleaseAppSlotAndSchedulerHelpers_Residuals(t *testing.T) {
@@ -111,13 +123,19 @@ func TestReleaseAppSlotAndSchedulerHelpers_Residuals(t *testing.T) {
 	}
 
 	s := NewScheduler(&testScope{cfg: &config.Config{Task: config.NewDefaultTaskConfig()}})
-	if got := s.defaultMaxAttempts(); got <= 0 {
-		t.Fatalf("defaultMaxAttempts = %d", got)
+	if got := s.defaultMaxAttempts(); got != 1 {
+		t.Fatalf("defaultMaxAttempts = %d, want 1", got)
 	}
 	if got := resolveScheduleTimeoutMs(nil, 5000); got != 5000 {
 		t.Fatalf("nil schedule = %d", got)
 	}
 	if got := resolveScheduleTimeoutMs(&Schedule{TimeoutMs: 12345}, 5000); got != 12345 {
 		t.Fatalf("override = %d", got)
+	}
+	if got := resolveScheduleTimeoutMs(&Schedule{TimeoutMs: 0}, 5000); got != 5000 {
+		t.Fatalf("zero TimeoutMs fallback = %d", got)
+	}
+	if got := resolveScheduleTimeoutMs(&Schedule{TimeoutMs: -1}, 5000); got != 5000 {
+		t.Fatalf("negative TimeoutMs fallback = %d", got)
 	}
 }
