@@ -13,11 +13,18 @@ import (
 )
 
 func TestDoUnaryCall_MissingDescriptor_Residuals(t *testing.T) {
-	t.Parallel()
 	loader.ResetGlobalForTests()
 	t.Cleanup(loader.ResetGlobalForTests)
 
 	pl := loader.New()
+	pl.RegisterProto("demo/h8.proto", `
+syntax = "proto3";
+package demo;
+message Req { string name = 1; }
+message Resp { string name = 1; }
+service Svc { rpc Echo(Req) returns (Resp); }
+`)
+
 	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Missing", "/demo.Svc/Missing", map[string]interface{}{})
 	if err == nil || !strings.Contains(err.Error(), "failed to load method descriptor") {
 		t.Fatalf("missing descriptor = %v", err)
@@ -25,8 +32,6 @@ func TestDoUnaryCall_MissingDescriptor_Residuals(t *testing.T) {
 }
 
 func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
-	t.Parallel()
-
 	if got := cloneMetadata(nil); got != nil && len(got) != 0 {
 		t.Fatalf("nil clone = %#v", got)
 	}
@@ -35,9 +40,9 @@ func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
 	if len(cloned.Get("k")) != 1 || cloned.Get("k")[0] != "v" {
 		t.Fatalf("clone = %#v", cloned)
 	}
-	src.Set("k", "changed")
+	src["k"][0] = "changed"
 	if cloned.Get("k")[0] != "v" {
-		t.Fatal("clone must be independent of source mutations")
+		t.Fatal("clone must be independent of source value-slice mutations")
 	}
 
 	loader.ResetGlobalForTests()
