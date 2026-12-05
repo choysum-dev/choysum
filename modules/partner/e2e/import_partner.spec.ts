@@ -20,10 +20,14 @@ test('partner import: list page exposes import entry', async () => {
   await expect(importItem).toBeVisible();
   await importItem.click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  const stepper = page.locator('[data-anchor="choy.stepper"]');
-  await expect(stepper).toBeVisible();
-  expect(await stepper.getAttribute('data-readonly')).toBe('true');
-  expect(await page.locator('[data-step="upload"]').getAttribute('data-state')).toBe('active');
-  expect(await page.locator('[data-step="preview"]').getAttribute('data-state')).toBe('inactive');
-  expect(await page.locator('[data-step="import"]').getAttribute('data-state')).toBe('inactive');
+
+  // ImportPanel no longer uses ChoyStepper; assert the upload + Validate/Import chrome.
+  await expect(page.getByTestId('import-panel-upload-file')).toBeVisible();
+  const validateAction = page.getByTestId('import-panel-validate-action');
+  const importAction = page.getByTestId('import-panel-import-action');
+  await expect(validateAction).toBeVisible();
+  await expect(importAction).toBeVisible();
+  await expect.poll(async () => await validateAction.isEnabled(), { timeout: 10_000 }).toBe(false);
+  await expect.poll(async () => await importAction.isEnabled(), { timeout: 10_000 }).toBe(false);
+  await expect(page.locator('[data-anchor="choy.stepper"]')).toHaveCount(0);
 });
