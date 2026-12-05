@@ -202,11 +202,12 @@ describe('ImportPanel review mapping', () => {
   test('runValidate ignores stale preview after mapping changes mid-flight', async () => {
     const restoreHub = stubImportHub();
     const hub = CreateWebClient(ImportHub)() as any;
-    let releasePreview: (() => void) | null = null;
+    const gate: { release?: () => void } = {};
     hub.preview = () =>
       new Promise(resolve => {
-        releasePreview = () =>
+        gate.release = () => {
           resolve({ report: { stats: { ok: 9, error: 0, total: 9 }, messages: [] } });
+        };
       });
     try {
       const m = mountPanel();
@@ -220,7 +221,7 @@ describe('ImportPanel review mapping', () => {
       s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
       expect(unwrapRef(s.previewReport)).toBeNull();
       expect(unwrapRef(s.canImport)).toBe(false);
-      releasePreview?.();
+      gate.release?.();
       await validating;
       await flushPromises();
       expect(unwrapRef(s.previewReport)).toBeNull();
