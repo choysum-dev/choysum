@@ -132,8 +132,8 @@ import {
 } from '@/web/web/composables/useRecordExportScope';
 import { useQuickRecordExport } from '@/web/web/composables/export/useQuickRecordExport';
 import { useResolvedOptionalPageStore, usePageContext } from '@/web/web/composables/usePageContext';
-import { RecordImportShell } from '@/web/web/import';
-import { RecordExportShell } from '@/web/web/export';
+import { RecordImportShell } from '@/web/web/dialogs/import';
+import { RecordExportShell } from '@/web/web/dialogs/export';
 
 defineOptions({ name: 'ChoyPageIoMenu' });
 

@@ -2671,258 +2671,258 @@ msgctxt "web/composables/useRecordIoMenu"
 msgid "Import"
 msgstr "导入"
 
-#: web/export/ExportPanel.vue:69
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:69
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr "CSV 已存为文档 %ref。"
 
-#: web/export/ExportPanel.vue:79
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:79
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Cancel template name"
 msgstr "取消模板名称"
 
-#: web/export/ExportPanel.vue:78
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:78
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Confirm template name"
 msgstr "确认模板名称"
 
-#: web/export/ExportPanel.vue:64
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:64
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Customize fields…"
 msgstr "自定义字段…"
 
-#: web/export/ExportPanel.vue:77
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:77
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Delete template"
 msgstr "删除模板"
 
-#: web/export/ExportPanel.vue:67
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:67
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Done"
 msgstr "完成"
 
-#: web/export/ExportPanel.vue:66
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:66
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export"
 msgstr "导出"
 
-#: web/export/ExportPanel.vue:63
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:63
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export Data"
 msgstr "导出数据"
 
-#: web/export/ExportPanel.vue:68
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:68
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export completed"
 msgstr "导出完成"
 
-#: web/export/ExportPanel.vue:70
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:70
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export returned no file."
 msgstr "导出未返回文件。"
 
-#: web/export/ExportPanel.vue:80
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:80
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "External ID"
 msgstr "外部 ID"
 
-#: web/export/ExportPanel.vue:65
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:65
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Import Compatible"
 msgstr "兼容导入"
 
-#: web/export/ExportPanel.vue:71
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:71
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Loading fields…"
 msgstr "正在加载字段…"
 
-#: web/export/ExportPanel.vue:72
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:72
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "No exportable fields were returned."
 msgstr "未返回可导出字段。"
 
-#: web/export/ExportPanel.vue:76
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:76
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Rename template"
 msgstr "重命名模板"
 
-#: web/export/ExportPanel.vue:75
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:75
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Save template"
 msgstr "保存模板"
 
-#: web/export/ExportPanel.vue:73
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:73
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Select a template…"
 msgstr "选择模板…"
 
-#: web/export/ExportPanel.vue:74
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:74
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Set the template name…"
 msgstr "设置模板名称…"
 
-#: web/export/ExportPathsField.vue:256
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:256
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "%count fields"
 msgstr "%count 个字段"
 
-#: web/export/ExportPathsField.vue:101
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:101
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Add field"
 msgstr "添加字段"
 
-#: web/export/ExportPathsField.vue:99
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:99
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Add fields with +"
 msgstr "用 + 添加字段"
 
-#: web/export/ExportPathsField.vue:97
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:97
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Available fields"
 msgstr "可用字段"
 
-#: web/export/ExportPathsField.vue:98
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:98
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Fields to export"
 msgstr "要导出的字段"
 
-#: web/export/ExportPathsField.vue:17
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:17
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/export/ExportPathsField.vue:20
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:20
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "No fields"
 msgstr "无可用字段"
 
-#: web/export/ExportPathsField.vue:254
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:254
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "No fields selected"
 msgstr "未选择字段"
 
-#: web/export/ExportPathsField.vue:102
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:102
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Remove field"
 msgstr "移除字段"
 
-#: web/export/ExportPathsField.vue:103
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:103
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Reorder field"
 msgstr "调整字段顺序"
 
-#: web/export/ExportPathsField.vue:100
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:100
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Search…"
 msgstr "搜索…"
 
-#: web/import/ChoyImportReviewGrid.vue:83
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:83
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Column mapping"
 msgstr "列映射"
 
-#: web/import/ChoyImportReviewGrid.vue:85
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:85
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Select a field…"
 msgstr "选择字段…"
 
-#: web/import/ChoyImportReviewGrid.vue:114
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:114
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Showing first %s sample rows"
 msgstr "显示前 %s 行样例"
 
-#: web/import/ChoyImportReviewGrid.vue:82
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:82
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Upload a file to review column mappings."
 msgstr "请上传文件，以便核对映射。"
 
-#: web/import/ImportPanel.vue:65
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:65
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "CSV file"
 msgstr "CSV 文件"
 
-#: web/import/ImportPanel.vue:66
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:66
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Drop a CSV file here, or click to choose"
 msgstr "拖放 CSV 文件到此处，或点击选择"
 
-#: web/import/ImportPanel.vue:74 web/import/ImportPanel.vue:76
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:74 web/dialogs/import/ImportPanel.vue:76
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "External ID"
 msgstr "外部 ID"
 
-#: web/import/ImportPanel.vue:70
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:70
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import"
 msgstr "导入"
 
-#: web/import/ImportPanel.vue:64
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:64
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import data"
 msgstr "导入数据"
 
-#: web/import/ImportPanel.vue:588
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:595
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import failed with %s error(s)."
 msgstr "导入失败，共 %s 个错误。"
 
-#: web/import/ImportPanel.vue:594
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:601
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import finished: %s ok, %s errors (%s total)"
 msgstr "导入完成：成功 %s，失败 %s（共 %s 行）"
 
-#: web/import/ImportPanel.vue:71
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:71
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Map at least one column before importing."
 msgstr "请至少映射一列后再导入。"
 
-#: web/import/ImportPanel.vue:73
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:73
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Mapping changed. Validate again."
 msgstr "映射已更改，请重新校验"
 
-#: web/import/ImportPanel.vue:69
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:69
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Re-validate"
 msgstr "重新校验"
 
-#: web/import/ImportPanel.vue:81
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:81
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Row %s"
 msgstr "第 %s 行"
 
-#: web/import/ImportPanel.vue:75
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:75
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Scalars"
 msgstr "标量字段"
 
-#: web/import/ImportPanel.vue:67
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:67
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Select a field…"
 msgstr "选择字段…"
 
-#: web/import/ImportPanel.vue:68
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:68
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validate"
 msgstr "校验"
 
-#: web/import/ImportPanel.vue:72
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:72
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validate before importing."
 msgstr "校验通过后方可导入"
 
-#: web/import/ImportPanel.vue:129
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:129
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validated: %s rows"
 msgstr "已校验通过 · %s 行"
 
-#: web/import/ImportPanel.vue:122
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:122
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validation: %s succeeded, %s failed (%s rows)"
 msgstr "校验：%s 成功，%s 失败（共 %s 行）"
 
-#: web/import/ImportPanel.vue:77
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:77
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr "高级"
 
@@ -4288,70 +4288,6 @@ msgstr "用户"
 #~ msgctxt "web/composables/useMenu"
 #~ msgid "No menus available"
 #~ msgstr "暂无可用菜单"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Close"
-#~ msgstr "关闭"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Delete"
-#~ msgstr "删除"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Export %count row(s) matching the current filters."
-#~ msgstr "导出当前筛选匹配的 %count 行。"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Export %count selected row(s)."
-#~ msgstr "导出已选中的 %count 行。"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Export rows matching the current filters."
-#~ msgstr "导出当前筛选匹配的行。"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Load template"
-#~ msgstr "加载模板"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Preview"
-#~ msgstr "预览"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Saved templates"
-#~ msgstr "已保存模板"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Shared"
-#~ msgstr "共享"
-
-#~ msgctxt "web/export/ExportPanel"
-#~ msgid "Template name"
-#~ msgstr "模板名称"
-
-#~ msgctxt "web/import/ChoyImportReviewGrid"
-#~ msgid "Ignore"
-#~ msgstr "忽略"
-
-#~ msgctxt "web/import/ImportPanel"
-#~ msgid "CSV column"
-#~ msgstr "CSV 列"
-
-#~ msgctxt "web/import/ImportPanel"
-#~ msgid "Drop CSV here or click to browse"
-#~ msgstr "拖放 CSV 到此处或点击浏览"
-
-#~ msgctxt "web/import/ImportPanel"
-#~ msgid "Ignore"
-#~ msgstr "忽略"
-
-#~ msgctxt "web/import/ImportPanel"
-#~ msgid "Import field"
-#~ msgstr "导入字段"
-
-#~ msgctxt "web/import/ImportPanel"
-#~ msgid "Suggested columns"
-#~ msgstr "建议列"
 
 #~ msgctxt "web/menu/menus"
 #~ msgid "Favorites"

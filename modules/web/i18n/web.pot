@@ -2747,259 +2747,259 @@ msgctxt "web/composables/useRecordIoMenu"
 msgid "Import"
 msgstr ""
 
-#: web/export/ExportPanel.vue:69
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:69
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr ""
 
-#: web/export/ExportPanel.vue:79
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:79
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Cancel template name"
 msgstr ""
 
-#: web/export/ExportPanel.vue:78
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:78
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Confirm template name"
 msgstr ""
 
-#: web/export/ExportPanel.vue:64
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:64
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Customize fields…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:77
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:77
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Delete template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:67
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:67
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Done"
 msgstr ""
 
-#: web/export/ExportPanel.vue:66
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:66
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export"
 msgstr ""
 
-#: web/export/ExportPanel.vue:63
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:63
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export Data"
 msgstr ""
 
-#: web/export/ExportPanel.vue:68
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:68
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export completed"
 msgstr ""
 
-#: web/export/ExportPanel.vue:70
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:70
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Export returned no file."
 msgstr ""
 
-#: web/export/ExportPanel.vue:80
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:80
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "External ID"
 msgstr ""
 
-#: web/export/ExportPanel.vue:65
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:65
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Import Compatible"
 msgstr ""
 
-#: web/export/ExportPanel.vue:71
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:71
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Loading fields…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:72
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:72
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "No exportable fields were returned."
 msgstr ""
 
-#: web/export/ExportPanel.vue:76
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:76
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Rename template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:75
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:75
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Save template"
 msgstr ""
 
-#: web/export/ExportPanel.vue:73
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:73
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Select a template…"
 msgstr ""
 
-#: web/export/ExportPanel.vue:74
-msgctxt "web/export/ExportPanel"
+#: web/dialogs/export/ExportPanel.vue:74
+msgctxt "web/dialogs/export/ExportPanel"
 msgid "Set the template name…"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:256
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:256
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "%count fields"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:101
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:101
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Add field"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:99
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:99
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Add fields with +"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:97
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:97
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Available fields"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:98
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:98
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Fields to export"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:17
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:17
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Loading…"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:20
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:20
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "No fields"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:254
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:254
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "No fields selected"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:102
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:102
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Remove field"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:103
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:103
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Reorder field"
 msgstr ""
 
-#: web/export/ExportPathsField.vue:100
-msgctxt "web/export/ExportPathsField"
+#: web/dialogs/export/ExportPathsField.vue:100
+msgctxt "web/dialogs/export/ExportPathsField"
 msgid "Search…"
 msgstr ""
 
-#: web/import/ChoyImportReviewGrid.vue:83
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:83
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Column mapping"
 msgstr ""
 
-#: web/import/ChoyImportReviewGrid.vue:85
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:85
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Select a field…"
 msgstr ""
 
-#: web/import/ChoyImportReviewGrid.vue:114
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:114
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Showing first %s sample rows"
 msgstr ""
 
-#: web/import/ChoyImportReviewGrid.vue:82
-msgctxt "web/import/ChoyImportReviewGrid"
+#: web/dialogs/import/ChoyImportReviewGrid.vue:82
+msgctxt "web/dialogs/import/ChoyImportReviewGrid"
 msgid "Upload a file to review column mappings."
 msgstr ""
 
-#: web/import/ImportPanel.vue:65
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:65
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "CSV file"
 msgstr ""
 
-#: web/import/ImportPanel.vue:66
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:66
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Drop a CSV file here, or click to choose"
 msgstr ""
 
-#: web/import/ImportPanel.vue:74
-#: web/import/ImportPanel.vue:76
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:74
+#: web/dialogs/import/ImportPanel.vue:76
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "External ID"
 msgstr ""
 
-#: web/import/ImportPanel.vue:70
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:70
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import"
 msgstr ""
 
-#: web/import/ImportPanel.vue:64
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:64
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import data"
 msgstr ""
 
-#: web/import/ImportPanel.vue:588
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:595
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import failed with %s error(s)."
 msgstr ""
 
-#: web/import/ImportPanel.vue:594
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:601
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Import finished: %s ok, %s errors (%s total)"
 msgstr ""
 
-#: web/import/ImportPanel.vue:71
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:71
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Map at least one column before importing."
 msgstr ""
 
-#: web/import/ImportPanel.vue:73
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:73
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Mapping changed. Validate again."
 msgstr ""
 
-#: web/import/ImportPanel.vue:69
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:69
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Re-validate"
 msgstr ""
 
-#: web/import/ImportPanel.vue:81
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:81
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Row %s"
 msgstr ""
 
-#: web/import/ImportPanel.vue:75
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:75
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Scalars"
 msgstr ""
 
-#: web/import/ImportPanel.vue:67
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:67
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Select a field…"
 msgstr ""
 
-#: web/import/ImportPanel.vue:68
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:68
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validate"
 msgstr ""
 
-#: web/import/ImportPanel.vue:72
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:72
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validate before importing."
 msgstr ""
 
-#: web/import/ImportPanel.vue:129
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:129
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validated: %s rows"
 msgstr ""
 
-#: web/import/ImportPanel.vue:122
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:122
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "Validation: %s succeeded, %s failed (%s rows)"
 msgstr ""
 
-#: web/import/ImportPanel.vue:77
-msgctxt "web/import/ImportPanel"
+#: web/dialogs/import/ImportPanel.vue:77
+msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr ""
 

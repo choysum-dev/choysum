@@ -6,7 +6,7 @@ import type { UiModelStore } from '@/web/web/stores/uiModelStore';
 import {
   createImportReviewMappingStore,
   type ImportReviewFieldOption,
-} from '@/web/web/import/importReviewMappingStore';
+} from '@/web/web/dialogs/import/importReviewMappingStore';
 
 export type UseImportReviewMappingFormOptions = {
   headers: Ref<string[]>;

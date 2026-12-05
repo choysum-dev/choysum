@@ -146,8 +146,8 @@ import {
   buildImportReviewPropByHeader,
   createImportReviewMappingStore,
   type ImportReviewFieldOption,
-} from '@/web/web/import/importReviewMappingStore';
-import { IMPORT_REVIEW_SAMPLE_ROW_LIMIT } from '@/web/web/import/peekImportCsv';
+} from '@/web/web/dialogs/import/importReviewMappingStore';
+import { IMPORT_REVIEW_SAMPLE_ROW_LIMIT } from '@/web/web/dialogs/import/peekImportCsv';
 
 defineOptions({ name: 'ChoyImportReviewGrid' });
 
@@ -213,7 +213,7 @@ const emit = defineEmits<{
   (e: 'mapping-change', mapping: Record<string, string>): void;
 }>();
 
-const { _t } = createTranslate('web', { scope: 'web/import/ChoyImportReviewGrid' });
+const { _t } = createTranslate('web', { scope: 'web/dialogs/import/ChoyImportReviewGrid' });
 
 const emptyDescription = _t('Upload a file to review column mappings.');
 const emptyHeaderHint = _t('Column mapping');
