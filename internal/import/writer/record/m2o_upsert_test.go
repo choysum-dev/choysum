@@ -33,9 +33,12 @@ func TestResolveM2O_Validation(t *testing.T) {
 	if _, err := recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/Bogus", "CNY"); err == nil {
 		t.Fatal("expected unknown lookup field")
 	}
-	id, err := recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/id", "x")
+	if _, err := recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/id", "x"); err == nil {
+		t.Fatal("expected lowercase id lookup rejected")
+	}
+	id, err := recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/Id", "x")
 	if err != nil || id != "cur-1" {
-		t.Fatalf("id lookup: %q %v", id, err)
+		t.Fatalf("Id lookup: %q %v", id, err)
 	}
 	caller.responses["base.Currency.Search"] = []any{}
 	if _, err := recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/Code", "NOPE"); err == nil {
@@ -46,6 +49,25 @@ func TestResolveM2O_Validation(t *testing.T) {
 	imp, ok := importpkg.AsError(err)
 	if !ok || imp.Code != importpkg.CodeDuplicateKey {
 		t.Fatalf("error = %v", err)
+	}
+
+	caller.fail = nil
+	caller.responses["base.Currency.Search"] = []any{
+		map[string]any{"Id": "cur-1"},
+		map[string]any{"Id": "cur-2"},
+	}
+	_, err = recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/Code", "CNY")
+	imp, ok = importpkg.AsError(err)
+	if !ok || imp.Code != importpkg.CodeConstraint {
+		t.Fatalf("ambiguous error = %v", err)
+	}
+
+	caller.responses["meta.MetaModelData.Search"] = []any{
+		map[string]any{"ResId": "cur-1", "Application": "base", "ModelName": "Currency"},
+	}
+	id, err = recordwriter.ResolveM2O(context.Background(), db, caller, unit, "DefaultCurrencyId/ExternalId", "import.cur-1")
+	if err != nil || id != "cur-1" {
+		t.Fatalf("ExternalId lookup: %q %v", id, err)
 	}
 }
 

@@ -3,49 +3,10 @@
 
 package record
 
-import importpkg "github.com/choysum-dev/choysum/pkg/import"
-
-// DefaultImportFields returns the approved default CSV columns for a model.
-// Paths use "/" for ManyToOne leaf fields (symmetric with export DescribeFields).
+// DefaultImportFields returns curated default CSV columns for a model.
+// Hand-curated lists are retired: defaults are always empty. Callers auto-map
+// CSV headers against the DescribeImportFields catalog by path identity.
 func DefaultImportFields(model string) ([]string, error) {
-	switch model {
-	case "base.Country":
-		return []string{
-			"Name",
-			"Code",
-			"DefaultCurrencyId/Code",
-			"ZipRequired",
-			"StateRequired",
-			"IsActive",
-		}, nil
-	case "base.Company":
-		return []string{
-			"Name",
-			"Code",
-			"ParentId/Code",
-			"Timezone",
-			"CurrencyId/Code",
-			"LanguageId/Code",
-			"CountryId/Code",
-			"IsActive",
-		}, nil
-	case "partner.Partner":
-		return []string{
-			"Name",
-			"Code",
-			"CompanyId/Code",
-			"CustomerRank",
-			"SupplierRank",
-			"IsActive",
-		}, nil
-	case "auth.User":
-		return []string{
-			"Username",
-			"Email",
-			"Phone",
-			"CompanyId",
-		}, nil
-	default:
-		return nil, importpkg.Errorf(importpkg.CodeModelNotFound, "import describe is not implemented for model "+model)
-	}
+	_ = model
+	return nil, nil
 }

@@ -208,6 +208,10 @@ import { createTranslate } from '@/web/web/i18n';
 import { useImportUploadForm } from '@/web/web/import/useImportUploadForm';
 import { useImportReviewMappingForm } from '@/web/web/import/useImportReviewMappingForm';
 import ChoyImportReviewGrid from '@/web/web/import/ChoyImportReviewGrid.vue';
+import {
+  IMPORT_EXTERNAL_ID_PATH,
+  buildImportCatalogFieldOptions,
+} from '@/web/web/import/importCatalogOptions';
 import { peekImportCsv } from '@/web/web/import/peekImportCsv';
 
 defineOptions({ name: 'ImportPanel' });
@@ -336,29 +340,7 @@ const footerHint = computed(() => {
   return '';
 });
 
-const catalogOptions = computed(() => {
-  const out: Array<{ value: string; label: string }> = [];
-  const seen = new Set<string>();
-  const push = (path: string, labelRaw: string) => {
-    if (!path || seen.has(path)) return;
-    seen.add(path);
-    const label = String(labelRaw || path).trim() || path;
-    // Keep labels short in Review header selects; append path only when it differs.
-    out.push({ value: path, label: label === path ? path : `${label} (${path})` });
-  };
-  const walk = (nodes: ImportFieldNode[] | null | undefined) => {
-    if (nodes == null) return;
-    for (const node of nodes) {
-      const path = String(node.path == null ? '' : node.path).trim();
-      const children = node.children;
-      // Parent paths stay selectable (e.g. translated Char) alongside locale children.
-      if (path) push(path, String(node.label || path));
-      if (children != null && children.length > 0) walk(children);
-    }
-  };
-  walk(catalogFields.value);
-  return out;
-});
+const catalogOptions = computed(() => buildImportCatalogFieldOptions(catalogFields.value));
 
 /** Mapping sent to hub: include empty strings so unknown columns are skipped. */
 const resolvedMapping = computed(() => {
@@ -476,15 +458,20 @@ function flattenPaths(nodes: ImportFieldNode[]): string[] {
 
 function buildInitialMapping(csvHeaders: string[]): Record<string, string> {
   const propMap = props.columnMapping ?? {};
-  // Match CSV headers against field-tree leaves and curated defaults (defaults may
-  // list paths that are not yet leaves in the returned tree).
+  // Match CSV headers against catalog paths (header ≡ path), including the reserved
+  // ExternalId slot and expanded M2O lookup children.
   const paths = new Set(flattenPaths(catalogFields.value));
+  paths.add(IMPORT_EXTERNAL_ID_PATH);
+  for (const opt of catalogOptions.value) {
+    const path = String(opt.value || '').trim();
+    if (path) paths.add(path);
+  }
   for (const raw of catalogDefaults.value) {
     const path = String(raw || '').trim();
     if (path) paths.add(path);
   }
   // Catalog + defaults both empty (e.g. DescribeImportFields failed): assume export-style path headers.
-  const identityFallback = paths.size === 0;
+  const identityFallback = paths.size <= 1 && !catalogFields.value.length;
   const mapping: Record<string, string> = {};
   for (const header of csvHeaders) {
     if (Object.prototype.hasOwnProperty.call(propMap, header)) {
@@ -520,6 +507,33 @@ function onReviewMappingChange(next: Record<string, string>): void {
   previewMessagesExpanded.value = false;
 }
 
+async function expandCatalogLookups(
+  nodes: ImportFieldNode[],
+  signal: AbortSignal,
+): Promise<ImportFieldNode[]> {
+  const out: ImportFieldNode[] = [];
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i]!;
+    const path = String(node.path ?? '').trim();
+    if (!path || node.expandable !== true) {
+      out.push(node);
+      continue;
+    }
+    try {
+      const childResp = await describeImportFields(props.model, signal, path);
+      out.push({
+        ...node,
+        children: childResp.fields ?? [],
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') throw err;
+      // Keep expandable stub so mapping still lists the bare FK path.
+      out.push(node);
+    }
+  }
+  return out;
+}
+
 async function loadCatalog() {
   catalogError.value = '';
   catalogFields.value = [];
@@ -532,7 +546,9 @@ async function loadCatalog() {
   try {
     const resp = await describeImportFields(props.model, request.signal);
     if (!isActiveSession(token) || catalogAbort !== request) return;
-    catalogFields.value = resp.fields ?? [];
+    const root = resp.fields ?? [];
+    catalogFields.value = await expandCatalogLookups(root, request.signal);
+    if (!isActiveSession(token) || catalogAbort !== request) return;
     catalogDefaults.value = resp.defaultFields ?? [];
   } catch (err) {
     if (!isActiveSession(token) || catalogAbort !== request) return;

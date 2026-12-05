@@ -26,6 +26,7 @@ func describeImportFields(ctx context.Context, runtimeScope scope.Scope, req *im
 	if modelName == "" {
 		return nil, status.Error(codes.InvalidArgument, "model is required")
 	}
+	parentPath := strings.TrimSpace(req.GetParentPath())
 
 	session, ok := scope.SessionForScope(ctx, runtimeScope)
 	if !ok || session == nil || session.DB == nil {
@@ -46,6 +47,17 @@ func describeImportFields(ctx context.Context, runtimeScope scope.Scope, req *im
 		} else {
 			return nil, status.Errorf(codes.Internal, "default import fields: %v", err)
 		}
+	}
+
+	if parentPath != "" {
+		nodes, expandErr := describeImportLookupChildren(session.DB, model, parentPath)
+		if expandErr != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "parent_path: %v", expandErr)
+		}
+		return &importpb.DescribeImportFieldsResponse{
+			Fields:        nodes,
+			DefaultFields: append([]string(nil), defaults...),
+		}, nil
 	}
 
 	fields, err := listDescribeImportModelFields(session.DB, model)
@@ -72,101 +84,135 @@ var describeDefaultImportFields = recordwriter.DefaultImportFields
 
 var listDescribeImportModelFields = recordwriter.ListFields
 
+// importFieldNode builds one catalog node. Many2One fields are marked expandable
+// without prefilled children; callers load lookup keys via parent_path.
 func importFieldNode(db *gorm.DB, field meta.Field) (*importpb.ImportFieldNode, error) {
 	if shouldSkipImportField(&field) {
 		return nil, nil
 	}
 
-	label := importFieldLabel(&field)
+	label := recordwriter.FieldLabel(&field)
 	node := &importpb.ImportFieldNode{
 		Path:  field.Name,
 		Label: label,
 	}
 
-	if fieldIsManyToOne(&field) {
-		target, err := fieldRelationTarget(&field)
-		if err != nil {
-			return node, nil
-		}
-		relModel, err := recordwriter.LookupModel(db, target)
-		if err != nil {
-			return node, nil
-		}
-		relFields, err := recordwriter.ListFields(db, relModel)
-		if err != nil {
-			return node, nil
-		}
-		for _, relField := range relFields {
-			if relField.Name != "Code" && relField.Name != "Name" {
-				continue
-			}
-			if shouldSkipImportField(&relField) {
-				continue
-			}
-			node.Children = append(node.Children, &importpb.ImportFieldNode{
-				Path:  field.Name + "/" + relField.Name,
-				Label: fmt.Sprintf("%s / %s", label, importFieldLabel(&relField)),
-			})
-		}
+	if !recordwriter.FieldIsManyToOne(&field) {
+		return node, nil
 	}
+
+	target, err := recordwriter.FieldRelationTarget(&field)
+	if err != nil {
+		return node, nil
+	}
+	if _, err := recordwriter.LookupModel(db, target); err != nil {
+		return node, nil
+	}
+	node.Expandable = true
 	return node, nil
 }
 
-func shouldSkipImportField(field *meta.Field) bool {
-	if field == nil {
-		return true
+// describeImportLookupChildren returns one-hop M2O lookup keys for parentPath.
+// Import expands only one hop; multi-segment parent_path is rejected.
+func describeImportLookupChildren(db *gorm.DB, rootModel *meta.Model, parentPath string) ([]*importpb.ImportFieldNode, error) {
+	seg, err := singleImportExpandSegment(parentPath)
+	if err != nil {
+		return nil, err
 	}
-	name := strings.TrimSpace(field.Name)
-	if name == "" || name == "Id" {
-		return true
-	}
-	if field.IsReadonly {
-		return true
-	}
-	ft := strings.ToLower(strings.TrimSpace(field.FieldType))
-	switch ft {
-	case "one2many", "one2manyref", "many2many", "many2manyref", "binary", "json", "jsonb":
-		return true
-	}
-	if strings.EqualFold(strings.TrimSpace(field.Relation), "One2Many") ||
-		strings.EqualFold(strings.TrimSpace(field.Relation), "Many2Many") {
-		return true
-	}
-	return false
-}
 
-func importFieldLabel(field *meta.Field) string {
-	if field == nil {
-		return ""
+	fields, err := listDescribeImportModelFields(db, rootModel)
+	if err != nil {
+		return nil, err
 	}
-	if label := strings.TrimSpace(field.FieldString); label != "" {
-		return label
-	}
-	return field.Name
-}
-
-func fieldIsManyToOne(field *meta.Field) bool {
-	if field == nil {
-		return false
-	}
-	ft := strings.TrimSpace(field.FieldType)
-	return strings.EqualFold(ft, "ManyToOne") || strings.EqualFold(ft, "ManyToOneRef") || strings.EqualFold(field.Relation, "ManyToOne")
-}
-
-func fieldRelationTarget(field *meta.Field) (string, error) {
-	target := strings.TrimSpace(field.RelationModel)
-	if target == "" {
-		if spec, err := field.GetResolvedSpec(); err == nil && spec != nil && spec.Structural.Relation != nil {
-			if v, ok := spec.Structural.Relation["targetModel"].(string); ok {
-				target = strings.TrimSpace(v)
-			}
+	var match *meta.Field
+	for i := range fields {
+		if strings.TrimSpace(fields[i].Name) == seg {
+			match = &fields[i]
+			break
 		}
 	}
-	if target == "" {
-		return "", fmt.Errorf("relation target missing")
+	if match == nil {
+		return nil, fmt.Errorf("unknown field %q", seg)
 	}
-	if !strings.Contains(target, ".") {
-		return "", fmt.Errorf("relation target must be app.Model")
+	if shouldSkipImportField(match) || !recordwriter.FieldIsManyToOne(match) {
+		return nil, fmt.Errorf("field %q is not an expandable relation", seg)
 	}
-	return target, nil
+	target, err := recordwriter.FieldRelationTarget(match)
+	if err != nil {
+		return nil, err
+	}
+	relModel, err := recordwriter.LookupModel(db, target)
+	if err != nil {
+		return nil, err
+	}
+	relFields, err := recordwriter.ListFields(db, relModel)
+	if err != nil {
+		return nil, err
+	}
+
+	parentLabel := recordwriter.FieldLabel(match)
+	nodes := make([]*importpb.ImportFieldNode, 0, 5)
+	for _, relField := range m2oLookupChildFields(relFields) {
+		nodes = append(nodes, &importpb.ImportFieldNode{
+			Path:  match.Name + "/" + relField.Name,
+			Label: fmt.Sprintf("%s / %s", parentLabel, recordwriter.FieldLabel(&relField)),
+		})
+	}
+	// Synthetic External ID lookup (not an ORM field on the comodel).
+	nodes = append(nodes, &importpb.ImportFieldNode{
+		Path:  match.Name + "/" + recordwriter.ExternalIDPath,
+		Label: fmt.Sprintf("%s / External ID", parentLabel),
+	})
+	return nodes, nil
+}
+
+func singleImportExpandSegment(parentPath string) (string, error) {
+	parts := strings.Split(parentPath, "/")
+	if len(parts) != 1 {
+		return "", fmt.Errorf("import expands only one hop")
+	}
+	seg := strings.TrimSpace(parts[0])
+	if seg == "" {
+		return "", fmt.Errorf("empty path segment")
+	}
+	return seg, nil
+}
+
+func shouldSkipImportField(field *meta.Field) bool {
+	return recordwriter.SkipImportWritable(field)
+}
+
+// m2oLookupChildFields picks one-hop lookup keys: BaseModel Id/DisplayName, plus
+// Name/Code when present on the comodel (not "global" BaseModel fields).
+func m2oLookupChildFields(relFields []meta.Field) []meta.Field {
+	byName := make(map[string]meta.Field, len(relFields))
+	for _, f := range relFields {
+		name := strings.TrimSpace(f.Name)
+		if name == "" {
+			continue
+		}
+		byName[name] = f
+	}
+	out := make([]meta.Field, 0, 4)
+	seen := map[string]bool{}
+	appendNamed := func(name string, allowReadonly bool) {
+		f, ok := byName[name]
+		if !ok || seen[name] {
+			return
+		}
+		if recordwriter.SkipUnsupportedRelationOrBlob(&f) {
+			return
+		}
+		if !allowReadonly && f.IsReadonly {
+			return
+		}
+		seen[name] = true
+		out = append(out, f)
+	}
+	// BaseModel-aligned public lookup keys (Id/DisplayName may be readonly/compute).
+	appendNamed("Id", true)
+	appendNamed("DisplayName", true)
+	appendNamed("Name", false)
+	appendNamed("Code", false)
+	return out
 }

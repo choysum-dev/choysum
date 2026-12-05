@@ -90,10 +90,16 @@ message ImportFieldNode {
   string path = 1;
   string label = 2;
   repeated ImportFieldNode children = 3;
+  // When true, the node is a Many2One (or Ref) that can be expanded via a
+  // follow-up DescribeImportFields call with parent_path set to this node's path.
+  bool expandable = 4;
 }
 
 message DescribeImportFieldsRequest {
   string model = 1;
+  // Optional one-hop relation path on model (e.g. CompanyId). When set, response
+  // fields are that relation's lookup keys with paths prefixed by parent_path.
+  string parent_path = 2;
 }
 
 message DescribeImportFieldsResponse {

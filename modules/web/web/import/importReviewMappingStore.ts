@@ -4,7 +4,7 @@
 import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
 import type { SelectionItem } from '@/web/web/stores/modelStore';
 
-export type ImportReviewFieldOption = { value: string; label: string };
+export type ImportReviewFieldOption = { value: string; label: string; group?: string };
 
 function compactFieldLabel(value: string, _label: string): string {
   return String(value || '').trim();
@@ -19,7 +19,11 @@ export function buildImportReviewFieldOptions(
   for (const o of fieldOptions ?? []) {
     const value = String(o.value ?? '').trim();
     if (!value) continue;
-    byValue.set(value, { value, label: compactFieldLabel(value, String(o.label || o.value || '')) });
+    byValue.set(value, {
+      value,
+      label: compactFieldLabel(value, String(o.label || o.value || '')),
+      group: o.group,
+    });
   }
   for (const h of headers ?? []) {
     const value = String(h ?? '').trim();
@@ -104,6 +108,7 @@ export function createImportReviewMappingStore(args: {
   const selection: SelectionItem[] = selectionOptions.map(opt => ({
     value: opt.value,
     label: opt.label || opt.value,
+    group: opt.group,
   }));
   const valid = selectionValueSet(selection);
   const propByHeader = buildImportReviewPropByHeader(headers);

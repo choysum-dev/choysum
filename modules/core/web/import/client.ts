@@ -44,7 +44,11 @@ export type ImportClientDeps = {
 };
 
 export type ImportClient = {
-  describeImportFields(model: string, signal?: AbortSignal): Promise<DescribeImportFieldsResponse>;
+  describeImportFields(
+    model: string,
+    signal?: AbortSignal,
+    parentPath?: string,
+  ): Promise<DescribeImportFieldsResponse>;
   parseHeaders(sourceRef: string, signal?: AbortSignal): Promise<ParseHeadersResponse>;
   previewImport(input: ImportRunInput, signal?: AbortSignal): Promise<ImportRunResponse>;
   runImport(input: ImportRunInput, signal?: AbortSignal): Promise<ImportRunResponse>;
@@ -74,8 +78,14 @@ export function createImportClient(deps: ImportClientDeps = {}): ImportClient {
   const hub = (): ImportHubClient => deps.hub ?? (defaultHub() as unknown as ImportHubClient);
 
   return {
-    describeImportFields(model, signal) {
-      return hub().describeImportFields(create(DescribeImportFieldsRequestSchema, { model }), callOptions(signal));
+    describeImportFields(model, signal, parentPath) {
+      return hub().describeImportFields(
+        create(DescribeImportFieldsRequestSchema, {
+          model,
+          parentPath: parentPath ?? '',
+        }),
+        callOptions(signal),
+      );
     },
     parseHeaders(sourceRef, signal) {
       return hub().parseHeaders(create(ParseHeadersRequestSchema, { sourceRef }), callOptions(signal));

@@ -43,8 +43,8 @@ func TestDescribeImportFields(t *testing.T) {
 	if len(resp.GetFields()) < 2 {
 		t.Fatalf("fields = %#v", resp.GetFields())
 	}
-	if len(resp.GetDefaultFields()) == 0 {
-		t.Fatalf("default_fields empty")
+	if len(resp.GetDefaultFields()) != 0 {
+		t.Fatalf("DefaultFields = %#v, want empty (curated defaults retired)", resp.GetDefaultFields())
 	}
 }
 

@@ -129,7 +129,7 @@ func TestReadTable_MultilineQuotedRecord(t *testing.T) {
 }
 
 func TestBuildRecordPlan_ExternalIDAndSkippedCells(t *testing.T) {
-	raw := []byte("id,Name,Code,SkipMe\nimport.x,Alpha,,keep\n")
+	raw := []byte("ExternalId,Name,Code,SkipMe\nimport.x,Alpha,,keep\n")
 	plan, err := csv.BuildRecordPlan("base.Country", raw, map[string]string{"SkipMe": ""})
 	if err != nil {
 		t.Fatalf("BuildRecordPlan: %v", err)
@@ -137,6 +137,9 @@ func TestBuildRecordPlan_ExternalIDAndSkippedCells(t *testing.T) {
 	unit := plan.Units[0].(recordplan.Unit)
 	if unit.ExternalID != "import.x" {
 		t.Fatalf("external id=%q", unit.ExternalID)
+	}
+	if _, ok := unit.Values["ExternalId"]; ok {
+		t.Fatalf("reserved ExternalId must not enter Values: %#v", unit.Values)
 	}
 	if _, ok := unit.Values["Code"]; ok {
 		t.Fatalf("empty Code should be omitted: %#v", unit.Values)

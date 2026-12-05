@@ -6,9 +6,11 @@ package hub
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
+	recordwriter "github.com/choysum-dev/choysum/internal/import/writer/record"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -126,12 +128,12 @@ func TestImportFieldNodeBasicAndLabelFallback(t *testing.T) {
 	if err != nil || node == nil || node.GetLabel() != "Code" {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
-	if got := importFieldLabel(nil); got != "" {
+	if got := recordwriter.FieldLabel(nil); got != "" {
 		t.Fatalf("label = %q", got)
 	}
 }
 
-func TestImportFieldNodeManyToOneChildren(t *testing.T) {
+func TestImportFieldNodeManyToOneIsExpandableStub(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
 	db := runtimeScope.Session().DB
@@ -162,11 +164,113 @@ func TestImportFieldNodeManyToOneChildren(t *testing.T) {
 		FieldString:   "Company",
 	}
 	node, err := importFieldNode(db, m2o)
-	if err != nil {
-		t.Fatalf("importFieldNode: %v", err)
+	if err != nil || node == nil || !node.GetExpandable() || len(node.GetChildren()) != 0 {
+		t.Fatalf("expected expandable stub, got %#v err=%v", node, err)
 	}
-	if len(node.GetChildren()) != 2 {
-		t.Fatalf("children = %#v", node.GetChildren())
+}
+
+func TestDescribeImportFieldsParentPathLoadsLookupKeys(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	seedPartnerModelMeta(t, runtimeScope.Session().DB)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	company := &meta.Model{Name: "Company", Application: "base", Path: "/tmp", ModelTable: "base_company"}
+	if err := db.Where("application = ? AND name = ?", "base", "Company").FirstOrCreate(company).Error; err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{}
+	if err := db.Where("application = ? AND name = ?", "partner", "Partner").First(partner).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []meta.Field{
+		{Name: "Code", FieldType: "varchar", ModelId: company.Id, FieldString: "Code"},
+		{Name: "Name", FieldType: "varchar", ModelId: company.Id, FieldString: "Name"},
+		{Name: "Id", FieldType: "varchar", ModelId: company.Id},
+		{Name: "Notes", FieldType: "varchar", ModelId: company.Id},
+		{Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company", ModelId: partner.Id, FieldString: "Company"},
+	} {
+		_ = db.Where("model_id = ? AND name = ?", field.ModelId, field.Name).FirstOrCreate(&field).Error
+	}
+
+	root, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{Model: "partner.Partner"})
+	if err != nil {
+		t.Fatalf("root describe: %v", err)
+	}
+	var companyNode *importpb.ImportFieldNode
+	for _, node := range root.GetFields() {
+		if node.GetPath() == "CompanyId" {
+			companyNode = node
+			break
+		}
+	}
+	if companyNode == nil || !companyNode.GetExpandable() || len(companyNode.GetChildren()) != 0 {
+		t.Fatalf("CompanyId stub = %#v", companyNode)
+	}
+
+	child, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+		Model:      "partner.Partner",
+		ParentPath: "CompanyId",
+	})
+	if err != nil {
+		t.Fatalf("parent_path describe: %v", err)
+	}
+	got := map[string]bool{}
+	for _, node := range child.GetFields() {
+		got[node.GetPath()] = true
+		if node.GetExpandable() {
+			t.Fatalf("lookup child must not be expandable: %#v", node)
+		}
+	}
+	for _, want := range []string{"CompanyId/Id", "CompanyId/Name", "CompanyId/Code", "CompanyId/ExternalId"} {
+		if !got[want] {
+			t.Fatalf("missing %s in %#v", want, child.GetFields())
+		}
+	}
+	if got["CompanyId/Notes"] {
+		t.Fatalf("Notes must not appear in lookup keys: %#v", child.GetFields())
+	}
+}
+
+func TestDescribeImportFieldsParentPathErrors(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	seedPartnerModelMeta(t, runtimeScope.Session().DB)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	partner := &meta.Model{}
+	if err := db.Where("application = ? AND name = ?", "partner", "Partner").First(partner).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []meta.Field{
+		{Name: "Name", FieldType: "varchar", ModelId: partner.Id},
+		{Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company", ModelId: partner.Id},
+	} {
+		_ = db.Where("model_id = ? AND name = ?", partner.Id, field.Name).FirstOrCreate(&field).Error
+	}
+
+	cases := []struct {
+		parentPath string
+		wantSub    string
+	}{
+		{parentPath: "", wantSub: ""}, // empty handled as root describe
+		{parentPath: "CompanyId/Code", wantSub: "import expands only one hop"},
+		{parentPath: "MissingRelation", wantSub: "unknown field"},
+		{parentPath: "Name", wantSub: "not an expandable relation"},
+	}
+	for _, tc := range cases {
+		if tc.parentPath == "" {
+			continue
+		}
+		_, err := describeImportFields(runtimeScope.Context(), runtimeScope, &importpb.DescribeImportFieldsRequest{
+			Model:      "partner.Partner",
+			ParentPath: tc.parentPath,
+		})
+		if err == nil || status.Code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), tc.wantSub) {
+			t.Fatalf("parent_path=%q err = %v, want invalid argument containing %q", tc.parentPath, err, tc.wantSub)
+		}
 	}
 }
 
@@ -240,31 +344,31 @@ func TestImportFieldNodeUnknownRelationModel(t *testing.T) {
 }
 
 func TestFieldIsManyToOneVariants(t *testing.T) {
-	if fieldIsManyToOne(nil) {
+	if recordwriter.FieldIsManyToOne(nil) {
 		t.Fatal("nil")
 	}
-	if !fieldIsManyToOne(&meta.Field{FieldType: "ManyToOne"}) {
+	if !recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "ManyToOne"}) {
 		t.Fatal("ManyToOne")
 	}
-	if !fieldIsManyToOne(&meta.Field{FieldType: "manytooneref"}) {
+	if !recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "manytooneref"}) {
 		t.Fatal("ManyToOneRef case-insensitive")
 	}
-	if !fieldIsManyToOne(&meta.Field{Relation: "ManyToOne"}) {
+	if !recordwriter.FieldIsManyToOne(&meta.Field{Relation: "ManyToOne"}) {
 		t.Fatal("Relation ManyToOne")
 	}
-	if fieldIsManyToOne(&meta.Field{FieldType: "varchar"}) {
+	if recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "varchar"}) {
 		t.Fatal("varchar")
 	}
 }
 
 func TestFieldRelationTargetErrors(t *testing.T) {
-	if _, err := fieldRelationTarget(&meta.Field{Name: "X"}); err == nil {
+	if _, err := recordwriter.FieldRelationTarget(&meta.Field{Name: "X"}); err == nil {
 		t.Fatal("expected missing target")
 	}
-	if _, err := fieldRelationTarget(&meta.Field{Name: "X", RelationModel: "Currency"}); err == nil {
+	if _, err := recordwriter.FieldRelationTarget(&meta.Field{Name: "X", RelationModel: "Currency"}); err == nil {
 		t.Fatal("expected app.Model target")
 	}
-	got, err := fieldRelationTarget(&meta.Field{Name: "X", RelationModel: "base.Company"})
+	got, err := recordwriter.FieldRelationTarget(&meta.Field{Name: "X", RelationModel: "base.Company"})
 	if err != nil || got != "base.Company" {
 		t.Fatalf("got=%q err=%v", got, err)
 	}

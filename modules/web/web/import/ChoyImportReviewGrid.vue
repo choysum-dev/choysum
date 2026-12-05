@@ -295,7 +295,11 @@ const effectiveFieldOptions = computed<ImportReviewFieldOption[]>(() => {
   for (const o of props.fieldOptions ?? []) {
     const value = String(o.value ?? '').trim();
     if (!value) continue;
-    byValue.set(value, { value, label: compactFieldLabel(value, String(o.label || o.value || '')) });
+    byValue.set(value, {
+      value,
+      label: compactFieldLabel(value, String(o.label || o.value || '')),
+      group: o.group,
+    });
   }
   for (const h of props.headers ?? []) {
     const value = String(h ?? '').trim();
@@ -310,6 +314,7 @@ const selectionItems = computed<SelectionItem[]>(() =>
   effectiveFieldOptions.value.map(opt => ({
     value: opt.value,
     label: opt.label || opt.value,
+    group: opt.group,
   })),
 );
 

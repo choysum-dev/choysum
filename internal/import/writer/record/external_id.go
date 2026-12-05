@@ -62,7 +62,7 @@ func AssertExternalIDWritable(tx *gorm.DB, key MetaModelDataKey, row int) error 
 			Code:      importpkg.CodeExternalIDProtected,
 			Text:      "external id is protected by noupdate",
 			Row:       row,
-			Field:     "id",
+			Field:     "ExternalId",
 			RecordRef: key.Module + "." + key.Name,
 		}
 	}
@@ -82,7 +82,7 @@ func assertModuleNamespaceWritable(tx *gorm.DB, key MetaModelDataKey, row int) e
 			Code:      importpkg.CodeExternalIDProtected,
 			Text:      "external id belongs to an installed module namespace",
 			Row:       row,
-			Field:     "id",
+			Field:     "ExternalId",
 			RecordRef: key.Module + "." + key.Name,
 		}
 	}
