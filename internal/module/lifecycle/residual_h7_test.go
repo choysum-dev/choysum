@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
+	statepkg "github.com/choysum-dev/choysum/pkg/state"
 )
 
 func TestPrefetchInstallModules_Guards_Residuals(t *testing.T) {
@@ -49,9 +51,10 @@ func TestPrefetchModuleStoreLookup_Residuals(t *testing.T) {
 
 func TestWithLockerFactory_Nil_Residuals(t *testing.T) {
 	t.Parallel()
-	m := &ModuleManager{}
+	sentinel := statepkg.LockerFactory(func(scope.Scope) statepkg.Locker { return nil })
+	m := &ModuleManager{lockerFactory: sentinel}
 	WithLockerFactory(nil)(m)
-	if m.lockerFactory != nil {
-		t.Fatalf("nil factory should leave lockerFactory unset")
+	if m.lockerFactory == nil {
+		t.Fatal("nil factory must preserve existing lockerFactory")
 	}
 }
