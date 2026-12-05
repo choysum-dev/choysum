@@ -2874,12 +2874,12 @@ msgstr "重新校验"
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
 msgid "Validate before importing."
-msgstr "校验通过后方可导入。"
+msgstr "校验通过后方可导入"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"
 msgid "Mapping changed. Validate again."
-msgstr "映射已更改，请重新校验。"
+msgstr "映射已更改，请重新校验"
 
 #: web/import/ImportPanel.vue
 msgctxt "web/import/ImportPanel"

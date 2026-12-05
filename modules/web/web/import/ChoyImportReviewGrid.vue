@@ -13,65 +13,74 @@ SPDX-License-Identifier: Apache-2.0
       sibling mapping ChoyFormView so form-root matches that store (not the upload form).
       Standalone mounts create a local store and rely on the :store prop (no alien root).
     -->
-    <ChoyTableHost
+    <!--
+      Fixed outer frame = mapping header + 5 sample rows. Keep virtualize=false
+      (content-sized host): virtualize=auto + tableHeight hangs the QuickJS FE host.
+    -->
+    <div
       v-if="mappingFormStore"
-      class="import-review-table import-review-table--mapped min-h-0 flex-1"
-      :data="tableRows"
-      row-key="__rowKey"
-      :row-height="REVIEW_ROW_HEIGHT"
-      :header-height="REVIEW_MAPPING_HEADER_HEIGHT"
-      :table-height="tableHeight"
-      :virtualize="false"
-      :frameless="true"
-      :enable-sorting="false"
-      :enable-column-resize="true"
-      column-fill-mode="embed-auto"
-      :store="mappingFormStore"
+      class="import-review-mapped-frame shrink-0 overflow-hidden rounded-md border border-border"
+      data-testid="choy-import-review-grid-mapped-table"
+      :style="{ height: `${resolvedMappedTableHeight}px` }"
     >
-      <ChoyTableColumn
-        v-for="col in columns"
-        :key="col.prop"
-        :prop="col.dataKey"
-        :data-key="col.dataKey"
-        :col-key="col.prop"
-        :label="col.header"
-        :sortable="false"
-        :header-interactive="true"
-        :width="REVIEW_COL_WIDTH"
-        :min-width="REVIEW_COL_MIN_WIDTH"
+      <ChoyTableHost
+        class="import-review-table import-review-table--mapped border-0"
+        :data="tableRows"
+        row-key="__rowKey"
+        :row-height="REVIEW_ROW_HEIGHT"
+        :header-height="REVIEW_MAPPING_HEADER_HEIGHT"
+        :virtualize="false"
+        :frameless="true"
+        :enable-sorting="false"
+        :enable-column-resize="true"
+        column-fill-mode="embed-auto"
+        :store="mappingFormStore"
       >
-        <template #header>
-          <div
-            class="import-review-col-head flex w-full min-w-0 max-w-full flex-col gap-1 overflow-hidden py-0.5"
-            :data-import-map-state="isIgnoredHeader(col.header) ? 'ignored' : 'mapped'"
-            @click.stop
-          >
-            <span
-              class="block truncate text-[0.7rem] font-medium leading-4 tracking-wide text-foreground"
-              :title="col.header"
+        <ChoyTableColumn
+          v-for="col in columns"
+          :key="col.prop"
+          :prop="col.dataKey"
+          :data-key="col.dataKey"
+          :col-key="col.prop"
+          :label="col.header"
+          :sortable="false"
+          :header-interactive="true"
+          :width="REVIEW_COL_WIDTH"
+          :min-width="REVIEW_COL_MIN_WIDTH"
+        >
+          <template #header>
+            <div
+              class="import-review-col-head flex w-full min-w-0 max-w-full flex-col gap-1 overflow-hidden py-0.5"
+              :data-import-map-state="isIgnoredHeader(col.header) ? 'ignored' : 'mapped'"
+              @click.stop
             >
-              {{ col.header }}
-            </span>
-            <ChoySelectionField
-              :key="`${col.prop}:${String(mapping?.[col.header] ?? '')}`"
-              :store="mappingFormStore"
-              :prop="col.prop"
-              hide-label
-              orientation="vertical"
-              buffer-strategy="live"
-              clearable
-              :placeholder="resolvedMapPlaceholder"
-              render-mode="inline"
-              class="import-review-map-field w-full min-w-0 max-w-full"
-              :data-testid="`import-review-map-${col.prop}`"
-            />
-          </div>
+              <span
+                class="block truncate text-[0.7rem] font-medium leading-4 tracking-wide text-foreground"
+                :title="col.header"
+              >
+                {{ col.header }}
+              </span>
+              <ChoySelectionField
+                :key="`${col.prop}:${String(mapping?.[col.header] ?? '')}`"
+                :store="mappingFormStore"
+                :prop="col.prop"
+                hide-label
+                orientation="vertical"
+                buffer-strategy="live"
+                clearable
+                :placeholder="resolvedMapPlaceholder"
+                render-mode="inline"
+                class="import-review-map-field w-full min-w-0 max-w-full"
+                :data-testid="`import-review-map-${col.prop}`"
+              />
+            </div>
+          </template>
+        </ChoyTableColumn>
+        <template #empty>
+          <div class="min-h-[4.5rem]" />
         </template>
-      </ChoyTableColumn>
-      <template #empty>
-        <div class="min-h-[4.5rem]" />
-      </template>
-    </ChoyTableHost>
+      </ChoyTableHost>
+    </div>
     <p
       v-if="sampleCaption"
       class="import-review-sample-caption shrink-0 text-xs text-muted-foreground"
@@ -152,6 +161,9 @@ const REVIEW_MAPPING_HEADER_HEIGHT = 64;
 const REVIEW_EMPTY_HEADER_HEIGHT = 40;
 /** Empty body reserves the same vertical budget as a full sample peek. */
 const EMPTY_BODY_MIN_HEIGHT = IMPORT_REVIEW_SAMPLE_ROW_LIMIT * REVIEW_ROW_HEIGHT;
+/** Mapped table: mapping header + up to IMPORT_REVIEW_SAMPLE_ROW_LIMIT sample rows. */
+const MAPPED_TABLE_HEIGHT =
+  REVIEW_MAPPING_HEADER_HEIGHT + IMPORT_REVIEW_SAMPLE_ROW_LIMIT * REVIEW_ROW_HEIGHT;
 
 const props = withDefaults(
   defineProps<{
@@ -164,7 +176,10 @@ const props = withDefaults(
     mapping?: Record<string, string>;
     /** Unmapped select placeholder (empty selection = ignore). */
     mapPlaceholder?: string;
-    /** Optional max height; omit so the table sizes to its rows. */
+    /**
+     * Optional outer frame height for the mapped table (header + body). Default is
+     * the fixed 5-row peek budget so short samples do not stretch with the dialog.
+     */
     tableHeight?: number;
     /**
      * Parent-owned mapping UiModelStore (ImportPanel FormView). Omit so this
@@ -183,6 +198,13 @@ const props = withDefaults(
     mappingPropByHeader: undefined,
   },
 );
+
+/** Prefer an explicit prop; otherwise lock to the 5-row peek budget. */
+const resolvedMappedTableHeight = computed(() => {
+  const raw = props.tableHeight;
+  if (raw != null && Number.isFinite(raw) && raw > 0) return raw;
+  return MAPPED_TABLE_HEIGHT;
+});
 
 const parentOwnsStore = computed(() => props.mappingStore !== undefined);
 
@@ -500,29 +522,30 @@ defineExpose({
 </script>
 
 <style scoped>
-/* Stretch empty + mapped hosts so the dialog min-height budget is not left as white band. */
-.import-review-table--empty,
-.import-review-table--mapped {
+/* Mapped frame owns the border; drop the inner frameless host outline. */
+.import-review-mapped-frame :deep(.choy-table-host) {
+  border: 0;
+  border-radius: 0;
+}
+
+/*
+ * Empty host still flex-grows (drop / placeholder). Mapped frame is height-locked
+ * to the 5-row peek budget — do not stretch it with the dialog.
+ */
+.import-review-table--empty {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
 }
 .import-review-table--empty :deep(.relative.min-h-0),
-.import-review-table--mapped :deep(.relative.min-h-0) {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
 .import-review-table--empty :deep([data-testid='choy-table-host-empty']) {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
 }
-.import-review-table--empty :deep(.choy-data-table),
-.import-review-table--mapped :deep(.choy-data-table) {
+.import-review-table--empty :deep(.choy-data-table) {
   flex: 0 0 auto;
 }
 .import-review-table--empty :deep(.choy-data-table__header) {

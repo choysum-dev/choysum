@@ -256,6 +256,23 @@ describe('ChoyImportReviewGrid', () => {
     mounted.unmount();
   });
 
+  test('locks mapped table height to the 5-row peek budget', async () => {
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      props: {
+        headers: ['Name'],
+        sampleRows: [['only-one']],
+        fieldOptions: [{ value: 'Name', label: 'Name' }],
+        mapping: { Name: 'Name' },
+      },
+    });
+    await flushPromises();
+    const host = mounted.q('[data-testid=choy-import-review-grid-mapped-table]') as HTMLElement | null;
+    expect(host).not.toBeNull();
+    // header 64 + 5*32 body = 224
+    expect(String(host?.style?.height || '')).toBe('224px');
+    mounted.unmount();
+  });
+
   test('keeps identity values on a locally owned mapping store', async () => {
     // Standalone mounts own mappingFormStore; ImportPanel instead passes a parent store
     // wrapped in a sibling mapping ChoyFormView.
