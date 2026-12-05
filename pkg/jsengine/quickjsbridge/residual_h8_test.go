@@ -32,8 +32,8 @@ service Svc { rpc Echo(Req) returns (Resp); }
 }
 
 func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
-	if got := cloneMetadata(nil); got != nil && len(got) != 0 {
-		t.Fatalf("nil clone = %#v", got)
+	if got := cloneMetadata(nil); len(got) != 0 {
+		t.Fatalf("nil clone = %#v, want empty metadata", got)
 	}
 	src := metadata.Pairs("k", "v")
 	cloned := cloneMetadata(src)
@@ -55,5 +55,8 @@ func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
 	if !ret.IsException() {
 		t.Fatal("registerProto with no args should throw")
 	}
-	_ = engine.Ctx.Exception()
+	exc := engine.Ctx.Exception()
+	if exc == nil || !strings.Contains(exc.Error(), "argument") {
+		t.Fatalf("registerProto no-arg exception = %v", exc)
+	}
 }
