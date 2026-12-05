@@ -191,7 +191,7 @@ import {
   appendExportPath,
   moveExportPath,
   removeExportPath,
-} from '@/web/web/export/exportPathsSelection';
+} from '@/web/web/dialogs/export/exportPathsSelection';
 import { createTranslate } from '@/web/web/i18n';
 
 export type ExportPathsNode = {
@@ -208,7 +208,7 @@ export type ExportPathsLoadChildren = (
 
 type PathRow = { path: string; Sequence: number };
 
-const { _t } = createTranslate('web', { scope: 'web/export/ExportPathsField' });
+const { _t } = createTranslate('web', { scope: 'web/dialogs/export/ExportPathsField' });
 
 defineOptions({ name: 'ExportPathsField', inheritAttrs: false });
 

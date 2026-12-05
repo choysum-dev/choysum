@@ -247,7 +247,7 @@ import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
 import ChoyBooleanField from '@/web/web/components/field/ChoyBooleanField.vue';
 import Input from '@/web/web/components/vendor/ui/input/Input.vue';
-import ExportPathsField from '@/web/web/export/ExportPathsField.vue';
+import ExportPathsField from '@/web/web/dialogs/export/ExportPathsField.vue';
 import {
   useChoyFormDialogShell,
   type ChoyFormDialogViewApi,
@@ -288,7 +288,7 @@ const props = defineProps<{
   defaultFields?: string[];
 }>();
 
-const { _t } = createTranslate('web', { scope: 'web/export/ExportPanel' });
+const { _t } = createTranslate('web', { scope: 'web/dialogs/export/ExportPanel' });
 
 const visible = defineModel<boolean>({ default: false });
 

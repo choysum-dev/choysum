@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ImportFieldNode } from '@/core/web/import';
-import type { ImportReviewFieldOption } from '@/web/web/import/importReviewMappingStore';
+import type { ImportReviewFieldOption } from '@/web/web/dialogs/import/importReviewMappingStore';
 import {
   formatCatalogFieldLabel,
   translateCatalogFieldLabel,

@@ -5,8 +5,8 @@ import { defineComponent, h } from 'vue';
 
 import type { PageIoMenuItem } from '@/web/web/composables/recordIoTypes';
 import { providePageContext } from '@/web/web/composables/usePageContext';
-import { RecordExportShell } from '@/web/web/export';
-import { RecordImportShell } from '@/web/web/import';
+import { RecordExportShell } from '@/web/web/dialogs/export';
+import { RecordImportShell } from '@/web/web/dialogs/import';
 import {
   flushPromises,
   fnRecorder,

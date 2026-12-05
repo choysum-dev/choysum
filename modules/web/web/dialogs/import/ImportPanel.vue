@@ -205,14 +205,14 @@ import {
 } from '@/core/web/import';
 import { uploadImportCsv } from '@/core/web/import/upload_csv';
 import { createTranslate } from '@/web/web/i18n';
-import { useImportUploadForm } from '@/web/web/import/useImportUploadForm';
-import { useImportReviewMappingForm } from '@/web/web/import/useImportReviewMappingForm';
-import ChoyImportReviewGrid from '@/web/web/import/ChoyImportReviewGrid.vue';
+import { useImportUploadForm } from '@/web/web/dialogs/import/useImportUploadForm';
+import { useImportReviewMappingForm } from '@/web/web/dialogs/import/useImportReviewMappingForm';
+import ChoyImportReviewGrid from '@/web/web/dialogs/import/ChoyImportReviewGrid.vue';
 import {
   IMPORT_EXTERNAL_ID_PATH,
   buildImportCatalogFieldOptions,
-} from '@/web/web/import/importCatalogOptions';
-import { peekImportCsv } from '@/web/web/import/peekImportCsv';
+} from '@/web/web/dialogs/import/importCatalogOptions';
+import { peekImportCsv } from '@/web/web/dialogs/import/peekImportCsv';
 import { createModelStore } from '@/web/web/stores/registry';
 import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 
@@ -229,7 +229,7 @@ const emit = defineEmits<{
   (e: 'imported'): void;
 }>();
 
-const { _t } = createTranslate('web', { scope: 'web/import/ImportPanel' });
+const { _t } = createTranslate('web', { scope: 'web/dialogs/import/ImportPanel' });
 
 const visible = defineModel<boolean>({ default: false });
 
