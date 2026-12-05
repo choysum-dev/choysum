@@ -32,8 +32,28 @@ func TestToDecodeBytes_TypedArrayAndClamped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Int16Array toDecodeBytes: %v", err)
 	}
-	if len(raw) != 4 {
-		t.Fatalf("Int16Array byte length = %d, want 4", len(raw))
+	// little-endian: 0x6968 → 0x68, 0x69; second Int16 slot stays 0.
+	if len(raw) != 4 || raw[0] != 0x68 || raw[1] != 0x69 || raw[2] != 0 || raw[3] != 0 {
+		t.Fatalf("Int16Array bytes = %v, want [0x68 0x69 0 0]", raw)
+	}
+
+	// Sliced non-Uint8 view must honor byteOffset/byteLength (not the full buffer).
+	sliced := engine.Ctx.Eval(`(() => {
+		const buf = new ArrayBuffer(8);
+		const u8 = new Uint8Array(buf);
+		u8.set([0, 0, 104, 105, 0, 0, 0, 0]);
+		return new Int16Array(buf, 2, 1);
+	})()`)
+	defer sliced.Free()
+	if sliced.IsException() {
+		t.Fatalf("sliced Int16Array: %v", engine.Ctx.Exception())
+	}
+	viewBytes, err := toDecodeBytes(sliced)
+	if err != nil {
+		t.Fatalf("sliced Int16Array: %v", err)
+	}
+	if len(viewBytes) != 2 || viewBytes[0] != 104 || viewBytes[1] != 105 {
+		t.Fatalf("sliced Int16Array bytes = %v, want [104 105]", viewBytes)
 	}
 
 	// ArrayBuffer via ByteArray path (decode of .buffer is covered elsewhere; call helper directly).
@@ -73,20 +93,28 @@ func TestToDecodeBytes_UnsupportedObject(t *testing.T) {
 func TestTextEncodingGoDecode_ViaBridgeTypedArrayAndFatal(t *testing.T) {
 	engine := newTestQuickjsEngine(t, WithTextEncodingPolyfillGoBridge())
 
-	// Int8Array / Uint16Array go through IsTypedArray branch in toDecodeBytes.
+	// Uint8Array fast path.
 	got := evalString(t, engine, `new TextDecoder().decode(new Uint8Array([104, 105]))`)
 	if got != "hi" {
 		t.Fatalf("u8 = %q", got)
 	}
 
 	// Float32Array hits IsTypedArray → buffer/byteOffset/byteLength in toDecodeBytes.
-	f32 := engine.Ctx.Eval(`new Float32Array([1])`)
+	f32 := engine.Ctx.Eval(`(() => {
+		const buf = new ArrayBuffer(8);
+		new Uint8Array(buf).set([65, 66, 0, 0, 0, 0, 0, 0]);
+		return new Float32Array(buf, 0, 1);
+	})()`)
 	defer f32.Free()
 	if f32.IsException() {
 		t.Fatalf("Float32Array: %v", engine.Ctx.Exception())
 	}
-	if _, err := toDecodeBytes(f32); err != nil {
+	f32Bytes, err := toDecodeBytes(f32)
+	if err != nil {
 		t.Fatalf("Float32Array toDecodeBytes: %v", err)
+	}
+	if len(f32Bytes) != 4 || f32Bytes[0] != 65 || f32Bytes[1] != 66 {
+		t.Fatalf("Float32Array bytes = %v, want [65 66 …]", f32Bytes)
 	}
 
 	// textEncodingGoDecode error path: unsupported input via bridge
@@ -95,7 +123,9 @@ func TestTextEncodingGoDecode_ViaBridgeTypedArrayAndFatal(t *testing.T) {
 	if !ret.IsException() {
 		t.Fatal("expected decode(object) to throw")
 	}
-	_ = engine.Ctx.Exception()
+	if exc := engine.Ctx.Exception(); exc == nil || !strings.Contains(exc.Error(), "unsupported decode input type") {
+		t.Fatalf("decode(object) exception = %v", exc)
+	}
 
 	// Fatal invalid UTF-8 through Go decode helper args.
 	ret2 := engine.Ctx.Eval(`globalThis.$choysum.__text_encoding.decode(new Uint8Array([0xff]), true)`)
@@ -103,7 +133,9 @@ func TestTextEncodingGoDecode_ViaBridgeTypedArrayAndFatal(t *testing.T) {
 	if !ret2.IsException() {
 		t.Fatal("expected fatal decode throw")
 	}
-	_ = engine.Ctx.Exception()
+	if exc := engine.Ctx.Exception(); exc == nil || !strings.Contains(exc.Error(), "UTF-8") {
+		t.Fatalf("fatal decode exception = %v", exc)
+	}
 }
 
 func TestWithTextEncodingPolyfillJS_InstallsEncoder(t *testing.T) {
