@@ -417,8 +417,10 @@ describe('ChoyImportReviewGrid', () => {
       rebuildMappingFormStore: () => void;
     };
     const prop = ss.mappingPropByHeader.Name!;
-    ss.mappingFormStore.setField(prop, null);
+    // Wipe while rebuild suppress is still held so releaseSuppressEmit re-applies parent mapping.
     ss.rebuildMappingFormStore();
+    ss.mappingFormStore.setField(prop, null);
+    expect(ss.mappingFormStore.getField(prop)).toBeNull();
     await flushPromises();
     await flushPromises();
     expect(ss.mappingFormStore.getField(prop)).toBe('Name');
