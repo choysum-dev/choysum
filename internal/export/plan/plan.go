@@ -20,7 +20,8 @@ type Plan struct {
 	Application string
 	Module      string
 	Lang        string
-	CompanyID   string
+	CompanyID         string
+	ImportCompatible  bool
 
 	// StubUnitCount / StubFailUnitIndex are test hooks (1-based fail index).
 	StubUnitCount     int

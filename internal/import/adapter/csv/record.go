@@ -11,12 +11,14 @@ import (
 	"github.com/choysum-dev/choysum/internal/import/adapter"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	recordplan "github.com/choysum-dev/choysum/internal/import/plan/record"
+	recordwriter "github.com/choysum-dev/choysum/internal/import/writer/record"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 )
 
 const Format = "csv"
 
-const externalIDColumn = "id"
+// Reserved CSV / mapping path for MetaModelData external identity (not ORM Id).
+const externalIDColumn = recordwriter.ExternalIDPath
 
 func init() {
 	adapter.RegisterPlanBuilder(Format, Builder{})
@@ -48,7 +50,7 @@ func (Builder) Build(ctx context.Context, spec importpkg.Spec) (plan.Plan, error
 	if err != nil {
 		return plan.Plan{}, err
 	}
-	return injectCompanyID(p, spec.Options.CompanyID), nil
+	return injectCompanyID(p, spec.Options.CompanyID, spec.Options.CompanyField), nil
 }
 
 // BuildRecordPlan parses CSV bytes into record units for one target model.

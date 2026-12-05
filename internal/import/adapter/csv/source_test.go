@@ -68,7 +68,7 @@ func TestInjectCompanyID(t *testing.T) {
 			recordplan.Unit{Model: "partner.Partner", Values: nil},
 		},
 	}
-	got := injectCompanyID(p, "cmp-1")
+	got := injectCompanyID(p, "cmp-1", "CompanyId")
 	u0 := got.Units[0].(recordplan.Unit)
 	if u0.Values["CompanyId"] != "cmp-1" {
 		t.Fatalf("company id = %q", u0.Values["CompanyId"])
@@ -77,12 +77,22 @@ func TestInjectCompanyID(t *testing.T) {
 	if u1.Values["CompanyId"] != "cmp-1" {
 		t.Fatalf("company id on nil map = %q", u1.Values["CompanyId"])
 	}
-	if got := injectCompanyID(plan.Plan{}, "cmp-1"); len(got.Units) != 0 {
+	if got := injectCompanyID(plan.Plan{}, "cmp-1", "CompanyId"); len(got.Units) != 0 {
 		t.Fatal("empty plan unchanged")
 	}
-	unchanged := injectCompanyID(p, "")
+	unchanged := injectCompanyID(p, "", "CompanyId")
 	if len(unchanged.Units) != len(p.Units) {
 		t.Fatal("empty company unchanged")
+	}
+	// Shared models (no CompanyField): keep Options.CompanyID for artifacts, do not inject.
+	shared := plan.Plan{
+		Units: []plan.Unit{
+			recordplan.Unit{Model: "base.Language", Values: map[string]string{"Name": "A"}},
+		},
+	}
+	skipped := injectCompanyID(shared, "cmp-1", "")
+	if _, ok := skipped.Units[0].(recordplan.Unit).Values["CompanyId"]; ok {
+		t.Fatal("empty companyField must not inject CompanyId")
 	}
 }
 
@@ -108,7 +118,7 @@ func TestInjectCompanyIDSkipsNonRecordUnits(t *testing.T) {
 			stubplan.Unit{Index: 2},
 		},
 	}
-	got := injectCompanyID(p, "cmp-1")
+	got := injectCompanyID(p, "cmp-1", "CompanyId")
 	u0 := got.Units[0].(recordplan.Unit)
 	if u0.Values["CompanyId"] != "cmp-1" {
 		t.Fatalf("company id = %q", u0.Values["CompanyId"])
@@ -167,6 +177,7 @@ func TestBuilder_BuildFromDocumentRef(t *testing.T) {
 		return []byte("Name,Code\nA,C1\n"), nil
 	})
 	builder := Builder{}
+	// Shared model: CompanyID alone must not inject an unknown CompanyId column.
 	plan, err := builder.Build(ctx, importpkg.Spec{
 		Profile: importpkg.ProfileRecord,
 		Model:   "base.Country",
@@ -177,8 +188,22 @@ func TestBuilder_BuildFromDocumentRef(t *testing.T) {
 		t.Fatalf("Build: %#v %v", plan, err)
 	}
 	unit := plan.Units[0].(recordplan.Unit)
-	if unit.Values["CompanyId"] != "cmp-1" {
-		t.Fatalf("company id = %q", unit.Values["CompanyId"])
+	if _, ok := unit.Values["CompanyId"]; ok {
+		t.Fatalf("shared model must not inject CompanyId: %#v", unit.Values)
+	}
+
+	scoped, err := builder.Build(ctx, importpkg.Spec{
+		Profile: importpkg.ProfileRecord,
+		Model:   "partner.Partner",
+		Source:  importpkg.Source{Format: "csv", DocumentRef: "doc-1"},
+		Options: importpkg.Options{CompanyID: "cmp-1", CompanyField: "CompanyId"},
+	})
+	if err != nil || len(scoped.Units) != 1 {
+		t.Fatalf("Build scoped: %#v %v", scoped, err)
+	}
+	scopedUnit := scoped.Units[0].(recordplan.Unit)
+	if scopedUnit.Values["CompanyId"] != "cmp-1" {
+		t.Fatalf("company id = %q", scopedUnit.Values["CompanyId"])
 	}
 }
 

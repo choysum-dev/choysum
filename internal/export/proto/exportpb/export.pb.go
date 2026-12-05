@@ -497,9 +497,12 @@ type DescribeFieldsRequest struct {
 	// Optional slash path of an expandable relation on model (e.g. CompanyId or
 	// CompanyId/CountryId). When set, response fields are that target model's
 	// exportable fields with paths prefixed by parent_path.
-	ParentPath    string `protobuf:"bytes,2,opt,name=parent_path,json=parentPath,proto3" json:"parent_path,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ParentPath string `protobuf:"bytes,2,opt,name=parent_path,json=parentPath,proto3" json:"parent_path,omitempty"`
+	// When true, catalog is limited to import-writable fields (same skip rules as
+	// Import DescribeImportFields). Used by import-compatible / updatable export.
+	ImportCompatible bool `protobuf:"varint,3,opt,name=import_compatible,json=importCompatible,proto3" json:"import_compatible,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *DescribeFieldsRequest) Reset() {
@@ -544,6 +547,13 @@ func (x *DescribeFieldsRequest) GetParentPath() string {
 		return x.ParentPath
 	}
 	return ""
+}
+
+func (x *DescribeFieldsRequest) GetImportCompatible() bool {
+	if x != nil {
+		return x.ImportCompatible
+	}
+	return false
 }
 
 type DescribeFieldsResponse struct {
@@ -599,12 +609,15 @@ type ExportRunRequest struct {
 	Ids       []string               `protobuf:"bytes,5,rep,name=ids,proto3" json:"ids,omitempty"`
 	CompanyId string                 `protobuf:"bytes,6,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	// record (default) | terminology
-	Profile       string `protobuf:"bytes,7,opt,name=profile,proto3" json:"profile,omitempty"`
-	Application   string `protobuf:"bytes,8,opt,name=application,proto3" json:"application,omitempty"`
-	Module        string `protobuf:"bytes,9,opt,name=module,proto3" json:"module,omitempty"`
-	Lang          string `protobuf:"bytes,10,opt,name=lang,proto3" json:"lang,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Profile     string `protobuf:"bytes,7,opt,name=profile,proto3" json:"profile,omitempty"`
+	Application string `protobuf:"bytes,8,opt,name=application,proto3" json:"application,omitempty"`
+	Module      string `protobuf:"bytes,9,opt,name=module,proto3" json:"module,omitempty"`
+	Lang        string `protobuf:"bytes,10,opt,name=lang,proto3" json:"lang,omitempty"`
+	// When true, export only import-writable fields and auto-prepend ExternalId
+	// (ensuring MetaModelData via dial/RPC so the file can re-import for update).
+	ImportCompatible bool `protobuf:"varint,11,opt,name=import_compatible,json=importCompatible,proto3" json:"import_compatible,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ExportRunRequest) Reset() {
@@ -705,6 +718,13 @@ func (x *ExportRunRequest) GetLang() string {
 		return x.Lang
 	}
 	return ""
+}
+
+func (x *ExportRunRequest) GetImportCompatible() bool {
+	if x != nil {
+		return x.ImportCompatible
+	}
+	return false
 }
 
 type ExportRunResponse struct {
@@ -906,13 +926,14 @@ const file_export_proto_rawDesc = "" +
 	"\bchildren\x18\x03 \x03(\v2\x17.export.ExportFieldNodeR\bchildren\x12\x1e\n" +
 	"\n" +
 	"expandable\x18\x04 \x01(\bR\n" +
-	"expandable\"N\n" +
+	"expandable\"{\n" +
 	"\x15DescribeFieldsRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x1f\n" +
 	"\vparent_path\x18\x02 \x01(\tR\n" +
-	"parentPath\"I\n" +
+	"parentPath\x12+\n" +
+	"\x11import_compatible\x18\x03 \x01(\bR\x10importCompatible\"I\n" +
 	"\x16DescribeFieldsResponse\x12/\n" +
-	"\x06fields\x18\x01 \x03(\v2\x17.export.ExportFieldNodeR\x06fields\"\x99\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x17.export.ExportFieldNodeR\x06fields\"\xc6\x02\n" +
 	"\x10ExportRunRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12&\n" +
 	"\x04mode\x18\x02 \x01(\x0e2\x12.export.ExportModeR\x04mode\x12\x16\n" +
@@ -925,7 +946,8 @@ const file_export_proto_rawDesc = "" +
 	"\vapplication\x18\b \x01(\tR\vapplication\x12\x16\n" +
 	"\x06module\x18\t \x01(\tR\x06module\x12\x12\n" +
 	"\x04lang\x18\n" +
-	" \x01(\tR\x04lang\"u\n" +
+	" \x01(\tR\x04lang\x12+\n" +
+	"\x11import_compatible\x18\v \x01(\bR\x10importCompatible\"u\n" +
 	"\x11ExportRunResponse\x12,\n" +
 	"\x06report\x18\x01 \x01(\v2\x14.export.ExportReportR\x06report\x12\x19\n" +
 	"\bcsv_data\x18\x02 \x01(\fR\acsvData\x12\x17\n" +

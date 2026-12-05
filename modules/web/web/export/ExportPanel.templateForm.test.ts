@@ -30,7 +30,6 @@ type TemplateFormSetup = {
   saveCurrentTemplate: () => Promise<boolean>;
   renameCurrentTemplate: () => Promise<boolean>;
   canManageSelectedTemplate: boolean | { value: boolean };
-  onFooterCancel: () => Promise<void>;
   busy: boolean | { value: boolean };
 };
 
@@ -412,15 +411,6 @@ describe('ExportPanel template save FormView / UiModel', () => {
     s.setPendingTemplateName('Ghost');
     const ok = await s.renameCurrentTemplate();
     expect(ok).toBe(false);
-    m.unmount();
-  });
-
-  test('onFooterCancel emits update:modelValue false', async () => {
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m);
-    await s.onFooterCancel();
-    expect(unwrapRef((freshSetup(m) as { visible?: boolean | { value: boolean } }).visible)).toBe(false);
     m.unmount();
   });
 

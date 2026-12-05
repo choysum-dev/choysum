@@ -30,13 +30,16 @@ func ReadSourceRefBytes(ctx context.Context, runtimeScope scope.Scope, sourceRef
 		return nil, fmt.Errorf("authentication is required")
 	}
 
-	if bytes, err := readBindingSourceBytes(ctx, runtimeScope, sourceRef, identity); err == nil {
+	// Prefer attachment content ids (import CSV staging) before binding resolve.
+	// Trying binding first logs noisy NOT_FOUND from document.AttachmentBinding when the
+	// ref is a content id, even though content fallback would succeed.
+	if bytes, err := readAttachmentContentSourceBytes(ctx, runtimeScope, sourceRef, identity); err == nil {
 		return bytes, nil
-	} else if !isSourceNotFound(err) {
+	} else if isAttachmentContentHardFailure(err) {
 		return nil, err
 	}
 
-	return readAttachmentContentSourceBytes(ctx, runtimeScope, sourceRef, identity)
+	return readBindingSourceBytes(ctx, runtimeScope, sourceRef, identity)
 }
 
 func readBindingSourceBytes(ctx context.Context, runtimeScope scope.Scope, bindingID string, identity auth.Identity) ([]byte, error) {
@@ -146,4 +149,13 @@ func isSourceNotFound(err error) bool {
 	}
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "not found") || strings.Contains(msg, "record not found")
+}
+
+// Company / status mismatches must not fall through to binding resolve.
+func isAttachmentContentHardFailure(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "company mismatch") || strings.Contains(msg, "not active")
 }

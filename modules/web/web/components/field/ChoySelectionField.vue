@@ -83,6 +83,7 @@ SPDX-License-Identifier: Apache-2.0
                 variant="bare"
                 :placeholder="_t('Search…')"
                 :disabled="disabled || optionsLoading"
+                :display-value="selectionSearchDisplayValue"
               />
             </div>
             <ComboboxViewport>
@@ -94,14 +95,23 @@ SPDX-License-Identifier: Apache-2.0
               </div>
               <template v-else>
                 <ComboboxEmpty>{{ _t('No options') }}</ComboboxEmpty>
-                <ComboboxItem
-                  v-for="opt in optionsFor(record)"
-                  :key="opt.value"
-                  :value="opt.value"
-                  :disabled="opt.disabled"
-                >
-                  {{ opt.label }}
-                </ComboboxItem>
+                <template v-for="(section, si) in groupedOptionsFor(record)" :key="si">
+                  <div
+                    v-if="section.label"
+                    class="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                    role="presentation"
+                  >
+                    {{ section.label }}
+                  </div>
+                  <ComboboxItem
+                    v-for="opt in section.items"
+                    :key="opt.value"
+                    :value="opt.value"
+                    :disabled="opt.disabled"
+                  >
+                    {{ opt.label }}
+                  </ComboboxItem>
+                </template>
               </template>
             </ComboboxViewport>
           </ComboboxContent>
@@ -147,8 +157,9 @@ defineOptions({ name: 'ChoySelectionField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
-type MetaOption = { value: string; label: string };
-type EffectiveOption = { value: string; label: string; disabled: boolean };
+type MetaOption = { value: string; label: string; group?: string };
+type EffectiveOption = { value: string; label: string; disabled: boolean; group?: string };
+type OptionSection = { label: string; items: EffectiveOption[] };
 
 const props = withDefaults(
   defineProps<{
@@ -236,6 +247,11 @@ function onOpenChange(open: boolean) {
   }
 }
 
+/** Panel search is filter-only; never seed the input with the selected option value. */
+function selectionSearchDisplayValue(): string {
+  return '';
+}
+
 /** Caller-supplied `aria-label` / `aria-labelledby` in selectProps win over the field label reference. */
 const callerNamesTrigger = computed(
   () => 'aria-label' in triggerSelectProps.value || 'aria-labelledby' in triggerSelectProps.value
@@ -300,6 +316,7 @@ const metaOptions = computed<MetaOption[]>(() => {
   const stringText = fieldStringText.value;
   return sel.map(item => {
     const raw = String(item.label ?? item.value);
+    const group = typeof item.group === 'string' ? String(item.group).trim() : '';
     return {
       value: String(item.value),
       label: resolveSelectionOptionLabel({
@@ -307,6 +324,7 @@ const metaOptions = computed<MetaOption[]>(() => {
         fieldStringText: stringText,
         composer,
       }),
+      ...(group ? { group } : {}),
     };
   });
 });
@@ -526,18 +544,63 @@ function optionsFor(rowRef?: any): EffectiveOption[] {
   const base = baseOptions.value;
 
   if (!meta.length) {
-    return base.map(i => ({ value: i.value, label: i.label, disabled: false }));
+    return base.map(i => ({
+      value: i.value,
+      label: i.label,
+      disabled: false,
+      ...(i.group ? { group: i.group } : {}),
+    }));
   }
 
-  const metaMap = new Map(meta.map(i => [i.value, i.label]));
+  const metaMap = new Map(meta.map(i => [i.value, i]));
 
   const filt = pickOnchangeSelection(rowRef);
   if (filt && Array.isArray(filt.values) && filt.values.length > 0) {
     const disabledSet = new Set(filt.disabled || []);
-    return filt.values.filter(v => metaMap.has(v)).map(v => ({ value: v, label: metaMap.get(v)!, disabled: disabledSet.has(v) }));
+    return filt.values
+      .filter(v => metaMap.has(v))
+      .map(v => {
+        const hit = metaMap.get(v)!;
+        return {
+          value: v,
+          label: hit.label,
+          disabled: disabledSet.has(v),
+          ...(hit.group ? { group: hit.group } : {}),
+        };
+      });
   }
 
-  return base.map(i => ({ value: i.value, label: i.label, disabled: false }));
+  return base.map(i => {
+    const hit = metaMap.get(i.value);
+    const group = i.group || hit?.group;
+    return {
+      value: i.value,
+      label: i.label,
+      disabled: false,
+      ...(group ? { group } : {}),
+    };
+  });
+}
+
+/** Collapse flat options into labeled sections when any option carries a group. */
+function groupedOptionsFor(rowRef?: any): OptionSection[] {
+  const opts = optionsFor(rowRef);
+  if (!opts.some(o => o.group)) {
+    return [{ label: '', items: opts }];
+  }
+  const sections: OptionSection[] = [];
+  const indexByGroup = new Map<string, number>();
+  for (const opt of opts) {
+    const group = String(opt.group || '').trim();
+    const existing = indexByGroup.get(group);
+    if (existing == null) {
+      indexByGroup.set(group, sections.length);
+      sections.push({ label: group, items: [opt] });
+    } else {
+      sections[existing]!.items.push(opt);
+    }
+  }
+  return sections;
 }
 
 function displayLabelFor(rowRef: any | undefined, value: string | null): string {

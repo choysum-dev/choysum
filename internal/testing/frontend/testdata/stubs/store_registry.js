@@ -3,6 +3,12 @@
 
 /** FE unit stub for `@/web/web/stores/registry` createModelStore. */
 export function createModelStore(_model, opts) {
+  // Tests set this to return a store with ensureFieldsGet / metadata.
+  const hook = globalThis.__choysumFeCreateModelStore;
+  if (typeof hook === 'function') {
+    const custom = hook(_model, opts);
+    if (custom != null) return custom;
+  }
   opts = opts || {};
   return {
     $id: opts.storeId || 'fe-stub-store',

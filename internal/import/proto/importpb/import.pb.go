@@ -769,10 +769,13 @@ func (x *ImportRunAsyncResponse) GetReport() *ImportReport {
 }
 
 type ImportFieldNode struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
-	Children      []*ImportFieldNode     `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Path     string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Label    string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Children []*ImportFieldNode     `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	// When true, the node is a Many2One (or Ref) that can be expanded via a
+	// follow-up DescribeImportFields call with parent_path set to this node's path.
+	Expandable    bool `protobuf:"varint,4,opt,name=expandable,proto3" json:"expandable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -828,9 +831,19 @@ func (x *ImportFieldNode) GetChildren() []*ImportFieldNode {
 	return nil
 }
 
+func (x *ImportFieldNode) GetExpandable() bool {
+	if x != nil {
+		return x.Expandable
+	}
+	return false
+}
+
 type DescribeImportFieldsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Model         string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Model string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	// Optional one-hop relation path on model (e.g. CompanyId). When set, response
+	// fields are that relation's lookup keys with paths prefixed by parent_path.
+	ParentPath    string `protobuf:"bytes,2,opt,name=parent_path,json=parentPath,proto3" json:"parent_path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -868,6 +881,13 @@ func (*DescribeImportFieldsRequest) Descriptor() ([]byte, []int) {
 func (x *DescribeImportFieldsRequest) GetModel() string {
 	if x != nil {
 		return x.Model
+	}
+	return ""
+}
+
+func (x *DescribeImportFieldsRequest) GetParentPath() string {
+	if x != nil {
+		return x.ParentPath
 	}
 	return ""
 }
@@ -982,13 +1002,18 @@ const file_import_proto_rawDesc = "" +
 	"\x16ImportRunAsyncResponse\x12/\n" +
 	"\x14data_transfer_job_id\x18\x01 \x01(\tR\x11dataTransferJobId\x12\x1e\n" +
 	"\vtask_job_id\x18\x02 \x01(\tR\ttaskJobId\x12,\n" +
-	"\x06report\x18\x03 \x01(\v2\x14.import.ImportReportR\x06report\"p\n" +
+	"\x06report\x18\x03 \x01(\v2\x14.import.ImportReportR\x06report\"\x90\x01\n" +
 	"\x0fImportFieldNode\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x123\n" +
-	"\bchildren\x18\x03 \x03(\v2\x17.import.ImportFieldNodeR\bchildren\"3\n" +
+	"\bchildren\x18\x03 \x03(\v2\x17.import.ImportFieldNodeR\bchildren\x12\x1e\n" +
+	"\n" +
+	"expandable\x18\x04 \x01(\bR\n" +
+	"expandable\"T\n" +
 	"\x1bDescribeImportFieldsRequest\x12\x14\n" +
-	"\x05model\x18\x01 \x01(\tR\x05model\"v\n" +
+	"\x05model\x18\x01 \x01(\tR\x05model\x12\x1f\n" +
+	"\vparent_path\x18\x02 \x01(\tR\n" +
+	"parentPath\"v\n" +
 	"\x1cDescribeImportFieldsResponse\x12/\n" +
 	"\x06fields\x18\x01 \x03(\v2\x17.import.ImportFieldNodeR\x06fields\x12%\n" +
 	"\x0edefault_fields\x18\x02 \x03(\tR\rdefaultFields*\x83\x01\n" +

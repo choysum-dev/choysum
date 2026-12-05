@@ -176,7 +176,7 @@ msgctxt "web/components/field/ChoyBigintField"
 msgid "Must not be less than %s"
 msgstr "不能小于 %s"
 
-#: web/components/field/ChoyBinaryField.vue:112 web/components/field/ChoyBinaryField.vue:204
+#: web/components/field/ChoyBinaryField.vue:115 web/components/field/ChoyBinaryField.vue:207
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Document module is not installed; file upload is unavailable."
 msgstr "未安装 document 模块，无法上传文件。"
@@ -186,7 +186,7 @@ msgctxt "web/components/field/ChoyBinaryField"
 msgid "Download"
 msgstr "下载"
 
-#: web/components/field/ChoyBinaryField.vue:131
+#: web/components/field/ChoyBinaryField.vue:134
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Drop file here or click to upload"
 msgstr "拖放文件到此处，或点击上传"
@@ -196,17 +196,17 @@ msgctxt "web/components/field/ChoyBinaryField"
 msgid "Remove"
 msgstr "移除"
 
-#: web/components/field/ChoyBinaryField.vue:133
+#: web/components/field/ChoyBinaryField.vue:136
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Replace file"
 msgstr "替换文件"
 
-#: web/components/field/ChoyBinaryField.vue:178
+#: web/components/field/ChoyBinaryField.vue:181
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Selected file type is not allowed."
 msgstr "不允许所选文件类型。"
 
-#: web/components/field/ChoyBinaryField.vue:129
+#: web/components/field/ChoyBinaryField.vue:132
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Upload file"
 msgstr "上传文件"
@@ -271,27 +271,27 @@ msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr "总位数不得超过 %s"
 
-#: web/components/field/ChoyFieldBase.vue:325
+#: web/components/field/ChoyFieldBase.vue:326
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values"
 msgstr "公司值"
 
-#: web/components/field/ChoyFieldBase.vue:325
+#: web/components/field/ChoyFieldBase.vue:326
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values: %s"
 msgstr "公司值：%s"
 
-#: web/components/field/ChoyFieldBase.vue:738
+#: web/components/field/ChoyFieldBase.vue:739
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Required"
 msgstr "必填"
 
-#: web/components/field/ChoyFieldBase.vue:318
+#: web/components/field/ChoyFieldBase.vue:319
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate field"
 msgstr "翻译字段"
 
-#: web/components/field/ChoyFieldBase.vue:318
+#: web/components/field/ChoyFieldBase.vue:319
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate: %s"
 msgstr "翻译：%s"
@@ -1101,7 +1101,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Clear"
 msgstr "清除"
 
-#: web/components/field/ChoySelectionField.vue:456
+#: web/components/field/ChoySelectionField.vue:509
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Invalid option value: %s"
 msgstr "无效的选项值：%s"
@@ -1116,7 +1116,7 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "No options"
 msgstr "无选项"
 
-#: web/components/field/ChoySelectionField.vue:86
+#: web/components/field/ChoySelectionField.vue:87
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Please select..."
 msgstr "请选择…"
@@ -1126,12 +1126,12 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Search…"
 msgstr "搜索…"
 
-#: web/components/field/ChoySelectionField.vue:128
+#: web/components/field/ChoySelectionField.vue:134
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Show options"
 msgstr "显示选项"
 
-#: web/components/field/ChoySelectionField.vue:451
+#: web/components/field/ChoySelectionField.vue:504
 msgctxt "web/components/field/ChoySelectionField"
 msgid "Value must be a string"
 msgstr "值必须为字符串"
@@ -1321,12 +1321,12 @@ msgctxt "web/components/internal/ChoyTableHost"
 msgid "No data"
 msgstr "暂无数据"
 
-#: web/components/internal/DataTable.vue:48
+#: web/components/internal/DataTable.vue:52
 msgctxt "web/components/internal/DataTable"
 msgid "Reset column widths"
 msgstr "恢复默认列宽"
 
-#: web/components/internal/DataTable.vue:40
+#: web/components/internal/DataTable.vue:44
 msgctxt "web/components/internal/DataTable"
 msgid "Resize column"
 msgstr "调整列宽"
@@ -1551,22 +1551,22 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Update on %s (%s)"
 msgstr "%s (%s) 有更新"
 
-#: web/components/layout/ChoyPageIoMenu.vue:143
+#: web/components/layout/ChoyPageIoMenu.vue:147
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Customize export fields"
 msgstr "自定义导出字段"
 
-#: web/components/layout/ChoyPageIoMenu.vue:181
+#: web/components/layout/ChoyPageIoMenu.vue:185
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Import and export"
 msgstr "导入与导出"
 
-#: web/components/layout/ChoyPageIoMenu.vue:181
+#: web/components/layout/ChoyPageIoMenu.vue:185
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "More actions"
 msgstr "更多操作"
 
-#: web/components/layout/ChoyPageIoMenu.vue:160 web/components/layout/ChoyPageIoMenu.vue:266
+#: web/components/layout/ChoyPageIoMenu.vue:164 web/components/layout/ChoyPageIoMenu.vue:270
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "No model/store available for this action."
 msgstr "此操作没有可用的模型/存储。"
@@ -2671,87 +2671,92 @@ msgctxt "web/composables/useRecordIoMenu"
 msgid "Import"
 msgstr "导入"
 
-#: web/export/ExportPanel.vue:66
+#: web/export/ExportPanel.vue:69
 msgctxt "web/export/ExportPanel"
 msgid "CSV stored as document %ref."
 msgstr "CSV 已存为文档 %ref。"
 
-#: web/export/ExportPanel.vue:76
+#: web/export/ExportPanel.vue:79
 msgctxt "web/export/ExportPanel"
 msgid "Cancel template name"
 msgstr "取消模板名称"
 
-#: web/export/ExportPanel.vue:62
-msgctxt "web/export/ExportPanel"
-msgid "Close"
-msgstr "关闭"
-
-#: web/export/ExportPanel.vue:75
+#: web/export/ExportPanel.vue:78
 msgctxt "web/export/ExportPanel"
 msgid "Confirm template name"
 msgstr "确认模板名称"
 
-#: web/export/ExportPanel.vue:61
+#: web/export/ExportPanel.vue:64
 msgctxt "web/export/ExportPanel"
 msgid "Customize fields…"
 msgstr "自定义字段…"
 
-#: web/export/ExportPanel.vue:74
+#: web/export/ExportPanel.vue:77
 msgctxt "web/export/ExportPanel"
 msgid "Delete template"
 msgstr "删除模板"
 
-#: web/export/ExportPanel.vue:64
+#: web/export/ExportPanel.vue:67
 msgctxt "web/export/ExportPanel"
 msgid "Done"
 msgstr "完成"
 
-#: web/export/ExportPanel.vue:63
+#: web/export/ExportPanel.vue:66
 msgctxt "web/export/ExportPanel"
 msgid "Export"
 msgstr "导出"
 
-#: web/export/ExportPanel.vue:60
+#: web/export/ExportPanel.vue:63
 msgctxt "web/export/ExportPanel"
 msgid "Export Data"
 msgstr "导出数据"
 
-#: web/export/ExportPanel.vue:65
+#: web/export/ExportPanel.vue:68
 msgctxt "web/export/ExportPanel"
 msgid "Export completed"
 msgstr "导出完成"
 
-#: web/export/ExportPanel.vue:67
+#: web/export/ExportPanel.vue:70
 msgctxt "web/export/ExportPanel"
 msgid "Export returned no file."
 msgstr "导出未返回文件。"
 
-#: web/export/ExportPanel.vue:68
+#: web/export/ExportPanel.vue:80
+msgctxt "web/export/ExportPanel"
+msgid "External ID"
+msgstr "外部 ID"
+
+#: web/export/ExportPanel.vue:65
+msgctxt "web/export/ExportPanel"
+msgid "Import Compatible"
+msgstr "兼容导入"
+
+#: web/export/ExportPanel.vue:71
 msgctxt "web/export/ExportPanel"
 msgid "Loading fields…"
 msgstr "正在加载字段…"
 
-#: web/export/ExportPanel.vue:69
+#: web/export/ExportPanel.vue:72
 msgctxt "web/export/ExportPanel"
 msgid "No exportable fields were returned."
 msgstr "未返回可导出字段。"
 
-#: web/export/ExportPanel.vue:73
+#: web/export/ExportPanel.vue:76
 msgctxt "web/export/ExportPanel"
 msgid "Rename template"
 msgstr "重命名模板"
 
-#: web/export/ExportPanel.vue:72
+#: web/export/ExportPanel.vue:75
 msgctxt "web/export/ExportPanel"
 msgid "Save template"
 msgstr "保存模板"
 
-#: web/export/ExportPanel.vue:70
+#: web/export/ExportPanel.vue:73
 msgctxt "web/export/ExportPanel"
 msgid "Select a template…"
 msgstr "选择模板…"
 
-#: web/export/ExportPanel.vue:71
+#: web/export/ExportPanel.vue:74
 msgctxt "web/export/ExportPanel"
 msgid "Set the template name…"
 msgstr "设置模板名称…"
@@ -2811,80 +2816,115 @@ msgctxt "web/export/ExportPathsField"
 msgid "Search…"
 msgstr "搜索…"
 
-#: web/import/ImportPanel.vue:67
+#: web/import/ChoyImportReviewGrid.vue:83
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Column mapping"
+msgstr "列映射"
+
+#: web/import/ChoyImportReviewGrid.vue:85
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Select a field…"
+msgstr "选择字段…"
+
+#: web/import/ChoyImportReviewGrid.vue:114
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Showing first %s sample rows"
+msgstr "显示前 %s 行样例"
+
+#: web/import/ChoyImportReviewGrid.vue:82
+msgctxt "web/import/ChoyImportReviewGrid"
+msgid "Upload a file to review column mappings."
+msgstr "请上传文件，以便核对映射。"
+
+#: web/import/ImportPanel.vue:65
 msgctxt "web/import/ImportPanel"
 msgid "CSV file"
 msgstr "CSV 文件"
 
-#: web/import/ImportPanel.vue:74
+#: web/import/ImportPanel.vue:66
 msgctxt "web/import/ImportPanel"
-msgid "Cancel"
-msgstr "取消"
+msgid "Drop a CSV file here, or click to choose"
+msgstr "拖放 CSV 文件到此处，或点击选择"
 
-#: web/import/ImportPanel.vue:72
+#: web/import/ImportPanel.vue:74 web/import/ImportPanel.vue:76
 msgctxt "web/import/ImportPanel"
-msgid "Code"
-msgstr "编码"
+msgid "External ID"
+msgstr "外部 ID"
 
-#: web/import/ImportPanel.vue:77
-msgctxt "web/import/ImportPanel"
-msgid "Done"
-msgstr "完成"
-
-#: web/import/ImportPanel.vue:71
-msgctxt "web/import/ImportPanel"
-msgid "Field"
-msgstr "字段"
-
-#: web/import/ImportPanel.vue:65 web/import/ImportPanel.vue:76 web/import/ImportPanel.vue:88
+#: web/import/ImportPanel.vue:70
 msgctxt "web/import/ImportPanel"
 msgid "Import"
 msgstr "导入"
 
-#: web/import/ImportPanel.vue:78
+#: web/import/ImportPanel.vue:64
 msgctxt "web/import/ImportPanel"
-msgid "Import completed"
-msgstr "导入完成"
+msgid "Import data"
+msgstr "导入数据"
 
-#: web/import/ImportPanel.vue:68
+#: web/import/ImportPanel.vue:588
 msgctxt "web/import/ImportPanel"
-msgid "Map each CSV column to an importable field. Leave blank to use the header as the field path."
-msgstr "将每个 CSV 列映射到可导入字段。留空则使用表头作为字段路径。"
+msgid "Import failed with %s error(s)."
+msgstr "导入失败，共 %s 个错误。"
+
+#: web/import/ImportPanel.vue:594
+msgctxt "web/import/ImportPanel"
+msgid "Import finished: %s ok, %s errors (%s total)"
+msgstr "导入完成：成功 %s，失败 %s（共 %s 行）"
+
+#: web/import/ImportPanel.vue:71
+msgctxt "web/import/ImportPanel"
+msgid "Map at least one column before importing."
+msgstr "请至少映射一列后再导入。"
 
 #: web/import/ImportPanel.vue:73
 msgctxt "web/import/ImportPanel"
-msgid "Message"
-msgstr "消息"
-
-#: web/import/ImportPanel.vue:75 web/import/ImportPanel.vue:87
-msgctxt "web/import/ImportPanel"
-msgid "Preview"
-msgstr "预览"
-
-#: web/import/ImportPanel.vue:70
-msgctxt "web/import/ImportPanel"
-msgid "Row"
-msgstr "行"
-
-#: web/import/ImportPanel.vue:79
-msgctxt "web/import/ImportPanel"
-msgid "Rows were imported successfully."
-msgstr "行已成功导入。"
+msgid "Mapping changed. Validate again."
+msgstr "映射已更改，请重新校验"
 
 #: web/import/ImportPanel.vue:69
 msgctxt "web/import/ImportPanel"
-msgid "Same as header"
-msgstr "与表头相同"
+msgid "Re-validate"
+msgstr "重新校验"
 
-#: web/import/ImportPanel.vue:86
+#: web/import/ImportPanel.vue:81
 msgctxt "web/import/ImportPanel"
-msgid "Upload CSV"
-msgstr "上传 CSV"
+msgid "Row %s"
+msgstr "第 %s 行"
 
-#: web/import/ImportPanel.vue:66
+#: web/import/ImportPanel.vue:75
 msgctxt "web/import/ImportPanel"
-msgid "Upload a UTF-8 CSV. Map columns to importable fields from the catalog."
-msgstr "上传 UTF-8 CSV。将列映射到目录中的可导入字段。"
+msgid "Scalars"
+msgstr "标量字段"
+
+#: web/import/ImportPanel.vue:67
+msgctxt "web/import/ImportPanel"
+msgid "Select a field…"
+msgstr "选择字段…"
+
+#: web/import/ImportPanel.vue:68
+msgctxt "web/import/ImportPanel"
+msgid "Validate"
+msgstr "校验"
+
+#: web/import/ImportPanel.vue:72
+msgctxt "web/import/ImportPanel"
+msgid "Validate before importing."
+msgstr "校验通过后方可导入"
+
+#: web/import/ImportPanel.vue:129
+msgctxt "web/import/ImportPanel"
+msgid "Validated: %s rows"
+msgstr "已校验通过 · %s 行"
+
+#: web/import/ImportPanel.vue:122
+msgctxt "web/import/ImportPanel"
+msgid "Validation: %s succeeded, %s failed (%s rows)"
+msgstr "校验：%s 成功，%s 失败（共 %s 行）"
+
+#: web/import/ImportPanel.vue:77
+msgctxt "web/import/ImportPanel"
+msgid "advanced"
+msgstr "高级"
 
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
@@ -3666,6 +3706,9 @@ msgctxt "web/views/UserFilterListView"
 msgid "User"
 msgstr "用户"
 
+#~ msgid "Showing first %s sample rows (%s total)"
+#~ msgstr "显示前 %s 行样例（共 %s 行）"
+
 #~ msgctxt "web/components/field/BigintField"
 #~ msgid "Cannot be empty"
 #~ msgstr "不能为空"
@@ -4247,6 +4290,10 @@ msgstr "用户"
 #~ msgstr "暂无可用菜单"
 
 #~ msgctxt "web/export/ExportPanel"
+#~ msgid "Close"
+#~ msgstr "关闭"
+
+#~ msgctxt "web/export/ExportPanel"
 #~ msgid "Delete"
 #~ msgstr "删除"
 
@@ -4282,6 +4329,10 @@ msgstr "用户"
 #~ msgid "Template name"
 #~ msgstr "模板名称"
 
+#~ msgctxt "web/import/ChoyImportReviewGrid"
+#~ msgid "Ignore"
+#~ msgstr "忽略"
+
 #~ msgctxt "web/import/ImportPanel"
 #~ msgid "CSV column"
 #~ msgstr "CSV 列"
@@ -4289,6 +4340,10 @@ msgstr "用户"
 #~ msgctxt "web/import/ImportPanel"
 #~ msgid "Drop CSV here or click to browse"
 #~ msgstr "拖放 CSV 到此处或点击浏览"
+
+#~ msgctxt "web/import/ImportPanel"
+#~ msgid "Ignore"
+#~ msgstr "忽略"
 
 #~ msgctxt "web/import/ImportPanel"
 #~ msgid "Import field"

@@ -222,11 +222,13 @@ test('scheduleNavigationSettleIfIdle keeps nav ticket when surface starts within
   afterEachReset();
   expect(loadingTiming.NAV_IDLE_SETTLE_MS).toBeGreaterThanOrEqual(2000);
   beginNavigationLoading();
-  scheduleNavigationSettleIfIdle(30);
-  await new Promise<void>(resolve => setTimeout(resolve, 10));
+  // Short grace; start surface immediately so the idle timer cannot win a race
+  // against a delayed runWithLoading under a loaded FE host.
+  scheduleNavigationSettleIfIdle(40);
   expect(getLoadingRegistryDebugState().navTicketActive).toBe(true);
   await runWithLoading({ layer: 'surface', target: 'land-list', mode: 'block' }, async () => {
-    await new Promise<void>(resolve => setTimeout(resolve, 40));
+    // Stay busy past the idle delay; destination surface cancels idle settle.
+    await new Promise<void>(resolve => setTimeout(resolve, 60));
     expect(getLoadingRegistryDebugState().navTicketActive).toBe(true);
   });
   expect(getLoadingRegistryDebugState().navTicketActive).toBe(false);

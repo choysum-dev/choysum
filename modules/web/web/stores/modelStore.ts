@@ -124,7 +124,7 @@ type StoreResolveProperties<T extends BaseModel> = (
 ) => Promise<ResolvedPropertyItem[]>;
 
 // Selection dropdown option.
-export type SelectionItem = { value: string; label: string };
+export type SelectionItem = { value: string; label: string; group?: string };
 
 /**
  * Web / client field metadata (codegen static table + FieldsGet overlay).

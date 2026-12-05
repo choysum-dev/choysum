@@ -80,11 +80,11 @@ func TestCountryImport_CurrencyM2O(t *testing.T) {
 
 func TestCountryImport_ExternalIDCreateAndUpdate(t *testing.T) {
 	runtimeScope := newCountryImportScope(t)
-	path := writeCountryCSV(t, "id,Name,Code,IsActive,ZipRequired,StateRequired\nimport.ext1,First,EX001,true,true,false\n")
+	path := writeCountryCSV(t, "ExternalId,Name,Code,IsActive,ZipRequired,StateRequired\nimport.ext1,First,EX001,true,true,false\n")
 	if _, err := runner.Run(withTestORMCaller(runtimeScope), runtimeScope, countryImportSpec(path)); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	path = writeCountryCSV(t, "id,Name,Code,IsActive,ZipRequired,StateRequired\nimport.ext1,Second,EX001,true,true,false\n")
+	path = writeCountryCSV(t, "ExternalId,Name,Code,IsActive,ZipRequired,StateRequired\nimport.ext1,Second,EX001,true,true,false\n")
 	if _, err := runner.Run(withTestORMCaller(runtimeScope), runtimeScope, countryImportSpec(path)); err != nil {
 		t.Fatalf("update: %v", err)
 	}
@@ -102,14 +102,14 @@ func TestCountryImport_ExternalIDCreateAndUpdate(t *testing.T) {
 
 func TestCountryImport_ExternalIDMissingMappedRowRecreates(t *testing.T) {
 	runtimeScope := newCountryImportScope(t)
-	path := writeCountryCSV(t, "id,Name,Code,IsActive,ZipRequired,StateRequired\nimport.gone,Gone,GN001,true,true,false\n")
+	path := writeCountryCSV(t, "ExternalId,Name,Code,IsActive,ZipRequired,StateRequired\nimport.gone,Gone,GN001,true,true,false\n")
 	if _, err := runner.Run(withTestORMCaller(runtimeScope), runtimeScope, countryImportSpec(path)); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := runtimeScope.Session().DB.Exec("DELETE FROM base_country").Error; err != nil {
 		t.Fatalf("delete countries: %v", err)
 	}
-	path = writeCountryCSV(t, "id,Name,Code,IsActive,ZipRequired,StateRequired\nimport.gone,Back,GN001,true,true,false\n")
+	path = writeCountryCSV(t, "ExternalId,Name,Code,IsActive,ZipRequired,StateRequired\nimport.gone,Back,GN001,true,true,false\n")
 	if _, err := runner.Run(withTestORMCaller(runtimeScope), runtimeScope, countryImportSpec(path)); err != nil {
 		t.Fatalf("recreate: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestCountryImport_ProtectedExternalID(t *testing.T) {
 	if err := db.Create(&meta.Module{Name: "base", ApplicationStr: "base", Path: "/tmp"}).Error; err != nil {
 		t.Fatalf("seed module: %v", err)
 	}
-	path := writeCountryCSV(t, "id,Name,Code,IsActive,ZipRequired,StateRequired\nbase.blocked,X,BK001,true,true,false\n")
+	path := writeCountryCSV(t, "ExternalId,Name,Code,IsActive,ZipRequired,StateRequired\nbase.blocked,X,BK001,true,true,false\n")
 	if _, err := runner.Run(withTestORMCaller(runtimeScope), runtimeScope, countryImportSpec(path)); err == nil {
 		t.Fatal("expected protected external id error")
 	}

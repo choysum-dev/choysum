@@ -68,9 +68,12 @@ func readSourceBytes(ctx context.Context, spec importpkg.Spec) ([]byte, error) {
 	return raw, nil
 }
 
-func injectCompanyID(p plan.Plan, companyID string) plan.Plan {
+// injectCompanyID writes companyID into each record unit under companyField.
+// No-op when companyID or companyField is empty (shared / global models).
+func injectCompanyID(p plan.Plan, companyID, companyField string) plan.Plan {
 	companyID = strings.TrimSpace(companyID)
-	if companyID == "" || len(p.Units) == 0 {
+	companyField = strings.TrimSpace(companyField)
+	if companyID == "" || companyField == "" || len(p.Units) == 0 {
 		return p
 	}
 	for i, unit := range p.Units {
@@ -81,7 +84,7 @@ func injectCompanyID(p plan.Plan, companyID string) plan.Plan {
 		if u.Values == nil {
 			u.Values = map[string]string{}
 		}
-		u.Values["CompanyId"] = companyID
+		u.Values[companyField] = companyID
 		p.Units[i] = u
 	}
 	return p

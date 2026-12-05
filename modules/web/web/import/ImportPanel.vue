@@ -6,29 +6,32 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyDialog v-model:open="visible">
     <ChoyDialogContent
-      class="import-panel-dialog max-w-2xl gap-5 p-5"
+      class="import-panel-dialog flex w-full max-w-5xl flex-col gap-4 overflow-hidden p-5"
+      :style="{ maxHeight: '90vh', minHeight: 'min(90vh, 28rem)' }"
       :show-close-button="dialogDismissible"
       :dismissible="dialogDismissible"
-      @open-auto-focus.prevent
     >
-      <ChoyDialogHeader class="text-start">
+      <ChoyDialogHeader class="shrink-0 text-start">
         <ChoyDialogTitle>{{ title }}</ChoyDialogTitle>
       </ChoyDialogHeader>
-      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1" />
-      <ChoyDialogError v-else-if="importDone && step === 2" variant="success" class="mt-1">
-        <strong>{{ importSuccessTitle }}</strong>
-        <p class="m-0 mt-1">{{ importSuccessSubtitle }}</p>
-      </ChoyDialogError>
-      <ChoyStepper :model-value="stepValue" :steps="stepperSteps" readonly class="import-panel-stepper" />
+      <ChoyDialogError v-if="bannerError" :message="bannerError" class="mt-1 shrink-0" />
 
-      <section v-if="step === 0" class="min-h-[180px]">
-        <p class="mb-3 text-muted-foreground">{{ resolvedUploadHint }}</p>
-        <p v-if="defaultFieldsHint" class="mb-3 text-muted-foreground" data-test="import-default-fields">{{ defaultFieldsHint }}</p>
+      <!--
+        Upload FormView (ImportFile) and mapping ReviewGrid are siblings so SelectionField
+        does not inherit the upload form-root. Empty drop lives only in the upload view.
+      -->
+      <div class="import-panel-body flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
         <ChoyFormView
           v-if="uploadFormStore"
           ref="uploadFormViewRef"
-          class="import-panel-upload-form flex flex-col gap-2"
+          class="import-panel-form"
+          :class="
+            hasUploadSelection
+              ? 'import-panel-form--bar shrink-0'
+              : 'import-panel-form--drop flex min-h-0 flex-1 flex-col overflow-hidden'
+          "
           :store="uploadFormStore"
+          :local-store="uploadFormStore"
           view-mode="create"
           v-bind="embeddedFormChrome"
           :initial-values="uploadFormInitialValues"
@@ -36,83 +39,143 @@ SPDX-License-Identifier: Apache-2.0
         >
           <template #default>
             <ChoyBinaryField
+              v-if="hasUploadSelection"
               :store="uploadFormStore"
               prop="ImportFile"
+              hide-label
               orientation="vertical"
               buffer-strategy="live"
               accept=".csv,text/csv"
+              class="import-panel-upload-bar shrink-0"
+              data-testid="import-panel-upload-file"
+            />
+            <ChoyBinaryField
+              v-else
+              :store="uploadFormStore"
+              prop="ImportFile"
+              hide-label
+              :compact="false"
+              orientation="vertical"
+              buffer-strategy="live"
+              accept=".csv,text/csv"
+              :upload-drop-text="csvDropLabel"
+              class="import-panel-upload-drop w-full min-h-0 flex-1"
               data-testid="import-panel-upload-file"
             />
           </template>
         </ChoyFormView>
-      </section>
 
-      <section v-else-if="step === 1" class="min-h-[180px]">
-        <p class="mb-3 text-muted-foreground">{{ mappingHint }}</p>
+        <ChoyDialogError
+          v-if="hasUploadSelection && headers.length > 0 && !hasMappedColumn"
+          variant="warning"
+          class="shrink-0"
+          :message="noMappedBanner"
+          data-testid="import-panel-no-mapped-columns"
+        />
+
         <ChoyFormView
-          v-if="mappingFormStore"
-          ref="mappingFormViewRef"
-          class="import-panel-mapping-form flex flex-col gap-2"
+          v-if="hasUploadSelection && mappingFormStore"
+          class="import-panel-mapping-form flex min-h-0 flex-1 flex-col overflow-hidden"
           :store="mappingFormStore"
-          view-mode="edit"
-          v-bind="embeddedFormChrome"
-          :cancel-handler="cancelHandler"
-          @change="onMappingFormChange"
+          :local-store="mappingFormStore"
+          view-mode="create"
+          embedded
+          :resolve-record-id-from-route="false"
         >
-          <template #default>
-            <ChoySelectionField
-              v-for="row in mappingRows"
-              :key="row.header"
-              :store="mappingFormStore"
-              :prop="mappingPropForHeader(row.header)"
-              orientation="vertical"
-              buffer-strategy="live"
-              :clearable="true"
-              :data-testid="`import-map-${mappingPropForHeader(row.header)}`"
-            />
-          </template>
+          <ChoyImportReviewGrid
+            v-model:mapping="columnMappingState"
+            class="min-h-0 flex-1"
+            :headers="headers"
+            :sample-rows="sampleRows"
+            :field-options="catalogOptions"
+            :map-placeholder="mapFieldPlaceholder"
+            :mapping-store="mappingFormStore"
+            :mapping-prop-by-header="mappingPropByHeader"
+            @mapping-change="onReviewMappingChange"
+          />
         </ChoyFormView>
-        <p v-if="previewReport" class="mt-3 text-muted-foreground">{{ previewSummary }}</p>
-        <table v-if="previewMessages.length" class="mt-3 w-full border-collapse text-sm">
-          <thead>
-            <tr class="border-b border-border text-start">
-              <th class="py-1 pr-2 font-medium">{{ rowLabel }}</th>
-              <th class="py-1 pr-2 font-medium">{{ fieldLabel }}</th>
-              <th class="py-1 pr-2 font-medium">{{ codeLabel }}</th>
-              <th class="py-1 font-medium">{{ messageLabel }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(msg, i) in previewMessages" :key="i" class="border-b border-border/60">
-              <td class="py-1 pr-2 align-top">{{ msg.row }}</td>
-              <td class="py-1 pr-2 align-top">{{ msg.field }}</td>
-              <td class="py-1 pr-2 align-top">{{ msg.code }}</td>
-              <td class="py-1 align-top">{{ msg.text }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
 
-      <section v-else class="min-h-[180px]">
-        <p v-if="!importDone && !bannerError" class="m-0 text-muted-foreground">{{ importActionLabel }}</p>
-      </section>
+        <div v-if="showValidateSummary" class="flex shrink-0 flex-col gap-2">
+          <button
+            type="button"
+            class="import-panel-preview-summary inline-flex w-fit max-w-full items-center gap-1 text-start text-sm disabled:cursor-default"
+            :class="validateSummaryToneClass"
+            data-testid="import-panel-preview-summary"
+            :disabled="!previewMessages.length"
+            :aria-expanded="previewMessagesExpanded"
+            :aria-controls="previewMessages.length ? 'import-panel-preview-messages' : undefined"
+            @click="togglePreviewMessages"
+          >
+            <ChevronRight
+              v-if="previewMessages.length"
+              class="size-3.5 shrink-0 transition-transform"
+              :class="previewMessagesExpanded ? 'rotate-90' : ''"
+              aria-hidden="true"
+            />
+            <span class="min-w-0">{{ validateSummary }}</span>
+          </button>
+          <ul
+            v-if="previewMessagesExpanded && previewMessages.length"
+            id="import-panel-preview-messages"
+            class="import-panel-preview-messages m-0 list-none overflow-auto p-0"
+            data-testid="import-panel-preview-messages"
+            :style="{ maxHeight: PREVIEW_MESSAGES_MAX_HEIGHT }"
+          >
+            <li
+              v-for="(msg, i) in previewMessages"
+              :key="i"
+              class="import-panel-preview-messages__item py-0.5 text-sm"
+            >
+              <span class="tabular-nums">{{ formatPreviewMessageRow(msg.row) }}</span>
+              <template v-if="String(msg.field || '').trim()">
+                <span> · </span>
+                <span>{{ String(msg.field).trim() }}</span>
+              </template>
+              <template v-if="String(msg.text || '').trim()">
+                <span> · </span>
+                <span>{{ String(msg.text).trim() }}</span>
+              </template>
+              <template v-if="String(msg.code || '').trim()">
+                <span> · {{ String(msg.code).trim() }}</span>
+              </template>
+            </li>
+          </ul>
+        </div>
+      </div>
 
-      <ChoyDialogFooter class="border-t border-border pt-4">
-        <ChoyButton variant="outline" :disabled="busy" @click="onFooterCancel">{{ cancelLabel }}</ChoyButton>
-        <ChoyAction v-if="step === 0" variant="default" :disabled="!canPreview" :busy="busy" @execute="uploadAndPreview">
-          {{ previewActionLabel }}
+      <ChoyDialogFooter class="shrink-0 items-center border-t border-border pt-4">
+        <p
+          v-if="footerHint"
+          class="import-panel-footer-hint me-auto max-w-[min(100%,22rem)] text-sm"
+          data-testid="import-panel-footer-hint"
+        >
+          {{ footerHint }}
+        </p>
+        <ChoyAction
+          :variant="validateActionVariant"
+          :disabled="!canValidate"
+          :busy="busy"
+          data-testid="import-panel-validate-action"
+          @execute="runValidate"
+        >
+          {{ validateActionLabel }}
         </ChoyAction>
-        <ChoyAction v-else-if="step === 1" variant="default" :disabled="!canImport" :busy="busy" @execute="commitImport">
+        <ChoyAction
+          :variant="importActionVariant"
+          :disabled="!canImport"
+          :busy="busy"
+          data-testid="import-panel-import-action"
+          @execute="commitImport"
+        >
           {{ importActionLabel }}
         </ChoyAction>
-        <ChoyButton v-else-if="importDone" variant="default" @click="finish">{{ doneLabel }}</ChoyButton>
       </ChoyDialogFooter>
     </ChoyDialogContent>
   </ChoyDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
@@ -122,18 +185,16 @@ import {
   ChoyDialogTitle,
 } from '@/web/web/components/layout/choyDialog';
 import { stripConnectErrorMessage } from '@/web/web/composables/stripConnectErrorMessage';
-import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
+import { ChevronRight } from 'lucide-vue-next';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
-import ChoyStepper, { type ChoyStepperStep } from '@/web/web/components/layout/ChoyStepper.vue';
 import ChoyFormView from '@/web/web/components/view/ChoyFormView.vue';
-import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
 import ChoyBinaryField from '@/web/web/components/field/ChoyBinaryField.vue';
 import {
-  useChoyFormDialogShell,
-  type ChoyFormDialogViewApi,
-} from '@/web/web/composables/useChoyFormDialogShell';
-import { createUiModelStore, type UiModelStore } from '@/web/web/stores/uiModelStore';
-import type { SelectionItem } from '@/web/web/stores/modelStore';
+  hasAttachment,
+  hasPendingLocalFile,
+} from '@/web/web/components/field/attachmentFieldHelpers';
+import { useChoyFormDialogShell } from '@/web/web/composables/useChoyFormDialogShell';
 import {
   describeImportFields,
   parseHeaders,
@@ -145,11 +206,17 @@ import {
 import { uploadImportCsv } from '@/core/web/import/upload_csv';
 import { createTranslate } from '@/web/web/i18n';
 import { useImportUploadForm } from '@/web/web/import/useImportUploadForm';
+import { useImportReviewMappingForm } from '@/web/web/import/useImportReviewMappingForm';
+import ChoyImportReviewGrid from '@/web/web/import/ChoyImportReviewGrid.vue';
+import {
+  IMPORT_EXTERNAL_ID_PATH,
+  buildImportCatalogFieldOptions,
+} from '@/web/web/import/importCatalogOptions';
+import { peekImportCsv } from '@/web/web/import/peekImportCsv';
+import { createModelStore } from '@/web/web/stores/registry';
+import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 
 defineOptions({ name: 'ImportPanel' });
-
-type MappingRow = { header: string; fieldPath: string };
-type UploadFile = { raw?: File | null; name?: string };
 
 const props = defineProps<{
   model: string;
@@ -170,68 +237,52 @@ function closeImportPanel(): void {
   visible.value = false;
 }
 
-const mappingFormViewRef = ref<ChoyFormDialogViewApi | null>(null);
-const mappingFormStore = shallowRef<UiModelStore | null>(null);
-const mappingPropByHeader = ref<Record<string, string>>({});
-let mappingStoreSeq = 0;
-
-const title = _t('Import');
-const defaultUploadHint = _t('Upload a UTF-8 CSV. Map columns to importable fields from the catalog.');
+const title = _t('Import data');
 const importFileLabel = _t('CSV file');
-const mappingHint = _t('Map each CSV column to an importable field. Leave blank to use the header as the field path.');
-const sameAsHeaderLabel = _t('Same as header');
-const rowLabel = _t('Row');
-const fieldLabel = _t('Field');
-const codeLabel = _t('Code');
-const messageLabel = _t('Message');
-const cancelLabel = _t('Cancel');
-const previewActionLabel = _t('Preview');
+const csvDropLabel = _t('Drop a CSV file here, or click to choose');
+const mapFieldPlaceholder = _t('Select a field…');
+const validateLabel = _t('Validate');
+const revalidateLabel = _t('Re-validate');
 const importActionLabel = _t('Import');
-const doneLabel = _t('Done');
-const importSuccessTitle = _t('Import completed');
-const importSuccessSubtitle = _t('Rows were imported successfully.');
+const noMappedBanner = _t('Map at least one column before importing.');
+const validateBeforeImportHint = _t('Validate before importing.');
+const mappingChangedHint = _t('Mapping changed. Validate again.');
+const externalIdFieldLabel = _t('External ID');
+const scalarsGroupLabel = _t('Scalars');
+const externalIdGroupLabel = _t('External ID');
+const advancedFieldLabel = _t('advanced');
 
-const resolvedUploadHint = computed(() => String(props.uploadHint || '').trim() || defaultUploadHint);
+function formatPreviewMessageRow(row: unknown): string {
+  const n = String(row ?? '').trim();
+  return _t('Row %s', n || '—');
+}
 
-const step = ref(0);
-// Labels call _t inside computed so a locale switch updates the stepper, same as Setup.
-const stepperSteps = computed<ChoyStepperStep[]>(() => [
-  { value: 'upload', label: _t('Upload CSV') },
-  { value: 'preview', label: _t('Preview') },
-  { value: 'import', label: _t('Import') },
-]);
-const stepValue = computed(() => stepperSteps.value[step.value]?.value ?? 'upload');
+/** Cap expanded preview rows so the dialog footer stays on screen. */
+const PREVIEW_MESSAGES_MAX_HEIGHT = '12rem';
+
 const busy = ref(false);
-
-const {
-  embeddedFormChrome,
-  cancelHandler,
-  onFooterCancel,
-  dismissible: dialogDismissible,
-} = useChoyFormDialogShell({
-  onClose: closeImportPanel,
-  formViewRef: mappingFormViewRef,
-  saving: busy,
-  skipFormCancel: () => !mappingFormStore.value || step.value !== 1,
-});
+/** Preview message rows stay collapsed until the user expands them. */
+const previewMessagesExpanded = ref(false);
 
 const selectedFile = ref<File | null>(null);
 const sourceRef = ref('');
 const headers = ref<string[]>([]);
-const mappingRows = ref<MappingRow[]>([]);
+const sampleRows = ref<string[][]>([]);
+const columnMappingState = ref<Record<string, string>>({});
 const catalogFields = ref<ImportFieldNode[]>([]);
 const catalogDefaults = ref<string[]>([]);
 const catalogError = ref('');
 const previewReport = ref<ImportReport | null>(null);
-const importDone = ref(false);
 const importError = ref('');
+/** True after mapping edits clear a prior Validate result. */
+const mappingNeedsRevalidate = ref(false);
+/** FieldsGet-translated titles for the active model (root field names). */
+const fieldTitleByName = shallowRef<Record<string, string>>({});
 
 const bannerError = computed(() => {
   const catalog = String(catalogError.value || '').trim();
   const importMsg = String(importError.value || '').trim();
-  if (step.value === 0) return catalog || importMsg;
-  if (step.value === 2 && !importDone.value) return importMsg;
-  return '';
+  return catalog || importMsg;
 });
 
 let sessionToken = 0;
@@ -239,45 +290,101 @@ let previewAbort: AbortController | null = null;
 let catalogAbort: AbortController | null = null;
 
 const previewMessages = computed(() => previewReport.value?.messages ?? []);
-const previewSummary = computed(() => {
+const validateFailed = computed(() => (previewReport.value?.stats?.error ?? 0) > 0);
+const validateSummary = computed(() => {
   const stats = previewReport.value?.stats;
   if (!stats) return '';
-  return `Preview: ${stats.ok ?? 0} ok, ${stats.error ?? 0} errors, ${stats.total ?? 0} total`;
+  if ((stats.error ?? 0) > 0) {
+    return _t(
+      'Validation: %s succeeded, %s failed (%s rows)',
+      String(stats.ok ?? 0),
+      String(stats.error ?? 0),
+      String(stats.total ?? 0),
+    );
+  }
+  return _t('Validated: %s rows', String(stats.total ?? 0));
 });
-const canImport = computed(
-  () => !!sourceRef.value && previewReport.value != null && (previewReport.value.stats?.error ?? 0) === 0,
+const validateSummaryToneClass = computed(() =>
+  validateFailed.value ? 'import-panel-preview-summary--error' : 'import-panel-preview-summary--ok',
 );
-const defaultFieldsHint = computed(() => catalogDefaults.value.filter(Boolean).join(', '));
 
-const catalogOptions = computed(() => {
-  const out: Array<{ path: string; label: string }> = [];
-  const walk = (nodes: ImportFieldNode[] | null | undefined) => {
-    if (nodes == null) {
-      return;
-    }
-    for (const node of nodes) {
-      const path = String(node.path == null ? '' : node.path).trim();
-      const children = node.children;
-      if (children != null && children.length > 0) {
-        walk(children);
-        continue;
-      }
-      if (!path) continue;
-      const label = String(node.label || path).trim() || path;
-      out.push({ path, label: `${label} (${path})` });
-    }
-  };
-  walk(catalogFields.value);
-  return out;
+function togglePreviewMessages(): void {
+  if (!previewMessages.value.length) return;
+  previewMessagesExpanded.value = !previewMessagesExpanded.value;
+}
+
+const hasMappedColumn = computed(() =>
+  Object.values(columnMappingState.value).some(v => String(v ?? '').trim() !== ''),
+);
+
+/** Show validate outcome after an explicit Validate click (pass or fail). */
+const showValidateSummary = computed(
+  () => hasMappedColumn.value && previewReport.value != null,
+);
+
+const canValidate = computed(() => !!sourceRef.value && hasMappedColumn.value);
+
+/** Import stays gated on a successful explicit Validate. */
+const canImport = computed(
+  () =>
+    !!sourceRef.value &&
+    hasMappedColumn.value &&
+    previewReport.value != null &&
+    (previewReport.value.stats?.error ?? 0) === 0,
+);
+
+const validateActionLabel = computed(() =>
+  previewReport.value != null ? revalidateLabel : validateLabel,
+);
+
+/** Validate is primary until Import becomes available. */
+const validateActionVariant = computed(() => (canImport.value ? 'outline' : 'default'));
+const importActionVariant = computed(() => (canImport.value ? 'default' : 'outline'));
+
+const footerHint = computed(() => {
+  if (!canValidate.value) return '';
+  if (mappingNeedsRevalidate.value) return mappingChangedHint;
+  if (previewReport.value == null) return validateBeforeImportHint;
+  return '';
 });
 
+const catalogOptions = computed(() =>
+  buildImportCatalogFieldOptions(catalogFields.value, {
+    translate: {
+      fieldString: name => fieldTitleByName.value[name],
+      externalIdLabel: () => externalIdFieldLabel,
+    },
+    scalarsGroup: scalarsGroupLabel,
+    externalIdGroup: externalIdGroupLabel,
+    advancedLabel: advancedFieldLabel,
+  }),
+);
+
+async function refreshFieldTitles(): Promise<void> {
+  const model = String(props.model || '').trim();
+  if (!model || !model.includes('.')) {
+    fieldTitleByName.value = {};
+    return;
+  }
+  try {
+    const store = createModelStore(model);
+    await store.ensureFieldsGet(undefined, [...FIELD_PRESENTATION_FIELDS_GET_ATTRS]);
+    const next: Record<string, string> = {};
+    for (const name of Object.keys(store.metadata?.fields ?? {})) {
+      const title = store.getFieldsGetTranslatedString(name);
+      if (title && String(title).trim()) next[name] = String(title).trim();
+    }
+    fieldTitleByName.value = next;
+  } catch {
+    fieldTitleByName.value = {};
+  }
+}
+
+/** Mapping sent to hub: include empty strings so unknown columns are skipped. */
 const resolvedMapping = computed(() => {
   const mapping: Record<string, string> = {};
-  for (const row of mappingRows.value) {
-    const header = String(row.header ?? '').trim();
-    const fieldPath = String(row.fieldPath ?? '').trim();
-    if (!header || !fieldPath) continue;
-    mapping[header] = fieldPath;
+  for (const header of headers.value) {
+    mapping[header] = String(columnMappingState.value[header] ?? '').trim();
   }
   return mapping;
 });
@@ -294,14 +401,18 @@ function invalidateSession() {
   catalogAbort = null;
 }
 
+/** Last File that already triggered auto upload→parse (dedupe identical picks). */
+let lastAutoUploadFile: File | null = null;
+
 function clearUploadDerivedState() {
-  // New or cleared file must not reuse a prior upload sourceRef / mapping / preview.
   sourceRef.value = '';
   headers.value = [];
-  mappingRows.value = [];
-  mappingFormStore.value = null;
-  mappingPropByHeader.value = {};
+  sampleRows.value = [];
+  columnMappingState.value = {};
   previewReport.value = null;
+  mappingNeedsRevalidate.value = false;
+  previewMessagesExpanded.value = false;
+  lastAutoUploadFile = null;
 }
 
 function invalidateImportBusy(): void {
@@ -330,276 +441,263 @@ const {
   clearUploadDerivedState,
 });
 
-function sanitizeHeaderFieldName(header: string, used: Set<string>): string {
-  let base = String(header || '')
-    .trim()
-    .replace(/[^\w]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .replace(/_+/g, '_');
-  if (!base) {
-    base = 'column';
-  }
-  if (/^\d/.test(base)) {
-    base = `c_${base}`;
-  }
-  let name = base;
-  let seq = 2;
-  while (used.has(name)) {
-    name = `${base}_${seq}`;
-    seq += 1;
-  }
-  used.add(name);
-  return name;
-}
+const {
+  mappingFormStore,
+  mappingPropByHeader,
+  disposeMappingForm,
+} = useImportReviewMappingForm({
+  headers,
+  fieldOptions: catalogOptions,
+  mapping: columnMappingState,
+});
 
-function mappingSelectionItems(): SelectionItem[] {
-  const items: SelectionItem[] = [{ value: '', label: sameAsHeaderLabel }];
-  for (const opt of catalogOptions.value) {
-    items.push({ value: opt.path, label: opt.label });
-  }
-  return items;
-}
+const {
+  embeddedFormChrome,
+  dismissible: dialogDismissible,
+} = useChoyFormDialogShell({
+  onClose: closeImportPanel,
+  formViewRef: uploadFormViewRef,
+  saving: busy,
+  skipFormCancel: () => true,
+});
 
-function mappingPropForHeader(header: string): string {
-  return mappingPropByHeader.value[header] ?? '';
-}
+/** Compact file bar vs empty-table drop target (mutually exclusive BinaryField mounts). */
+const hasUploadSelection = computed(() => {
+  if (selectedFile.value || String(sourceRef.value || '').trim()) return true;
+  const raw = uploadFormStore.value?.getField('ImportFile');
+  return hasPendingLocalFile(raw) || hasAttachment(raw);
+});
 
-/** Prefer FormView draft; fall back to UiModel store (read-only — no store writes). */
-function mappingFormValues(): Record<string, unknown> {
-  const draft = mappingFormViewRef.value?.getFormData?.() as Record<string, unknown> | undefined;
-  if (draft && typeof draft === 'object') {
-    return draft;
-  }
-  return mappingFormStore.value?.getValues() ?? {};
-}
-
-/** Mirror FormView draft into the UiModel store so store-backed readers stay aligned. */
-function syncStoreFromDraft(): void {
-  const draft = mappingFormViewRef.value?.getFormData?.() as Record<string, unknown> | undefined;
-  const store = mappingFormStore.value;
-  if (!draft || typeof draft !== 'object' || !store) return;
-  for (const name of store.fieldNames) {
-    if (Object.prototype.hasOwnProperty.call(draft, name)) {
-      store.setField(name, draft[name]);
-    }
-  }
-}
-
-function syncMappingRowsFromStore(): void {
-  const store = mappingFormStore.value;
-  if (!store) {
-    return;
-  }
-  const values = mappingFormValues();
-  for (const row of mappingRows.value) {
-    const prop = mappingPropForHeader(row.header);
-    if (!prop) {
-      continue;
-    }
-    row.fieldPath = String(values[prop] ?? '').trim();
-  }
-}
-
-function onMappingFormChange() {
-  syncStoreFromDraft();
-  syncMappingRowsFromStore();
-  onMappingChange();
-}
-
-function rebuildMappingFormStore(): void {
-  if (!mappingRows.value.length) {
-    mappingFormStore.value = null;
-    mappingPropByHeader.value = {};
-    return;
-  }
-  const used = new Set<string>();
-  const propByHeader: Record<string, string> = {};
-  const selection = mappingSelectionItems();
-  const fields = mappingRows.value.map(row => {
-    const prop = sanitizeHeaderFieldName(row.header, used);
-    propByHeader[row.header] = prop;
-    return {
-      name: prop,
-      label: row.header,
-      type: 'selection' as const,
-      selection,
-    };
-  });
-  const initialValues: Record<string, unknown> = {};
-  for (const row of mappingRows.value) {
-    const prop = propByHeader[row.header];
-    if (prop) {
-      initialValues[prop] = row.fieldPath ?? '';
-    }
-  }
-  mappingPropByHeader.value = propByHeader;
-  mappingFormStore.value = createUiModelStore({
-    storeId: `ui-model:import-mapping:${++mappingStoreSeq}`,
-    fields,
-    initialValues,
-  });
-}
-
-function onFileSelected(uploadFile: UploadFile) {
-  applySelectedUploadFile(uploadFile);
-}
-
-function onFileRemoved() {
-  clearUploadFile();
-}
+// Keep upload helpers reachable from unit tests via setupState.
+void applySelectedUploadFile;
+void clearUploadFile;
+void canPreview;
 
 function flattenPaths(nodes: ImportFieldNode[]): string[] {
   const out: string[] = [];
+  const seen = new Set<string>();
   const walk = (list: ImportFieldNode[] | null | undefined) => {
-    if (list == null) {
-      return;
-    }
+    if (list == null) return;
     for (let i = 0; i < list.length; i += 1) {
-      const node = list[i];
-      const rawPath = node.path;
-      const path = String(rawPath == null ? '' : rawPath).trim();
+      const node = list[i]!;
+      const path = String(node.path == null ? '' : node.path).trim();
       const children = node.children;
-      if (children != null && children.length > 0) {
-        walk(children);
-        continue;
+      // Include parents too — translated fields are importable at the parent path.
+      if (path && !seen.has(path)) {
+        seen.add(path);
+        out.push(path);
       }
-      if (path === '') {
-        continue;
-      }
-      out.push(path);
+      if (children != null && children.length > 0) walk(children);
     }
   };
   walk(nodes);
   return out;
 }
 
-function buildMappingRows(csvHeaders: string[]): MappingRow[] {
+function buildInitialMapping(csvHeaders: string[]): Record<string, string> {
   const propMap = props.columnMapping ?? {};
+  // Match CSV headers against catalog paths (header ≡ path), including the reserved
+  // ExternalId slot and expanded M2O lookup children.
   const paths = new Set(flattenPaths(catalogFields.value));
-  return csvHeaders.map(header => {
-    const fromProp = String(propMap[header] ?? '').trim();
-    if (fromProp) {
-      return { header, fieldPath: fromProp };
+  paths.add(IMPORT_EXTERNAL_ID_PATH);
+  for (const opt of catalogOptions.value) {
+    const path = String(opt.value || '').trim();
+    if (path) paths.add(path);
+  }
+  for (const raw of catalogDefaults.value) {
+    const path = String(raw || '').trim();
+    if (path) paths.add(path);
+  }
+  // Catalog + defaults both empty (e.g. DescribeImportFields failed): assume export-style path headers.
+  const identityFallback = paths.size <= 1 && !catalogFields.value.length;
+  const mapping: Record<string, string> = {};
+  for (const header of csvHeaders) {
+    if (Object.prototype.hasOwnProperty.call(propMap, header)) {
+      mapping[header] = String(propMap[header] ?? '').trim();
+      continue;
     }
-    if (paths.has(header)) {
-      return { header, fieldPath: header };
-    }
-    return { header, fieldPath: '' };
-  });
+    mapping[header] = paths.has(header) || identityFallback ? header : '';
+  }
+  return mapping;
 }
 
-function onMappingChange() {
-  // Mapping edits invalidate the last dry-run; Import stays disabled until Preview again.
-  previewReport.value = null;
+function mappingsEqual(a: Record<string, string>, b: Record<string, string>): boolean {
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    if (String(a[key] ?? '') !== String(b[key] ?? '')) return false;
+  }
+  return true;
 }
 
-watch(
-  () => {
-    const store = mappingFormStore.value;
-    if (!store) {
-      return null;
-    }
-    return { store, values: store.fieldNames.map(name => store.getField(name)) };
-  },
-  (next, prev) => {
-    if (!next) return;
-    syncMappingRowsFromStore();
-    // Store swap is a rebuild (new headers), not a user mapping edit.
-    if (prev?.store === next.store) {
-      onMappingChange();
-    }
-  },
-);
-
-watch(catalogOptions, (_next, prev) => {
-  const store = mappingFormStore.value;
-  if (!store) {
+function onReviewMappingChange(next: Record<string, string>): void {
+  const normalized = { ...next };
+  if (mappingsEqual(columnMappingState.value, normalized)) {
     return;
   }
-  const selection = mappingSelectionItems();
-  const valid = new Set(selection.map(item => String(item.value ?? '')));
-  for (const name of store.fieldNames) {
-    store.setFieldSelection(name, selection);
-    const current = String(store.getField(name) ?? '');
-    if (current && !valid.has(current)) {
-      store.setField(name, '');
+  columnMappingState.value = normalized;
+  // Drop in-flight Validate so a stale preview cannot arm Import for the new mapping.
+  previewAbort?.abort();
+  previewAbort = null;
+  // Mapping edits invalidate prior Validate; user must click Validate again.
+  if (previewReport.value != null) {
+    mappingNeedsRevalidate.value = true;
+  }
+  previewReport.value = null;
+  previewMessagesExpanded.value = false;
+}
+
+async function expandCatalogLookups(
+  nodes: ImportFieldNode[],
+  signal: AbortSignal,
+): Promise<ImportFieldNode[]> {
+  const out: ImportFieldNode[] = [];
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i]!;
+    const path = String(node.path ?? '').trim();
+    if (!path || node.expandable !== true) {
+      out.push(node);
+      continue;
+    }
+    try {
+      const childResp = await describeImportFields(props.model, signal, path);
+      out.push({
+        ...node,
+        children: childResp.fields ?? [],
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') throw err;
+      // Keep expandable stub so mapping still lists the bare FK path.
+      out.push(node);
     }
   }
-  // Keep mappingRows.fieldPath in sync after clearing stale store values.
-  syncMappingRowsFromStore();
-  // Skip the first run (prev undefined): only invalidate after a real catalog refresh.
-  if (prev !== undefined) {
-    previewReport.value = null;
-  }
-});
+  return out;
+}
 
 async function loadCatalog() {
   catalogError.value = '';
   catalogFields.value = [];
   catalogDefaults.value = [];
-  if (!String(props.model || '').trim()) {
-    return;
-  }
+  fieldTitleByName.value = {};
+  if (!String(props.model || '').trim()) return;
   const token = sessionToken;
   catalogAbort?.abort();
   const request = new AbortController();
   catalogAbort = request;
   try {
+    await refreshFieldTitles();
+    if (!isActiveSession(token) || catalogAbort !== request) return;
     const resp = await describeImportFields(props.model, request.signal);
-    if (!isActiveSession(token) || catalogAbort !== request) {
-      return;
-    }
-    catalogFields.value = resp.fields ?? [];
+    if (!isActiveSession(token) || catalogAbort !== request) return;
+    const root = resp.fields ?? [];
+    catalogFields.value = await expandCatalogLookups(root, request.signal);
+    if (!isActiveSession(token) || catalogAbort !== request) return;
     catalogDefaults.value = resp.defaultFields ?? [];
   } catch (err) {
-    if (!isActiveSession(token) || catalogAbort !== request) {
-      return;
-    }
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return;
-    }
+    if (!isActiveSession(token) || catalogAbort !== request) return;
+    if (err instanceof DOMException && err.name === 'AbortError') return;
     catalogError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
   }
 }
 
 function resetState() {
   invalidateSession();
-  step.value = 0;
   busy.value = false;
   selectedFile.value = null;
   sourceRef.value = '';
   headers.value = [];
-  mappingRows.value = [];
-  mappingFormStore.value = null;
-  mappingPropByHeader.value = {};
+  sampleRows.value = [];
+  columnMappingState.value = {};
   previewReport.value = null;
-  importDone.value = false;
+  mappingNeedsRevalidate.value = false;
   importError.value = '';
   catalogError.value = '';
+  lastAutoUploadFile = null;
   disposeUploadForm();
+  disposeMappingForm();
 }
 
 function preparePanelOpen() {
   rebuildUploadFormStore(null);
+  // Prefetch catalog so mapping can resolve as soon as headers arrive.
+  void loadCatalog();
 }
 
-async function uploadAndPreview() {
-  const { pendingFile, existingObjectId, raw } = resolvePreviewSource();
-  if (!pendingFile && !existingObjectId && !sourceRef.value) return;
+async function peekSampleFromFile(file: File | null): Promise<void> {
+  if (!file) {
+    sampleRows.value = [];
+    return;
+  }
+  try {
+    const peeked = await peekImportCsv(file);
+    sampleRows.value = peeked.rows;
+  } catch {
+    sampleRows.value = [];
+  }
+}
 
-  syncMappingRowsFromStore();
+/** Explicit full-file dry-run; required before Import. */
+async function runValidate(): Promise<void> {
+  if (!sourceRef.value || !hasMappedColumn.value) {
+    previewReport.value = null;
+    return;
+  }
   const token = sessionToken;
+  const mappingAtStart = { ...resolvedMapping.value };
   busy.value = true;
   importError.value = '';
+  mappingNeedsRevalidate.value = false;
+  previewMessagesExpanded.value = false;
   previewAbort?.abort();
   previewAbort = new AbortController();
   const signal = previewAbort.signal;
   try {
-    if (!catalogFields.value.length && !catalogError.value) {
+    const previewResp = await previewImport(
+      {
+        targetModel: props.model,
+        sourceRef: sourceRef.value,
+        companyId: props.companyId ?? '',
+        columnMapping: mappingAtStart,
+      },
+      signal,
+    );
+    if (!isActiveSession(token)) return;
+    // Mapping may have changed (and aborted) while preview was in flight.
+    if (!mappingsEqual(resolvedMapping.value, mappingAtStart)) return;
+    previewReport.value = previewResp.report ?? null;
+  } catch (err) {
+    if (!isActiveSession(token)) return;
+    if (err instanceof DOMException && err.name === 'AbortError') return;
+    if (!mappingsEqual(resolvedMapping.value, mappingAtStart)) return;
+    previewReport.value = null;
+    importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
+  } finally {
+    if (isActiveSession(token)) busy.value = false;
+  }
+}
+
+/** Upload CSV + parse headers/sample only — does not run dry-run Validate. */
+async function uploadSelectedCsv() {
+  const { pendingFile, existingObjectId, raw } = resolvePreviewSource();
+  if (!pendingFile && !existingObjectId && !sourceRef.value) return;
+
+  const token = sessionToken;
+  busy.value = true;
+  importError.value = '';
+  previewReport.value = null;
+  mappingNeedsRevalidate.value = false;
+  previewMessagesExpanded.value = false;
+  previewAbort?.abort();
+  previewAbort = new AbortController();
+  const signal = previewAbort.signal;
+  try {
+    // Always retry when the field tree is empty (do not stick on a prior catalogError).
+    if (!catalogFields.value.length) {
+      catalogError.value = '';
       await loadCatalog();
       if (!isActiveSession(token)) return;
     }
-    // Re-preview after mapping edits reuses the uploaded source and keeps user row edits.
     let ref = sourceRef.value;
     if (!ref) {
       if (existingObjectId && !pendingFile) {
@@ -611,6 +709,7 @@ async function uploadAndPreview() {
         });
         if (!isActiveSession(token)) return;
         writeStagedAttachment(ref, raw, pendingFile);
+        await peekSampleFromFile(pendingFile);
       } else {
         return;
       }
@@ -618,40 +717,42 @@ async function uploadAndPreview() {
       sourceRef.value = ref;
       const headerResp = await parseHeaders(ref, signal);
       if (!isActiveSession(token)) return;
-      headers.value = headerResp.headers ?? [];
-      mappingRows.value = buildMappingRows(headers.value);
-      rebuildMappingFormStore();
+      const nextHeaders = headerResp.headers ?? [];
+      // Mapping before headers so the grid rebuild sees identity values on first paint.
+      columnMappingState.value = buildInitialMapping(nextHeaders);
+      headers.value = nextHeaders;
+      if (!pendingFile && selectedFile.value) {
+        await peekSampleFromFile(selectedFile.value);
+      }
+    } else if (headers.value.length === 0) {
+      // File chrome / sourceRef can exist while headers never landed (failed first pass).
+      const headerResp = await parseHeaders(ref, signal);
+      if (!isActiveSession(token)) return;
+      const nextHeaders = headerResp.headers ?? [];
+      columnMappingState.value = buildInitialMapping(nextHeaders);
+      headers.value = nextHeaders;
+      if (selectedFile.value) await peekSampleFromFile(selectedFile.value);
     }
-    syncMappingRowsFromStore();
-    const previewResp = await previewImport(
-      {
-        targetModel: props.model,
-        sourceRef: ref,
-        companyId: props.companyId ?? '',
-        columnMapping: resolvedMapping.value,
-      },
-      signal,
-    );
-    if (!isActiveSession(token)) return;
-    previewReport.value = previewResp.report ?? null;
-    step.value = 1;
+    lastAutoUploadFile = pendingFile || selectedFile.value || lastAutoUploadFile;
   } catch (err) {
     if (!isActiveSession(token)) return;
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return;
-    }
+    if (err instanceof DOMException && err.name === 'AbortError') return;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
-    step.value = 2;
   } finally {
-    if (isActiveSession(token)) {
-      busy.value = false;
-    }
+    if (isActiveSession(token)) busy.value = false;
   }
 }
 
+/** Auto-run upload→parse once a new CSV File is selected (Validate stays explicit). */
+watch(selectedFile, file => {
+  if (!(file instanceof File) || busy.value) return;
+  if (file === lastAutoUploadFile) return;
+  lastAutoUploadFile = file;
+  void uploadSelectedCsv();
+});
+
 async function commitImport() {
-  if (!sourceRef.value) return;
-  syncMappingRowsFromStore();
+  if (!sourceRef.value || !canImport.value) return;
   const token = sessionToken;
   busy.value = true;
   importError.value = '';
@@ -663,43 +764,199 @@ async function commitImport() {
       columnMapping: resolvedMapping.value,
     });
     if (!isActiveSession(token)) return;
-    const errCount = res.report?.stats?.error ?? 0;
+    const stats = res.report?.stats;
+    const errCount = stats?.error ?? 0;
     if (errCount > 0) {
       const firstMsg = res.report?.messages?.find(m => m?.text)?.text;
-      importError.value = firstMsg || `Import failed with ${errCount} error(s).`;
-      step.value = 2;
+      importError.value = firstMsg || _t('Import failed with %s error(s).', String(errCount));
       return;
     }
-    importDone.value = true;
-    step.value = 2;
+    const ok = String(stats?.ok ?? 0);
+    const error = String(stats?.error ?? 0);
+    const total = String(stats?.total ?? 0);
+    ChoyMessage.success(_t('Import finished: %s ok, %s errors (%s total)', ok, error, total));
     emit('imported');
+    visible.value = false;
   } catch (err) {
     if (!isActiveSession(token)) return;
     importError.value = stripConnectErrorMessage(err) || (err instanceof Error ? err.message : String(err));
-    step.value = 2;
   } finally {
-    if (isActiveSession(token)) {
-      busy.value = false;
-    }
+    if (isActiveSession(token)) busy.value = false;
   }
 }
 
-function finish() {
-  visible.value = false;
-}
-
-watch(visible, value => {
-  if (!value) {
-    resetState();
-    return;
-  }
-  preparePanelOpen();
+watch(previewReport, () => {
+  previewMessagesExpanded.value = false;
 });
 
-onMounted(() => {
-  if (visible.value) {
+watch(
+  visible,
+  value => {
+    if (!value) {
+      resetState();
+      return;
+    }
     preparePanelOpen();
-  }
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  previewAbort?.abort();
+  catalogAbort?.abort();
 });
 </script>
 
+<style scoped>
+.import-panel-form,
+.import-panel-mapping-form {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+  Selected-file bar must not grow: shared .import-panel-form { flex: 1 }
+  would stretch the Attachment card into a tall empty bordered shell under
+  the filename row (especially visible after Replace).
+*/
+.import-panel-form--bar {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.import-panel-form :deep([data-testid='form-sheet']),
+.import-panel-form :deep(.choy-form-view__sheet),
+.import-panel-form :deep(form),
+.import-panel-mapping-form :deep([data-testid='form-sheet']),
+.import-panel-mapping-form :deep(.choy-form-view__sheet),
+.import-panel-mapping-form :deep(form),
+.import-panel-mapping-form :deep(.choy-view-base__sheet),
+.import-panel-mapping-form :deep(.choy-view-base__body) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.import-panel-form--bar :deep([data-slot='view-container']),
+.import-panel-form--bar :deep([data-slot='view-body']),
+.import-panel-form--bar :deep([data-testid='form-sheet']),
+.import-panel-form--bar :deep(.choy-form-view__sheet),
+.import-panel-form--bar :deep(.choy-view-base__sheet),
+.import-panel-form--bar :deep(.choy-view-base__body),
+.import-panel-form--bar :deep(form) {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Flat toolbar row — not an input card (kit Attachment defaults border + shadow). */
+.import-panel-upload-bar :deep([data-slot='attachment'].choy-attachment-current) {
+  width: 100%;
+  height: auto;
+  min-height: var(--choy-control-height, 2rem);
+  flex-wrap: nowrap;
+  align-self: stretch;
+  border-color: transparent;
+  border-width: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Empty-state drop: fill the dialog body under the title (not nested in ReviewGrid). */
+.import-panel-form--drop :deep([data-testid='form-sheet']),
+.import-panel-form--drop :deep(.choy-view-base__sheet),
+.import-panel-form--drop :deep(.choy-view-base__body) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.import-panel-upload-drop {
+  display: flex !important;
+  height: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.import-panel-upload-drop :deep([data-slot='field-content']),
+.import-panel-upload-drop :deep(.choy-field-base__content),
+.import-panel-upload-drop :deep(.choy-field-base__body),
+.import-panel-upload-drop :deep(.choy-field-base__edit-wrap),
+.import-panel-upload-drop :deep(.choy-field-base__edit-control),
+.import-panel-upload-drop :deep(.choy-binary-field),
+.import-panel-upload-drop :deep(label.choy-binary-upload) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.import-panel-upload-drop :deep(.choy-attachment-upload--drag) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 100% !important; /* override kit min-h-32 */
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  border-style: dashed;
+  border-width: 1px;
+  border-color: color-mix(in oklab, var(--border) 85%, var(--primary));
+  background: color-mix(in oklab, var(--muted) 35%, transparent);
+  box-shadow: none;
+}
+.import-panel-upload-drop :deep(label.choy-binary-upload:hover .choy-attachment-upload--drag),
+.import-panel-upload-drop :deep(label.choy-binary-upload:focus-within .choy-attachment-upload--drag) {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+
+.import-panel-footer-hint {
+  margin: 0;
+  line-height: 1.25;
+  color: color-mix(in oklab, var(--muted-foreground) 90%, var(--background));
+}
+
+/* Validate outcome line — not a toast card. */
+.import-panel-preview-summary {
+  cursor: default;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.import-panel-preview-summary--error {
+  cursor: pointer;
+  color: var(--destructive);
+}
+.import-panel-preview-summary--error:hover:not(:disabled) span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.import-panel-preview-summary--ok {
+  color: var(--muted-foreground);
+}
+.import-panel-preview-summary:disabled {
+  cursor: default;
+}
+
+.import-panel-preview-messages {
+  overflow: auto;
+  /* Prefer scoped tokens — Tailwind muted utilities can be missing at runtime. */
+  padding-inline-start: 1.25rem;
+  color: color-mix(in oklab, var(--muted-foreground) 85%, var(--background));
+}
+.import-panel-preview-messages__item {
+  word-break: break-word;
+}
+</style>

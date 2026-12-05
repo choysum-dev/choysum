@@ -396,6 +396,11 @@ msgctxt "base.model.Language.fields"
 msgid "None ([])"
 msgstr "无 ([])"
 
+#: service/models/language.ts:365
+msgctxt "base.model.Language.fields"
+msgid "Number Preview"
+msgstr "数字预览"
+
 #: service/models/language.ts:222
 msgctxt "base.model.Language.fields"
 msgid "POSIX locale code (e.g. en_US); cannot be changed after create."
@@ -1051,7 +1056,7 @@ msgctxt "service/models/exchange_rate"
 msgid "Rate must be greater than 0"
 msgstr "Rate 必须大于 0"
 
-#: service/models/language.ts:602
+#: service/models/language.ts:623
 msgctxt "service/models/language"
 msgid "At least one language must stay active"
 msgstr "至少需要保留一门启用的语言"
@@ -1071,47 +1076,47 @@ msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is still referenced by inactive users."
 msgstr "无法停用仍被停用用户引用的语言。"
 
-#: service/models/language.ts:458 service/models/language.ts:507
+#: service/models/language.ts:479 service/models/language.ts:528
 msgctxt "service/models/language"
 msgid "Code or LanguageId is required"
 msgstr "必须提供 Code 或 LanguageId"
 
-#: service/models/language.ts:406 service/models/language.ts:431
+#: service/models/language.ts:427 service/models/language.ts:452
 msgctxt "service/models/language"
 msgid "Id is required"
 msgstr "必须提供 Id"
 
-#: service/models/language.ts:575
+#: service/models/language.ts:596
 msgctxt "service/models/language"
 msgid "Language code cannot be changed"
 msgstr "语言代码不可修改"
 
-#: service/models/language.ts:472
+#: service/models/language.ts:493
 msgctxt "service/models/language"
 msgid "Language code is required"
 msgstr "必须提供语言代码"
 
-#: service/models/language.ts:411 service/models/language.ts:436 service/models/language.ts:467 service/models/language.ts:528
+#: service/models/language.ts:432 service/models/language.ts:457 service/models/language.ts:488 service/models/language.ts:549
 msgctxt "service/models/language"
 msgid "Language not found"
 msgstr "未找到语言"
 
-#: service/models/language.ts:556
+#: service/models/language.ts:577
 msgctxt "service/models/language"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr "姓名格式必须包含 {FirstName} 和/或 {LastName}"
 
-#: service/models/language.ts:480
+#: service/models/language.ts:501
 msgctxt "service/models/language"
 msgid "Terminology reload is not available in this runtime"
 msgstr "当前运行时不可用术语重载"
 
-#: service/models/language.ts:607
+#: service/models/language.ts:628
 msgctxt "service/models/language"
 msgid "The root language en_US cannot be deactivated"
 msgstr "根语言 en_US 不可停用"
 
-#: service/models/language.ts:582
+#: service/models/language.ts:603
 msgctxt "service/models/language"
 msgid "Use Language.Activate or Language.Deactivate to change active state"
 msgstr "请使用 Language.Activate 或 Language.Deactivate 更改启用状态"

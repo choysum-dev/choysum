@@ -64,35 +64,6 @@ func ListFields(db *gorm.DB, model *meta.Model) ([]meta.Field, error) {
 	return fields, nil
 }
 
-func fieldIsManyToOne(field *meta.Field) bool {
-	if field == nil {
-		return false
-	}
-	ft := strings.TrimSpace(field.FieldType)
-	return ft == "ManyToOne" || ft == "ManyToOneRef" || strings.EqualFold(field.Relation, "ManyToOne")
-}
-
-func fieldRelationTarget(field *meta.Field) (string, error) {
-	if field == nil {
-		return "", fmt.Errorf("field is required")
-	}
-	target := strings.TrimSpace(field.RelationModel)
-	if target == "" {
-		if spec, err := field.GetResolvedSpec(); err == nil && spec != nil && spec.Structural.Relation != nil {
-			if v, ok := spec.Structural.Relation["targetModel"].(string); ok {
-				target = strings.TrimSpace(v)
-			}
-		}
-	}
-	if target == "" {
-		return "", fmt.Errorf("ManyToOne field %s has no RelationModel", field.Name)
-	}
-	if !strings.Contains(target, ".") {
-		return "", fmt.Errorf("ManyToOne target %q must be app.Model", target)
-	}
-	return target, nil
-}
-
 func fieldIsUnique(field *meta.Field) bool {
 	if field == nil || field.Name == "Id" {
 		return false

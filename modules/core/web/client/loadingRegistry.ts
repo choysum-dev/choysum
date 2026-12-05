@@ -336,7 +336,12 @@ export async function runWithLoading<T>(opts: LoadingOpts, fn: () => Promise<T>)
 
   if (ownsBar) addBar();
   if (ownsUserBusy) addUserBusy();
-  if (!silent && layer === 'surface' && target) acquireSurface(target, mode);
+  if (!silent && layer === 'surface' && target) {
+    acquireSurface(target, mode);
+    // Destination surface owns settlement: drop idle settle so a late timer cannot
+    // clear the nav ticket between afterEach grace and surface finally.
+    if (navGeneration) clearNavIdleSettle();
+  }
   if (!silent && layer === 'control' && target) acquireControl(target, pendingLabel);
 
   try {
@@ -380,7 +385,10 @@ export function runWithLoadingSync<T>(opts: LoadingOpts, fn: () => T): T {
   stack.push(frame);
   if (ownsBar) addBar();
   if (ownsUserBusy) addUserBusy();
-  if (!silent && layer === 'surface' && target) acquireSurface(target, mode);
+  if (!silent && layer === 'surface' && target) {
+    acquireSurface(target, mode);
+    if (navGeneration) clearNavIdleSettle();
+  }
   if (!silent && layer === 'control' && target) acquireControl(target, pendingLabel);
   try {
     return fn();

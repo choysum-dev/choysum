@@ -1166,6 +1166,21 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr "外部 ID 键的 module 与 name 均不能为空"
 
+#: service/models/model_data.ts:162
+msgctxt "service/models/model_data"
+msgid "model %s is not registered"
+msgstr "模型 %s 未注册"
+
+#: service/models/model_data.ts:111 service/models/model_data.ts:121
+msgctxt "service/models/model_data"
+msgid "model must be application.Model"
+msgstr "模型必须为 application.Model"
+
+#: service/models/model_data.ts:104
+msgctxt "service/models/model_data"
+msgid "res id is required"
+msgstr "需要提供 res id"
+
 #: service/models/module_catalog.ts:233
 msgctxt "service/models/module_catalog"
 msgid "enqueue returned empty job id"
@@ -1246,37 +1261,262 @@ msgctxt "service/models/ui_resource"
 msgid "Cycle detected: %s cannot be assigned under one of its descendants"
 msgstr "检测到循环：%s 不能挂到其子孙节点下"
 
-#: web/menu/menus.ts:63
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:40
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Also %s dependencies with no changes"
+msgstr "另有 %s 个依赖无需变更"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:69
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Blockers"
+msgstr "阻断原因"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:124
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:124
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Close"
+msgstr "关闭"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:70
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Completed"
+msgstr "执行完成"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:127
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Confirm"
+msgstr "确认执行"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:72
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Data written; page did not refresh"
+msgstr "数据已写入；页面未刷新"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:134
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Done"
+msgstr "完成"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:115
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Error:"
+msgstr "错误："
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:98
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Execution Status"
+msgstr "执行状态"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:260 web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:69
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Failed to get status"
+msgstr "获取状态失败"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:65
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Failed to load plan"
+msgstr "获取计划失败"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:148
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Install Module"
+msgstr "安装模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:52
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Installed"
+msgstr "已安装"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:67
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Job is still running in the background; refresh later"
+msgstr "任务仍在后台执行，可稍后刷新查看"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:151
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Load Demo Data"
+msgstr "加载演示数据"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:147
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Module Operation"
+msgstr "模块操作"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:190
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Module catalog updated, %s modules"
+msgstr "模块目录已更新，共 %s 个模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:184
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Module catalog updated, %s modules (%s failed)"
+msgstr "模块目录已更新，共 %s 个模块（%s 处同步失败）"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:74
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Module list updated with warnings"
+msgstr "模块列表已更新（有警告）"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:19
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Modules that will change"
+msgstr "将变更的模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:32
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "No module changes required"
+msgstr "无需变更模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:71
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Operation Failed"
+msgstr "操作失败"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:73
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Operation Succeeded"
+msgstr "操作成功"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:66
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Operation request failed"
+msgstr "操作请求失败"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:89
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Planning for %s…"
+msgstr "正在为 %s 制定计划…"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:105
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Reload:"
+msgstr "重载："
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:15
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Resolve blockers before continuing"
+msgstr "存在阻断项，需先处理后再继续"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:101
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Result:"
+msgstr "结果："
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:131
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Retry page refresh"
+msgstr "重试刷新页面"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:59
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Risks"
+msgstr "风险提示"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:89
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Select a module action to plan an operation."
+msgstr "请选择模块操作以制定计划。"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:68
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Service is restarting; status will retry automatically"
+msgstr "服务正在重启，状态查询会自动重试"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:111
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Summary:"
+msgstr "摘要："
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:107
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Trigger Failed"
+msgstr "触发失败"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:107
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Triggered"
+msgstr "已触发"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:150
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Uninstall Module"
+msgstr "卸载模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:149
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Upgrade Module"
+msgstr "升级模块"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:84
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Use registry version"
+msgstr "使用仓库版本"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:83
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Using registry version"
+msgstr "正在使用仓库版本"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:103
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Will install"
+msgstr "将安装"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:107
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Will uninstall"
+msgstr "将卸载"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:105
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "Will upgrade"
+msgstr "将升级"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:96
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "local"
+msgstr "本地"
+
+#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:95
+msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+msgid "registry"
+msgstr "仓库"
+
+#: web/menu/menus.ts:64
 msgctxt "web/menu/menus"
 msgid "Catalog"
 msgstr "模块目录"
 
-#: web/menu/menus.ts:46
+#: web/menu/menus.ts:47
 msgctxt "web/menu/menus"
 msgid "External IDs"
 msgstr "外部 ID"
 
-#: web/menu/menus.ts:40
+#: web/menu/menus.ts:41
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:57
+#: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
 msgid "Modules"
 msgstr "模块"
 
-#: web/menu/menus.ts:22
+#: web/menu/menus.ts:23
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:34
+#: web/menu/menus.ts:35
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:28
+#: web/menu/menus.ts:29
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -1301,52 +1541,52 @@ msgctxt "web/pages/ModuleCatalog"
 msgid "Module not found."
 msgstr "未找到模块。"
 
-#: web/route/routes.ts:29
+#: web/route/routes.ts:23
 msgctxt "web/route/routes"
 msgid "Catalog"
 msgstr "模块目录"
 
-#: web/route/routes.ts:170
+#: web/route/routes.ts:167
 msgctxt "web/route/routes"
 msgid "External ID"
 msgstr "外部 ID"
 
-#: web/route/routes.ts:160
+#: web/route/routes.ts:157
 msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr "外部 ID"
 
-#: web/route/routes.ts:141
+#: web/route/routes.ts:138
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:98
+#: web/route/routes.ts:96
 msgctxt "web/route/routes"
 msgid "Module"
 msgstr "模块"
 
-#: web/route/routes.ts:53
+#: web/route/routes.ts:49
 msgctxt "web/route/routes"
 msgid "Module List"
 msgstr "模块列表"
 
-#: web/route/routes.ts:76
+#: web/route/routes.ts:73
 msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr "模块操作"
 
-#: web/route/routes.ts:150
+#: web/route/routes.ts:147
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:132
+#: web/route/routes.ts:129
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:123
+#: web/route/routes.ts:120
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -1431,7 +1671,7 @@ msgctxt "web/views/MetaModelDataListView"
 msgid "Resource Id"
 msgstr "资源 ID"
 
-#: web/views/ModuleCatalogFormView.vue:171
+#: web/views/ModuleCatalogFormView.vue:161
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Almost done, refreshing…"
 msgstr "快好了，正在刷新…"
@@ -1446,37 +1686,37 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Dependencies"
 msgstr "依赖"
 
-#: web/views/ModuleCatalogFormView.vue:167
+#: web/views/ModuleCatalogFormView.vue:157
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Failed to get status"
 msgstr "获取状态失败"
 
-#: web/views/ModuleCatalogFormView.vue:173
+#: web/views/ModuleCatalogFormView.vue:163
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Getting ready…"
 msgstr "马上开始，请稍候…"
 
-#: web/views/ModuleCatalogFormView.vue:106
+#: web/views/ModuleCatalogFormView.vue:104
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Install"
 msgstr "安装"
 
-#: web/views/ModuleCatalogFormView.vue:249
+#: web/views/ModuleCatalogFormView.vue:239
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installed"
 msgstr "已安装"
 
-#: web/views/ModuleCatalogFormView.vue:178
+#: web/views/ModuleCatalogFormView.vue:168
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing %s"
 msgstr "正在安装 %s"
 
-#: web/views/ModuleCatalogFormView.vue:178
+#: web/views/ModuleCatalogFormView.vue:168
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: web/views/ModuleCatalogFormView.vue:165
+#: web/views/ModuleCatalogFormView.vue:155
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Job is still running in the background; refresh later"
 msgstr "任务仍在后台执行，可稍后刷新查看"
@@ -1496,22 +1736,22 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module Name"
 msgstr "模块名"
 
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:159
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module list updated with warnings"
 msgstr "模块列表已更新（有警告）"
 
-#: web/views/ModuleCatalogFormView.vue:251
+#: web/views/ModuleCatalogFormView.vue:241
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Not Installed"
 msgstr "未安装"
 
-#: web/views/ModuleCatalogFormView.vue:170
+#: web/views/ModuleCatalogFormView.vue:160
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Failed: %s"
 msgstr "操作失败：%s"
 
-#: web/views/ModuleCatalogFormView.vue:168
+#: web/views/ModuleCatalogFormView.vue:158
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Succeeded"
 msgstr "操作成功"
@@ -1521,7 +1761,7 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Overview"
 msgstr "概览"
 
-#: web/views/ModuleCatalogFormView.vue:175
+#: web/views/ModuleCatalogFormView.vue:165
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Please wait…"
 msgstr "请稍候…"
@@ -1531,7 +1771,7 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Registry"
 msgstr "远程"
 
-#: web/views/ModuleCatalogFormView.vue:166
+#: web/views/ModuleCatalogFormView.vue:156
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Service is restarting; status will retry automatically"
 msgstr "服务正在重启，将自动重试状态"
@@ -1541,7 +1781,7 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Status"
 msgstr "状态"
 
-#: web/views/ModuleCatalogFormView.vue:245
+#: web/views/ModuleCatalogFormView.vue:235
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unavailable"
 msgstr "不可用"
@@ -1551,42 +1791,42 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstall"
 msgstr "卸载"
 
-#: web/views/ModuleCatalogFormView.vue:180
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling %s"
 msgstr "正在卸载 %s"
 
-#: web/views/ModuleCatalogFormView.vue:180
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling…"
 msgstr "正在卸载…"
 
-#: web/views/ModuleCatalogFormView.vue:252
+#: web/views/ModuleCatalogFormView.vue:242
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unknown"
 msgstr "未知"
 
-#: web/views/ModuleCatalogFormView.vue:248
+#: web/views/ModuleCatalogFormView.vue:238
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Update available"
 msgstr "有可用更新"
 
-#: web/views/ModuleCatalogFormView.vue:181
+#: web/views/ModuleCatalogFormView.vue:171
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Updating module list…"
 msgstr "正在更新模块列表…"
 
-#: web/views/ModuleCatalogFormView.vue:107
+#: web/views/ModuleCatalogFormView.vue:105
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrade"
 msgstr "升级"
 
-#: web/views/ModuleCatalogFormView.vue:179
+#: web/views/ModuleCatalogFormView.vue:169
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading %s"
 msgstr "正在升级 %s"
 
-#: web/views/ModuleCatalogFormView.vue:179
+#: web/views/ModuleCatalogFormView.vue:169
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading…"
 msgstr "正在升级…"
@@ -1601,27 +1841,27 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Versions & Source"
 msgstr "版本与来源"
 
-#: web/views/ModuleCatalogFormView.vue:108
+#: web/views/ModuleCatalogFormView.vue:106
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "View Progress"
 msgstr "查看进度"
 
-#: web/views/ModuleCatalogFormView.vue:182 web/views/ModuleCatalogFormView.vue:183
+#: web/views/ModuleCatalogFormView.vue:172 web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on %s"
 msgstr "正在处理 %s"
 
-#: web/views/ModuleCatalogFormView.vue:172
+#: web/views/ModuleCatalogFormView.vue:162
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on it, please wait…"
 msgstr "处理中，请稍候…"
 
-#: web/views/ModuleCatalogFormView.vue:182 web/views/ModuleCatalogFormView.vue:183
+#: web/views/ModuleCatalogFormView.vue:172 web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working…"
 msgstr "正在处理…"
 
-#: web/views/ModuleCatalogFormView.vue:174
+#: web/views/ModuleCatalogFormView.vue:164
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Wrapping up…"
 msgstr "即将完成…"
@@ -1631,137 +1871,137 @@ msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "All"
 msgstr "全部"
 
-#: web/views/ModuleCatalogKanbanView.vue:136
+#: web/views/ModuleCatalogKanbanView.vue:138
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Almost done, refreshing…"
 msgstr "快好了，正在刷新…"
 
-#: web/views/ModuleCatalogKanbanView.vue:121 web/views/ModuleCatalogKanbanView.vue:135
+#: web/views/ModuleCatalogKanbanView.vue:123 web/views/ModuleCatalogKanbanView.vue:137
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Failed to get status"
 msgstr "获取状态失败"
 
-#: web/views/ModuleCatalogKanbanView.vue:164 web/views/ModuleCatalogKanbanView.vue:165
+#: web/views/ModuleCatalogKanbanView.vue:166 web/views/ModuleCatalogKanbanView.vue:167
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Failed to load modules"
 msgstr "加载模块失败"
 
-#: web/views/ModuleCatalogKanbanView.vue:166
+#: web/views/ModuleCatalogKanbanView.vue:168
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Failed to load more"
 msgstr "加载更多失败"
 
-#: web/views/ModuleCatalogKanbanView.vue:138
+#: web/views/ModuleCatalogKanbanView.vue:140
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Getting ready…"
 msgstr "马上开始，请稍候…"
 
-#: web/views/ModuleCatalogKanbanView.vue:106
+#: web/views/ModuleCatalogKanbanView.vue:108
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Install"
 msgstr "安装"
 
-#: web/views/ModuleCatalogKanbanView.vue:109
+#: web/views/ModuleCatalogKanbanView.vue:111
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Installed"
 msgstr "已安装"
 
-#: web/views/ModuleCatalogKanbanView.vue:143
+#: web/views/ModuleCatalogKanbanView.vue:145
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Installing %s"
 msgstr "正在安装 %s"
 
-#: web/views/ModuleCatalogKanbanView.vue:143
+#: web/views/ModuleCatalogKanbanView.vue:145
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: web/views/ModuleCatalogKanbanView.vue:119 web/views/ModuleCatalogKanbanView.vue:133
+#: web/views/ModuleCatalogKanbanView.vue:121 web/views/ModuleCatalogKanbanView.vue:135
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Job is still running in the background; refresh later"
 msgstr "任务仍在后台执行，可稍后刷新查看"
 
-#: web/views/ModuleCatalogKanbanView.vue:65
+#: web/views/ModuleCatalogKanbanView.vue:66
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/ModuleCatalogKanbanView.vue:34
+#: web/views/ModuleCatalogKanbanView.vue:37
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Last sync %s"
 msgstr "最近同步 %s"
 
-#: web/views/ModuleCatalogKanbanView.vue:66
+#: web/views/ModuleCatalogKanbanView.vue:67
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "List View"
 msgstr "列表视图"
 
-#: web/views/ModuleCatalogKanbanView.vue:28
+#: web/views/ModuleCatalogKanbanView.vue:31
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Load Demo Data"
 msgstr "加载演示数据"
 
-#: web/views/ModuleCatalogKanbanView.vue:146
+#: web/views/ModuleCatalogKanbanView.vue:148
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Loading demo data…"
 msgstr "正在加载演示数据…"
 
-#: web/views/ModuleCatalogKanbanView.vue:122
+#: web/views/ModuleCatalogKanbanView.vue:124
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Module catalog updated, %s modules"
 msgstr "模块目录已更新，共 %s 个模块"
 
-#: web/views/ModuleCatalogKanbanView.vue:124
+#: web/views/ModuleCatalogKanbanView.vue:126
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Module catalog updated, %s modules (%s failed)"
 msgstr "模块目录已更新，共 %s 个模块（%s 处同步失败）"
 
-#: web/views/ModuleCatalogKanbanView.vue:115
+#: web/views/ModuleCatalogKanbanView.vue:117
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Module list updated"
 msgstr "模块列表已更新"
 
-#: web/views/ModuleCatalogKanbanView.vue:117 web/views/ModuleCatalogKanbanView.vue:131
+#: web/views/ModuleCatalogKanbanView.vue:119 web/views/ModuleCatalogKanbanView.vue:133
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Module list updated with warnings"
 msgstr "模块列表已更新（有警告）"
 
-#: web/views/ModuleCatalogKanbanView.vue:48
+#: web/views/ModuleCatalogKanbanView.vue:51
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "No modules match this filter."
 msgstr "没有符合筛选条件的模块。"
 
-#: web/views/ModuleCatalogKanbanView.vue:111
+#: web/views/ModuleCatalogKanbanView.vue:113
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Not Installed"
 msgstr "未安装"
 
-#: web/views/ModuleCatalogKanbanView.vue:132
+#: web/views/ModuleCatalogKanbanView.vue:134
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Operation Failed: %s"
 msgstr "操作失败：%s"
 
-#: web/views/ModuleCatalogKanbanView.vue:130
+#: web/views/ModuleCatalogKanbanView.vue:132
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Operation Succeeded"
 msgstr "操作成功"
 
-#: web/views/ModuleCatalogKanbanView.vue:140
+#: web/views/ModuleCatalogKanbanView.vue:142
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Please wait…"
 msgstr "请稍候…"
 
-#: web/views/ModuleCatalogKanbanView.vue:120 web/views/ModuleCatalogKanbanView.vue:134
+#: web/views/ModuleCatalogKanbanView.vue:122 web/views/ModuleCatalogKanbanView.vue:136
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Service is restarting; status will retry automatically"
 msgstr "服务正在重启，状态将自动重试"
 
-#: web/views/ModuleCatalogKanbanView.vue:113 web/views/ModuleCatalogKanbanView.vue:118
+#: web/views/ModuleCatalogKanbanView.vue:115 web/views/ModuleCatalogKanbanView.vue:120
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Sync failed: %s"
 msgstr "同步失败：%s"
 
-#: web/views/ModuleCatalogKanbanView.vue:112
+#: web/views/ModuleCatalogKanbanView.vue:114
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Unavailable"
 msgstr "不可用"
@@ -1771,17 +2011,17 @@ msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Uninstall"
 msgstr "卸载"
 
-#: web/views/ModuleCatalogKanbanView.vue:145
+#: web/views/ModuleCatalogKanbanView.vue:147
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Uninstalling %s"
 msgstr "正在卸载 %s"
 
-#: web/views/ModuleCatalogKanbanView.vue:145
+#: web/views/ModuleCatalogKanbanView.vue:147
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Uninstalling…"
 msgstr "正在卸载…"
 
-#: web/views/ModuleCatalogKanbanView.vue:105
+#: web/views/ModuleCatalogKanbanView.vue:107
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Unknown"
 msgstr "未知"
@@ -1791,57 +2031,57 @@ msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Update Module List"
 msgstr "更新模块列表"
 
-#: web/views/ModuleCatalogKanbanView.vue:110
+#: web/views/ModuleCatalogKanbanView.vue:112
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Update available"
 msgstr "有可用更新"
 
-#: web/views/ModuleCatalogKanbanView.vue:147
+#: web/views/ModuleCatalogKanbanView.vue:149
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Updating module list…"
 msgstr "正在更新模块列表…"
 
-#: web/views/ModuleCatalogKanbanView.vue:107
+#: web/views/ModuleCatalogKanbanView.vue:109
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Upgrade"
 msgstr "升级"
 
-#: web/views/ModuleCatalogKanbanView.vue:144
+#: web/views/ModuleCatalogKanbanView.vue:146
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Upgrading %s"
 msgstr "正在升级 %s"
 
-#: web/views/ModuleCatalogKanbanView.vue:144
+#: web/views/ModuleCatalogKanbanView.vue:146
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Upgrading…"
 msgstr "正在升级…"
 
-#: web/views/ModuleCatalogKanbanView.vue:108
+#: web/views/ModuleCatalogKanbanView.vue:110
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "View Progress"
 msgstr "查看进度"
 
-#: web/views/ModuleCatalogKanbanView.vue:36
+#: web/views/ModuleCatalogKanbanView.vue:39
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/ModuleCatalogKanbanView.vue:148 web/views/ModuleCatalogKanbanView.vue:149
+#: web/views/ModuleCatalogKanbanView.vue:150 web/views/ModuleCatalogKanbanView.vue:151
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Working on %s"
 msgstr "正在处理 %s"
 
-#: web/views/ModuleCatalogKanbanView.vue:137
+#: web/views/ModuleCatalogKanbanView.vue:139
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Working on it, please wait…"
 msgstr "处理中，请稍候…"
 
-#: web/views/ModuleCatalogKanbanView.vue:148 web/views/ModuleCatalogKanbanView.vue:149
+#: web/views/ModuleCatalogKanbanView.vue:150 web/views/ModuleCatalogKanbanView.vue:151
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Working…"
 msgstr "正在处理…"
 
-#: web/views/ModuleCatalogKanbanView.vue:139
+#: web/views/ModuleCatalogKanbanView.vue:141
 msgctxt "web/views/ModuleCatalogKanbanView"
 msgid "Wrapping up…"
 msgstr "即将完成…"
@@ -1851,27 +2091,27 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Action"
 msgstr "动作"
 
-#: web/views/ModuleCatalogListView.vue:135
+#: web/views/ModuleCatalogListView.vue:138
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Almost done, refreshing…"
 msgstr "快好了，正在刷新…"
 
-#: web/views/ModuleCatalogListView.vue:120 web/views/ModuleCatalogListView.vue:134
+#: web/views/ModuleCatalogListView.vue:123 web/views/ModuleCatalogListView.vue:137
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Failed to get status"
 msgstr "获取状态失败"
 
-#: web/views/ModuleCatalogListView.vue:137
+#: web/views/ModuleCatalogListView.vue:140
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Getting ready…"
 msgstr "马上开始，请稍候…"
 
-#: web/views/ModuleCatalogListView.vue:105
+#: web/views/ModuleCatalogListView.vue:108
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Install"
 msgstr "安装"
 
-#: web/views/ModuleCatalogListView.vue:108
+#: web/views/ModuleCatalogListView.vue:111
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Installed"
 msgstr "已安装"
@@ -1881,17 +2121,17 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Installed / Upgraded At"
 msgstr "安装/升级时间"
 
-#: web/views/ModuleCatalogListView.vue:142
+#: web/views/ModuleCatalogListView.vue:145
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Installing %s"
 msgstr "正在安装 %s"
 
-#: web/views/ModuleCatalogListView.vue:142
+#: web/views/ModuleCatalogListView.vue:145
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: web/views/ModuleCatalogListView.vue:118 web/views/ModuleCatalogListView.vue:132
+#: web/views/ModuleCatalogListView.vue:121 web/views/ModuleCatalogListView.vue:135
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Job is still running in the background; refresh later"
 msgstr "任务仍在后台执行，可稍后刷新查看"
@@ -1916,52 +2156,52 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Load Demo Data"
 msgstr "加载演示数据"
 
-#: web/views/ModuleCatalogListView.vue:145
+#: web/views/ModuleCatalogListView.vue:148
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Loading demo data…"
 msgstr "正在加载演示数据…"
 
-#: web/views/ModuleCatalogListView.vue:121
+#: web/views/ModuleCatalogListView.vue:124
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Module catalog updated, %s modules"
 msgstr "模块目录已更新，共 %s 个模块"
 
-#: web/views/ModuleCatalogListView.vue:123
+#: web/views/ModuleCatalogListView.vue:126
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Module catalog updated, %s modules (%s failed)"
 msgstr "模块目录已更新，共 %s 个模块（%s 处同步失败）"
 
-#: web/views/ModuleCatalogListView.vue:114
+#: web/views/ModuleCatalogListView.vue:117
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Module list updated"
 msgstr "模块列表已更新"
 
-#: web/views/ModuleCatalogListView.vue:116 web/views/ModuleCatalogListView.vue:130
+#: web/views/ModuleCatalogListView.vue:119 web/views/ModuleCatalogListView.vue:133
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Module list updated with warnings"
 msgstr "模块列表已更新（有警告）"
 
-#: web/views/ModuleCatalogListView.vue:110
+#: web/views/ModuleCatalogListView.vue:113
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Not Installed"
 msgstr "未安装"
 
-#: web/views/ModuleCatalogListView.vue:131
+#: web/views/ModuleCatalogListView.vue:134
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Operation Failed: %s"
 msgstr "操作失败：%s"
 
-#: web/views/ModuleCatalogListView.vue:129
+#: web/views/ModuleCatalogListView.vue:132
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Operation Succeeded"
 msgstr "操作成功"
 
-#: web/views/ModuleCatalogListView.vue:139
+#: web/views/ModuleCatalogListView.vue:142
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Please wait…"
 msgstr "请稍候…"
 
-#: web/views/ModuleCatalogListView.vue:119 web/views/ModuleCatalogListView.vue:133
+#: web/views/ModuleCatalogListView.vue:122 web/views/ModuleCatalogListView.vue:136
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Service is restarting; status will retry automatically"
 msgstr "服务正在重启，状态将自动重试"
@@ -1971,12 +2211,12 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Status"
 msgstr "状态"
 
-#: web/views/ModuleCatalogListView.vue:112 web/views/ModuleCatalogListView.vue:117
+#: web/views/ModuleCatalogListView.vue:115 web/views/ModuleCatalogListView.vue:120
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Sync failed: %s"
 msgstr "同步失败：%s"
 
-#: web/views/ModuleCatalogListView.vue:111
+#: web/views/ModuleCatalogListView.vue:114
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Unavailable"
 msgstr "不可用"
@@ -1986,47 +2226,47 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Uninstall"
 msgstr "卸载"
 
-#: web/views/ModuleCatalogListView.vue:144
+#: web/views/ModuleCatalogListView.vue:147
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Uninstalling %s"
 msgstr "正在卸载 %s"
 
-#: web/views/ModuleCatalogListView.vue:144
+#: web/views/ModuleCatalogListView.vue:147
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Uninstalling…"
 msgstr "正在卸载…"
 
-#: web/views/ModuleCatalogListView.vue:104
+#: web/views/ModuleCatalogListView.vue:107
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Unknown"
 msgstr "未知"
 
-#: web/views/ModuleCatalogListView.vue:11
+#: web/views/ModuleCatalogListView.vue:8
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Update Module List"
 msgstr "更新模块列表"
 
-#: web/views/ModuleCatalogListView.vue:109
+#: web/views/ModuleCatalogListView.vue:112
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Update available"
 msgstr "有可用更新"
 
-#: web/views/ModuleCatalogListView.vue:146
+#: web/views/ModuleCatalogListView.vue:149
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Updating module list…"
 msgstr "正在更新模块列表…"
 
-#: web/views/ModuleCatalogListView.vue:106
+#: web/views/ModuleCatalogListView.vue:109
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Upgrade"
 msgstr "升级"
 
-#: web/views/ModuleCatalogListView.vue:143
+#: web/views/ModuleCatalogListView.vue:146
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Upgrading %s"
 msgstr "正在升级 %s"
 
-#: web/views/ModuleCatalogListView.vue:143
+#: web/views/ModuleCatalogListView.vue:146
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Upgrading…"
 msgstr "正在升级…"
@@ -2036,7 +2276,7 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "Version"
 msgstr "版本"
 
-#: web/views/ModuleCatalogListView.vue:107
+#: web/views/ModuleCatalogListView.vue:110
 msgctxt "web/views/ModuleCatalogListView"
 msgid "View Progress"
 msgstr "查看进度"
@@ -2046,250 +2286,25 @@ msgctxt "web/views/ModuleCatalogListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/ModuleCatalogListView.vue:147 web/views/ModuleCatalogListView.vue:148
+#: web/views/ModuleCatalogListView.vue:150 web/views/ModuleCatalogListView.vue:151
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Working on %s"
 msgstr "正在处理 %s"
 
-#: web/views/ModuleCatalogListView.vue:136
+#: web/views/ModuleCatalogListView.vue:139
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Working on it, please wait…"
 msgstr "处理中，请稍候…"
 
-#: web/views/ModuleCatalogListView.vue:147 web/views/ModuleCatalogListView.vue:148
+#: web/views/ModuleCatalogListView.vue:150 web/views/ModuleCatalogListView.vue:151
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Working…"
 msgstr "正在处理…"
 
-#: web/views/ModuleCatalogListView.vue:138
+#: web/views/ModuleCatalogListView.vue:141
 msgctxt "web/views/ModuleCatalogListView"
 msgid "Wrapping up…"
 msgstr "即将完成…"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:40
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Also %s dependencies with no changes"
-msgstr "另有 %s 个依赖无需变更"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:69
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Blockers"
-msgstr "阻断原因"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:118
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Cancel"
-msgstr "取消"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:118
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Close"
-msgstr "关闭"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:64
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Completed"
-msgstr "执行完成"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:121
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Confirm"
-msgstr "确认执行"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:66
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Data written; page did not refresh"
-msgstr "数据已写入；页面未刷新"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Reload:"
-msgstr "重载："
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Retry page refresh"
-msgstr "重试刷新页面"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Trigger Failed"
-msgstr "触发失败"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Triggered"
-msgstr "已触发"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:124
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Done"
-msgstr "完成"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:109
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Error:"
-msgstr "错误："
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:98
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Execution Status"
-msgstr "执行状态"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:248 web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:63
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Failed to get status"
-msgstr "获取状态失败"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:59
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Failed to load plan"
-msgstr "获取计划失败"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:142
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Install Module"
-msgstr "安装模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:52
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Installed"
-msgstr "已安装"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:61
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Job is still running in the background; refresh later"
-msgstr "任务仍在后台执行，可稍后刷新查看"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:145
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Load Demo Data"
-msgstr "加载演示数据"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:141
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Module Operation"
-msgstr "模块操作"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:184
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Module catalog updated, %s modules"
-msgstr "模块目录已更新，共 %s 个模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:178
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Module catalog updated, %s modules (%s failed)"
-msgstr "模块目录已更新，共 %s 个模块（%s 处同步失败）"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:68
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Module list updated with warnings"
-msgstr "模块列表已更新（有警告）"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:19
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Modules that will change"
-msgstr "将变更的模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:32
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "No module changes required"
-msgstr "无需变更模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:65
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Operation Failed"
-msgstr "操作失败"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:67
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Operation Succeeded"
-msgstr "操作成功"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:60
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Operation request failed"
-msgstr "操作请求失败"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:89
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Planning for %s…"
-msgstr "正在为 %s 制定计划…"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:15
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Resolve blockers before continuing"
-msgstr "存在阻断项，需先处理后再继续"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:101
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Result:"
-msgstr "结果："
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:59
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Risks"
-msgstr "风险提示"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:89
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Select a module action to plan an operation."
-msgstr "请选择模块操作以制定计划。"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:62
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Service is restarting; status will retry automatically"
-msgstr "服务正在重启，状态查询会自动重试"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:105
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Summary:"
-msgstr "摘要："
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:144
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Uninstall Module"
-msgstr "卸载模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:143
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Upgrade Module"
-msgstr "升级模块"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:84
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Use registry version"
-msgstr "使用仓库版本"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:83
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Using registry version"
-msgstr "正在使用仓库版本"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:97
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Will install"
-msgstr "将安装"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:101
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Will uninstall"
-msgstr "将卸载"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:99
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "Will upgrade"
-msgstr "将升级"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:90
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "local"
-msgstr "本地"
-
-#: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:89
-msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-msgid "registry"
-msgstr "仓库"
 
 #: web/views/module_catalog_actions.ts:11
 msgctxt "web/views/module_catalog_actions"
@@ -2518,6 +2533,126 @@ msgstr "升级模块"
 #~ msgid "plan was regenerated from the latest module state"
 #~ msgstr "计划已根据最新模块状态重新生成"
 
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Affected Applications"
+#~ msgstr "影响的应用"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Also %s already installed dependency module(s) that will be skipped"
+#~ msgstr "另有 %s 个已安装的依赖模块，执行时将跳过"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Closing this drawer keeps the operation running; use View Progress on the card."
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Confirm the impact of this operation"
+#~ msgstr "请确认本次操作影响范围"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Depends on module %s; will be uninstalled together"
+#~ msgstr "依赖模块 %s，将一并卸载"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Executing %s…"
+#~ msgstr "正在执行 %s…"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Executing…"
+#~ msgstr "正在执行…"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Finishing…"
+#~ msgstr "即将完成…"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Install this dependency first"
+#~ msgstr "需要先安装该模块"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Module list updated"
+#~ msgstr "模块列表已更新"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Operation %s"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Operation Progress"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Operation in progress, please wait"
+#~ msgstr "任务执行中，请稍候"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Phase:"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Please wait for this operation to finish"
+#~ msgstr "请等待操作完成"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Queued"
+#~ msgstr "排队中"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Queued…"
+#~ msgstr "正在排队…"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Refresh page"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Reload"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Reloading service…"
+#~ msgstr "正在重载服务…"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Required dependency module"
+#~ msgstr "需要先安装该模块"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Running"
+#~ msgstr ""
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Status:"
+#~ msgstr "状态："
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "The web frontend will be rebuilt"
+#~ msgstr "将重建 Web 前端"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "The web frontend will be rebuilt because this change includes web assets."
+#~ msgstr "将重建 Web 前端（本次变更包含前端资源）。"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "These applications will refresh resources with the module changes"
+#~ msgstr "以下应用将随模块变更刷新资源"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "These modules belong to application %s"
+#~ msgstr "以上模块同属应用 %s"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "These modules belong to applications: %s"
+#~ msgstr "以上模块分属应用：%s"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "Update Module List"
+#~ msgstr "更新模块列表"
+
+#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
+#~ msgid "app %s"
+#~ msgstr "应用 %s"
+
 #~ msgctxt "web/menu/menus"
 #~ msgid "Module Board"
 #~ msgstr "模块看板"
@@ -2737,134 +2872,6 @@ msgstr "升级模块"
 #~ msgctxt "web/views/ModuleCatalogListView"
 #~ msgid "Upgrade Module"
 #~ msgstr "升级模块"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Affected Applications"
-#~ msgstr "影响的应用"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Also %s already installed dependency module(s) that will be skipped"
-#~ msgstr "另有 %s 个已安装的依赖模块，执行时将跳过"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Closing this drawer keeps the operation running; use View Progress on the card."
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Confirm the impact of this operation"
-#~ msgstr "请确认本次操作影响范围"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Depends on module %s; will be uninstalled together"
-#~ msgstr "依赖模块 %s，将一并卸载"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Executing %s…"
-#~ msgstr "正在执行 %s…"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Executing…"
-#~ msgstr "正在执行…"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Finishing…"
-#~ msgstr "即将完成…"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Install this dependency first"
-#~ msgstr "需要先安装该模块"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Module list updated"
-#~ msgstr "模块列表已更新"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Operation %s"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Operation Progress"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Operation in progress, please wait"
-#~ msgstr "任务执行中，请稍候"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Phase:"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Please wait for this operation to finish"
-#~ msgstr "请等待操作完成"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Queued"
-#~ msgstr "排队中"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Queued…"
-#~ msgstr "正在排队…"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Refresh page"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Reload"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Reload:"
-#~ msgstr "Reload："
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Reloading service…"
-#~ msgstr "正在重载服务…"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Required dependency module"
-#~ msgstr "需要先安装该模块"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Running"
-#~ msgstr ""
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Status:"
-#~ msgstr "状态："
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "The web frontend will be rebuilt"
-#~ msgstr "将重建 Web 前端"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "The web frontend will be rebuilt because this change includes web assets."
-#~ msgstr "将重建 Web 前端（本次变更包含前端资源）。"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "These applications will refresh resources with the module changes"
-#~ msgstr "以下应用将随模块变更刷新资源"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "These modules belong to application %s"
-#~ msgstr "以上模块同属应用 %s"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "These modules belong to applications: %s"
-#~ msgstr "以上模块分属应用：%s"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Triggered"
-#~ msgstr "已触发"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "Update Module List"
-#~ msgstr "更新模块列表"
-
-#~ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
-#~ msgid "app %s"
-#~ msgstr "应用 %s"
 
 #~ msgctxt "web/views/ModuleCatalogOpProgressStrip"
 #~ msgid "Please wait for this operation to finish"

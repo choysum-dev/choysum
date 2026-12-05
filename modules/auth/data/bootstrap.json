@@ -367,6 +367,22 @@
       }
     },
     {
+      "name": "rma_base_user_ensure_import_external_id",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "meta.MetaModelData/EnsureImportExternalId"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null
+      }
+    },
+    {
       "name": "rui_sys_admin_global_allow",
       "model": "RoleUiResource",
       "values": {

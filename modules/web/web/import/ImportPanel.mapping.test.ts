@@ -1,38 +1,13 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { nextTick } from 'vue';
-
 import { CreateWebClient } from '@/core/web/rpc/client_factory';
 import { ImportHub } from '@/core/web/import/pb/import_pb';
 import { replaceStoreFactory } from '@/core/web/stores/registry';
 import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountApp';
 import ImportPanel from './ImportPanel.vue';
-import type { UiModelStore } from '@/web/web/stores/uiModelStore';
-import type { ChoyFormDialogViewApi } from '@/web/web/composables/useChoyFormDialogShell';
 
-type MappingSetup = {
-  mappingRows: Array<{ header: string; fieldPath: string }>;
-  mappingFormStore: UiModelStore | null;
-  mappingFormViewRef: ChoyFormDialogViewApi | { value: ChoyFormDialogViewApi | null } | null;
-  mappingPropByHeader: Record<string, string> | { value: Record<string, string> };
-  catalogFields: Array<{ path?: string; label?: string; children?: unknown[] }>;
-  selectedFile: File | null | { value: File | null };
-  sourceRef: string | { value: string };
-  previewReport: unknown;
-  sanitizeHeaderFieldName: (header: string, used: Set<string>) => string;
-  rebuildMappingFormStore: () => void;
-  syncMappingRowsFromStore: () => void;
-  mappingFormValues: () => Record<string, unknown>;
-  mappingPropForHeader: (header: string) => string;
-  onMappingFormChange: () => void;
-  onFileSelected: (file: { raw?: File | null; name?: string }) => void;
-  onFileRemoved: () => void;
-  uploadAndPreview: () => Promise<void>;
-  commitImport: () => Promise<void>;
-  onFooterCancel: () => Promise<void>;
-  modelValue: boolean;
-};
+type PanelSetup = Record<string, any>;
 
 function unwrapRef<T>(v: T | { value: T } | null | undefined): T | undefined {
   if (typeof v !== 'object' || Object(v) !== v) return v as T | undefined;
@@ -40,22 +15,13 @@ function unwrapRef<T>(v: T | { value: T } | null | undefined): T | undefined {
   return v as T;
 }
 
-function setMappingFormViewRef(s: MappingSetup, api: ChoyFormDialogViewApi | null): void {
-  const raw = s.mappingFormViewRef;
-  if (raw && typeof raw === 'object' && 'value' in raw) {
-    (raw as { value: ChoyFormDialogViewApi | null }).value = api;
+function writeSetup(s: PanelSetup, key: string, next: unknown): void {
+  const cur = s[key];
+  if (cur && typeof cur === 'object' && 'value' in cur && !Array.isArray(cur)) {
+    cur.value = next;
     return;
   }
-  (s as { mappingFormViewRef: ChoyFormDialogViewApi | null }).mappingFormViewRef = api;
-}
-
-function setSelectedFile(s: MappingSetup, file: File | null): void {
-  const raw = s.selectedFile as File | null | { value: File | null };
-  if (raw && typeof raw === 'object' && 'value' in raw) {
-    (raw as { value: File | null }).value = file;
-    return;
-  }
-  (s as { selectedFile: File | null }).selectedFile = file;
+  s[key] = next;
 }
 
 function ensureFilePolyfill(): void {
@@ -76,6 +42,17 @@ function ensureFilePolyfill(): void {
         for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i) & 0xff;
         return bytes.buffer;
       }
+      async text(): Promise<string> {
+        return this.parts.map(p => String(p ?? '')).join('');
+      }
+    };
+  } else if (typeof g.Blob.prototype.text !== 'function') {
+    g.Blob.prototype.text = async function text(this: { arrayBuffer?: () => Promise<ArrayBuffer>; parts?: unknown[] }) {
+      if (typeof this.arrayBuffer === 'function') {
+        const buf = await this.arrayBuffer();
+        return new TextDecoder('utf-8').decode(buf);
+      }
+      return (this.parts || []).map((p: unknown) => String(p ?? '')).join('');
     };
   }
   if (typeof g.File !== 'function') {
@@ -98,10 +75,14 @@ function stubImportHub() {
     run: hub.run,
   };
   hub.describeImportFields = async () => ({
-    fields: [{ path: 'Name', label: 'Name' }, { path: 'Email', label: 'Email' }],
+    fields: [
+      { path: 'Name', label: 'Name' },
+      { path: 'Email', label: 'Email' },
+      { path: 'DefaultCurrencyId/Code', label: 'Currency Code' },
+    ],
     defaultFields: ['Name'],
   });
-  hub.parseHeaders = async () => ({ headers: ['Full Name', 'Email'] });
+  hub.parseHeaders = async () => ({ headers: ['Name', 'Email', 'Extra'] });
   hub.preview = async () => ({
     report: { stats: { ok: 1, error: 0, total: 1 }, messages: [] },
   });
@@ -116,174 +97,142 @@ function stubImportHub() {
   };
 }
 
-function mountPanel() {
+function mountPanel(extra: Record<string, unknown> = {}) {
   return mountApp(ImportPanel as any, {
     props: {
       model: 'partner.Partner',
       companyId: 'c1',
       modelValue: true,
+      ...extra,
     },
   });
 }
 
-function asSetup(m: ReturnType<typeof mountPanel>): MappingSetup {
-  return m.setupState() as MappingSetup;
-}
-
-describe('ImportPanel mapping FormView store', () => {
-  test('sanitizeHeaderFieldName handles empty, digits, and collisions', () => {
-    const m = mountPanel();
-    const s = asSetup(m);
-    const used = new Set<string>();
-    expect(s.sanitizeHeaderFieldName('  Name!  ', used)).toBe('Name');
-    expect(s.sanitizeHeaderFieldName('', used)).toBe('column');
-    expect(s.sanitizeHeaderFieldName('123', used)).toBe('c_123');
-    expect(s.sanitizeHeaderFieldName('Name', used)).toBe('Name_2');
-    m.unmount();
-  });
-
-  test('rebuildMappingFormStore builds selection fields and sync round-trips', async () => {
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m);
-    s.catalogFields.splice(0, s.catalogFields.length, { path: 'Name', label: 'Name' }, { path: 'Email', label: 'Email' });
-    s.mappingRows.splice(
-      0,
-      s.mappingRows.length,
-      { header: 'Full Name', fieldPath: '' },
-      { header: 'Email', fieldPath: 'Email' },
-    );
-    s.rebuildMappingFormStore();
-    expect(s.mappingFormStore).toBeTruthy();
-    expect(s.mappingPropForHeader('Full Name')).toBe('Full_Name');
-    expect(s.mappingPropForHeader('Email')).toBe('Email');
-    expect(s.mappingFormStore!.getField('Email')).toBe('Email');
-
-    s.mappingFormStore!.setField('Full_Name', 'Name');
-    s.syncMappingRowsFromStore();
-    expect(s.mappingRows[0]!.fieldPath).toBe('Name');
-
-    s.mappingRows.splice(0, s.mappingRows.length);
-    s.rebuildMappingFormStore();
-    expect(s.mappingFormStore).toBeNull();
-    m.unmount();
-  });
-
-  test('syncMappingRowsFromStore no-ops without store', () => {
-    const m = mountPanel();
-    const s = asSetup(m);
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'A', fieldPath: 'x' });
-    // Ensure store cleared.
-    s.mappingRows.splice(0, s.mappingRows.length);
-    s.rebuildMappingFormStore();
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'A', fieldPath: 'x' });
-    s.syncMappingRowsFromStore();
-    expect(s.mappingRows[0]!.fieldPath).toBe('x');
-    m.unmount();
-  });
-
-  test('onFooterCancel closes via defineModel', async () => {
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m) as MappingSetup & { visible?: boolean };
-    await s.onFooterCancel();
-    // setupState unwraps defineModel; host may expose `visible` as false after close.
-    expect(s.visible === false || s.modelValue === false).toBe(true);
-    m.unmount();
-  });
-
-  test('mappingFormValues reads draft; onMappingFormChange syncs store and clears preview', async () => {
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m) as ReturnType<typeof asSetup> & {
-      syncStoreFromDraft: () => void;
-    };
-    s.catalogFields.splice(0, s.catalogFields.length, { path: 'Name', label: 'Name' });
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'Full Name', fieldPath: '' });
-    s.rebuildMappingFormStore();
-    expect(s.mappingFormStore).toBeTruthy();
-
-    setMappingFormViewRef(s, {
-      getFormData: () => ({ Full_Name: 'Name' }),
-    });
-    // Read helper must not mutate the store (avoids watcher feedback loops).
-    const values = s.mappingFormValues();
-    expect(values.Full_Name).toBe('Name');
-    expect(s.mappingFormStore!.getField('Full_Name')).toBe('');
-
-    (s as { previewReport: unknown }).previewReport = { stats: { ok: 1, error: 0, total: 1 } };
-    s.onMappingFormChange();
-    expect(s.mappingFormStore!.getField('Full_Name')).toBe('Name');
-    expect(unwrapRef((s as { previewReport: unknown }).previewReport as any)).toBeNull();
-
-    // Row with no prop mapping is skipped (continue in syncMappingRowsFromStore).
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'Orphan', fieldPath: 'x' });
-    const propMap = s.mappingPropByHeader as Record<string, string> | { value: Record<string, string> };
-    if (propMap && typeof propMap === 'object' && 'value' in propMap) {
-      (propMap as { value: Record<string, string> }).value = {};
-    } else {
-      (s as { mappingPropByHeader: Record<string, string> }).mappingPropByHeader = {};
+describe('ImportPanel review mapping', () => {
+  test('buildInitialMapping identities known paths and ignores unknown', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'catalogFields', [
+        { path: 'Name', label: 'Name' },
+        { path: 'DefaultCurrencyId/Code', label: 'Currency' },
+      ]);
+      writeSetup(s, 'catalogDefaults', []);
+      const mapping = s.buildInitialMapping(['Name', 'DefaultCurrencyId/Code', 'Extra']);
+      expect(mapping).toEqual({
+        Name: 'Name',
+        'DefaultCurrencyId/Code': 'DefaultCurrencyId/Code',
+        Extra: '',
+      });
+      await flushPromises();
+      m.unmount();
+    } finally {
+      restoreHub();
     }
-    s.syncMappingRowsFromStore();
-    expect(s.mappingRows[0]!.fieldPath).toBe('x');
-
-    m.unmount();
   });
 
-  test('file select clears derived mapping state; store/catalog watchers sync selection', async () => {
-    ensureFilePolyfill();
-    const m = mountPanel();
-    await flushPromises();
-    const s = asSetup(m);
-    s.catalogFields.splice(0, s.catalogFields.length, { path: 'Name', label: 'Name' });
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'Full Name', fieldPath: 'Name' });
-    s.rebuildMappingFormStore();
-    expect(s.mappingFormStore).toBeTruthy();
-    await nextTick();
-    await flushPromises();
-
-    // Same-store field edit triggers mapping watcher → onMappingChange.
-    const previewRaw = (s as { previewReport: unknown }).previewReport;
-    if (previewRaw && typeof previewRaw === 'object' && 'value' in (previewRaw as object)) {
-      (previewRaw as { value: unknown }).value = { stats: { ok: 1, error: 0, total: 1 } };
-    } else {
-      (s as { previewReport: unknown }).previewReport = { stats: { ok: 1, error: 0, total: 1 } };
+  test('buildInitialMapping maps catalogDefaults even when absent from field tree', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'catalogFields', [{ path: 'Username', label: 'Username' }]);
+      writeSetup(s, 'catalogDefaults', ['Username', 'Email', 'Phone', 'CompanyId']);
+      const mapping = s.buildInitialMapping([
+        'Avatar',
+        'Username',
+        'CompanyId',
+        'Email',
+        'Phone',
+        'FullName',
+        'CreatedAt',
+      ]);
+      expect(mapping).toEqual({
+        Avatar: '',
+        Username: 'Username',
+        CompanyId: 'CompanyId',
+        Email: 'Email',
+        Phone: 'Phone',
+        FullName: '',
+        CreatedAt: '',
+      });
+      await flushPromises();
+      m.unmount();
+    } finally {
+      restoreHub();
     }
-    s.mappingFormStore!.setField('Full_Name', 'Other');
-    await nextTick();
-    await flushPromises();
-    expect(unwrapRef((s as { previewReport: unknown | { value: unknown } }).previewReport as any)).toBeNull();
-
-    // catalogOptions change refreshes selection, clears stale mapped paths, and drops dry-run.
-    s.mappingFormStore!.setField('Full_Name', 'Name');
-    if (previewRaw && typeof previewRaw === 'object' && 'value' in (previewRaw as object)) {
-      (previewRaw as { value: unknown }).value = { stats: { ok: 1, error: 0, total: 1 } };
-    } else {
-      (s as { previewReport: unknown }).previewReport = { stats: { ok: 1, error: 0, total: 1 } };
-    }
-    s.catalogFields.splice(0, s.catalogFields.length, { path: 'Email', label: 'Email' });
-    await nextTick();
-    await flushPromises();
-    expect(s.mappingFormStore).toBeTruthy();
-    expect(s.mappingFormStore!.getField('Full_Name')).toBe('');
-    expect(s.mappingRows.find(r => r.header === 'Full Name')?.fieldPath ?? '').toBe('');
-    expect(unwrapRef((s as { previewReport: unknown | { value: unknown } }).previewReport as any)).toBeNull();
-
-    const file = new (globalThis as any).File(['a,b\n'], 'rows.csv', { type: 'text/csv' });
-    s.onFileSelected({ raw: file, name: 'rows.csv' });
-    expect(unwrapRef(s.selectedFile as any)).toBeTruthy();
-    expect(s.mappingFormStore).toBeNull();
-    expect(s.mappingRows.length).toBe(0);
-
-    s.mappingRows.splice(0, s.mappingRows.length, { header: 'A', fieldPath: '' });
-    s.rebuildMappingFormStore();
-    s.onFileRemoved();
-    expect(unwrapRef(s.selectedFile as any) == null).toBe(true);
-    expect(s.mappingFormStore).toBeNull();
-    m.unmount();
   });
 
-  test('uploadAndPreview and commitImport sync mapping from store', async () => {
+  test('onReviewMappingChange clears preview and asks to re-validate', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'headers', ['Name', 'Extra']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name', Extra: '' });
+      writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 } });
+      writeSetup(s, 'sourceRef', 'src-1');
+
+      s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.mappingNeedsRevalidate)).toBe(true);
+      expect(String(unwrapRef(s.footerHint) || '')).toMatch(/Mapping changed|映射已更改/);
+      expect(unwrapRef(s.columnMappingState)).toEqual({ Name: 'Name', Extra: 'Name' });
+
+      s.onReviewMappingChange({ Name: 'Name', Extra: '' });
+      expect(unwrapRef(s.columnMappingState)).toEqual({ Name: 'Name', Extra: '' });
+      expect(unwrapRef(s.hasMappedColumn)).toBe(true);
+
+      writeSetup(s, 'previewReport', { stats: { ok: 4, error: 0, total: 4 }, messages: [] });
+      s.onReviewMappingChange({ Name: 'Name', Extra: '' });
+      expect((unwrapRef(s.previewReport) as { stats?: { ok?: number } } | null)?.stats?.ok).toBe(4);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Name' })).toBe(true);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Code' })).toBe(false);
+      expect(s.mappingsEqual({ Name: 'Name' }, { Name: 'Name', Extra: '' })).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('runValidate ignores stale preview after mapping changes mid-flight', async () => {
+    const restoreHub = stubImportHub();
+    const hub = CreateWebClient(ImportHub)() as any;
+    const gate: { release?: () => void } = {};
+    hub.preview = () =>
+      new Promise(resolve => {
+        gate.release = () => {
+          resolve({ report: { stats: { ok: 9, error: 0, total: 9 }, messages: [] } });
+        };
+      });
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name', 'Extra']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name', Extra: '' });
+      const validating = s.runValidate();
+      await flushPromises();
+      s.onReviewMappingChange({ Name: 'Name', Extra: 'Name' });
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.canImport)).toBe(false);
+      gate.release?.();
+      await validating;
+      await flushPromises();
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      expect(unwrapRef(s.canImport)).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('uploadSelectedCsv peeks sample rows; Validate then Import toasts and closes', async () => {
     ensureFilePolyfill();
     const restoreHub = stubImportHub();
     const prepare = fnRecorder(async () => ({
@@ -297,30 +246,176 @@ describe('ImportPanel mapping FormView store', () => {
     }));
     const origFetch = globalThis.fetch;
     globalThis.fetch = fnRecorder(async () => ({ ok: true, status: 200 })) as any;
+    const { ChoyMessage } = await import('@/web/web/composables/useChoyMessage');
+    const origSuccess = ChoyMessage.success;
+    const successCalls: string[] = [];
+    ChoyMessage.success = ((msg: string) => {
+      successCalls.push(String(msg));
+    }) as typeof ChoyMessage.success;
 
     try {
       const m = mountPanel();
       await flushPromises();
-      const s = asSetup(m);
-      const file = new (globalThis as any).File(['Name,Email\nA,a@x\n'], 'rows.csv', { type: 'text/csv' });
-      setSelectedFile(s, file);
-      await s.uploadAndPreview();
+      const s = m.setupState() as PanelSetup;
+      const file = new (globalThis as any).File(
+        ['Name,Email,Extra\nAcme,a@x,note\n'],
+        'rows.csv',
+        { type: 'text/csv' },
+      );
+      s.applySelectedUploadFile({ raw: file, name: 'rows.csv' });
+      await s.uploadSelectedCsv();
       await flushPromises();
-      expect(unwrapRef(s.sourceRef as any)).toBe('src-1');
-      expect(s.mappingFormStore).toBeTruthy();
-      expect(s.mappingRows.length).toBe(2);
+      expect(unwrapRef(s.sourceRef)).toBe('src-1');
+      expect(unwrapRef(s.headers)).toEqual(['Name', 'Email', 'Extra']);
+      expect(unwrapRef(s.columnMappingState)).toEqual({
+        Name: 'Name',
+        Email: 'Email',
+        Extra: '',
+      });
+      expect((unwrapRef(s.sampleRows) || []).length).toBeGreaterThan(0);
+      expect((unwrapRef(s.headers) || []).length).toBeGreaterThan(0);
+      expect(unwrapRef(s.hasMappedColumn)).toBe(true);
+      expect(unwrapRef(s.canImport)).toBe(false);
+      expect(unwrapRef(s.canValidate)).toBe(true);
+      expect(String(unwrapRef(s.footerHint) || '')).toMatch(/Validate before|校验通过后/);
+      expect(String(unwrapRef(s.validateActionLabel) || '')).toMatch(/Validate|校验/);
+      expect(unwrapRef(s.validateActionVariant)).toBe('default');
+      expect(unwrapRef(s.importActionVariant)).toBe('outline');
 
-      s.mappingFormStore!.setField(s.mappingPropForHeader('Full Name'), 'Name');
-      s.mappingFormStore!.setField(s.mappingPropForHeader('Email'), 'Email');
+      await s.runValidate();
+      await flushPromises();
+      expect(unwrapRef(s.canImport)).toBe(true);
+      expect(unwrapRef(s.footerHint)).toBe('');
+      expect(String(unwrapRef(s.validateActionLabel) || '')).toMatch(/Re-validate|重新校验/);
+      expect(unwrapRef(s.validateActionVariant)).toBe('outline');
+      expect(unwrapRef(s.importActionVariant)).toBe('default');
+
       await s.commitImport();
       await flushPromises();
-      expect((s as { importDone?: boolean }).importDone === true || unwrapRef((s as any).importDone) === true).toBe(
-        true,
-      );
+      expect(successCalls.length).toBe(1);
+      expect(successCalls[0]).toContain('1');
+      expect(unwrapRef(s.visible)).toBe(false);
       m.unmount();
     } finally {
+      ChoyMessage.success = origSuccess;
       globalThis.fetch = origFetch;
       restoreAttach();
+      restoreHub();
+    }
+  });
+
+  test('all ignored columns disable Import', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Extra']);
+      writeSetup(s, 'columnMappingState', { Extra: '' });
+      writeSetup(s, 'previewReport', { stats: { ok: 0, error: 0, total: 0 } });
+      expect(unwrapRef(s.hasMappedColumn)).toBe(false);
+      expect(unwrapRef(s.canImport)).toBe(false);
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('clearUploadFile resets mapping headers and sample rows', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name', 'Email']);
+      writeSetup(s, 'sampleRows', [['a', 'b']]);
+      writeSetup(s, 'columnMappingState', { Name: 'Name', Email: 'Email' });
+      writeSetup(s, 'previewReport', { stats: { ok: 1, error: 0, total: 1 } });
+      s.clearUploadFile();
+      expect(unwrapRef(s.sourceRef)).toBe('');
+      expect(unwrapRef(s.headers)).toEqual([]);
+      expect(unwrapRef(s.sampleRows)).toEqual([]);
+      expect(unwrapRef(s.columnMappingState)).toEqual({});
+      expect(unwrapRef(s.previewReport)).toBeNull();
+      m.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('buildInitialMapping honors columnMapping and identity-falls back when the catalog is empty', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const mapped = mountPanel({ columnMapping: { Extra: ' Name ', Ghost: '   ' } });
+      await flushPromises();
+      const mappedState = mapped.setupState() as PanelSetup;
+      writeSetup(mappedState, 'catalogFields', [{ path: 'Name', label: 'Name' }]);
+      writeSetup(mappedState, 'catalogDefaults', ['', '  ']);
+      expect(mappedState.buildInitialMapping(['Extra', 'Ghost', 'Name', 'Other'])).toEqual({
+        Extra: 'Name',
+        Ghost: '',
+        Name: 'Name',
+        Other: '',
+      });
+      mapped.unmount();
+
+      const empty = mountPanel();
+      await flushPromises();
+      const emptyState = empty.setupState() as PanelSetup;
+      writeSetup(emptyState, 'catalogFields', []);
+      writeSetup(emptyState, 'catalogDefaults', ['', '   ']);
+      expect(emptyState.buildInitialMapping(['Foo', 'ExternalId'])).toEqual({
+        Foo: 'Foo',
+        ExternalId: 'ExternalId',
+      });
+      empty.unmount();
+    } finally {
+      restoreHub();
+    }
+  });
+
+  test('expands preview messages and summarizes validation failures', async () => {
+    const restoreHub = stubImportHub();
+    try {
+      const m = mountPanel();
+      await flushPromises();
+      const s = m.setupState() as PanelSetup;
+      writeSetup(s, 'sourceRef', 'src-1');
+      writeSetup(s, 'headers', ['Name']);
+      writeSetup(s, 'columnMappingState', { Name: 'Name' });
+      writeSetup(s, 'previewReport', {
+        stats: { ok: 1, error: 2, total: 3 },
+        messages: [],
+      });
+      await flushPromises();
+      writeSetup(s, 'previewMessagesExpanded', true);
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(true);
+      expect(String(unwrapRef(s.validateSummary))).toMatch(/failed|失败/);
+      expect(String(unwrapRef(s.validateSummaryToneClass))).toContain('error');
+      expect(String(s.formatPreviewMessageRow('   '))).toMatch(/Row|行/);
+      expect(String(s.formatPreviewMessageRow(2))).toMatch(/Row|行/);
+
+      writeSetup(s, 'previewReport', {
+        stats: { ok: 1, error: 2, total: 3 },
+        messages: [
+          { row: 2, field: ' Name ', text: ' bad ', code: ' E1 ' },
+          { row: '  ', field: '', text: '', code: '' },
+        ],
+      });
+      await flushPromises();
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(true);
+      await flushPromises();
+      const list = document.body.querySelector('[data-testid="import-panel-preview-messages"]');
+      expect(list).not.toBeNull();
+      expect(String(list?.textContent || '')).toMatch(/Row|行/);
+      s.togglePreviewMessages();
+      expect(unwrapRef(s.previewMessagesExpanded)).toBe(false);
+      m.unmount();
+    } finally {
       restoreHub();
     }
   });

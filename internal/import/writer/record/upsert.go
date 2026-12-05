@@ -76,7 +76,7 @@ func parseUnitExternalID(unit recordplan.Unit) (MetaModelDataKey, bool, error) {
 			Code:  importpkg.CodeInvalidFormat,
 			Text:  err.Error(),
 			Row:   unit.UnitIndex(),
-			Field: "id",
+			Field: "ExternalId",
 		}
 	}
 	return key, true, nil

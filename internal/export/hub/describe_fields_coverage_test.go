@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
+	importwriter "github.com/choysum-dev/choysum/internal/import/writer/record"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -44,13 +45,13 @@ func TestDescribeFieldsUnknownModel(t *testing.T) {
 func TestExportFieldNodeSkipsUnsupportedFields(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	db := runtimeScope.Session().DB
-	if node, err := exportFieldNode(db, meta.Field{Name: "Id", FieldType: "varchar"}, "", ""); err != nil || node == nil || node.GetPath() != "Id" {
+	if node, err := exportFieldNode(db, meta.Field{Name: "Id", FieldType: "varchar"}, "", "", false); err != nil || node == nil || node.GetPath() != "Id" {
 		t.Fatalf("Id node=%#v err=%v", node, err)
 	}
-	if node, err := exportFieldNode(db, meta.Field{Name: "Lines", FieldType: "One2Many"}, "", ""); err != nil || node != nil {
+	if node, err := exportFieldNode(db, meta.Field{Name: "Lines", FieldType: "One2Many"}, "", "", false); err != nil || node != nil {
 		t.Fatalf("One2Many node=%#v err=%v", node, err)
 	}
-	if node, err := exportFieldNode(db, meta.Field{Name: "Payload", FieldType: "json"}, "", ""); err != nil || node != nil {
+	if node, err := exportFieldNode(db, meta.Field{Name: "Payload", FieldType: "json"}, "", "", false); err != nil || node != nil {
 		t.Fatalf("json node=%#v err=%v", node, err)
 	}
 }
@@ -85,7 +86,7 @@ func TestExportFieldNodeManyToOneChildren(t *testing.T) {
 		ModelId:       partner.Id,
 		FieldString:   "Company",
 	}
-	node, err := exportFieldNode(db, m2o, "", "")
+	node, err := exportFieldNode(db, m2o, "", "", false)
 	if err != nil {
 		t.Fatalf("exportFieldNode: %v", err)
 	}
@@ -106,33 +107,33 @@ func TestExportFieldNodeRelationFromResolvedSpec(t *testing.T) {
 	if err := field.SetResolvedSpec(spec); err != nil {
 		t.Fatal(err)
 	}
-	node, err := exportFieldNode(db, *field, "", "")
+	node, err := exportFieldNode(db, *field, "", "", false)
 	if err != nil || node == nil || node.GetPath() != "CurrencyId" {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
 }
 
 func TestFieldLabelFallback(t *testing.T) {
-	if got := fieldLabel(&meta.Field{Name: "Code"}); got != "Code" {
+	if got := importwriter.FieldLabel(&meta.Field{Name: "Code"}); got != "Code" {
 		t.Fatalf("label = %q", got)
 	}
-	if got := fieldLabel(nil); got != "" {
+	if got := importwriter.FieldLabel(nil); got != "" {
 		t.Fatalf("label = %q", got)
 	}
 }
 
 func TestShouldSkipExportFieldRelationName(t *testing.T) {
 	field := &meta.Field{Name: "Contacts", Relation: "One2Many"}
-	if !shouldSkipExportField(field) {
+	if !shouldSkipExportField(field, false) {
 		t.Fatal("expected skip for One2Many relation")
 	}
 }
 
 func TestImportwriterFieldRelationTargetErrors(t *testing.T) {
-	if _, err := importwriterFieldRelationTarget(&meta.Field{Name: "X"}); err == nil {
+	if _, err := importwriter.FieldRelationTarget(&meta.Field{Name: "X"}); err == nil {
 		t.Fatal("expected missing target")
 	}
-	if _, err := importwriterFieldRelationTarget(&meta.Field{Name: "X", RelationModel: "Currency"}); err == nil {
+	if _, err := importwriter.FieldRelationTarget(&meta.Field{Name: "X", RelationModel: "Currency"}); err == nil {
 		t.Fatal("expected app.Model target")
 	}
 }
@@ -178,7 +179,7 @@ func TestExportFieldNodeInvalidRelationTargetInDB(t *testing.T) {
 		RelationModel: "missing.Company",
 		FieldString:   "Company",
 	}
-	node, err := exportFieldNode(db, field, "", "")
+	node, err := exportFieldNode(db, field, "", "", false)
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
@@ -191,7 +192,7 @@ func TestExportFieldNodeResolvedSpecBadRelationType(t *testing.T) {
 			Relation: map[string]any{"targetModel": 123},
 		},
 	})
-	if _, err := importwriterFieldRelationTarget(field); err == nil {
+	if _, err := importwriter.FieldRelationTarget(field); err == nil {
 		t.Fatal("expected relation target error")
 	}
 }
@@ -212,25 +213,25 @@ func TestDescribeFieldsJSONRoundTripFields(t *testing.T) {
 }
 
 func TestShouldSkipExportFieldEdgeCases(t *testing.T) {
-	if !shouldSkipExportField(nil) {
+	if !shouldSkipExportField(nil, false) {
 		t.Fatal("nil field should skip")
 	}
-	if shouldSkipExportField(&meta.Field{Name: "Id", FieldType: "varchar"}) {
+	if shouldSkipExportField(&meta.Field{Name: "Id", FieldType: "varchar"}, false) {
 		t.Fatal("Id should be exportable")
 	}
-	if !shouldSkipExportField(&meta.Field{Name: "Payload", FieldType: "jsonb"}) {
+	if !shouldSkipExportField(&meta.Field{Name: "Payload", FieldType: "jsonb"}, false) {
 		t.Fatal("jsonb should skip")
 	}
 }
 
 func TestImportwriterFieldIsManyToOneNil(t *testing.T) {
-	if importwriterFieldIsManyToOne(nil) {
+	if importwriter.FieldIsManyToOne(nil) {
 		t.Fatal("nil field is not m2o")
 	}
 }
 
 func TestImportwriterFieldIsManyToOneRelationName(t *testing.T) {
-	if !importwriterFieldIsManyToOne(&meta.Field{Name: "CompanyId", Relation: "ManyToOne"}) {
+	if !importwriter.FieldIsManyToOne(&meta.Field{Name: "CompanyId", Relation: "ManyToOne"}) {
 		t.Fatal("expected ManyToOne relation")
 	}
 }
@@ -258,21 +259,21 @@ func TestExportFieldNodeManyToOneIsExpandableStub(t *testing.T) {
 		FieldType:     "ManyToOneRef",
 		RelationModel: "base.Company",
 		FieldString:   "Company",
-	}, "", "")
+	}, "", "", false)
 	if err != nil || node == nil || !node.GetExpandable() || len(node.GetChildren()) != 0 {
 		t.Fatalf("expected expandable stub, got %#v err=%v", node, err)
 	}
 }
 
 func TestShouldSkipExportFieldEmptyName(t *testing.T) {
-	if !shouldSkipExportField(&meta.Field{Name: "   "}) {
+	if !shouldSkipExportField(&meta.Field{Name: "   "}, false) {
 		t.Fatal("expected empty name to skip")
 	}
 }
 
 func TestExportFieldNodeBasicField(t *testing.T) {
 	field := meta.Field{Name: "Name", FieldType: "varchar", FieldString: "Name"}
-	node, err := exportFieldNode(newHubTestScope(t).Session().DB, field, "", "")
+	node, err := exportFieldNode(newHubTestScope(t).Session().DB, field, "", "", false)
 	if err != nil || node == nil || node.GetPath() != "Name" {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
@@ -299,6 +300,42 @@ func TestHubDescribeFieldsUnsupportedExportModel(t *testing.T) {
 	}
 	if len(resp.GetFields()) == 0 {
 		t.Fatal("expected catalog fields")
+	}
+}
+
+func TestDescribeFieldsImportCompatibleKeepsId(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	seedPartnerModelFields(t, runtimeScope.Session().DB)
+	db := runtimeScope.Session().DB
+	partnerModel := &meta.Model{}
+	if err := db.Where("application = ? AND name = ?", "partner", "Partner").First(partnerModel).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Field{Name: "Id", FieldType: "varchar", ModelId: partnerModel.Id, FieldString: "Id"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	resp, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{
+		Model:            "partner.Partner",
+		ImportCompatible: true,
+	})
+	if err != nil {
+		t.Fatalf("describeFields: %v", err)
+	}
+	found := false
+	for _, node := range resp.GetFields() {
+		if node.GetPath() == "Id" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("Id must remain in import-compatible export catalog")
+	}
+	if shouldSkipExportField(&meta.Field{Name: "Id", FieldType: "varchar"}, true) {
+		t.Fatal("import-compatible export must keep root Id")
+	}
+	if !shouldSkipExportField(&meta.Field{Name: "DisplayName", FieldType: "varchar", IsReadonly: true}, true) {
+		t.Fatal("readonly fields must still be skipped")
 	}
 }
 
@@ -330,7 +367,7 @@ func TestDescribeFieldsIncludesIdFieldInTree(t *testing.T) {
 }
 
 func TestExportFieldNodeUsesFieldNameWhenLabelMissing(t *testing.T) {
-	node, err := exportFieldNode(newHubTestScope(t).Session().DB, meta.Field{Name: "Code", FieldType: "varchar"}, "", "")
+	node, err := exportFieldNode(newHubTestScope(t).Session().DB, meta.Field{Name: "Code", FieldType: "varchar"}, "", "", false)
 	if err != nil || node == nil || node.GetLabel() != "Code" {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
@@ -362,17 +399,17 @@ func TestExportFieldNodeListFieldsErrorOnRelation(t *testing.T) {
 		FieldType:     "ManyToOneRef",
 		RelationModel: "base.Company",
 		FieldString:   "Company",
-	}, "", "")
+	}, "", "", false)
 	if err != nil || node == nil || !node.GetExpandable() || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
 }
 
 func TestShouldSkipExportFieldBinaryAndMany2Many(t *testing.T) {
-	if !shouldSkipExportField(&meta.Field{Name: "Attachment", FieldType: "binary"}) {
+	if !shouldSkipExportField(&meta.Field{Name: "Attachment", FieldType: "binary"}, false) {
 		t.Fatal("binary should skip")
 	}
-	if !shouldSkipExportField(&meta.Field{Name: "Tags", Relation: "Many2Many"}) {
+	if !shouldSkipExportField(&meta.Field{Name: "Tags", Relation: "Many2Many"}, false) {
 		t.Fatal("Many2Many relation should skip")
 	}
 }
@@ -382,7 +419,7 @@ func TestImportwriterFieldRelationTargetResolvedSpecMissingTarget(t *testing.T) 
 	_ = field.SetResolvedSpec(&meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{Relation: map[string]any{"targetModel": ""}},
 	})
-	if _, err := importwriterFieldRelationTarget(field); err == nil {
+	if _, err := importwriter.FieldRelationTarget(field); err == nil {
 		t.Fatal("expected missing target")
 	}
 }
@@ -458,14 +495,14 @@ func TestExportFieldNodeReturnsNodeWhenRelationTargetFails(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	node, err := exportFieldNode(newHubTestScope(t).Session().DB, field, "", "")
+	node, err := exportFieldNode(newHubTestScope(t).Session().DB, field, "", "", false)
 	if err != nil || node == nil || node.GetPath() != "CurrencyId" || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
 }
 
 func TestImportwriterFieldRelationTargetUsesRelationModel(t *testing.T) {
-	target, err := importwriterFieldRelationTarget(&meta.Field{
+	target, err := importwriter.FieldRelationTarget(&meta.Field{
 		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company",
 	})
 	if err != nil || target != "base.Company" {
@@ -536,7 +573,7 @@ func TestResolveExportPathTargetListFieldsError(t *testing.T) {
 	}
 	t.Cleanup(func() { listDescribeModelFields = prev })
 
-	_, _, err := resolveExportPathTarget(db, partner, "CompanyId")
+	_, _, err := resolveExportPathTarget(db, partner, "CompanyId", false)
 	if err == nil || !strings.Contains(err.Error(), "list fields boom") {
 		t.Fatalf("resolveExportPathTarget() err = %v", err)
 	}
@@ -557,7 +594,7 @@ func TestResolveExportPathTargetRelationTargetAndModelErrors(t *testing.T) {
 	if err := db.Create(&brokenTarget).Error; err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := resolveExportPathTarget(db, partner, "BrokenTarget"); err == nil {
+	if _, _, err := resolveExportPathTarget(db, partner, "BrokenTarget", false); err == nil {
 		t.Fatal("expected relation target error")
 	}
 	if err := db.Create(&meta.Field{
@@ -565,7 +602,7 @@ func TestResolveExportPathTargetRelationTargetAndModelErrors(t *testing.T) {
 	}).Error; err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := resolveExportPathTarget(db, partner, "CurrencyId"); err == nil {
+	if _, _, err := resolveExportPathTarget(db, partner, "CurrencyId", false); err == nil {
 		t.Fatal("expected model lookup error")
 	}
 }
@@ -589,5 +626,50 @@ func TestDescribeFieldsSkipsBrokenFieldNodes(t *testing.T) {
 	}
 	if len(resp.GetFields()) == 0 {
 		t.Fatal("expected at least one field node")
+	}
+}
+
+func TestDescribeFieldsImportCompatibleParentPathExternalID(t *testing.T) {
+	runtimeScope := newHubTestScope(t)
+	db := runtimeScope.Session().DB
+	if err := db.AutoMigrate(&meta.Model{}, &meta.Field{}); err != nil {
+		t.Fatal(err)
+	}
+	company := &meta.Model{Name: "Company", Application: "base", Path: "/tmp", ModelTable: "base_company"}
+	partner := &meta.Model{Name: "Partner", Application: "partner", Path: "/tmp", ModelTable: "partner_partner"}
+	for _, model := range []*meta.Model{company, partner} {
+		if err := db.Create(model).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, field := range []meta.Field{
+		{Name: "Code", FieldType: "varchar", ModelId: company.Id, FieldString: "Code"},
+		{Name: "CompanyId", FieldType: "ManyToOne", RelationModel: "base.Company", ModelId: partner.Id, FieldString: "Company"},
+	} {
+		if err := db.Create(&field).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	resp, err := describeFields(runtimeScope.Context(), runtimeScope, &exportpb.DescribeFieldsRequest{
+		Model:            "partner.Partner",
+		ParentPath:       "CompanyId",
+		ImportCompatible: true,
+	})
+	if err != nil {
+		t.Fatalf("describeFields: %v", err)
+	}
+	fields := resp.GetFields()
+	if len(fields) == 0 || fields[0].GetPath() != "CompanyId/"+importwriter.ExternalIDPath || fields[0].GetLabel() != "Company / External ID" {
+		t.Fatalf("fields = %#v", fields)
+	}
+	foundCode := false
+	for _, node := range fields[1:] {
+		if node.GetPath() == "CompanyId/Code" && node.GetLabel() == "Company / Code" {
+			foundCode = true
+		}
+	}
+	if !foundCode {
+		t.Fatalf("missing prefixed code in %#v", fields)
 	}
 }

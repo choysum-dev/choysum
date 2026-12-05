@@ -90,6 +90,94 @@ export default class MetaModelData extends BaseModel {
     return await this.lookupResId(module, name);
   }
 
+  /**
+   * Ensure a stable external id for import-compatible export.
+   * Reuses any existing mapping for the row; otherwise registers `import.<resId>`.
+   */
+  static async EnsureImportExternalId(params: EnsureImportExternalIdParams): Promise<EnsureImportExternalIdResult> {
+    const resId = String(params?.ResId ?? '').trim();
+    const model = String(params?.Model ?? '').trim();
+    if (!resId) {
+      throw new ChoysumError({
+        domain: ERROR_DOMAIN,
+        code: 'EXTERNAL_ID_INVALID_KEY',
+        message: _t('res id is required', { scope: 'service/models/model_data' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    if (!model || !model.includes('.')) {
+      throw new ChoysumError({
+        domain: ERROR_DOMAIN,
+        code: 'EXTERNAL_ID_INVALID_KEY',
+        message: _t('model must be application.Model', { scope: 'service/models/model_data' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    const dot = model.indexOf('.');
+    const application = model.slice(0, dot).trim();
+    const modelName = model.slice(dot + 1).trim();
+    if (!application || !modelName) {
+      throw new ChoysumError({
+        domain: ERROR_DOMAIN,
+        code: 'EXTERNAL_ID_INVALID_KEY',
+        message: _t('model must be application.Model', { scope: 'service/models/model_data' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+
+    return await this.sudo(async () => {
+      const existing = await this.Search(
+        {
+          And: [
+            ['ResId', '=', resId],
+            ['Application', '=', application],
+            ['ModelName', '=', modelName],
+          ],
+        },
+        { limit: 8, fields: ['Module', 'Name'] }
+      );
+      const preferred = (existing || []).find(
+        (row: any) => String(row?.Module ?? '').trim() === 'import'
+      );
+      const hit = preferred || (existing || [])[0];
+      if (hit) {
+        const module = String(hit.Module ?? '').trim();
+        const name = String(hit.Name ?? '').trim();
+        if (module && name) {
+          return { ExternalId: `${module}.${name}` };
+        }
+      }
+
+      const modelRows = await MetaModel.Search(
+        {
+          And: [
+            ['Application', '=', application],
+            ['Name', '=', modelName],
+          ],
+        },
+        { limit: 1, fields: ['Id'] }
+      );
+      const modelId = String((modelRows?.[0] as { Id?: string } | undefined)?.Id ?? '').trim();
+      if (!modelId) {
+        throw new ChoysumError({
+          domain: ERROR_DOMAIN,
+          code: 'EXTERNAL_ID_INVALID_KEY',
+          message: _t('model %s is not registered', { scope: 'service/models/model_data' }, model),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
+      }
+
+      // Host meta_model_data.model_id is NOT NULL; match import writer upsert.
+      await this.Create({
+        Application: application,
+        Module: 'import',
+        Name: resId,
+        ModelId: modelId,
+        ModelName: modelName,
+        ResId: resId,
+        NoUpdate: false,
+      } as any);
+
+      return { ExternalId: `import.${resId}` };
+    }, { hint: 'meta.MetaModelData.EnsureImportExternalId' });
+  }
+
   private static async lookupResId(module: string, name: string): Promise<string | null> {
     const rows = await this.Search(
       {
@@ -104,3 +192,12 @@ export default class MetaModelData extends BaseModel {
     return resId || null;
   }
 }
+
+export type EnsureImportExternalIdParams = {
+  Model: string;
+  ResId: string;
+};
+
+export type EnsureImportExternalIdResult = {
+  ExternalId: string;
+};

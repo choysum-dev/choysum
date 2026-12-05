@@ -57,6 +57,8 @@ const props = withDefaults(
     sortable?: boolean;
     /** Model field type; used by embed-auto to prefer text-like stretch columns. */
     fieldType?: string;
+    /** When true, DataTable renders this header outside the sort button so interactive controls work. */
+    headerInteractive?: boolean;
   }>(),
   {
     label: '',
@@ -64,6 +66,7 @@ const props = withDefaults(
     // Vue Boolean props default to false when omitted; keep undefined so
     // vColumnProps.sortable can enable list column sorting.
     sortable: undefined,
+    headerInteractive: false,
   }
 );
 
@@ -104,6 +107,7 @@ function columnPropSignature(): string {
     fixed: props.fixed ?? null,
     sortable: props.sortable ?? null,
     fieldType: props.fieldType ?? null,
+    headerInteractive: props.headerInteractive ?? null,
     vColumnProps: props.vColumnProps ?? null,
   });
 }
@@ -417,7 +421,8 @@ function buildColumn(): Column {
   }
   const ft = String(props.fieldType || '').trim();
   if (ft) meta.fieldType = ft;
-  if (meta.widthSpec || meta.fieldType) {
+  if (props.headerInteractive) meta.headerInteractive = true;
+  if (meta.widthSpec || meta.fieldType || meta.headerInteractive) {
     setTableColumnMeta(col, meta);
   }
 

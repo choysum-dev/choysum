@@ -66,6 +66,9 @@ message DescribeFieldsRequest {
   // CompanyId/CountryId). When set, response fields are that target model's
   // exportable fields with paths prefixed by parent_path.
   string parent_path = 2;
+  // When true, catalog is limited to import-writable fields (same skip rules as
+  // Import DescribeImportFields). Used by import-compatible / updatable export.
+  bool import_compatible = 3;
 }
 
 message DescribeFieldsResponse {
@@ -84,6 +87,9 @@ message ExportRunRequest {
   string application = 8;
   string module = 9;
   string lang = 10;
+  // When true, export only import-writable fields and auto-prepend ExternalId
+  // (ensuring MetaModelData via dial/RPC so the file can re-import for update).
+  bool import_compatible = 11;
 }
 
 message ExportRunResponse {

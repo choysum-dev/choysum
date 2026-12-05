@@ -21,6 +21,21 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestIsAttachmentContentHardFailure(t *testing.T) {
+	if isAttachmentContentHardFailure(nil) {
+		t.Fatal("nil must not be a hard failure")
+	}
+	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content company mismatch")) {
+		t.Fatal("expected company mismatch to be hard")
+	}
+	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content is not active")) {
+		t.Fatal("expected not-active to be hard")
+	}
+	if isAttachmentContentHardFailure(fmt.Errorf("record not found")) {
+		t.Fatal("not-found should fall through to binding resolve")
+	}
+}
+
 func TestIsSourceNotFound(t *testing.T) {
 	tests := []struct {
 		name string

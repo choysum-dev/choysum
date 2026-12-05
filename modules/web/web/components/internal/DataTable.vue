@@ -72,6 +72,16 @@ SPDX-License-Identifier: Apache-2.0
           >
             <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
           </div>
+          <!-- Interactive headers (e.g. Selection in Import Review) must not sit inside a sort button. -->
+          <div
+            v-else-if="isInteractiveHeader(header.column)"
+            class="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium text-muted-foreground"
+            :class="columnJustifyClass(header.column)"
+            data-interactive-header=""
+            @click.stop
+          >
+            <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
+          </div>
           <button
             v-else
             type="button"
@@ -1109,7 +1119,8 @@ function onHandleRowDrop(
 
 type TableColumnLike = {
   id: string;
-  columnDef?: { meta?: { selectColumn?: boolean; align?: unknown } };
+  columnDef?: { meta?: { selectColumn?: boolean; align?: unknown; headerInteractive?: boolean } };
+  getCanSort?: () => boolean;
 };
 
 /** Built-in TanStack select column or List host `ChoyTableColumn type="selection"`. */
@@ -1117,6 +1128,14 @@ function isSelectColumn(column: TableColumnLike | undefined): boolean {
   if (!column) return false;
   if (column.id === '__select' || column.id === '__selection__') return true;
   return column.columnDef?.meta?.selectColumn === true;
+}
+
+/** Custom header content that must not be wrapped in a sort button (Combobox / Selection). */
+function isInteractiveHeader(column: TableColumnLike | undefined): boolean {
+  if (!column) return false;
+  if (column.columnDef?.meta?.headerInteractive === true) return true;
+  // Non-sortable columns with no interactive flag keep the disabled sort button for layout parity.
+  return false;
 }
 
 function columnJustifyClass(column: TableColumnLike | undefined): string | undefined {

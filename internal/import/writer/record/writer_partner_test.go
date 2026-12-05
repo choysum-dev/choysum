@@ -95,7 +95,8 @@ func partnerImportSpec(path, companyID string) importpkg.Spec {
 			Path:   path,
 		},
 		Options: importpkg.Options{
-			CompanyID: companyID,
+			CompanyID:    companyID,
+			CompanyField: "CompanyId",
 		},
 	}
 }

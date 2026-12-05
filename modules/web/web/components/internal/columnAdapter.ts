@@ -386,6 +386,7 @@ export function columnsToColumnDefs<T extends Record<string, unknown>>(
         userSized: userWidth != null && resizable,
         ...(widthSpec ? { widthSpec } : {}),
         ...(fromCol?.fieldType ? { fieldType: fromCol.fieldType } : {}),
+        ...(fromCol?.headerInteractive ? { headerInteractive: true } : {}),
       },
     };
     if (minSize != null) {

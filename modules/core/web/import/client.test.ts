@@ -54,7 +54,7 @@ test('core/web import client: calls ImportHub describeImportFields with model', 
   const resp = await client.describeImportFields('partner.Partner');
   expect(resp.defaultFields).toEqual(['Name']);
   expect(describeImportFieldsFn.calls[0]?.args).toEqual([
-    create(DescribeImportFieldsRequestSchema, { model: 'partner.Partner' }),
+    create(DescribeImportFieldsRequestSchema, { model: 'partner.Partner', parentPath: '' }),
     undefined,
   ]);
 });
@@ -65,8 +65,18 @@ test('core/web import client: passes abort signal to describeImportFields', asyn
   const controller = new AbortController();
   await client.describeImportFields('base.Country', controller.signal);
   expect(describeImportFieldsFn.calls[0]?.args).toEqual([
-    create(DescribeImportFieldsRequestSchema, { model: 'base.Country' }),
+    create(DescribeImportFieldsRequestSchema, { model: 'base.Country', parentPath: '' }),
     { signal: controller.signal },
+  ]);
+});
+
+test('core/web import client: describeImportFields passes parentPath', async () => {
+  const { client, describeImportFieldsFn } = installClient();
+  describeImportFieldsFn.resolve({ fields: [{ path: 'CompanyId/Code', label: 'Company / Code' }] });
+  await client.describeImportFields('partner.Partner', undefined, 'CompanyId');
+  expect(describeImportFieldsFn.calls[0]?.args).toEqual([
+    create(DescribeImportFieldsRequestSchema, { model: 'partner.Partner', parentPath: 'CompanyId' }),
+    undefined,
   ]);
 });
 

@@ -31,6 +31,7 @@ func PlanFromSpec(spec exportpkg.Spec) (plan.Plan, error) {
 		Module:            strings.TrimSpace(spec.Module),
 		Lang:              strings.TrimSpace(spec.Lang),
 		CompanyID:         strings.TrimSpace(spec.Options.CompanyID),
+		ImportCompatible:  spec.Options.ImportCompatible,
 		StubUnitCount:     spec.Options.StubUnitCount,
 		StubFailUnitIndex: spec.Options.StubFailUnitIndex,
 	}

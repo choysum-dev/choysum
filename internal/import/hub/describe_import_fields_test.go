@@ -43,8 +43,8 @@ func TestDescribeImportFields(t *testing.T) {
 	if len(resp.GetFields()) < 2 {
 		t.Fatalf("fields = %#v", resp.GetFields())
 	}
-	if len(resp.GetDefaultFields()) == 0 {
-		t.Fatalf("default_fields empty")
+	if len(resp.GetDefaultFields()) != 0 {
+		t.Fatalf("DefaultFields = %#v, want empty (curated defaults retired)", resp.GetDefaultFields())
 	}
 }
 
@@ -69,8 +69,12 @@ func TestDescribeImportFieldsUnsupportedModel(t *testing.T) {
 	}
 	h := New(Deps{RuntimeScope: runtimeScope})
 	ctx := authCtx(t)
-	_, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "base.Currency"})
-	if err == nil || status.Code(err) != codes.FailedPrecondition {
-		t.Fatalf("DescribeImportFields() err = %v, want FailedPrecondition", err)
+	// Models without curated defaults still describe the field tree (empty DefaultFields).
+	resp, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "base.Currency"})
+	if err != nil {
+		t.Fatalf("DescribeImportFields() err = %v, want ok with empty defaults", err)
+	}
+	if len(resp.GetDefaultFields()) != 0 {
+		t.Fatalf("DefaultFields = %#v, want empty", resp.GetDefaultFields())
 	}
 }

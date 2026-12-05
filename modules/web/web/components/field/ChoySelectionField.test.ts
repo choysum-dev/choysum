@@ -888,4 +888,132 @@ describe('SelectionField FieldsGet wiring', () => {
     expect(m.q('[data-loading="true"]')).toBeNull();
     m.unmount();
   });
+
+  test('groupedOptionsFor sections options and search display stays empty', async () => {
+    installFieldBaseStub('edit');
+    const groupedMeta: WebFieldMetadata = {
+      id: '1',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Status',
+      selection: [
+        { value: 'active', label: 'Active', group: 'Scalars' },
+        { value: 'archived', label: 'Archived', group: 'Scalars' },
+        { value: 'xid', label: 'External ID', group: 'External ID' },
+      ],
+    };
+    const FieldsGet = fnRecorder(async () => ({ Status: { ...groupedMeta } }));
+    const helpers = createFieldsGetHelpers(
+      { metadata: { fields: { Status: groupedMeta } }, FieldsGet },
+      { getLang: () => 'en_US' },
+    );
+    const store = { metadata: { fields: { Status: groupedMeta } }, FieldsGet, ...helpers };
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: groupedMeta, store }),
+        renderMode: 'form',
+        selection: [
+          { value: 'active', label: 'Active', group: 'Scalars' },
+          { value: 'archived', label: 'Archived', group: 'Scalars' },
+          { value: 'xid', label: 'External ID', group: 'External ID' },
+        ],
+      },
+    });
+    await flushPromises();
+    const s = m.setupState() as Record<string, any>;
+    expect(typeof s.selectionSearchDisplayValue).toBe('function');
+    expect(s.selectionSearchDisplayValue()).toBe('');
+    const sections = s.groupedOptionsFor?.() as Array<{ label: string; items: Array<{ value: string }> }>;
+    expect(Array.isArray(sections)).toBe(true);
+    expect(sections.some(sec => sec.label === 'Scalars')).toBe(true);
+    expect(sections.some(sec => sec.label === 'External ID')).toBe(true);
+    const opts = valuedOptions(() => s);
+    expect(opts.some(o => (o as any).group === 'Scalars')).toBe(true);
+    (s.onOpenChange as (open: boolean) => void)(true);
+    await nextTick();
+    await flushPromises();
+    m.unmount();
+  });
+
+  test('props.selection whitelist inherits FieldsGet group via optionsFor', async () => {
+    installFieldBaseStub('edit');
+    const groupedMeta: WebFieldMetadata = {
+      id: '1',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Status',
+      selection: [
+        { value: 'active', label: 'Active', group: 'Scalars' },
+        { value: 'archived', label: 'Archived', group: 'Scalars' },
+        { value: 'xid', label: 'External ID', group: 'External ID' },
+      ],
+    };
+    const FieldsGet = fnRecorder(async () => ({ Status: { ...groupedMeta } }));
+    const helpers = createFieldsGetHelpers(
+      { metadata: { fields: { Status: groupedMeta } }, FieldsGet },
+      { getLang: () => 'en_US' },
+    );
+    const store = { metadata: { fields: { Status: groupedMeta } }, FieldsGet, ...helpers };
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: groupedMeta, store }),
+        renderMode: 'form',
+        selection: ['active', 'xid'],
+      },
+    });
+    await flushPromises();
+    const opts = valuedOptions(() => m.setupState()) as Array<{ value: string; group?: string }>;
+    expect(opts.map(o => o.value)).toEqual(['active', 'xid']);
+    expect(opts[0]?.group).toBe('Scalars');
+    expect(opts[1]?.group).toBe('External ID');
+    m.unmount();
+  });
+
+  test('onchange selection keeps FieldsGet group captions', async () => {
+    installFieldBaseStub('edit');
+    const groupedMeta: WebFieldMetadata = {
+      id: '1',
+      type: 'selection',
+      typeAnnotation: 'string',
+      string: 'Status',
+      selection: [
+        { value: 'active', label: 'Active', group: 'Scalars' },
+        { value: 'archived', label: 'Archived', group: 'Scalars' },
+        { value: 'xid', label: 'External ID', group: 'External ID' },
+      ],
+    };
+    const FieldsGet = fnRecorder(async () => ({ Status: { ...groupedMeta } }));
+    const helpers = createFieldsGetHelpers(
+      { metadata: { fields: { Status: groupedMeta } }, FieldsGet },
+      { getLang: () => 'en_US' },
+    );
+    const store = { metadata: { fields: { Status: groupedMeta } }, FieldsGet, ...helpers };
+    const lastOnchangeResult = ref({
+      selection: [{ field: 'Status', selection: ['archived', 'xid'], disabled: ['xid'] }],
+    });
+    const m = mountApp(SelectionField as any, {
+      props: {
+        binding: makeBinding({ meta: groupedMeta, store, isEditMode: true }),
+        renderMode: 'form',
+      },
+      provide: { lastOnchangeResult },
+    });
+    await flushPromises();
+    await nextTick();
+    const opts = valuedOptions(() => m.setupState()) as Array<{
+      value: string;
+      disabled?: boolean;
+      group?: string;
+    }>;
+    expect(opts.map(o => o.value)).toEqual(['archived', 'xid']);
+    expect(opts[0]?.group).toBe('Scalars');
+    expect(opts[1]?.group).toBe('External ID');
+    expect(isDisabled(opts[1])).toBe(true);
+    const sections = (m.setupState() as any).groupedOptionsFor?.() as Array<{
+      label: string;
+      items: Array<{ value: string }>;
+    }>;
+    expect(sections.map(s => s.label)).toEqual(['Scalars', 'External ID']);
+    m.unmount();
+  });
 });
