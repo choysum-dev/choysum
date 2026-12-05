@@ -153,9 +153,9 @@ defineOptions({ name: 'ChoyImportReviewGrid' });
 
 export type { ImportReviewFieldOption };
 
-/** Fixed track: compact sample columns; the portaled option list uses its own min width. */
-const REVIEW_COL_WIDTH = 140;
-const REVIEW_COL_MIN_WIDTH = 120;
+/** Column track sized for translated `label (path)` titles; list portal has its own floor. */
+const REVIEW_COL_WIDTH = 200;
+const REVIEW_COL_MIN_WIDTH = 160;
 const REVIEW_ROW_HEIGHT = 32;
 const REVIEW_MAPPING_HEADER_HEIGHT = 64;
 const REVIEW_EMPTY_HEADER_HEIGHT = 40;
@@ -278,17 +278,10 @@ const tableRows = computed(() => {
 });
 
 /**
- * Prefer the field path in Review selects so options stay short and match CSV headers
- * (`UpdatedAt` over `Updated At (UpdatedAt)`).
- */
-function compactFieldLabel(value: string, _label: string): string {
-  return String(value || '').trim();
-}
-
-/**
  * Catalog options plus CSV headers as identity candidates. Headers stay selectable
  * even when the catalog is sparse, so export round-trip paths can auto-map and
  * Combobox will not reject the controlled value as an unknown option.
+ * Prefer catalog `label (path)` titles from ImportPanel; keep header fallbacks as path.
  */
 const effectiveFieldOptions = computed<ImportReviewFieldOption[]>(() => {
   const byValue = new Map<string, ImportReviewFieldOption>();
@@ -297,7 +290,7 @@ const effectiveFieldOptions = computed<ImportReviewFieldOption[]>(() => {
     if (!value) continue;
     byValue.set(value, {
       value,
-      label: compactFieldLabel(value, String(o.label || o.value || '')),
+      label: String(o.label || o.value || '').trim() || value,
       group: o.group,
     });
   }
@@ -602,11 +595,11 @@ defineExpose({
 }
 </style>
 
-<!-- Portaled list is outside the scoped tree; keep a readable floor wider than the column. -->
+<!-- Portaled list is outside the scoped tree; keep a readable floor for nested label (path). -->
 <style>
 body:has(.import-review-map-field [data-slot='combobox-trigger'][data-state='open'])
   [data-slot='combobox-content'] {
-  min-width: 14rem;
-  width: max(14rem, var(--reka-combobox-trigger-width, 14rem));
+  min-width: 16rem;
+  width: max(16rem, var(--reka-combobox-trigger-width, 16rem));
 }
 </style>

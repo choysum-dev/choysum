@@ -124,14 +124,14 @@ describe('ChoyImportReviewGrid', () => {
     mounted.unmount();
   });
 
-  test('uses field path labels in header selects', async () => {
+  test('keeps translated label (path) titles in header selects', async () => {
     const mounted = mountApp(ChoyImportReviewGrid as any, {
       props: {
         headers: ['Username'],
         sampleRows: [['admin']],
         fieldOptions: [
-          { value: 'Username', label: 'Username (Username)' },
-          { value: 'UpdatedAt', label: 'Updated At (UpdatedAt)' },
+          { value: 'Username', label: '用户名 (Username)' },
+          { value: 'UpdatedAt', label: '更新时间 (UpdatedAt)' },
         ],
         mapping: { Username: 'Username' },
       },
@@ -140,8 +140,8 @@ describe('ChoyImportReviewGrid', () => {
     const ss = mounted.setupState() as {
       effectiveFieldOptions?: Array<{ value: string; label: string }>;
     };
-    expect(ss.effectiveFieldOptions?.[0]?.label).toBe('Username');
-    expect(ss.effectiveFieldOptions?.[1]?.label).toBe('UpdatedAt');
+    expect(ss.effectiveFieldOptions?.[0]?.label).toBe('用户名 (Username)');
+    expect(ss.effectiveFieldOptions?.[1]?.label).toBe('更新时间 (UpdatedAt)');
     mounted.unmount();
   });
 

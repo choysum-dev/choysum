@@ -6,11 +6,7 @@ import type { SelectionItem } from '@/web/web/stores/modelStore';
 
 export type ImportReviewFieldOption = { value: string; label: string; group?: string };
 
-function compactFieldLabel(value: string, _label: string): string {
-  return String(value || '').trim();
-}
-
-/** Catalog options plus CSV headers as identity candidates. */
+/** Catalog options plus CSV headers as identity candidates. Keep catalog labels as-is. */
 export function buildImportReviewFieldOptions(
   headers: string[],
   fieldOptions: ImportReviewFieldOption[] | null | undefined,
@@ -21,7 +17,7 @@ export function buildImportReviewFieldOptions(
     if (!value) continue;
     byValue.set(value, {
       value,
-      label: compactFieldLabel(value, String(o.label || o.value || '')),
+      label: String(o.label || o.value || '').trim() || value,
       group: o.group,
     });
   }
