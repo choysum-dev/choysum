@@ -5,6 +5,7 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -115,8 +116,20 @@ func TestEnsureInstallModulesTsconfig_Residuals(t *testing.T) {
 	modulesPath := t.TempDir()
 	ensureInstallModulesTsconfig(env, modulesPath)
 	tsconfigPath := filepath.Join(modulesPath, "tsconfig.json")
-	if _, err := os.Stat(tsconfigPath); err != nil {
+	raw, err := os.ReadFile(tsconfigPath)
+	if err != nil {
 		t.Fatalf("expected tsconfig created: %v", err)
+	}
+	var tsconfig map[string]any
+	if err := json.Unmarshal(raw, &tsconfig); err != nil {
+		t.Fatalf("tsconfig json: %v", err)
+	}
+	compilerOptions, _ := tsconfig["compilerOptions"].(map[string]any)
+	if compilerOptions == nil {
+		t.Fatalf("missing compilerOptions: %s", raw)
+	}
+	if _, ok := compilerOptions["paths"].(map[string]any); !ok {
+		t.Fatalf("missing compilerOptions.paths object: %s", raw)
 	}
 	if !strings.Contains(buf.String(), "ensured modules tsconfig") {
 		t.Fatalf("expected debug log, got %q", buf.String())
@@ -175,8 +188,9 @@ func TestEnsurePurgeModuleNotInstalled_Residuals(t *testing.T) {
 	if err := ensurePurgeModuleNotInstalled(&commandTestScope{}, "  "); err == nil || !strings.Contains(err.Error(), "module name is required") {
 		t.Fatalf("empty name: %v", err)
 	}
-	// Session is nil → no installed check → allow purge.
+	// Lightweight scopes without a DB session skip the installed-state check
+	// (same contract as other filesystem-only CLI helpers).
 	if err := ensurePurgeModuleNotInstalled(&commandTestScope{}, "demo"); err != nil {
-		t.Fatalf("nil session should allow: %v", err)
+		t.Fatalf("nil session skip path: %v", err)
 	}
 }
