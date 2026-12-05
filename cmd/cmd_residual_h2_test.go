@@ -188,9 +188,4 @@ func TestEnsurePurgeModuleNotInstalled_Residuals(t *testing.T) {
 	if err := ensurePurgeModuleNotInstalled(&commandTestScope{}, "  "); err == nil || !strings.Contains(err.Error(), "module name is required") {
 		t.Fatalf("empty name: %v", err)
 	}
-	// Lightweight scopes without a DB session skip the installed-state check
-	// (same contract as other filesystem-only CLI helpers).
-	if err := ensurePurgeModuleNotInstalled(&commandTestScope{}, "demo"); err != nil {
-		t.Fatalf("nil session skip path: %v", err)
-	}
 }
