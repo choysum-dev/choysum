@@ -1394,7 +1394,7 @@ msgstr "正在为 %s 制定计划…"
 #: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:105
 msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
 msgid "Reload:"
-msgstr "Reload："
+msgstr "重载："
 
 #: web/dialogs/module-catalog-op/ModuleCatalogOpDialog.vue:15
 msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"

@@ -400,7 +400,7 @@ describe('ChoyImportReviewGrid', () => {
     mounted.unmount();
   });
 
-  test('puts parent mapping back when the store is cleared', async () => {
+  test('rebuild settle restores parent mapping after a suppressed wipe', async () => {
     const mounted = mountApp(ChoyImportReviewGrid as any, {
       props: {
         headers: ['Name'],
@@ -415,15 +415,43 @@ describe('ChoyImportReviewGrid', () => {
       mappingFormStore: { getField: (name: string) => unknown; setField: (name: string, value: unknown) => void };
       mappingPropByHeader: Record<string, string>;
       rebuildMappingFormStore: () => void;
-      onMappingStoreChange: () => void;
     };
-    ss.rebuildMappingFormStore();
-    ss.onMappingStoreChange();
-    await flushPromises();
     const prop = ss.mappingPropByHeader.Name!;
     ss.mappingFormStore.setField(prop, null);
-    ss.onMappingStoreChange();
+    ss.rebuildMappingFormStore();
+    await flushPromises();
+    await flushPromises();
     expect(ss.mappingFormStore.getField(prop)).toBe('Name');
+    mounted.unmount();
+  });
+
+  test('intentional clear of the last mapped column emits ignore', async () => {
+    const onChange = { calls: [] as Record<string, string>[] };
+    const mounted = mountApp(ChoyImportReviewGrid as any, {
+      props: {
+        headers: ['Name'],
+        sampleRows: [['Acme']],
+        fieldOptions: [{ value: 'Name', label: 'Name' }],
+        mapping: { Name: 'Name' },
+        onMappingChange: (next: Record<string, string>) => {
+          onChange.calls.push({ ...next });
+        },
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    const ss = mounted.setupState() as {
+      mappingFormStore: { getField: (name: string) => unknown; setField: (name: string, value: unknown) => void };
+      mappingPropByHeader: Record<string, string>;
+      onMappingStoreChange: () => void;
+    };
+    const prop = ss.mappingPropByHeader.Name!;
+    onChange.calls.length = 0;
+    ss.mappingFormStore.setField(prop, null);
+    ss.onMappingStoreChange();
+    await flushPromises();
+    expect(ss.mappingFormStore.getField(prop)).toBeNull();
+    expect(onChange.calls.some(m => !String(m.Name ?? '').trim())).toBe(true);
     mounted.unmount();
   });
 

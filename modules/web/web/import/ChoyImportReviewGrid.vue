@@ -404,28 +404,28 @@ function applyDesiredMappingToStore(valid: Set<string>): void {
 
 function onMappingStoreChange(): void {
   if (suppressEmit) return;
-  const next = readMappingFromStore();
-  const parentMapping = props.mapping ?? {};
-  // Combobox mount/option refresh can briefly clear selects while parent still holds
-  // identity mapping — put those values back instead of emitting an empty wipe.
-  if (
-    Object.keys(parentMapping).length > 0 &&
-    mappingHasMappedColumn(parentMapping) &&
-    !mappingHasMappedColumn(next)
-  ) {
-    const token = ++suppressEmitToken;
-    suppressEmit = true;
-    applyDesiredMappingToStore(selectionValueSet(selectionItems.value));
-    void releaseSuppressEmit(token);
-    return;
-  }
-  emitMapping(next);
+  // Always emit: intentional clears (including the last mapped column → ignore) must
+  // reach the parent. Rebuild/option refresh restores via releaseSuppressEmit instead.
+  emitMapping(readMappingFromStore());
 }
 
 async function releaseSuppressEmit(token: number): Promise<void> {
   await nextTick();
   await nextTick();
   if (token !== suppressEmitToken) return;
+  // Combobox mount can wipe selects while we were suppressed — put parent mapping back
+  // before listeners see an empty store, without blocking later user clears.
+  const parentMapping = props.mapping ?? {};
+  if (
+    Object.keys(parentMapping).length > 0 &&
+    mappingHasMappedColumn(parentMapping) &&
+    !mappingHasMappedColumn(readMappingFromStore())
+  ) {
+    applyDesiredMappingToStore(selectionValueSet(selectionItems.value));
+    await nextTick();
+    await nextTick();
+    if (token !== suppressEmitToken) return;
+  }
   suppressEmit = false;
 }
 
