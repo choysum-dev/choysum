@@ -50,15 +50,20 @@ func TestSyncMissingProtos_DedupAndSkipExisting_Residuals(t *testing.T) {
 	if err := os.MkdirAll(distRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	existing := config.APIAppProtoDir(distRoot, "auth")
-	if err := os.MkdirAll(existing, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	// auth is absent → SyncMissingProtos creates empty runtime dir; duplicate entry must not double-count.
 	synced, err := SyncMissingProtos(distRoot, []string{"auth", "auth", "  "})
 	if err != nil {
 		t.Fatalf("SyncMissingProtos: %v", err)
 	}
-	if len(synced) != 0 {
-		t.Fatalf("existing/dedup should sync nothing, got %#v", synced)
+	if len(synced) != 1 || synced[0] != "auth" {
+		t.Fatalf("dedup sync = %#v, want [auth]", synced)
+	}
+	if st, err := os.Stat(config.APIAppProtoDir(distRoot, "auth")); err != nil || !st.IsDir() {
+		t.Fatalf("runtime proto dir: %v", err)
+	}
+	// Second call with existing dir → skip.
+	synced, err = SyncMissingProtos(distRoot, []string{"auth"})
+	if err != nil || len(synced) != 0 {
+		t.Fatalf("skip existing = %#v err=%v", synced, err)
 	}
 }

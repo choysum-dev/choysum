@@ -21,16 +21,27 @@ func TestWriteDistManifest_Residuals(t *testing.T) {
 
 func TestStableTopoSortApps_Residuals(t *testing.T) {
 	t.Parallel()
-	apps := []string{"b", "a", "c"}
+	// z depends on a → dependency-aware order must place a before z (not pure alpha).
+	apps := []string{"z", "a"}
 	deps := map[string]map[string]bool{
+		"z": {"a": true},
 		"a": {},
-		"b": {"a": true},
-		"c": {"b": true},
 	}
 	got, cyclic := stableTopoSortApps(apps, deps)
-	if cyclic || len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
-		t.Fatalf("topo = %#v cyclic=%v", got, cyclic)
+	if cyclic || len(got) != 2 || got[0] != "a" || got[1] != "z" {
+		t.Fatalf("topo = %#v cyclic=%v, want [a z]", got, cyclic)
 	}
+
+	cycleApps := []string{"x", "y"}
+	cycleDeps := map[string]map[string]bool{
+		"x": {"y": true},
+		"y": {"x": true},
+	}
+	got, cyclic = stableTopoSortApps(cycleApps, cycleDeps)
+	if !cyclic || len(got) != 2 {
+		t.Fatalf("cycle = %#v cyclic=%v, want fallback apps+cyclic", got, cyclic)
+	}
+
 	got, cyclic = stableTopoSortApps(nil, nil)
 	if cyclic || len(got) != 0 {
 		t.Fatalf("nil = %#v cyclic=%v", got, cyclic)
