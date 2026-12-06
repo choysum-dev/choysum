@@ -54,6 +54,7 @@ func TestResolveTypeFetchCompilerTypePackage(t *testing.T) {
 		{"@scope/pkg@1", "@types/scope__pkg", "1", true},
 		{"@", "", "", false}, // scoped without slash
 		{"vitest/globals", "@types/vitest", "", true},
+		{"/pkg", "", "", false},
 		{"../../etc", "", "", false},
 		{"node@../bad", "", "", false},
 		{`..\..\etc`, "", "", false},
@@ -277,7 +278,7 @@ func TestResolveTypeFetchToolingTypeTargets_SkipsTraversalAndDedupes(t *testing.
 	}
 }
 
-func TestResolveTypeFetchMissingDepPolicy_Residuals(t *testing.T) {
+func TestResolveTypeFetchMissingDepPolicy_Edges(t *testing.T) {
 	if typeFetchMissingDepPolicyError != "error" || typeFetchMissingDepPolicyWarn != "warn" {
 		t.Fatalf("policy constants = %q/%q", typeFetchMissingDepPolicyError, typeFetchMissingDepPolicyWarn)
 	}
@@ -302,7 +303,7 @@ func TestResolveTypeFetchMissingDepPolicy_Residuals(t *testing.T) {
 	}
 }
 
-func TestValidateTypeFetchDependsCompleteness_Residuals(t *testing.T) {
+func TestValidateTypeFetchDependsCompleteness_Edges(t *testing.T) {
 	modulesPath := t.TempDir()
 	writePkg := func(name string, depends []string) {
 		dir := filepath.Join(modulesPath, name)
@@ -340,7 +341,7 @@ func TestValidateTypeFetchDependsCompleteness_Residuals(t *testing.T) {
 	}
 }
 
-func TestReadTypeFetchPackageVersion_Residuals(t *testing.T) {
+func TestReadTypeFetchPackageVersion_EdgesMore(t *testing.T) {
 	root := t.TempDir()
 	pkgDir := filepath.Join(root, "vue")
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
@@ -370,7 +371,7 @@ func TestReadTypeFetchPackageVersion_Residuals(t *testing.T) {
 	}
 }
 
-func TestResolveTypeFetchCompilerTypeVersion_Residuals(t *testing.T) {
+func TestResolveTypeFetchCompilerTypeVersion_Edges(t *testing.T) {
 	if got := resolveTypeFetchCompilerTypeVersion("/tmp", "vue", " 1.2.3 "); got != "1.2.3" {
 		t.Fatalf("explicit = %q", got)
 	}
