@@ -80,6 +80,8 @@ func TestEnsureWorkspaceGeneratedTSConfig_I6(t *testing.T) {
 
 	if _, err := ensureWorkspaceGeneratedTSConfig(nil); err == nil {
 		t.Fatal("nil scope ensure should fail without modules/default paths")
+	} else if !strings.Contains(err.Error(), "modules") && !strings.Contains(err.Error(), "path") && !strings.Contains(err.Error(), "choysum") {
+		t.Fatalf("unexpected nil-scope error: %v", err)
 	}
 }
 
@@ -109,6 +111,9 @@ func TestCopyEmbeddedProtoFiles_TimestampToggle_I6(t *testing.T) {
 	paths, err = g.copyEmbeddedProtoFiles(withoutTS, false)
 	if err != nil {
 		t.Fatalf("exclude timestamp: %v", err)
+	}
+	if len(paths) == 0 {
+		t.Fatal("expected non-timestamp embedded proto files to still be copied")
 	}
 	for _, p := range paths {
 		if strings.HasSuffix(filepath.ToSlash(p), "google/protobuf/timestamp.proto") {
