@@ -23,7 +23,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1505,10 +1504,8 @@ func TestValidateTarballURLAndSafeJoin_I11(t *testing.T) {
 	if _, err := safeJoin(base, "."); err != nil {
 		t.Fatalf("dot path should be safe: %v", err)
 	}
-	if runtime.GOOS == "windows" {
-		if !isUnsafeTarPath("C:escape") {
-			t.Fatal("expected windows drive colon unsafe")
-		}
+	if !isUnsafeTarPath("C:escape") {
+		t.Fatal("expected drive-colon path to be unsafe on all platforms")
 	}
 }
 
@@ -1574,7 +1571,7 @@ func (s *stubRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 func TestHTTPGetNilClientUsesShared_I11(t *testing.T) {
-	t.Parallel()
+	// Not Parallel: mutates package-global defaultHTTPClient.Transport.
 	orig := defaultHTTPClient.Transport
 	stub := &stubRoundTripper{err: errors.New("stub transport")}
 	defaultHTTPClient.Transport = stub

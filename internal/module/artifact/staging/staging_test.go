@@ -681,20 +681,6 @@ func TestWriteFileAtomic_ParentAsFile_I5(t *testing.T) {
 	}
 }
 
-func TestSplitPathSegments_I5Residuals(t *testing.T) {
-	t.Parallel()
-	if got := splitPathSegments(""); len(got) != 1 || got[0] != "." {
-		t.Fatalf("empty cleans to dot = %#v", got)
-	}
-	if got := splitPathSegments(string(filepath.Separator)); got != nil {
-		t.Fatalf("root = %#v", got)
-	}
-	got := splitPathSegments(filepath.Join(".", "a", "b"))
-	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
-		t.Fatalf("dot-prefixed = %#v", got)
-	}
-}
-
 func TestDirStaging_RollbackNoPriorTarget_I5(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
@@ -785,12 +771,14 @@ func TestWithStagingDir_Success_I5(t *testing.T) {
 
 func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
 	t.Parallel()
-	if runtime.GOOS == "windows" {
-		// Product check compares against filepath.Separator only; volume roots like C:\ are not rejected.
-		t.Skip("normalizeTmpRoot root reject is POSIX Separator-based")
+	root := filepath.VolumeName(filepath.Clean(os.TempDir())) + string(filepath.Separator)
+	if _, err := normalizeTmpRoot(root); err == nil {
+		t.Fatalf("filesystem root %q must be rejected", root)
 	}
-	if _, err := normalizeTmpRoot(string(filepath.Separator)); err == nil {
-		t.Fatal("root tmpRoot must be rejected")
+	if runtime.GOOS != "windows" {
+		if _, err := normalizeTmpRoot("/"); err == nil {
+			t.Fatal("root tmpRoot must be rejected")
+		}
 	}
 }
 
@@ -966,5 +954,15 @@ func TestSplitPathSegments(t *testing.T) {
 	abs := splitPathSegments(filepath.Join(t.TempDir(), "a", "b"))
 	if len(abs) < 2 || abs[len(abs)-2] != "a" || abs[len(abs)-1] != "b" {
 		t.Fatalf("absolute segments = %#v", abs)
+	}
+	if got := splitPathSegments(""); len(got) != 1 || got[0] != "." {
+		t.Fatalf("empty cleans to dot = %#v", got)
+	}
+	if got := splitPathSegments(string(filepath.Separator)); got != nil {
+		t.Fatalf("root = %#v", got)
+	}
+	dotPrefixed := splitPathSegments(filepath.Join(".", "a", "b"))
+	if len(dotPrefixed) != 2 || dotPrefixed[0] != "a" || dotPrefixed[1] != "b" {
+		t.Fatalf("dot-prefixed = %#v", dotPrefixed)
 	}
 }

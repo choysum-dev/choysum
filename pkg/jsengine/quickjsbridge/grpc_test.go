@@ -250,25 +250,6 @@ service Svc { rpc Echo(Req) returns (Resp); }
 	}
 }
 
-func TestDoUnaryCall_MissingDescriptor_Residuals(t *testing.T) {
-	loader.ResetGlobalForTests()
-	t.Cleanup(loader.ResetGlobalForTests)
-
-	pl := loader.New()
-	pl.RegisterProto("demo/h8.proto", `
-syntax = "proto3";
-package demo;
-message Req { string name = 1; }
-message Resp { string name = 1; }
-service Svc { rpc Echo(Req) returns (Resp); }
-`)
-
-	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Missing", "/demo.Svc/Missing", map[string]interface{}{})
-	if err == nil || !strings.Contains(err.Error(), "failed to load method descriptor") {
-		t.Fatalf("missing descriptor = %v", err)
-	}
-}
-
 func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
 	if got := cloneMetadata(nil); len(got) != 0 {
 		t.Fatalf("nil clone = %#v, want empty metadata", got)

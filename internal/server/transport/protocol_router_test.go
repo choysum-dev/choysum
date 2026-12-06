@@ -145,6 +145,8 @@ func TestProtocolRouterGRPCRequest_I12(t *testing.T) {
 
 func TestNewGRPCWebProxyNilLogger_I12(t *testing.T) {
 	// Not parallel: NewGRPCWebProxy writes package-global grpc.EnableTracing.
+	origTracing := grpc.EnableTracing
+	t.Cleanup(func() { grpc.EnableTracing = origTracing })
 	proxy := NewGRPCWebProxy(GRPCWebProxyOptions{Address: "127.0.0.1:1"})
 	if proxy == nil {
 		t.Fatal("expected non-nil proxy")

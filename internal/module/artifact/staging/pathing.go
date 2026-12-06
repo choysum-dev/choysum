@@ -39,7 +39,8 @@ func normalizeTmpRoot(tmpRoot string) (string, error) {
 		tmpRoot = absTmpRoot
 	}
 	tmpRoot = filepath.Clean(tmpRoot)
-	if tmpRoot == "." || tmpRoot == string(filepath.Separator) {
+	// Reject "." and filesystem roots (/, C:\, etc.): Dir(root) == root.
+	if tmpRoot == "." || filepath.Dir(tmpRoot) == tmpRoot {
 		return "", xfmt.Errorf("tmpRoot must be a non-root directory")
 	}
 	return tmpRoot, nil

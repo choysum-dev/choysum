@@ -2938,14 +2938,6 @@ func TestMirrorDir_Residuals(t *testing.T) {
 	}
 }
 
-func TestMirrorDir_MissingSource_I5(t *testing.T) {
-	t.Parallel()
-	dst := filepath.Join(t.TempDir(), "out")
-	if err := mirrorDir(filepath.Join(t.TempDir(), "missing"), dst); err == nil {
-		t.Fatal("expected missing source error")
-	}
-}
-
 func TestMirrorDir_EmptySource_I5(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()

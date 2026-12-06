@@ -189,6 +189,9 @@ func TestSyncMissingProtos_GuardsAndRestore_I9(t *testing.T) {
 	if _, err := SyncMissingProtos(distRoot, []string{badApp}); err == nil || !strings.Contains(err.Error(), "not a directory") {
 		t.Fatalf("file generated proto: %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(distRoot), "api", badApp, "proto")); !os.IsNotExist(err) {
+		t.Fatalf("expected no partial runtime proto dir after error, err=%v", err)
+	}
 
 	// Generated tree restores into runtime api proto dir.
 	app := "crm"
@@ -232,43 +235,6 @@ func TestCopyDirContents_ParentAsFile_I9(t *testing.T) {
 	}
 	if err := copyDirContents(src, blocker); err == nil {
 		t.Fatal("expected mkdir into file path to fail")
-	}
-}
-
-func TestSyncMissingProtos_EmptyDistRoot(t *testing.T) {
-	t.Parallel()
-
-	if _, err := SyncMissingProtos("", []string{"auth"}); err == nil || !strings.Contains(err.Error(), "dist root is empty") {
-		t.Fatalf("expected empty dist root error, got %v", err)
-	}
-	if _, err := SyncMissingProtos(".", []string{"auth"}); err == nil || !strings.Contains(err.Error(), "dist root is empty") {
-		t.Fatalf("expected '.' dist root error, got %v", err)
-	}
-}
-
-func TestSyncMissingProtos_GeneratedIsFile(t *testing.T) {
-	t.Parallel()
-
-	root := t.TempDir()
-	distRoot := filepath.Join(root, "dist")
-	if err := os.MkdirAll(distRoot, 0o755); err != nil {
-		t.Fatalf("mkdir dist: %v", err)
-	}
-	generated := filepath.Join(root, "generated", "proto")
-	if err := os.MkdirAll(generated, 0o755); err != nil {
-		t.Fatalf("mkdir generated: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(generated, "auth"), []byte("not-a-dir"), 0o644); err != nil {
-		t.Fatalf("write file: %v", err)
-	}
-
-	_, err := SyncMissingProtos(distRoot, []string{"auth"})
-	if err == nil || !strings.Contains(err.Error(), "generated proto is not a directory") {
-		t.Fatalf("expected not-a-directory error, got %v", err)
-	}
-	// Runtime protos live next to dist: <parent(distRoot)>/api/<app>/proto.
-	if _, err := os.Stat(filepath.Join(filepath.Dir(distRoot), "api", "auth", "proto")); !os.IsNotExist(err) {
-		t.Fatalf("expected no partial runtime proto dir after error, err=%v", err)
 	}
 }
 

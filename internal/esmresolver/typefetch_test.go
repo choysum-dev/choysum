@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -27,8 +28,12 @@ func (typeFetchErrorRoundTripper) RoundTrip(*http.Request) (*http.Response, erro
 	return nil, errors.New("network blocked in test")
 }
 
+var typeFetchStderrMu sync.Mutex
+
 func captureTypeFetchStderr(t *testing.T, fn func()) string {
 	t.Helper()
+	typeFetchStderrMu.Lock()
+	defer typeFetchStderrMu.Unlock()
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatalf("pipe: %v", err)
@@ -2853,29 +2858,11 @@ func TestInferTypeDiscoveryFallbackURL(t *testing.T) {
 }
 
 func TestWriteTypeFetchProgressLine(t *testing.T) {
-	// Capture stderr; not Parallel because we swap process-wide os.Stderr.
-	orig := os.Stderr
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	restore := func() {
-		os.Stderr = orig
-	}
-	defer restore()
-	os.Stderr = w
-
-	writeTypeFetchProgressLine("   ")
-	writeTypeFetchProgressLine("g2 residual progress")
-	_ = w.Close()
-	restore()
-
-	var buf bytes.Buffer
-	if _, err := io.Copy(&buf, r); err != nil {
-		t.Fatal(err)
-	}
-	_ = r.Close()
-	out := buf.String()
+	// Not Parallel: captureTypeFetchStderr swaps process-wide os.Stderr under typeFetchStderrMu.
+	out := captureTypeFetchStderr(t, func() {
+		writeTypeFetchProgressLine("   ")
+		writeTypeFetchProgressLine("g2 residual progress")
+	})
 	if !strings.Contains(out, "g2 residual progress") {
 		t.Fatalf("stderr missing progress line, got %q", out)
 	}
@@ -3030,7 +3017,7 @@ func TestShouldNormalizeBridgeChildCacheFile(t *testing.T) {
 }
 
 func TestBeginTypeFetchTransitiveProgress_Guards(t *testing.T) {
-	// Not Parallel: redirects process-wide os.Stderr into a temp file.
+	// Not Parallel: redirects process-wide os.Stderr under typeFetchStderrMu.
 	update, stop := beginTypeFetchTransitiveProgress(context.Background(), "pkg", 50, true)
 	update(10)
 	stop()
@@ -3039,17 +3026,19 @@ func TestBeginTypeFetchTransitiveProgress_Guards(t *testing.T) {
 	update(10)
 	stop()
 
+	typeFetchStderrMu.Lock()
+	defer typeFetchStderrMu.Unlock()
+
 	stderrPath := filepath.Join(t.TempDir(), "stderr.log")
 	stderrFile, err := os.Create(stderrPath)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer stderrFile.Close()
+
 	orig := os.Stderr
 	os.Stderr = stderrFile
-	t.Cleanup(func() {
-		os.Stderr = orig
-		_ = stderrFile.Close()
-	})
+	defer func() { os.Stderr = orig }()
 
 	update, stop = beginTypeFetchTransitiveProgress(nil, "   ", 400, true)
 	update(0)
@@ -3073,7 +3062,7 @@ func TestBeginTypeFetchTransitiveProgress_Guards(t *testing.T) {
 	}
 }
 
-func TestEsmTypeURLBarePackageAndBridge_Residuals(t *testing.T) {
+func TestEsmTypeURLBarePackageAndBridge(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -3118,7 +3107,7 @@ declare module 'https://esm.sh/lodash@4/index.d.ts' {}
 	}
 }
 
-func TestLocalCachedTypeSpecifierPackage_Residuals(t *testing.T) {
+func TestLocalCachedTypeSpecifierPackage(t *testing.T) {
 	t.Parallel()
 
 	assertNo := func(spec string) {
@@ -3162,7 +3151,7 @@ func TestLocalCachedTypeSpecifierPackage_Residuals(t *testing.T) {
 	}
 }
 
-func TestParseDTSImportsAndRewriteSpans_Residuals(t *testing.T) {
+func TestParseDTSImportsAndRewriteSpans(t *testing.T) {
 	t.Parallel()
 
 	content := `
@@ -3230,7 +3219,7 @@ import "./dup";
 	}
 }
 
-func TestEnsureTsconfigCompilerTypeRoots_Residuals(t *testing.T) {
+func TestEnsureTsconfigCompilerTypeRoots_Edges(t *testing.T) {
 	t.Parallel()
 
 	if err := EnsureTsconfigCompilerTypeRoots("/tmp/unused.json", t.TempDir(), nil); err != nil {
@@ -3368,7 +3357,7 @@ func TestNilSessionFetchTypes_EmptyDeps(t *testing.T) {
 	}
 }
 
-func TestResolveTypeImport_Residuals(t *testing.T) {
+func TestResolveTypeImport_URLEdges(t *testing.T) {
 	t.Parallel()
 	if _, err := resolveTypeImport("https://esm.sh/pkg@1/index.d.ts", ""); err == nil {
 		t.Fatal("empty import should fail")
@@ -3389,7 +3378,7 @@ func TestResolveTypeImport_Residuals(t *testing.T) {
 	}
 }
 
-func TestHasMissingLocalCachedImports_Residuals(t *testing.T) {
+func TestHasMissingLocalCachedImports_CacheEdges(t *testing.T) {
 	t.Parallel()
 	typesDir := t.TempDir()
 	cacheFile := filepath.Join(typesDir, "root.d.ts")

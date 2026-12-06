@@ -42,7 +42,7 @@ func workspaceChoysumDir(workspaceRoot string, defaultChoysumPath string) (strin
 		override = absOverride
 	}
 	override = filepath.Clean(override)
-	if override == "." || override == string(filepath.Separator) {
+	if override == "." || filepath.Dir(override) == override {
 		return "", xfmt.Errorf("defaultChoysumPath must be a non-root directory")
 	}
 	return override, nil

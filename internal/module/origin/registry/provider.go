@@ -20,7 +20,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -382,7 +381,8 @@ func isUnsafeTarPath(name string) bool {
 	if filepath.IsAbs(name) {
 		return true
 	}
-	if runtime.GOOS == "windows" && strings.Contains(name, ":") {
+	// Reject drive-letter / ADS-style paths on every OS (tarballs can ship them).
+	if strings.Contains(name, ":") {
 		return true
 	}
 	clean := filepath.Clean(name)

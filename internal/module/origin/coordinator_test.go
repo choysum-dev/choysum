@@ -889,11 +889,12 @@ func TestWorkspaceChoysumDir_I11(t *testing.T) {
 	if _, err := workspaceChoysumDir("ws", ""); err == nil || !strings.Contains(err.Error(), "defaultChoysumPath is required") {
 		t.Fatalf("empty path: %v", err)
 	}
-	// filepath.Separator alone is the portable non-root rejection (Abs("/") stays "/").
-	// Skip on Windows: Abs(`\`) becomes a volume root like `C:\`, which the helper
-	// currently accepts (it only rejects literal Separator / ".").
+	rootReject := filepath.VolumeName(filepath.Clean(os.TempDir())) + string(filepath.Separator)
+	if _, err := workspaceChoysumDir("ws", rootReject); err == nil || !strings.Contains(err.Error(), "non-root directory") {
+		t.Fatalf("filesystem root %q: %v", rootReject, err)
+	}
 	if runtime.GOOS != "windows" {
-		if _, err := workspaceChoysumDir("ws", string(filepath.Separator)); err == nil || !strings.Contains(err.Error(), "non-root directory") {
+		if _, err := workspaceChoysumDir("ws", "/"); err == nil || !strings.Contains(err.Error(), "non-root directory") {
 			t.Fatalf("root path: %v", err)
 		}
 	}
