@@ -57,6 +57,11 @@ func TestAcquireModulesLockLeaseGuards(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(choysumDir, 0o755) })
+	probe := filepath.Join(choysumDir, "probe")
+	if writeErr := os.WriteFile(probe, []byte("x"), 0o644); writeErr == nil {
+		_ = os.Remove(probe)
+		return
+	}
 	_, err = AcquireModulesLockLease(root, "install", choysumDir)
 	if err == nil || !strings.Contains(err.Error(), "acquire workspace modules lock failed") {
 		t.Fatalf("readonly dir = %v", err)
@@ -76,6 +81,11 @@ func TestReleaseModulesLockReportsRemoveError(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(choysumDir, 0o755) })
 	if err := os.Chmod(choysumDir, 0o555); err != nil {
 		t.Fatal(err)
+	}
+	probe := filepath.Join(choysumDir, "probe")
+	if writeErr := os.WriteFile(probe, []byte("x"), 0o644); writeErr == nil {
+		_ = os.Remove(probe)
+		t.Skip("directory mode 0555 does not block writes in this environment")
 	}
 	err = release()
 	if err == nil || !strings.Contains(err.Error(), "release workspace modules lock failed") {
