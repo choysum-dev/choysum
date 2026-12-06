@@ -34,8 +34,16 @@ func TestFileKeyProviderPublicDirBlockedByFile(t *testing.T) {
 	}
 }
 
+func skipIfRoot(t *testing.T) {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+}
+
 func TestFileKeyProviderStatErrors(t *testing.T) {
 	t.Run("private key directory is not searchable", func(t *testing.T) {
+		skipIfRoot(t)
 		cfg := newKeysTestConfig(t)
 		dir := filepath.Dir(cfg.PrivateKeyFile)
 		if err := os.Chmod(dir, 0); err != nil {
@@ -49,6 +57,7 @@ func TestFileKeyProviderStatErrors(t *testing.T) {
 	})
 
 	t.Run("public key directory is not searchable", func(t *testing.T) {
+		skipIfRoot(t)
 		root := t.TempDir()
 		privateDir := filepath.Join(root, "private")
 		publicDir := filepath.Join(root, "public")
@@ -88,6 +97,7 @@ func TestFileExistsReturnsStatError(t *testing.T) {
 
 func TestFileKeyProviderUnreadableAndInvalidKeyFiles(t *testing.T) {
 	t.Run("private key is not readable", func(t *testing.T) {
+		skipIfRoot(t)
 		cfg := newKeysTestConfig(t)
 		writeRSAKeyPair(t, cfg.PrivateKeyFile, cfg.PublicKeyFile)
 		if err := os.Chmod(cfg.PrivateKeyFile, 0); err != nil {
@@ -101,6 +111,7 @@ func TestFileKeyProviderUnreadableAndInvalidKeyFiles(t *testing.T) {
 	})
 
 	t.Run("public key is not readable", func(t *testing.T) {
+		skipIfRoot(t)
 		cfg := newKeysTestConfig(t)
 		writeRSAKeyPair(t, cfg.PrivateKeyFile, cfg.PublicKeyFile)
 		if err := os.Chmod(cfg.PublicKeyFile, 0); err != nil {
@@ -127,6 +138,7 @@ func TestFileKeyProviderUnreadableAndInvalidKeyFiles(t *testing.T) {
 }
 
 func TestFileKeyProviderGenerateWriteDenied(t *testing.T) {
+	skipIfRoot(t)
 	cfg := newKeysTestConfig(t)
 	dir := filepath.Dir(cfg.PrivateKeyFile)
 	if err := os.Chmod(dir, 0o555); err != nil {
@@ -161,18 +173,21 @@ func TestEnsureDirectorySymlinkFileAndParentFailures(t *testing.T) {
 		t.Fatalf("non-directory parent stat = %v", err)
 	}
 
-	readonly := filepath.Join(root, "readonly")
-	if err := os.Mkdir(readonly, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(readonly, 0o555); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(readonly, 0o700) })
-	if err := ensureDirectory(filepath.Join(readonly, "child"), 0o700); err == nil || !strings.Contains(err.Error(), "permission denied") {
-		t.Fatalf("mkdir error = %v", err)
-	}
-	if err := ensureDirectory(filepath.Join(readonly, "missing", "child"), 0o700); err == nil || !strings.Contains(err.Error(), "permission denied") {
-		t.Fatalf("parent mkdir error = %v", err)
-	}
+	t.Run("readonly parent", func(t *testing.T) {
+		skipIfRoot(t)
+		readonly := filepath.Join(root, "readonly")
+		if err := os.Mkdir(readonly, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(readonly, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(readonly, 0o700) })
+		if err := ensureDirectory(filepath.Join(readonly, "child"), 0o700); err == nil || !strings.Contains(err.Error(), "permission denied") {
+			t.Fatalf("mkdir error = %v", err)
+		}
+		if err := ensureDirectory(filepath.Join(readonly, "missing", "child"), 0o700); err == nil || !strings.Contains(err.Error(), "permission denied") {
+			t.Fatalf("parent mkdir error = %v", err)
+		}
+	})
 }
