@@ -74,3 +74,19 @@ func TestModuleCommandFailureAttrsOmitsBlankOperation(t *testing.T) {
 		t.Fatalf("expected blank operation to be omitted, got %#v", attrs)
 	}
 }
+
+func TestCurrentOrRequestedAttr_I17(t *testing.T) {
+	if got := CurrentOrRequestedAttr("input", "inputs", "", nil); got != nil {
+		t.Fatalf("nil requested = %#v", got)
+	}
+	if got := CurrentOrRequestedAttr("input", "inputs", "", []string{" ", ""}); got != nil {
+		t.Fatalf("blank requested = %#v", got)
+	}
+	attrs := attrsMapFromList(t, CurrentOrRequestedAttr("input", "inputs", "", []string{" only "}))
+	if got := attrs["input"]; got != "only" {
+		t.Fatalf("singular fallback = %#v", got)
+	}
+	if _, ok := attrs["inputs"]; ok {
+		t.Fatalf("unexpected plural: %#v", attrs)
+	}
+}
