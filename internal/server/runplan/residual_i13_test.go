@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -23,13 +24,15 @@ func TestLoadDistManifest_Residuals_I13(t *testing.T) {
 		t.Fatalf("missing manifest = %#v err=%v", manifest, err)
 	}
 
-	// Parent path is a file → ReadFile fails with non-ErrNotExist.
+	// Child path under a regular file → ReadFile fails with a non-ErrNotExist error
+	// on both Unix and Windows (unlike treating the file itself as distRoot).
 	blocker := filepath.Join(t.TempDir(), "not-a-dir")
 	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
 		t.Fatalf("blocker: %v", err)
 	}
-	if _, err := LoadDistManifest(blocker); err == nil || !strings.Contains(err.Error(), "read dist manifest") {
-		t.Fatalf("blocked root: %v", err)
+	blockedRoot := filepath.Join(blocker, "nested")
+	if _, err := LoadDistManifest(blockedRoot); err == nil || !strings.Contains(err.Error(), "read dist manifest") {
+		t.Fatalf("blocked nested root: %v", err)
 	}
 
 	badJSON := t.TempDir()
@@ -62,14 +65,17 @@ func TestLoadDistManifest_Residuals_I13(t *testing.T) {
 func TestOrderServeTargetsAndMissingDeps_I13(t *testing.T) {
 	t.Parallel()
 	ordered, unknown := orderServeTargetsByTopo([]string{"core", "auth", "web"}, []string{" web ", "auth", "", "web"})
-	if len(ordered) < 2 || ordered[0] != "auth" || ordered[1] != "web" {
-		t.Fatalf("ordered=%v", ordered)
+	wantOrdered := []string{"auth", "web"}
+	if !reflect.DeepEqual(ordered, wantOrdered) {
+		t.Fatalf("ordered=%v want %v", ordered, wantOrdered)
 	}
 	if len(unknown) != 0 {
 		t.Fatalf("unknown=%v", unknown)
 	}
 	ordered, unknown = orderServeTargetsByTopo([]string{"core"}, []string{"zeta", "alpha"})
-	if len(ordered) != 2 || ordered[0] != "alpha" || ordered[1] != "zeta" || len(unknown) != 2 {
+	wantOrdered = []string{"alpha", "zeta"}
+	wantUnknown := []string{"alpha", "zeta"}
+	if !reflect.DeepEqual(ordered, wantOrdered) || !reflect.DeepEqual(unknown, wantUnknown) {
 		t.Fatalf("alpha/zeta ordered=%v unknown=%v", ordered, unknown)
 	}
 
@@ -82,27 +88,30 @@ func TestBuildRunDecisionBootstrap_I13(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	root := t.TempDir()
-	// Empty dist + no explicit targets → bootstrap fallback when resolve fails.
+
+	// Non-empty topo targets + missing app assets → ValidateDist bootstrap fallback
+	// (Reason: required app assets are not ready yet), not the empty-target branch.
 	decision, err := buildRunDecision(root, "application", logger, &distmanifest.DistManifestV2{
 		SchemaVersion:     distmanifest.SchemaVersion,
 		CompileBundleMode: "application",
+		BackendTopoOrder:  []string{"auth"},
 		Apps:              map[string]distmanifest.DistManifestApp{},
 	}, nil)
 	if err != nil {
 		t.Fatalf("bootstrap decision err: %v", err)
 	}
-	if decision.RunMode != RunModeBootstrap {
+	if decision.RunMode != RunModeBootstrap || decision.Reason != "required app assets are not ready yet" {
 		t.Fatalf("decision = %#v", decision)
 	}
 
-	// Explicit targets with empty serve list → hard error.
+	// Explicit whitespace-only args resolve to an empty serve list → hard error.
 	_, err = buildRunDecision(root, "application", nil, &distmanifest.DistManifestV2{
 		SchemaVersion:     distmanifest.SchemaVersion,
 		CompileBundleMode: "application",
 		Apps:              map[string]distmanifest.DistManifestApp{},
-	}, []string{"missing-app"})
-	if err == nil {
-		t.Fatal("expected explicit target error")
+	}, []string{"  ", ""})
+	if err == nil || !strings.Contains(err.Error(), "no runnable targets resolved from explicit run arguments") {
+		t.Fatalf("explicit empty targets: %v", err)
 	}
 
 	if isBootstrapFallbackError(nil) {
