@@ -5,6 +5,8 @@ package i18ngateway
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -274,4 +276,28 @@ func TestOutgoingInternalContextSetsKey(t *testing.T) {
 	// Smoke: nil scope still sets depth metadata without panicking.
 	ctx := outgoingContextForInternalRPC(context.Background(), nil)
 	_ = ctx
+}
+
+func TestRegisterHandlersAndCatalogHelpers(t *testing.T) {
+	t.Parallel()
+	RegisterHandlers(nil)
+	if LangToBCP47("  ") != "" {
+		t.Fatal("blank lang")
+	}
+	empty := store.EmptyTermHash()
+	digest := sha256.Sum256([]byte("auth:" + empty + "\n"))
+	wantHash := hex.EncodeToString(digest[:8])
+	if got := CatalogHash(map[string]string{"": "x", "auth": ""}); got != wantHash {
+		t.Fatalf("CatalogHash(blank) = %q, want %q", got, wantHash)
+	}
+	if moduleBelongsToApp(nil, " ") || moduleBelongsToApp([]string{"auth"}, "web") {
+		t.Fatal("moduleBelongsToApp negatives")
+	}
+	if !moduleBelongsToApp([]string{"auth"}, "auth") {
+		t.Fatal("moduleBelongsToApp positive")
+	}
+	got, err := installedModulesByApp(nil)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("nil scope = %#v %v", got, err)
+	}
 }

@@ -4,9 +4,24 @@
 package task
 
 import (
+	"context"
+	"os"
 	"testing"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
+
+var metricReader *sdkmetric.ManualReader
+
+func TestMain(m *testing.M) {
+	metricReader = sdkmetric.NewManualReader()
+	otel.SetMeterProvider(sdkmetric.NewMeterProvider(sdkmetric.WithReader(metricReader)))
+	os.Exit(m.Run())
+}
 
 func TestToAttrsIncludesSupportedTypes(t *testing.T) {
 	attrs := toAttrs(map[string]any{
@@ -59,4 +74,60 @@ func TestRecordMetricAcceptsKnownNames(t *testing.T) {
 	RecordMetric("task_schedule_next_run", map[string]any{"next_run_at": time.Now().UTC().Add(time.Minute)})
 	RecordMetric("task_schedule_enqueue_skipped", map[string]any{"reason": "rate_limit"})
 	RecordMetric("unknown_metric", map[string]any{"ignored": true})
+}
+
+func TestRecordMetric_FallbackAndPastNextRun(t *testing.T) {
+	fallbackAttrs := attribute.NewSet(attribute.String("source", "timer"))
+	pastAttrs := attribute.NewSet(attribute.String("schedule_id", "past-next-run"))
+	beforeHits, _, _ := int64Series(t, "task_poll_fallback_hits_total", fallbackAttrs)
+	beforeSum, beforeCount, _ := int64Series(t, "task_schedule_next_run", pastAttrs)
+
+	RecordMetric("task_poll_fallback_hits", map[string]any{"source": "timer"})
+	RecordMetric("task_schedule_next_run", map[string]any{
+		"schedule_id": "past-next-run",
+		"next_run_at": time.Now().UTC().Add(-time.Hour),
+	})
+
+	afterHits, _, hitsFound := int64Series(t, "task_poll_fallback_hits_total", fallbackAttrs)
+	afterSum, afterCount, pastFound := int64Series(t, "task_schedule_next_run", pastAttrs)
+	if !hitsFound || afterHits-beforeHits != 1 {
+		t.Fatalf("missing-count fallback delta = %d found=%v, want +1", afterHits-beforeHits, hitsFound)
+	}
+	if !pastFound || afterCount-beforeCount != 1 || afterSum-beforeSum != 0 {
+		t.Fatalf("past next_run delta count=%d sum=%d found=%v, want count +1 sum +0", afterCount-beforeCount, afterSum-beforeSum, pastFound)
+	}
+}
+
+func int64Series(t *testing.T, name string, attrs attribute.Set) (sum int64, count uint64, found bool) {
+	t.Helper()
+	var rm metricdata.ResourceMetrics
+	if err := metricReader.Collect(context.Background(), &rm); err != nil {
+		t.Fatalf("collect %s: %v", name, err)
+	}
+	for _, sm := range rm.ScopeMetrics {
+		for _, m := range sm.Metrics {
+			if m.Name != name {
+				continue
+			}
+			switch data := m.Data.(type) {
+			case metricdata.Sum[int64]:
+				for _, dp := range data.DataPoints {
+					if dp.Attributes.Equals(&attrs) {
+						return dp.Value, 0, true
+					}
+				}
+				return 0, 0, false
+			case metricdata.Histogram[int64]:
+				for _, dp := range data.DataPoints {
+					if dp.Attributes.Equals(&attrs) {
+						return dp.Sum, dp.Count, true
+					}
+				}
+				return 0, 0, false
+			default:
+				t.Fatalf("%s aggregation = %T", name, m.Data)
+			}
+		}
+	}
+	return 0, 0, false
 }
