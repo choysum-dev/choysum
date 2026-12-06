@@ -35,13 +35,23 @@ func TestMergeTypeFetchTargetsDropsDuplicateBase(t *testing.T) {
 	if len(got) != 2 || got[0].name != "vue" || got[0].version != "3.5.0" || got[1].name != "pinia" || got[1].version != "2.1.0" {
 		t.Fatalf("merged = %#v", got)
 	}
+	// Dedup key is name@version: distinct versions of the same package are both kept.
+	conflict := mergeTypeFetchTargets(
+		[]typeFetchDependencyTarget{{name: "vue", version: "3.5.0"}},
+		[]typeFetchDependencyTarget{{name: "vue", version: "3.4.0"}},
+	)
+	if len(conflict) != 2 || conflict[0].version != "3.5.0" || conflict[1].version != "3.4.0" {
+		t.Fatalf("conflict merged = %#v", conflict)
+	}
 }
 
 func TestBraceAndCommentGuards(t *testing.T) {
-	src := "{`\\``}"
+	// Escaped backtick inside the template must not close it; matching `}` is
+	// not the final character, so a "return len-1" regression fails.
+	src := "{`\\``} trailing"
 	end := findMatchingBrace(src, 0)
-	if end != len(src)-1 {
-		t.Fatalf("brace end = %d, want %d", end, len(src)-1)
+	if end != 5 {
+		t.Fatalf("brace end = %d, want 5", end)
 	}
 	if !isOnlyComments("// eof") {
 		t.Fatal("line comment without newline was not comment-only")
