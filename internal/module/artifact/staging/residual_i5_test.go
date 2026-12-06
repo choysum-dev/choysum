@@ -26,6 +26,13 @@ func TestWriteFileAtomic_ParentAsFile_I5(t *testing.T) {
 	if data, err := os.ReadFile(path); err == nil {
 		t.Fatalf("must not write through file parent, got %q", data)
 	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "as-file" {
+		t.Fatalf("temp file leaked in parent dir: %#v", entries)
+	}
 }
 
 func TestSplitPathSegments_I5Residuals(t *testing.T) {
@@ -57,14 +64,18 @@ func TestDirStaging_RollbackNoPriorTarget_I5(t *testing.T) {
 	if err := s.CommitKeepBackup(); err != nil {
 		t.Fatalf("CommitKeepBackup: %v", err)
 	}
-	if _, err := os.Stat(target); err != nil {
-		t.Fatalf("target missing after commit: %v", err)
+	if raw, err := os.ReadFile(filepath.Join(target, "out.txt")); err != nil || string(raw) != "new" {
+		t.Fatalf("target content after commit = %q %v", raw, err)
 	}
+	stagingDir := s.StagingDir
 	if err := s.Rollback(); err != nil {
 		t.Fatalf("Rollback: %v", err)
 	}
 	if _, err := os.Stat(target); !os.IsNotExist(err) {
 		t.Fatalf("no-prior-target rollback should remove target, stat=%v", err)
+	}
+	if _, err := os.Stat(stagingDir); !os.IsNotExist(err) {
+		t.Fatalf("rollback should clean staging dir, stat=%v", err)
 	}
 }
 
@@ -188,6 +199,7 @@ func TestFileStaging_RollbackMissingBackup_I5(t *testing.T) {
 	if err := os.Remove(s.BackupPath); err != nil {
 		t.Fatal(err)
 	}
+	// Contract: missing backup makes Rollback a successful no-op; promoted target stays.
 	if err := s.Rollback(); err != nil {
 		t.Fatalf("missing backup should no-op: %v", err)
 	}
