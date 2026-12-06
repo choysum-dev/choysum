@@ -1202,3 +1202,16 @@ func TestAdapterNewDriverFactoryUnavailable(t *testing.T) {
 		t.Fatalf("Open() err = %v, code=%q", err, code)
 	}
 }
+
+func TestAttachmentConfigFromRuntimeScope_I16(t *testing.T) {
+	t.Parallel()
+	if got := attachmentConfigFromRuntimeScope(nil); got != nil {
+		t.Fatalf("nil scope = %#v", got)
+	}
+	// FactoryInput nil → DocumentRuntimeOptionsFromScope reports missing opts.
+	scopeNoDoc := &payloadTestScope{cfg: &config.Config{}}
+	scopeNoDoc.cfg.Document = nil
+	if got := attachmentConfigFromRuntimeScope(scopeNoDoc); got != nil {
+		t.Fatalf("scope without document cfg = %#v", got)
+	}
+}
