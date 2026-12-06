@@ -292,3 +292,45 @@ func TestNormalizeEntryMethodKeyHelpers(t *testing.T) {
 		t.Fatal("toStringAnyMap int")
 	}
 }
+
+func TestLookupMethodSkipFlags_I16(t *testing.T) {
+	t.Parallel()
+	raw := map[string]any{
+		"svc": map[string]any{
+			"Method": map[string]any{
+				"skipAuthentication": true,
+				"skipMethodAccess":   false,
+			},
+		},
+		"flat": map[interface{}]interface{}{
+			"skipAuthentication": true,
+		},
+	}
+	auth, method, found := lookupMethodSkipFlagsFromRaw(raw, "svc.Method")
+	if !found || !auth || method {
+		t.Fatalf("nested = auth=%v method=%v found=%v", auth, method, found)
+	}
+	auth, method, found = lookupMethodSkipFlagsFromRaw(raw, "flat")
+	if !found || !auth || method {
+		t.Fatalf("flat = auth=%v method=%v found=%v", auth, method, found)
+	}
+	if _, _, found := lookupMethodSkipFlagsFromRaw(raw, "missing"); found {
+		t.Fatal("missing should not be found")
+	}
+	if _, _, found := lookupMethodSkipFlagsFromRaw(raw, "svc.Other"); found {
+		t.Fatal("partial nest miss should not be found")
+	}
+	if _, _, found := lookupMethodSkipFlagsFromRaw(map[string]any{"svc": "not-a-map"}, "svc.Method"); found {
+		t.Fatal("non-map nest should not be found")
+	}
+	got, ok := toStringAnyMap(map[interface{}]interface{}{1: "a", "b": 2})
+	if !ok {
+		t.Fatal("map[interface{}]interface{} should convert")
+	}
+	if len(got) != 2 || got["1"] != "a" || got["b"] != 2 {
+		t.Fatalf("converted map = %#v, want keys \"1\"=\"a\" and \"b\"=2", got)
+	}
+	if auth, method, found := extractSkipFlags("nope"); found || auth || method {
+		t.Fatalf("extract non-map = %v %v %v", auth, method, found)
+	}
+}
