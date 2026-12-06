@@ -52,6 +52,49 @@ func TestBuildFieldResolvedSpec_ScaleAndCurrencyField(t *testing.T) {
 	}
 }
 
+func TestBuildFieldResolvedSpec_ModelFieldAndSelectionModels(t *testing.T) {
+	field := &meta.Field{
+		Name: "ResId",
+		Decorators: []*meta.Decorator{{
+			Name: "Field",
+			Arguments: []*meta.Argument{{
+				Type: "ObjectLiteral",
+				Value: `{"type":"DynamicRecord","modelField":" Model ","selectionModels":[" sandbox.A ","","sandbox.B",42]}`,
+			}},
+		}},
+	}
+	if _, err := buildFieldResolvedSpec(field, nil, nil, "demo", "demo.scope", nil); err != nil {
+		t.Fatalf("buildFieldResolvedSpec: %v", err)
+	}
+	if field.ModelField != "Model" {
+		t.Fatalf("ModelField=%q want Model", field.ModelField)
+	}
+	var models []string
+	if err := json.Unmarshal([]byte(field.SelectionModels), &models); err != nil {
+		t.Fatalf("SelectionModels JSON: %v (%q)", err, field.SelectionModels)
+	}
+	if len(models) != 2 || models[0] != "sandbox.A" || models[1] != "sandbox.B" {
+		t.Fatalf("SelectionModels=%v want [sandbox.A sandbox.B]", models)
+	}
+
+	blank := &meta.Field{
+		Name: "ResId",
+		Decorators: []*meta.Decorator{{
+			Name: "Field",
+			Arguments: []*meta.Argument{{
+				Type:  "ObjectLiteral",
+				Value: `{"type":"DynamicRecord","modelField":"  ","selectionModels":["  ",""]}`,
+			}},
+		}},
+	}
+	if _, err := buildFieldResolvedSpec(blank, nil, nil, "demo", "demo.scope", nil); err != nil {
+		t.Fatalf("blank DynamicRecord companions: %v", err)
+	}
+	if blank.ModelField != "" || blank.SelectionModels != "" {
+		t.Fatalf("blank companions must stay empty, got modelField=%q selectionModels=%q", blank.ModelField, blank.SelectionModels)
+	}
+}
+
 func TestParseSandboxAmountCurrencyField(t *testing.T) {
 	_, thisFile, _, _ := runtime.Caller(0)
 	root := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "../../.."))

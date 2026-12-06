@@ -342,7 +342,7 @@ async function makeRelationSearch(
   }
   if (!store?.NameSearch) return [];
   try {
-    const result = await runWithLoading({ silent: true }, async () =>
+    const result = await runWithLoading({ silent: true }, () =>
       store!.NameSearch!(String(query ?? '').trim(), [] as any, {
         fields: ['Id', 'DisplayName'],
         limit: opts.limit ?? props.pageSize ?? 20,

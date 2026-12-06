@@ -241,6 +241,15 @@ func TestColumnSpecFromField_ManyToOneDefaults(t *testing.T) {
 	if col == nil || !col.Unique || col.Indexed {
 		t.Fatalf("expected unique without default index, got %#v", col)
 	}
+
+	optOut := newFieldWithOptions(t, "ResId", `{"type":"DynamicRecord","modelField":"Model","indexed":false}`)
+	col, err = columnSpecFromField(optOut, model)
+	if err != nil {
+		t.Fatalf("columnSpecFromField(DynamicRecord+indexed=false) error = %v", err)
+	}
+	if col == nil || col.PhysicalType != "char" || col.Indexed {
+		t.Fatalf("expected DynamicRecord indexed=false to opt out of default index, got %#v", col)
+	}
 }
 
 func TestColumnSpecFromField_DecimalIgnoresPrecision(t *testing.T) {

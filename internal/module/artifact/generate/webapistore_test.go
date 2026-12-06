@@ -674,6 +674,44 @@ func TestConvertFieldToMetadata_OmitsEmptyScaleAndCurrencyFields(t *testing.T) {
 	}
 }
 
+func TestConvertFieldToMetadata_ModelFieldAndSelectionModels(t *testing.T) {
+	field := &meta.Field{
+		Name:            "ResId",
+		FieldType:       "DynamicRecord",
+		ModelField:      " Model ",
+		SelectionModels: `["sandbox.A","sandbox.B"]`,
+	}
+	metadata := convertFieldToMetadata(field)
+	if metadata.ModelField == nil || *metadata.ModelField != `"Model"` {
+		t.Fatalf("expected quoted ModelField, got %#v", metadata.ModelField)
+	}
+	if metadata.SelectionModels == nil || *metadata.SelectionModels != `["sandbox.A","sandbox.B"]` {
+		t.Fatalf("expected SelectionModels JS array literal, got %#v", metadata.SelectionModels)
+	}
+
+	empty := convertFieldToMetadata(&meta.Field{
+		Name:            "ResId",
+		FieldType:       "DynamicRecord",
+		ModelField:      "",
+		SelectionModels: "   ",
+	})
+	if empty.ModelField != nil || empty.SelectionModels != nil {
+		t.Fatalf("empty companions must omit pointers, got model=%#v selection=%#v", empty.ModelField, empty.SelectionModels)
+	}
+
+	tpl := template.Must(template.New("field").Parse(
+		`{{- if .ModelField}}modelField: {{.ModelField}},{{- end}}` +
+			`{{- if .SelectionModels}}selectionModels: {{.SelectionModels}},{{- end}}`,
+	))
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, metadata); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if got := buf.String(); got != `modelField: "Model",selectionModels: ["sandbox.A","sandbox.B"],` {
+		t.Fatalf("expected template emission, got %q", got)
+	}
+}
+
 func TestConvertFieldToMetadata_QuotesCurrencyFieldEscapes(t *testing.T) {
 	field := &meta.Field{
 		Name:          "Amount",

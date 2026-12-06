@@ -431,4 +431,113 @@ describe('ChoyDynamicRecordField', () => {
     await nextTick();
     m.unmount();
   });
+
+  test('modelProp fallback, resolveRecord fn, NameSearch reject, keydown, hydrate recovery', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, Title: 'FromTitle' }));
+    let nameSearchCalls = 0;
+    const NameSearch = async () => {
+      nameSearchCalls += 1;
+      throw new Error('search boom');
+    };
+    const { binding, value, record } = makeBinding({
+      edit: true,
+      resId: 'rec1',
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
+    });
+    // Drop meta.modelField so resolvedModelProp falls through to props.modelProp.
+    (binding as any).meta = {
+      type: 'DynamicRecord',
+      size: 20,
+      selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
+    };
+
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        modelProp: 'Model',
+        renderMode: 'form',
+        valueClickable: true,
+        createTargetStore: (model: string) => ({ Browse, NameSearch, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+
+    const ss = m.setupState() as any;
+    expect(ss?.resolveRecord).toBeTruthy();
+    expect(ss.resolveRecord(() => record.value)?.Model).toBe('sandbox.SandboxRecord');
+    // Throwing getter falls back to binding.recordRef root (catch only clears the arg).
+    expect(
+      ss.resolveRecord(() => {
+        throw new Error('nope');
+      })?.Model,
+    ).toBe('sandbox.SandboxRecord');
+    expect(ss.resolveRecord(() => ({ value: record.value }))?.Model).toBe('sandbox.SandboxRecord');
+
+    ss.onModelSelectChange('sandbox.SandboxRecord', () => binding.fieldRef(), record.value);
+    expect(value.value).toBe('rec1');
+    const opts = await ss.makeRelationSearch('q', { limit: 5 }, record.value);
+    expect(Array.isArray(opts) && opts.length === 0).toBe(true);
+    expect(nameSearchCalls).toBeGreaterThan(0);
+
+    const fakeEnter = { key: 'Enter', preventDefault: fnRecorder() };
+    ss.onDisplayValueKeydown('rec1', record.value, fakeEnter);
+    expect(fakeEnter.preventDefault.calls.length).toBe(1);
+    const fakeSpace = { key: ' ', preventDefault: fnRecorder() };
+    ss.onDisplayValueKeydown('rec1', record.value, fakeSpace);
+    expect(fakeSpace.preventDefault.calls.length).toBe(1);
+    ss.onDisplayValueKeydown('rec1', record.value, { key: 'a', preventDefault: fnRecorder() });
+    m.unmount();
+
+    const throwBinding = makeBinding({
+      edit: true,
+      resId: 'keep',
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord'],
+    }).binding;
+    const mThrow = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: throwBinding,
+        renderMode: 'form',
+        createTargetStore: () => {
+          throw new Error('no store');
+        },
+      },
+    });
+    await flushPromises();
+    const ssThrow = mThrow.setupState() as any;
+    expect(await ssThrow.makeRelationSearch('q', { limit: 5 }, undefined)).toEqual([]);
+    // setupState unwraps refs; assign Sets/strings directly.
+    ssThrow.hydrateFailedKeys = new Set();
+    ssThrow.hydrateInflightKey = '';
+    ssThrow.scheduleHydrate('sandbox.SandboxRecord', 'x1');
+    await flushPromises();
+    expect(ssThrow.hydrateFailedKeys.has('sandbox.SandboxRecord|x1')).toBe(true);
+    mThrow.unmount();
+
+    // Mark key failed while Browse is in-flight so success clears hydrateFailedKeys.
+    let release!: (row: any) => void;
+    const pending = new Promise<any>(resolve => {
+      release = resolve;
+    });
+    const Browse2 = fnRecorder(async (_id: string) => pending);
+    const { binding: b2 } = makeBinding({ resId: 'rec9', model: 'sandbox.SandboxRecord' });
+    const m2 = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: b2,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: Browse2, fullModelName: model }),
+      },
+    });
+    await nextTick();
+    const ss2 = m2.setupState() as any;
+    ss2.hydrateFailedKeys = new Set(['sandbox.SandboxRecord|rec9']);
+    release({ Id: 'rec9', Name: 'RecoveredName' });
+    await flushPromises();
+    await nextTick();
+    expect(String(ss2.hydratedLabel)).toBe('RecoveredName');
+    expect(ss2.hydrateFailedKeys.has('sandbox.SandboxRecord|rec9')).toBe(false);
+    m2.unmount();
+  });
 });
