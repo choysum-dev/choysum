@@ -12,6 +12,8 @@ import (
 
 	"github.com/improbable-eng/grpc-web/go/grpcweb"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestProtocolRouterTaskWorkerBlocked_I12(t *testing.T) {
@@ -42,10 +44,18 @@ func TestProtocolRouterTaskWorkerBlocked_I12(t *testing.T) {
 func TestProtocolRouterGRPCRequest_I12(t *testing.T) {
 	t.Parallel()
 	runtimeScope := &protocolRouterScope{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	grpcServer := grpc.NewServer()
+	grpcHit := false
+	grpcServer := grpc.NewServer(grpc.UnknownServiceHandler(func(any, grpc.ServerStream) error {
+		grpcHit = true
+		return status.Error(codes.Unimplemented, "i12-grpc-hit")
+	}))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "mux-hit", http.StatusTeapot)
+	})
 	handler := NewProtocolRouter(ProtocolRouterOptions{
 		RuntimeScope: runtimeScope,
-		Mux:          http.NewServeMux(),
+		Mux:          mux,
 		GRPCServer:   grpcServer,
 	})
 	req := httptest.NewRequest(http.MethodPost, "/svc.Method/Do", nil)
@@ -53,16 +63,41 @@ func TestProtocolRouterGRPCRequest_I12(t *testing.T) {
 	req.Header.Set("Content-Type", "application/grpc+proto")
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
-	// grpc.Server may return 415/unavailable without registered service; just ensure it routed (not plain mux 404).
-	if rr.Code == http.StatusNotFound && rr.Body.String() == "404 page not found\n" {
-		t.Fatalf("expected grpc route, got mux 404: %#v", rr)
+	if rr.Code == http.StatusTeapot || rr.Body.String() == "mux-hit\n" {
+		t.Fatalf("request hit mux instead of GRPCServer: code=%d body=%q", rr.Code, rr.Body.String())
+	}
+	if !grpcHit {
+		t.Fatalf("expected GRPCServer UnknownServiceHandler; code=%d grpc-status=%q", rr.Code, rr.Header().Get("Grpc-Status"))
+	}
+	if got := rr.Header().Get("Grpc-Status"); got != "12" {
+		t.Fatalf("Grpc-Status = %q, want 12 (Unimplemented)", got)
 	}
 }
 
 func TestNewGRPCWebProxyNilLogger_I12(t *testing.T) {
-	t.Parallel()
+	// Not parallel: NewGRPCWebProxy writes package-global grpc.EnableTracing.
 	proxy := NewGRPCWebProxy(GRPCWebProxyOptions{Address: "127.0.0.1:1"})
 	if proxy == nil {
 		t.Fatal("expected non-nil proxy")
+	}
+	req := httptest.NewRequest(http.MethodPost, "/svc.Method/Do", nil)
+	req.Header.Set("Content-Type", "application/grpc-web+proto")
+	rr := httptest.NewRecorder()
+	func() {
+		defer func() {
+			if rec := recover(); rec != nil {
+				t.Fatalf("ServeHTTP panicked with nil logger fallback: %v", rec)
+			}
+		}()
+		proxy.ServeHTTP(rr, req)
+	}()
+	if rr.Code == 0 {
+		t.Fatal("expected proxy to write an HTTP status")
+	}
+	if got := rr.Header().Get("Content-Type"); got != "application/grpc-web+proto" {
+		t.Fatalf("Content-Type = %q, want application/grpc-web+proto", got)
+	}
+	if got := rr.Header().Get("Grpc-Status"); got == "" {
+		t.Fatal("expected Grpc-Status from proxy director path")
 	}
 }

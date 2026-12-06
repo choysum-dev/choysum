@@ -35,6 +35,12 @@ func TestDefaultTransactionNilGuards_I12(t *testing.T) {
 		t.Fatalf("nil rollbackCause = %v", got)
 	}
 
+	zero := &defaultTransaction{}
+	zero.markRollback(errors.New("ignored-zero"))
+	if got := zero.rollbackCause(); got != nil {
+		t.Fatalf("zero-value rollbackCause = %v", got)
+	}
+
 	tx = &defaultTransaction{state: &transactionState{}}
 	tx.markRollback(nil)
 	if tx.state.rollbackCause != nil {
