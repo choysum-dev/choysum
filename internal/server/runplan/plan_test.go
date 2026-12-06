@@ -4,6 +4,8 @@
 package runplan
 
 import (
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,5 +94,40 @@ func TestBuildRunDecision_DefaultWebOnlyWithoutBackendFallsBackToBootstrap(t *te
 	// dist/web is not enough to enter application mode.
 	if decision.RunMode != RunModeBootstrap {
 		t.Fatalf("buildRunDecision() run mode = %q, want %q", decision.RunMode, RunModeBootstrap)
+	}
+}
+
+func TestBuildRunDecision_ApplicationTopoMissingAssetsFallsBackToBootstrap(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	distRoot := t.TempDir()
+
+	// Non-empty topo targets + missing app assets → ValidateDist bootstrap fallback.
+	decision, err := buildRunDecision(distRoot, "application", logger, &distmanifest.DistManifestV2{
+		SchemaVersion:     distmanifest.SchemaVersion,
+		CompileBundleMode: "application",
+		BackendTopoOrder:  []string{"auth"},
+		Apps:              map[string]distmanifest.DistManifestApp{},
+	}, nil)
+	if err != nil {
+		t.Fatalf("buildRunDecision() error = %v", err)
+	}
+	if decision.RunMode != RunModeBootstrap || decision.Reason != "required app assets are not ready yet" {
+		t.Fatalf("decision = %#v", decision)
+	}
+}
+
+func TestBuildRunDecision_ExplicitWhitespaceOnlyArgsError(t *testing.T) {
+	t.Parallel()
+	distRoot := t.TempDir()
+
+	// Explicit whitespace-only args resolve to an empty serve list → hard error.
+	_, err := buildRunDecision(distRoot, "application", nil, &distmanifest.DistManifestV2{
+		SchemaVersion:     distmanifest.SchemaVersion,
+		CompileBundleMode: "application",
+		Apps:              map[string]distmanifest.DistManifestApp{},
+	}, []string{"  ", ""})
+	if err == nil || !strings.Contains(err.Error(), "no runnable targets resolved from explicit run arguments") {
+		t.Fatalf("explicit empty targets: %v", err)
 	}
 }

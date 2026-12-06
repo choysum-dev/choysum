@@ -131,4 +131,43 @@ func TestComputeMissingAppDeps_UsesTransitiveClosure(t *testing.T) {
 	if len(missing) != 0 {
 		t.Fatalf("expected no missing deps, got %v", missing)
 	}
+
+	if got := computeMissingAppDeps(nil, []string{"auth"}); got != nil {
+		t.Fatalf("nil manifest = %#v", got)
+	}
+}
+
+func TestLoadDistManifest_ReadErrorAndInvalidJSON(t *testing.T) {
+	t.Parallel()
+
+	// Child path under a regular file → ReadFile fails with a non-ErrNotExist error
+	// on both Unix and Windows (unlike treating the file itself as distRoot).
+	blocker := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatalf("blocker: %v", err)
+	}
+	blockedRoot := filepath.Join(blocker, "nested")
+	if _, err := LoadDistManifest(blockedRoot); err == nil || !strings.Contains(err.Error(), "read dist manifest") {
+		t.Fatalf("blocked nested root: %v", err)
+	}
+
+	badJSON := t.TempDir()
+	if err := os.WriteFile(filepath.Join(badJSON, distmanifest.DistManifestFileName), []byte("{"), 0o644); err != nil {
+		t.Fatalf("write bad json: %v", err)
+	}
+	if _, err := LoadDistManifest(badJSON); err == nil || !strings.Contains(err.Error(), "parse dist manifest") {
+		t.Fatalf("bad json: %v", err)
+	}
+}
+
+func TestOrderServeTargetsByTopo_DedupesWhitespaceAndEmpty(t *testing.T) {
+	t.Parallel()
+	ordered, unknown := orderServeTargetsByTopo([]string{"core", "auth", "web"}, []string{" web ", "auth", "", "web"})
+	wantOrdered := []string{"auth", "web"}
+	if !reflect.DeepEqual(ordered, wantOrdered) {
+		t.Fatalf("ordered=%v want %v", ordered, wantOrdered)
+	}
+	if len(unknown) != 0 {
+		t.Fatalf("unknown=%v", unknown)
+	}
 }
