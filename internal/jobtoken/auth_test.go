@@ -191,10 +191,14 @@ func TestExtractClientSANsAndHasAllowedSAN_I17(t *testing.T) {
 	if hasAllowedSAN(nil, []string{"a"}) {
 		t.Fatal("nil tls should reject")
 	}
-	if hasAllowedSAN(&tls.ConnectionState{}, nil) {
+	peerTLS := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"worker.internal"}}}}
+	if hasAllowedSAN(peerTLS, nil) {
 		t.Fatal("empty allowed should reject")
 	}
-	if hasAllowedSAN(&tls.ConnectionState{}, []string{" ", ""}) {
-		t.Fatal("blank allowed should reject")
+	if hasAllowedSAN(peerTLS, []string{" ", ""}) {
+		t.Fatal("blank allowed should reject when a peer SAN is present")
+	}
+	if !hasAllowedSAN(peerTLS, []string{" worker.internal "}) {
+		t.Fatal("trimmed allowlist should match the peer SAN")
 	}
 }

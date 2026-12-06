@@ -85,20 +85,74 @@ func TestNew_NilAndSparseNested_I17(t *testing.T) {
 	if snap == nil {
 		t.Fatal("expected snapshot")
 	}
-	if snap.CopyCompileConfig() == nil || snap.CopyAuthConfig() == nil {
-		t.Fatal("expected non-nil compile/auth copies")
+	if !reflect.DeepEqual(snap.CopyCompileConfig(), src.Compile) {
+		t.Fatalf("compile copy = %#v", snap.CopyCompileConfig())
 	}
-	if snap.CopyAuthHttpAuth() == nil {
-		t.Fatal("expected http auth copy")
+	auth := snap.CopyAuthConfig()
+	if !reflect.DeepEqual(auth, src.Auth) {
+		t.Fatalf("auth copy = %#v", auth)
 	}
-	if snap.CopyServerConfig() == nil || snap.CopyTaskConfig() == nil || snap.Db == nil {
-		t.Fatal("expected server/task/db copies")
+	if !reflect.DeepEqual(snap.CopyAuthHttpAuth(), src.Auth.HttpAuth) {
+		t.Fatalf("http auth copy = %#v", snap.CopyAuthHttpAuth())
 	}
-	if snap.CopyLogConfig() == nil {
-		t.Fatal("expected log copy")
+	if !reflect.DeepEqual(auth.JobTokenAllowedSANs, []string{"worker"}) {
+		t.Fatalf("job token SANs = %#v", auth.JobTokenAllowedSANs)
 	}
-	if snap.CopyFrontendEnv() == nil {
-		t.Fatal("expected frontend env copy")
+	nilEntry, ok := auth.GrpcEntryPolicy["nilEntry"]
+	if !ok || nilEntry != nil {
+		t.Fatalf("sparse nil grpc entry = %#v ok=%v", nilEntry, ok)
+	}
+	method := auth.GrpcEntryPolicy["svc/Method"]
+	if method == nil || !method.SkipAuthentication || !reflect.DeepEqual(method.RecordRuleAllow, src.Auth.GrpcEntryPolicy["svc/Method"].RecordRuleAllow) {
+		t.Fatalf("grpc method copy = %#v", method)
+	}
+
+	server := snap.CopyServerConfig()
+	if !reflect.DeepEqual(server, src.Server) {
+		t.Fatalf("server copy = %#v", server)
+	}
+	if server.Security == nil || server.Security.CSP == nil || server.Security.CSRF == nil || server.GrpcClient == nil {
+		t.Fatalf("server nested copy = %#v", server)
+	}
+	if !reflect.DeepEqual(server.Security.CSP.ExcludedPaths, []string{"/static"}) ||
+		!reflect.DeepEqual(server.Security.CSP.Development.DefaultSrc, []string{"'self'"}) ||
+		!reflect.DeepEqual(server.Security.CSP.Production.ScriptSrc, []string{"'self'"}) ||
+		!reflect.DeepEqual(server.Security.CSRF.ExcludedPaths, []string{"/api"}) {
+		t.Fatalf("server nested values = %#v", server.Security)
+	}
+
+	task := snap.CopyTaskConfig()
+	if !reflect.DeepEqual(task, src.Task) {
+		t.Fatalf("task copy = %#v", task)
+	}
+	if task.Retention == nil || task.Retention.TaskJob == nil || task.Dispatch == nil || task.Schedule == nil || task.Worker == nil || task.Sanitize == nil {
+		t.Fatalf("task nested copy = %#v", task)
+	}
+	if task.Retention.TaskJob.SucceededDays != 1 {
+		t.Fatalf("task job retention days = %d", task.Retention.TaskJob.SucceededDays)
+	}
+	sparsePolicy, ok := task.Retention.TaskJob.Overrides["b"]
+	if !ok || sparsePolicy != nil {
+		t.Fatalf("sparse nil retention override = %#v ok=%v", sparsePolicy, ok)
+	}
+	if task.Retention.TaskJob.Overrides["a"] == nil || task.Retention.TaskJob.Overrides["a"].SucceededDays != 2 {
+		t.Fatalf("populated retention override = %#v", task.Retention.TaskJob.Overrides["a"])
+	}
+	if task.Retention.TaskExecution == nil || task.Retention.TaskExecution.Overrides == nil || len(task.Retention.TaskExecution.Overrides) != 0 {
+		t.Fatalf("task execution overrides = %#v", task.Retention.TaskExecution)
+	}
+	if !reflect.DeepEqual(snap.Db, src.Db) {
+		t.Fatalf("db copy = %#v", snap.Db)
+	}
+	if !reflect.DeepEqual(snap.CopyLogConfig(), src.Log) || snap.CopyLogConfig().Level != "info" {
+		t.Fatalf("log copy = %#v", snap.CopyLogConfig())
+	}
+	feCopy := snap.CopyFrontendEnv()
+	if !reflect.DeepEqual(feCopy, src.FrontendEnv) {
+		t.Fatalf("frontend env = %#v", feCopy)
+	}
+	if nilVal, ok := feCopy["nilVal"]; !ok || nilVal != nil {
+		t.Fatalf("sparse nil frontend env = %#v ok=%v", nilVal, ok)
 	}
 	if snap.CopyBackendEnv() != nil {
 		t.Fatal("nil backend env should stay nil")
