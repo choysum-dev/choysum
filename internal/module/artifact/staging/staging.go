@@ -85,7 +85,7 @@ func WithTmpRoot(ctx context.Context, tmpRoot string) context.Context {
 		tmpRoot = absTmpRoot
 	}
 	tmpRoot = filepath.Clean(tmpRoot)
-	if tmpRoot == "." || tmpRoot == string(filepath.Separator) {
+	if tmpRoot == "." || filepath.Dir(tmpRoot) == tmpRoot {
 		return ctx
 	}
 	return context.WithValue(ctx, tmpRootKey{}, tmpRoot)

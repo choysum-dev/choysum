@@ -6,19 +6,18 @@ package lease
 import (
 	"context"
 	"errors"
+	"github.com/choysum-dev/choysum/internal/defaultscope"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/internal/testing/scopetest"
+	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/gorm"
 	"io"
 	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/choysum-dev/choysum/internal/defaultscope"
-	"github.com/choysum-dev/choysum/internal/testing/scopetest"
-	"github.com/choysum-dev/choysum/pkg/config"
-	"github.com/choysum-dev/choysum/pkg/scope"
-	"gorm.io/gorm"
 )
 
 type stubScope struct {
@@ -804,4 +803,31 @@ func TestAcquireRenewReleaseTimeoutAfterRepeatedLocks(t *testing.T) {
 			t.Fatalf("expected 6 Release attempts, got %d", *attempts)
 		}
 	})
+}
+
+func TestRuntimeOptionsFromScope(t *testing.T) {
+	t.Parallel()
+
+	if got := runtimeOptionsFromScope(nil); got.dbDialect != "" {
+		t.Fatalf("nil scope = %#v", got)
+	}
+
+	got := newRuntimeOptions(scope.DatabaseRuntimeOptions{Dialect: "sqlite"}, true)
+	if got.dbDialect != "sqlite" {
+		t.Fatalf("with dialect = %#v", got)
+	}
+	got = newRuntimeOptions(scope.DatabaseRuntimeOptions{Dialect: "postgres"}, false)
+	if got.dbDialect != "" {
+		t.Fatalf("ok=false should ignore dialect, got %#v", got)
+	}
+
+	noDB := &stubScope{cfg: &config.Config{}}
+	if got := runtimeOptionsFromScope(noDB); got.dbDialect != "" {
+		t.Fatalf("scope without db options = %#v", got)
+	}
+
+	withDB := &stubScope{cfg: &config.Config{Db: &config.DbConfig{Dialect: "sqlite"}}}
+	if got := runtimeOptionsFromScope(withDB); got.dbDialect != "sqlite" {
+		t.Fatalf("scope with dialect = %#v", got)
+	}
 }

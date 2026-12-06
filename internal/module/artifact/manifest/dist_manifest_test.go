@@ -6,19 +6,18 @@ package manifest
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-
 	"github.com/choysum-dev/choysum/internal/distmanifest"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
 )
 
 type distManifestTestScope struct {
@@ -110,5 +109,44 @@ func TestWriteDistManifestListInstalledModulesError(t *testing.T) {
 	err = WriteDistManifest(context.Background(), rs, "bundle", filepath.Join(t.TempDir(), "manifest.json"))
 	if err == nil || !strings.Contains(err.Error(), "list installed modules") {
 		t.Fatalf("WriteDistManifest() error = %v, want list installed modules failure", err)
+	}
+}
+
+func TestWriteDistManifest_Residuals(t *testing.T) {
+	t.Parallel()
+	if err := WriteDistManifest(context.Background(), nil, "", " "); err == nil || !strings.Contains(err.Error(), "dist manifest path is empty") {
+		t.Fatalf("empty path: %v", err)
+	}
+	if err := WriteDistManifest(context.Background(), nil, "", "/tmp/dist.manifest.json"); err == nil || !strings.Contains(err.Error(), "module runtime scope is nil") {
+		t.Fatalf("nil scope: %v", err)
+	}
+}
+
+func TestStableTopoSortApps_Residuals(t *testing.T) {
+	t.Parallel()
+	// z depends on a → dependency-aware order must place a before z (not pure alpha).
+	apps := []string{"z", "a"}
+	deps := map[string]map[string]bool{
+		"z": {"a": true},
+		"a": {},
+	}
+	got, cyclic := stableTopoSortApps(apps, deps)
+	if cyclic || len(got) != 2 || got[0] != "a" || got[1] != "z" {
+		t.Fatalf("topo = %#v cyclic=%v, want [a z]", got, cyclic)
+	}
+
+	cycleApps := []string{"x", "y"}
+	cycleDeps := map[string]map[string]bool{
+		"x": {"y": true},
+		"y": {"x": true},
+	}
+	got, cyclic = stableTopoSortApps(cycleApps, cycleDeps)
+	if !cyclic || len(got) != 2 {
+		t.Fatalf("cycle = %#v cyclic=%v, want fallback apps+cyclic", got, cyclic)
+	}
+
+	got, cyclic = stableTopoSortApps(nil, nil)
+	if cyclic || len(got) != 0 {
+		t.Fatalf("nil = %#v cyclic=%v", got, cyclic)
 	}
 }

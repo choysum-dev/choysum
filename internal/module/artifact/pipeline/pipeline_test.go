@@ -7,18 +7,17 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/choysum-dev/choysum/internal/distmanifest"
+	logutil "github.com/choysum-dev/choysum/internal/logger"
+	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
+	planner "github.com/choysum-dev/choysum/internal/module/plan"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/choysum-dev/choysum/internal/distmanifest"
-	logutil "github.com/choysum-dev/choysum/internal/logger"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
-	planner "github.com/choysum-dev/choysum/internal/module/plan"
-	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
 func TestExecuteValidationErrors(t *testing.T) {
@@ -2853,4 +2852,114 @@ func TestExecuteRollbackWhenSkipManifestOrRememberFails(t *testing.T) {
 			t.Fatalf("Execute() error = %v, want %v", err, rememberErr)
 		}
 	})
+}
+
+func TestMirrorDir_CopiesNestedTree(t *testing.T) {
+	t.Parallel()
+
+	src := t.TempDir()
+	dst := filepath.Join(t.TempDir(), "dst")
+	if err := os.MkdirAll(filepath.Join(src, "a", "b"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "a", "b", "c.txt"), []byte("payload"), 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "root.txt"), []byte("root"), 0o644); err != nil {
+		t.Fatalf("write root: %v", err)
+	}
+
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		t.Fatalf("mkdir dst: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "root.txt"), []byte("old-root"), 0o644); err != nil {
+		t.Fatalf("seed overwrite target: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "stale.txt"), []byte("stale"), 0o644); err != nil {
+		t.Fatalf("seed stale: %v", err)
+	}
+
+	if err := mirrorDir(src, dst); err != nil {
+		t.Fatalf("mirrorDir: %v", err)
+	}
+	body, err := os.ReadFile(filepath.Join(dst, "a", "b", "c.txt"))
+	if err != nil || string(body) != "payload" {
+		t.Fatalf("nested body=%q err=%v", body, err)
+	}
+	rootBody, err := os.ReadFile(filepath.Join(dst, "root.txt"))
+	if err != nil || string(rootBody) != "root" {
+		t.Fatalf("root body=%q err=%v", rootBody, err)
+	}
+	// mirrorDir overlays files; it does not delete destinations absent from src.
+	if stale, err := os.ReadFile(filepath.Join(dst, "stale.txt")); err != nil || string(stale) != "stale" {
+		t.Fatalf("stale should remain, got %q err=%v", stale, err)
+	}
+}
+
+func TestMirrorDir_MissingSource(t *testing.T) {
+	t.Parallel()
+
+	dst := filepath.Join(t.TempDir(), "dst")
+	if err := mirrorDir(filepath.Join(t.TempDir(), "missing"), dst); err == nil {
+		t.Fatal("expected missing source error")
+	}
+}
+
+func TestMirrorDir_Residuals(t *testing.T) {
+	t.Parallel()
+
+	src := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(src, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "a.txt"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "sub", "b.txt"), []byte("b"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "out")
+	if err := mirrorDir(src, dst); err != nil {
+		t.Fatalf("mirrorDir: %v", err)
+	}
+	if raw, err := os.ReadFile(filepath.Join(dst, "a.txt")); err != nil || string(raw) != "a" {
+		t.Fatalf("a.txt = %q %v", raw, err)
+	}
+	if raw, err := os.ReadFile(filepath.Join(dst, "sub", "b.txt")); err != nil || string(raw) != "b" {
+		t.Fatalf("b.txt = %q %v", raw, err)
+	}
+
+	blocker := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := mirrorDir(src, blocker); err == nil {
+		t.Fatal("expected mirror into file path to fail")
+	}
+}
+
+func TestMirrorDir_EmptySource_I5(t *testing.T) {
+	t.Parallel()
+	src := t.TempDir()
+	dst := filepath.Join(t.TempDir(), "out")
+	if err := mirrorDir(src, dst); err != nil {
+		t.Fatalf("empty source: %v", err)
+	}
+	info, err := os.Stat(dst)
+	if err != nil || !info.IsDir() {
+		t.Fatalf("dst should exist as dir: %v %#v", err, info)
+	}
+}
+
+func TestMirrorDir_BrokenSymlink_I5(t *testing.T) {
+	t.Parallel()
+	src := t.TempDir()
+	broken := filepath.Join(src, "broken.bin")
+	if err := os.Symlink(filepath.Join(src, "missing-target"), broken); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "out")
+	if err := mirrorDir(src, dst); err == nil {
+		t.Fatal("expected broken symlink source to fail mirrorDir")
+	}
 }
