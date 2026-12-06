@@ -1203,7 +1203,7 @@ func TestAdapterNewDriverFactoryUnavailable(t *testing.T) {
 	}
 }
 
-func TestAttachmentConfigFromRuntimeScope_I16(t *testing.T) {
+func TestAttachmentConfigFromRuntimeScope(t *testing.T) {
 	t.Parallel()
 	if got := attachmentConfigFromRuntimeScope(nil); got != nil {
 		t.Fatalf("nil scope = %#v", got)

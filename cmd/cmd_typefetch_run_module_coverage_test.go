@@ -17,7 +17,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func TestTypeFetchCmd_ArgsAndGuardrails_I15(t *testing.T) {
+func TestTypeFetchCmd_ArgsAndGuardrails(t *testing.T) {
 	t.Parallel()
 
 	cmd := newTypeFetchCmd(func() scope.Scope { return nil })
@@ -65,7 +65,7 @@ func TestTypeFetchCmd_ArgsAndGuardrails_I15(t *testing.T) {
 	}
 }
 
-func TestResolveTypeFetchCompilerTypePackage_EmptyBase_I15(t *testing.T) {
+func TestResolveTypeFetchCompilerTypePackage_EmptyBase(t *testing.T) {
 	t.Parallel()
 	if pkg, ver, ok := resolveTypeFetchCompilerTypePackage("/pkg"); ok || pkg != "" || ver != "" {
 		t.Fatalf("leading slash should reject, got (%q,%q,%v)", pkg, ver, ok)
@@ -75,7 +75,7 @@ func TestResolveTypeFetchCompilerTypePackage_EmptyBase_I15(t *testing.T) {
 	}
 }
 
-func TestIsLikelyRunScopeDBInitError_I15(t *testing.T) {
+func TestIsLikelyRunScopeDBInitError(t *testing.T) {
 	t.Parallel()
 	if !isLikelyRunScopeDBInitError(errors.New("open database failed"), "") {
 		t.Fatal("database keyword should match")
@@ -88,7 +88,7 @@ func TestIsLikelyRunScopeDBInitError_I15(t *testing.T) {
 	}
 }
 
-func TestRunModuleSearchLocal_I15(t *testing.T) {
+func TestRunModuleSearchLocal(t *testing.T) {
 	t.Parallel()
 	modulesPath := t.TempDir()
 	choysumPath := t.TempDir()

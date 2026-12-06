@@ -13,7 +13,7 @@ import (
 	pkgstorage "github.com/choysum-dev/choysum/pkg/storage"
 )
 
-func TestStoredContentDriver_RoundTrip_I16(t *testing.T) {
+func TestStoredContentDriver_RoundTrip(t *testing.T) {
 	t.Parallel()
 
 	driver, err := documentdb.NewStoredContentDriver(&config.AttachmentConfig{Backend: "db"})
