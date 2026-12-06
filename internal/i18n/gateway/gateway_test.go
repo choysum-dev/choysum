@@ -5,6 +5,8 @@ package i18ngateway
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -282,8 +284,11 @@ func TestRegisterHandlersAndCatalogHelpers(t *testing.T) {
 	if LangToBCP47("  ") != "" {
 		t.Fatal("blank lang")
 	}
-	if CatalogHash(map[string]string{"": "x", "auth": ""}) == "" {
-		t.Fatal("catalog hash should still produce digests for blank hashes")
+	empty := store.EmptyTermHash()
+	digest := sha256.Sum256([]byte("auth:" + empty + "\n"))
+	wantHash := hex.EncodeToString(digest[:8])
+	if got := CatalogHash(map[string]string{"": "x", "auth": ""}); got != wantHash {
+		t.Fatalf("CatalogHash(blank) = %q, want %q", got, wantHash)
 	}
 	if moduleBelongsToApp(nil, " ") || moduleBelongsToApp([]string{"auth"}, "web") {
 		t.Fatal("moduleBelongsToApp negatives")
