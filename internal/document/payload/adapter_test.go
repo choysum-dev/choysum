@@ -1208,7 +1208,7 @@ func TestAttachmentConfigFromRuntimeScope_I16(t *testing.T) {
 	if got := attachmentConfigFromRuntimeScope(nil); got != nil {
 		t.Fatalf("nil scope = %#v", got)
 	}
-	// FactoryInput nil → DocumentRuntimeOptionsFromScope reports missing opts.
+	// Config has no document options, so DocumentRuntimeOptionsFromScope reports missing opts.
 	scopeNoDoc := &payloadTestScope{cfg: &config.Config{}}
 	scopeNoDoc.cfg.Document = nil
 	if got := attachmentConfigFromRuntimeScope(scopeNoDoc); got != nil {

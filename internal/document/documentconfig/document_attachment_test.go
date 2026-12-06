@@ -323,8 +323,12 @@ func TestLookupMethodSkipFlags_I16(t *testing.T) {
 	if _, _, found := lookupMethodSkipFlagsFromRaw(map[string]any{"svc": "not-a-map"}, "svc.Method"); found {
 		t.Fatal("non-map nest should not be found")
 	}
-	if _, ok := toStringAnyMap(map[interface{}]interface{}{1: "a", "b": 2}); !ok {
+	got, ok := toStringAnyMap(map[interface{}]interface{}{1: "a", "b": 2})
+	if !ok {
 		t.Fatal("map[interface{}]interface{} should convert")
+	}
+	if len(got) != 2 || got["1"] != "a" || got["b"] != 2 {
+		t.Fatalf("converted map = %#v, want keys \"1\"=\"a\" and \"b\"=2", got)
 	}
 	if auth, method, found := extractSkipFlags("nope"); found || auth || method {
 		t.Fatalf("extract non-map = %v %v %v", auth, method, found)
