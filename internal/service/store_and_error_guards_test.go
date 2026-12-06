@@ -5,7 +5,9 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"testing"
@@ -85,16 +87,18 @@ func TestTaskExecutionStore_DBAndIntervals(t *testing.T) {
 		t.Fatalf("configured retry-after max = %s", store.alreadyRunningRetryAfterMax())
 	}
 
-	// Prefer DB attached on store.ctx when call ctx has none.
-	altDB, err := gorm.Open(sqlite.Open("file:task_store_alt?mode=memory&cache=shared"), &gorm.Config{})
-	if err != nil {
-		t.Fatal(err)
+	// Call context wins over store.ctx; store.ctx is the fallback when the call has no DB.
+	storeDB := openGuardMemoryDB(t, "task_store_ctx")
+	callDB := openGuardMemoryDB(t, "task_call_ctx")
+	storeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: storeDB}
+	callScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: callDB}
+	storeWithCtx := taskExecutionStore{ctx: scope.ContextWithScope(context.Background(), storeScope)}
+	if got := storeWithCtx.db(context.Background()); sqlConn(t, got) != sqlConn(t, storeDB) {
+		t.Fatalf("store.ctx DB conn = %p, want %p", sqlConn(t, got), sqlConn(t, storeDB))
 	}
-	altScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: altDB}
-	storeCtx := scope.ContextWithScope(context.Background(), altScope)
-	storeWithCtx := taskExecutionStore{ctx: storeCtx}
-	if got := storeWithCtx.db(context.Background()); got == nil {
-		t.Fatal("store.ctx must resolve a DB via ContextWithScope")
+	callCtx := scope.ContextWithScope(context.Background(), callScope)
+	if got := storeWithCtx.db(callCtx); sqlConn(t, got) != sqlConn(t, callDB) {
+		t.Fatalf("call ctx must win over store.ctx, conn = %p, want %p", sqlConn(t, got), sqlConn(t, callDB))
 	}
 
 	noSession := taskExecutionStore{runtimeScope: &nilSessionScope{cfg: cfg}}
@@ -111,15 +115,42 @@ func (e *nilSessionScope) Run(fn func(scope.Scope) error) error { return fn(e) }
 func (e *nilSessionScope) Transactor() scope.Transactor {
 	return scopetest.NewPassthroughTransactor(e)
 }
-func (e *nilSessionScope) Session() *scope.Session                   { return nil }
+func (e *nilSessionScope) Session() *scope.Session                     { return nil }
 func (e *nilSessionScope) WithContext(ctx context.Context) scope.Scope { return e }
-func (e *nilSessionScope) Context() context.Context                  { return context.Background() }
+func (e *nilSessionScope) Context() context.Context                    { return context.Background() }
 func (e *nilSessionScope) Logger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 func (e *nilSessionScope) Config() *config.Config { return e.cfg }
 func (e *nilSessionScope) FactoryInput() scope.FactoryInput {
 	return scopetest.FactoryInputFromConfig(e.cfg)
+}
+
+func openGuardMemoryDB(t *testing.T, name string) *gorm.DB {
+	t.Helper()
+	dsn := fmt.Sprintf("file:%s_%d?mode=memory&cache=shared", name, time.Now().UnixNano())
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	return db
+}
+
+func sqlConn(t *testing.T, db *gorm.DB) *sql.DB {
+	t.Helper()
+	if db == nil {
+		t.Fatal("nil gorm DB")
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sqlDB
 }
 
 func TestInvocationRuntime_HandleError(t *testing.T) {
@@ -139,7 +170,7 @@ func TestInvocationRuntime_HandleError(t *testing.T) {
 	if _, err := runtime.handleError(status.Error(codes.NotFound, "missing")); status.Code(err) != codes.NotFound {
 		t.Fatalf("status err = %v", err)
 	}
-	if _, err := runtime.handleError(errors.New("plain boom")); status.Code(err) != codes.Internal {
+	if _, err := runtime.handleError(errors.New("plain boom")); status.Code(err) != codes.Internal || status.Convert(err).Message() != "plain boom" {
 		t.Fatalf("plain err = %v", err)
 	}
 
@@ -149,8 +180,19 @@ func TestInvocationRuntime_HandleError(t *testing.T) {
 		Message:  "mapped",
 		GrpcCode: int32(codes.FailedPrecondition),
 	}, nil)
-	if _, err := runtime.handleError(infoErr); status.Code(err) != codes.FailedPrecondition {
+	_, err := runtime.handleError(infoErr)
+	st, ok := status.FromError(err)
+	if !ok || st.Code() != codes.FailedPrecondition || st.Message() != "mapped" {
 		t.Fatalf("errorinfo = %v", err)
+	}
+	var gotInfo *oerrors.ErrorInfo
+	for _, detail := range st.Details() {
+		if info, isInfo := detail.(*oerrors.ErrorInfo); isInfo {
+			gotInfo = info
+		}
+	}
+	if gotInfo == nil || gotInfo.Domain != "svc" || gotInfo.Code != "E1" || gotInfo.Message != "mapped" {
+		t.Fatalf("errorinfo details = %#v", gotInfo)
 	}
 
 	zeroCode := oerrors.FromInfo(&oerrors.ErrorInfo{
@@ -159,7 +201,7 @@ func TestInvocationRuntime_HandleError(t *testing.T) {
 		Message:  "bad code",
 		GrpcCode: 0,
 	}, nil)
-	if _, err := runtime.handleError(zeroCode); status.Code(err) != codes.Internal {
+	if _, err := runtime.handleError(zeroCode); status.Code(err) != codes.Internal || status.Convert(err).Message() != "bad code" {
 		t.Fatalf("grpc_code 0 = %v", err)
 	}
 }
@@ -177,7 +219,14 @@ func TestTaskExecutionStore_ResolvedRuntimeOptions(t *testing.T) {
 	}
 	empty := taskExecutionStore{}
 	got := empty.resolvedRuntimeOptions()
-	if got.taskWorkerHeartbeatIntervalMs <= 0 || got.taskWorkerLeaseDurationMs <= 0 {
+	defaults := config.NewDefaultTaskConfig()
+	if got.taskWorkerHeartbeatIntervalMs != defaults.Worker.HeartbeatIntervalMs ||
+		got.taskWorkerLeaseDurationMs != defaults.Worker.LeaseDurationMs ||
+		got.taskWorkerCancelPollIntervalMs != defaults.Worker.CancelPollIntervalMs ||
+		got.taskWorkerAlreadyRunningRetryAfterMaxMs != defaults.Worker.AlreadyRunningRetryAfterMaxMs ||
+		got.taskSanitizePayloadMaxBytes != defaults.Sanitize.PayloadMaxBytes ||
+		got.taskSanitizeResultMaxBytes != defaults.Sanitize.ResultMaxBytes ||
+		got.taskSanitizeErrorMaxBytes != defaults.Sanitize.ErrorMaxBytes {
 		t.Fatalf("empty store must fall back to defaults: %#v", got)
 	}
 }
