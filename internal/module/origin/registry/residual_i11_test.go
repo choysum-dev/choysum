@@ -7,13 +7,13 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -111,6 +111,14 @@ func TestRuntimeOptionsFromScope_I11(t *testing.T) {
 
 func TestFindBestPackageJSONPath_I11(t *testing.T) {
 	t.Parallel()
+	// WalkDir scores Rel paths (no leading slash). Relative modules/auth still beats
+	// package/package.json via /{module}/package.json (+2) + /package.json (+1).
+	authRelScore := scorePackageJSONPath("modules/auth/package.json", "auth")
+	pkgRelScore := scorePackageJSONPath("package/package.json", "auth")
+	if authRelScore <= pkgRelScore {
+		t.Fatalf("relative score auth=%d package=%d, want auth higher", authRelScore, pkgRelScore)
+	}
+
 	root := t.TempDir()
 	nested := filepath.Join(root, "package", "package.json")
 	if err := os.MkdirAll(filepath.Dir(nested), 0o755); err != nil {
@@ -138,15 +146,29 @@ func TestFindBestPackageJSONPath_I11(t *testing.T) {
 	}
 }
 
+type stubRoundTripper struct {
+	hit bool
+	err error
+}
+
+func (s *stubRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
+	s.hit = true
+	return nil, s.err
+}
+
 func TestHTTPGetNilClientUsesShared_I11(t *testing.T) {
 	t.Parallel()
-	// Cancelled context forces Do to fail quickly without network dependency on success path.
-	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
-	defer cancel()
-	time.Sleep(time.Millisecond)
-	p := &SourceRegistryProvider{}
-	_, err := p.httpGet(ctx, "https://example.invalid/pkg")
-	if err == nil {
-		t.Fatal("expected cancelled/http error")
+	orig := defaultHTTPClient.Transport
+	stub := &stubRoundTripper{err: errors.New("stub transport")}
+	defaultHTTPClient.Transport = stub
+	t.Cleanup(func() { defaultHTTPClient.Transport = orig })
+
+	p := &SourceRegistryProvider{} // nil client → sharedHTTPClient()
+	_, err := p.httpGet(context.Background(), "https://example.com/pkg")
+	if !stub.hit {
+		t.Fatal("expected sharedHTTPClient transport to handle the request")
+	}
+	if err == nil || !strings.Contains(err.Error(), "stub transport") {
+		t.Fatalf("err = %v, want stub transport", err)
 	}
 }
