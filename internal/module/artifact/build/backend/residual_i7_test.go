@@ -21,6 +21,11 @@ func TestEntryPointImports_NilGuards_I7(t *testing.T) {
 	if got := b.entryPointImports(); got == nil || len(got) != 0 {
 		t.Fatalf("nil scope builder = %#v", got)
 	}
+	// Non-nil scope with nil Session must still hit the Session()==nil guard.
+	nilSession := &ModuleBuilder{runtimeScope: &builderTestScope{session: nil}}
+	if got := nilSession.entryPointImports(); got == nil || len(got) != 0 {
+		t.Fatalf("nil session scope = %#v", got)
+	}
 }
 
 func TestInsertImportIntoImportRegion_ExistingImports_I7(t *testing.T) {
