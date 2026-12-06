@@ -81,10 +81,11 @@ func TestExtractModuleReadAndMkdirErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(src, 0o644) })
-	if _, readErr := os.ReadFile(src); readErr != nil {
-		if _, err := ExtractModule(root, "app", nil, false); err == nil {
-			t.Fatal("unreadable source returned nil error")
-		}
+	if _, readErr := os.ReadFile(src); readErr == nil {
+		t.Skip("filesystem ignores mode 000; unreadable-source path not exercised")
+	}
+	if _, err := ExtractModule(root, "app", nil, false); err == nil {
+		t.Fatal("unreadable source returned nil error")
 	}
 
 	writable := t.TempDir()
@@ -95,10 +96,11 @@ func TestExtractModuleReadAndMkdirErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(writable, 0o755) })
-	if mkErr := os.Mkdir(filepath.Join(writable, "probe"), 0o755); mkErr != nil {
-		_, err := ExtractModule(writable, "app", nil, true)
-		if err == nil || !strings.Contains(err.Error(), "create i18n dir") {
-			t.Fatalf("mkdir = %v", err)
-		}
+	if mkErr := os.Mkdir(filepath.Join(writable, "probe"), 0o755); mkErr == nil {
+		t.Skip("filesystem ignores mode 0555; mkdir error path not exercised")
+	}
+	_, err := ExtractModule(writable, "app", nil, true)
+	if err == nil || !strings.Contains(err.Error(), "create i18n dir") {
+		t.Fatalf("mkdir = %v", err)
 	}
 }

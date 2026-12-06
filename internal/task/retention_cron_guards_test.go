@@ -55,8 +55,22 @@ func TestNilDispatcherAndSchedulerDefaults(t *testing.T) {
 	if scheduler.defaultMaxAttempts() != 1 {
 		t.Fatalf("max attempts = %d", scheduler.defaultMaxAttempts())
 	}
-	(&Scheduler{}).emitMetric("task_guard", map[string]any{})
-	(&Scheduler{}).publishDispatchWakeup(context.Background(), "guard")
+	mustNotPanic(t, "emitMetric", func() {
+		(&Scheduler{}).emitMetric("task_guard", map[string]any{})
+	})
+	mustNotPanic(t, "publishDispatchWakeup", func() {
+		(&Scheduler{}).publishDispatchWakeup(context.Background(), "guard")
+	})
+}
+
+func mustNotPanic(t *testing.T, name string, fn func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("%s panicked: %v", name, r)
+		}
+	}()
+	fn()
 }
 
 func TestParseCronExprFieldErrors(t *testing.T) {
