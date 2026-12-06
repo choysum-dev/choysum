@@ -3,18 +3,37 @@
 
 package esmresolver
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestTrimCSSWrapperClearsUnsyncableRawPath(t *testing.T) {
 	got := trimCSSWrapperSuffix("https://esm.sh/pkg%2Ecss%2Ejs?x=1")
 	if got != "https://esm.sh/pkg.css?x=1" {
 		t.Fatalf("trimmed url = %q", got)
 	}
+	parsed, err := url.Parse(got)
+	if err != nil {
+		t.Fatalf("parse trimmed url: %v", err)
+	}
+	if parsed.RawPath != "" {
+		t.Fatalf("raw path still set: %q", parsed.RawPath)
+	}
 }
 
 func TestBareImportAssetAndDiscoverFallback(t *testing.T) {
+	if !isBarePackageImportSpecifier("vue") {
+		t.Fatal("bare package specifier was rejected")
+	}
 	if isBarePackageImportSpecifier("theme.css") {
 		t.Fatal("css specifier was treated as a package")
+	}
+	if !isBarePackageImportSpecifier("vue") {
+		t.Fatal("vue was not a bare package specifier")
+	}
+	if !isBarePackageImportSpecifier("@scope/pkg") {
+		t.Fatal("@scope/pkg was not a bare package specifier")
 	}
 	if got := typeFetchDiscoverSpec("./local", ""); got != "./local" {
 		t.Fatalf("discover spec = %q", got)
