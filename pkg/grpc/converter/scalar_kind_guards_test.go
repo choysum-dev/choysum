@@ -39,30 +39,45 @@ func scalarField(t *testing.T, kind descriptorpb.FieldDescriptorProto_Type) prot
 func TestConvertToProtoValueNumericIdentities(t *testing.T) {
 	int64Field := scalarField(t, descriptorpb.FieldDescriptorProto_TYPE_INT64)
 	got, err := ConvertToProtoValue(int64(9), int64Field)
-	if err != nil || got.Int() != 9 {
-		t.Fatalf("int64 = (%v, %v)", got.Int(), err)
+	if err != nil {
+		t.Fatalf("int64 err = %v", err)
+	}
+	if got.Int() != 9 {
+		t.Fatalf("int64 = %v, want 9", got.Int())
 	}
 
 	uint64Field := scalarField(t, descriptorpb.FieldDescriptorProto_TYPE_UINT64)
 	got, err = ConvertToProtoValue(4, uint64Field)
-	if err != nil || got.Uint() != 4 {
-		t.Fatalf("uint64 from int = (%v, %v)", got.Uint(), err)
+	if err != nil {
+		t.Fatalf("uint64 err = %v", err)
+	}
+	if got.Uint() != 4 {
+		t.Fatalf("uint64 from int = %v, want 4", got.Uint())
 	}
 
 	floatField := scalarField(t, descriptorpb.FieldDescriptorProto_TYPE_FLOAT)
 	got, err = ConvertToProtoValue(3, floatField)
-	if err != nil || got.Float() != 3 {
-		t.Fatalf("float from int = (%v, %v)", got.Float(), err)
+	if err != nil {
+		t.Fatalf("float err = %v", err)
+	}
+	if got.Float() != 3 {
+		t.Fatalf("float from int = %v, want 3", got.Float())
 	}
 
 	doubleField := scalarField(t, descriptorpb.FieldDescriptorProto_TYPE_DOUBLE)
 	got, err = ConvertToProtoValue(float64(1.5), doubleField)
-	if err != nil || got.Float() != 1.5 {
-		t.Fatalf("double = (%v, %v)", got.Float(), err)
+	if err != nil {
+		t.Fatalf("double err = %v", err)
+	}
+	if got.Float() != 1.5 {
+		t.Fatalf("double = %v, want 1.5", got.Float())
 	}
 	got, err = ConvertToProtoValue(2, doubleField)
-	if err != nil || got.Float() != 2 {
-		t.Fatalf("double from int = (%v, %v)", got.Float(), err)
+	if err != nil {
+		t.Fatalf("double from int err = %v", err)
+	}
+	if got.Float() != 2 {
+		t.Fatalf("double from int = %v, want 2", got.Float())
 	}
 }
 
