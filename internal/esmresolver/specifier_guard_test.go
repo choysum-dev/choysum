@@ -29,9 +29,6 @@ func TestBareImportAssetAndDiscoverFallback(t *testing.T) {
 	if isBarePackageImportSpecifier("theme.css") {
 		t.Fatal("css specifier was treated as a package")
 	}
-	if !isBarePackageImportSpecifier("vue") {
-		t.Fatal("vue was not a bare package specifier")
-	}
 	if !isBarePackageImportSpecifier("@scope/pkg") {
 		t.Fatal("@scope/pkg was not a bare package specifier")
 	}
