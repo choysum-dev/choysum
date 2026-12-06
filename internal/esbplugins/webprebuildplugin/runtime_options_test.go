@@ -4,7 +4,6 @@
 package webprebuildplugin
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -30,8 +29,12 @@ func TestRuntimeOptionsFromScope_Nil(t *testing.T) {
 	}
 
 	runtimeScope := newTestScope(t)
+	stub, ok := runtimeScope.(*stubScope)
+	if !ok || stub.cfg == nil {
+		t.Fatal("expected stubScope with config")
+	}
 	got = runtimeOptionsFromScope(runtimeScope)
-	if strings.TrimSpace(got.modulesPath) == "" {
-		t.Fatalf("runtimeOptionsFromScope(scope) = %#v", got)
+	if got.modulesPath != stub.cfg.ModulesPath {
+		t.Fatalf("runtimeOptionsFromScope(scope).modulesPath = %q, want %q", got.modulesPath, stub.cfg.ModulesPath)
 	}
 }

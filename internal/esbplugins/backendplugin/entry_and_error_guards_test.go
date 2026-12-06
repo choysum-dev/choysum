@@ -119,6 +119,11 @@ func TestAppendEntryPointImports_SkipsBlankAndExisting(t *testing.T) {
 	if got := alreadyOnly.appendEntryPointImports(content); got != content {
 		t.Fatalf("all-present imports must leave content alone, got:\n%s", got)
 	}
+	// Same quote style as injected imports (single quotes) must also dedup.
+	singleQuoted := "import './already';\nexport {}\n"
+	if got := alreadyOnly.appendEntryPointImports(singleQuoted); got != singleQuoted {
+		t.Fatalf("single-quoted existing import must leave content alone, got:\n%s", got)
+	}
 }
 
 func TestNormalizeBackendPluginImportPath(t *testing.T) {
