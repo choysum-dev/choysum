@@ -256,3 +256,19 @@ msgstr "乙"
 		t.Fatalf("msgctxt sort = %#v", entries2)
 	}
 }
+
+func TestParseMsgidPlural(t *testing.T) {
+	t.Parallel()
+	src := `msgid "one"
+msgid_plural "many"
+msgstr[0] "一"
+msgstr[1] "多"
+`
+	entries, err := Parse(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Msgid != "one" {
+		t.Fatalf("entries = %#v", entries)
+	}
+}

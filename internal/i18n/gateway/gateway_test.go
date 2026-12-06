@@ -275,3 +275,24 @@ func TestOutgoingInternalContextSetsKey(t *testing.T) {
 	ctx := outgoingContextForInternalRPC(context.Background(), nil)
 	_ = ctx
 }
+
+func TestRegisterHandlersAndCatalogHelpers(t *testing.T) {
+	t.Parallel()
+	RegisterHandlers(nil)
+	if LangToBCP47("  ") != "" {
+		t.Fatal("blank lang")
+	}
+	if CatalogHash(map[string]string{"": "x", "auth": ""}) == "" {
+		t.Fatal("catalog hash should still produce digests for blank hashes")
+	}
+	if moduleBelongsToApp(nil, " ") || moduleBelongsToApp([]string{"auth"}, "web") {
+		t.Fatal("moduleBelongsToApp negatives")
+	}
+	if !moduleBelongsToApp([]string{"auth"}, "auth") {
+		t.Fatal("moduleBelongsToApp positive")
+	}
+	got, err := installedModulesByApp(nil)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("nil scope = %#v %v", got, err)
+	}
+}

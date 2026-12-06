@@ -60,3 +60,11 @@ func TestRecordMetricAcceptsKnownNames(t *testing.T) {
 	RecordMetric("task_schedule_enqueue_skipped", map[string]any{"reason": "rate_limit"})
 	RecordMetric("unknown_metric", map[string]any{"ignored": true})
 }
+
+func TestRecordMetric_FallbackAndPastNextRun(t *testing.T) {
+	t.Parallel()
+	// Missing count falls back to +1.
+	RecordMetric("task_poll_fallback_hits", map[string]any{"source": "timer"})
+	// Past next_run_at clamps delta to 0.
+	RecordMetric("task_schedule_next_run", map[string]any{"next_run_at": time.Now().UTC().Add(-time.Hour)})
+}

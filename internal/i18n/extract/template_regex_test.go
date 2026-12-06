@@ -132,3 +132,22 @@ func TestCollectTemplateRegexMultipleTCallsInMustache(t *testing.T) {
 		}
 	}
 }
+
+func TestLooksLikeNonLiteralAndOffset(t *testing.T) {
+	t.Parallel()
+	if looksLikeNonLiteral("") {
+		t.Fatal("empty expr is not treated as non-literal")
+	}
+	if !looksLikeNonLiteral("x") || !looksLikeNonLiteral("ab") || !looksLikeNonLiteral("foo") {
+		t.Fatal("short/non-quoted should be non-literal")
+	}
+	if looksLikeNonLiteral(`"ok"`) || looksLikeNonLiteral("'ok'") || looksLikeNonLiteral("`ok`") {
+		t.Fatal("quoted literals should pass")
+	}
+	if line, col := offsetToLineCol("a", -1); line != 1 || col != 1 {
+		t.Fatalf("neg offset = (%d,%d)", line, col)
+	}
+	if line, col := offsetToLineCol("ab", 99); line != 1 || col != 3 {
+		t.Fatalf("past end = (%d,%d)", line, col)
+	}
+}
