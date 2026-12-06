@@ -40,8 +40,12 @@ func TestWriteLockfile_Residuals(t *testing.T) {
 	if err := os.WriteFile(parent, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteLockfile(filepath.Join(parent, "esm.lock"), &EsmLockfile{}); err == nil || !strings.Contains(err.Error(), "create esm.lock directory") {
-		t.Fatalf("parent-as-file err = %v", err)
+	badPath := filepath.Join(parent, "esm.lock")
+	if err := WriteLockfile(badPath, &EsmLockfile{}); err == nil {
+		t.Fatal("expected error when parent path is a file")
+	}
+	if _, err := os.Stat(badPath); !os.IsNotExist(err) {
+		t.Fatalf("lockfile must not be created on parent-as-file failure, stat=%v", err)
 	}
 }
 
@@ -109,8 +113,9 @@ import type { X } from "kysely";
 		}
 	}
 	for _, g := range got {
-		if g == "should-skip" || g == "from-dts" || g == "ignored" {
-			t.Fatalf("unexpected skipped-path import %q in %#v", g, got)
+		switch g {
+		case "should-skip", "from-dts", "ignored", "./rel", "./x.css", "node:fs", "/abs", "#internal", "":
+			t.Fatalf("unexpected skipped import %q in %#v", g, got)
 		}
 	}
 }
@@ -165,12 +170,8 @@ func TestSourceImportHelpers_Residuals(t *testing.T) {
 	for _, tget := range targets {
 		names = append(names, tget.name+"@"+tget.version)
 	}
-	joined := strings.Join(names, ",")
-	if !strings.Contains(joined, "lodash-es/map@4.17.21") {
-		t.Fatalf("targets = %#v", names)
-	}
-	if strings.Contains(joined, "dayjs/") || strings.Contains(joined, "@scope/pkg") || strings.Contains(joined, "vue/") {
-		t.Fatalf("skipped workspace/star/dayjs subpaths leaked: %#v", names)
+	if len(names) != 1 || names[0] != "lodash-es/map@4.17.21" {
+		t.Fatalf("targets = %#v, want exactly [lodash-es/map@4.17.21]", names)
 	}
 
 	merged := mergeTypeFetchTargets(
