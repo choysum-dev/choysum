@@ -6,7 +6,7 @@ on:
   issue_comment:
     types: [created, edited]
 
-# Queue PR-Agent runs instead of overlapping (shared Gemini / DeepSeek keys)
+# Queue PR-Agent runs instead of overlapping (shared Mistral / Gemini keys)
 # or cancelling in-progress reviews mid-flight.
 concurrency:
   group: pr-agent
@@ -31,28 +31,24 @@ jobs:
         uses: the-pr-agent/pr-agent@v0.50.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Primary + same-vendor soft failover (admin.mistral.ai API key).
+          MISTRAL.KEY: ${{ secrets.MISTRAL_API_KEY }}
+          # Cross-vendor fallback when Mistral is unavailable.
           GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          # DeepSeek fallback when Gemini is unavailable.
-          # Create at https://platform.deepseek.com/api_keys ; store as repo secret DEEPSEEK_API_KEY
-          # Model id: deepseek-flash (https://api-docs.deepseek.com/zh-cn/).
-          DEEPSEEK.KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          config.model: "gemini/gemini-3.8-flash"
-          config.fallback_models: '["deepseek/deepseek-flash"]'
+          config.model: "mistral/mistral-large-2512"
+          config.fallback_models: '["mistral/mistral-medium-latest", "gemini/gemini-4-hydrogen"]'
           # Cap the *input* budget used for /improve chunking. Setting this near 1M
           # made PR-Agent put multi-thousand-line PRs in a single chunk; models then
-          # hit finish_reason=length (empty suggestions) or Gemini 503 under load.
+          # hit finish_reason=length (empty suggestions) or provider 503 under load.
           # Models not yet in PR-Agent's MAX_TOKENS table still need custom_model_*.
           config.custom_model_max_tokens: "100000"
           config.max_model_tokens: "100000"
           # PR-Agent has one global reasoning_effort (no per-fallback override).
-          # DeepSeek flash defaults to thinking; medium maps to high and CoT can
-          # exhaust max_tokens with empty content (finish_reason=length). none
-          # disables thinking for structured /improve JSON. Same value is sent to
-          # the Gemini primary — accepted tradeoff; DeepSeek-only scoping is not
-          # supported. https://api-docs.deepseek.com/zh-cn/guides/thinking_mode
+          # none keeps structured /improve JSON short for Hydrogen (thinking model)
+          # and is ignored by non-reasoning Mistral chat models. Accepted tradeoff.
           config.reasoning_effort: "none"
           # Per-call budget; keep well under job timeout-minutes so primary +
-          # one fallback hop can finish (or fail) before the job is killed.
+          # fallback hops can finish (or fail) before the job is killed.
           config.ai_timeout: "120"
           # On timeout, hand off to fallback_models instead of replaying the same
           # primary for NUM_RETRIES × ai_timeout on the sole concurrency slot.
