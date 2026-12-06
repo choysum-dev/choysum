@@ -49,8 +49,11 @@ func TestParseTsconfigPathAliasAndSkip_I4Residuals(t *testing.T) {
 	if _, ok := aliases["pinia"]; ok {
 		t.Fatalf("type-only .d.mts alias must be skipped: %#v", aliases)
 	}
-	if _, ok := aliases["empty"]; ok || aliases["bad"] != "" {
-		t.Fatalf("invalid path entries leaked: %#v", aliases)
+	if _, ok := aliases["empty"]; ok {
+		t.Fatalf("empty path entry leaked: %#v", aliases)
+	}
+	if _, ok := aliases["bad"]; ok {
+		t.Fatalf("non-string path entry leaked: %#v", aliases)
 	}
 	if got := aliases["#core"]; !strings.HasSuffix(got, filepath.Join("core", "index.ts")) {
 		t.Fatalf("#core = %q", got)
@@ -220,8 +223,9 @@ func TestParseBalancedCallArguments_I4Residuals(t *testing.T) {
 	src := `createTranslate('auth', { scope: 'a(b)c' })`
 	idx := strings.Index(src, "(")
 	args, ok := parseBalancedCallArguments(src, idx)
-	if !ok || !strings.Contains(args, "scope") || !strings.Contains(args, "a(b)c") {
-		t.Fatalf("balanced args = %q ok=%v", args, ok)
+	wantArgs := `'auth', { scope: 'a(b)c' }`
+	if !ok || args != wantArgs {
+		t.Fatalf("balanced args = %q ok=%v want %q", args, ok, wantArgs)
 	}
 	if _, ok := parseBalancedCallArguments(`createTranslate('auth'`, idx); ok {
 		t.Fatal("unterminated call should fail")
