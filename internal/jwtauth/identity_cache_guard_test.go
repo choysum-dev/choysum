@@ -117,6 +117,9 @@ func TestIdentityCacheStoreErrors(t *testing.T) {
 	indexErr := &scriptedCache{indexErr: errors.New("index boom")}
 	authn.cache = &identityCache{store: indexErr}
 	authn.clearUserCache("user-1", "")
+	if indexErr.dels != 0 {
+		t.Fatalf("index read error deleted %d tokens", indexErr.dels)
+	}
 
 	blob, err := encodeCachedIdentity(&cachedIdentity{
 		identity:  live,

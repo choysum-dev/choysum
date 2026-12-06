@@ -23,16 +23,26 @@ func TestMemoryStoreRevokeAllEmptyUserAndClearsIndex(t *testing.T) {
 		t.Fatalf("empty user = (%d, %v)", n, err)
 	}
 
+	store.mu.Lock()
 	store.userIndex["user-1"] = []string{"only"}
+	store.mu.Unlock()
 	n, err = store.RevokeAllUserTokens(context.Background(), "user-1", "", "")
 	if err != nil || n != 1 {
 		t.Fatalf("revoke all = (%d, %v)", n, err)
 	}
-	if _, ok := store.userIndex["user-1"]; ok {
-		t.Fatalf("user index = %#v", store.userIndex["user-1"])
-	}
+	store.mu.Lock()
+	_, indexed := store.userIndex["user-1"]
 	tok, ok := store.tokens["only"].(*revocation.StandardToken)
-	if !ok || tok.GetReason() != "bulk revocation" || tok.GetUserID() != "user-1" {
-		t.Fatalf("revoked token = %#v", store.tokens["only"])
+	var reason, userID string
+	if ok {
+		reason = tok.GetReason()
+		userID = tok.GetUserID()
+	}
+	store.mu.Unlock()
+	if indexed {
+		t.Fatal("user index still contains user-1")
+	}
+	if !ok || reason != "bulk revocation" || userID != "user-1" {
+		t.Fatalf("revoked token ok=%v reason=%q user=%q", ok, reason, userID)
 	}
 }

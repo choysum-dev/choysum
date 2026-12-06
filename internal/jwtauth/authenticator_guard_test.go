@@ -80,6 +80,16 @@ func TestRevokeTokenClaimGuards(t *testing.T) {
 	if until < 29*24*time.Hour || until > 31*24*time.Hour {
 		t.Fatalf("missing exp fallback = %s", until)
 	}
+
+	exp := time.Now().Add(2 * time.Hour).UTC().Truncate(time.Second)
+	store.expires = time.Time{}
+	raw = unsignedToken(t, jwt.MapClaims{"sub": "user-1", "jti": "tid-exp", "exp": exp.Unix()})
+	if err := authn.RevokeToken(context.Background(), raw, "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if store.lastTokenID != "tid-exp" || !store.expires.Equal(exp) {
+		t.Fatalf("explicit exp id=%q expires=%s want %s", store.lastTokenID, store.expires, exp)
+	}
 }
 
 func TestAuthenticatorCloseReportsCacheError(t *testing.T) {
