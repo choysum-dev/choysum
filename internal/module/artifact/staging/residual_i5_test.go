@@ -7,6 +7,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -91,6 +92,9 @@ func TestDirStaging_FinalizeAfterKeepBackup_I5(t *testing.T) {
 	if s.BackupDir == "" {
 		t.Fatal("expected backup dir")
 	}
+	if raw, err := os.ReadFile(filepath.Join(s.BackupDir, "old.txt")); err != nil || string(raw) != "old" {
+		t.Fatalf("backup should retain old target = %q %v", raw, err)
+	}
 	if err := s.Finalize(); err != nil {
 		t.Fatalf("Finalize: %v", err)
 	}
@@ -124,8 +128,16 @@ func TestWithStagingDir_Success_I5(t *testing.T) {
 
 func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
 	t.Parallel()
-	if _, err := normalizeTmpRoot(string(filepath.Separator)); err == nil {
-		t.Fatal("root tmpRoot must be rejected")
+	root := string(filepath.Separator)
+	if runtime.GOOS == "windows" {
+		vol := filepath.VolumeName(t.TempDir())
+		if vol == "" {
+			t.Skip("no volume name available for Windows root check")
+		}
+		root = vol + string(filepath.Separator)
+	}
+	if _, err := normalizeTmpRoot(root); err == nil {
+		t.Fatalf("root tmpRoot %q must be rejected", root)
 	}
 }
 
