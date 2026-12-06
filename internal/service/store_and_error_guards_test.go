@@ -5,7 +5,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -44,6 +43,9 @@ func TestTaskExecutionStore_DBAndIntervals(t *testing.T) {
 	if got := empty.db(context.Background()); got != nil {
 		t.Fatalf("nil scope db = %#v", got)
 	}
+	if got := empty.db(nil); got != nil {
+		t.Fatalf("nil ctx on empty store must not panic, got %#v", got)
+	}
 	if empty.heartbeatInterval() != 20*time.Second {
 		t.Fatalf("default heartbeat = %s", empty.heartbeatInterval())
 	}
@@ -58,6 +60,7 @@ func TestTaskExecutionStore_DBAndIntervals(t *testing.T) {
 	}
 
 	db := newTaskExecutionStoreTestDB(t)
+	markGuardDB(t, db, "scope_mark")
 	cfg := &config.Config{}
 	runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 	store := taskExecutionStore{
@@ -71,9 +74,8 @@ func TestTaskExecutionStore_DBAndIntervals(t *testing.T) {
 			taskWorkerAlreadyRunningRetryAfterMaxMs: 3000,
 		},
 	}
-	if got := store.db(context.Background()); got != db {
-		t.Fatalf("scope session db = %#v", got)
-	}
+	assertGuardDBMark(t, store.db(context.Background()), "scope_mark")
+	assertGuardDBMark(t, store.db(nil), "scope_mark")
 	if store.heartbeatInterval() != 1500*time.Millisecond {
 		t.Fatalf("configured heartbeat = %s", store.heartbeatInterval())
 	}
@@ -90,20 +92,26 @@ func TestTaskExecutionStore_DBAndIntervals(t *testing.T) {
 	// Call context wins over store.ctx; store.ctx is the fallback when the call has no DB.
 	storeDB := openGuardMemoryDB(t, "task_store_ctx")
 	callDB := openGuardMemoryDB(t, "task_call_ctx")
+	markGuardDB(t, storeDB, "store_mark")
+	markGuardDB(t, callDB, "call_mark")
 	storeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: storeDB}
 	callScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: callDB}
 	storeWithCtx := taskExecutionStore{ctx: scope.ContextWithScope(context.Background(), storeScope)}
-	if got := storeWithCtx.db(context.Background()); sqlConn(t, got) != sqlConn(t, storeDB) {
-		t.Fatalf("store.ctx DB conn = %p, want %p", sqlConn(t, got), sqlConn(t, storeDB))
+	assertGuardDBMark(t, storeWithCtx.db(context.Background()), "store_mark")
+	if got := storeWithCtx.db(nil); got == nil {
+		t.Fatal("nil call ctx must fall back to store.ctx DB")
+	} else {
+		assertGuardDBMark(t, got, "store_mark")
 	}
 	callCtx := scope.ContextWithScope(context.Background(), callScope)
-	if got := storeWithCtx.db(callCtx); sqlConn(t, got) != sqlConn(t, callDB) {
-		t.Fatalf("call ctx must win over store.ctx, conn = %p, want %p", sqlConn(t, got), sqlConn(t, callDB))
-	}
+	assertGuardDBMark(t, storeWithCtx.db(callCtx), "call_mark")
 
 	noSession := taskExecutionStore{runtimeScope: &nilSessionScope{cfg: cfg}}
 	if got := noSession.db(context.Background()); got != nil {
 		t.Fatalf("nil Session db = %#v", got)
+	}
+	if got := noSession.db(nil); got != nil {
+		t.Fatalf("nil Session + nil ctx db = %#v", got)
 	}
 }
 
@@ -141,16 +149,28 @@ func openGuardMemoryDB(t *testing.T, name string) *gorm.DB {
 	return db
 }
 
-func sqlConn(t *testing.T, db *gorm.DB) *sql.DB {
+func markGuardDB(t *testing.T, db *gorm.DB, mark string) {
+	t.Helper()
+	if err := db.Exec(`CREATE TABLE IF NOT EXISTS guard_mark (id TEXT PRIMARY KEY)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO guard_mark(id) VALUES (?)`, mark).Error; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertGuardDBMark(t *testing.T, db *gorm.DB, want string) {
 	t.Helper()
 	if db == nil {
 		t.Fatal("nil gorm DB")
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatal(err)
+	var got string
+	if err := db.Raw(`SELECT id FROM guard_mark LIMIT 1`).Scan(&got).Error; err != nil {
+		t.Fatalf("query mark: %v", err)
 	}
-	return sqlDB
+	if got != want {
+		t.Fatalf("guard mark = %q, want %q", got, want)
+	}
 }
 
 func TestInvocationRuntime_HandleError(t *testing.T) {
