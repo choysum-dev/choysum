@@ -85,8 +85,10 @@ func TestNormalizePath_Blank(t *testing.T) {
 func TestNormalizeRealPath_UnresolvedLeaf(t *testing.T) {
 	t.Parallel()
 	plugin := &BasePlugin{}
-	// Include an unclean ".." segment so Clean is observable even when EvalSymlinks fails.
-	missing := filepath.Join(t.TempDir(), "subdir", "..", "no-such-file.ts")
+	// Build with raw separators so "subdir/.." survives into NormalizeRealPath
+	// (filepath.Join would Clean it away before the call).
+	sep := string(os.PathSeparator)
+	missing := t.TempDir() + sep + "subdir" + sep + ".." + sep + "no-such-file.ts"
 	got := plugin.NormalizeRealPath(missing)
 	if got != filepath.Clean(missing) {
 		t.Fatalf("NormalizeRealPath(missing) = %q, want cleaned path", got)
