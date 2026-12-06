@@ -8,31 +8,50 @@ import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyDynamicRecordField from './ChoyDynamicRecordField.vue';
+import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 
-function makeBinding(opts?: { resId?: string; model?: string }): { binding: UseField } {
-  const value = ref(opts?.resId ?? 'rec1');
+function makeBinding(opts?: {
+  resId?: string | null;
+  model?: string;
+  edit?: boolean;
+  selectionModels?: string[];
+}): { binding: UseField; value: any; record: any } {
+  const initialId = opts && 'resId' in opts ? opts.resId ?? null : 'rec1';
+  const value = ref(initialId);
   const record = ref({
     Id: 'evt1',
     Model: opts?.model ?? 'sandbox.SandboxRecord',
-    ResId: opts?.resId ?? 'rec1',
+    ResId: initialId,
+  });
+  const fieldRef = computed({
+    get: () => value.value,
+    set: (v: any) => {
+      value.value = v;
+      record.value = { ...record.value, ResId: v };
+    },
   });
   const binding = {
     env: {
       isForm: true,
-      isEditMode: false,
-      viewMode: 'display',
+      isEditMode: opts?.edit === true,
+      viewMode: opts?.edit ? 'edit' : 'display',
       fieldPrefix: null,
     },
     prop: 'ResId',
-    meta: { type: 'char', size: 20 } as any,
-    fieldRef: () => value as any,
-    fieldRefOf: () => value as any,
+    meta: {
+      type: 'DynamicRecord',
+      size: 20,
+      modelField: 'Model',
+      selectionModels: opts?.selectionModels,
+    } as any,
+    fieldRef: () => fieldRef as any,
+    fieldRefOf: () => fieldRef as any,
     recordRef: () => computed(() => record.value) as any,
     registerFields: () => {},
     store: undefined,
-    asView: () => ({ fieldValue: () => value }) as any,
+    asView: () => ({ fieldValue: () => fieldRef }) as any,
   } as any;
-  return { binding };
+  return { binding, value, record };
 }
 
 function installStubs() {
@@ -59,10 +78,56 @@ function installStubs() {
       const fieldValue = () => (p.binding as UseField).fieldRef();
       const rootRef = (p.binding as UseField).recordRef() as any;
       const record = rootRef && typeof rootRef === 'object' && 'value' in rootRef ? rootRef.value : rootRef;
+      const editMode = Boolean((p.binding as any)?.env?.isEditMode);
       return () =>
         h('div', { class: 'ob' }, [
-          slots.edit?.({ fieldValue, record }),
+          editMode
+            ? slots.edit?.({
+                fieldValue,
+                record,
+                inputId: 'dr-id',
+                inputName: 'ResId',
+                describedBy: '',
+                invalid: false,
+              })
+            : null,
           slots.display?.({ fieldValue, record }),
+        ]);
+    },
+  });
+
+  stubSfc(RelationCombobox as any, {
+    name: 'RelationComboboxStub',
+    inheritAttrs: false,
+    props: {
+      modelValue: { type: [String, Number, Object], default: null },
+      selectedOption: { type: Object, default: null },
+      search: { type: Function, default: undefined },
+      searchKey: { type: String, default: undefined },
+      clearable: { type: Boolean, default: false },
+      placeholder: { type: String, default: undefined },
+      disabled: { type: Boolean, default: false },
+      pageSize: { type: Number, default: 20 },
+      id: { type: String, default: undefined },
+      name: { type: String, default: undefined },
+    },
+    emits: ['select', 'update:modelValue'],
+    setup(p: any, { emit }: any) {
+      return () =>
+        h('div', { class: 'select-stub', 'data-disabled': p.disabled ? '1' : '0' }, [
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'choy-dynamic-record-combobox',
+              onClick: () => {
+                const opt = { id: 'picked1', label: 'Picked One', raw: { Id: 'picked1', DisplayName: 'Picked One' } };
+                emit('update:modelValue', 'picked1');
+                emit('select', opt);
+              },
+            },
+            String(p.modelValue ?? ''),
+          ),
         ]);
     },
   });
@@ -75,6 +140,7 @@ describe('ChoyDynamicRecordField', () => {
   });
   afterEach(() => {
     restoreSfc(ChoyFieldBase as any);
+    restoreSfc(RelationCombobox as any);
   });
 
   test('Browses target model and shows DisplayName', async () => {
@@ -144,6 +210,67 @@ describe('ChoyDynamicRecordField', () => {
     expect(
       pushes.some(p => String(p).includes('rec1') || JSON.stringify(p).includes('rec1')),
     ).toBe(true);
+    m.unmount();
+  });
+
+  test('edit: changing model clears id', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const { binding, value, record } = makeBinding({
+      edit: true,
+      resId: 'rec1',
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
+    });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({
+          Browse,
+          NameSearch: async () => [{ Id: 'picked1', DisplayName: 'Picked One' }],
+          fullModelName: model,
+        }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const sel = m.q('[data-testid="choy-dynamic-record-model"]') as HTMLSelectElement;
+    expect(sel).toBeTruthy();
+    sel.value = 'sandbox.Other';
+    sel.dispatchEvent(new Event('change'));
+    await nextTick();
+    expect(String(record.value.Model)).toBe('sandbox.Other');
+    expect(value.value == null || value.value === '').toBe(true);
+    m.unmount();
+  });
+
+  test('edit: combobox select writes id', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const { binding, value } = makeBinding({
+      edit: true,
+      resId: null,
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord'],
+    });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({
+          Browse,
+          NameSearch: async () => [{ Id: 'picked1', DisplayName: 'Picked One' }],
+          fullModelName: model,
+        }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const combo = m.q('[data-testid="choy-dynamic-record-combobox"]') as HTMLButtonElement;
+    expect(combo).toBeTruthy();
+    combo.click();
+    await flushPromises();
+    await nextTick();
+    expect(String(value.value)).toBe('picked1');
     m.unmount();
   });
 });

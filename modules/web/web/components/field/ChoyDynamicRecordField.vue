@@ -22,19 +22,42 @@ SPDX-License-Identifier: Apache-2.0
     :showInlineError="showInlineError"
     :inline-error-space="inlineErrorSpace"
   >
-    <!-- DR-1: edit slot mirrors display (editable combobox lands in DR-3). -->
-    <template #edit="{ fieldValue }">
-      <span
-        class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
-        :class="displayTextClass(fieldValue().value)"
-        :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
-        :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
-        data-anchor="choy.dynamic-record"
-        @click="onDisplayValueClick(fieldValue().value, $event)"
-        @keydown="onDisplayValueKeydown(fieldValue().value, $event)"
-      >
-        {{ displayLabel }}
-      </span>
+    <template #edit="{ fieldValue, inputId, inputName, describedBy, invalid }">
+      <div class="flex w-full flex-col gap-1.5" data-anchor="choy.dynamic-record-edit">
+        <select
+          v-if="modelOptions.length > 0"
+          class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
+          :value="recordModel"
+          data-testid="choy-dynamic-record-model"
+          @change="onModelSelectChange(($event.target as HTMLSelectElement).value, fieldValue)"
+        >
+          <option value="">{{ modelPlaceholder }}</option>
+          <option v-for="m in modelOptions" :key="m" :value="m">{{ m }}</option>
+        </select>
+        <Input
+          v-else
+          :model-value="recordModel"
+          class="h-8"
+          :placeholder="modelPlaceholder"
+          data-testid="choy-dynamic-record-model"
+          @update:model-value="(v: string | number) => onModelTextChange(String(v ?? ''), fieldValue)"
+        />
+        <RelationCombobox
+          :id="inputId"
+          :name="inputName"
+          :aria-describedby="describedBy || undefined"
+          :aria-invalid="invalid ? 'true' : undefined"
+          :model-value="comboboxId(fieldValue().value)"
+          :selected-option="selectedOptionFor(fieldValue().value)"
+          :search="makeRelationSearch"
+          :search-key="relationSearchKey"
+          :clearable="true"
+          :placeholder="recordPlaceholder"
+          :disabled="!recordModel"
+          :page-size="pageSize"
+          @select="(opt) => onComboboxSelect(fieldValue, opt)"
+        />
+      </div>
     </template>
     <template #display="{ fieldValue }">
       <span
@@ -53,7 +76,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts" generic="T extends BaseModel, P extends FieldPath<T, string | null | undefined>, V = FieldPathType<T, P>">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type WritableComputedRef } from 'vue';
 import type { RuleItem } from 'async-validator';
 import type { BaseModel, FieldPath, FieldPathType } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
@@ -64,14 +87,24 @@ import type { NarrowAggProp, NonNumericAggFns } from '@/web/web/composables/useF
 import ChoyFieldBase, { type FieldStateExpr, type FormItemProps } from './ChoyFieldBase.vue';
 import type { ValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
 import { useRelationDisplayOpen } from '@/web/web/composables/useRelationDisplayOpen';
+import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import {
+  mapNameSearchRows,
+  type RelationOption,
+} from '@/web/web/components/internal/relationComboboxHelpers';
+import { runWithLoading } from '@/core/web/client/loadingRegistry';
+import Input from '../vendor/ui/input/Input.vue';
+import { createTranslate } from '@/web/web/i18n';
 
 /**
- * Readonly DynamicRecord display: id column + sibling model column.
- * Opens the target record via model-route index (same path as ManyToOneRef).
+ * DynamicRecord field: sibling model column + id column.
+ * Display opens the target record; edit picks model then record via NameSearch.
  */
 defineOptions({ name: 'ChoyDynamicRecordField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
+
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyDynamicRecordField' });
 
 const emit = defineEmits<{
   (e: 'value-click', payload: ValueClickPayload<any>): void;
@@ -85,7 +118,7 @@ const props = withDefaults(
     binding?: UseField<T, V>;
     /**
      * Sibling field holding the technical model name (e.g. Model / OwnerModel).
-     * Meta `modelField` wins when present (DR-2); this prop is the DR-1 path.
+     * Meta `modelField` wins when present.
      */
     modelProp?: string;
     label?: string;
@@ -93,17 +126,22 @@ const props = withDefaults(
     formItemProps?: Partial<FormItemProps>;
     orientation?: 'horizontal' | 'vertical';
     vColumnProps?: Record<string, any>;
-    required?: FieldStateExpr;
-    readonly?: FieldStateExpr;
-    visible?: FieldStateExpr;
-    cellVisible?: FieldStateExpr;
+    required?: FieldStateExpr<T, V>;
+    readonly?: FieldStateExpr<T, V>;
+    visible?: FieldStateExpr<T, V>;
+    cellVisible?: FieldStateExpr<T, V>;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;
     inlineErrorSpace?: 'collapse' | 'reserve' | 'overlay';
     valueClickable?: boolean | 'auto';
+    pageSize?: number;
     agg?: NarrowAggProp<NonNumericAggFns>;
     /** Test/harness override for Browse hydration; product code uses createModelStore. */
-    createTargetStore?: (model: string) => { Browse: (id: string, fields?: any) => Promise<any> };
+    createTargetStore?: (model: string) => {
+      Browse: (id: string, fields?: any) => Promise<any>;
+      NameSearch?: (q: string, cond?: any, opts?: any) => Promise<any[]>;
+      fullModelName?: string;
+    };
   }>(),
   {
     rules: () => [],
@@ -117,6 +155,7 @@ const props = withDefaults(
     renderMode: 'auto',
     showInlineError: false,
     valueClickable: 'auto',
+    pageSize: 20,
   },
 );
 
@@ -141,6 +180,15 @@ const fromView = (v: V | null) => (v ?? null) as any;
 const hydratedLabel = ref('');
 const hydratedKey = ref('');
 
+const modelPlaceholder = computed(() => _t('Select model...'));
+const recordPlaceholder = computed(() => _t('Select record...'));
+
+const modelOptions = computed(() => {
+  const fromMeta = (binding.meta as { selectionModels?: string[] } | undefined)?.selectionModels;
+  if (!Array.isArray(fromMeta) || fromMeta.length === 0) return [] as string[];
+  return fromMeta.map(x => String(x).trim()).filter(Boolean);
+});
+
 const recordModel = computed(() => {
   const rec = binding.recordRef()?.value as Record<string, unknown> | null | undefined;
   if (!rec || typeof rec !== 'object') return '';
@@ -155,6 +203,8 @@ const recordId = computed(() => {
 });
 
 const targetModel = computed(() => recordModel.value || null);
+
+const relationSearchKey = computed(() => `dynamic-record:${recordModel.value || '_'}`);
 
 const { isValueClickable, hasValueClickListener, tryOpenRelated } = useRelationDisplayOpen({
   targetModel,
@@ -173,6 +223,82 @@ function normalizeId(val: unknown): string {
   if (val == null) return '';
   if (typeof val === 'object') return String((val as { Id?: unknown }).Id ?? '').trim();
   return String(val).trim();
+}
+
+function comboboxId(val: unknown): string | null {
+  const id = normalizeId(val);
+  return id || null;
+}
+
+function selectedOptionFor(val: unknown): RelationOption | null {
+  const id = comboboxId(val);
+  if (!id) return null;
+  const key = `${recordModel.value}|${id}`;
+  const label = hydratedKey.value === key && hydratedLabel.value ? hydratedLabel.value : id;
+  return { id, label, raw: typeof val === 'object' ? val : { Id: id, DisplayName: label } };
+}
+
+function writeModel(next: string) {
+  const rec = binding.recordRef()?.value as Record<string, unknown> | null | undefined;
+  if (!rec || typeof rec !== 'object') return;
+  rec[resolvedModelProp.value] = next;
+}
+
+function clearId(getter: () => WritableComputedRef<V | null>) {
+  getter().value = null as any;
+  hydratedLabel.value = '';
+  hydratedKey.value = '';
+}
+
+function onModelSelectChange(next: string, getter: () => WritableComputedRef<V | null>) {
+  const trimmed = String(next ?? '').trim();
+  if (trimmed === recordModel.value) return;
+  writeModel(trimmed);
+  clearId(getter);
+}
+
+function onModelTextChange(next: string, getter: () => WritableComputedRef<V | null>) {
+  const trimmed = String(next ?? '').trim();
+  if (trimmed === recordModel.value) return;
+  writeModel(trimmed);
+  clearId(getter);
+}
+
+function onComboboxSelect(getter: () => WritableComputedRef<V | null>, opt: RelationOption | null) {
+  if (!opt) {
+    clearId(getter);
+    return;
+  }
+  const id = String(opt.id || '').trim();
+  getter().value = (id || null) as any;
+  if (id) {
+    const label = String(opt.label || '').trim() || id;
+    hydratedLabel.value = label;
+    hydratedKey.value = `${recordModel.value}|${id}`;
+  }
+}
+
+async function makeRelationSearch(query: string, opts: { limit: number }): Promise<RelationOption[]> {
+  const model = recordModel.value;
+  if (!model) return [];
+  let store: {
+    NameSearch?: (q: string, cond?: any, opts?: any) => Promise<any[]>;
+  } | null = null;
+  try {
+    store = props.createTargetStore
+      ? props.createTargetStore(model)
+      : (createModelStore(model) as ModelStore<any>);
+  } catch {
+    return [];
+  }
+  if (!store?.NameSearch) return [];
+  const result = await runWithLoading({ silent: true }, async () =>
+    store!.NameSearch!(String(query ?? '').trim(), [] as any, {
+      fields: ['Id', 'DisplayName'],
+      limit: opts.limit ?? props.pageSize ?? 20,
+    }),
+  );
+  return mapNameSearchRows((result as any[]) ?? []);
 }
 
 function isDisplayOpenable(val: unknown): boolean {
