@@ -238,7 +238,7 @@ func resolveColumnType(fieldType string) string {
 	switch fieldType {
 	case "selection":
 		return "varchar"
-	case "ManyToOne", "ManyToOneRef":
+	case "ManyToOne", "ManyToOneRef", "DynamicRecord":
 		return "char"
 	case "ManyToManyRef":
 		return "jsonobject"
@@ -693,6 +693,11 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 	if v, ok := options["currencyField"].(string); ok {
 		if trimmed := strings.TrimSpace(v); trimmed != "" {
 			field.CurrencyField = trimmed
+		}
+	}
+	if v, ok := options["modelField"].(string); ok {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			field.ModelField = trimmed
 		}
 	}
 

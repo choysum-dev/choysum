@@ -23,3 +23,12 @@ func TestResolveColumnType_HtmlMapsToText(t *testing.T) {
 		t.Fatalf("resolveColumnType(text)=%q, want text", got)
 	}
 }
+
+func TestResolveColumnType_DynamicRecordMapsToChar(t *testing.T) {
+	if got := resolveColumnType("DynamicRecord"); got != "char" {
+		t.Fatalf("resolveColumnType(DynamicRecord)=%q, want char", got)
+	}
+	if got := resolveColumnType("ManyToOneRef"); got != "char" {
+		t.Fatalf("resolveColumnType(ManyToOneRef)=%q, want char", got)
+	}
+}

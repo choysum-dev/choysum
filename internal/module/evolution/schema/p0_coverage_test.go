@@ -355,6 +355,12 @@ func TestColumnSpecFromFieldMoreBranches(t *testing.T) {
 	if err != nil || col == nil || col.PhysicalType != "char" || col.Size == nil {
 		t.Fatalf("ManyToOneRef: %#v %v", col, err)
 	}
+
+	dyn := newFieldWithOptions(t, "ResId", `{"type":"DynamicRecord","modelField":"Model"}`)
+	col, err = columnSpecFromField(dyn, model)
+	if err != nil || col == nil || col.PhysicalType != "char" || col.Size == nil {
+		t.Fatalf("DynamicRecord: %#v %v", col, err)
+	}
 }
 
 func TestColumnMismatchAndNormalize(t *testing.T) {

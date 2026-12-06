@@ -218,7 +218,7 @@ func columnSpecFromField(field *meta.Field, model *meta.Model) (*ColumnSpec, err
 		}
 	}
 
-	if typeStr == "ManyToOne" || typeStr == "ManyToOneRef" {
+	if typeStr == "ManyToOne" || typeStr == "ManyToOneRef" || typeStr == "DynamicRecord" {
 		if col.PhysicalType == typeStr || col.PhysicalType == "" {
 			col.PhysicalType = "char"
 		}

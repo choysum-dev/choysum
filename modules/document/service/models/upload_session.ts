@@ -35,7 +35,8 @@ export default class AttachmentUploadSession extends BaseModel {
    * Optional owner record targeted by the upload.
    */
   @Field({
-    type: 'char',
+    type: 'DynamicRecord',
+    modelField: 'OwnerModel',
     size: 20,
     index: true,
     string: _lt('Owner Record', { scope: 'document.model.AttachmentUploadSession.fields' }),

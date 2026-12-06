@@ -219,7 +219,9 @@ type Field struct {
 	Scale         int     `json:"scale,omitempty"`
 	ScaleField    string  `gorm:"type:varchar(255);" json:"scale_field,omitempty"`
 	CurrencyField string  `gorm:"type:varchar(255);" json:"currency_field,omitempty"`
-	Round         *string `json:"round,omitempty"`
+	// ModelField is the sibling model-name column for DynamicRecord fields.
+	ModelField string  `gorm:"type:varchar(255);" json:"model_field,omitempty"`
+	Round      *string `json:"round,omitempty"`
 
 	ResolvedSpec string `gorm:"type:text" json:"resolved_spec,omitempty"`
 
