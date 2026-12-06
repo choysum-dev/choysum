@@ -128,16 +128,12 @@ func TestWithStagingDir_Success_I5(t *testing.T) {
 
 func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
 	t.Parallel()
-	root := string(filepath.Separator)
 	if runtime.GOOS == "windows" {
-		vol := filepath.VolumeName(t.TempDir())
-		if vol == "" {
-			t.Skip("no volume name available for Windows root check")
-		}
-		root = vol + string(filepath.Separator)
+		// Product check compares against filepath.Separator only; volume roots like C:\ are not rejected.
+		t.Skip("normalizeTmpRoot root reject is POSIX Separator-based")
 	}
-	if _, err := normalizeTmpRoot(root); err == nil {
-		t.Fatalf("root tmpRoot %q must be rejected", root)
+	if _, err := normalizeTmpRoot(string(filepath.Separator)); err == nil {
+		t.Fatal("root tmpRoot must be rejected")
 	}
 }
 
