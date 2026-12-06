@@ -220,8 +220,10 @@ type Field struct {
 	ScaleField    string  `gorm:"type:varchar(255);" json:"scale_field,omitempty"`
 	CurrencyField string  `gorm:"type:varchar(255);" json:"currency_field,omitempty"`
 	// ModelField is the sibling model-name column for DynamicRecord fields.
-	ModelField string  `gorm:"type:varchar(255);" json:"model_field,omitempty"`
-	Round      *string `json:"round,omitempty"`
+	ModelField string `gorm:"type:varchar(255);" json:"model_field,omitempty"`
+	// SelectionModels is a JSON array of allowed fullModelName values for DynamicRecord.
+	SelectionModels string  `gorm:"type:text" json:"selection_models,omitempty"`
+	Round           *string `json:"round,omitempty"`
 
 	ResolvedSpec string `gorm:"type:text" json:"resolved_spec,omitempty"`
 

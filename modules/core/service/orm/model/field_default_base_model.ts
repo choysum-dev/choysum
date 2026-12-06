@@ -46,6 +46,7 @@ const SUPPORTED_DEFAULT_TYPES = new Set<FieldType>([
   'selection',
   'ManyToOne',
   'ManyToOneRef',
+  'DynamicRecord',
 ]);
 
 const UNSUPPORTED_DEFAULT_TYPES = new Set<FieldType>([

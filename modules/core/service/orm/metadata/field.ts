@@ -255,6 +255,7 @@ type FlatScalarFieldOptions<T extends BaseModel> = {
     | 'selection'
     | 'ManyToOneRef'
     | 'ManyToManyRef'
+    | 'DynamicRecord'
     | 'ManyToOne'
     | 'OneToMany'
     | 'ManyToMany'

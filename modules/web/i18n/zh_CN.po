@@ -736,6 +736,16 @@ msgctxt "web/components/field/ChoyManyToOneRefField"
 msgid "Select record"
 msgstr "选择记录"
 
+#: web/components/field/ChoyDynamicRecordField.vue:184
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select model..."
+msgstr "选择模型…"
+
+#: web/components/field/ChoyDynamicRecordField.vue:185
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select record..."
+msgstr "选择记录…"
+
 #: web/components/field/ChoyNumberField.vue:202
 msgctxt "web/components/field/ChoyNumberField"
 msgid "Value is required"

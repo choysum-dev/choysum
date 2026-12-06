@@ -54,6 +54,7 @@ export const {{.Model.Name}}Metadata = {
       {{- if $field.ScaleField}}scaleField: {{$field.ScaleField}},{{- end}}
       {{- if $field.CurrencyField}}currencyField: {{$field.CurrencyField}},{{- end}}
       {{- if $field.ModelField}}modelField: {{$field.ModelField}},{{- end}}
+      {{- if $field.SelectionModels}}selectionModels: {{$field.SelectionModels}},{{- end}}
       {{- if $field.Round}}round: '{{$field.Round}}',{{- end}}
       {{- if $field.IsReadonly}}isReadonly: {{$field.IsReadonly}},{{- end}}
       {{- if $field.MaxUploadBytes}}maxUploadBytes: {{$field.MaxUploadBytes}},{{- end}}

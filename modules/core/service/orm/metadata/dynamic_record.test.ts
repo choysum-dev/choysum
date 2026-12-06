@@ -4,6 +4,7 @@
 import {
   assertDynamicRecordWritePairs,
   dynamicRecordPairError,
+  normalizeDynamicRecordUpdatePairs,
   validateModelDynamicRecordFields,
 } from './dynamic_record';
 
@@ -49,6 +50,16 @@ test('dynamicRecordPairError allows both empty / both present and rejects id-onl
   expect(dynamicRecordPairError('ResId', fm, { Model: '', ResId: 'x' })).toMatch(/requires Model/);
 });
 
+test('dynamicRecordPairError enforces selectionModels allowlist', () => {
+  const fm = {
+    type: 'DynamicRecord',
+    modelField: 'Model',
+    selectionModels: ['sandbox.A', 'sandbox.B'],
+  } as any;
+  expect(dynamicRecordPairError('ResId', fm, { Model: 'sandbox.A', ResId: 'x' })).toBeUndefined();
+  expect(dynamicRecordPairError('ResId', fm, { Model: 'sandbox.Z', ResId: 'x' })).toMatch(/one of/);
+});
+
 test('assertDynamicRecordWritePairs skips untouched fields on partial update', () => {
   const meta = {
     fields: new Map([
@@ -60,4 +71,19 @@ test('assertDynamicRecordWritePairs skips untouched fields on partial update', (
   assertDynamicRecordWritePairs(meta, { ResId: 'x' });
   expect(() => assertDynamicRecordWritePairs(meta, { ResId: 'x', Model: '' })).toThrow(/requires Model/);
   assertDynamicRecordWritePairs(meta, { ResId: 'x', Model: 'a.b' });
+});
+
+test('normalizeDynamicRecordUpdatePairs clears id when model is blanked alone', () => {
+  const meta = {
+    fields: new Map([
+      ['Model', { type: 'varchar' }],
+      ['ResId', { type: 'DynamicRecord', modelField: 'Model' }],
+    ]),
+  } as any;
+  expect(normalizeDynamicRecordUpdatePairs(meta, { Name: 'x' })).toEqual({ Name: 'x' });
+  expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '' })).toEqual({ Model: '', ResId: null });
+  expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '', ResId: 'keep' })).toEqual({
+    Model: '',
+    ResId: 'keep',
+  });
 });

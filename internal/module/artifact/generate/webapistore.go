@@ -133,6 +133,8 @@ type FieldMetadata struct {
 	CurrencyField *string `json:"currencyField,omitempty"`
 	// ModelField points to the sibling model-name field for DynamicRecord.
 	ModelField *string `json:"modelField,omitempty"`
+	// SelectionModels is a JS array literal of allowed fullModelName values for DynamicRecord.
+	SelectionModels *string `json:"selectionModels,omitempty"`
 }
 
 func toStringPtr(value string) *string {
@@ -265,6 +267,11 @@ func convertFieldToMetadata(field *meta.Field) FieldMetadata {
 	if field.ModelField != "" {
 		quoted := strconv.Quote(strings.TrimSpace(field.ModelField))
 		metadata.ModelField = &quoted
+	}
+	if strings.TrimSpace(field.SelectionModels) != "" {
+		// Stored as JSON array; emit as a JS array literal expression.
+		literal := strings.TrimSpace(field.SelectionModels)
+		metadata.SelectionModels = &literal
 	}
 	if field.IsReadonly {
 		metadata.IsReadonly = &field.IsReadonly

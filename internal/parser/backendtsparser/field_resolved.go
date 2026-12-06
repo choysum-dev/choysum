@@ -700,6 +700,23 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 			field.ModelField = trimmed
 		}
 	}
+	if raw, ok := options["selectionModels"].([]any); ok {
+		models := make([]string, 0, len(raw))
+		for _, item := range raw {
+			s, ok := item.(string)
+			if !ok {
+				continue
+			}
+			if trimmed := strings.TrimSpace(s); trimmed != "" {
+				models = append(models, trimmed)
+			}
+		}
+		if len(models) > 0 {
+			if b, err := json.Marshal(models); err == nil {
+				field.SelectionModels = string(b)
+			}
+		}
+	}
 
 	storeValue := true
 	storeSource := "default"

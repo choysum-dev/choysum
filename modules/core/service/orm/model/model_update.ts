@@ -26,7 +26,10 @@ import type { ModelConstructor, ModelService } from '../../../rpc/types';
 import { applyInverseWriteback } from '../../runtime/compute/inverse_writeback';
 import { _t } from '@/core/service/i18n_binder';
 import { assertOptionalDownloadDisposition, type DownloadDispositionValue } from '../../utils/normalization';
-import { assertDynamicRecordWritePairs } from '../metadata/dynamic_record';
+import {
+  assertDynamicRecordWritePairs,
+  normalizeDynamicRecordUpdatePairs,
+} from '../metadata/dynamic_record';
 
 type AttachmentDownloadDisposition = DownloadDispositionValue;
 type AttachmentWriteAction =
@@ -341,6 +344,7 @@ export class UpdateOperations {
       values = rewriteUpdateInputForAttachments(values as UnknownRecord, attachmentActions) as Partial<Updateable<T>>;
     }
 
+    values = normalizeDynamicRecordUpdatePairs(meta, values as UnknownRecord) as Partial<Updateable<T>>;
     assertDynamicRecordWritePairs(meta, values as UnknownRecord);
 
     // 2) Preprocess relations.

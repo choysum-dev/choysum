@@ -229,6 +229,8 @@ func rawFieldAsField(f *rawField) *pkgmeta.Field {
 		Scale:                    f.Scale,
 		ScaleField:               f.ScaleField,
 		CurrencyField:            f.CurrencyField,
+		ModelField:               f.ModelField,
+		SelectionModels:          f.SelectionModels,
 		Round:                    f.Round,
 		ResolvedSpec:             f.ResolvedSpec,
 	}

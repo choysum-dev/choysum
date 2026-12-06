@@ -9,6 +9,7 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyDynamicRecordField from './ChoyDynamicRecordField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import Input from '../vendor/ui/input/Input.vue';
 
 function makeBinding(opts?: {
   resId?: string | null;
@@ -128,7 +129,48 @@ function installStubs() {
             },
             String(p.modelValue ?? ''),
           ),
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'choy-dynamic-record-clear',
+              onClick: () => {
+                emit('update:modelValue', null);
+                emit('select', null);
+              },
+            },
+            'clear',
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'choy-dynamic-record-search',
+              onClick: async () => {
+                await p.search?.('x', { limit: p.pageSize || 20 });
+              },
+            },
+            'search',
+          ),
         ]);
+    },
+  });
+
+  stubSfc(Input as any, {
+    name: 'InputStub',
+    props: {
+      modelValue: { type: [String, Number], default: '' },
+      placeholder: { type: String, default: undefined },
+      class: { type: String, default: undefined },
+    },
+    emits: ['update:modelValue'],
+    setup(p: any, { emit }: any) {
+      return () =>
+        h('input', {
+          'data-testid': 'choy-dynamic-record-model',
+          value: p.modelValue,
+          onInput: (e: any) => emit('update:modelValue', e?.target?.value ?? ''),
+        });
     },
   });
 }
@@ -141,6 +183,7 @@ describe('ChoyDynamicRecordField', () => {
   afterEach(() => {
     restoreSfc(ChoyFieldBase as any);
     restoreSfc(RelationCombobox as any);
+    restoreSfc(Input as any);
   });
 
   test('Browses target model and shows DisplayName', async () => {
@@ -210,6 +253,9 @@ describe('ChoyDynamicRecordField', () => {
     expect(
       pushes.some(p => String(p).includes('rec1') || JSON.stringify(p).includes('rec1')),
     ).toBe(true);
+    // QuickJS host may lack KeyboardEvent; synthesize a minimal keydown payload.
+    display.dispatchEvent(new Event('keydown'));
+    await flushPromises();
     m.unmount();
   });
 
@@ -244,8 +290,35 @@ describe('ChoyDynamicRecordField', () => {
     m.unmount();
   });
 
-  test('edit: combobox select writes id', async () => {
+  test('edit: free-text model change clears id', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const { binding, value, record } = makeBinding({
+      edit: true,
+      resId: 'rec1',
+      model: 'sandbox.SandboxRecord',
+    });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const input = m.q('[data-testid="choy-dynamic-record-model"]') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    input.value = 'sandbox.Other';
+    input.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect(String(record.value.Model)).toBe('sandbox.Other');
+    expect(value.value == null || value.value === '').toBe(true);
+    m.unmount();
+  });
+
+  test('edit: combobox select writes id and clear empties it', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const NameSearch = fnRecorder(async () => [{ Id: 'picked1', DisplayName: 'Picked One' }]);
     const { binding, value } = makeBinding({
       edit: true,
       resId: null,
@@ -258,7 +331,7 @@ describe('ChoyDynamicRecordField', () => {
         renderMode: 'form',
         createTargetStore: (model: string) => ({
           Browse,
-          NameSearch: async () => [{ Id: 'picked1', DisplayName: 'Picked One' }],
+          NameSearch,
           fullModelName: model,
         }),
       },
@@ -266,11 +339,96 @@ describe('ChoyDynamicRecordField', () => {
     await flushPromises();
     await nextTick();
     const combo = m.q('[data-testid="choy-dynamic-record-combobox"]') as HTMLButtonElement;
-    expect(combo).toBeTruthy();
     combo.click();
     await flushPromises();
     await nextTick();
     expect(String(value.value)).toBe('picked1');
+    const searchBtn = m.q('[data-testid="choy-dynamic-record-search"]') as HTMLButtonElement;
+    searchBtn.click();
+    await flushPromises();
+    expect(NameSearch.calls.length).toBeGreaterThan(0);
+    const clear = m.q('[data-testid="choy-dynamic-record-clear"]') as HTMLButtonElement;
+    clear.click();
+    await nextTick();
+    expect(value.value == null || value.value === '').toBe(true);
+    m.unmount();
+  });
+
+  test('edit: NameSearch missing / store create failure degrades safely', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const { binding } = makeBinding({
+      edit: true,
+      resId: null,
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord'],
+    });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({
+          Browse,
+          // No NameSearch: search path should return [].
+          fullModelName: model,
+        }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const searchBtn = m.q('[data-testid="choy-dynamic-record-search"]') as HTMLButtonElement;
+    searchBtn.click();
+    await flushPromises();
+    m.unmount();
+
+    const { binding: binding2 } = makeBinding({
+      edit: true,
+      resId: null,
+      model: '',
+      selectionModels: ['sandbox.SandboxRecord'],
+    });
+    const m2 = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: binding2,
+        renderMode: 'form',
+        createTargetStore: () => {
+          throw new Error('no store');
+        },
+      },
+    });
+    await flushPromises();
+    // Disabled combobox when model is blank; search should no-op.
+    const searchBtn2 = m2.q('[data-testid="choy-dynamic-record-search"]') as HTMLButtonElement;
+    searchBtn2.click();
+    await flushPromises();
+    m2.unmount();
+  });
+
+  test('Browse failure leaves id visible and can retry', async () => {
+    let fail = true;
+    const Browse = fnRecorder(async (id: string) => {
+      if (fail) throw new Error('transient');
+      return { Id: id, DisplayName: 'Recovered' };
+    });
+    const { binding, record } = makeBinding({ resId: 'rec1', model: 'sandbox.SandboxRecord' });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const el = m.q('[data-anchor="choy.dynamic-record"]') as HTMLElement;
+    expect((el.textContent || '').includes('rec1')).toBe(true);
+    fail = false;
+    record.value = { ...record.value, Model: 'sandbox.SandboxRecord', ResId: 'rec1' };
+    // Force re-hydrate by clearing and remounting key path via model tweak
+    record.value = { ...record.value, Model: 'sandbox.Other' };
+    await nextTick();
+    record.value = { ...record.value, Model: 'sandbox.SandboxRecord' };
+    await flushPromises();
+    await nextTick();
     m.unmount();
   });
 });

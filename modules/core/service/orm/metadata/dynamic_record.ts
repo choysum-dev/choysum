@@ -22,6 +22,11 @@ function isBlank(value: unknown): boolean {
   return !String(value).trim();
 }
 
+function normalizeModelName(value: unknown): string {
+  if (value == null) return '';
+  return String(value).trim();
+}
+
 /**
  * Ensures each DynamicRecord declares a sibling model-name field of a scalar text type.
  */
@@ -49,8 +54,9 @@ export function validateModelDynamicRecordFields(meta: ModelMetadata): void {
 
 /**
  * Write-time pair rule for a full or partial payload.
- * Rejects a non-blank id when the sibling model key is also present and blank.
- * If the model key is omitted (partial update), the existing row model is assumed.
+ * - Rejects a non-blank id when the sibling model key is also present and blank.
+ * - When selectionModels is set, rejects a non-blank model outside the allowlist.
+ * - If the model key is omitted (partial update), the existing row model is assumed.
  */
 export function dynamicRecordPairError(
   fieldName: string,
@@ -60,18 +66,56 @@ export function dynamicRecordPairError(
   if (!fm || fm.type !== 'DynamicRecord') return undefined;
   const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
   if (!modelField) return `@Field(${fieldName}) DynamicRecord requires modelField`;
-  if (!Object.prototype.hasOwnProperty.call(row, fieldName)) return undefined;
-  if (isBlank(row[fieldName])) return undefined;
-  if (!Object.prototype.hasOwnProperty.call(row, modelField)) return undefined;
-  if (isBlank(row[modelField])) {
+
+  const idPresent = Object.prototype.hasOwnProperty.call(row, fieldName);
+  const modelPresent = Object.prototype.hasOwnProperty.call(row, modelField);
+  if (!idPresent && !modelPresent) return undefined;
+
+  if (idPresent && !isBlank(row[fieldName]) && modelPresent && isBlank(row[modelField])) {
     return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
   }
+
+  if (modelPresent && !isBlank(row[modelField])) {
+    const allow = Array.isArray(fm.selectionModels)
+      ? fm.selectionModels.map(x => String(x).trim()).filter(Boolean)
+      : [];
+    if (allow.length > 0) {
+      const model = normalizeModelName(row[modelField]);
+      if (model && !allow.includes(model)) {
+        return `@Field(${fieldName}) DynamicRecord model must be one of: ${allow.join(', ')}`;
+      }
+    }
+  }
+
   return undefined;
 }
 
 /**
+ * When an update blanks the sibling model without touching the id, clear the id so the pair
+ * cannot remain inconsistent against a stored non-blank id.
+ */
+export function normalizeDynamicRecordUpdatePairs(
+  meta: ModelMetadata,
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  const fields = meta.fields;
+  if (!fields || !values) return values;
+  let next: Record<string, unknown> | null = null;
+  for (const [fieldName, fm] of fields) {
+    if (!fm || fm.type !== 'DynamicRecord') continue;
+    const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
+    if (!modelField) continue;
+    if (!Object.prototype.hasOwnProperty.call(values, modelField)) continue;
+    if (!isBlank(values[modelField])) continue;
+    if (Object.prototype.hasOwnProperty.call(values, fieldName)) continue;
+    if (!next) next = { ...values };
+    next[fieldName] = null;
+  }
+  return next ?? values;
+}
+
+/**
  * Validates DynamicRecord pairs on a write payload (Create/Update values).
- * Skips DynamicRecord fields absent from `row` so partial updates stay valid.
  */
 export function assertDynamicRecordWritePairs(meta: ModelMetadata, row: Record<string, unknown>): void {
   const fields = meta.fields;
