@@ -14,6 +14,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	oteltrace "go.opentelemetry.io/otel/trace"
 )
 
 func TestNewHistoryStore_NilScope(t *testing.T) {
@@ -55,7 +56,7 @@ func TestHistoryStore_MarkSuccessNilEntry(t *testing.T) {
 	}
 }
 
-func TestTraceIdFromContext_Empty(t *testing.T) {
+func TestTraceIdFromContext_EmptyAndValid(t *testing.T) {
 	t.Parallel()
 	if got := traceIdFromContext(context.Background()); got != "" {
 		t.Fatalf("traceIdFromContext(background) = %q", got)
@@ -63,19 +64,55 @@ func TestTraceIdFromContext_Empty(t *testing.T) {
 	if got := traceIdFromContext(nil); got != "" {
 		t.Fatalf("traceIdFromContext(nil) = %q", got)
 	}
+
+	spanCtx := oteltrace.NewSpanContext(oteltrace.SpanContextConfig{
+		TraceID:    oteltrace.TraceID{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
+		SpanID:     oteltrace.SpanID{1, 2, 3, 4, 5, 6, 7, 8},
+		TraceFlags: oteltrace.FlagsSampled,
+	})
+	ctx := oteltrace.ContextWithSpanContext(context.Background(), spanCtx)
+	got := traceIdFromContext(ctx)
+	want := spanCtx.TraceID().String()
+	if got != want {
+		t.Fatalf("traceIdFromContext(valid span) = %q, want %q", got, want)
+	}
 }
 
 func TestContextWithEffectiveScope_Branches(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newTestScope(t)
 	got := contextWithEffectiveScope(nil, runtimeScope)
-	if _, ok := scope.ScopeFromContext(got); !ok {
-		t.Fatal("nil ctx must attach runtime scope")
+	attached, ok := scope.ScopeFromContext(got)
+	if !ok || attached != runtimeScope {
+		t.Fatalf("nil ctx must attach supplied runtimeScope, got %#v ok=%v", attached, ok)
 	}
-	already := scope.ContextWithScope(context.Background(), runtimeScope)
-	if contextWithEffectiveScope(already, nil) != already {
-		t.Fatal("existing scope context must be preserved")
+
+	existing := newTestScope(t)
+	other := newTestScope(t)
+	already := scope.ContextWithScope(context.Background(), existing)
+	preserved := contextWithEffectiveScope(already, other)
+	if preserved != already {
+		t.Fatal("existing scope context identity must be preserved")
 	}
+	gotScope, ok := scope.ScopeFromContext(preserved)
+	if !ok || gotScope != existing {
+		t.Fatalf("existing scope must be retained, got %#v ok=%v", gotScope, ok)
+	}
+
+	sessionCtx := scope.ContextWithScope(context.Background(), existing)
+	if sess, ok := scope.SessionFromContext(sessionCtx); !ok || sess == nil {
+		t.Fatal("fixture must expose a session via ScopeFromContext")
+	}
+	sessionPreserved := contextWithEffectiveScope(sessionCtx, other)
+	if sessionPreserved != sessionCtx {
+		t.Fatal("existing session-bearing context identity must be preserved")
+	}
+	gotSess, ok := scope.SessionFromContext(sessionPreserved)
+	wantSess := existing.Session()
+	if !ok || gotSess == nil || wantSess == nil || gotSess.DB != wantSess.DB {
+		t.Fatalf("existing session DB must be retained, got %#v want %#v ok=%v", gotSess, wantSess, ok)
+	}
+
 	if contextWithEffectiveScope(context.Background(), nil) == nil {
 		t.Fatal("nil runtimeScope must still return a context")
 	}
@@ -155,17 +192,41 @@ func TestLoadRuntimeScripts_GuardsAndModes(t *testing.T) {
 	}
 }
 
+type contextBoundScope struct {
+	*testScope
+	ctx context.Context
+}
+
+func (e *contextBoundScope) WithContext(ctx context.Context) scope.Scope {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return &contextBoundScope{testScope: e.testScope, ctx: ctx}
+}
+
+func (e *contextBoundScope) Context() context.Context {
+	if e.ctx != nil {
+		return e.ctx
+	}
+	return context.Background()
+}
+
 func TestDeriveRuntimeScopeAndModuleSelector(t *testing.T) {
 	t.Parallel()
 	if got := deriveRuntimeScope(nil, nil); got != nil {
 		t.Fatalf("deriveRuntimeScope(nil,nil)=%#v", got)
 	}
-	base := newTestScope(t)
+	base := &contextBoundScope{testScope: newTestScope(t).(*testScope)}
 	if got := deriveRuntimeScope(nil, base); got != base {
 		t.Fatal("nil ctx must return base scope")
 	}
-	if got := deriveRuntimeScope(context.Background(), base); got == nil {
+	marker := context.WithValue(context.Background(), struct{ k string }{"j2"}, "bound")
+	got := deriveRuntimeScope(marker, base)
+	if got == nil {
 		t.Fatal("WithContext must return a scope")
+	}
+	if got.Context().Value(struct{ k string }{"j2"}) != "bound" {
+		t.Fatalf("derived scope must carry supplied context, got %#v", got.Context())
 	}
 
 	if app, name := (*Runner)(nil).moduleSelector(); app != "" || name != "" {
@@ -195,5 +256,9 @@ func TestRunnerValidate_NilGuards(t *testing.T) {
 	r.runtimeScope = newTestScope(t)
 	if err := r.Validate(context.Background(), "0.1.0", "0.2.0", false); err == nil {
 		t.Fatal("nil jsExecutor must error")
+	}
+	nilModule := &Runner{runtimeScope: newTestScope(t)}
+	if err := nilModule.Validate(context.Background(), "0.1.0", "0.2.0", false); err != nil {
+		t.Fatalf("nil module Validate = %v, want nil", err)
 	}
 }
