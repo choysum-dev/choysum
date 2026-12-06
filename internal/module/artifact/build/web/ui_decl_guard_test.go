@@ -34,6 +34,7 @@ func TestEquivalentUiDeclRejectsMismatches(t *testing.T) {
 		func() parser.UiResourceDecl { d := base; d.ParentMenu = "other"; return d }(),
 		func() parser.UiResourceDecl { d := base; d.Path = "/other"; return d }(),
 		func() parser.UiResourceDecl { d := base; d.Requires = []string{"base"}; return d }(),
+		func() parser.UiResourceDecl { d := base; d.Actions = []string{"close"}; return d }(),
 		func() parser.UiResourceDecl { d := base; d.DefaultRoles = []string{"admin"}; return d }(),
 	}
 	for i, other := range mismatches {
@@ -75,6 +76,7 @@ func TestResolveModuleApplicationFallbacks(t *testing.T) {
 	if got := resolveModuleApplication(fromAppID); got != "app-id" {
 		t.Fatalf("application id = %q", got)
 	}
+	// "web" is the global SPA alias and intentionally resolves to no application id.
 	webAlias := &meta.Module{ApplicationStr: "web"}
 	if got := resolveModuleApplication(webAlias); got != "" {
 		t.Fatalf("web alias = %q", got)
