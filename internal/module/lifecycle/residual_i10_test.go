@@ -22,17 +22,17 @@ func TestWithEntitiesAndExtraEntities_I10(t *testing.T) {
 		t.Fatalf("WithEntities replace = %#v", m.entities)
 	}
 	WithExtraEntities("c")(m)
-	if len(m.entities) != 3 || m.entities[2] != "c" {
+	if len(m.entities) != 3 || m.entities[0] != "a" || m.entities[1] != "b" || m.entities[2] != "c" {
 		t.Fatalf("WithExtraEntities append = %#v", m.entities)
 	}
 }
 
 func TestOperationOptionsContext_I10(t *testing.T) {
 	t.Parallel()
-	opts := OperationOptions{WithDemo: true, SkipWebShell: true, WebShellProfile: plan.WebShellProfile("full")}
+	opts := OperationOptions{WithDemo: true, SkipWebShell: true, WebShellProfile: plan.WebShellProfileFull}
 	ctx := WithOperationOptions(nil, opts)
 	got := OperationOptionsFromContext(ctx)
-	if !got.WithDemo || !got.SkipWebShell || string(got.WebShellProfile) != "full" {
+	if !got.WithDemo || !got.SkipWebShell || got.WebShellProfile != plan.WebShellProfileFull {
 		t.Fatalf("roundtrip = %#v", got)
 	}
 	if empty := OperationOptionsFromContext(nil); empty.WithDemo || empty.SkipWebShell || empty.WebShellProfile != "" {
@@ -41,6 +41,15 @@ func TestOperationOptionsContext_I10(t *testing.T) {
 	build := planBuildOptionsFromContext(ctx)
 	if len(build) != 2 {
 		t.Fatalf("plan build opts = %#v", build)
+	}
+	var applied plan.BuildOptions
+	for _, opt := range build {
+		if opt != nil {
+			opt(&applied)
+		}
+	}
+	if !applied.SkipWebShell || applied.WebShellProfile != plan.WebShellProfileFull {
+		t.Fatalf("applied build opts = %#v", applied)
 	}
 	if none := planBuildOptionsFromContext(context.Background()); none != nil {
 		t.Fatalf("empty opts should be nil, got %#v", none)
