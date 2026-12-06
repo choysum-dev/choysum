@@ -828,7 +828,7 @@ func TestCoordinatorPeekBranches(t *testing.T) {
 	})
 }
 
-func TestResolveInstallModuleName_I11(t *testing.T) {
+func TestResolveInstallModuleName(t *testing.T) {
 	t.Parallel()
 	if got := resolveInstallModuleName(ParsedInput{ModuleName: "  auth  "}); got != "auth" {
 		t.Fatalf("moduleName = %q", got)
@@ -841,7 +841,7 @@ func TestResolveInstallModuleName_I11(t *testing.T) {
 	}
 }
 
-func TestLogResolveInstallOutcome_I11(t *testing.T) {
+func TestLogResolveInstallOutcome(t *testing.T) {
 	t.Parallel()
 
 	var nilCoordinator *Coordinator
@@ -884,7 +884,7 @@ func TestLogResolveInstallOutcome_I11(t *testing.T) {
 	coordinator.logResolveInstallOutcome(parsed, "local", false, time.Now(), errors.New("ignored"))
 }
 
-func TestWorkspaceChoysumDir_I11(t *testing.T) {
+func TestWorkspaceChoysumDir(t *testing.T) {
 	t.Parallel()
 	if _, err := workspaceChoysumDir("ws", ""); err == nil || !strings.Contains(err.Error(), "defaultChoysumPath is required") {
 		t.Fatalf("empty path: %v", err)
@@ -909,7 +909,7 @@ func TestWorkspaceChoysumDir_I11(t *testing.T) {
 	}
 }
 
-func TestLockStoreEqualUpsertAndMissingDelete_I11(t *testing.T) {
+func TestLockStoreEqualUpsertAndMissingDelete(t *testing.T) {
 	t.Parallel()
 	workspaceRoot := t.TempDir()
 	choysumPath := t.TempDir()
@@ -945,7 +945,7 @@ func TestLockStoreEqualUpsertAndMissingDelete_I11(t *testing.T) {
 	}
 }
 
-func TestPeekLocalModuleUnreadablePackageJSON_I11(t *testing.T) {
+func TestPeekLocalModuleUnreadablePackageJSON(t *testing.T) {
 	t.Parallel()
 	modulesPath := t.TempDir()
 	moduleDir := filepath.Join(modulesPath, "auth")
@@ -966,7 +966,7 @@ func TestPeekLocalModuleUnreadablePackageJSON_I11(t *testing.T) {
 	}
 }
 
-func TestUpgradeSwitchCommitEmptyBackup_I11(t *testing.T) {
+func TestUpgradeSwitchCommitEmptyBackup(t *testing.T) {
 	t.Parallel()
 	snap := &UpgradeSwitchSnapshot{backupPath: "   "}
 	if err := snap.Commit(); err != nil {
@@ -978,7 +978,7 @@ func TestUpgradeSwitchCommitEmptyBackup_I11(t *testing.T) {
 	}
 }
 
-func TestResolveLocalAndNilRegistry_I11(t *testing.T) {
+func TestResolveLocalAndNilRegistry(t *testing.T) {
 	t.Parallel()
 	coordinator := &Coordinator{
 		runtimeScope: &sourceTestScope{

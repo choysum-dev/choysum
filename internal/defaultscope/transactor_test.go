@@ -172,7 +172,7 @@ func TestTransactorRequiredUsesFreshTransactionOnRootContext(t *testing.T) {
 	}
 }
 
-func TestDefaultTransactionNilGuards_I12(t *testing.T) {
+func TestDefaultTransactionNilGuards(t *testing.T) {
 	t.Parallel()
 	var tx *defaultTransaction
 	if ctx := tx.Context(); ctx != nil {
@@ -215,7 +215,7 @@ func TestDefaultTransactionNilGuards_I12(t *testing.T) {
 	}
 }
 
-func TestSQLiteFilePathFromDSN_I12(t *testing.T) {
+func TestSQLiteFilePathFromDSN(t *testing.T) {
 	t.Parallel()
 	if path, ok := sqliteFilePathFromDSN(""); ok || path != "" {
 		t.Fatalf("empty = %q ok=%v", path, ok)
@@ -239,7 +239,7 @@ func TestSQLiteFilePathFromDSN_I12(t *testing.T) {
 	}
 }
 
-func TestEnsureSQLiteParentDir_I12(t *testing.T) {
+func TestEnsureSQLiteParentDir(t *testing.T) {
 	t.Parallel()
 	if err := ensureSQLiteParentDir(":memory:"); err != nil {
 		t.Fatalf("memory: %v", err)
@@ -257,7 +257,7 @@ func TestEnsureSQLiteParentDir_I12(t *testing.T) {
 	}
 }
 
-func TestFactoryInputNilScope_I12(t *testing.T) {
+func TestFactoryInputNilScope(t *testing.T) {
 	t.Parallel()
 	var s *defaultScope
 	if got := s.FactoryInput(); got != nil {

@@ -154,7 +154,7 @@ func TestSyncMissingProtos_DedupAndSkipExisting_Residuals(t *testing.T) {
 	}
 }
 
-func TestSyncMissingProtos_GuardsAndRestore_I9(t *testing.T) {
+func TestSyncMissingProtos_GuardsAndRestore(t *testing.T) {
 	t.Parallel()
 	if _, err := SyncMissingProtos("", []string{"auth"}); err == nil || !strings.Contains(err.Error(), "empty") {
 		t.Fatalf("empty dist: %v", err)
@@ -215,7 +215,7 @@ func TestSyncMissingProtos_GuardsAndRestore_I9(t *testing.T) {
 	}
 }
 
-func TestCopyFile_MissingSource_I9(t *testing.T) {
+func TestCopyFile_MissingSource(t *testing.T) {
 	t.Parallel()
 	dst := filepath.Join(t.TempDir(), "out.txt")
 	if err := copyFile(filepath.Join(t.TempDir(), "missing.txt"), dst); err == nil {
@@ -223,7 +223,7 @@ func TestCopyFile_MissingSource_I9(t *testing.T) {
 	}
 }
 
-func TestCopyDirContents_ParentAsFile_I9(t *testing.T) {
+func TestCopyDirContents_ParentAsFile(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
 	if err := os.WriteFile(filepath.Join(src, "a.proto"), []byte("a"), 0o644); err != nil {

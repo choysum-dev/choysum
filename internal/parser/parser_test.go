@@ -184,7 +184,7 @@ func TestFindVueComponentFinalChild(t *testing.T) {
 	}
 }
 
-func TestParseTsconfigPathAliasAndSkip_I4Residuals(t *testing.T) {
+func TestParseTsconfigPathAliasAndSkip_Residuals(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -257,7 +257,7 @@ func TestParseTsconfigPathAliasAndSkip_I4Residuals(t *testing.T) {
 	}
 }
 
-func TestParseTranslateAndTitle_I4Residuals(t *testing.T) {
+func TestParseTranslateAndTitle_Residuals(t *testing.T) {
 	t.Parallel()
 
 	bindings := ParseTranslateBindings(`
@@ -299,7 +299,7 @@ const broken = createTranslate('auth'
 	}
 }
 
-func TestParseJSStringLiteral_I4Residuals(t *testing.T) {
+func TestParseJSStringLiteral_Residuals(t *testing.T) {
 	t.Parallel()
 	if _, err := ParseJSStringLiteral("x"); err == nil {
 		t.Fatal("short text should fail")
@@ -317,7 +317,7 @@ func TestParseJSStringLiteral_I4Residuals(t *testing.T) {
 	}
 }
 
-func TestParseClassNode_DecoratorAndMembers_I4Residuals(t *testing.T) {
+func TestParseClassNode_DecoratorAndMembers_Residuals(t *testing.T) {
 	t.Parallel()
 	content := `
 import Base from './base'
@@ -387,7 +387,7 @@ export default class Item extends Base {
 	}
 }
 
-func TestParseBalancedCallArguments_I4Residuals(t *testing.T) {
+func TestParseBalancedCallArguments_Residuals(t *testing.T) {
 	t.Parallel()
 	if _, ok := parseBalancedCallArguments("no-paren", 0); ok {
 		t.Fatal("expected reject")
@@ -404,7 +404,7 @@ func TestParseBalancedCallArguments_I4Residuals(t *testing.T) {
 	}
 }
 
-func TestFindVueChildrenWithSameName_I4Residuals(t *testing.T) {
+func TestFindVueChildrenWithSameName_Residuals(t *testing.T) {
 	t.Parallel()
 	if got := findVueChildrenWithSameName(nil, "X"); len(got) != 0 {
 		t.Fatalf("nil = %#v", got)

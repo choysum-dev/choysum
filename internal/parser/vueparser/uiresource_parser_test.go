@@ -544,7 +544,7 @@ func appendNodesByKind(node *tsast.Node, kind tsast.Kind, result *[]*tsast.Node)
 	})
 }
 
-func TestParseRequireObjectLiteral_I3Residuals(t *testing.T) {
+func TestParseRequireObjectLiteral_Residuals(t *testing.T) {
 	t.Parallel()
 
 	got, err := parseRequireObjectLiteral(`{ model: 'auth.User' }`)
@@ -618,7 +618,7 @@ func TestParseNamedQuotedStringAndASCIISpace_Residuals(t *testing.T) {
 	}
 }
 
-func TestCollectUiResourceDecls_I3Residuals(t *testing.T) {
+func TestCollectUiResourceDecls_Residuals(t *testing.T) {
 	t.Parallel()
 	sourcePath := filepath.Join(t.TempDir(), "routes.ts")
 	source := `
@@ -686,7 +686,7 @@ defineAction('web.action.ok', {
 	}
 }
 
-func TestParseVueComponentWithTSGo_I3Residuals(t *testing.T) {
+func TestParseVueComponentWithTSGo_Residuals(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "empty.ts")
 	result, err := parseVueComponentWithTSGo(nil, path, "export const x = 1\n")

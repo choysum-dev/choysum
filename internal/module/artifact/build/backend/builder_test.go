@@ -1504,7 +1504,7 @@ func TestModuleBuilderPrebuildAndBuildResetOnLoadPass(t *testing.T) {
 	}
 }
 
-func TestEntryPointImports_NilGuards_I7(t *testing.T) {
+func TestEntryPointImports_NilGuards(t *testing.T) {
 	t.Parallel()
 	var nilBuilder *ModuleBuilder
 	if got := nilBuilder.entryPointImports(); got == nil || len(got) != 0 {
@@ -1521,7 +1521,7 @@ func TestEntryPointImports_NilGuards_I7(t *testing.T) {
 	}
 }
 
-func TestInsertImportIntoImportRegion_ExistingImports_I7(t *testing.T) {
+func TestInsertImportIntoImportRegion_ExistingImports(t *testing.T) {
 	t.Parallel()
 	content := "import A from './a'\nexport const x = 1"
 	imports := map[string]*parser.Import{
@@ -1544,7 +1544,7 @@ func TestInsertImportIntoImportRegion_ExistingImports_I7(t *testing.T) {
 	}
 }
 
-func TestGetNewExtends_Empty_I7(t *testing.T) {
+func TestGetNewExtends_Empty(t *testing.T) {
 	t.Parallel()
 	b := &ModuleBuilder{}
 	got, err := b.getNewExtends(&meta.Model{Name: "X"})
@@ -1553,7 +1553,7 @@ func TestGetNewExtends_Empty_I7(t *testing.T) {
 	}
 }
 
-func TestCheckCircularDependency_Guards_I7(t *testing.T) {
+func TestCheckCircularDependency_Guards(t *testing.T) {
 	t.Parallel()
 	b := &ModuleBuilder{}
 	if err := b.checkCircularDependency(nil, nil, map[string]bool{}); err != nil {

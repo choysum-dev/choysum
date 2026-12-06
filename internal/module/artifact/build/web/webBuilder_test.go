@@ -6876,7 +6876,7 @@ func TestAppendExactPinsFromPackageJSONMergesKitHost(t *testing.T) {
 	}
 }
 
-func TestHintForParserIssueCode_I8(t *testing.T) {
+func TestHintForParserIssueCode(t *testing.T) {
 	t.Parallel()
 	want := map[parser.UiResourceIssueCode]string{
 		parser.UiResourceIssueCodeDeclIDNotLiteral:           "use a string literal id in defineRoute/defineMenu/defineAction",
@@ -6901,7 +6901,7 @@ func TestHintForParserIssueCode_I8(t *testing.T) {
 	}
 }
 
-func TestMustJSONAndOptionalJSON_I8(t *testing.T) {
+func TestMustJSONAndOptionalJSON(t *testing.T) {
 	t.Parallel()
 	if got := string(mustJSON(nil)); got != "[]" {
 		t.Fatalf("mustJSON(nil) = %q", got)
@@ -6925,7 +6925,7 @@ func TestMustJSONAndOptionalJSON_I8(t *testing.T) {
 	}
 }
 
-func TestNormalizeUiPathAndDeclLocation_I8(t *testing.T) {
+func TestNormalizeUiPathAndDeclLocation(t *testing.T) {
 	t.Parallel()
 	if got := normalizeUiPath(""); got != "" {
 		t.Fatalf("empty = %q", got)
@@ -6949,7 +6949,7 @@ func TestNormalizeUiPathAndDeclLocation_I8(t *testing.T) {
 	}
 }
 
-func TestEqualTrimmedStringSlicesAndNames_I8(t *testing.T) {
+func TestEqualTrimmedStringSlicesAndNames(t *testing.T) {
 	t.Parallel()
 	if !equalTrimmedStringSlices([]string{" a ", "b"}, []string{"a", " b "}) {
 		t.Fatal("expected trimmed equal")
@@ -6974,7 +6974,7 @@ func TestEqualTrimmedStringSlicesAndNames_I8(t *testing.T) {
 	}
 }
 
-func TestValidateOverrideCompatibility_I8(t *testing.T) {
+func TestValidateOverrideCompatibility(t *testing.T) {
 	t.Parallel()
 	if err := validateOverrideCompatibility("x", nil, &parser.UiResourceDecl{Type: "route"}); err != nil {
 		t.Fatalf("nil prev: %v", err)
