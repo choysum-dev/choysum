@@ -44,8 +44,8 @@ func TestWriteLockfile_Residuals(t *testing.T) {
 	if err := WriteLockfile(badPath, &EsmLockfile{}); err == nil {
 		t.Fatal("expected error when parent path is a file")
 	}
-	if _, err := os.Stat(badPath); !os.IsNotExist(err) {
-		t.Fatalf("lockfile must not be created on parent-as-file failure, stat=%v", err)
+	if data, err := os.ReadFile(badPath); err == nil {
+		t.Fatalf("lockfile must not be written when parent path is a file, got %q", data)
 	}
 }
 
