@@ -67,4 +67,16 @@ func TestCLICompatVersionAndCatalogGuards(t *testing.T) {
 	if len(filtered.Versions) != 1 || filtered.Versions[0] != "1.0.0" {
 		t.Fatalf("filtered versions = %#v", filtered.Versions)
 	}
+
+	none := &sourceregistry.CatalogModule{
+		Name:          "demo",
+		LatestVersion: "2.0.0",
+		Versions:      []string{"2.0.0"},
+		VersionCLIRanges: map[string]string{
+			"2.0.0": ">=9.0.0",
+		},
+	}
+	if _, err := FilterCatalogModuleByCompatibility(none, "1.5.0"); err == nil || !strings.Contains(err.Error(), "ERR_MODULE_NO_COMPATIBLE_VERSION") {
+		t.Fatalf("incompatible = %v", err)
+	}
 }

@@ -26,6 +26,9 @@ func TestWritePermissionDeniedSkipsBlankMetadata(t *testing.T) {
 	if payload.Metadata["ownerModel"] != "res.partner" {
 		t.Fatalf("metadata = %#v", payload.Metadata)
 	}
+	if _, ok := payload.Metadata[""]; ok {
+		t.Fatalf("trimmed blank key kept: %#v", payload.Metadata)
+	}
 	if _, ok := payload.Metadata[" "]; ok {
 		t.Fatalf("blank key kept: %#v", payload.Metadata)
 	}

@@ -40,6 +40,16 @@ func TestValidateDocumentAttachmentConfigRangeGuards(t *testing.T) {
 	}
 }
 
+func TestValidateDocumentAttachmentConfigAcceptsBounds(t *testing.T) {
+	for _, ttl := range []int{60, 3600} {
+		att := *NewDefaultDocumentConfig().Attachment
+		att.UploadSessionTTLSeconds = ttl
+		if err := ValidateDocumentAttachmentConfig(&att); err != nil {
+			t.Fatalf("upload session %d = %v", ttl, err)
+		}
+	}
+}
+
 func TestMergeDocumentConfigNilAttachmentAndS3Copy(t *testing.T) {
 	cfg := &DocumentConfig{Attachment: &AttachmentConfig{Backend: "db"}}
 	got := MergeDocumentConfig(cfg, &DocumentConfig{})
