@@ -5,6 +5,8 @@ package origin
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,16 +53,16 @@ func TestAcquireModulesLockLeaseGuards(t *testing.T) {
 	}
 
 	if os.Geteuid() == 0 {
-		return
+		t.Skip("directory mode 0555 does not block root")
 	}
+	t.Cleanup(func() { _ = os.Chmod(choysumDir, 0o755) })
 	if err := os.Chmod(choysumDir, 0o555); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(choysumDir, 0o755) })
 	probe := filepath.Join(choysumDir, "probe")
 	if writeErr := os.WriteFile(probe, []byte("x"), 0o644); writeErr == nil {
 		_ = os.Remove(probe)
-		return
+		t.Skip("directory mode 0555 does not block writes in this environment")
 	}
 	_, err = AcquireModulesLockLease(root, "install", choysumDir)
 	if err == nil || !strings.Contains(err.Error(), "acquire workspace modules lock failed") {
@@ -96,7 +98,7 @@ func TestReleaseModulesLockReportsRemoveError(t *testing.T) {
 func TestWriteLeaseFileExclusiveMissingParent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing", "modules.lock.json.lock")
 	err := writeLeaseFileExclusive(path, ModulesLockLease{Operation: "install"})
-	if err == nil || !os.IsNotExist(err) {
+	if err == nil || !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("write = %v", err)
 	}
 }
