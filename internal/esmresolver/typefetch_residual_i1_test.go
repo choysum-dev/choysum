@@ -4,9 +4,8 @@
 package esmresolver
 
 import (
-	"bytes"
 	"context"
-	"io"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +13,7 @@ import (
 )
 
 func TestBeginTypeFetchTransitiveProgress_Guards(t *testing.T) {
+	// Not Parallel: redirects process-wide os.Stderr into a temp file.
 	update, stop := beginTypeFetchTransitiveProgress(context.Background(), "pkg", 50, true)
 	update(10)
 	stop()
@@ -22,25 +22,32 @@ func TestBeginTypeFetchTransitiveProgress_Guards(t *testing.T) {
 	update(10)
 	stop()
 
-	orig := os.Stderr
-	r, w, err := os.Pipe()
+	stderrPath := filepath.Join(t.TempDir(), "stderr.log")
+	stderrFile, err := os.Create(stderrPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.Stderr = w
+	orig := os.Stderr
+	os.Stderr = stderrFile
+	t.Cleanup(func() {
+		os.Stderr = orig
+		_ = stderrFile.Close()
+	})
+
 	update, stop = beginTypeFetchTransitiveProgress(nil, "   ", 400, true)
 	update(0)
 	update(200)
 	stop()
-	_ = w.Close()
-	os.Stderr = orig
-
-	var buf bytes.Buffer
-	if _, err := io.Copy(&buf, r); err != nil {
+	if err := stderrFile.Sync(); err != nil {
 		t.Fatal(err)
 	}
-	_ = r.Close()
-	out := buf.String()
+	os.Stderr = orig
+
+	outBytes, err := os.ReadFile(stderrPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(outBytes)
 	if !strings.Contains(out, "unknown") || !strings.Contains(out, "400 transitive") {
 		t.Fatalf("expected non-TTY bootstrap progress for empty root, got %q", out)
 	}
@@ -176,8 +183,33 @@ import "./dup";
 	}
 
 	spans := collectTypeImportRewriteSpans(content)
-	if len(spans) < 5 {
-		t.Fatalf("rewrite spans = %d, want several AST + reference hits", len(spans))
+	values := make([]string, 0, len(spans))
+	for _, span := range spans {
+		if span.start < 0 || span.end <= span.start || span.end > len(content) {
+			t.Fatalf("invalid span offsets %#v", span)
+		}
+		raw := content[span.start:span.end]
+		if !strings.Contains(raw, span.value) {
+			t.Fatalf("span value %q not found in slice %q", span.value, raw)
+		}
+		values = append(values, span.value)
+	}
+	for _, want := range []string{"./x", "./y", "./z", "./a", "./dyn", "https://esm.sh/vue@3", "./ref.d.ts", "node", "./dup"} {
+		found := false
+		for _, v := range values {
+			if v == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("rewrite spans missing %q in %#v", want, values)
+		}
+	}
+	for _, v := range values {
+		if v == "" {
+			t.Fatalf("empty reference path must not become a rewrite span: %#v", values)
+		}
 	}
 }
 
@@ -216,30 +248,53 @@ func TestEnsureTsconfigCompilerTypeRoots_Residuals(t *testing.T) {
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	outside := filepath.Join(dir, "outside.d.ts")
+	if err := os.WriteFile(outside, []byte("export {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	links := []CompilerTypeRootLink{
 		{TypeName: "  ", CachedPath: cached},
 		{TypeName: "vue", CachedPath: ""},
 		{TypeName: "vue", CachedPath: cached},
-		{TypeName: "outside", CachedPath: filepath.Join(dir, "outside.d.ts")},
+		{TypeName: "outside", CachedPath: outside},
 		{TypeName: "rel", CachedPath: "esm.sh_vue@3.d.ts"},
 	}
 	if err := EnsureTsconfigCompilerTypeRoots(tsconfigPath, typesDir, links); err != nil {
 		t.Fatalf("EnsureTsconfigCompilerTypeRoots: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(typesDir, "typeRoots", "outside", "index.d.ts")); !os.IsNotExist(err) {
+		t.Fatalf("outside cache must not create a typeRoots bridge, stat=%v", err)
 	}
 	bridge := filepath.Join(typesDir, "typeRoots", "vue", "index.d.ts")
 	data, err := os.ReadFile(bridge)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "reference path=") {
-		t.Fatalf("bridge content = %q", data)
+	if !strings.Contains(string(data), `reference path="../../esm.sh_vue@3.d.ts"`) {
+		t.Fatalf("bridge should reference cached vue file, got %q", data)
 	}
 	raw, err := os.ReadFile(tsconfigPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(raw), "typeRoots") {
-		t.Fatalf("tsconfig missing typeRoots: %s", raw)
+	var doc map[string]interface{}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("parse written tsconfig: %v", err)
+	}
+	compilerOptions, _ := doc["compilerOptions"].(map[string]interface{})
+	typeRoots, _ := compilerOptions["typeRoots"].([]interface{})
+	count := 0
+	for _, item := range typeRoots {
+		s, ok := item.(string)
+		if !ok {
+			continue
+		}
+		if filepath.ToSlash(filepath.Clean(s)) == filepath.ToSlash(filepath.Clean("./types/typeRoots")) {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("typeRoots entries = %#v, want ./types/typeRoots exactly once", typeRoots)
 	}
 }
 
