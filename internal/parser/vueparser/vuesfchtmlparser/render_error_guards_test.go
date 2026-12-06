@@ -39,21 +39,29 @@ func TestRenderNodeReportsWriteErrors(t *testing.T) {
 	el.AppendChild(&html.Node{Type: html.TextNode, Data: "x"})
 	nodes := []*html.Node{text, comment, el}
 
-	saw := 0
 	for _, n := range nodes {
-		for remain := 0; remain < 64; remain++ {
+		var full strings.Builder
+		if err := renderNode(&full, n); err != nil {
+			t.Fatalf("render %v: %v", n.Type, err)
+		}
+		limit := full.Len()
+		saw := 0
+		for remain := 0; remain < limit; remain++ {
 			err := renderNode(&budgetWriter{remain: remain}, n)
 			if err == nil {
-				break
+				t.Fatalf("node %v remain %d of %d succeeded", n.Type, remain, limit)
 			}
 			if !strings.Contains(err.Error(), "write boom") {
 				t.Fatalf("remain %d node %v: %v", remain, n.Type, err)
 			}
 			saw++
 		}
-	}
-	if saw == 0 {
-		t.Fatal("expected write failures")
+		if saw != limit {
+			t.Fatalf("node %v write failures = %d, want %d", n.Type, saw, limit)
+		}
+		if err := renderNode(&budgetWriter{remain: limit}, n); err != nil {
+			t.Fatalf("node %v full budget: %v", n.Type, err)
+		}
 	}
 
 	root := &html.Node{Type: html.ElementNode, Data: "root"}
