@@ -36,6 +36,13 @@ func TestParseTsconfigPathAliasAndSkip_I4Residuals(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseTsconfigPathAlias: %v", err)
 	}
+	badPath := filepath.Join(dir, "bad.json")
+	if err := os.WriteFile(badPath, []byte(`{not json`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseTsconfigPathAlias(&api.BuildOptions{Tsconfig: badPath}); err == nil {
+		t.Fatal("malformed tsconfig should error")
+	}
 	if _, ok := aliases["vue"]; ok {
 		t.Fatalf("type-only .d.ts alias must be skipped: %#v", aliases)
 	}
@@ -161,8 +168,11 @@ export default class Item extends Base {
 	if class == nil || class.Name != "Item" {
 		t.Fatalf("class = %#v", class)
 	}
-	if class.Extends == nil || class.Extends.ReferenceIdent != "default" {
+	if class.Extends == nil || class.Extends.ReferenceIdent == "" || class.Extends.ModuleSpecPath == "" {
 		t.Fatalf("extends = %#v", class.Extends)
+	}
+	if !strings.HasSuffix(class.Extends.ModuleSpecPath, "/base") {
+		t.Fatalf("extends module = %q", class.Extends.ModuleSpecPath)
 	}
 	if len(class.Decorators) != 1 || class.Decorators[0].Name != "Model" {
 		t.Fatalf("decorators = %#v", class.Decorators)
@@ -173,8 +183,27 @@ export default class Item extends Base {
 	if class.Decorators[0].Arguments[0].Type != "ArrayLiteral" {
 		t.Fatalf("array arg type = %#v", class.Decorators[0].Arguments[0])
 	}
-	if len(class.MemberVars) == 0 || len(class.MemberMethods) < 2 {
-		t.Fatalf("members vars=%d methods=%d", len(class.MemberVars), len(class.MemberMethods))
+	if len(class.MemberVars) != 1 || class.MemberVars[0].Name != "value" || class.MemberVars[0].AccessibilityModifier != "private" {
+		t.Fatalf("member vars = %#v", class.MemberVars)
+	}
+	byMethod := map[string]*MemberMethod{}
+	for _, m := range class.MemberMethods {
+		byMethod[m.Name] = m
+	}
+	if run := byMethod["run"]; run == nil || run.AccessibilityModifier != "protected" || !run.IsAsync {
+		t.Fatalf("run method = %#v", run)
+	}
+	if sync := byMethod["sync"]; sync == nil || sync.AccessibilityModifier != "public" {
+		t.Fatalf("sync method = %#v", sync)
+	}
+
+	empty := &TsParser{Path: "/virtual/empty.ts", Content: "const x = 1\n", PathAlias: map[string]string{}}
+	noClass, err := empty.ParseClassNode(nil, nil)
+	if err != nil {
+		t.Fatalf("no-class ParseClassNode err = %v", err)
+	}
+	if noClass != nil {
+		t.Fatalf("content without class should return nil, got %#v", noClass)
 	}
 
 	dec, err := p.tsgoParseDecorator(nil, nil)
