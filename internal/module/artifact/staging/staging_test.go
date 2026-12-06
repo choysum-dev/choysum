@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -655,4 +656,315 @@ func TestLogDirStagingCommit_Level(t *testing.T) {
 			t.Fatalf("normal commit path must not emit Info, got %q", logs)
 		}
 	})
+}
+
+func TestWriteFileAtomic_ParentAsFile_I5(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	parent := filepath.Join(dir, "as-file")
+	if err := os.WriteFile(parent, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(parent, "child.txt")
+	if err := WriteFileAtomic(path, []byte("y"), 0o644); err == nil {
+		t.Fatal("expected error when parent path is a file")
+	}
+	if data, err := os.ReadFile(path); err == nil {
+		t.Fatalf("must not write through file parent, got %q", data)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "as-file" {
+		t.Fatalf("temp file leaked in parent dir: %#v", entries)
+	}
+}
+
+func TestSplitPathSegments_I5Residuals(t *testing.T) {
+	t.Parallel()
+	if got := splitPathSegments(""); len(got) != 1 || got[0] != "." {
+		t.Fatalf("empty cleans to dot = %#v", got)
+	}
+	if got := splitPathSegments(string(filepath.Separator)); got != nil {
+		t.Fatalf("root = %#v", got)
+	}
+	got := splitPathSegments(filepath.Join(".", "a", "b"))
+	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Fatalf("dot-prefixed = %#v", got)
+	}
+}
+
+func TestDirStaging_RollbackNoPriorTarget_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "app")
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	s, err := PrepareDir(ctx, target)
+	if err != nil {
+		t.Fatalf("PrepareDir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(s.StagingDir, "out.txt"), []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CommitKeepBackup(); err != nil {
+		t.Fatalf("CommitKeepBackup: %v", err)
+	}
+	if raw, err := os.ReadFile(filepath.Join(target, "out.txt")); err != nil || string(raw) != "new" {
+		t.Fatalf("target content after commit = %q %v", raw, err)
+	}
+	stagingDir := s.StagingDir
+	if err := s.Rollback(); err != nil {
+		t.Fatalf("Rollback: %v", err)
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatalf("no-prior-target rollback should remove target, stat=%v", err)
+	}
+	if _, err := os.Stat(stagingDir); !os.IsNotExist(err) {
+		t.Fatalf("rollback should clean staging dir, stat=%v", err)
+	}
+}
+
+func TestDirStaging_FinalizeAfterKeepBackup_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "keep")
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "old.txt"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	s, err := PrepareDir(ctx, target)
+	if err != nil {
+		t.Fatalf("PrepareDir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(s.StagingDir, "new.txt"), []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CommitKeepBackup(); err != nil {
+		t.Fatalf("CommitKeepBackup: %v", err)
+	}
+	if s.BackupDir == "" {
+		t.Fatal("expected backup dir")
+	}
+	if raw, err := os.ReadFile(filepath.Join(s.BackupDir, "old.txt")); err != nil || string(raw) != "old" {
+		t.Fatalf("backup should retain old target = %q %v", raw, err)
+	}
+	if err := s.Finalize(); err != nil {
+		t.Fatalf("Finalize: %v", err)
+	}
+	if _, err := os.Stat(s.BackupDir); !os.IsNotExist(err) {
+		t.Fatalf("Finalize should remove backup, stat=%v", err)
+	}
+	if raw, err := os.ReadFile(filepath.Join(target, "new.txt")); err != nil || string(raw) != "new" {
+		t.Fatalf("target content = %q %v", raw, err)
+	}
+}
+
+func TestWithStagingDir_Success_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "cb")
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	var saw string
+	if err := WithStagingDir(ctx, target, func(dir string) error {
+		saw = dir
+		return os.WriteFile(filepath.Join(dir, "ok.txt"), []byte("1"), 0o644)
+	}); err != nil {
+		t.Fatalf("WithStagingDir: %v", err)
+	}
+	if strings.TrimSpace(saw) == "" {
+		t.Fatal("expected staging dir callback")
+	}
+	if raw, err := os.ReadFile(filepath.Join(target, "ok.txt")); err != nil || string(raw) != "1" {
+		t.Fatalf("committed = %q %v", raw, err)
+	}
+}
+
+func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		// Product check compares against filepath.Separator only; volume roots like C:\ are not rejected.
+		t.Skip("normalizeTmpRoot root reject is POSIX Separator-based")
+	}
+	if _, err := normalizeTmpRoot(string(filepath.Separator)); err == nil {
+		t.Fatal("root tmpRoot must be rejected")
+	}
+}
+
+func TestDirStaging_AbortRemovesStaging_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "abort")
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	s, err := PrepareDir(ctx, target)
+	if err != nil {
+		t.Fatalf("PrepareDir: %v", err)
+	}
+	stagingDir := s.StagingDir
+	if err := os.WriteFile(filepath.Join(stagingDir, "x.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Abort(); err != nil {
+		t.Fatalf("Abort: %v", err)
+	}
+	if _, err := os.Stat(stagingDir); !os.IsNotExist(err) {
+		t.Fatalf("Abort should remove staging dir, stat=%v", err)
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatalf("Abort must not create target, stat=%v", err)
+	}
+}
+
+func TestFileStaging_RollbackMissingBackup_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "file.txt")
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	s, err := PrepareFile(ctx, target)
+	if err != nil {
+		t.Fatalf("PrepareFile: %v", err)
+	}
+	if err := os.WriteFile(s.StagingPath, []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CommitKeepBackup(); err != nil {
+		t.Fatalf("CommitKeepBackup: %v", err)
+	}
+	if !s.HadTarget || s.BackupPath == "" {
+		t.Fatalf("expected backup after commit: %#v", s)
+	}
+	if err := os.Remove(s.BackupPath); err != nil {
+		t.Fatal(err)
+	}
+	// Contract: missing backup makes Rollback a successful no-op; promoted target stays.
+	if err := s.Rollback(); err != nil {
+		t.Fatalf("missing backup should no-op: %v", err)
+	}
+	if raw, err := os.ReadFile(target); err != nil || string(raw) != "new" {
+		t.Fatalf("target should remain promoted = %q %v", raw, err)
+	}
+}
+
+func TestFileStaging_RollbackNoPriorTarget_I5(t *testing.T) {
+	t.Parallel()
+	tmpRoot := t.TempDir()
+	target := filepath.Join(t.TempDir(), "dist", "fresh.txt")
+	ctx := WithTmpRoot(context.Background(), tmpRoot)
+	s, err := PrepareFile(ctx, target)
+	if err != nil {
+		t.Fatalf("PrepareFile: %v", err)
+	}
+	if err := os.WriteFile(s.StagingPath, []byte("only"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CommitKeepBackup(); err != nil {
+		t.Fatalf("CommitKeepBackup: %v", err)
+	}
+	if s.HadTarget {
+		t.Fatal("expected no prior target")
+	}
+	if err := s.Rollback(); err != nil {
+		t.Fatalf("Rollback: %v", err)
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatalf("rollback should remove new file, stat=%v", err)
+	}
+}
+
+func TestWriteFileAtomic_EmptyPath(t *testing.T) {
+	t.Parallel()
+
+	if err := WriteFileAtomic("", []byte("x"), 0o644); err == nil || !strings.Contains(err.Error(), "path is empty") {
+		t.Fatalf("expected empty path error, got %v", err)
+	}
+}
+
+func TestWriteFileAtomic_OverwriteExisting(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "out.txt")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := WriteFileAtomic(path, []byte("new"), 0o600); err != nil {
+		t.Fatalf("WriteFileAtomic: %v", err)
+	}
+	body, err := os.ReadFile(path)
+	if err != nil || string(body) != "new" {
+		t.Fatalf("body=%q err=%v", body, err)
+	}
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("stat: %v", err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("mode=%v, want 0o600", info.Mode().Perm())
+		}
+	}
+}
+
+func TestSanitizeStagingEntryAndNormalizeTmpRoot(t *testing.T) {
+	t.Parallel()
+
+	if got := sanitizeStagingEntry(""); got != "" {
+		t.Fatalf("empty => %q", got)
+	}
+	if got := sanitizeStagingEntry("."); got != "" {
+		t.Fatalf("dot => %q", got)
+	}
+	if got := sanitizeStagingEntry("App Name!v2"); got != "App_Name_v2" {
+		t.Fatalf("sanitize = %q", got)
+	}
+	if got := sanitizeStagingEntry("___"); got != "" {
+		t.Fatalf("trim-only => %q", got)
+	}
+
+	if _, err := normalizeTmpRoot(""); err == nil {
+		t.Fatal("expected empty tmpRoot error")
+	}
+	if _, err := normalizeTmpRoot(" \t "); err == nil {
+		t.Fatal("expected whitespace-only tmpRoot error")
+	}
+	root := t.TempDir()
+	got, err := normalizeTmpRoot(root)
+	if err != nil {
+		t.Fatalf("normalizeTmpRoot: %v", err)
+	}
+	abs, _ := filepath.Abs(root)
+	if got != filepath.Clean(abs) {
+		t.Fatalf("normalizeTmpRoot = %q, want %q", got, filepath.Clean(abs))
+	}
+
+	name := stagingEntryName("dir", filepath.Join(root, "My App"))
+	if !strings.HasPrefix(name, "My_App-") {
+		t.Fatalf("stagingEntryName = %q", name)
+	}
+	nameEmpty := stagingEntryName("dir", "___")
+	if !strings.HasPrefix(nameEmpty, "dir-") {
+		t.Fatalf("stagingEntryName fallback = %q", nameEmpty)
+	}
+}
+
+func TestSplitPathSegments(t *testing.T) {
+	t.Parallel()
+
+	got := splitPathSegments(filepath.Join("a", "b", "c"))
+	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
+		t.Fatalf("segments = %#v", got)
+	}
+	abs := splitPathSegments(filepath.Join(t.TempDir(), "a", "b"))
+	if len(abs) < 2 || abs[len(abs)-2] != "a" || abs[len(abs)-1] != "b" {
+		t.Fatalf("absolute segments = %#v", abs)
+	}
 }

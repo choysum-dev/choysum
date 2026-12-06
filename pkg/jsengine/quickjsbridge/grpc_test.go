@@ -5,15 +5,16 @@ package quickjsbridge
 
 import (
 	"context"
-	"net"
-	"strings"
-	"testing"
-
 	"github.com/choysum-dev/choysum/pkg/auth"
+	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/oerrors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
+	"google.golang.org/grpc/status"
+	"net"
+	"strings"
+	"testing"
 )
 
 func TestBuildTrustedOutgoingMetadataUsesTrustedContextValues(t *testing.T) {
@@ -144,4 +145,156 @@ func TestAttachChoysumErrorInfoAddsStructuredFields(t *testing.T) {
 
 	attachChoysumErrorInfo(nil, nil, nil)
 	attachChoysumErrorInfo(engine.Ctx, nil, st.Err())
+}
+
+func TestWithGrpcRegisterProtoAndUnaryEarlyFailures(t *testing.T) {
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
+
+	engine := newTestQuickjsEngine(t, WithGrpc(nil))
+	if !evalBool(t, engine, `typeof $choysum.grpc.unary === "function" && typeof $choysum.grpc.registerProto === "function"`) {
+		t.Fatal("expected $choysum.grpc.unary/registerProto")
+	}
+
+	evalThrows(t, engine, `$choysum.grpc.registerProto("only-path")`, "registerProto expects 2 arguments")
+
+	ret := engine.Ctx.Eval(`$choysum.grpc.registerProto("demo/x.proto", "syntax = \"proto3\"; package demo; message M { string n = 1; }")`)
+	defer ret.Free()
+	if ret.IsException() {
+		t.Fatalf("registerProto: %v", engine.Ctx.Exception())
+	}
+	if !ret.IsUndefined() {
+		t.Fatalf("registerProto return type = %v", ret)
+	}
+
+	// Missing credentials: unary throws before creating the promise.
+	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "access token")
+
+	// Invalid authorization header path through unaryCallFunc.
+	restore := engine.SwapExecContext(auth.ContextWithAccessToken(context.Background(), "bad\ntoken"))
+	defer restore()
+	evalThrows(t, engine, `$choysum.grpc.unary("demo.Svc", "Method", {})`, "authorization header")
+}
+
+func TestDoUnaryCallMissingDescriptor(t *testing.T) {
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
+	pl := loader.New()
+	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Missing", "/demo.Svc/Missing", map[string]interface{}{})
+	if err == nil || !strings.Contains(err.Error(), "failed to load method descriptor") {
+		t.Fatalf("doUnaryCall missing = %v", err)
+	}
+}
+
+func TestAttachChoysumErrorInfoEdgeCases(t *testing.T) {
+	engine := newTestQuickjsEngine(t)
+
+	// Non-status error / empty fields / blank metadata keys.
+	st, err := oerrors.New("  ", "  ", "msg").
+		WithMetadata(" ", "ignored").
+		WithMetadata("ok", "v").
+		WithGrpcCode(0).
+		ToGrpcStatus()
+	if err != nil {
+		t.Fatalf("ToGrpcStatus: %v", err)
+	}
+	errObj := engine.Ctx.Object()
+	attachChoysumErrorInfo(engine.Ctx, errObj, st.Err())
+	engine.Ctx.Globals().Set("__edgeErr", errObj)
+	json := evalString(t, engine, `JSON.stringify(__edgeErr)`)
+	if strings.Contains(json, `"domain"`) || strings.Contains(json, `"code"`) || strings.Contains(json, `"grpcCode"`) {
+		t.Fatalf("blank domain/code/grpcCode0 should be omitted, got %s", json)
+	}
+	if !strings.Contains(json, `"ok":"v"`) {
+		t.Fatalf("expected ok metadata, got %s", json)
+	}
+
+	// Status without ErrorInfo details is a no-op.
+	plain := engine.Ctx.Object()
+	attachChoysumErrorInfo(engine.Ctx, plain, status.Error(codes.Internal, "plain"))
+	engine.Ctx.Globals().Set("__plainStatus", plain)
+	if got := evalString(t, engine, `JSON.stringify(__plainStatus)`); got != "{}" {
+		t.Fatalf("plain status = %s", got)
+	}
+
+	stWithID, err := oerrors.New("d", "C", "m").ToGrpcStatus()
+	if err != nil {
+		t.Fatalf("ToGrpcStatus errorId: %v", err)
+	}
+	withID := engine.Ctx.Object()
+	attachChoysumErrorInfo(engine.Ctx, withID, stWithID.Err())
+	engine.Ctx.Globals().Set("__idErr", withID)
+	if got := evalString(t, engine, `JSON.stringify(__idErr)`); !strings.Contains(got, `"errorId":`) {
+		t.Fatalf("expected errorId, got %s", got)
+	}
+}
+
+func TestDoUnaryCallRequestConvertFailure(t *testing.T) {
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
+
+	pl := loader.New()
+	pl.RegisterProto("demo/g7.proto", `
+syntax = "proto3";
+package demo;
+message Req { string name = 1; }
+message Resp { string name = 1; }
+service Svc { rpc Echo(Req) returns (Resp); }
+`)
+
+	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Echo", "/demo.Svc/Echo", map[string]interface{}{
+		"name": []string{"not-a-string"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "failed to convert request") {
+		t.Fatalf("doUnaryCall convert = %v", err)
+	}
+}
+
+func TestDoUnaryCall_MissingDescriptor_Residuals(t *testing.T) {
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
+
+	pl := loader.New()
+	pl.RegisterProto("demo/h8.proto", `
+syntax = "proto3";
+package demo;
+message Req { string name = 1; }
+message Resp { string name = 1; }
+service Svc { rpc Echo(Req) returns (Resp); }
+`)
+
+	_, err := doUnaryCall(context.Background(), pl, "demo.Svc", "demo.Svc.Missing", "/demo.Svc/Missing", map[string]interface{}{})
+	if err == nil || !strings.Contains(err.Error(), "failed to load method descriptor") {
+		t.Fatalf("missing descriptor = %v", err)
+	}
+}
+
+func TestCloneMetadataAndRegisterProto_Residuals(t *testing.T) {
+	if got := cloneMetadata(nil); len(got) != 0 {
+		t.Fatalf("nil clone = %#v, want empty metadata", got)
+	}
+	src := metadata.Pairs("k", "v")
+	cloned := cloneMetadata(src)
+	if len(cloned.Get("k")) != 1 || cloned.Get("k")[0] != "v" {
+		t.Fatalf("clone = %#v", cloned)
+	}
+	src["k"][0] = "changed"
+	if cloned.Get("k")[0] != "v" {
+		t.Fatal("clone must be independent of source value-slice mutations")
+	}
+
+	loader.ResetGlobalForTests()
+	t.Cleanup(loader.ResetGlobalForTests)
+	pl := loader.New()
+	fn := registerProtoFunc(pl)
+	engine := newTestQuickjsEngine(t)
+	ret := fn(engine.Ctx, engine.Ctx.Undefined(), nil)
+	defer ret.Free()
+	if !ret.IsException() {
+		t.Fatal("registerProto with no args should throw")
+	}
+	exc := engine.Ctx.Exception()
+	if exc == nil || !strings.Contains(exc.Error(), "argument") {
+		t.Fatalf("registerProto no-arg exception = %v", exc)
+	}
 }

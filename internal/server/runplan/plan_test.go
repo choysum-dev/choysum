@@ -4,14 +4,14 @@
 package runplan
 
 import (
+	"errors"
+	"github.com/choysum-dev/choysum/internal/distmanifest"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/choysum-dev/choysum/internal/distmanifest"
 )
 
 func TestBuildRunDecision_DefaultNoTargetsFallsBackToBootstrap(t *testing.T) {
@@ -129,5 +129,41 @@ func TestBuildRunDecision_ExplicitWhitespaceOnlyArgsError(t *testing.T) {
 	}, []string{"  ", ""})
 	if err == nil || !strings.Contains(err.Error(), "no runnable targets resolved from explicit run arguments") {
 		t.Fatalf("explicit empty targets: %v", err)
+	}
+}
+
+func TestIsBootstrapFallbackError(t *testing.T) {
+	t.Parallel()
+
+	if isBootstrapFallbackError(nil) {
+		t.Fatal("nil")
+	}
+	if !isBootstrapFallbackError(errors.New("web dist missing for app")) {
+		t.Fatal("web dist missing")
+	}
+	if !isBootstrapFallbackError(errors.New("api proto assets missing")) {
+		t.Fatal("api proto assets missing")
+	}
+	if isBootstrapFallbackError(errors.New("unrelated boom")) {
+		t.Fatal("unrelated")
+	}
+	if isBootstrapFallbackError(errors.New("web dist present")) {
+		t.Fatal("substring-only match should not trigger fallback")
+	}
+}
+
+func TestPlanMissingDistFallsBackToBootstrap(t *testing.T) {
+	t.Parallel()
+
+	missing := filepath.Join(t.TempDir(), "no-such-dist")
+	manifest, decision, err := Plan(missing, "application", nil, nil)
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+	if manifest != nil {
+		t.Fatalf("expected nil manifest, got %#v", manifest)
+	}
+	if decision.RunMode != RunModeBootstrap {
+		t.Fatalf("decision = %#v, want bootstrap", decision)
 	}
 }
