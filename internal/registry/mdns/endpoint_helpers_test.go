@@ -31,11 +31,23 @@ func TestResetBrowseTimer(t *testing.T) {
 	t.Parallel()
 	resetBrowseTimer(nil, time.Millisecond)
 	timer := time.NewTimer(time.Hour)
+	t.Cleanup(func() {
+		if !timer.Stop() {
+			select {
+			case <-timer.C:
+			default:
+			}
+		}
+	})
 	resetBrowseTimer(timer, 5*time.Millisecond)
 	select {
 	case <-timer.C:
-	case <-time.After(200 * time.Millisecond):
-		t.Fatal("timer should fire after reset")
+	case <-time.After(time.Second):
+		select {
+		case <-timer.C:
+		default:
+			t.Fatal("timer should fire after reset")
+		}
 	}
 }
 

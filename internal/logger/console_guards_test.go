@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"io"
 	"log/slog"
+	"os"
 	"testing"
 )
 
@@ -44,8 +45,8 @@ func TestNewConsoleHandler_Defaults(t *testing.T) {
 	if !ok || h == nil {
 		t.Fatal("expected *consoleHandler")
 	}
-	if h.writer == nil {
-		t.Fatal("nil writer must default to stdout")
+	if h.writer != os.Stdout {
+		t.Fatalf("nil writer = %#v, want stdout", h.writer)
 	}
 	if h.level == nil || h.level.Level() != slog.LevelInfo {
 		t.Fatalf("nil level must default to info, got %#v", h.level)
