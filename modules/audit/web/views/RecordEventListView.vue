@@ -14,7 +14,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
     <ChoyVarcharField prop="Model" :store="store" />
-    <ChoyCharField prop="ResId" :store="store" />
+    <ChoyDynamicRecordField prop="ResId" model-prop="Model" :store="store" />
     <ChoySelectionField prop="Type" :store="store" />
     <ChoyVarcharField prop="FieldName" :store="store" />
     <ChoyManyToOneRefField prop="ActorId" :store="store" />
@@ -29,8 +29,8 @@ import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
-  ChoyCharField,
   ChoyDatetimeField,
+  ChoyDynamicRecordField,
   ChoyListView,
   ChoyManyToOneRefField,
   ChoySearchView,
