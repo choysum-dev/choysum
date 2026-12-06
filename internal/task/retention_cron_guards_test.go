@@ -37,6 +37,10 @@ func TestCloneTaskRetentionEntryNilDefaultsAndPolicies(t *testing.T) {
 	if kept == defaults.Overrides["keep"] {
 		t.Fatal("override was not copied")
 	}
+	kept.SucceededDays = 9
+	if defaults.Overrides["keep"].SucceededDays != 3 {
+		t.Fatalf("default override changed to %d", defaults.Overrides["keep"].SucceededDays)
+	}
 }
 
 func TestNilDispatcherAndSchedulerDefaults(t *testing.T) {

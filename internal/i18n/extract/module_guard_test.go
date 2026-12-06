@@ -81,8 +81,10 @@ func TestExtractModuleReadAndMkdirErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(src, 0o644) })
-	if _, err := ExtractModule(root, "app", nil, false); err == nil {
-		t.Fatal("unreadable source returned nil error")
+	if _, readErr := os.ReadFile(src); readErr != nil {
+		if _, err := ExtractModule(root, "app", nil, false); err == nil {
+			t.Fatal("unreadable source returned nil error")
+		}
 	}
 
 	writable := t.TempDir()
@@ -93,8 +95,10 @@ func TestExtractModuleReadAndMkdirErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(writable, 0o755) })
-	_, err := ExtractModule(writable, "app", nil, true)
-	if err == nil || !strings.Contains(err.Error(), "create i18n dir") {
-		t.Fatalf("mkdir = %v", err)
+	if mkErr := os.Mkdir(filepath.Join(writable, "probe"), 0o755); mkErr != nil {
+		_, err := ExtractModule(writable, "app", nil, true)
+		if err == nil || !strings.Contains(err.Error(), "create i18n dir") {
+			t.Fatalf("mkdir = %v", err)
+		}
 	}
 }
