@@ -134,15 +134,22 @@ defineAction('web.action.ok', {
 	if len(action.Requires) != 1 || action.Requires[0] != "rpc:/auth.User/Create" {
 		t.Fatalf("action requires = %#v", action.Requires)
 	}
+	menu, ok := byID["web.menu.broken"]
+	if !ok {
+		t.Fatalf("missing broken menu decl in %#v", decls)
+	}
+	if len(menu.Requires) != 0 {
+		t.Fatalf("malformed menu require must not be retained, got %#v", menu.Requires)
+	}
 	foundBrokenRequireIssue := false
 	for _, issue := range issues {
-		if issue.Code == parser.UiResourceIssueCodeDeclRequiresNotLiteral {
+		if issue.Code == parser.UiResourceIssueCodeDeclRequiresNotLiteral && issue.ResourceID == "web.menu.broken" {
 			foundBrokenRequireIssue = true
 			break
 		}
 	}
 	if !foundBrokenRequireIssue {
-		t.Fatalf("expected DeclRequiresNotLiteral issue, got %#v", issues)
+		t.Fatalf("expected DeclRequiresNotLiteral on web.menu.broken, got %#v", issues)
 	}
 }
 
