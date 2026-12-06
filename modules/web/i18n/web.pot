@@ -280,6 +280,16 @@ msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr ""
 
+#: web/components/field/ChoyDynamicRecordField.vue:116
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select model..."
+msgstr ""
+
+#: web/components/field/ChoyDynamicRecordField.vue:117
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select record..."
+msgstr ""
+
 #: web/components/field/ChoyFieldBase.vue:326
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values"
