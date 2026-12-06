@@ -182,3 +182,23 @@ func TestAuthHelpers(t *testing.T) {
 		t.Fatalf("expected authorizeInternalCallerFromContext to use TLS peer info, got %v", err)
 	}
 }
+
+func TestExtractClientSANsAndHasAllowedSAN(t *testing.T) {
+	t.Parallel()
+	if got := extractClientSANs(nil); got != nil {
+		t.Fatalf("nil tls = %#v", got)
+	}
+	if hasAllowedSAN(nil, []string{"a"}) {
+		t.Fatal("nil tls should reject")
+	}
+	peerTLS := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"worker.internal"}}}}
+	if hasAllowedSAN(peerTLS, nil) {
+		t.Fatal("empty allowed should reject")
+	}
+	if hasAllowedSAN(peerTLS, []string{" ", ""}) {
+		t.Fatal("blank allowed should reject when a peer SAN is present")
+	}
+	if !hasAllowedSAN(peerTLS, []string{" worker.internal "}) {
+		t.Fatal("trimmed allowlist should match the peer SAN")
+	}
+}

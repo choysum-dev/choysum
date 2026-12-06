@@ -293,7 +293,7 @@ func TestNormalizeEntryMethodKeyHelpers(t *testing.T) {
 	}
 }
 
-func TestLookupMethodSkipFlags_I16(t *testing.T) {
+func TestLookupMethodSkipFlags(t *testing.T) {
 	t.Parallel()
 	raw := map[string]any{
 		"svc": map[string]any{
