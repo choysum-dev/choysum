@@ -48,4 +48,13 @@ func TestFindDefaultImportIdentifierByModulePath_MoreGuards(t *testing.T) {
 	if ident != "Parent" || !found || !hasDefault {
 		t.Fatalf("got %q found=%v hasDefault=%v", ident, found, hasDefault)
 	}
+	if ident, found, hasDefault := findDefaultImportIdentifierByModulePath(imports, "/virtual/missing.ts"); ident != "" || found || hasDefault {
+		t.Fatalf("miss = %q found=%v hasDefault=%v", ident, found, hasDefault)
+	}
+	namedOnly := map[string]*parser.Import{
+		"Named": {ModuleSpecPath: "/virtual/named", ReferenceIdent: "Named"},
+	}
+	if ident, found, hasDefault := findDefaultImportIdentifierByModulePath(namedOnly, "/virtual/named.ts"); ident != "" || !found || hasDefault {
+		t.Fatalf("named-only = %q found=%v hasDefault=%v", ident, found, hasDefault)
+	}
 }

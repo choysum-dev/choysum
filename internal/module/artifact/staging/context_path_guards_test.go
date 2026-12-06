@@ -47,6 +47,9 @@ func TestTmpRootFromContext_Guards(t *testing.T) {
 	if _, ok := tmpRootFromContext(WithTmpRoot(context.Background(), fsRoot)); ok {
 		t.Fatal("filesystem root tmp root must be rejected")
 	}
+	if _, ok := tmpRootFromContext(WithTmpRoot(context.Background(), string(filepath.Separator))); ok {
+		t.Fatal("separator-only tmp root must be rejected")
+	}
 }
 
 func TestNewOpID_NonEmpty(t *testing.T) {
