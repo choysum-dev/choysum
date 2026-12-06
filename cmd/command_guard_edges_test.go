@@ -54,22 +54,15 @@ func TestResolveRunConfigPathFlagAndStatGuards(t *testing.T) {
 		if os.Geteuid() == 0 {
 			t.Skip("permission bits do not constrain root")
 		}
-		oldWd, wdErr := os.Getwd()
-		if wdErr != nil {
-			t.Fatal(wdErr)
-		}
 		work := t.TempDir()
-		if chdirErr := os.Chdir(work); chdirErr != nil {
-			t.Fatal(chdirErr)
-		}
+		t.Chdir(work)
 		if chmodErr := os.Chmod(work, 0); chmodErr != nil {
-			_ = os.Chdir(oldWd)
 			t.Fatal(chmodErr)
 		}
-		t.Cleanup(func() {
-			_ = os.Chmod(work, 0o700)
-			_ = os.Chdir(oldWd)
-		})
+		t.Cleanup(func() { _ = os.Chmod(work, 0o700) })
+		if _, statErr := os.Stat("config.yaml"); statErr == nil {
+			t.Skip("mode 000 does not block stat")
+		}
 		empty := &cobra.Command{Use: "run"}
 		empty.Flags().String("config", "", "")
 		_, err := resolveRunConfigPath(empty)
@@ -80,19 +73,12 @@ func TestResolveRunConfigPathFlagAndStatGuards(t *testing.T) {
 }
 
 func TestResolveRunConfigPathUsesExistingDefaultFile(t *testing.T) {
-	oldWd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
 	work := t.TempDir()
 	cfgPath := filepath.Join(work, "config.yaml")
 	if err := os.WriteFile(cfgPath, []byte("db:\n  dialect: sqlite\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chdir(work); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(oldWd) })
+	t.Chdir(work)
 
 	cmd := &cobra.Command{Use: "run"}
 	cmd.Flags().String("config", "", "")
@@ -209,5 +195,15 @@ func TestRunModuleSearchLocalSkipsFiles(t *testing.T) {
 	}
 	if strings.TrimSpace(out.String()) != "auth" {
 		t.Fatalf("search output = %q", out.String())
+	}
+	out.Reset()
+	if err := runModuleSearchLocal(cmd, env, cliruntime.Options{
+		ModulesPath:        modules,
+		DefaultChoysumPath: filepath.Join(modules, ".choysum"),
+	}, "notes"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(out.String()) != `No modules matched query "notes"` {
+		t.Fatalf("file search output = %q", out.String())
 	}
 }
