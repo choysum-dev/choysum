@@ -1029,7 +1029,7 @@ func TestSelectSameNameModelsInPrimaryExtensionChain_FallsBackToAnchorWhenDiscon
 	}
 }
 
-func TestRuntimeOptionsFromScope_NilAndBundle_I6(t *testing.T) {
+func TestRuntimeOptionsFromScope_NilAndBundle(t *testing.T) {
 	t.Parallel()
 	opts := runtimeOptionsFromScope(nil)
 	if opts.modulesPath != "" || opts.distPath != "" || opts.defaultChoysumPath != "" {
@@ -1049,7 +1049,7 @@ func TestRuntimeOptionsFromScope_NilAndBundle_I6(t *testing.T) {
 	}
 }
 
-func TestEnsureWorkspaceGeneratedTSConfig_I6(t *testing.T) {
+func TestEnsureWorkspaceGeneratedTSConfig(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newGeneratorScope(t)
 	generatedRoot, err := WorkspaceGeneratedAPIRoot(runtimeScope.cfg.ModulesPath, runtimeScope.cfg.DefaultChoysumPath)
@@ -1103,7 +1103,7 @@ func TestEnsureWorkspaceGeneratedTSConfig_I6(t *testing.T) {
 	}
 }
 
-func TestCopyEmbeddedProtoFiles_TimestampToggle_I6(t *testing.T) {
+func TestCopyEmbeddedProtoFiles_TimestampToggle(t *testing.T) {
 	t.Parallel()
 	g := &protobufGenerator{}
 	withTS := t.TempDir()

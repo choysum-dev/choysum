@@ -286,7 +286,7 @@ func TestPackageJSONToModuleIdempotent(t *testing.T) {
 	}
 }
 
-func TestDecodePackageJSON_Residuals_I11(t *testing.T) {
+func TestDecodePackageJSON_Residuals(t *testing.T) {
 	t.Parallel()
 	if _, err := DecodePackageJSON(nil); err == nil || !strings.Contains(err.Error(), "empty package.json content") {
 		t.Fatalf("nil raw: %v", err)
@@ -299,7 +299,7 @@ func TestDecodePackageJSON_Residuals_I11(t *testing.T) {
 	}
 }
 
-func TestValidatePackageJSON_Residuals_I11(t *testing.T) {
+func TestValidatePackageJSON_Residuals(t *testing.T) {
 	t.Parallel()
 	if err := ValidatePackageJSON(nil); err == nil || !strings.Contains(err.Error(), "package contract is nil") {
 		t.Fatalf("nil pkg: %v", err)
@@ -335,7 +335,7 @@ func TestValidatePackageJSON_Residuals_I11(t *testing.T) {
 	}
 }
 
-func TestCanonicalPeerAndExternalDeps_I11(t *testing.T) {
+func TestCanonicalPeerAndExternalDeps(t *testing.T) {
 	t.Parallel()
 	if got := CanonicalPeerDependencies(nil); !reflect.DeepEqual(got, map[string]string{}) {
 		t.Fatalf("nil peers = %#v", got)

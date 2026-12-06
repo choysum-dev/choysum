@@ -14,7 +14,7 @@ import (
 	"golang.org/x/exp/errors/fmt"
 )
 
-func TestWithEntitiesAndExtraEntities_I10(t *testing.T) {
+func TestWithEntitiesAndExtraEntities(t *testing.T) {
 	t.Parallel()
 	m := &ModuleManager{entities: []any{"keep"}}
 	WithEntities("a", "b")(m)
@@ -27,7 +27,7 @@ func TestWithEntitiesAndExtraEntities_I10(t *testing.T) {
 	}
 }
 
-func TestOperationOptionsContext_I10(t *testing.T) {
+func TestOperationOptionsContext(t *testing.T) {
 	t.Parallel()
 	opts := OperationOptions{WithDemo: true, SkipWebShell: true, WebShellProfile: plan.WebShellProfileFull}
 	ctx := WithOperationOptions(nil, opts)
@@ -56,7 +56,7 @@ func TestOperationOptionsContext_I10(t *testing.T) {
 	}
 }
 
-func TestIsSQLiteLockError_I10(t *testing.T) {
+func TestIsSQLiteLockError(t *testing.T) {
 	t.Parallel()
 	if isSQLiteLockError(nil) {
 		t.Fatal("nil should be false")
@@ -75,7 +75,7 @@ func TestIsSQLiteLockError_I10(t *testing.T) {
 	}
 }
 
-func TestEnsureOpIDInContext_I10(t *testing.T) {
+func TestEnsureOpIDInContext(t *testing.T) {
 	t.Parallel()
 	ctx, opid := ensureOpIDInContext(nil)
 	if strings.TrimSpace(opid) == "" {

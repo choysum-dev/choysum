@@ -658,7 +658,7 @@ func TestLogDirStagingCommit_Level(t *testing.T) {
 	})
 }
 
-func TestWriteFileAtomic_ParentAsFile_I5(t *testing.T) {
+func TestWriteFileAtomic_ParentAsFile(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	parent := filepath.Join(dir, "as-file")
@@ -681,7 +681,7 @@ func TestWriteFileAtomic_ParentAsFile_I5(t *testing.T) {
 	}
 }
 
-func TestDirStaging_RollbackNoPriorTarget_I5(t *testing.T) {
+func TestDirStaging_RollbackNoPriorTarget(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "app")
@@ -711,7 +711,7 @@ func TestDirStaging_RollbackNoPriorTarget_I5(t *testing.T) {
 	}
 }
 
-func TestDirStaging_FinalizeAfterKeepBackup_I5(t *testing.T) {
+func TestDirStaging_FinalizeAfterKeepBackup(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "keep")
@@ -749,7 +749,7 @@ func TestDirStaging_FinalizeAfterKeepBackup_I5(t *testing.T) {
 	}
 }
 
-func TestWithStagingDir_Success_I5(t *testing.T) {
+func TestWithStagingDir_Success(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "cb")
@@ -769,7 +769,7 @@ func TestWithStagingDir_Success_I5(t *testing.T) {
 	}
 }
 
-func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
+func TestNormalizeTmpRoot_RootRejected(t *testing.T) {
 	t.Parallel()
 	root := filepath.VolumeName(filepath.Clean(os.TempDir())) + string(filepath.Separator)
 	if _, err := normalizeTmpRoot(root); err == nil {
@@ -782,7 +782,7 @@ func TestNormalizeTmpRoot_RootRejected_I5(t *testing.T) {
 	}
 }
 
-func TestDirStaging_AbortRemovesStaging_I5(t *testing.T) {
+func TestDirStaging_AbortRemovesStaging(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "abort")
@@ -806,7 +806,7 @@ func TestDirStaging_AbortRemovesStaging_I5(t *testing.T) {
 	}
 }
 
-func TestFileStaging_RollbackMissingBackup_I5(t *testing.T) {
+func TestFileStaging_RollbackMissingBackup(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "file.txt")
@@ -842,7 +842,7 @@ func TestFileStaging_RollbackMissingBackup_I5(t *testing.T) {
 	}
 }
 
-func TestFileStaging_RollbackNoPriorTarget_I5(t *testing.T) {
+func TestFileStaging_RollbackNoPriorTarget(t *testing.T) {
 	t.Parallel()
 	tmpRoot := t.TempDir()
 	target := filepath.Join(t.TempDir(), "dist", "fresh.txt")

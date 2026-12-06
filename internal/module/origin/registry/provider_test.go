@@ -1440,7 +1440,7 @@ func (timeoutNetError) Error() string   { return "i/o timeout" }
 func (timeoutNetError) Timeout() bool   { return true }
 func (timeoutNetError) Temporary() bool { return true }
 
-func TestClassifyTransportError_I11(t *testing.T) {
+func TestClassifyTransportError_MessageFallbacks(t *testing.T) {
 	t.Parallel()
 	if got := classifyTransportError(nil); got != "unknown" {
 		t.Fatalf("nil = %q", got)
@@ -1468,7 +1468,7 @@ func TestClassifyTransportError_I11(t *testing.T) {
 	}
 }
 
-func TestRegistryHostAndIntegrity_I11(t *testing.T) {
+func TestRegistryHostAndIntegrity(t *testing.T) {
 	t.Parallel()
 	if got := registryHostFromURL(""); got != "" {
 		t.Fatalf("empty = %q", got)
@@ -1491,7 +1491,7 @@ func TestRegistryHostAndIntegrity_I11(t *testing.T) {
 	}
 }
 
-func TestValidateTarballURLAndSafeJoin_I11(t *testing.T) {
+func TestValidateTarballURLAndSafeJoin(t *testing.T) {
 	t.Parallel()
 	if err := validateTarballURL("https://example.com/pkg.tar.gz"); err != nil {
 		t.Fatalf("tar.gz: %v", err)
@@ -1509,7 +1509,7 @@ func TestValidateTarballURLAndSafeJoin_I11(t *testing.T) {
 	}
 }
 
-func TestRuntimeOptionsFromScope_I11(t *testing.T) {
+func TestRuntimeOptionsFromScope(t *testing.T) {
 	t.Parallel()
 	got := runtimeOptionsFromScope(nil)
 	if got.modulesPath != "" || got.npmRegistryURL != "" {
@@ -1523,7 +1523,7 @@ func TestRuntimeOptionsFromScope_I11(t *testing.T) {
 	}
 }
 
-func TestFindBestPackageJSONPath_I11(t *testing.T) {
+func TestFindBestPackageJSONPath(t *testing.T) {
 	t.Parallel()
 	// WalkDir scores Rel paths (no leading slash). Relative modules/auth still beats
 	// package/package.json via /{module}/package.json (+2) + /package.json (+1).
@@ -1570,7 +1570,7 @@ func (s *stubRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, s.err
 }
 
-func TestHTTPGetNilClientUsesShared_I11(t *testing.T) {
+func TestHTTPGetNilClientUsesShared(t *testing.T) {
 	// Not Parallel: mutates package-global defaultHTTPClient.Transport.
 	orig := defaultHTTPClient.Transport
 	stub := &stubRoundTripper{err: errors.New("stub transport")}

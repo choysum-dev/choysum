@@ -85,7 +85,7 @@ func TestProtocolRouterDoesNotGzipGRPCWeb(t *testing.T) {
 	}
 }
 
-func TestProtocolRouterTaskWorkerBlocked_I12(t *testing.T) {
+func TestProtocolRouterTaskWorkerBlocked(t *testing.T) {
 	t.Parallel()
 	runtimeScope := &protocolRouterScope{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	grpcServer := grpc.NewServer()
@@ -110,7 +110,7 @@ func TestProtocolRouterTaskWorkerBlocked_I12(t *testing.T) {
 	}
 }
 
-func TestProtocolRouterGRPCRequest_I12(t *testing.T) {
+func TestProtocolRouterGRPCRequest(t *testing.T) {
 	t.Parallel()
 	runtimeScope := &protocolRouterScope{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	grpcHit := false
@@ -143,7 +143,7 @@ func TestProtocolRouterGRPCRequest_I12(t *testing.T) {
 	}
 }
 
-func TestNewGRPCWebProxyNilLogger_I12(t *testing.T) {
+func TestNewGRPCWebProxyNilLogger(t *testing.T) {
 	// Not parallel: NewGRPCWebProxy writes package-global grpc.EnableTracing.
 	origTracing := grpc.EnableTracing
 	t.Cleanup(func() { grpc.EnableTracing = origTracing })

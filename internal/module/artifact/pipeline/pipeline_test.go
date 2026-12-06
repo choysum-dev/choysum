@@ -2938,7 +2938,7 @@ func TestMirrorDir_Residuals(t *testing.T) {
 	}
 }
 
-func TestMirrorDir_EmptySource_I5(t *testing.T) {
+func TestMirrorDir_EmptySource(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
 	dst := filepath.Join(t.TempDir(), "out")
@@ -2951,7 +2951,7 @@ func TestMirrorDir_EmptySource_I5(t *testing.T) {
 	}
 }
 
-func TestMirrorDir_BrokenSymlink_I5(t *testing.T) {
+func TestMirrorDir_BrokenSymlink(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
 	broken := filepath.Join(src, "broken.bin")
