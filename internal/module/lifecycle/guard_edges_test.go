@@ -69,6 +69,9 @@ func TestPrefetchInstallDropsEmptyAndRejectsBlankName(t *testing.T) {
 	if got != ctx {
 		t.Fatal("empty prefetch map did not return the same context")
 	}
+	if got.Value(prefetchedInstallModulesKey{}) != "sentinel" {
+		t.Fatal("empty prefetch replaced the context value")
+	}
 	if PrefetchedInstallModulesFromContext(got) != nil {
 		t.Fatal("blank entries were stored")
 	}
