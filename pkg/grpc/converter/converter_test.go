@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"math"
+	"math/bits"
 	"reflect"
 	"strings"
 	"testing"
@@ -973,5 +974,79 @@ func TestAnyToMessageSimpleValueRejectsBadConversion(t *testing.T) {
 	msg := dynamicpb.NewMessage(numberFirst)
 	if err := AnyToMessage("not-a-number", msg); err == nil || !strings.Contains(err.Error(), "cannot convert") {
 		t.Fatalf("AnyToMessage simple value = %v", err)
+	}
+}
+
+func TestConvertToUint32_OutOfRangeAndTypes(t *testing.T) {
+	t.Parallel()
+	gotInt, err := convertToUint32(5)
+	if err != nil || gotInt != 5 {
+		t.Fatalf("pos int = %d err=%v", gotInt, err)
+	}
+	if got, err := convertToUint32(-1); err == nil || got != 0 || !strings.Contains(err.Error(), "out of uint32 range") {
+		t.Fatalf("neg int = %d err=%v", got, err)
+	}
+	got, err := convertToUint32(uint(11))
+	if err != nil || got != 11 {
+		t.Fatalf("in-range uint = %d err=%v", got, err)
+	}
+	// uint(MaxUint32)+1 is not a valid constant on 32-bit targets (uint width is 32).
+	// Build the value at runtime and run the overflow case only where uint can hold it.
+	if bits.UintSize > 32 {
+		wide := uint64(math.MaxUint32) + 1
+		if got, err := convertToUint32(uint(wide)); err == nil || got != 0 || !strings.Contains(err.Error(), "out of uint32 range") {
+			t.Fatalf("big uint = %d err=%v", got, err)
+		}
+	}
+	got, err = convertToUint32(uint32(7))
+	if err != nil || got != 7 {
+		t.Fatalf("uint32 passthrough = %d err=%v", got, err)
+	}
+	got, err = convertToUint32(float64(9.8))
+	if err != nil || got != 9 {
+		t.Fatalf("float64 trunc = %d err=%v", got, err)
+	}
+	if _, err := convertToUint32(float64(math.MaxUint32) + 10); err == nil || !strings.Contains(err.Error(), "out of uint32 range") {
+		t.Fatalf("big float: %v", err)
+	}
+	if _, err := convertToUint32("nope"); err == nil || !strings.Contains(err.Error(), "cannot convert") {
+		t.Fatalf("string: %v", err)
+	}
+}
+
+func TestConvertToEnumNumber_OutOfRangeAndTypes(t *testing.T) {
+	t.Parallel()
+	got, err := convertToEnumNumber(2)
+	if err != nil || got != 2 {
+		t.Fatalf("int = %v err=%v", got, err)
+	}
+	// int(MaxInt32)+1 and int(MinInt32)-1 are not valid constants on 32-bit targets.
+	// Convert a non-constant int64 so the test package still compiles there.
+	if bits.UintSize > 32 {
+		above := int64(math.MaxInt32) + 1
+		if n, err := convertToEnumNumber(int(above)); err == nil || n != 0 || !strings.Contains(err.Error(), "out of enum range") {
+			t.Fatalf("big int = %v err=%v", n, err)
+		}
+		below := int64(math.MinInt32) - 1
+		if n, err := convertToEnumNumber(int(below)); err == nil || n != 0 || !strings.Contains(err.Error(), "out of enum range") {
+			t.Fatalf("small int = %v err=%v", n, err)
+		}
+	}
+	got, err = convertToEnumNumber(int32(3))
+	if err != nil || got != 3 {
+		t.Fatalf("int32 = %v err=%v", got, err)
+	}
+	got, err = convertToEnumNumber(int64(4))
+	if err != nil || got != 4 {
+		t.Fatalf("int64 = %v err=%v", got, err)
+	}
+	if n, err := convertToEnumNumber(int64(math.MaxInt32) + 1); err == nil || n != 0 || !strings.Contains(err.Error(), "out of enum range") {
+		t.Fatalf("big int64 = %v err=%v", n, err)
+	}
+	if n, err := convertToEnumNumber(int64(math.MinInt32) - 1); err == nil || n != 0 || !strings.Contains(err.Error(), "out of enum range") {
+		t.Fatalf("small int64 = %v err=%v", n, err)
+	}
+	if _, err := convertToEnumNumber("enum"); err == nil || !strings.Contains(err.Error(), "cannot convert") {
+		t.Fatalf("string: %v", err)
 	}
 }
