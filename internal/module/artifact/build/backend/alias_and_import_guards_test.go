@@ -4,6 +4,7 @@
 package backendbuilder
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/parser"
@@ -16,9 +17,10 @@ func TestDeterministicModelAlias(t *testing.T) {
 	if a != b {
 		t.Fatalf("alias must be stable after trim: %q vs %q", a, b)
 	}
-	if a == "" || len(a) < len("model_") {
+	if !strings.HasPrefix(a, "model_") {
 		t.Fatalf("unexpected alias %q", a)
 	}
+	// Seed is ordered modelPath|parentModelPath; swapped args must differ.
 	if deterministicModelAlias("x", "y") == deterministicModelAlias("y", "x") {
 		t.Fatal("different seed pairs must not collide casually")
 	}

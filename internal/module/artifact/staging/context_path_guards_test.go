@@ -5,6 +5,7 @@ package staging
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -19,6 +20,7 @@ func TestOpIDFromContext_Nil(t *testing.T) {
 	if !ok || got != "op_abc" {
 		t.Fatalf("WithOpID(nil) = %q ok=%v", got, ok)
 	}
+	// Production rejects Clean(opid) == filepath.Separator on every GOOS.
 	if _, ok := OpIDFromContext(WithOpID(context.Background(), string(filepath.Separator))); ok {
 		t.Fatal("root-like opid must be rejected")
 	}
@@ -41,7 +43,8 @@ func TestTmpRootFromContext_Guards(t *testing.T) {
 	if _, ok := tmpRootFromContext(WithTmpRoot(context.Background(), "   ")); ok {
 		t.Fatal("blank tmp root must be rejected")
 	}
-	if _, ok := tmpRootFromContext(WithTmpRoot(context.Background(), string(filepath.Separator))); ok {
+	fsRoot := filepath.VolumeName(filepath.Clean(os.TempDir())) + string(filepath.Separator)
+	if _, ok := tmpRootFromContext(WithTmpRoot(context.Background(), fsRoot)); ok {
 		t.Fatal("filesystem root tmp root must be rejected")
 	}
 }
