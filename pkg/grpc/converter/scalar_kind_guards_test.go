@@ -79,6 +79,10 @@ func TestConvertToProtoValueNumericIdentities(t *testing.T) {
 	if got.Float() != 2 {
 		t.Fatalf("double from int = %v, want 2", got.Float())
 	}
+
+	if _, err := ConvertToProtoValue("9", int64Field); err == nil {
+		t.Fatal("string converted to int64")
+	}
 }
 
 func TestConvertToInt32Identity(t *testing.T) {

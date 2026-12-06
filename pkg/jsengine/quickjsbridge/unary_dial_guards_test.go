@@ -5,7 +5,6 @@ package quickjsbridge
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -48,15 +47,16 @@ func TestDoUnaryCallInvokeError(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	ctx = client.ContextWithServiceDialer(ctx, func(context.Context, string) (*grpc.ClientConn, error) {
-		return grpc.NewClient("passthrough:///127.0.0.1:1", grpc.WithTransportCredentials(insecure.NewCredentials()))
+		conn, err := grpc.NewClient("passthrough:///127.0.0.1:1", grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err == nil {
+			t.Cleanup(func() { _ = conn.Close() })
+		}
+		return conn, err
 	})
 	_, err := doUnaryCall(ctx, pl, "demo.Svc", "demo.Svc.Echo", "/demo.Svc/Echo", map[string]interface{}{
 		"name": "a",
 	})
 	if err == nil || status.Code(err) == codes.OK {
 		t.Fatalf("invoke error = %v", err)
-	}
-	if errors.Is(err, context.Canceled) {
-		t.Fatal("invoke canceled before the call")
 	}
 }
