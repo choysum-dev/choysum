@@ -975,3 +975,56 @@ func TestAnyToMessageSimpleValueRejectsBadConversion(t *testing.T) {
 		t.Fatalf("AnyToMessage simple value = %v", err)
 	}
 }
+
+func TestConvertToUint32_OutOfRangeAndTypes(t *testing.T) {
+	t.Parallel()
+	gotInt, err := convertToUint32(5)
+	if err != nil || gotInt != 5 {
+		t.Fatalf("pos int = %d err=%v", gotInt, err)
+	}
+	if _, err := convertToUint32(-1); err == nil || !strings.Contains(err.Error(), "out of uint32 range") {
+		t.Fatalf("neg int: %v", err)
+	}
+	if _, err := convertToUint32(uint(math.MaxUint32) + 1); err == nil || !strings.Contains(err.Error(), "out of uint32 range") {
+		t.Fatalf("big uint: %v", err)
+	}
+	got, err := convertToUint32(uint32(7))
+	if err != nil || got != 7 {
+		t.Fatalf("uint32 passthrough = %d err=%v", got, err)
+	}
+	got, err = convertToUint32(float64(9.8))
+	if err != nil || got != 9 {
+		t.Fatalf("float64 trunc = %d err=%v", got, err)
+	}
+	if _, err := convertToUint32(float64(math.MaxUint32) + 10); err == nil || !strings.Contains(err.Error(), "out of uint32 range") {
+		t.Fatalf("big float: %v", err)
+	}
+	if _, err := convertToUint32("nope"); err == nil || !strings.Contains(err.Error(), "cannot convert") {
+		t.Fatalf("string: %v", err)
+	}
+}
+
+func TestConvertToEnumNumber_OutOfRangeAndTypes(t *testing.T) {
+	t.Parallel()
+	got, err := convertToEnumNumber(2)
+	if err != nil || got != 2 {
+		t.Fatalf("int = %v err=%v", got, err)
+	}
+	if _, err := convertToEnumNumber(int(math.MaxInt32) + 1); err == nil || !strings.Contains(err.Error(), "out of enum range") {
+		t.Fatalf("big int: %v", err)
+	}
+	got, err = convertToEnumNumber(int32(3))
+	if err != nil || got != 3 {
+		t.Fatalf("int32 = %v err=%v", got, err)
+	}
+	got, err = convertToEnumNumber(int64(4))
+	if err != nil || got != 4 {
+		t.Fatalf("int64 = %v err=%v", got, err)
+	}
+	if _, err := convertToEnumNumber(int64(math.MaxInt32) + 1); err == nil || !strings.Contains(err.Error(), "out of enum range") {
+		t.Fatalf("big int64: %v", err)
+	}
+	if _, err := convertToEnumNumber("enum"); err == nil || !strings.Contains(err.Error(), "cannot convert") {
+		t.Fatalf("string: %v", err)
+	}
+}
