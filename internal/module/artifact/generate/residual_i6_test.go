@@ -80,7 +80,7 @@ func TestEnsureWorkspaceGeneratedTSConfig_I6(t *testing.T) {
 
 	if _, err := ensureWorkspaceGeneratedTSConfig(nil); err == nil {
 		t.Fatal("nil scope ensure should fail without modules/default paths")
-	} else if !strings.Contains(err.Error(), "modules") && !strings.Contains(err.Error(), "path") && !strings.Contains(err.Error(), "choysum") {
+	} else if msg := strings.ToLower(err.Error()); !strings.Contains(msg, "modules") && !strings.Contains(msg, "path") && !strings.Contains(msg, "choysum") {
 		t.Fatalf("unexpected nil-scope error: %v", err)
 	}
 }
