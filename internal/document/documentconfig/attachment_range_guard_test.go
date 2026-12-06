@@ -9,23 +9,28 @@ import (
 )
 
 func TestValidateDocumentAttachmentConfigRangeGuards(t *testing.T) {
-	base := *NewDefaultDocumentConfig().Attachment
 	cases := []struct {
 		name   string
 		mutate func(*AttachmentConfig)
 		want   string
 	}{
-		{name: "upload session", mutate: func(att *AttachmentConfig) { att.UploadSessionTTLSeconds = 1 }, want: "uploadSessionTtlSeconds"},
-		{name: "finalize window", mutate: func(att *AttachmentConfig) { att.FinalizeBindWindowSeconds = 1 }, want: "finalizeBindWindowSeconds"},
-		{name: "grace", mutate: func(att *AttachmentConfig) { att.UnboundObjectGraceSeconds = 1 }, want: "unboundObjectGraceSeconds"},
-		{name: "ledger", mutate: func(att *AttachmentConfig) { att.MutationLedgerRetentionDays = 1 }, want: "mutationLedgerRetentionDays"},
-		{name: "audit", mutate: func(att *AttachmentConfig) { att.AuditRetentionDays = 1 }, want: "auditRetentionDays"},
-		{name: "cleanup base", mutate: func(att *AttachmentConfig) { att.CleanupRetryBaseSeconds = 1 }, want: "cleanupRetryBaseSeconds"},
-		{name: "cleanup attempts", mutate: func(att *AttachmentConfig) { att.CleanupMaxAttempts = 100 }, want: "cleanupMaxAttempts"},
+		{name: "upload session low", mutate: func(att *AttachmentConfig) { att.UploadSessionTTLSeconds = 1 }, want: "uploadSessionTtlSeconds"},
+		{name: "upload session high", mutate: func(att *AttachmentConfig) { att.UploadSessionTTLSeconds = 3601 }, want: "uploadSessionTtlSeconds"},
+		{name: "finalize window low", mutate: func(att *AttachmentConfig) { att.FinalizeBindWindowSeconds = 1 }, want: "finalizeBindWindowSeconds"},
+		{name: "finalize window high", mutate: func(att *AttachmentConfig) { att.FinalizeBindWindowSeconds = 3601 }, want: "finalizeBindWindowSeconds"},
+		{name: "grace low", mutate: func(att *AttachmentConfig) { att.UnboundObjectGraceSeconds = 1 }, want: "unboundObjectGraceSeconds"},
+		{name: "grace high", mutate: func(att *AttachmentConfig) { att.UnboundObjectGraceSeconds = 604801 }, want: "unboundObjectGraceSeconds"},
+		{name: "ledger low", mutate: func(att *AttachmentConfig) { att.MutationLedgerRetentionDays = 1 }, want: "mutationLedgerRetentionDays"},
+		{name: "ledger high", mutate: func(att *AttachmentConfig) { att.MutationLedgerRetentionDays = 181 }, want: "mutationLedgerRetentionDays"},
+		{name: "audit low", mutate: func(att *AttachmentConfig) { att.AuditRetentionDays = 1 }, want: "auditRetentionDays"},
+		{name: "audit high", mutate: func(att *AttachmentConfig) { att.AuditRetentionDays = 731 }, want: "auditRetentionDays"},
+		{name: "cleanup base low", mutate: func(att *AttachmentConfig) { att.CleanupRetryBaseSeconds = 1 }, want: "cleanupRetryBaseSeconds"},
+		{name: "cleanup base high", mutate: func(att *AttachmentConfig) { att.CleanupRetryBaseSeconds = 301 }, want: "cleanupRetryBaseSeconds"},
+		{name: "cleanup attempts high", mutate: func(att *AttachmentConfig) { att.CleanupMaxAttempts = 100 }, want: "cleanupMaxAttempts"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			att := base
+			att := *NewDefaultDocumentConfig().Attachment
 			tt.mutate(&att)
 			err := ValidateDocumentAttachmentConfig(&att)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {

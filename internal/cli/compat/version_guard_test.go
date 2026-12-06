@@ -15,7 +15,12 @@ import (
 
 type stubScope struct{}
 
-func (stubScope) Run(func(scope.Scope) error) error       { return nil }
+func (stubScope) Run(fn func(scope.Scope) error) error {
+	if fn == nil {
+		return nil
+	}
+	return fn(stubScope{})
+}
 func (stubScope) Session() *scope.Session                 { return nil }
 func (stubScope) Transactor() scope.Transactor            { return nil }
 func (stubScope) WithContext(context.Context) scope.Scope { return stubScope{} }
