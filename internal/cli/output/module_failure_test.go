@@ -75,7 +75,7 @@ func TestModuleCommandFailureAttrsOmitsBlankOperation(t *testing.T) {
 	}
 }
 
-func TestCurrentOrRequestedAttr_I17(t *testing.T) {
+func TestCurrentOrRequestedAttr_BlankAndSingular(t *testing.T) {
 	if got := CurrentOrRequestedAttr("input", "inputs", "", nil); got != nil {
 		t.Fatalf("nil requested = %#v", got)
 	}

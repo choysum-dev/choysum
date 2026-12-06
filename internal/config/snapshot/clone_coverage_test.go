@@ -10,7 +10,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 )
 
-func TestNew_NilAndSparseNested_I17(t *testing.T) {
+func TestNew_NilAndSparseNested(t *testing.T) {
 	t.Parallel()
 	if got := New(nil); got != nil {
 		t.Fatalf("New(nil) = %#v", got)

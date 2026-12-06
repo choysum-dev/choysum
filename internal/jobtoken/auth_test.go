@@ -183,7 +183,7 @@ func TestAuthHelpers(t *testing.T) {
 	}
 }
 
-func TestExtractClientSANsAndHasAllowedSAN_I17(t *testing.T) {
+func TestExtractClientSANsAndHasAllowedSAN(t *testing.T) {
 	t.Parallel()
 	if got := extractClientSANs(nil); got != nil {
 		t.Fatalf("nil tls = %#v", got)
