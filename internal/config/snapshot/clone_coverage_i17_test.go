@@ -138,6 +138,26 @@ func TestNew_NilAndSparseNested_I17(t *testing.T) {
 	if task.Retention.TaskJob.Overrides["a"] == nil || task.Retention.TaskJob.Overrides["a"].SucceededDays != 2 {
 		t.Fatalf("populated retention override = %#v", task.Retention.TaskJob.Overrides["a"])
 	}
+
+	authAgain := snap.CopyAuthConfig()
+	serverAgain := snap.CopyServerConfig()
+	taskAgain := snap.CopyTaskConfig()
+	auth.JobTokenAllowedSANs[0] = "mutated"
+	auth.GrpcEntryPolicy["svc/Method"].RecordRuleAllow[0].Ops[0] = "mutated"
+	server.Security.CSP.ExcludedPaths[0] = "mutated"
+	task.Retention.TaskJob.Overrides["a"].SucceededDays = 99
+	if src.Auth.JobTokenAllowedSANs[0] != "worker" || authAgain.JobTokenAllowedSANs[0] != "worker" {
+		t.Fatal("auth clone should deep-copy the SAN allowlist")
+	}
+	if src.Auth.GrpcEntryPolicy["svc/Method"].RecordRuleAllow[0].Ops[0] != "read" || authAgain.GrpcEntryPolicy["svc/Method"].RecordRuleAllow[0].Ops[0] != "read" {
+		t.Fatal("auth clone should deep-copy record-rule ops")
+	}
+	if src.Server.Security.CSP.ExcludedPaths[0] != "/static" || serverAgain.Security.CSP.ExcludedPaths[0] != "/static" {
+		t.Fatal("server clone should deep-copy CSP excluded paths")
+	}
+	if src.Task.Retention.TaskJob.Overrides["a"].SucceededDays != 2 || taskAgain.Retention.TaskJob.Overrides["a"].SucceededDays != 2 {
+		t.Fatal("task clone should deep-copy retention overrides")
+	}
 	if task.Retention.TaskExecution == nil || task.Retention.TaskExecution.Overrides == nil || len(task.Retention.TaskExecution.Overrides) != 0 {
 		t.Fatalf("task execution overrides = %#v", task.Retention.TaskExecution)
 	}
@@ -159,10 +179,22 @@ func TestNew_NilAndSparseNested_I17(t *testing.T) {
 	}
 
 	fe := snap.CopyFrontendEnv()
-	nested := fe["nested"].(map[string]any)
-	nested["list"].([]any)[0] = "mutated"
-	if src.FrontendEnv["nested"].(map[string]any)["list"].([]any)[0] != "a" {
-		t.Fatal("env clone should deep-copy nested list")
+	nested, ok := fe["nested"].(map[string]any)
+	if !ok {
+		t.Fatalf("nested env not a map: %#v", fe["nested"])
+	}
+	list, ok := nested["list"].([]any)
+	if !ok || len(list) == 0 {
+		t.Fatalf("nested list unexpected: %#v", nested["list"])
+	}
+	list[0] = "mutated"
+	srcNested, ok := src.FrontendEnv["nested"].(map[string]any)
+	if !ok {
+		t.Fatalf("source nested env not a map: %#v", src.FrontendEnv["nested"])
+	}
+	srcList, ok := srcNested["list"].([]any)
+	if !ok || len(srcList) == 0 || srcList[0] != "a" {
+		t.Fatalf("env clone should deep-copy nested list, source list = %#v", srcNested["list"])
 	}
 
 	emptyAuth := New(&config.Config{Auth: &config.AuthConfig{}})
