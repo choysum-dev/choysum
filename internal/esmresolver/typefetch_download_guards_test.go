@@ -57,12 +57,13 @@ func TestFetchTypeRecursive_DownloadsRelativeImport(t *testing.T) {
 	mainBody := "import type { Child } from './child.d.ts';\nexport type Main = Child;\n"
 	childBody := "export type Child = string;\n"
 	mainURL := ""
-	childURL := ""
+	var childFetched bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/main.d.ts":
 			fmt.Fprint(w, mainBody)
 		case "/child.d.ts":
+			childFetched = true
 			fmt.Fprint(w, childBody)
 		default:
 			http.NotFound(w, r)
@@ -70,8 +71,6 @@ func TestFetchTypeRecursive_DownloadsRelativeImport(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	mainURL = srv.URL + "/main.d.ts"
-	childURL = srv.URL + "/child.d.ts"
-	_ = childURL
 
 	typesDir := t.TempDir()
 	results, transitive, err := fetchTypeRecursive(context.Background(), srv.Client(), typesDir, mainURL, "pkg", "1.0.0", newTypeFetchState(2), nil)
@@ -83,5 +82,8 @@ func TestFetchTypeRecursive_DownloadsRelativeImport(t *testing.T) {
 	}
 	if len(transitive) == 0 {
 		t.Fatal("expected transitive child fetch")
+	}
+	if !childFetched {
+		t.Fatal("expected relative import to fetch child.d.ts from server")
 	}
 }

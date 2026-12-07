@@ -172,7 +172,7 @@ func TestTsconfigPathMappingEquals_AcceptsInterfaceSlice(t *testing.T) {
 }
 
 func TestUpdateTsconfigPaths_FilepathRelFailureSkipsMapping(t *testing.T) {
-	t.Parallel()
+	// Not parallel: overrides package-level filepathRel.
 	dir := t.TempDir()
 	tsconfigPath := filepath.Join(dir, "tsconfig.json")
 	if err := os.WriteFile(tsconfigPath, []byte(`{"compilerOptions":{"paths":{}}}`), 0o644); err != nil {

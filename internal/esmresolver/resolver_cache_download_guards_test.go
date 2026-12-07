@@ -113,8 +113,13 @@ func TestWriteCache_CreateTempFailsInReadOnlyCacheDir(t *testing.T) {
 
 func TestWriteCache_MkdirAllFailsForInvalidBase(t *testing.T) {
 	t.Parallel()
-	r := newTestResolver(t.TempDir())
-	cacheFile := filepath.Join("/dev/null", "cache", "leaf")
+	dir := t.TempDir()
+	base := filepath.Join(dir, "not-a-dir")
+	if err := os.WriteFile(base, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := newTestResolver(dir)
+	cacheFile := filepath.Join(base, "cache", "leaf")
 	err := r.writeCache(cacheFile, []byte("data"))
 	if err == nil {
 		t.Fatal("expected mkdir failure under invalid cache base path")

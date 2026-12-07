@@ -189,7 +189,7 @@ func TestFetchTypesForModuleWithStateAndStats_ModuleProgressTicker(t *testing.T)
 	if err != nil {
 		t.Fatalf("fetch with module progress ticker: %v", err)
 	}
-	if stats.DirectFailed == 0 && stats.DirectTargets != 1 {
+	if stats.DirectTargets != 1 || stats.DirectFailed != 1 {
 		t.Fatalf("stats = %+v", stats)
 	}
 	if msg := ticker.Message(); !strings.Contains(msg, "tickmod") || !strings.Contains(msg, "dep@1.0.0") {
