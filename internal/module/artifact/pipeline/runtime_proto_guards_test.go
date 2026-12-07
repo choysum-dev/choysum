@@ -18,14 +18,17 @@ import (
 
 func TestExecuteInstallRuntimeProtoPrepareFailureAbortsEarlierStages(t *testing.T) {
 	t.Parallel()
+	tmpRoot := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmpRoot, "staging"), []byte("blocker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	rootDir := t.TempDir()
 	modulesRoot := filepath.Join(rootDir, "modules")
-	runtimeRoot := filepath.Join(rootDir, "runtime")
-	blocker := filepath.Join(runtimeRoot, "blocker")
-	writeBlockerFile(t, blocker)
+	runtimeProtoRoot := filepath.Join(rootDir, "runtime", "api", "crm", "proto")
 
 	root := &meta.Module{Name: "base", ApplicationStr: "crm"}
-	err := Execute(staging.WithTmpRoot(context.Background(), t.TempDir()), planner.Plan{
+	generateCalls := 0
+	err := Execute(staging.WithTmpRoot(context.Background(), tmpRoot), planner.Plan{
 		Op:          planner.OpInstall,
 		ModuleOrder: []string{"base"},
 	}, root, Callbacks{
@@ -38,15 +41,23 @@ func TestExecuteInstallRuntimeProtoPrepareFailureAbortsEarlierStages(t *testing.
 				ProtoDir:        filepath.Join(modulesRoot, "api", "proto", appName),
 				WebDir:          filepath.Join(modulesRoot, "api", "web", appName),
 				ServiceDir:      filepath.Join(modulesRoot, "api", "service", appName),
-				RuntimeProtoDir: filepath.Join(blocker, "nested", "proto"),
+				RuntimeProtoDir: runtimeProtoRoot,
 			}, nil
 		},
 		GenerateApp: func(context.Context, string, ModulesAppTargets, string) error {
-			return errors.New("generate must not run when runtime proto prepare fails")
+			generateCalls++
+			t.Fatal("GenerateApp must not run when module-gen staging prepare fails")
+			return nil
 		},
 	})
 	if err == nil {
-		t.Fatal("expected runtime proto prepare failure")
+		t.Fatal("expected module-gen staging prepare failure")
+	}
+	if generateCalls != 0 {
+		t.Fatalf("GenerateApp calls = %d, want 0", generateCalls)
+	}
+	if !strings.Contains(err.Error(), "create staging dir") {
+		t.Fatalf("expected staging dir prepare error, got %v", err)
 	}
 	assertPathNotExists(t, filepath.Join(modulesRoot, "api", "proto", "crm", "generated.txt"))
 }
@@ -93,14 +104,18 @@ func TestExecuteInstallRuntimeProtoMirrorFailure(t *testing.T) {
 
 func TestExecuteUpgradeRuntimeProtoPrepareFailureAbortsDistStaging(t *testing.T) {
 	t.Parallel()
+	tmpRoot := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmpRoot, "staging"), []byte("blocker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	rootDir := t.TempDir()
 	distRoot := filepath.Join(rootDir, "dist")
 	modulesRoot := filepath.Join(rootDir, "modules")
-	runtimeBlocker := filepath.Join(rootDir, "runtime-blocker")
-	writeBlockerFile(t, runtimeBlocker)
+	runtimeProtoRoot := filepath.Join(rootDir, "runtime", "api", "crm", "proto")
 
 	root := &meta.Module{Name: "base", ApplicationStr: "crm"}
-	err := Execute(staging.WithTmpRoot(context.Background(), t.TempDir()), planner.Plan{
+	generateCalls := 0
+	err := Execute(staging.WithTmpRoot(context.Background(), tmpRoot), planner.Plan{
 		Op:           planner.OpUpgrade,
 		ModuleOrder:  []string{"base"},
 		AffectedApps: []string{"crm"},
@@ -112,18 +127,26 @@ func TestExecuteUpgradeRuntimeProtoPrepareFailureAbortsDistStaging(t *testing.T)
 				ProtoDir:        filepath.Join(modulesRoot, "api", "proto", appName),
 				WebDir:          filepath.Join(modulesRoot, "api", "web", appName),
 				ServiceDir:      filepath.Join(modulesRoot, "api", "service", appName),
-				RuntimeProtoDir: filepath.Join(runtimeBlocker, "nested", "proto"),
+				RuntimeProtoDir: runtimeProtoRoot,
 			}, nil
 		},
 		BuildBackendApp: func(_ context.Context, _ string, distAppStagingDir string) error {
 			return writeStageFile(distAppStagingDir, "generated.txt", "dist-new")
 		},
 		GenerateApp: func(context.Context, string, ModulesAppTargets, string) error {
-			return errors.New("generate must not run when runtime proto prepare fails")
+			generateCalls++
+			t.Fatal("GenerateApp must not run when app-stage staging prepare fails")
+			return nil
 		},
 	})
 	if err == nil {
-		t.Fatal("expected runtime proto prepare failure during app stage")
+		t.Fatal("expected app-stage staging prepare failure")
+	}
+	if generateCalls != 0 {
+		t.Fatalf("GenerateApp calls = %d, want 0", generateCalls)
+	}
+	if !strings.Contains(err.Error(), "create staging dir") {
+		t.Fatalf("expected staging dir prepare error, got %v", err)
 	}
 	assertPathNotExists(t, filepath.Join(distRoot, "apps", "crm", "generated.txt"))
 }

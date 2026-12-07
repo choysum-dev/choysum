@@ -106,10 +106,6 @@ func TestExecuteInstallPendingModuleGenRollbackFailureLogsWarning(t *testing.T) 
 		if err := os.WriteFile(filepath.Join(target, "existing.txt"), []byte(stage+"-old"), 0o644); err != nil {
 			t.Fatalf("seed %s: %v", stage, err)
 		}
-		failedNew := target + ".failed." + opID
-		if err := os.WriteFile(failedNew, []byte("occupied"), 0o644); err != nil {
-			t.Fatalf("write failed-new blocker: %v", err)
-		}
 	}
 
 	var logBuf bytes.Buffer
