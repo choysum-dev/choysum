@@ -207,6 +207,29 @@ describe('ChoyDynamicRecordField', () => {
     m.unmount();
   });
 
+  test('when DisplayName equals id, falls back to Title/NameChar', async () => {
+    const Browse = fnRecorder(async (id: string) => ({
+      Id: id,
+      DisplayName: id,
+      Title: '记录-10',
+      NameChar: 'nc',
+    }));
+    const { binding } = makeBinding({ resId: 'rec1', model: 'sandbox.SandboxRecord' });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const el = m.q('[data-anchor="choy.dynamic-record"]') as HTMLElement;
+    expect((el.textContent || '').includes('记录-10')).toBe(true);
+    expect((el.textContent || '').includes('rec1')).toBe(false);
+    m.unmount();
+  });
+
   test('click opens related record via model route index', async () => {
     const VueRouter = await import('vue-router');
     const routes = [
@@ -508,9 +531,9 @@ describe('ChoyDynamicRecordField', () => {
     await flushPromises();
     const ssThrow = mThrow.setupState() as any;
     expect(await ssThrow.makeRelationSearch('q', { limit: 5 }, undefined)).toEqual([]);
-    // setupState unwraps refs; assign Sets/strings directly.
+    // setupState unwraps refs; assign Sets directly.
     ssThrow.hydrateFailedKeys = new Set();
-    ssThrow.hydrateInflightKey = '';
+    ssThrow.hydrateInflightKeys = new Set();
     ssThrow.scheduleHydrate('sandbox.SandboxRecord', 'x1');
     await flushPromises();
     expect(ssThrow.hydrateFailedKeys.has('sandbox.SandboxRecord|x1')).toBe(true);
@@ -536,8 +559,36 @@ describe('ChoyDynamicRecordField', () => {
     release({ Id: 'rec9', Name: 'RecoveredName' });
     await flushPromises();
     await nextTick();
-    expect(String(ss2.hydratedLabel)).toBe('RecoveredName');
+    expect(String(ss2.hydratedLabels.get('sandbox.SandboxRecord|rec9'))).toBe('RecoveredName');
     expect(ss2.hydrateFailedKeys.has('sandbox.SandboxRecord|rec9')).toBe(false);
     m2.unmount();
+  });
+
+  test('list: multiple row keys hydrate into a shared cache without thrashing', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: `Label-${id}` }));
+    const { binding } = makeBinding({ resId: null, model: '' });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'table',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    const rowA = { Model: 'sandbox.A', ResId: 'a1' };
+    const rowB = { Model: 'sandbox.B', ResId: 'b1' };
+    expect(ss.labelFor(rowA, 'a1')).toBe('a1');
+    expect(ss.labelFor(rowB, 'b1')).toBe('b1');
+    await flushPromises();
+    await nextTick();
+    expect(ss.labelFor(rowA, 'a1')).toBe('Label-a1');
+    expect(ss.labelFor(rowB, 'b1')).toBe('Label-b1');
+    const callsAfter = Browse.calls.length;
+    // Re-read both keys: cache hits must not schedule more Browse.
+    expect(ss.labelFor(rowA, 'a1')).toBe('Label-a1');
+    expect(ss.labelFor(rowB, 'b1')).toBe('Label-b1');
+    expect(Browse.calls.length).toBe(callsAfter);
+    m.unmount();
   });
 });

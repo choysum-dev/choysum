@@ -185,10 +185,9 @@ binding.registerFields(resolvedModelProp.value);
 const toView = (raw: any) => (raw ?? null) as V | null;
 const fromView = (v: V | null) => (v ?? null) as any;
 
-const hydratedLabel = ref('');
-const hydratedKey = ref('');
-const hydrateGen = ref(0);
-const hydrateInflightKey = ref('');
+/** Per model|id DisplayName cache — list cells share one field instance across rows. */
+const hydratedLabels = ref<Map<string, string>>(new Map());
+const hydrateInflightKeys = ref<Set<string>>(new Set());
 /** Keys that failed Browse recently; avoid labelFor/watch retry storms until the key changes. */
 const hydrateFailedKeys = ref<Set<string>>(new Set());
 
@@ -229,12 +228,36 @@ function normalizeId(val: unknown): string {
   return String(val).trim();
 }
 
+/**
+ * Pick a human label for display. Prefer DisplayName when it is not just the id
+ * (BaseModel SqlCompute often falls back to Id when Name is absent); then Name /
+ * Title / NameChar; finally the id itself.
+ */
+function labelFromBrowseRow(row: Record<string, unknown> | null | undefined, id: string): string {
+  const candidates = [
+    row?.DisplayName,
+    row?.Name,
+    row?.Title,
+    row?.NameChar,
+  ];
+  for (const raw of candidates) {
+    const s = String(raw ?? '').trim();
+    if (!s) continue;
+    if (s === id) continue;
+    return s;
+  }
+  // DisplayName may equal id when SqlCompute has nothing better; still prefer it over blank.
+  const dn = String(row?.DisplayName ?? '').trim();
+  return dn || id;
+}
+
 function labelFor(record: SlotRecord | (() => any) | undefined, val: unknown): string {
   const id = normalizeId(val);
   if (!id) return '';
   const model = modelFromRecord(record);
   const key = `${model}|${id}`;
-  if (hydratedKey.value === key && hydratedLabel.value) return hydratedLabel.value;
+  const cached = hydratedLabels.value.get(key);
+  if (cached) return cached;
   // Kick hydration for form and table rows; returns id until Browse resolves.
   scheduleHydrate(model, id);
   return id;
@@ -277,10 +300,18 @@ function writeModel(next: string, record?: SlotRecord | (() => any)) {
   rec[resolvedModelProp.value] = next;
 }
 
-function clearId(getter: () => WritableComputedRef<V | null>) {
+function clearId(getter: () => WritableComputedRef<V | null>, record?: SlotRecord | (() => any)) {
+  const prevId = normalizeId(getter().value);
+  const prevModel = modelFromRecord(record);
   getter().value = null as any;
-  hydratedLabel.value = '';
-  hydratedKey.value = '';
+  if (prevId && prevModel) {
+    const key = `${prevModel}|${prevId}`;
+    if (hydratedLabels.value.has(key)) {
+      const next = new Map(hydratedLabels.value);
+      next.delete(key);
+      hydratedLabels.value = next;
+    }
+  }
 }
 
 function onModelSelectChange(
@@ -291,7 +322,7 @@ function onModelSelectChange(
   const trimmed = String(next ?? '').trim();
   if (trimmed === modelFromRecord(record)) return;
   writeModel(trimmed, record);
-  clearId(getter);
+  clearId(getter, record);
 }
 
 function onModelTextChange(
@@ -302,7 +333,7 @@ function onModelTextChange(
   const trimmed = String(next ?? '').trim();
   if (trimmed === modelFromRecord(record)) return;
   writeModel(trimmed, record);
-  clearId(getter);
+  clearId(getter, record);
 }
 
 function onComboboxSelect(
@@ -311,15 +342,17 @@ function onComboboxSelect(
   record?: SlotRecord | (() => any),
 ) {
   if (!opt) {
-    clearId(getter);
+    clearId(getter, record);
     return;
   }
   const id = String(opt.id || '').trim();
   getter().value = (id || null) as any;
   if (id) {
     const label = String(opt.label || '').trim() || id;
-    hydratedLabel.value = label;
-    hydratedKey.value = `${modelFromRecord(record)}|${id}`;
+    const key = `${modelFromRecord(record)}|${id}`;
+    const next = new Map(hydratedLabels.value);
+    next.set(key, label);
+    hydratedLabels.value = next;
   }
 }
 
@@ -404,52 +437,72 @@ function onDisplayValueKeydown(
   onDisplayValueClick(val, record, event as unknown as MouseEvent);
 }
 
-function scheduleHydrate(model: string, id: string) {
-  const key = `${model}|${id}`;
-  if (!model || !id) {
-    hydratedLabel.value = '';
-    hydratedKey.value = '';
-    hydrateInflightKey.value = '';
+function markInflight(key: string, on: boolean) {
+  if (on === hydrateInflightKeys.value.has(key)) return;
+  const next = new Set(hydrateInflightKeys.value);
+  if (on) next.add(key);
+  else next.delete(key);
+  hydrateInflightKeys.value = next;
+}
+
+async function runHydrate(model: string, id: string, key: string) {
+  if (hydratedLabels.value.has(key) || hydrateFailedKeys.value.has(key)) {
+    markInflight(key, false);
     return;
   }
-  if (hydratedKey.value === key && hydratedLabel.value) return;
-  if (hydrateFailedKeys.value.has(key)) return;
-  // Avoid re-entrancy while a Browse for this key is already in flight (labelFor + watch).
-  if (hydrateInflightKey.value === key) return;
-  hydrateInflightKey.value = key;
-  const token = ++hydrateGen.value;
+  // Trigger dependents once for the reserved inflight set (deferred off render).
+  hydrateInflightKeys.value = new Set(hydrateInflightKeys.value);
   let store: { Browse: (id: string, fields?: any) => Promise<any> } | null = null;
   try {
     store = props.createTargetStore
       ? props.createTargetStore(model)
       : (createModelStore(model) as ModelStore<any>);
   } catch {
-    if (hydrateInflightKey.value === key) hydrateInflightKey.value = '';
+    markInflight(key, false);
     hydrateFailedKeys.value = new Set(hydrateFailedKeys.value).add(key);
     return;
   }
-  store
-    .Browse(id, ['Id', 'DisplayName'] as any)
-    .then((row: any) => {
-      if (token !== hydrateGen.value) return;
-      const label = String(row?.DisplayName ?? row?.Name ?? row?.Title ?? '').trim();
-      hydratedLabel.value = label || id;
-      hydratedKey.value = key;
-      if (hydrateFailedKeys.value.has(key)) {
-        const next = new Set(hydrateFailedKeys.value);
-        next.delete(key);
-        hydrateFailedKeys.value = next;
-      }
-      if (hydrateInflightKey.value === key) hydrateInflightKey.value = '';
-    })
-    .catch(() => {
-      // Remember the failure so render/watch does not immediately re-storm Browse.
-      // Changing model/id clears the key via the watcher below.
-      if (token !== hydrateGen.value) return;
-      hydrateFailedKeys.value = new Set(hydrateFailedKeys.value).add(key);
-      if (hydrateInflightKey.value === key) hydrateInflightKey.value = '';
-    });
+  try {
+    const row = await store.Browse(id, ['Id', 'DisplayName', 'Name', 'Title', 'NameChar'] as any);
+    // Drop stale completions only when a newer label already landed for this key.
+    if (hydratedLabels.value.has(key)) {
+      markInflight(key, false);
+      return;
+    }
+    const label = labelFromBrowseRow(row as Record<string, unknown> | null | undefined, id);
+    const nextLabels = new Map(hydratedLabels.value);
+    nextLabels.set(key, label);
+    hydratedLabels.value = nextLabels;
+    if (hydrateFailedKeys.value.has(key)) {
+      const nextFailed = new Set(hydrateFailedKeys.value);
+      nextFailed.delete(key);
+      hydrateFailedKeys.value = nextFailed;
+    }
+    markInflight(key, false);
+  } catch {
+    // Remember the failure so render/watch does not immediately re-storm Browse.
+    // Changing model/id clears the key via the watcher below.
+    if (hydratedLabels.value.has(key)) {
+      markInflight(key, false);
+      return;
+    }
+    hydrateFailedKeys.value = new Set(hydrateFailedKeys.value).add(key);
+    markInflight(key, false);
+  }
 }
+
+function scheduleHydrate(model: string, id: string) {
+  const key = `${model}|${id}`;
+  if (!model || !id) return;
+  if (hydratedLabels.value.has(key)) return;
+  if (hydrateFailedKeys.value.has(key)) return;
+  // Avoid re-entrancy while a Browse for this key is already in flight (labelFor + watch).
+  if (hydrateInflightKeys.value.has(key)) return;
+  // Reserve the key synchronously so parallel labelFor calls dedupe before the async job runs.
+  hydrateInflightKeys.value.add(key);
+  runHydrate(model, id, key);
+}
+
 
 watch(
   [formModel, formId],
