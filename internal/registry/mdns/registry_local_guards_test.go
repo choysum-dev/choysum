@@ -35,11 +35,17 @@ func TestLocalEndpointsLockedFiltersAndNormalizesBindAddresses(t *testing.T) {
 	r.Lock()
 	got := r.localEndpointsLocked("svc")
 	r.Unlock()
-	if len(got) != 2 {
-		t.Fatalf("filtered len = %d, want 2 (%#v)", len(got), got)
+	addrs := make([]string, 0, len(got))
+	for _, ep := range got {
+		if ep == nil || ep.Address == nil {
+			t.Fatalf("unexpected nil endpoint in %#v", got)
+		}
+		addrs = append(addrs, ep.Address.Addr)
 	}
-	if got[0].Address.Addr != "127.0.0.1:8080" {
-		t.Fatalf("wildcard normalize = %q", got[0].Address.Addr)
+	sort.Strings(addrs)
+	want := []string{"127.0.0.1:8080", "127.0.0.1:9090"}
+	if !reflect.DeepEqual(addrs, want) {
+		t.Fatalf("filtered+normalized addrs = %v, want %v", addrs, want)
 	}
 }
 
