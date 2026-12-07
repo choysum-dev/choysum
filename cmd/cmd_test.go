@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	clicompat "github.com/choysum-dev/choysum/internal/cli/compat"
 	clioutput "github.com/choysum-dev/choysum/internal/cli/output"
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	"github.com/choysum-dev/choysum/internal/config/snapshot"
@@ -436,6 +437,43 @@ func TestCommandConstructorExitHelper(t *testing.T) {
 			}
 		})
 		cmd.Run(cmd, []string{"base"})
+	case "install_run_invalid_module_input":
+		cmd := newInstallCmd(exitScope)
+		cmd.Run(cmd, []string{"legacy/auth"})
+	case "install_run_registry_latest_unresolved_compat":
+		cmd := newInstallCmd(exitScope)
+		cmd.Run(cmd, []string{"auth@latest"})
+	case "install_run_registry_latest_invalid_catalog_index":
+		cmd := newInstallCmd(func() scope.Scope {
+			cfg := newCommandExitConfig("cmd-helper-engine")
+			cfg.ModuleCatalogIndexURL = "https://index.example.dev/v1/catalog.json"
+			return &commandExitScope{commandTestScope: commandTestScope{cfg: cfg}}
+		})
+		if err := cmd.Flags().Set("cli-compat-version", "v1.0.0"); err != nil {
+			panic(err)
+		}
+		cmd.Run(cmd, []string{"auth@latest"})
+	case "install_run_invalid_compat_version":
+		cmd := newInstallCmd(exitScope)
+		if err := cmd.Flags().Set("cli-compat-version", "not-a-semver"); err != nil {
+			panic(err)
+		}
+		cmd.Run(cmd, []string{"base"})
+	case "install_run_registry_latest_resolve_failed":
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"modules":{"auth":{"moduleId":"auth","latestVersion":"v1.0.0","package":"@acme/choysum-auth","versions":{}}}}`))
+		}))
+		defer srv.Close()
+		cmd := newInstallCmd(func() scope.Scope {
+			cfg := newCommandExitConfig("cmd-helper-engine")
+			cfg.ModuleCatalogIndexURL = srv.URL + "/v1/index.json"
+			return &commandExitScope{commandTestScope: commandTestScope{cfg: cfg}}
+		})
+		if err := cmd.Flags().Set("cli-compat-version", "v1.0.0"); err != nil {
+			panic(err)
+		}
+		cmd.Run(cmd, []string{"auth@latest"})
 	default:
 		os.Exit(2)
 	}
@@ -1091,8 +1129,17 @@ func TestNewTypeFetchCmd_Run_ToolingContextCanceledReturnsContextError(t *testin
 func runCommandConstructorExit(t *testing.T, scenario string) (string, int) {
 	t.Helper()
 
+	compatPrefix := clicompat.CLICompatVersionEnv + "="
+	filtered := make([]string, 0, len(os.Environ()))
+	for _, entry := range os.Environ() {
+		if strings.HasPrefix(entry, compatPrefix) {
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+
 	cmd := exec.Command(os.Args[0], "-test.run=TestCommandConstructorExitHelper")
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(filtered,
 		commandConstructorHelperEnv+"=1",
 		"CHOYSUM_CMD_CONSTRUCTOR_SCENARIO="+scenario,
 	)
@@ -1888,6 +1935,11 @@ func TestInstallUpgradeUninstallCommandExitPaths(t *testing.T) {
 		{name: "install run wizard with password", scenario: "install_run_wizard_with_password", want: "--setup=wizard cannot be combined", wantCode: 1},
 		{name: "install run setup error", scenario: "install_run_setup_error", want: "initial setup failed", wantCode: 1},
 		{name: "install run setup phase error", scenario: "install_run_setup_phase_error", want: "resolve setup phase", wantCode: 1},
+		{name: "install run invalid module input", scenario: "install_run_invalid_module_input", want: "module input invalid", wantCode: 1},
+		{name: "install run registry latest unresolved compat", scenario: "install_run_registry_latest_unresolved_compat", want: "ERR_CLI_COMPAT_VERSION_UNRESOLVED", wantCode: 1},
+		{name: "install run registry latest invalid catalog index", scenario: "install_run_registry_latest_invalid_catalog_index", want: "index.json", wantCode: 1},
+		{name: "install run registry latest resolve failed", scenario: "install_run_registry_latest_resolve_failed", want: "module install failed", wantCode: 1},
+		{name: "install run invalid compat version", scenario: "install_run_invalid_compat_version", want: "ERR_CLI_COMPAT_VERSION_INVALID", wantCode: 1},
 		{name: "upgrade run invalid setup", scenario: "upgrade_run_invalid_setup", want: "invalid --setup value", wantCode: 1},
 		{name: "upgrade run setup phase error", scenario: "upgrade_run_setup_phase_error", want: "resolve setup phase", wantCode: 1},
 		{name: "upgrade run setup error", scenario: "upgrade_run_setup_error", want: "initial setup failed", wantCode: 1},
