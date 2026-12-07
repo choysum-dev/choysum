@@ -5,13 +5,13 @@ package i18nimport
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
@@ -24,19 +24,29 @@ import (
 
 func newInternalTestScope(t *testing.T) *hookScope {
 	t.Helper()
+	rs, _ := newInternalTestScopeClosable(t)
+	return rs
+}
+
+func newInternalTestScopeClosable(t *testing.T) (*hookScope, func()) {
+	t.Helper()
 	dir := t.TempDir()
 	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "import-guards.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if sqlDB, err := db.DB(); err == nil {
-		t.Cleanup(func() { _ = sqlDB.Close() })
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatalf("db.DB: %v", err)
 	}
+	var once sync.Once
+	closeDB := func() { once.Do(func() { _ = sqlDB.Close() }) }
+	t.Cleanup(closeDB)
 	return &hookScope{
 		ctx:     context.Background(),
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
-	}
+	}, closeDB
 }
 
 func TestUpsertPackagedTermsEmptyArgsNoOp(t *testing.T) {
@@ -153,7 +163,7 @@ msgstr "你好"
 }
 
 func TestImportModuleI18nDirUpsertError(t *testing.T) {
-	rs := newInternalTestScope(t)
+	rs, closeDB := newInternalTestScopeClosable(t)
 	reg := store.NewRegistry(rs)
 	root := t.TempDir()
 	i18nDir := filepath.Join(root, "i18n")
@@ -166,13 +176,9 @@ msgstr "你好"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	old := migrateTranslationTermTable
-	migrateTranslationTermTable = func(scope.Scope, string) error {
-		return errors.New("migrate auth_translation_term: forced")
-	}
-	t.Cleanup(func() { migrateTranslationTermTable = old })
+	closeDB()
 	err := ImportModuleI18nDir(rs, reg, "auth", "auth", root)
-	if err == nil || !strings.Contains(err.Error(), "import zh_CN.po") || !strings.Contains(err.Error(), "forced") {
+	if err == nil || !strings.Contains(err.Error(), "import zh_CN.po") {
 		t.Fatalf("upsert error wrap: %v", err)
 	}
 }

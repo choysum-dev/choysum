@@ -4,6 +4,8 @@
 package sync
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -152,8 +154,8 @@ msgstr ""
 	if err := os.Mkdir(poPath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil {
-		t.Fatal("po path that is a directory should fail")
+	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil || !(strings.Contains(err.Error(), "zh_CN.po") || strings.Contains(err.Error(), "is a directory") || strings.Contains(err.Error(), "directory")) {
+		t.Fatalf("po path that is a directory: %v", err)
 	}
 }
 
@@ -181,7 +183,7 @@ msgstr ""
 		_ = f.Close()
 		t.Skip("filesystem ignores mode 0555")
 	}
-	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil {
-		t.Fatal("unwritable i18n dir should fail Create")
+	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil || !(strings.Contains(err.Error(), "zh_CN.po") || strings.Contains(err.Error(), "permission denied") || errors.Is(err, fs.ErrPermission)) {
+		t.Fatalf("unwritable i18n dir Create: %v", err)
 	}
 }

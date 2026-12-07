@@ -4,6 +4,8 @@
 package status
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -226,7 +228,7 @@ msgstr "你好"
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil || !(strings.Contains(err.Error(), "permission denied") || strings.Contains(err.Error(), "zh_CN.po") || os.IsPermission(err)) {
+	}); err == nil || !(errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "zh_CN.po")) {
 		t.Fatalf("unreadable po: %v", err)
 	}
 
@@ -245,7 +247,7 @@ msgstr "你好"
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil || !(strings.Contains(err.Error(), "permission denied") || strings.Contains(err.Error(), "demo.pot") || os.IsPermission(err)) {
+	}); err == nil || !(errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "demo.pot")) {
 		t.Fatalf("unreadable pot: %v", err)
 	}
 }
@@ -348,7 +350,7 @@ msgstr ""
 		ModulesPath: root,
 		Modules:     []string{"demo"},
 		Lang:        "zh_CN",
-	}); err == nil || !strings.Contains(err.Error(), "extract") {
+	}); err == nil || !(errors.Is(err, fs.ErrPermission) || (strings.Contains(err.Error(), "extract") && strings.Contains(err.Error(), "a.ts"))) {
 		t.Fatalf("extract failure: %v", err)
 	}
 }
