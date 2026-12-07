@@ -5,7 +5,9 @@ package i18nimport
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -157,8 +159,8 @@ msgstr "你好"
 	if _, readErr := os.ReadFile(poPath); readErr == nil {
 		t.Skip("filesystem ignores mode 000")
 	}
-	if err := ImportModuleI18nDir(rs, reg, "auth", "auth", root); err == nil {
-		t.Fatal("unreadable po should fail")
+	if err := ImportModuleI18nDir(rs, reg, "auth", "auth", root); err == nil || !(errors.Is(err, fs.ErrPermission) || strings.Contains(err.Error(), "zh_CN.po")) {
+		t.Fatalf("unreadable po: %v", err)
 	}
 }
 

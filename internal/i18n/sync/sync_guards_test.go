@@ -154,7 +154,7 @@ msgstr ""
 	if err := os.Mkdir(poPath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil || !(strings.Contains(err.Error(), "zh_CN.po") || strings.Contains(err.Error(), "is a directory") || strings.Contains(err.Error(), "directory")) {
+	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil || !strings.Contains(err.Error(), "zh_CN.po") {
 		t.Fatalf("po path that is a directory: %v", err)
 	}
 }

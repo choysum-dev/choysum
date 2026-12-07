@@ -96,7 +96,7 @@ msgstr "你好"
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil || !strings.Contains(err.Error(), "parse") {
+	}); err == nil || !strings.Contains(err.Error(), "demo.pot") {
 		t.Fatalf("invalid pot: %v", err)
 	}
 
@@ -188,7 +188,7 @@ msgstr ""
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil || !strings.Contains(err.Error(), "parse") {
+	}); err == nil || !strings.Contains(err.Error(), "zh_CN.po") {
 		t.Fatalf("invalid po: %v", err)
 	}
 }
