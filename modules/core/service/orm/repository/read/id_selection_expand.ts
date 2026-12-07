@@ -6,27 +6,27 @@ import { dial as defaultDial } from '../../model/model_pool';
 import { asObjectRecord } from '../../../../utils/object';
 import type { ObjectRecord } from '../../../../utils/types';
 
-/** One-hop *Ref nested selection to expand via dial after the host Search/Browse. */
-export type RefExpandEntry = {
+/** One-hop ManyToOneId/ManyToManyIds nested selection to expand via dial after the host Search/Browse. */
+export type IdExpandEntry = {
   root: string;
   targetModel: string;
   leaves: string[];
-  /** ManyToOneRef = scalar FK; ManyToManyRef = id list column. */
+  /** ManyToOneId = scalar FK; ManyToManyIds = id list column. */
   cardinality: 'one' | 'many';
 };
 
-export type RefExpandPlan = RefExpandEntry[];
+export type IdExpandPlan = IdExpandEntry[];
 
 type SearchableService = {
   Search: (condition: unknown, options?: unknown) => Promise<unknown>;
 };
 
-export type RefExpandDial = (fullModelName: string) => SearchableService | null | undefined;
+export type IdExpandDial = (fullModelName: string) => SearchableService | null | undefined;
 
 /** Max ids per dial Search `in` clause. */
-export const REF_SELECTION_EXPAND_IN_CHUNK = 200;
+export const ID_SELECTION_EXPAND_IN_CHUNK = 200;
 
-function resolveRefTargetModel(fieldMeta: { relation?: unknown } | undefined): string {
+function resolveIdTargetModel(fieldMeta: { relation?: unknown } | undefined): string {
   const relation = asObjectRecord(fieldMeta?.relation);
   const target = relation?.targetModel;
   if (typeof target !== 'string') return '';
@@ -35,9 +35,9 @@ function resolveRefTargetModel(fieldMeta: { relation?: unknown } | undefined): s
   return trimmed;
 }
 
-function refCardinality(fieldType: string | undefined): 'one' | 'many' | undefined {
-  if (fieldType === 'ManyToOneRef') return 'one';
-  if (fieldType === 'ManyToManyRef') return 'many';
+function idCardinality(fieldType: string | undefined): 'one' | 'many' | undefined {
+  if (fieldType === 'ManyToOneId') return 'one';
+  if (fieldType === 'ManyToManyIds') return 'many';
   return undefined;
 }
 
@@ -61,34 +61,26 @@ function mergeLeaves(existing: string[] | undefined, subFields: unknown[]): stri
 }
 
 /**
- * Peels ManyToOneRef / ManyToManyRef nested FieldSelection objects out of Search `fields`.
+ * Peels ManyToOneId / ManyToManyIds nested FieldSelection objects out of Search `fields`.
  * Keeps the FK root as a scalar/list column so the host query returns ids for dial expand.
  * True ManyToOne / O2M / M2M nested selections are left unchanged for SQL relation load.
  */
-export function peelManyToOneRefNestedSelection(
+export function peelManyToOneIdNestedSelection(
   meta: ModelMetadata,
   fields: unknown[]
-): { fields: unknown[]; plan: RefExpandPlan } {
-  return peelRefNestedSelection(meta, fields);
-}
-
-/** @see peelManyToOneRefNestedSelection */
-export function peelRefNestedSelection(
-  meta: ModelMetadata,
-  fields: unknown[]
-): { fields: unknown[]; plan: RefExpandPlan } {
+): { fields: unknown[]; plan: IdExpandPlan } {
   if (!Array.isArray(fields) || fields.length === 0) {
     return { fields: Array.isArray(fields) ? fields : [], plan: [] };
   }
 
-  const planByRoot = new Map<string, RefExpandEntry>();
+  const planByRoot = new Map<string, IdExpandEntry>();
   const cleaned: unknown[] = [];
   const scalarRoots = new Set<string>();
 
   for (const field of fields) {
     if (typeof field === 'string') {
       const name = field.trim();
-      // Dedupe when the same root also appears as a peeled Ref nested selection.
+      // Dedupe when the same root also appears as a peeled Id nested selection.
       if (name && !scalarRoots.has(name)) {
         cleaned.push(name);
         scalarRoots.add(name);
@@ -110,13 +102,13 @@ export function peelRefNestedSelection(
     }
 
     const fieldMeta = meta.fields?.get(root) as { type?: string; relation?: unknown } | undefined;
-    const cardinality = refCardinality(fieldMeta?.type);
+    const cardinality = idCardinality(fieldMeta?.type);
     if (!cardinality) {
       cleaned.push(field);
       continue;
     }
 
-    const targetModel = resolveRefTargetModel(fieldMeta);
+    const targetModel = resolveIdTargetModel(fieldMeta);
     if (!targetModel) {
       cleaned.push(field);
       continue;
@@ -160,7 +152,7 @@ function collectOneIds(records: ObjectRecord[], root: string): string[] {
   return ids;
 }
 
-/** Collect bare string ids from ManyToManyRef lists; object entries are already expanded. */
+/** Collect bare string ids from ManyToManyIds lists; object entries are already expanded. */
 function collectManyIds(records: ObjectRecord[], root: string): string[] {
   const ids: string[] = [];
   const seen = new Set<string>();
@@ -198,22 +190,13 @@ function entryHasLabel(entry: unknown): boolean {
 }
 
 /**
- * Rewrites scalar *Ref FK ids into nested maps/lists using dial Search on the target model.
+ * Rewrites scalar ManyToOneId / ManyToManyIds values into nested maps/lists using dial Search.
  * Soft-fails per target (keeps scalars) when dial or Search fails.
  */
-export async function expandManyToOneRefSelection(
+export async function expandManyToOneIdSelection(
   records: ObjectRecord[],
-  plan: RefExpandPlan,
-  dialFn: RefExpandDial = defaultDial as RefExpandDial
-): Promise<void> {
-  return expandRefSelection(records, plan, dialFn);
-}
-
-/** @see expandManyToOneRefSelection */
-export async function expandRefSelection(
-  records: ObjectRecord[],
-  plan: RefExpandPlan,
-  dialFn: RefExpandDial = defaultDial as RefExpandDial
+  plan: IdExpandPlan,
+  dialFn: IdExpandDial = defaultDial as IdExpandDial
 ): Promise<void> {
   if (!Array.isArray(records) || records.length === 0 || !Array.isArray(plan) || plan.length === 0) {
     return;
@@ -236,8 +219,8 @@ export async function expandRefSelection(
       const svc = dialFn(targetModel);
       if (!svc || typeof svc.Search !== 'function') continue;
 
-      for (let i = 0; i < ids.length; i += REF_SELECTION_EXPAND_IN_CHUNK) {
-        const chunk = ids.slice(i, i + REF_SELECTION_EXPAND_IN_CHUNK);
+      for (let i = 0; i < ids.length; i += ID_SELECTION_EXPAND_IN_CHUNK) {
+        const chunk = ids.slice(i, i + ID_SELECTION_EXPAND_IN_CHUNK);
         try {
           const rows = await svc.Search(['Id', 'in', chunk], { fields: leaves });
           if (!Array.isArray(rows)) continue;

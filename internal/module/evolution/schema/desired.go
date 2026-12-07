@@ -218,7 +218,7 @@ func columnSpecFromField(field *meta.Field, model *meta.Model) (*ColumnSpec, err
 		}
 	}
 
-	if typeStr == "ManyToOne" || typeStr == "ManyToOneRef" || typeStr == "DynamicRecord" {
+	if typeStr == "ManyToOne" || typeStr == "ManyToOneId" || typeStr == "Reference" {
 		if col.PhysicalType == typeStr || col.PhysicalType == "" {
 			col.PhysicalType = "char"
 		}
@@ -238,7 +238,7 @@ func columnSpecFromField(field *meta.Field, model *meta.Model) (*ColumnSpec, err
 			col.Indexed = true
 		}
 	}
-	if typeStr == "ManyToManyRef" && (col.PhysicalType == typeStr || col.PhysicalType == "") {
+	if typeStr == "ManyToManyIds" && (col.PhysicalType == typeStr || col.PhysicalType == "") {
 		col.PhysicalType = "jsonobject"
 	}
 	if typeStr == "properties" && (col.PhysicalType == typeStr || col.PhysicalType == "") {

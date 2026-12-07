@@ -54,7 +54,7 @@ export async function runDefaultGetPipeline<T extends BaseModel>(
         if (eff[name] === undefined) continue;
         const fm = meta.fields.get(name);
         const modelField =
-          fm?.type === 'DynamicRecord' ? String(fm.modelField || '').trim() : '';
+          fm?.type === 'Reference' ? String(fm.modelField || '').trim() : '';
         // Do not pair a saved default id with an explicitly different sibling model.
         if (
           modelField &&

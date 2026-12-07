@@ -131,9 +131,9 @@ type FieldMetadata struct {
 	ScaleField *string `json:"scaleField,omitempty"`
 	// CurrencyField points to the sibling currency relation for monetary fields.
 	CurrencyField *string `json:"currencyField,omitempty"`
-	// ModelField points to the sibling model-name field for DynamicRecord.
+	// ModelField points to the sibling model-name field for Reference.
 	ModelField *string `json:"modelField,omitempty"`
-	// SelectionModels is a JS array literal of allowed fullModelName values for DynamicRecord.
+	// SelectionModels is a JS array literal of allowed fullModelName values for Reference.
 	SelectionModels *string `json:"selectionModels,omitempty"`
 }
 

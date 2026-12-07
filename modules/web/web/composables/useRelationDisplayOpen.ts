@@ -19,7 +19,7 @@ export type UseRelationDisplayOpenOpts = {
 };
 
 /**
- * Display-mode open for M2O / M2ORef: clickable when a host listens for value-click
+ * Display-mode open for M2O / M2OId: clickable when a host listens for value-click
  * or the model-route index has a detail route for the relation model.
  */
 export function useRelationDisplayOpen(opts: UseRelationDisplayOpenOpts): {

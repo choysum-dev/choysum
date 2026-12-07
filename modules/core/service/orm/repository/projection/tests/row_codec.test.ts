@@ -16,8 +16,8 @@ test('repository row codec encodes relation, jsonobject, decimal and ignores int
   const meta = {
     fields: new Map<string, any>([
       ['Owner', { type: 'ManyToOne', column: { name: 'Owner' } }],
-      ['RemoteId', { type: 'ManyToOneRef', column: { name: 'RemoteId' } }],
-      ['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }],
+      ['RemoteId', { type: 'ManyToOneId', column: { name: 'RemoteId' } }],
+      ['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }],
       ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
       ['Amount', { type: 'decimal', name: 'Amount', column: { name: 'Amount', precision: 6, scaleField: 'AmountScale' } }],
       ['AmountScale', { type: 'int', column: { name: 'AmountScale' } }],
@@ -52,7 +52,7 @@ test('repository row codec decodes jsonobject, decimal hidden scale alias and ma
       ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
       ['Amount', { type: 'decimal', column: { name: 'Amount', precision: 6, scaleField: 'AmountScale' } }],
       ['AmountScale', { type: 'int', column: { name: 'AmountScale' } }],
-      ['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }],
+      ['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }],
     ]),
   } as any;
 
@@ -124,8 +124,8 @@ test('repository row codec encode/decode cover many2one-ref and many2many-ref fa
   const meta = {
     fields: new Map<string, any>([
       ['Owner', { type: 'ManyToOne', column: { name: 'Owner' } }],
-      ['RemoteId', { type: 'ManyToOneRef', column: { name: 'RemoteId' } }],
-      ['Tags', { type: 'ManyToManyRef', column: { name: 'Tags' } }],
+      ['RemoteId', { type: 'ManyToOneId', column: { name: 'RemoteId' } }],
+      ['Tags', { type: 'ManyToManyIds', column: { name: 'Tags' } }],
       ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
       ['Amount', { type: 'decimal', name: 'Amount', column: { name: 'Amount', scaleField: 'Scale' } }],
       ['Scale', { type: 'int', column: { name: 'Scale' } }],
@@ -149,7 +149,7 @@ test('repository row codec encode/decode cover many2one-ref and many2many-ref fa
   const decoded = decodeFromDb(
     {
       fields: new Map<string, any>([
-        ['Tags', { type: 'ManyToManyRef', column: { name: 'Tags' } }],
+        ['Tags', { type: 'ManyToManyIds', column: { name: 'Tags' } }],
         ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
       ]),
     } as any,
@@ -164,7 +164,7 @@ test('repository row codec encode/decode cover many2one-ref and many2many-ref fa
 
   const decodedScalar = decodeFromDb(
     {
-      fields: new Map<string, any>([['Tags', { type: 'ManyToManyRef', column: { name: 'Tags' } }]]),
+      fields: new Map<string, any>([['Tags', { type: 'ManyToManyIds', column: { name: 'Tags' } }]]),
     } as any,
     { Tags: 9 } as any
   ) as any;
@@ -175,8 +175,8 @@ test('repository row codec handles passthrough inputs and explicit relation ref 
   const meta = {
     fields: new Map<string, any>([
       ['Owner', { type: 'ManyToOne', column: { name: 'Owner' } }],
-      ['RemoteId', { type: 'ManyToOneRef', column: { name: 'RemoteId' } }],
-      ['Tags', { type: 'ManyToManyRef', column: { name: 'Tags' } }],
+      ['RemoteId', { type: 'ManyToOneId', column: { name: 'RemoteId' } }],
+      ['Tags', { type: 'ManyToManyIds', column: { name: 'Tags' } }],
     ]),
   } as any;
 
@@ -197,7 +197,7 @@ test('repository row codec handles passthrough inputs and explicit relation ref 
 test('repository row codec decodes early-return and many2many array/null branches', () => {
   const meta = {
     fields: new Map<string, any>([
-      ['Tags', { type: 'ManyToManyRef', column: { name: 'Tags' } }],
+      ['Tags', { type: 'ManyToManyIds', column: { name: 'Tags' } }],
       ['Amount', { type: 'decimal', column: { name: 'Amount', scaleField: 'AmountScale' } }],
     ]),
   } as any;
@@ -310,7 +310,7 @@ test('repository row codec encodeForDb sanitize html and null blank markup', () 
 test('repository row codec monetary quantize uses currency digits and E1 without currency', () => {
   const meta = {
     fields: new Map<string, any>([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
     ]),
   } as any;
@@ -362,7 +362,7 @@ test('repository row codec decimal soft-fallback and Decimal instance decode', (
 
   const monetaryMeta = {
     fields: new Map<string, any>([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
     ]),
   } as any;

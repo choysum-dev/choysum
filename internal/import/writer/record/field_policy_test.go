@@ -16,8 +16,8 @@ func TestFieldIsManyToOne(t *testing.T) {
 	if !FieldIsManyToOne(&meta.Field{FieldType: "ManyToOne"}) {
 		t.Fatal("ManyToOne")
 	}
-	if !FieldIsManyToOne(&meta.Field{FieldType: "manytooneref"}) {
-		t.Fatal("ManyToOneRef")
+	if !FieldIsManyToOne(&meta.Field{FieldType: "manytooneid"}) {
+		t.Fatal("ManyToOneId")
 	}
 	if !FieldIsManyToOne(&meta.Field{Relation: "ManyToOne"}) {
 		t.Fatal("Relation")

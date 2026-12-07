@@ -15,7 +15,7 @@ class CovWidget extends BaseModel {
   @Field({ type: 'ManyToOne', relation: { targetModel: () => CovWidget } as any })
   ParentId?: CovWidget;
 
-  @Field({ type: 'ManyToOneRef', relation: { targetModel: () => CovWidget } as any })
+  @Field({ type: 'ManyToOneId', relation: { targetModel: () => CovWidget } as any })
   ParentRef?: CovWidget;
 
   @Field({ type: 'image' })

@@ -178,7 +178,7 @@ export function validateRelationShapeFields(meta: ModelMetadata, input: SelectRe
     if (value === null || value === undefined) return;
 
     const fieldType = fieldMeta.type;
-    if (fieldType !== 'ManyToOne' && fieldType !== 'ManyToOneRef') return;
+    if (fieldType !== 'ManyToOne' && fieldType !== 'ManyToOneId') return;
 
     if (isValidReferenceScalar(value) || isValidReferenceObject(value)) {
       return;

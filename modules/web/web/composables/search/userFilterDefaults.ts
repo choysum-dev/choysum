@@ -16,7 +16,7 @@ export type UserFilterRow = Partial<Pick<UserFilter, 'Id' | 'Name' | 'IsDefault'
   CreatedAt?: Date | string | null;
 };
 
-/** Normalize ManyToOneRef nested `{ Id }` or bare id to a trimmed string (empty if shared/missing). */
+/** Normalize ManyToOneId nested `{ Id }` or bare id to a trimmed string (empty if shared/missing). */
 export function resolveUserFilterUserId(userId: unknown): string {
   if (userId == null || userId === '') return '';
   if (typeof userId === 'object') {

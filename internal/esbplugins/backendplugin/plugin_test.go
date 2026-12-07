@@ -1871,7 +1871,7 @@ func TestBackendPluginSetFieldMeta(t *testing.T) {
 						Name:           "Field",
 						ModuleSpecPath: fieldDecoratorModuleSpec,
 						ReferenceIdent: fieldDecoratorReferenceIdent,
-						Arguments:      []*meta.Argument{{Value: `{"type":"ManyToOneRef","targetModel":"auth.Category"}`, Type: "ObjectLiteral"}},
+						Arguments:      []*meta.Argument{{Value: `{"type":"ManyToOneId","targetModel":"auth.Category"}`, Type: "ObjectLiteral"}},
 					}},
 				},
 				{
@@ -1880,7 +1880,7 @@ func TestBackendPluginSetFieldMeta(t *testing.T) {
 						Name:           "Field",
 						ModuleSpecPath: fieldDecoratorModuleSpec,
 						ReferenceIdent: fieldDecoratorReferenceIdent,
-						Arguments:      []*meta.Argument{{Value: `{"type":"ManyToManyRef","targetModel":"auth.Tag"}`, Type: "ObjectLiteral"}},
+						Arguments:      []*meta.Argument{{Value: `{"type":"ManyToManyIds","targetModel":"auth.Tag"}`, Type: "ObjectLiteral"}},
 					}},
 				},
 			},

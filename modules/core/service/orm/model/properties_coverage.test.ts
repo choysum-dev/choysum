@@ -47,7 +47,7 @@ class PpCovTask extends BaseModel {
   ProjectId!: PpCovProject;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'ppcov.PpCovProject' },
   })
   ProjectRef!: PpCovProject;
@@ -706,7 +706,7 @@ test('properties write stores __proto__ as own data key', async () => {
 test('properties_definition metadata PP6 edges', () => {
   expect(isPropertiesContainerRelationField(undefined)).toBe(false);
   expect(isPropertiesContainerRelationField({ type: 'varchar' } as any)).toBe(false);
-  expect(isPropertiesContainerRelationField({ type: 'ManyToOneRef' } as any)).toBe(true);
+  expect(isPropertiesContainerRelationField({ type: 'ManyToOneId' } as any)).toBe(true);
 
   validateModelPropertiesDefinitionFields({ fields: undefined } as any);
   validateModelPropertiesDefinitionFields({
@@ -728,11 +728,11 @@ test('properties_definition metadata PP6 edges', () => {
         ['Props', { name: 'Props', type: 'properties', definition: '  Name  ' }],
       ]),
     } as any)
-  ).toThrow(/ManyToOne or ManyToOneRef/);
+  ).toThrow(/ManyToOne or ManyToOneId/);
 
   validateModelPropertiesDefinitionFields({
     fields: new Map([
-      ['ParentId', { name: 'ParentId', type: 'ManyToOneRef' }],
+      ['ParentId', { name: 'ParentId', type: 'ManyToOneId' }],
       ['Props', { name: 'Props', type: 'properties', definition: 'ParentId' }],
       ['AppProps', { name: 'AppProps', type: 'properties' }],
       ['Skip', null],
@@ -802,7 +802,7 @@ test('properties coverage: remaining branch edges for 100% patch', async () => {
     __clearLookupPropertyDefinitionModelForTest();
   }
 
-  // ManyToOneRef targetModel "app." → empty last segment falls back to trimmed
+  // ManyToOneId targetModel "app." → empty last segment falls back to trimmed
   const taskMeta = MetadataStorage.instance.getModelMetadata(PpCovTask as any);
   const refFm = taskMeta.fields.get('ProjectRef')!;
   const prevRelation = refFm.relation;

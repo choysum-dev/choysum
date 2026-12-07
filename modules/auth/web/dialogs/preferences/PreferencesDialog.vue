@@ -137,7 +137,7 @@ SPDX-License-Identifier: Apache-2.0
                     <div class="space-y-1.5">
                       <div class="text-sm font-medium text-foreground">{{ _t('Locale') }}</div>
                       <div class="choy-preferences-dialog__setting">
-                        <ChoyManyToOneRefField
+                        <ChoyManyToOneIdField
                           :store="userStore"
                           prop="LanguageId"
                           :label="_t('Language')"
@@ -227,7 +227,7 @@ import {
   ChoyDialogTitle,
   ChoyFormView,
   ChoyImageField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoyMessage,
   ChoySelectionField,
   ChoySlotField,

@@ -75,7 +75,7 @@ export default class StoredContent extends BaseModel {
    * Company that owns the stored payload.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,

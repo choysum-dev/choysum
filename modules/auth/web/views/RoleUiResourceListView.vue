@@ -15,8 +15,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
     <ChoySelectionField prop="Mode" :store="store" />
-    <ChoyManyToOneRefField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneRefField prop="MetaUiResourceId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
@@ -26,7 +26,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
+import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 
 defineOptions({ name: 'RoleUiResourceListView', inheritAttrs: true });

@@ -39,14 +39,14 @@ class AuditUidFieldsGetProbe extends BaseModel {
   Name!: string;
 }
 
-test('BaseModel audit uid fields are ManyToOneRef to auth.User with copy:false', () => {
+test('BaseModel audit uid fields are ManyToOneId to auth.User with copy:false', () => {
   const meta = MetadataStorage.instance.getModelMetadata(AuditUidFieldsGetProbe as any);
   for (const name of ['CreatedUid', 'UpdatedUid', 'DeletedUid'] as const) {
     const field = meta.fields.get(name);
-    expect(field?.type).toBe('ManyToOneRef');
+    expect(field?.type).toBe('ManyToOneId');
     expect((field as any)?.relation?.targetModel).toBe('auth.User');
     expect(field?.copy).toBe(false);
-    // ManyToOneRef forbids onDelete — orphan ids are kept.
+    // ManyToOneId forbids onDelete — orphan ids are kept.
     expect((field as any)?.relation?.onDelete).toBeUndefined();
   }
 });
@@ -65,9 +65,9 @@ test('FieldsGet exposes audit uid fields without requiring auth.User registratio
       ['CreatedUid', 'UpdatedUid', 'DeletedUid'],
       ['type', 'copy', 'string']
     );
-    expect(out.CreatedUid?.type).toBe('ManyToOneRef');
-    expect(out.UpdatedUid?.type).toBe('ManyToOneRef');
-    expect(out.DeletedUid?.type).toBe('ManyToOneRef');
+    expect(out.CreatedUid?.type).toBe('ManyToOneId');
+    expect(out.UpdatedUid?.type).toBe('ManyToOneId');
+    expect(out.DeletedUid?.type).toBe('ManyToOneId');
     expect(out.CreatedUid?.copy).toBe(false);
     expect(out.UpdatedUid?.copy).toBe(false);
     expect(out.DeletedUid?.copy).toBe(false);

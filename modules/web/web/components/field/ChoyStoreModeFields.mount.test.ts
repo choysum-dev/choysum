@@ -29,11 +29,11 @@ import ChoyJsonField from './ChoyJsonField.vue';
 import ChoyImageField from './ChoyImageField.vue';
 import ChoyVirtualField from './ChoyVirtualField.vue';
 import ChoyManyToOneField from './ChoyManyToOneField.vue';
-import ChoyManyToOneRefField from './ChoyManyToOneRefField.vue';
+import ChoyManyToOneIdField from './ChoyManyToOneIdField.vue';
 import ChoyManyToManyField from './ChoyManyToManyField.vue';
-import ChoyManyToManyRefField from './ChoyManyToManyRefField.vue';
-import ChoyManyToManyRefTagsField from './ChoyManyToManyRefTagsField.vue';
-import ChoyManyToManyRefTreeField from './ChoyManyToManyRefTreeField.vue';
+import ChoyManyToManyIdsField from './ChoyManyToManyIdsField.vue';
+import ChoyManyToManyIdsTagsField from './ChoyManyToManyIdsTagsField.vue';
+import ChoyManyToManyIdsTreeField from './ChoyManyToManyIdsTreeField.vue';
 import ChoyOneToManyField from './ChoyOneToManyField.vue';
 import ChoyOneToManyKanbanField from './ChoyOneToManyKanbanField.vue';
 import ChoyFieldBase from './ChoyFieldBase.vue';
@@ -243,11 +243,11 @@ describe('Choy store-mode field hosts', () => {
   test('parallel relation fields bind ChoyFieldBase when store+prop set', async () => {
     const relation: Array<[any, string]> = [
       [ChoyManyToOneField, 'CompanyId'],
-      [ChoyManyToOneRefField, 'CurrencyId'],
+      [ChoyManyToOneIdField, 'CurrencyId'],
       [ChoyManyToManyField, 'RoleIds'],
-      [ChoyManyToManyRefField, 'TagTableRefIds'],
-      [ChoyManyToManyRefTagsField, 'TagIds'],
-      [ChoyManyToManyRefTreeField, 'CategoryIds'],
+      [ChoyManyToManyIdsField, 'TagTableRefIds'],
+      [ChoyManyToManyIdsTagsField, 'TagIds'],
+      [ChoyManyToManyIdsTreeField, 'CategoryIds'],
       [ChoyOneToManyKanbanField, 'Contacts'],
     ];
     for (const [Comp, prop] of relation) {

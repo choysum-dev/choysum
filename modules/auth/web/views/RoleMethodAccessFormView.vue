@@ -38,13 +38,13 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaApplicationId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaModelId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaServiceId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaServiceId" />
         </ChoyCol>
         <ChoyCol :span="6">
           <ChoySelectionField :store="store" prop="LogicalModelName" />
@@ -80,7 +80,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
+import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { methodAccessActions } from './role_method_access_actions';
 

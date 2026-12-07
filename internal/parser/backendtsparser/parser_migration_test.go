@@ -1590,7 +1590,7 @@ export default class MigrationModel extends BaseModel {
   @Field({ type: 'ManyToMany', relation: { targetModel: () => BaseModel, inverseField: 'Tags' } })
   public Tags: any
 
-  @Field({ type: 'ManyToManyRef', relation: { targetModel: () => BaseModel } })
+  @Field({ type: 'ManyToManyIds', relation: { targetModel: () => BaseModel } })
   public TagIds: any
 }
 `
@@ -1633,7 +1633,7 @@ export default class MigrationModel extends BaseModel {
 		t.Fatalf("TagIds resolved spec: err=%v spec=%v", err, tagIdsSpec)
 	}
 	if tagIdsSpec.Structural.ColumnType != "jsonobject" {
-		t.Fatalf("expected ManyToManyRef columnType jsonobject, got %s", tagIdsSpec.Structural.ColumnType)
+		t.Fatalf("expected ManyToManyIds columnType jsonobject, got %s", tagIdsSpec.Structural.ColumnType)
 	}
 }
 

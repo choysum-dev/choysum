@@ -24,12 +24,12 @@ const SORTABLE_LIST_FIELD_TYPES = new Set([
   'time',
   'selection',
   'manytoone',
-  'manytooneref',
+  'manytooneid',
 ]);
 
 const NON_SORTABLE_LIST_FIELD_TYPES = new Set([
   'manytomany',
-  'manytomanyref',
+  'manytomanyids',
   'onetomany',
   'image',
   'binary',

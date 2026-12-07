@@ -868,7 +868,7 @@ test('UpdateOperations.Update includes monetary currencyField companions on lock
   const updateCalls: any[] = [];
 
   try {
-    meta.fields.set('CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } });
+    meta.fields.set('CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } });
     meta.fields.set('Amount', { type: 'monetary', column: { currencyField: 'CurrencyId' } });
     meta.computeGraph = undefined;
 
@@ -1057,7 +1057,7 @@ test('UpdateOperations.Update keeps monetary currency already present in the upd
   const updateCalls: any[] = [];
 
   try {
-    meta.fields.set('CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } });
+    meta.fields.set('CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } });
     meta.fields.set('Amount', { type: 'monetary', column: { currencyField: 'CurrencyId' } });
     meta.computeGraph = undefined;
 
@@ -1126,7 +1126,7 @@ test('UpdateOperations.Update writes monetary compute follow-up with currency co
   const updateCalls: any[] = [];
 
   try {
-    meta.fields.set('CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } });
+    meta.fields.set('CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } });
     meta.fields.set('Amount', { type: 'monetary', column: { currencyField: 'CurrencyId' } });
     meta.fields.set('Total', { type: 'monetary', column: { currencyField: 'CurrencyId' } });
     meta.fields.set('Lines', { type: 'OneToMany', relation: { targetModel: () => ChildModel, inverseField: 'ParentId' } });

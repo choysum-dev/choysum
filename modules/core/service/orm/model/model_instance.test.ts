@@ -19,7 +19,7 @@ class ModelInstanceDynamicHarness extends BaseModel {
   @Field({ type: 'varchar', size: 120 })
   Model!: string;
 
-  @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 })
+  @Field({ type: 'Reference', modelField: 'Model', size: 20 })
   ResId!: string;
 }
 
@@ -73,7 +73,7 @@ test('updateModelInstance returns instance when nothing changed', async () => {
   expect(out).toBe(instance);
 });
 
-test('updateModelInstance normalizes DynamicRecord pairs before write', async () => {
+test('updateModelInstance normalizes Reference pairs before write', async () => {
   const originalGetRepository = RepositoryFactory.getRepository;
   const originalPrepareForUpdate = RelationFactory.prepareForUpdate;
   const updatePayloads: any[] = [];

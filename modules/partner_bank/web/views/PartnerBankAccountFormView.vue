@@ -18,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
     <div class="flex flex-col gap-2">
       <ChoyGrid :cols="12">
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField
+          <ChoyManyToOneIdField
             :store="store"
             prop="BankId"
             :searchView="BankListView"
@@ -88,7 +88,7 @@ import {
   ChoyManyToOneField,
   ChoySelectionField,
   ChoyVarcharField,
-  type ChoyViewMode as ViewMode,  ChoyManyToOneRefField} from '@/web';
+  type ChoyViewMode as ViewMode,  ChoyManyToOneIdField} from '@/web';
 
 defineOptions({ name: 'PartnerBankAccountFormView', inheritAttrs: true });
 const { _t } = createTranslate('partner_bank', { scope: 'web/views/PartnerBankAccountFormView' });

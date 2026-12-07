@@ -31,7 +31,7 @@ test('repository tree decode normalizes selected scalar columns and removes hidd
       ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
       ['Amount', { type: 'decimal', column: { name: 'Amount', precision: 6, scaleField: 'AmountScale' } }],
       ['AmountScale', { type: 'int', column: { name: 'AmountScale' } }],
-      ['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }],
+      ['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }],
     ]),
   } as any;
 
@@ -57,7 +57,7 @@ test('repository tree decode normalizes monetary fields from currency digits and
   const meta = {
     type: DemoModel,
     fields: new Map([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
     ]),
   } as any;
@@ -90,7 +90,7 @@ test('repository tree decode recursively normalizes many2one alias payloads and 
 
   const taskMeta = {
     type: TaskModel,
-    fields: new Map([['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }]]),
+    fields: new Map([['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }]]),
   } as any;
 
   const demoMeta = {
@@ -140,7 +140,7 @@ test('repository tree decode handles non-object row and many2manyref fallback va
   const meta = {
     type: DemoModel,
     fields: new Map([
-      ['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }],
+      ['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }],
       ['Payload', { type: 'jsonobject', column: { name: 'Payload' } }],
     ]),
   } as any;
@@ -169,7 +169,7 @@ test('repository tree decode relation traversal skips non-object/non-array and m
   } as any;
   const taskMeta = {
     type: TaskModel,
-    fields: new Map([['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }]]),
+    fields: new Map([['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }]]),
   } as any;
   const demoMeta = {
     type: DemoModel,
@@ -224,7 +224,7 @@ test('repository tree decode covers many2manyref null and decimal select/no-spec
   const demoMeta = {
     type: DemoModel,
     fields: new Map([
-      ['TagIds', { type: 'ManyToManyRef', column: { name: 'TagIds' } }],
+      ['TagIds', { type: 'ManyToManyIds', column: { name: 'TagIds' } }],
       ['AmountSelect', { type: 'decimal', column: { scale: 1 } }],
       ['AmountRaw', { type: 'decimal' }],
       ['AmountDecimal', { type: 'decimal', column: { scale: 2 } }],

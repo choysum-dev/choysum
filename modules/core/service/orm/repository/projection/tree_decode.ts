@@ -41,7 +41,7 @@ export function decodeRowWithTree(meta: ModelMetadata, node: SelectionNode, row:
       continue;
     }
 
-    if (fieldType === 'ManyToManyRef') {
+    if (fieldType === 'ManyToManyIds') {
       const cur = rowRecord[col];
       if (cur == null) {
         rowRecord[col] = [];

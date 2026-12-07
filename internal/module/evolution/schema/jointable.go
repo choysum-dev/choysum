@@ -222,7 +222,7 @@ func resolveJoinColumnName(cols []ColumnSpec, fieldRef string) (string, bool) {
 	return "", false
 }
 
-// fieldIsExplicitManyToMany reports FieldType ManyToMany (not ManyToManyRef).
+// fieldIsExplicitManyToMany reports FieldType ManyToMany (not ManyToManyIds).
 // Used to fail closed when joinModel is missing on a real M2M relation field.
 func fieldIsExplicitManyToMany(field *meta.Field) bool {
 	if field == nil {
@@ -235,7 +235,7 @@ func fieldIsExplicitManyToMany(field *meta.Field) bool {
 	}
 	if spec == nil {
 		// No resolved spec yet — do not treat Relation alone as explicit M2M.
-		// ManyToManyRef fields may also carry Relation=ManyToMany.
+		// ManyToManyIds fields may also carry Relation=ManyToMany.
 		return false
 	}
 	return strings.EqualFold(strings.TrimSpace(spec.Structural.FieldType), "ManyToMany")
@@ -252,7 +252,7 @@ func manyToManyJoinMeta(field *meta.Field) (joinRef, joinField, inverseJoinField
 	targetRef = strings.TrimSpace(field.RelationModel)
 	isM2M := false
 	if spec, err := field.GetResolvedSpec(); err == nil && spec != nil {
-		// Resolved FieldType is authoritative: ManyToManyRef may also carry
+		// Resolved FieldType is authoritative: ManyToManyIds may also carry
 		// Relation=ManyToMany and must not be treated as a join-table owner.
 		isM2M = strings.EqualFold(strings.TrimSpace(spec.Structural.FieldType), "ManyToMany")
 		if rel := spec.Structural.Relation; rel != nil {

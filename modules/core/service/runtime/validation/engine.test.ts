@@ -159,7 +159,7 @@ class PlatformCheckCompanyBareSourceModel extends BaseModel {
 
 class PlatformCompanyRefSourceModel extends BaseModel {
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: () => PlatformCompanyTargetModel },
   } as any)
   TargetRefId?: string;
@@ -167,7 +167,7 @@ class PlatformCompanyRefSourceModel extends BaseModel {
 
 class PlatformCompanyRefStringSourceModel extends BaseModel {
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'test.PlatformCompanyTargetModel' },
   })
   TargetRefId?: string;
@@ -175,7 +175,7 @@ class PlatformCompanyRefStringSourceModel extends BaseModel {
 
 class PlatformBaseCompanyRefSourceModel extends BaseModel {
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
   })
   CompanyId?: string;
@@ -200,7 +200,7 @@ class KernelValidationModel extends BaseModel {
   TargetId?: KernelValidationTargetModel;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
   })
   CompanyId?: string;
@@ -1093,10 +1093,10 @@ test('validation engine covers checkCompany enqueue and ref-id edge branches', a
 
   const baseMeta = MetadataStorage.instance.getModelMetadata(PlatformCheckCompanySourceModel as any);
   const enrichedFields = new Map(baseMeta.fields);
-  // ManyToOneRef + checkCompany: exercises `type !== ManyToOne && type !== ManyToOneRef` false path.
+  // ManyToOneId + checkCompany: exercises `type !== ManyToOne && type !== ManyToOneId` false path.
   enrichedFields.set('TargetRefId', {
     name: 'TargetRefId',
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     checkCompany: true,
     relation: { targetModel: () => PlatformCompanyTargetModel },
   } as any);
@@ -2078,7 +2078,7 @@ test('validation engine platform uses values keys when changedFields is empty an
 
 test('validation engine platform short-circuits when reference id or target ctor is missing', async () => {
   class MissingTargetRefModel extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'test.UnknownTarget' } })
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'test.UnknownTarget' } })
     TargetRefId?: string;
   }
 
@@ -2273,7 +2273,7 @@ test('validation engine kernel fallback maps non-kernel errors and non-error thr
 
 test('validation engine platform skips unresolved target ctor and empty target company id rows', async () => {
   class MissingCtorRefModel extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'test.MissingCtorModel' } })
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'test.MissingCtorModel' } })
     TargetRefId?: string;
   }
 

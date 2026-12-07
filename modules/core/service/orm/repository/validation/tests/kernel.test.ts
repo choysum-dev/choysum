@@ -62,7 +62,7 @@ test('repository kernel validation enforces create required fields and decimal f
 test('repository kernel validation quantizes monetary using stamped currency digits', () => {
   const meta = {
     fields: new Map<string, any>([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
     ]),
   } as any;
@@ -110,7 +110,7 @@ test('repository kernel validation enforces many2one and many2one-ref reference 
   const meta = {
     fields: new Map<string, any>([
       ['Owner', { type: 'ManyToOne', column: { name: 'Owner' } }],
-      ['CompanyId', { type: 'ManyToOneRef', column: { name: 'CompanyId' } }],
+      ['CompanyId', { type: 'ManyToOneId', column: { name: 'CompanyId' } }],
     ]),
   } as any;
 
@@ -122,7 +122,7 @@ test('repository kernel validation allows valid relation reference scalar and ob
   const meta = {
     fields: new Map<string, any>([
       ['Owner', { type: 'ManyToOne', column: { name: 'Owner' } }],
-      ['CompanyId', { type: 'ManyToOneRef', column: { name: 'CompanyId' } }],
+      ['CompanyId', { type: 'ManyToOneId', column: { name: 'CompanyId' } }],
     ]),
   } as any;
 

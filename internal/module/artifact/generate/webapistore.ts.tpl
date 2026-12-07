@@ -44,7 +44,7 @@ export const {{.Model.Name}}Metadata = {
       {{- if $field.RelatedPath}}relatedPath: '{{$field.RelatedPath}}',{{- end}}
       {{- if ne $field.RelatedStore nil}}relatedStore: {{$field.RelatedStore}},{{- end}}
       {{- if ne $field.Searchable nil}}searchable: {{$field.Searchable}},{{- end}}
-      {{- if and $field.RelationModel (or (eq $field.FieldType "ManyToOne") (eq $field.FieldType "OneToMany") (eq $field.FieldType "ManyToMany") (eq $field.FieldType "ManyToOneRef") (eq $field.FieldType "ManyToManyRef"))}}relationModel: '{{$field.RelationModel}}',{{- end}}
+      {{- if and $field.RelationModel (or (eq $field.FieldType "ManyToOne") (eq $field.FieldType "OneToMany") (eq $field.FieldType "ManyToMany") (eq $field.FieldType "ManyToOneId") (eq $field.FieldType "ManyToManyIds"))}}relationModel: '{{$field.RelationModel}}',{{- end}}
       {{- if $field.RelationFilter}}relationFilter: "{{$field.RelationFilter}}",{{- end}}
       {{- if $field.RelationModelParentField}}relationModelParentField: '{{$field.RelationModelParentField}}',{{- end}}
       {{- if $field.NotNull}}notNull: {{$field.NotNull}},{{- end}}

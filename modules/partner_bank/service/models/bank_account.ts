@@ -26,7 +26,7 @@ const Bank = createServiceByModel<typeof BankModel>('base.Bank');
 export default class BankAccount extends BaseModel {
   /** Owning partner reference. */
   @Field<Partner>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'partner.Partner' },
     size: 20,
     checkCompany: true,
@@ -38,7 +38,7 @@ export default class BankAccount extends BaseModel {
 
   /** Owning company reference. */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,
@@ -49,7 +49,7 @@ export default class BankAccount extends BaseModel {
 
   /** Linked bank reference. */
   @Field<BankModel>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Bank' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -123,7 +123,7 @@ export default class BankAccount extends BaseModel {
 
   /** Account currency reference. */
   @Field<Currency>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Currency' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -134,7 +134,7 @@ export default class BankAccount extends BaseModel {
 
   /** Account country reference. */
   @Field<Country>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
     condition: ['IsActive', '=', true],
     size: 20,

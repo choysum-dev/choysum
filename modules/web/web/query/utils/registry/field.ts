@@ -137,7 +137,7 @@ function collectPaths(node: FieldNode, prefix: string[] = []): string[] {
   for (const [name, child] of node.children) {
     const next = [...prefix, name];
     // Emit this path when it was registered as a leaf, even if nested companions exist
-    // (ManyToOneRef FK must stay a scalar selection alongside CurrencyId.DecimalDigits).
+    // (ManyToOneId FK must stay a scalar selection alongside CurrencyId.DecimalDigits).
     if (child.refCount > 0) out.push(next.join('.'));
     if (child.children && child.children.size > 0) {
       out.push(...collectPaths(child, next));

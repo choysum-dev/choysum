@@ -24,10 +24,10 @@ test('sandbox.SandboxRecord Categories is ManyToMany targeting SandboxCategory',
   expect(field?.condition).toEqual(['IsActive', '=', true]);
 });
 
-test('sandbox.SandboxRecord TagTableRefIds is ManyToManyRef targeting SandboxTag', () => {
+test('sandbox.SandboxRecord TagTableRefIds is ManyToManyIds targeting SandboxTag', () => {
   const meta = MetadataStorage.instance.getModelMetadata(SandboxRecord as any);
   const field = meta?.fields?.get('TagTableRefIds');
-  expect(field?.type).toBe('ManyToManyRef');
+  expect(field?.type).toBe('ManyToManyIds');
   const target = String((field as any)?.relation?.targetModel ?? (field as any)?.relationModel ?? '');
   expect(target).toMatch(/SandboxTag/);
 });

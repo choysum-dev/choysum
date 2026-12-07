@@ -45,14 +45,14 @@ const SUPPORTED_DEFAULT_TYPES = new Set<FieldType>([
   'jsonobject',
   'selection',
   'ManyToOne',
-  'ManyToOneRef',
-  'DynamicRecord',
+  'ManyToOneId',
+  'Reference',
 ]);
 
 const UNSUPPORTED_DEFAULT_TYPES = new Set<FieldType>([
   'OneToMany',
   'ManyToMany',
-  'ManyToManyRef',
+  'ManyToManyIds',
   'binary',
   'image',
 ]);
@@ -169,7 +169,7 @@ function normalizeStoredValue(field: FieldMetadata, value: unknown): unknown {
     fail('FIELD_DEFAULT_INVALID_VALUE', 'Value is required');
   }
   const type = field.type as FieldType;
-  if (type === 'ManyToOne' || type === 'ManyToOneRef') {
+  if (type === 'ManyToOne' || type === 'ManyToOneId') {
     if (value == null) return null;
     if (typeof value === 'object' && 'Id' in value) {
       const id = String((value as { Id?: unknown }).Id ?? '').trim();

@@ -261,7 +261,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
   Model: string;
 
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'Model',
     size: 20,
     notNull: true,
@@ -321,7 +321,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
   ChangeSetId: string;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
@@ -330,7 +330,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
   ActorId: string | null;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,

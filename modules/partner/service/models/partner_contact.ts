@@ -37,7 +37,7 @@ export default class PartnerContact extends MessageThreadModel {
 
   /** Owning company reference. */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,
@@ -113,7 +113,7 @@ export default class PartnerContact extends MessageThreadModel {
 
   /** Linked address reference. */
   @Field<Address>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Address' },
     size: 20,
     index: true,

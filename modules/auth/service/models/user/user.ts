@@ -232,7 +232,7 @@ export default class User extends AttachmentOwnerMixin {
    * Preferred terminology language. Empty uses the session default.
    */
   @Field<LanguageModel>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Language' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -298,7 +298,7 @@ export default class User extends AttachmentOwnerMixin {
    * Primary company assigned by the base company module.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Company', { scope: 'auth.model.User.fields' }),
@@ -309,7 +309,7 @@ export default class User extends AttachmentOwnerMixin {
    * Additional company ids available to the user in multi-company mode.
    */
   @Field<Company>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
@@ -323,7 +323,7 @@ export default class User extends AttachmentOwnerMixin {
    * Current write company for the signed-in work context (must stay in EnabledCompanyIds).
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Active Company', { scope: 'auth.model.User.fields' }),
@@ -337,7 +337,7 @@ export default class User extends AttachmentOwnerMixin {
    * Current readable company working set (subset of CompanyId ∪ CompanyIds).
    */
   @Field<Company>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Enabled Companies', { scope: 'auth.model.User.fields' }),

@@ -99,7 +99,7 @@ export default class AttachmentMutationLedger extends BaseModel {
    * Company that owns the mutation ledger row.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,

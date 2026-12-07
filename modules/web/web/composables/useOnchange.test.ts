@@ -37,8 +37,8 @@ describe('normalizeDiffRelation', () => {
   test('maps manytoone -> ManyToOne', () => {
     expect(normalizeDiffRelation('manytoone')).toBe('ManyToOne');
   });
-  test('maps manytooneref -> ManyToOne', () => {
-    expect(normalizeDiffRelation('manytooneref')).toBe('ManyToOne');
+  test('maps manytooneid -> ManyToOne', () => {
+    expect(normalizeDiffRelation('manytooneid')).toBe('ManyToOne');
   });
   test('maps onetomany -> OneToMany', () => {
     expect(normalizeDiffRelation('onetomany')).toBe('OneToMany');
@@ -46,8 +46,8 @@ describe('normalizeDiffRelation', () => {
   test('maps manytomany -> ManyToMany', () => {
     expect(normalizeDiffRelation('manytomany')).toBe('ManyToMany');
   });
-  test('maps manytomanyref -> ManyToMany', () => {
-    expect(normalizeDiffRelation('manytomanyref')).toBe('ManyToMany');
+  test('maps manytomanyids -> ManyToMany', () => {
+    expect(normalizeDiffRelation('manytomanyids')).toBe('ManyToMany');
   });
   test('returns undefined for unknown types', () => {
     expect(normalizeDiffRelation('string')).toBeUndefined();
@@ -394,8 +394,8 @@ describe('relationAwareMinimize', () => {
 
 describe('slimRelationRefsForChanged', () => {
   const refMeta: Record<string, WebFieldMetadata> = {
-    partner: { id: 'p', type: 'manyToOneRef', typeAnnotation: '' } as WebFieldMetadata,
-    tags: { id: 't', type: 'manyToManyRef', typeAnnotation: '' } as WebFieldMetadata,
+    partner: { id: 'p', type: 'manyToOneId', typeAnnotation: '' } as WebFieldMetadata,
+    tags: { id: 't', type: 'manyToManyIds', typeAnnotation: '' } as WebFieldMetadata,
     name: { id: 'n', type: 'string', typeAnnotation: '' } as WebFieldMetadata,
   };
 
@@ -404,19 +404,19 @@ describe('slimRelationRefsForChanged', () => {
     expect(slimRelationRefsForChanged(draft, [], refMeta)).toEqual(draft);
   });
 
-  test('slims manyToOneRef value to Id only', () => {
+  test('slims manyToOneId value to Id only', () => {
     const draft = { partner: { Id: 42, DisplayName: 'Acme' } };
     const result = slimRelationRefsForChanged(draft, ['partner'], refMeta);
     expect(result.partner).toBe(42);
   });
 
-  test('slims manyToManyRef array values to Id', () => {
+  test('slims manyToManyIds array values to Id', () => {
     const draft = { tags: [{ Id: 1, DisplayName: 'A' }, { Id: 2 }] };
     const result = slimRelationRefsForChanged(draft, ['tags'], refMeta);
     expect(result.tags).toEqual([1, 2]);
   });
 
-  test('filters null/undefined from manyToManyRef arrays', () => {
+  test('filters null/undefined from manyToManyIds arrays', () => {
     const draft = { tags: [null, { Id: 3 }, undefined] };
     const result = slimRelationRefsForChanged(draft, ['tags'], refMeta);
     expect(result.tags).toEqual([3]);

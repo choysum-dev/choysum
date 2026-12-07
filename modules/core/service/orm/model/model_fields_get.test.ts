@@ -879,7 +879,7 @@ test('FieldsGet still translates bare string titles when application is blank (T
 
 @Model('FieldsGetMonetaryWidget', { application: 'demo' })
 class FieldsGetMonetaryWidget extends BaseModel {
-  @Field({ type: 'ManyToOneRef', relation: { targetModel: 'base.Currency' }, size: 20, string: 'Currency' })
+  @Field({ type: 'ManyToOneId', relation: { targetModel: 'base.Currency' }, size: 20, string: 'Currency' })
   CurrencyId!: string;
 
   @((Field as any)({ type: 'monetary', currencyField: 'CurrencyId', string: 'Amount' }))

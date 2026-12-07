@@ -47,7 +47,7 @@ export default class UserRole extends AuthzMutationModel {
    * Company scope for the assignment when the grant is company-specific.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     notNull: false,
     size: 20,

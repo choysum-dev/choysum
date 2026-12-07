@@ -13,9 +13,9 @@ import {
   type FlatManyToOneFieldOptions,
   type FlatOneToManyFieldOptions,
   type FlatManyToManyFieldOptions,
-  type FlatManyToOneRefFieldOptions,
-  type FlatManyToManyRefFieldOptions,
-  type FlatDynamicRecordFieldOptions,
+  type FlatManyToOneIdFieldOptions,
+  type FlatManyToManyIdsFieldOptions,
+  type FlatReferenceFieldOptions,
 } from '../metadata/field';
 import type { ModelCtor } from '../metadata/field';
 import { asObjectRecord } from '../../../utils/object';
@@ -43,9 +43,9 @@ const scalarTypes = new Set<FieldType>([
   'jsonobject',
   'properties',
   'selection',
-  'ManyToOneRef',
-  'ManyToManyRef',
-  'DynamicRecord',
+  'ManyToOneId',
+  'ManyToManyIds',
+  'Reference',
 ]);
 const relationTypes = new Set<FieldType>(['ManyToOne', 'OneToMany', 'ManyToMany']);
 
@@ -90,7 +90,7 @@ type FieldDecoratorOptionBag = {
   /** When true, Write path dials audit.RecordEvent. */
   tracking?: unknown;
   /**
-   * Odoo-style check_company for ManyToOne / ManyToOneRef (parent↔related CompanyId).
+   * Odoo-style check_company for ManyToOne / ManyToOneId (parent↔related CompanyId).
    */
   checkCompany?: unknown;
   /** Prior TS field name for physical column rename. */
@@ -99,9 +99,9 @@ type FieldDecoratorOptionBag = {
   dropAfter?: unknown;
   /** Relational default condition (static tree or callable); relation field types only. */
   condition?: unknown;
-  /** Sibling model-name field for DynamicRecord. */
+  /** Sibling model-name field for Reference. */
   modelField?: unknown;
-  /** Optional fullModelName allowlist for DynamicRecord. */
+  /** Optional fullModelName allowlist for Reference. */
   selectionModels?: unknown;
   maxUploadBytes?: unknown;
   maxWidth?: unknown;
@@ -213,19 +213,19 @@ export function Field<TTarget extends BaseModel>(options: FlatOneToManyFieldOpti
 export function Field<TJoin extends BaseModel, TTarget extends BaseModel>(
   options: FlatManyToManyFieldOptions<TJoin, TTarget>
 ): PropertyDecorator;
-export function Field<TTarget extends BaseModel>(options: FlatManyToOneRefFieldOptions<TTarget>): PropertyDecorator;
-export function Field<TTarget extends BaseModel>(options: FlatManyToManyRefFieldOptions<TTarget>): PropertyDecorator;
-export function Field(options: FlatManyToOneRefFieldOptions): PropertyDecorator;
-export function Field(options: FlatManyToManyRefFieldOptions): PropertyDecorator;
-export function Field(options: FlatDynamicRecordFieldOptions): PropertyDecorator;
+export function Field<TTarget extends BaseModel>(options: FlatManyToOneIdFieldOptions<TTarget>): PropertyDecorator;
+export function Field<TTarget extends BaseModel>(options: FlatManyToManyIdsFieldOptions<TTarget>): PropertyDecorator;
+export function Field(options: FlatManyToOneIdFieldOptions): PropertyDecorator;
+export function Field(options: FlatManyToManyIdsFieldOptions): PropertyDecorator;
+export function Field(options: FlatReferenceFieldOptions): PropertyDecorator;
 export function Field(options: FieldOptions): PropertyDecorator;
 // Implementation: accept typed Ref options (TTarget) that are not assignable into default FieldOptions.
 export function Field(
   options:
     | FieldOptions
-    | FlatManyToOneRefFieldOptions<BaseModel>
-    | FlatManyToManyRefFieldOptions<BaseModel>
-    | FlatDynamicRecordFieldOptions
+    | FlatManyToOneIdFieldOptions<BaseModel>
+    | FlatManyToManyIdsFieldOptions<BaseModel>
+    | FlatReferenceFieldOptions
 ): PropertyDecorator {
   return function (target: Object, propertyKey: string | symbol) {
     const name = propertyKey as string;
@@ -287,8 +287,8 @@ export function Field(
     if (optionBag.checkCompany !== undefined && typeof optionBag.checkCompany !== 'boolean') {
       throw new Error(`@Field(${name}) checkCompany must be a boolean`);
     }
-    if (optionBag.checkCompany === true && type !== 'ManyToOne' && type !== 'ManyToOneRef') {
-      throw new Error(`@Field(${name}) checkCompany is only supported on ManyToOne / ManyToOneRef fields`);
+    if (optionBag.checkCompany === true && type !== 'ManyToOne' && type !== 'ManyToOneId') {
+      throw new Error(`@Field(${name}) checkCompany is only supported on ManyToOne / ManyToOneId fields`);
     }
     const checkCompany = optionBag.checkCompany === true;
     let renameFrom: string | undefined;
@@ -351,7 +351,7 @@ export function Field(
         'datetime',
         'selection',
         'ManyToOne',
-        'ManyToOneRef',
+        'ManyToOneId',
       ]);
       if (!allowed.has(String(type))) {
         throw new Error(
@@ -435,12 +435,12 @@ export function Field(
           type !== 'char' &&
           type !== 'varchar' &&
           type !== 'selection' &&
-          type !== 'ManyToOneRef' &&
+          type !== 'ManyToOneId' &&
           type !== 'ManyToOne' &&
-          type !== 'DynamicRecord'
+          type !== 'Reference'
         ) {
           throw new Error(
-            `@Field(${name}) size is only supported on char/varchar/selection/ManyToOneRef/ManyToOne/DynamicRecord fields`
+            `@Field(${name}) size is only supported on char/varchar/selection/ManyToOneId/ManyToOne/Reference fields`
           );
         }
         hints.size = optionBag.size;
@@ -579,7 +579,7 @@ export function Field(
     if (optionBag.condition !== undefined) {
       if (!RELATIONAL_CONDITION_TYPES.has(type)) {
         throw new Error(
-          `@Field(${name}) condition is only supported on ManyToOne / ManyToOneRef / OneToMany / ManyToMany / ManyToManyRef`
+          `@Field(${name}) condition is only supported on ManyToOne / ManyToOneId / OneToMany / ManyToMany / ManyToManyIds`
         );
       }
       const conditionRaw = optionBag.condition;
@@ -598,8 +598,8 @@ export function Field(
       }
     }
 
-    // ManyToOneRef / DynamicRecord default physical column: char(20) + index when no explicit storage hints are provided.
-    if ((type === 'ManyToOneRef' || type === 'DynamicRecord') && !hasColumn) {
+    // ManyToOneId / Reference default physical column: char(20) + index when no explicit storage hints are provided.
+    if ((type === 'ManyToOneId' || type === 'Reference') && !hasColumn) {
       normalizedColumn = {
         ...(normalizedColumn || {}),
         size: 20,
@@ -607,8 +607,8 @@ export function Field(
       };
     }
 
-    // ManyToManyRef default physical column: jsonobject (actual physical mapping is decided by migrator).
-    if (type === 'ManyToManyRef' && !hasColumn) {
+    // ManyToManyIds default physical column: jsonobject (actual physical mapping is decided by migrator).
+    if (type === 'ManyToManyIds' && !hasColumn) {
       // Do not force a default value; encode/decode layer will fall back to [] on read
       normalizedColumn = {
         ...(normalizedColumn || {}),
@@ -616,7 +616,7 @@ export function Field(
     }
 
     // Validate targetModel for ref types
-    if (type === 'ManyToOneRef' || type === 'ManyToManyRef') {
+    if (type === 'ManyToOneId' || type === 'ManyToManyIds') {
       if (optionBag.targetModel !== undefined) {
         throw new Error(`@Field(${name}) ${type} requires relation.targetModel (top-level targetModel is not supported)`);
       }
@@ -629,24 +629,24 @@ export function Field(
 
     let dynamicModelField: string | undefined;
     let dynamicSelectionModels: string[] | undefined;
-    if (type === 'DynamicRecord') {
+    if (type === 'Reference') {
       if (optionBag.relation !== undefined) {
-        throw new Error(`@Field(${name}) DynamicRecord must not declare relation (use modelField)`);
+        throw new Error(`@Field(${name}) Reference must not declare relation (use modelField)`);
       }
       if (optionBag.targetModel !== undefined) {
-        throw new Error(`@Field(${name}) DynamicRecord must not declare targetModel (use modelField)`);
+        throw new Error(`@Field(${name}) Reference must not declare targetModel (use modelField)`);
       }
       const mf = typeof (optionBag as { modelField?: unknown }).modelField === 'string'
         ? String((optionBag as { modelField: string }).modelField).trim()
         : '';
       if (!mf) {
-        throw new Error(`@Field(${name}) DynamicRecord requires modelField`);
+        throw new Error(`@Field(${name}) Reference requires modelField`);
       }
       dynamicModelField = mf;
       const rawSelection = (optionBag as { selectionModels?: unknown }).selectionModels;
       if (rawSelection !== undefined) {
         if (!Array.isArray(rawSelection) || rawSelection.some(x => typeof x !== 'string' || !String(x).trim())) {
-          throw new Error(`@Field(${name}) DynamicRecord selectionModels must be a string[] of fullModelName values`);
+          throw new Error(`@Field(${name}) Reference selectionModels must be a string[] of fullModelName values`);
         }
         dynamicSelectionModels = rawSelection.map(x => String(x).trim());
       }

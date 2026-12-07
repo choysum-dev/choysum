@@ -10,7 +10,7 @@ import { computed, defineComponent, h, ref } from 'vue';
 import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyManyToManyRefTreeField from './ChoyManyToManyRefTreeField.vue';
+import ChoyManyToManyIdsTreeField from './ChoyManyToManyIdsTreeField.vue';
 import RelationTree from '@/web/web/components/internal/RelationTree.vue';
 
 const RelationTreeStub = defineComponent({
@@ -56,7 +56,7 @@ function relationStoreStub(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('ChoyManyToManyRefTreeField patch coverage', () => {
+describe('ChoyManyToManyIdsTreeField patch coverage', () => {
   beforeEach(() => {
     stubSfc(ChoyFieldBase as any, {
       name: 'ChoyFieldBase',
@@ -91,7 +91,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
       items: ['c1'],
       relationStore: relationStoreStub(),
     });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', expandOnClickNode: true },
     });
     await flushPromises();
@@ -137,7 +137,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
 
   test('parseChildrenValue / normalizeRow / empty store load residuals', async () => {
     const binding = makeBinding({ items: [], relationStore: undefined });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', lazy: true },
     });
     await flushPromises();
@@ -152,6 +152,36 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
     m.unmount();
   });
 
+  test('createModelStore failure warns and leaves relationStore undefined', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const binding = makeBinding({
+        items: [],
+        relationStore: undefined,
+      });
+      (binding as any).meta = { type: 'ManyToManyIds', relationModel: 'demo.MissingModel.That.Fails' };
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: {
+          binding,
+          renderMode: 'form',
+          lazy: true,
+          targetModel: 'demo.MissingModel.That.Fails',
+        },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      expect(ss.relationStore).toBeFalsy();
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('Failed to create store')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
+
   test('applySelectedIds from onCheck and Search failure clear', async () => {
     const Search = fnRecorder(async () => {
       throw new Error('ref-tree-search-fail');
@@ -160,7 +190,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
       items: [],
       relationStore: relationStoreStub({ Search }),
     });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', lazy: true },
     });
     await flushPromises();
@@ -184,5 +214,81 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
     expect(items).toHaveLength(1);
     expect(items[0]).toBe('r1');
     m.unmount();
+  });
+
+  test('preloadTreeByLayers failure warns but keeps root rows', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const Search = fnRecorder(async (_cond: unknown, opts?: any) => {
+        const fieldList = Array.isArray(opts?.fields) ? opts.fields : [];
+        if (fieldList.includes('Childs')) {
+          throw new Error('preload-child-search-fail');
+        }
+        return [{ Id: 'c1', DisplayName: 'Cat', ParentId: null, Sequence: 1 }];
+      });
+      const binding = makeBinding({
+        items: [],
+        relationStore: relationStoreStub({ Search }),
+      });
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: {
+          binding,
+          store: { fullModelName: 'demo.Record', storeId: 'host-1' },
+          renderMode: 'form',
+          lazy: false,
+          childrenField: 'Childs',
+          rootCondition: ['ParentId', 'is', null],
+        },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      expect(ss.treeData.length).toBeGreaterThan(0);
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('preload tree children failed')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
+
+  test('loadTreeNode lazy child Search failure warns and resolves empty', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    const Search = fnRecorder(async () => {
+      throw new Error('lazy-child-search-fail');
+    });
+    try {
+      const binding = makeBinding({
+        items: [],
+        relationStore: relationStoreStub({ Search }),
+      });
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: { binding, renderMode: 'form', lazy: true },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      const data: any = {
+        __id: 'n1',
+        __depth: 1,
+        __childrenLoaded: false,
+        raw: { Id: 'n1' },
+      };
+      let resolved: any = null;
+      await ss.loadTreeNode({ level: 1, data }, (rows: any) => {
+        resolved = rows;
+      });
+      expect(resolved).toEqual([]);
+      expect(data.__childrenLoaded).toBe(true);
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('lazy load node children failed')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
   });
 });

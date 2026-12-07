@@ -55,26 +55,26 @@ test('isCurrencyRelationField accepts Ref and local ManyToOne to base.Currency',
   expect(isCurrencyRelationField({ type: 'varchar' } as any)).toBe(false);
   expect(
     isCurrencyRelationField({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: 'base.Currency' },
     } as any)
   ).toBe(true);
   expect(
     isCurrencyRelationField({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: '  ' },
     } as any)
   ).toBe(false);
   expect(
     isCurrencyRelationField({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: 'base.Country' },
     } as any)
   ).toBe(false);
-  expect(isCurrencyRelationField({ type: 'ManyToOneRef', relation: undefined } as any)).toBe(false);
+  expect(isCurrencyRelationField({ type: 'ManyToOneId', relation: undefined } as any)).toBe(false);
   expect(
     isCurrencyRelationField({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: (() => 'base.Currency') as any },
     } as any)
   ).toBe(false);
@@ -142,7 +142,7 @@ test('validateModelMonetaryCurrencyFields covers missing and invalid siblings', 
 
   validateModelMonetaryCurrencyFields({
     fields: new Map([
-      ['CurrencyId', { type: 'ManyToOneRef', relation: { targetModel: 'base.Currency' } }],
+      ['CurrencyId', { type: 'ManyToOneId', relation: { targetModel: 'base.Currency' } }],
       ['Amount', { type: 'monetary', column: { currencyField: 'CurrencyId' } }],
       ['Name', { type: 'varchar' }],
       ['Broken', null as any],

@@ -7,7 +7,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyDynamicRecordField from './ChoyDynamicRecordField.vue';
+import ChoyReferenceField from './ChoyReferenceField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 import Input from '../vendor/ui/input/Input.vue';
 
@@ -40,7 +40,7 @@ function makeBinding(opts?: {
     },
     prop: 'ResId',
     meta: {
-      type: 'DynamicRecord',
+      type: 'Reference',
       size: 20,
       modelField: 'Model',
       selectionModels: opts?.selectionModels,
@@ -175,7 +175,7 @@ function installStubs() {
   });
 }
 
-describe('ChoyDynamicRecordField', () => {
+describe('ChoyReferenceField', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     installStubs();
@@ -189,7 +189,7 @@ describe('ChoyDynamicRecordField', () => {
   test('Browses target model and shows DisplayName', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
     const { binding } = makeBinding({ resId: 'rec1', model: 'sandbox.SandboxRecord' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         modelProp: 'Model',
@@ -215,7 +215,7 @@ describe('ChoyDynamicRecordField', () => {
       NameChar: 'nc',
     }));
     const { binding } = makeBinding({ resId: 'rec1', model: 'sandbox.SandboxRecord' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -257,7 +257,7 @@ describe('ChoyDynamicRecordField', () => {
 
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
     const { binding } = makeBinding();
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         modelProp: 'Model',
@@ -290,7 +290,7 @@ describe('ChoyDynamicRecordField', () => {
       model: 'sandbox.SandboxRecord',
       selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
     });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -320,7 +320,7 @@ describe('ChoyDynamicRecordField', () => {
       resId: 'rec1',
       model: 'sandbox.SandboxRecord',
     });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -348,7 +348,7 @@ describe('ChoyDynamicRecordField', () => {
       model: 'sandbox.SandboxRecord',
       selectionModels: ['sandbox.SandboxRecord'],
     });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -385,7 +385,7 @@ describe('ChoyDynamicRecordField', () => {
       model: 'sandbox.SandboxRecord',
       selectionModels: ['sandbox.SandboxRecord'],
     });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -409,7 +409,7 @@ describe('ChoyDynamicRecordField', () => {
       model: '',
       selectionModels: ['sandbox.SandboxRecord'],
     });
-    const m2 = mountApp(ChoyDynamicRecordField as any, {
+    const m2 = mountApp(ChoyReferenceField as any, {
       props: {
         binding: binding2,
         renderMode: 'form',
@@ -433,7 +433,7 @@ describe('ChoyDynamicRecordField', () => {
       return { Id: id, DisplayName: 'Recovered' };
     });
     const { binding, record } = makeBinding({ resId: 'rec1', model: 'sandbox.SandboxRecord' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -470,12 +470,12 @@ describe('ChoyDynamicRecordField', () => {
     });
     // Drop meta.modelField so resolvedModelProp falls through to props.modelProp.
     (binding as any).meta = {
-      type: 'DynamicRecord',
+      type: 'Reference',
       size: 20,
       selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
     };
 
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         modelProp: 'Model',
@@ -519,7 +519,7 @@ describe('ChoyDynamicRecordField', () => {
       model: 'sandbox.SandboxRecord',
       selectionModels: ['sandbox.SandboxRecord'],
     }).binding;
-    const mThrow = mountApp(ChoyDynamicRecordField as any, {
+    const mThrow = mountApp(ChoyReferenceField as any, {
       props: {
         binding: throwBinding,
         renderMode: 'form',
@@ -546,7 +546,7 @@ describe('ChoyDynamicRecordField', () => {
     });
     const Browse2 = fnRecorder(async (_id: string) => pending);
     const { binding: b2 } = makeBinding({ resId: 'rec9', model: 'sandbox.SandboxRecord' });
-    const m2 = mountApp(ChoyDynamicRecordField as any, {
+    const m2 = mountApp(ChoyReferenceField as any, {
       props: {
         binding: b2,
         renderMode: 'form',
@@ -567,7 +567,7 @@ describe('ChoyDynamicRecordField', () => {
   test('list: multiple row keys hydrate into a shared cache without thrashing', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: `Label-${id}` }));
     const { binding } = makeBinding({ resId: null, model: '' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'table',
@@ -602,7 +602,7 @@ describe('ChoyDynamicRecordField', () => {
       NameChar: null,
     }));
     const { binding: bDn } = makeBinding({ resId: 'only-id', model: 'sandbox.SandboxRecord' });
-    const mDn = mountApp(ChoyDynamicRecordField as any, {
+    const mDn = mountApp(ChoyReferenceField as any, {
       props: {
         binding: bDn,
         renderMode: 'form',
@@ -618,7 +618,7 @@ describe('ChoyDynamicRecordField', () => {
     // Blank DisplayName and no other fields → fall back to id.
     const BrowseBlank = fnRecorder(async (id: string) => ({ Id: id }));
     const { binding: bBlank } = makeBinding({ resId: 'blank-dn', model: 'sandbox.SandboxRecord' });
-    const mBlank = mountApp(ChoyDynamicRecordField as any, {
+    const mBlank = mountApp(ChoyReferenceField as any, {
       props: {
         binding: bBlank,
         renderMode: 'form',
@@ -634,7 +634,7 @@ describe('ChoyDynamicRecordField', () => {
     // runHydrate early-return when key already hydrated or already failed.
     const BrowseLate = fnRecorder(async () => ({ Id: 'late', DisplayName: 'Late' }));
     const { binding: bLate } = makeBinding({ resId: 'late', model: 'sandbox.SandboxRecord' });
-    const mLate = mountApp(ChoyDynamicRecordField as any, {
+    const mLate = mountApp(ChoyReferenceField as any, {
       props: {
         binding: bLate,
         renderMode: 'form',
@@ -663,7 +663,7 @@ describe('ChoyDynamicRecordField', () => {
     });
     const BrowseStaleOk = fnRecorder(async () => pendingOk);
     const { binding: bOk } = makeBinding({ resId: 'stale-ok', model: 'sandbox.SandboxRecord' });
-    const mOk = mountApp(ChoyDynamicRecordField as any, {
+    const mOk = mountApp(ChoyReferenceField as any, {
       props: {
         binding: bOk,
         renderMode: 'form',
@@ -687,7 +687,7 @@ describe('ChoyDynamicRecordField', () => {
     });
     const BrowseStaleFail = fnRecorder(async () => pendingFail);
     const { binding: bFail } = makeBinding({ resId: 'stale-fail', model: 'sandbox.SandboxRecord' });
-    const mFail = mountApp(ChoyDynamicRecordField as any, {
+    const mFail = mountApp(ChoyReferenceField as any, {
       props: {
         binding: bFail,
         renderMode: 'form',
@@ -717,9 +717,9 @@ describe('ChoyDynamicRecordField', () => {
     });
     (binding as any).store = {
       getFieldMeta: (name: string) => (name === 'Model' ? { isReadonly: true } : undefined),
-      metadata: { fields: { Model: { isReadonly: true }, ResId: { type: 'DynamicRecord' } } },
+      metadata: { fields: { Model: { isReadonly: true }, ResId: { type: 'Reference' } } },
     };
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         store: (binding as any).store,
@@ -743,7 +743,7 @@ describe('ChoyDynamicRecordField', () => {
       return { Id: id, DisplayName: 'DN-only' };
     });
     const { binding } = makeBinding({ resId: 'meta1', model: 'sandbox.SandboxRecord' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -774,7 +774,7 @@ describe('ChoyDynamicRecordField', () => {
       return { Id: id, DisplayName: `Label-${id}` };
     });
     const { binding, record, value } = makeBinding({ resId: 'retry1', model: 'sandbox.SandboxRecord' });
-    const m = mountApp(ChoyDynamicRecordField as any, {
+    const m = mountApp(ChoyReferenceField as any, {
       props: {
         binding,
         renderMode: 'form',

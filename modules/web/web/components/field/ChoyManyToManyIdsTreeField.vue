@@ -103,9 +103,9 @@ import { normalizeTreeRefId as normalizeRefId } from './treeRefId';
 import { resolveTreeBoxStyle, type TreeBoxHeight } from './treeBoxHeight';
 import RelationTree from '@/web/web/components/internal/RelationTree.vue';
 
-const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyRefTreeField' });
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyIdsTreeField' });
 
-defineOptions({ name: 'ChoyManyToManyRefTreeField', inheritAttrs: false });
+defineOptions({ name: 'ChoyManyToManyIdsTreeField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type ConditionLeaf = [field: string, op: string, value: unknown];
@@ -201,7 +201,7 @@ const relationStore = computed<ModelStore<any> | undefined>(() => {
   try {
     return createModelStore(target);
   } catch (e) {
-    console.warn(`[ChoyManyToManyRefTreeField] Failed to create store for model '${target}'`, e);
+    console.warn(`[ChoyManyToManyIdsTreeField] Failed to create store for model '${target}'`, e);
     return undefined;
   }
 });
@@ -478,8 +478,9 @@ function syncTreeCheckedKeys(): void {
   syncingTree.value = true;
   try {
     const ids = readCurrentSelectedIds();
-    editTreeRef.value?.setCheckedKeys(ids, false);
-    displayTreeRef.value?.setCheckedKeys(ids, false);
+    // Optional-call: stub/partial tree refs may exist without setCheckedKeys.
+    editTreeRef.value?.setCheckedKeys?.(ids, false);
+    displayTreeRef.value?.setCheckedKeys?.(ids, false);
   } finally {
     syncingTree.value = false;
   }
@@ -522,11 +523,11 @@ async function loadTreeRows() {
         treeData.value = roots.slice();
         syncTreeCheckedKeys();
       } catch (preloadErr) {
-        console.warn('[ChoyManyToManyRefTreeField] preload tree children failed', preloadErr);
+        console.warn('[ChoyManyToManyIdsTreeField] preload tree children failed', preloadErr);
       }
     }
   } catch (e) {
-    console.warn('[ChoyManyToManyRefTreeField] load tree rows failed', e);
+    console.warn('[ChoyManyToManyIdsTreeField] load tree rows failed', e);
     treeData.value = [];
   } finally {
     if (version === loadVersion) {
@@ -557,7 +558,7 @@ async function loadTreeNode(node: any, resolve: (data: TreeNode[]) => void): Pro
     resolve(children);
     syncTreeCheckedKeys();
   } catch (e) {
-    console.warn('[ChoyManyToManyRefTreeField] lazy load node children failed', e);
+    console.warn('[ChoyManyToManyIdsTreeField] lazy load node children failed', e);
     data.children = [];
     data.__childrenLoaded = true;
     data.__leafKnown = true;

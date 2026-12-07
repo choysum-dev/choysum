@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Patch-focused coverage for ChoyManyToManyRefTagsField (createModelStore fallback,
+ * Patch-focused coverage for ChoyManyToManyIdsTagsField (createModelStore fallback,
  * display tag click/keydown, remote search, highlight, keydown, picker confirm).
  */
 
@@ -15,7 +15,7 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import { clearFieldsByStore, registerFieldPath } from '@/web/web/query/utils/registry/field';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyManyToManyRefTagsField from './ChoyManyToManyRefTagsField.vue';
+import ChoyManyToManyIdsTagsField from './ChoyManyToManyIdsTagsField.vue';
 import { ChoyDialog, ChoyDialogContent, ChoyDialogTitle } from '@/web/web/components/layout/choyDialog';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
@@ -220,7 +220,7 @@ function installStubs() {
   });
 }
 
-describe('ChoyManyToManyRefTagsField patch coverage', () => {
+describe('ChoyManyToManyIdsTagsField patch coverage', () => {
   let msgWarn: ReturnType<typeof fnRecorder>;
   let lastOnchangeResult: any;
   let restoreFactory: (() => void) | undefined;
@@ -255,7 +255,7 @@ describe('ChoyManyToManyRefTagsField patch coverage', () => {
 
   function mountField(props: Record<string, unknown>, on?: Record<string, (...args: any[]) => void>) {
     stubSfc(RelationCombobox as any, RelationComboboxStub as any);
-    return mountApp(ChoyManyToManyRefTagsField as any, {
+    return mountApp(ChoyManyToManyIdsTagsField as any, {
       props: { renderMode: 'form', ...props },
       on,
       provide: { lastOnchangeResult },
@@ -366,7 +366,7 @@ describe('ChoyManyToManyRefTagsField patch coverage', () => {
     const noStore = makeBinding({
       items: [],
       relationStore: undefined,
-      meta: { type: 'ManyToManyRef' },
+      meta: { type: 'ManyToManyIds' },
     });
     const m2 = mountField({ binding: noStore, searchList: SearchListStub });
     await flushPromises();

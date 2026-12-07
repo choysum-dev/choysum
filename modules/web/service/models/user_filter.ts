@@ -101,7 +101,7 @@ export default class UserFilter extends BaseModel {
    * Create omit → current actor (Field default); explicit null stays shared.
    */
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     notNull: false,
     size: 20,

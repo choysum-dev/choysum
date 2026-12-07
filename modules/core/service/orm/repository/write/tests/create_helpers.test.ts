@@ -186,7 +186,7 @@ test('repository create write helpers stamp monetary scales before validate/enco
     {
       meta: {
         fields: new Map([
-          ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+          ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
           ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
         ]),
       } as any,

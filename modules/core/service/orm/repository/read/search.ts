@@ -27,7 +27,7 @@ import type { RepositoryOrderSpec } from '../query/ordering';
 import { hasRepositorySqlComputeExpression, resolveRepositorySqlComputeExpression } from '../query';
 import { asObjectRecord } from '../../../../utils/object';
 import type { ObjectRecord } from '../../../../utils/types';
-import { expandManyToOneRefSelection, peelManyToOneRefNestedSelection } from './ref_selection_expand';
+import { expandManyToOneIdSelection, peelManyToOneIdNestedSelection } from './id_selection_expand';
 
 type SelectCtxLike = {
   field: (modelCtor: unknown, path: string) => unknown;
@@ -83,8 +83,8 @@ export async function executeRepositorySearch(
   options?: SearchOptions<ObjectRecord>
 ): Promise<SelectResult[]> {
   const requestedList = Array.isArray(options?.fields) ? ([...options.fields] as unknown[]) : undefined;
-  // Peel ManyToOneRef nested selections before SQL tree build; expand via dial after decode.
-  const peeled = requestedList ? peelManyToOneRefNestedSelection(params.meta, requestedList) : undefined;
+  // Peel ManyToOneId nested selections before SQL tree build; expand via dial after decode.
+  const peeled = requestedList ? peelManyToOneIdNestedSelection(params.meta, requestedList) : undefined;
   const peeledList = peeled?.fields;
   const refExpandPlan = peeled?.plan || [];
   const requestedFields = peeledList
@@ -191,7 +191,7 @@ export async function executeRepositorySearch(
   if (!results?.length) return [];
   const decoded = results.map(row => params.decodeRowWithTree(params.meta, selectionTree, row as SelectResult));
   if (refExpandPlan.length > 0) {
-    await expandManyToOneRefSelection(decoded as ObjectRecord[], refExpandPlan);
+    await expandManyToOneIdSelection(decoded as ObjectRecord[], refExpandPlan);
   }
   return decoded;
 }

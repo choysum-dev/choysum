@@ -52,9 +52,9 @@ Terminology: `modules/sandbox/i18n/sandbox.pot` + `zh_CN.po`
 | jsonobject | `JsonPayload` | `ChoyJsonField` |
 | properties | `Properties` (app-level; schema in `PropertyDefinition`) | `ChoyPropertiesField` |
 | ManyToOne | `CategoryId`, `PrimaryLineId` | `ChoyManyToOneField` |
-| ManyToOneRef | `CurrencyId`, `CompanyId`, `CategoryRefId` | `ChoyManyToOneRefField` |
+| ManyToOneId | `CurrencyId`, `CompanyId`, `CategoryRefId` | `ChoyManyToOneIdField` |
 | ManyToMany | `Tags`, `TagChips`, `Categories` | List / Tags / Tree widgets |
-| ManyToManyRef | `TagRefIds`, `CategoryPathIds` | Ref Tags / Ref Tree widgets |
+| ManyToManyIds | `TagRefIds`, `CategoryPathIds` | Ids Tags / Ids Tree widgets |
 | OneToMany | `Lines` | Table + Kanban widgets |
 
 Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
@@ -70,7 +70,7 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 - [ ] **related** — `CategoryName` tracks `CategoryId`
 - [ ] **Compute** — `LineCount` / `PrimaryLineId` update when lines change
 - [ ] **M2M list / Tags / Tree** — `Tags` list; `TagChips` chips; `Categories` tree
-- [ ] **M2MRef Tags + Tree** — `TagRefIds` chips; `CategoryPathIds` tree checkboxes
+- [ ] **M2MIds Tags + Tree** — `TagRefIds` chips; `CategoryPathIds` tree checkboxes
 - [ ] **O2M table + Kanban** — Lines tab; add/edit/remove in both widgets
 - [ ] **ViewSwitcher** — List ↔ Kanban (by State) ↔ Chart (State × IsActive)
 - [ ] **Form edit vs display** — save, leave edit mode, confirm display chrome

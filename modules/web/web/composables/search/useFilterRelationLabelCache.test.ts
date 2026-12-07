@@ -47,7 +47,7 @@ test('useFilterRelationLabelCache hydrates DisplayName and ignores stale generat
 
   const { api, rootRef, unmount } = runCacheHarness({
     fieldsMetadata: {
-      CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+      CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
     },
     root: {
       id: 'g',
@@ -96,7 +96,7 @@ test('useFilterRelationLabelCache replaces prior ids instead of merging forever'
 
   const { api, rootRef, unmount } = runCacheHarness({
     fieldsMetadata: {
-      CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+      CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
     },
     root: {
       id: 'g',
@@ -126,7 +126,7 @@ test('useFilterRelationLabelCache swallows refresh failures in the watch callbac
   const companySearch = asyncFnRecorder(async () => [{ Id: 'c1', DisplayName: 'Acme' }]);
   const { api, rootRef, unmount } = runCacheHarness({
     fieldsMetadata: {
-      CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+      CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
     },
     root: {
       id: 'g',

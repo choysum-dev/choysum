@@ -16,7 +16,7 @@ test('exportFieldSelection keeps bare CurrencyId when nested currency companions
   clearFieldsByStore(storeId);
 
   // Monetary field registers CurrencyId + CurrencyId.DecimalDigits / DisplayName / …
-  // ManyToOneRef field also registers CurrencyId and CurrencyId.DisplayName.
+  // ManyToOneId field also registers CurrencyId and CurrencyId.DisplayName.
   for (const path of [
     'CurrencyId',
     'CurrencyId.DisplayName',

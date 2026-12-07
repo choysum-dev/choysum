@@ -677,7 +677,7 @@ func TestConvertFieldToMetadata_OmitsEmptyScaleAndCurrencyFields(t *testing.T) {
 func TestConvertFieldToMetadata_ModelFieldAndSelectionModels(t *testing.T) {
 	field := &meta.Field{
 		Name:            "ResId",
-		FieldType:       "DynamicRecord",
+		FieldType:       "Reference",
 		ModelField:      " Model ",
 		SelectionModels: `["sandbox.A","sandbox.B"]`,
 	}
@@ -691,7 +691,7 @@ func TestConvertFieldToMetadata_ModelFieldAndSelectionModels(t *testing.T) {
 
 	empty := convertFieldToMetadata(&meta.Field{
 		Name:            "ResId",
-		FieldType:       "DynamicRecord",
+		FieldType:       "Reference",
 		ModelField:      "",
 		SelectionModels: "   ",
 	})

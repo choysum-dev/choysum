@@ -28,17 +28,17 @@ function normalizeModelName(value: unknown): string {
 }
 
 /**
- * Ensures each DynamicRecord declares a sibling model-name field of a scalar text type.
+ * Ensures each Reference declares a sibling model-name field of a scalar text type.
  */
-export function validateModelDynamicRecordFields(meta: ModelMetadata): void {
+export function validateModelReferenceFields(meta: ModelMetadata): void {
   const fields = meta.fields;
   if (!fields) return;
 
   for (const [fieldName, fm] of fields) {
-    if (!fm || fm.type !== 'DynamicRecord') continue;
+    if (!fm || fm.type !== 'Reference') continue;
     const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
     if (!modelField) {
-      throw new Error(`@Field(${fieldName}) DynamicRecord requires modelField`);
+      throw new Error(`@Field(${fieldName}) Reference requires modelField`);
     }
     const sibling = fields.get(modelField);
     if (!sibling) {
@@ -52,7 +52,7 @@ export function validateModelDynamicRecordFields(meta: ModelMetadata): void {
   }
 }
 
-export type DynamicRecordPairMode = 'update' | 'create';
+export type ReferencePairMode = 'update' | 'create';
 
 /**
  * Write-time pair rule for a full or partial payload.
@@ -61,15 +61,15 @@ export type DynamicRecordPairMode = 'update' | 'create';
  * - When selectionModels is set, rejects a non-blank model outside the allowlist.
  * - Update mode: if the model key is omitted, the existing row model is assumed.
  */
-export function dynamicRecordPairError(
+export function referencePairError(
   fieldName: string,
   fm: FieldMetadata,
   row: Record<string, unknown>,
-  mode: DynamicRecordPairMode = 'update',
+  mode: ReferencePairMode = 'update',
 ): string | undefined {
-  if (!fm || fm.type !== 'DynamicRecord') return undefined;
+  if (!fm || fm.type !== 'Reference') return undefined;
   const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
-  if (!modelField) return `@Field(${fieldName}) DynamicRecord requires modelField`;
+  if (!modelField) return `@Field(${fieldName}) Reference requires modelField`;
 
   const idPresent = Object.prototype.hasOwnProperty.call(row, fieldName);
   const modelPresent = Object.prototype.hasOwnProperty.call(row, modelField);
@@ -78,10 +78,10 @@ export function dynamicRecordPairError(
   if (idPresent && !isBlank(row[fieldName])) {
     if (mode === 'create') {
       if (!modelPresent || isBlank(row[modelField])) {
-        return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
+        return `@Field(${fieldName}) Reference id requires ${modelField}`;
       }
     } else if (modelPresent && isBlank(row[modelField])) {
-      return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
+      return `@Field(${fieldName}) Reference id requires ${modelField}`;
     }
   }
 
@@ -92,7 +92,7 @@ export function dynamicRecordPairError(
     if (allow.length > 0) {
       const model = normalizeModelName(row[modelField]);
       if (model && !allow.includes(model)) {
-        return `@Field(${fieldName}) DynamicRecord model must be one of: ${allow.join(', ')}`;
+        return `@Field(${fieldName}) Reference model must be one of: ${allow.join(', ')}`;
       }
     }
   }
@@ -104,9 +104,9 @@ export function dynamicRecordPairError(
  * When an update blanks the sibling model without touching the id, clear the id so the pair
  * cannot remain inconsistent against a stored non-blank id.
  * An explicit `undefined` id is treated as omitted so cleanup still runs.
- * Cleared ids use blank string (not null) so notNull DynamicRecord columns accept the write.
+ * Cleared ids use blank string (not null) so notNull Reference columns accept the write.
  */
-export function normalizeDynamicRecordUpdatePairs(
+export function normalizeReferenceUpdatePairs(
   meta: ModelMetadata,
   values: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -114,7 +114,7 @@ export function normalizeDynamicRecordUpdatePairs(
   if (!fields || !values) return values;
   let next: Record<string, unknown> | null = null;
   for (const [fieldName, fm] of fields) {
-    if (!fm || fm.type !== 'DynamicRecord') continue;
+    if (!fm || fm.type !== 'Reference') continue;
     const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
     if (!modelField) continue;
     if (!Object.prototype.hasOwnProperty.call(values, modelField)) continue;
@@ -129,18 +129,18 @@ export function normalizeDynamicRecordUpdatePairs(
 }
 
 /**
- * Validates DynamicRecord pairs on a write payload (Create/Update values).
+ * Validates Reference pairs on a write payload (Create/Update values).
  */
-export function assertDynamicRecordWritePairs(
+export function assertReferenceWritePairs(
   meta: ModelMetadata,
   row: Record<string, unknown>,
-  mode: DynamicRecordPairMode = 'update',
+  mode: ReferencePairMode = 'update',
 ): void {
   const fields = meta.fields;
   if (!fields || !row) return;
   for (const [fieldName, fm] of fields) {
-    if (!fm || fm.type !== 'DynamicRecord') continue;
-    const err = dynamicRecordPairError(fieldName, fm, row, mode);
+    if (!fm || fm.type !== 'Reference') continue;
+    const err = referencePairError(fieldName, fm, row, mode);
     if (err) throw new Error(err);
   }
 }

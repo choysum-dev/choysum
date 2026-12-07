@@ -77,7 +77,7 @@ function resolveInboxUserId(): string {
 })
 export default class Notification extends BaseModel {
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     notNull: true,
@@ -87,7 +87,7 @@ export default class Notification extends BaseModel {
   UserId: string;
 
   @Field<Message>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'message.Message' },
     size: 20,
     notNull: true,
@@ -106,7 +106,7 @@ export default class Notification extends BaseModel {
   Model: string;
 
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'Model',
     size: 20,
     notNull: true,
@@ -116,7 +116,7 @@ export default class Notification extends BaseModel {
   ResId: string;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,

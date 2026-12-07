@@ -242,7 +242,7 @@ export default class Message extends PolymorphicRecordModel {
   Model: string;
 
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'Model',
     size: 20,
     notNull: true,

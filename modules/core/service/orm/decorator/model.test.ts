@@ -122,7 +122,7 @@ test('resolveModelCompanyField covers unregistered parent catch and undefined in
 
 test('model decorator validates monetary currencyField targets base.Currency', () => {
   class MonetaryRefOk extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'base.Currency' }, size: 20 } as any)
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'base.Currency' }, size: 20 } as any)
     CurrencyId!: string;
 
     @Field({ type: 'monetary', currencyField: 'CurrencyId' } as any)
@@ -131,14 +131,14 @@ test('model decorator validates monetary currencyField targets base.Currency', (
   expect(() => (Model('MonetaryRefOk', { application: 'test' }) as any)(MonetaryRefOk as any)).not.toThrow();
 
   class MonetaryBadTarget extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'base.Country' }, size: 20 } as any)
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'base.Country' }, size: 20 } as any)
     CurrencyId!: string;
 
     @Field({ type: 'monetary', currencyField: 'CurrencyId' } as any)
     Amount!: string;
   }
   expect(() => (Model('MonetaryBadTarget', { application: 'test' }) as any)(MonetaryBadTarget as any)).toThrow(
-    /must be ManyToOne or ManyToOneRef targeting base\.Currency/
+    /must be ManyToOne or ManyToOneId targeting base\.Currency/
   );
 
   class MonetaryMissingSibling extends BaseModel {

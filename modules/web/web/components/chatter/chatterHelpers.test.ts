@@ -55,7 +55,7 @@ test('formatRecordEventSummary normalizes empty values', () => {
 test('formatTrackedDisplay unwraps envelopes and relation ids', () => {
   expect(formatTrackedDisplay(null)).toBeNull();
   expect(formatTrackedDisplay({ t: 'varchar', v: 'A' })).toBe('A');
-  expect(formatTrackedDisplay({ t: 'ManyToOneRef', v: { id: 'co1' } })).toBe('co1');
+  expect(formatTrackedDisplay({ t: 'ManyToOneId', v: { id: 'co1' } })).toBe('co1');
   expect(formatTrackedDisplay({ t: 'ManyToOne', v: { id: '' } })).toBeNull();
   expect(formatTrackedDisplay({ t: 'jsonobject', v: { a: 1 } })).toBe('{"a":1}');
   // jsonobject values with an id key must keep full JSON, not the relation shortcut.

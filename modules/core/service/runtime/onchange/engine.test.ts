@@ -23,8 +23,8 @@ function createMeta(config: {
 test('onchange engine normalizes relation ref payloads and accepts returned selection patch', async () => {
   const meta = createMeta({
     fields: [
-      ['TargetRef', { type: 'ManyToOneRef' }],
-      ['TagRefs', { type: 'ManyToManyRef' }],
+      ['TargetRef', { type: 'ManyToOneId' }],
+      ['TagRefs', { type: 'ManyToManyIds' }],
       ['Status', { type: 'varchar' }],
     ],
     onchangeHandlers: [{ method: 'onTargetRef', triggers: ['TargetRef'] }],
@@ -273,8 +273,8 @@ test('onchange engine normalizes decimal values from returned value payload', as
 test('onchange engine handles empty handlers and keeps ref payload when id/array normalization is not applicable', async () => {
   const meta = createMeta({
     fields: [
-      ['Ref', { type: 'ManyToOneRef' }],
-      ['Tags', { type: 'ManyToManyRef' }],
+      ['Ref', { type: 'ManyToOneId' }],
+      ['Tags', { type: 'ManyToManyIds' }],
     ],
     onchangeHandlers: [],
   });
@@ -407,9 +407,9 @@ test('onchange engine tolerates missing metadata root when normalizing changed p
   expect(draft.UnknownRef).toEqual({ Id: 'U-1' });
 });
 
-test('onchange engine normalizeRelationRefs keeps ManyToOneRef object when id is null', async () => {
+test('onchange engine normalizeRelationRefs keeps ManyToOneId object when id is null', async () => {
   const meta = createMeta({
-    fields: [['PartnerRef', { type: 'ManyToOneRef' }]],
+    fields: [['PartnerRef', { type: 'ManyToOneId' }]],
     onchangeHandlers: [],
   });
 
@@ -479,8 +479,8 @@ test('onchange engine ignores empty changed segments and keeps null relation ref
   const meta = createMeta({
     fields: [
       ['Lines', { type: 'OneToMany', relation: { targetModel: () => null, inverseField: 'ParentId' } }],
-      ['PartnerRef', { type: 'ManyToOneRef' }],
-      ['TagRefs', { type: 'ManyToManyRef' }],
+      ['PartnerRef', { type: 'ManyToOneId' }],
+      ['TagRefs', { type: 'ManyToManyIds' }],
     ],
     onchangeHandlers: [{ method: 'onLines', triggers: ['Lines'] }],
   });
@@ -582,9 +582,9 @@ test('onchange engine quantizedTopLevel keeps original value when decimal normal
   expect((result.value as any).Price).toEqual({ bad: true });
 });
 
-test('onchange engine ignores ManyToOneRef lowercase id field', async () => {
+test('onchange engine ignores ManyToOneId lowercase id field', async () => {
   const meta = createMeta({
-    fields: [['PartnerRef', { type: 'ManyToOneRef' }]],
+    fields: [['PartnerRef', { type: 'ManyToOneId' }]],
     onchangeHandlers: [],
   });
 
@@ -670,11 +670,11 @@ test('onchange engine normalizes ctx.emit decimal value patch and keeps fallback
   expect((result.value as any).Price).toEqual({ bad: true });
 });
 
-test('onchange engine keeps ManyToOneRef primitive and filters nullish ManyToManyRef items', async () => {
+test('onchange engine keeps ManyToOneId primitive and filters nullish ManyToManyIds items', async () => {
   const meta = createMeta({
     fields: [
-      ['PartnerRef', { type: 'ManyToOneRef' }],
-      ['TagRefs', { type: 'ManyToManyRef' }],
+      ['PartnerRef', { type: 'ManyToOneId' }],
+      ['TagRefs', { type: 'ManyToManyIds' }],
     ],
     onchangeHandlers: [],
   });
@@ -947,7 +947,7 @@ test('onchange engine compute seed includes non-empty emitted patch root', async
 
 test('onchange engine keeps many2many ref items without id keys out of normalized array', async () => {
   const meta = createMeta({
-    fields: [['TagRefs', { type: 'ManyToManyRef' }]],
+    fields: [['TagRefs', { type: 'ManyToManyIds' }]],
     onchangeHandlers: [],
   });
 

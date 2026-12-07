@@ -12,13 +12,11 @@ export {
 } from './deps';
 export { executeRepositorySearch } from './search';
 export {
-  peelManyToOneRefNestedSelection,
-  peelRefNestedSelection,
-  expandManyToOneRefSelection,
-  expandRefSelection,
-  REF_SELECTION_EXPAND_IN_CHUNK,
-} from './ref_selection_expand';
-export type { RefExpandEntry, RefExpandPlan, RefExpandDial } from './ref_selection_expand';
+  peelManyToOneIdNestedSelection,
+  expandManyToOneIdSelection,
+  ID_SELECTION_EXPAND_IN_CHUNK,
+} from './id_selection_expand';
+export type { IdExpandEntry, IdExpandPlan, IdExpandDial } from './id_selection_expand';
 export { executeRepositoryReadGroup, executeRepositoryReadTotals, executeRepositoryReadGroupCount } from './read_aggregate';
 export {
   buildRepositoryReadAggregateGroupExprs,

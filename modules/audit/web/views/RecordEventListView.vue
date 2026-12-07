@@ -14,11 +14,11 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
     <ChoyVarcharField prop="Model" :store="store" />
-    <ChoyDynamicRecordField prop="ResId" model-prop="Model" :store="store" />
+    <ChoyReferenceField prop="ResId" model-prop="Model" :store="store" />
     <ChoySelectionField prop="Type" :store="store" />
     <ChoyVarcharField prop="FieldName" :store="store" />
-    <ChoyManyToOneRefField prop="ActorId" :store="store" />
-    <ChoyManyToOneRefField prop="CompanyId" :store="store" />
+    <ChoyManyToOneIdField prop="ActorId" :store="store" />
+    <ChoyManyToOneIdField prop="CompanyId" :store="store" />
   </ChoyListView>
 </template>
 
@@ -30,9 +30,9 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
   ChoyDatetimeField,
-  ChoyDynamicRecordField,
+  ChoyReferenceField,
   ChoyListView,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoySearchView,
   ChoySelectionField,
   ChoyTableColumn,

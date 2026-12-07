@@ -93,7 +93,7 @@ export class OnchangeEngine {
     const initial = this.maybeNormalize(changed);
     const triggerIndex = this.buildTriggerIndex(meta.onchangeHandlers || []);
 
-    // Pre-normalize ManyToOneRef and ManyToManyRef object values into Id or Id arrays.
+    // Pre-normalize ManyToOneId and ManyToManyIds object values into Id or Id arrays.
     this.normalizeRelationRefs(meta, draft, changed);
 
     let pending = initial;
@@ -392,7 +392,7 @@ export class OnchangeEngine {
    * Only fields touched by the current changed paths are processed to reduce overhead.
    */
   private static normalizeRelationRefs(meta: ModelMetadata, draft: OnchangeDraft, changed: string[]) {
-    // Only process top-level ManyToOneRef and ManyToManyRef fields.
+    // Only process top-level ManyToOneId and ManyToManyIds fields.
     const roots = new Set<string>();
     for (const path of changed) {
       if (!path) continue;
@@ -407,13 +407,13 @@ export class OnchangeEngine {
       const value = draft[root];
       if (value == null) continue;
 
-      if (fieldMeta.type === 'ManyToOneRef') {
+      if (fieldMeta.type === 'ManyToOneId') {
         // Object to Id; keep strings as-is; preserve other shapes unchanged.
         const id = extractReferenceId(value);
         if (id != null) {
           draft[root] = id;
         }
-      } else if (fieldMeta.type === 'ManyToManyRef') {
+      } else if (fieldMeta.type === 'ManyToManyIds') {
         // Array case: convert object items to Id and drop nullish values.
         if (Array.isArray(value)) {
           const ids = value.map(item => extractReferenceId(item)).filter(item => item != null);

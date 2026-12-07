@@ -1059,7 +1059,7 @@ test('deleting auth.User does not cascade UserFilter rows with CreatedUid', asyn
   const favId = String((fav as any).Id);
   expect(String((fav as any).CreatedUid)).toBe(creator);
 
-  // Soft-delete the creator. ManyToOneRef audit uids have no DB FK / CASCADE.
+  // Soft-delete the creator. ManyToOneId audit uids have no DB FK / CASCADE.
   await withModelContext(
     { activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any,
     async () => {

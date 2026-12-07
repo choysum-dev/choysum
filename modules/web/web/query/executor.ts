@@ -23,9 +23,9 @@ type ExecutorStoreDeps = {
   createModelStore: CreateModelStore;
 };
 
-function manyToOneRefFields(store: ModelStore<any>): Array<[string, { type?: string; relationModel?: string }]> {
+function manyToOneIdFields(store: ModelStore<any>): Array<[string, { type?: string; relationModel?: string }]> {
   const meta = store.metadata.fields || {};
-  return Object.entries(meta).filter(([, f]) => f.type === 'ManyToOneRef' && f.relationModel) as Array<
+  return Object.entries(meta).filter(([, f]) => f.type === 'ManyToOneId' && f.relationModel) as Array<
     [string, { type?: string; relationModel?: string }]
   >;
 }
@@ -37,17 +37,17 @@ function hostRegisteredRefLeaves(storeId: string, fieldName: string): boolean {
 }
 
 /**
- * Hydrates ManyToOneRef fields in bulk.
+ * Hydrates ManyToOneId fields in bulk.
  * Replaces string ids in the result set with { Id, DisplayName } objects.
  * Used only by execute() browse/search (cross-app via createModelStore).
  * Skips when host did not register nested leaves, or values are already objects
  * (ORM dial expand / prior hydrate).
  */
-async function hydrateManyToOneRefs(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
+async function hydrateManyToOneIds(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
   if (!items || items.length === 0) return;
 
   try {
-    const refFields = manyToOneRefFields(store);
+    const refFields = manyToOneIdFields(store);
     if (refFields.length === 0) return;
 
     const batch = new Map<string, Set<string>>();
@@ -83,19 +83,19 @@ async function hydrateManyToOneRefs(store: ModelStore<any>, items: any[], deps: 
       }
     }
   } catch (e) {
-    console.error('[Executor] Error hydrating ManyToOneRef fields', e);
+    console.error('[Executor] Error hydrating ManyToOneId fields', e);
   }
 }
 
 /**
- * Rewrites GroupRow labels for ManyToOneRef group keys using bulk DisplayName lookup.
+ * Rewrites GroupRow labels for ManyToOneId group keys using bulk DisplayName lookup.
  * Keeps keys as raw ids; syncs raw.labels for consumers that read the backend payload.
  */
 async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], deps: ExecutorStoreDeps) {
   if (!rows || rows.length === 0) return;
 
   try {
-    const refFields = new Map(manyToOneRefFields(store));
+    const refFields = new Map(manyToOneIdFields(store));
     if (refFields.size === 0) return;
 
     const batch = new Map<string, Set<string>>();
@@ -138,7 +138,7 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
         }
         if (changed) {
           node.labels = labels;
-          // Only patch Ref aliases on raw.labels so non-Ref (e.g. ManyToOne) labels stay as BE sent them.
+          // Only patch ManyToOneId aliases on raw.labels so non-Id (e.g. ManyToOne) labels stay as BE sent them.
           if (node.raw && typeof node.raw === 'object') {
             const rawLabels = {
               ...((node.raw as { labels?: Record<string, string> }).labels || {}),
@@ -166,11 +166,11 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
     };
     apply(rows);
   } catch (e) {
-    console.error('[Executor] Error hydrating ManyToOneRef group labels', e);
+    console.error('[Executor] Error hydrating ManyToOneId group labels', e);
   }
 }
 
-function manyToManyRefEntryNeedsHydrate(entry: unknown): boolean {
+function manyToManyIdsEntryNeedsHydrate(entry: unknown): boolean {
   if (typeof entry === 'string') return Boolean(String(entry).trim());
   if (!entry || typeof entry !== 'object') return false;
   const row = entry as { Id?: unknown; DisplayName?: unknown; Name?: unknown; Title?: unknown; Code?: unknown };
@@ -181,16 +181,16 @@ function manyToManyRefEntryNeedsHydrate(entry: unknown): boolean {
 }
 
 /**
- * Hydrates ManyToManyRef fields in bulk.
+ * Hydrates ManyToManyIds fields in bulk.
  * Replaces bare id lists with target-model objects that at least contain Id and DisplayName.
  * Skips entries that already carry a displayable label (ORM dial expand / prior hydrate).
  */
-async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
+async function hydrateManyToManyIds(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
   if (!items || items.length === 0) return;
 
   try {
     const meta = store.metadata.fields || {};
-    const refFields = Object.entries(meta).filter(([, f]) => f.type === 'ManyToManyRef' && f.relationModel);
+    const refFields = Object.entries(meta).filter(([, f]) => f.type === 'ManyToManyIds' && f.relationModel);
     if (refFields.length === 0) return;
 
     const batch = new Map<string, Set<string>>();
@@ -202,7 +202,7 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
         const val = item[fieldName];
         if (!Array.isArray(val)) continue;
         for (const entry of val) {
-          if (!manyToManyRefEntryNeedsHydrate(entry)) continue;
+          if (!manyToManyIdsEntryNeedsHydrate(entry)) continue;
           const id = typeof entry === 'string' ? entry.trim() : String((entry as { Id?: unknown })?.Id ?? '').trim();
           if (!id) continue;
           const target = f.relationModel!;
@@ -234,7 +234,7 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
           }
           lookups.set(model, map);
         } catch (e) {
-          console.warn(`[Executor] Failed to hydrate ManyToManyRef for target '${model}'`, e);
+          console.warn(`[Executor] Failed to hydrate ManyToManyIds for target '${model}'`, e);
         }
       })
     );
@@ -249,7 +249,7 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
         const map = lookups.get(target);
         if (!map) continue;
         item[fieldName] = val.map((entry: any) => {
-          if (!manyToManyRefEntryNeedsHydrate(entry)) return entry;
+          if (!manyToManyIdsEntryNeedsHydrate(entry)) return entry;
           const id = typeof entry === 'string' ? entry.trim() : String(entry?.Id ?? '').trim();
           if (!id) return entry;
           return map.get(id) ?? entry;
@@ -257,7 +257,7 @@ async function hydrateManyToManyRefs(store: ModelStore<any>, items: any[], deps:
       }
     }
   } catch (e) {
-    console.error('[Executor] Error hydrating ManyToManyRef fields', e);
+    console.error('[Executor] Error hydrating ManyToManyIds fields', e);
   }
 }
 
@@ -715,8 +715,8 @@ export async function execute(
     const rec = Array.isArray(mainRes) ? mainRes[0] : mainRes;
     // Keep browse decoding consistent with search decoding.
     if (rec) {
-      await hydrateManyToOneRefs(store, [rec], storeDeps);
-      await hydrateManyToManyRefs(store, [rec], storeDeps);
+      await hydrateManyToOneIds(store, [rec], storeDeps);
+      await hydrateManyToManyIds(store, [rec], storeDeps);
       decodeBinaryImageFields(store, [rec]);
       await enrichBinaryImageDescriptors(store, [rec], storeDeps);
       normalizeRelationProjectionPayload([rec]);
@@ -728,7 +728,7 @@ export async function execute(
     const groups = Array.isArray(mainRes) ? mainRes : (mainRes?.groups ?? []);
     const total = typeof auxRes[0] === 'number' ? auxRes[0] : (mainRes?.total ?? undefined);
     const rows = toGroupRows(groups);
-    // *Ref display names are frontend-only: rewrite group labels without changing keys.
+    // ManyToOneId display names are frontend-only: rewrite group labels without changing keys.
     await hydrateGroupRefLabels(store, rows, storeDeps);
     return { kind: 'group', rows, total, planHash: main.hash, ts: Date.now(), uiView };
   }
@@ -736,8 +736,8 @@ export async function execute(
   const items = Array.isArray(mainRes) ? mainRes : (mainRes?.items ?? []);
 
   // Hydrate reference fields before normalization for top-level fields.
-  await hydrateManyToOneRefs(store, items, storeDeps);
-  await hydrateManyToManyRefs(store, items, storeDeps);
+  await hydrateManyToOneIds(store, items, storeDeps);
+  await hydrateManyToManyIds(store, items, storeDeps);
 
   // Decode binary and image fields into descriptors for field-view components.
   decodeBinaryImageFields(store, items);

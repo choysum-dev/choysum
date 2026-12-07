@@ -14,14 +14,14 @@ import (
 // It is not an ORM writable field; row-level and {Rel}/ExternalId lookups use this name.
 const ExternalIDPath = "ExternalId"
 
-// FieldIsManyToOne reports whether field is ManyToOne or ManyToOneRef.
+// FieldIsManyToOne reports whether field is ManyToOne or ManyToOneId.
 func FieldIsManyToOne(field *meta.Field) bool {
 	if field == nil {
 		return false
 	}
 	ft := strings.TrimSpace(field.FieldType)
 	return strings.EqualFold(ft, "ManyToOne") ||
-		strings.EqualFold(ft, "ManyToOneRef") ||
+		strings.EqualFold(ft, "ManyToOneId") ||
 		strings.EqualFold(field.Relation, "ManyToOne")
 }
 

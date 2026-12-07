@@ -143,7 +143,7 @@ test('repository update sanitized payload prepare validates current rows and ret
 test('repository update sanitized payload stamps monetary digits and rejects mismatched multi-row scales', async () => {
   const meta = {
     fields: new Map([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
     ]),
   } as any;

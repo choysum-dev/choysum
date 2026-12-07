@@ -11,7 +11,7 @@ test('baseFieldFromGroupAlias strips temporal suffix', () => {
   expect(baseFieldFromGroupAlias('')).toBe('');
 });
 
-test('execute readGroup hydrates ManyToOneRef group labels via createModelStore', async () => {
+test('execute readGroup hydrates ManyToOneId group labels via createModelStore', async () => {
   const companySearch = asyncFnRecorder(async () => [
     { Id: 'dbtb6jfhsa67kjrja0qg', DisplayName: 'Main Company' },
   ]);
@@ -26,8 +26,8 @@ test('execute readGroup hydrates ManyToOneRef group labels via createModelStore'
     storeId: 'auth.User',
     fullModelName: 'auth.User',
     metadata: { fields: {
-      CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
-      LanguageId: { type: 'ManyToOneRef', relationModel: 'base.Language' },
+      CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
+      LanguageId: { type: 'ManyToOneId', relationModel: 'base.Language' },
     } },
     ReadGroup: asyncFnRecorder(async () => [
       {
@@ -63,7 +63,7 @@ test('execute readGroup hydrates ManyToOneRef group labels via createModelStore'
   expect(row?.raw?.labels?.CompanyId).toBe('Main Company');
 });
 
-test('execute readGroup keeps raw id when ManyToOneRef target row is missing', async () => {
+test('execute readGroup keeps raw id when ManyToOneId target row is missing', async () => {
   const languageSearch = asyncFnRecorder(async () => []);
   const createModelStore = (modelName: string) => {
     if (modelName === 'base.Language') {
@@ -77,7 +77,7 @@ test('execute readGroup keeps raw id when ManyToOneRef target row is missing', a
     storeId: 'auth.User',
     fullModelName: 'auth.User',
     metadata: { fields: {
-      LanguageId: { type: 'ManyToOneRef', relationModel: 'base.Language' },
+      LanguageId: { type: 'ManyToOneId', relationModel: 'base.Language' },
     } },
     ReadGroup: asyncFnRecorder(async () => [
       {
@@ -107,7 +107,7 @@ test('execute readGroup keeps raw id when ManyToOneRef target row is missing', a
   expect(row?.label).toBe(missingId);
 });
 
-test('execute readGroup hydrates nested ManyToOneRef child group labels', async () => {
+test('execute readGroup hydrates nested ManyToOneId child group labels', async () => {
   const companySearch = asyncFnRecorder(async () => [
     { Id: 'c-parent', DisplayName: 'Parent Co' },
     { Id: 'c-child', DisplayName: 'Child Co' },
@@ -123,7 +123,7 @@ test('execute readGroup hydrates nested ManyToOneRef child group labels', async 
     storeId: 'auth.User',
     fullModelName: 'auth.User',
     metadata: { fields: {
-      CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+      CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
     } },
     ReadGroup: asyncFnRecorder(async () => [
       {
@@ -223,7 +223,7 @@ test('hydrateGroupRefLabels no-ops on empty rows and swallows apply errors', asy
   await __hydrateGroupRefLabelsForTest(
     {
       metadata: { fields: {
-        CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+        CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
       } },
     } as any,
     [boomRow as any],
@@ -252,7 +252,7 @@ test('hydrateGroupRefLabels only rewrites Ref aliases when mixed with ManyToOne'
   await __hydrateGroupRefLabelsForTest(
     {
       metadata: { fields: {
-        CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+        CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
         OwnerId: { type: 'ManyToOne', relationModel: 'demo.User' },
       } },
     } as any,

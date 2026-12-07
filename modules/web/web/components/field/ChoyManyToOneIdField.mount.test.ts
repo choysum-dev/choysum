@@ -8,7 +8,7 @@ import type { UseField } from '@/web/web/composables/useField';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyManyToOneRefField from './ChoyManyToOneRefField.vue';
+import ChoyManyToOneIdField from './ChoyManyToOneIdField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 
 function makeBinding(opts?: {
@@ -27,7 +27,7 @@ function makeBinding(opts?: {
       fieldPrefix: null,
     },
     prop: opts?.prop || 'CurrencyId',
-    meta: (opts?.meta ?? { type: 'ManyToOneRef', relationModel: 'base.Currency' }) as any,
+    meta: (opts?.meta ?? { type: 'ManyToOneId', relationModel: 'base.Currency' }) as any,
     fieldRef: () => value as any,
     fieldRefOf: () => value as any,
     recordRef: () => computed(() => record.value) as any,
@@ -96,12 +96,12 @@ function installStubs() {
 }
 
 function mountRef(binding: UseField) {
-  return mountApp(ChoyManyToOneRefField as any, {
+  return mountApp(ChoyManyToOneIdField as any, {
     props: { binding, renderMode: 'form' },
   });
 }
 
-describe('ChoyManyToOneRefField display hydrate', () => {
+describe('ChoyManyToOneIdField display hydrate', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     useAuthStore().identity = { metadata: { activeCompanyId: 'c1' } } as any;
@@ -179,7 +179,7 @@ describe('ChoyManyToOneRefField display hydrate', () => {
     const NameSearch = fnRecorder(async () => []);
     const { binding } = makeBinding({
       value: null,
-      meta: { type: 'ManyToOneRef', relationModel: 'base.Currency' },
+      meta: { type: 'ManyToOneId', relationModel: 'base.Currency' },
       relationStore: {
         NameSearch,
         NameCreate: async () => ({ Id: 'n1', DisplayName: 'New' }),
@@ -188,7 +188,7 @@ describe('ChoyManyToOneRefField display hydrate', () => {
       },
     });
 
-    const m = mountApp(ChoyManyToOneRefField as any, {
+    const m = mountApp(ChoyManyToOneIdField as any, {
       props: {
         binding,
         renderMode: 'form',
@@ -244,7 +244,7 @@ describe('ChoyManyToOneRefField display hydrate', () => {
         storeId: 'base.Currency:1',
       },
     });
-    const m = mountApp(ChoyManyToOneRefField as any, {
+    const m = mountApp(ChoyManyToOneIdField as any, {
       props: { binding, renderMode: 'form', valueClickable: 'auto' },
       plugins: [createPinia(), router as any],
     });

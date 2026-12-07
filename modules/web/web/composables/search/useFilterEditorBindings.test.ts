@@ -83,7 +83,7 @@ describe('useFilterEditorBindings static meta', () => {
           relationModelParentField: 'ParentId',
         },
         PartnerId: { type: 'manytoone', relationModel: 'base.Partner' },
-        TagIds: { type: 'manytooneref', relationModel: 'base.Tag' },
+        TagIds: { type: 'manytooneid', relationModel: 'base.Tag' },
       } },
     } as any;
     const api = runInSetup(() => useFilterEditorBindings(store));

@@ -52,7 +52,7 @@ export default class AttachmentBinding extends BaseModel {
    * Owner record that holds the attachment binding.
    */
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'OwnerModel',
     size: 20,
     notNull: true,
@@ -79,7 +79,7 @@ export default class AttachmentBinding extends BaseModel {
    * Attachment content row currently bound to the owner field.
    */
   @Field<AttachmentContent>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'document.AttachmentContent' },
     size: 20,
     checkCompany: true,
@@ -147,7 +147,7 @@ export default class AttachmentBinding extends BaseModel {
    * Company that owns the attachment binding.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,

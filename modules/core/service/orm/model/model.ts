@@ -479,10 +479,10 @@ class BaseModel {
   public DeletedAt: Date;
 
   /**
-   * User who created the record (`auth.User` id). String ManyToOneRef — no core→auth depends.
+   * User who created the record (`auth.User` id). String ManyToOneId — no core→auth depends.
    */
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
@@ -496,7 +496,7 @@ class BaseModel {
    * User who last updated the record (`auth.User` id).
    */
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
@@ -510,7 +510,7 @@ class BaseModel {
    * User who soft-deleted the record (`auth.User` id). Paired with DeletedAt.
    */
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,

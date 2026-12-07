@@ -231,9 +231,9 @@ import {
   unwrapListSelectionRecords,
 } from './manyToManyRelationHelpers';
 
-const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyRefField' });
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyIdsField' });
 
-defineOptions({ name: 'ChoyManyToManyRefField', inheritAttrs: false });
+defineOptions({ name: 'ChoyManyToManyIdsField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
@@ -348,7 +348,7 @@ const relationStore = computed<ModelStore<any> | undefined>(() => {
   try {
     return createModelStore(target);
   } catch (e) {
-    console.warn(`[ChoyManyToManyRefField] Failed to create store for model '${target}'`, e);
+    console.warn(`[ChoyManyToManyIdsField] Failed to create store for model '${target}'`, e);
     return undefined;
   }
 });
@@ -564,7 +564,7 @@ async function ensureHydrated(ids: string[]) {
     }
     hydratedCache.value = next;
   } catch (e) {
-    console.warn('[ChoyManyToManyRefField] hydrate failed', e);
+    console.warn('[ChoyManyToManyIdsField] hydrate failed', e);
   } finally {
     for (const id of missing) hydratingIds.value.delete(id);
   }
@@ -663,7 +663,7 @@ async function confirmAdd() {
       const id = extractId(row);
       if (!id) continue;
       hydratedCache.value = { ...hydratedCache.value, [id]: row };
-      // Keep field value as string[] (ManyToManyRef); display uses hydrate cache.
+      // Keep field value as string[] (ManyToManyIds); display uses hydrate cache.
       insertItem(id as any);
     }
   } finally {

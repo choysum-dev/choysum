@@ -4,7 +4,7 @@
 import { BaseModel, Field, Model } from '@/core/service';
 import { _lt } from '../i18n';
 
-/** Hierarchical category for M2O condition + M2MRef tree hand tests. */
+/** Hierarchical category for M2O condition + M2MIds tree hand tests. */
 @Model('SandboxCategory')
 export default class SandboxCategory extends BaseModel {
   @Field({

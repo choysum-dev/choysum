@@ -151,11 +151,11 @@ import {
   type RelationOption,
 } from '@/web/web/components/internal/relationComboboxHelpers';
 
-const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToOneRefField' });
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToOneIdField' });
 
 type OptionType = { value: V; label: string };
 
-defineOptions({ name: 'ChoyManyToOneRefField', inheritAttrs: false });
+defineOptions({ name: 'ChoyManyToOneIdField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
@@ -255,7 +255,7 @@ const relationStore = computed(() => {
     try {
       return createModelStore(target);
     } catch (e) {
-      console.warn(`[ChoyManyToOneRefField] Failed to create store for model '${target}'`, e);
+      console.warn(`[ChoyManyToOneIdField] Failed to create store for model '${target}'`, e);
     }
   }
   return undefined;

@@ -159,7 +159,7 @@ func TestImportFieldNodeManyToOneIsExpandableStub(t *testing.T) {
 	}
 	m2o := meta.Field{
 		Name:          "CompanyId",
-		FieldType:     "ManyToOneRef",
+		FieldType:     "ManyToOneId",
 		RelationModel: "base.Company",
 		ModelId:       partner.Id,
 		FieldString:   "Company",
@@ -190,7 +190,7 @@ func TestDescribeImportFieldsParentPathLoadsLookupKeys(t *testing.T) {
 		{Name: "Name", FieldType: "varchar", ModelId: company.Id, FieldString: "Name"},
 		{Name: "Id", FieldType: "varchar", ModelId: company.Id},
 		{Name: "Notes", FieldType: "varchar", ModelId: company.Id},
-		{Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company", ModelId: partner.Id, FieldString: "Company"},
+		{Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "base.Company", ModelId: partner.Id, FieldString: "Company"},
 	} {
 		_ = db.Where("model_id = ? AND name = ?", field.ModelId, field.Name).FirstOrCreate(&field).Error
 	}
@@ -247,7 +247,7 @@ func TestDescribeImportFieldsParentPathErrors(t *testing.T) {
 	}
 	for _, field := range []meta.Field{
 		{Name: "Name", FieldType: "varchar", ModelId: partner.Id},
-		{Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company", ModelId: partner.Id},
+		{Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "base.Company", ModelId: partner.Id},
 	} {
 		_ = db.Where("model_id = ? AND name = ?", partner.Id, field.Name).FirstOrCreate(&field).Error
 	}
@@ -292,7 +292,7 @@ func TestImportFieldNodeSkipsReadonlyRelationChildren(t *testing.T) {
 		_ = db.Where("model_id = ? AND name = ?", company.Id, field.Name).FirstOrCreate(&field).Error
 	}
 	node, err := importFieldNode(db, meta.Field{
-		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "hub.ImportRelSkipCo", FieldString: "Company",
+		Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "hub.ImportRelSkipCo", FieldString: "Company",
 	})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
@@ -301,7 +301,7 @@ func TestImportFieldNodeSkipsReadonlyRelationChildren(t *testing.T) {
 
 func TestImportFieldNodeRelationFromResolvedSpec(t *testing.T) {
 	db := newHubTestScope(t).Session().DB
-	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneRef", FieldString: "Currency"}
+	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneId", FieldString: "Currency"}
 	spec := &meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{
 			Relation: map[string]any{"targetModel": "base.Currency"},
@@ -318,7 +318,7 @@ func TestImportFieldNodeRelationFromResolvedSpec(t *testing.T) {
 
 func TestImportFieldNodeMissingRelationTarget(t *testing.T) {
 	db := newHubTestScope(t).Session().DB
-	node, err := importFieldNode(db, meta.Field{Name: "CompanyId", FieldType: "ManyToOneRef", FieldString: "Company"})
+	node, err := importFieldNode(db, meta.Field{Name: "CompanyId", FieldType: "ManyToOneId", FieldString: "Company"})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
 	}
@@ -327,7 +327,7 @@ func TestImportFieldNodeMissingRelationTarget(t *testing.T) {
 func TestImportFieldNodeInvalidRelationTargetFormat(t *testing.T) {
 	db := newHubTestScope(t).Session().DB
 	node, err := importFieldNode(db, meta.Field{
-		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "Company", FieldString: "Company",
+		Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "Company", FieldString: "Company",
 	})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
@@ -337,7 +337,7 @@ func TestImportFieldNodeInvalidRelationTargetFormat(t *testing.T) {
 func TestImportFieldNodeUnknownRelationModel(t *testing.T) {
 	db := newHubTestScope(t).Session().DB
 	node, err := importFieldNode(db, meta.Field{
-		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "missing.Company", FieldString: "Company",
+		Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "missing.Company", FieldString: "Company",
 	})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)
@@ -351,8 +351,8 @@ func TestFieldIsManyToOneVariants(t *testing.T) {
 	if !recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "ManyToOne"}) {
 		t.Fatal("ManyToOne")
 	}
-	if !recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "manytooneref"}) {
-		t.Fatal("ManyToOneRef case-insensitive")
+	if !recordwriter.FieldIsManyToOne(&meta.Field{FieldType: "manytooneid"}) {
+		t.Fatal("ManyToOneId case-insensitive")
 	}
 	if !recordwriter.FieldIsManyToOne(&meta.Field{Relation: "ManyToOne"}) {
 		t.Fatal("Relation ManyToOne")
@@ -441,7 +441,7 @@ func TestImportFieldNodeListRelFieldsError(t *testing.T) {
 	}
 	// meta_field table intentionally absent so ListFields fails.
 	node, err := importFieldNode(db, meta.Field{
-		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "hub.ImportListErrCo", FieldString: "Company",
+		Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "hub.ImportListErrCo", FieldString: "Company",
 	})
 	if err != nil || node == nil || len(node.GetChildren()) != 0 {
 		t.Fatalf("node=%#v err=%v", node, err)

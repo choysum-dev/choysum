@@ -112,15 +112,15 @@ import { createTranslate } from '@/web/web/i18n';
 import { useRouter } from 'vue-router';
 
 /**
- * DynamicRecord field: sibling model column + id column.
+ * Reference field: sibling model column + id column.
  * Display opens the target record; edit picks model then record via NameSearch.
  */
-defineOptions({ name: 'ChoyDynamicRecordField', inheritAttrs: false });
+defineOptions({ name: 'ChoyReferenceField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type SlotRecord = Record<string, unknown> | null | undefined;
 
-const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyDynamicRecordField' });
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyReferenceField' });
 
 const emit = defineEmits<{
   (e: 'value-click', payload: ValueClickPayload<any>): void;

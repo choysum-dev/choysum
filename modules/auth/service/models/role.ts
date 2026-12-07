@@ -117,7 +117,7 @@ export default class Role extends AuthzMutationModel {
    * UI-tree editor projection that only carries allow/resource-level UI resource Ids.
    */
   @Field<MetaUiResource>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'meta.MetaUiResource' },
     string: _lt('Accessible UI Resources', { scope: 'auth.model.Role.fields' }),
     help: _lt('UI tree selection; drives menu and action visibility for this role.', {

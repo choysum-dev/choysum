@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  expandManyToOneRefSelection,
-  peelManyToOneRefNestedSelection,
-  REF_SELECTION_EXPAND_IN_CHUNK,
-} from '../ref_selection_expand';
+  expandManyToOneIdSelection,
+  peelManyToOneIdNestedSelection,
+  ID_SELECTION_EXPAND_IN_CHUNK,
+} from '../id_selection_expand';
 
 function hostMeta() {
   return {
@@ -15,7 +15,7 @@ function hostMeta() {
       [
         'CompanyId',
         {
-          type: 'ManyToOneRef',
+          type: 'ManyToOneId',
           column: { name: 'CompanyId' },
           relation: { targetModel: 'base.Company' },
         },
@@ -23,7 +23,7 @@ function hostMeta() {
       [
         'CompanyIds',
         {
-          type: 'ManyToManyRef',
+          type: 'ManyToManyIds',
           column: { name: 'CompanyIds' },
           relation: { targetModel: 'base.Company' },
         },
@@ -39,7 +39,7 @@ function hostMeta() {
       [
         'BrokenRefId',
         {
-          type: 'ManyToOneRef',
+          type: 'ManyToOneId',
           column: { name: 'BrokenRefId' },
           relation: { targetModel: 'NoDot' },
         },
@@ -48,8 +48,8 @@ function hostMeta() {
   } as any;
 }
 
-test('peelManyToOneRefNestedSelection peels Ref nested maps into scalar roots and a dial plan', () => {
-  const { fields, plan } = peelManyToOneRefNestedSelection(hostMeta(), [
+test('peelManyToOneIdNestedSelection peels Id nested maps into scalar roots and a dial plan', () => {
+  const { fields, plan } = peelManyToOneIdNestedSelection(hostMeta(), [
     'Username',
     { CompanyId: ['DisplayName'] },
     'CompanyId',
@@ -66,8 +66,8 @@ test('peelManyToOneRefNestedSelection peels Ref nested maps into scalar roots an
   ]);
 });
 
-test('peelManyToOneRefNestedSelection merges duplicate Ref roots and leaves ManyToOne nested intact', () => {
-  const { fields, plan } = peelManyToOneRefNestedSelection(hostMeta(), [
+test('peelManyToOneIdNestedSelection merges duplicate Id roots and leaves ManyToOne nested intact', () => {
+  const { fields, plan } = peelManyToOneIdNestedSelection(hostMeta(), [
     { CompanyId: ['DisplayName'] },
     { CompanyId: ['Code', 'DisplayName'] },
     { CompanyIds: ['DisplayName', 'Code'] },
@@ -92,13 +92,13 @@ test('peelManyToOneRefNestedSelection merges duplicate Ref roots and leaves Many
   ]);
 });
 
-test('expandManyToOneRefSelection rewrites scalar Ref ids via dial Search', async () => {
+test('expandManyToOneIdSelection rewrites scalar ManyToOneId values via dial Search', async () => {
   const records = [
     { Id: 'u1', CompanyId: 'cmp-1' },
     { Id: 'u2', CompanyId: 'cmp-2' },
   ];
   const calls: any[] = [];
-  await expandManyToOneRefSelection(
+  await expandManyToOneIdSelection(
     records,
     [{ root: 'CompanyId', targetModel: 'base.Company', leaves: ['Id', 'DisplayName'], cardinality: 'one' }],
     model => {
@@ -122,13 +122,13 @@ test('expandManyToOneRefSelection rewrites scalar Ref ids via dial Search', asyn
   expect(records[1].CompanyId).toEqual({ Id: 'cmp-2', DisplayName: 'Other' });
 });
 
-test('expandManyToOneRefSelection skips when any row already carries a nested object', async () => {
+test('expandManyToOneIdSelection skips when any row already carries a nested object', async () => {
   const records = [
     { Id: 'u1', CompanyId: { Id: 'cmp-1', DisplayName: 'Keep' } },
     { Id: 'u2', CompanyId: 'cmp-2' },
   ];
   let dialCalls = 0;
-  await expandManyToOneRefSelection(
+  await expandManyToOneIdSelection(
     records,
     [{ root: 'CompanyId', targetModel: 'base.Company', leaves: ['Id', 'DisplayName'], cardinality: 'one' }],
     () => {
@@ -146,9 +146,9 @@ test('expandManyToOneRefSelection skips when any row already carries a nested ob
   expect(records[1].CompanyId).toBe('cmp-2');
 });
 
-test('expandManyToOneRefSelection soft-fails when dial Search throws', async () => {
+test('expandManyToOneIdSelection soft-fails when dial Search throws', async () => {
   const records = [{ Id: 'u1', CompanyId: 'cmp-1' }];
-  await expandManyToOneRefSelection(
+  await expandManyToOneIdSelection(
     records,
     [{ root: 'CompanyId', targetModel: 'base.Company', leaves: ['Id', 'DisplayName'], cardinality: 'one' }],
     () => {
@@ -158,7 +158,7 @@ test('expandManyToOneRefSelection soft-fails when dial Search throws', async () 
   expect(records[0].CompanyId).toBe('cmp-1');
 });
 
-test('expandManyToOneRefSelection expands ManyToManyRef id lists and skips labeled objects', async () => {
+test('expandManyToOneIdSelection expands ManyToManyIds id lists and skips labeled objects', async () => {
   const records = [
     {
       Id: 'u1',
@@ -166,7 +166,7 @@ test('expandManyToOneRefSelection expands ManyToManyRef id lists and skips label
     },
   ];
   const searched: string[][] = [];
-  await expandManyToOneRefSelection(
+  await expandManyToOneIdSelection(
     records,
     [{ root: 'CompanyIds', targetModel: 'base.Company', leaves: ['Id', 'DisplayName'], cardinality: 'many' }],
     () => ({
@@ -185,12 +185,12 @@ test('expandManyToOneRefSelection expands ManyToManyRef id lists and skips label
   ]);
 });
 
-test('expandManyToOneRefSelection chunks large id sets', async () => {
-  const ids = Array.from({ length: REF_SELECTION_EXPAND_IN_CHUNK + 3 }, (_, i) => `id-${i}`);
+test('expandManyToOneIdSelection chunks large id sets', async () => {
+  const ids = Array.from({ length: ID_SELECTION_EXPAND_IN_CHUNK + 3 }, (_, i) => `id-${i}`);
   const records = ids.map(id => ({ Id: `u-${id}`, CompanyId: id }));
   const chunkSizes: number[] = [];
 
-  await expandManyToOneRefSelection(
+  await expandManyToOneIdSelection(
     records,
     [{ root: 'CompanyId', targetModel: 'base.Company', leaves: ['Id', 'DisplayName'], cardinality: 'one' }],
     () => ({
@@ -202,7 +202,7 @@ test('expandManyToOneRefSelection chunks large id sets', async () => {
     })
   );
 
-  expect(chunkSizes).toEqual([REF_SELECTION_EXPAND_IN_CHUNK, 3]);
+  expect(chunkSizes).toEqual([ID_SELECTION_EXPAND_IN_CHUNK, 3]);
   expect(records[0].CompanyId).toEqual({ Id: 'id-0', DisplayName: 'N-id-0' });
   expect(records[records.length - 1].CompanyId).toEqual({
     Id: `id-${ids.length - 1}`,
