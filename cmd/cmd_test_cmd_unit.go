@@ -9,6 +9,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
+	"testing"
 	"time"
 
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
@@ -20,7 +22,16 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
-var runTestRunnerWithDefaults = pkgrunner.RunWithDefaults
+var (
+	runTestRunnerWithDefaults = pkgrunner.RunWithDefaults
+	runTestRunnerHooksMu      sync.Mutex
+)
+
+func lockRunTestRunnerHook(t *testing.T) {
+	t.Helper()
+	runTestRunnerHooksMu.Lock()
+	t.Cleanup(runTestRunnerHooksMu.Unlock)
+}
 
 func newTestUnitCmd(envGetter func() scope.Scope, runtimeOptionsGetter func() cliruntime.Options) *cobra.Command {
 	var dbDialect string

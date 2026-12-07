@@ -147,6 +147,7 @@ func TestRunModuleListLocal_EmptyLockAndReadFailure(t *testing.T) {
 }
 
 func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
+	lockRunCommandHooks(t)
 	t.Setenv(clicompat.CLICompatVersionEnv, "")
 	srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
 		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},

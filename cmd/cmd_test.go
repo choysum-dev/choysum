@@ -1130,9 +1130,8 @@ func runCommandConstructorExit(t *testing.T, scenario string) (string, int) {
 	t.Helper()
 
 	compatPrefix := clicompat.CLICompatVersionEnv + "="
-	baseEnv := os.Environ()
-	filtered := baseEnv[:0]
-	for _, entry := range baseEnv {
+	filtered := make([]string, 0, len(os.Environ()))
+	for _, entry := range os.Environ() {
 		if strings.HasPrefix(entry, compatPrefix) {
 			continue
 		}

@@ -13,6 +13,7 @@ import (
 )
 
 func TestNewTestUnitCmd_SilencesGenericTestsFailedError(t *testing.T) {
+	lockRunTestRunnerHook(t)
 	modulesPath := t.TempDir()
 	prev := runTestRunnerWithDefaults
 	t.Cleanup(func() { runTestRunnerWithDefaults = prev })
@@ -35,6 +36,7 @@ func TestNewTestUnitCmd_SilencesGenericTestsFailedError(t *testing.T) {
 }
 
 func TestNewTestUnitCmd_RunEReportsTimeout(t *testing.T) {
+	lockRunTestRunnerHook(t)
 	modulesPath := t.TempDir()
 	prev := runTestRunnerWithDefaults
 	t.Cleanup(func() { runTestRunnerWithDefaults = prev })
@@ -58,6 +60,7 @@ func TestNewTestUnitCmd_RunEReportsTimeout(t *testing.T) {
 }
 
 func TestNewTestUnitCmd_RunEReportsCanceled(t *testing.T) {
+	lockRunTestRunnerHook(t)
 	modulesPath := t.TempDir()
 	prev := runTestRunnerWithDefaults
 	t.Cleanup(func() { runTestRunnerWithDefaults = prev })
