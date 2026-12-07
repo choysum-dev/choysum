@@ -100,6 +100,9 @@ message PingResp {}
 	})
 
 	t.Run("unreadable proto directory fails the walk", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("mode 000 does not block root")
+		}
 		root := t.TempDir()
 		blocked := filepath.Join(root, "blocked")
 		if err := os.Mkdir(blocked, 0o755); err != nil {
@@ -109,6 +112,9 @@ message PingResp {}
 			t.Fatalf("chmod blocked: %v", err)
 		}
 		t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+		if _, err := os.ReadDir(blocked); err == nil {
+			t.Skip("filesystem ignores mode 000; unreadable walk not exercised")
+		}
 
 		svc := &ApplicationService{
 			runtimeScope: newHelperScope(root),
@@ -155,6 +161,9 @@ message PingResp {}
 }
 
 func TestServiceScripts_UnreadableIndex(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("mode 000 does not block root")
+	}
 	dir := t.TempDir()
 	script := filepath.Join(dir, "index.js")
 	if err := os.WriteFile(script, []byte("keep"), 0o644); err != nil {
@@ -164,6 +173,9 @@ func TestServiceScripts_UnreadableIndex(t *testing.T) {
 		t.Fatalf("chmod script: %v", err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(script, 0o644) })
+	if _, err := os.ReadFile(script); err == nil {
+		t.Skip("filesystem ignores mode 000; unreadable index not exercised")
+	}
 
 	scripts := (&ApplicationService{scriptDistPath: dir}).ServiceScripts()
 	if scripts != nil {

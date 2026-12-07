@@ -86,7 +86,8 @@ func TestBuildJsContext_SpanMetadataAndCompanyGuards(t *testing.T) {
 				"enabledCompanyIds": []any{"A", "A", " ", "Z", "B"},
 			},
 		})
-		ctxMap := svc.buildJsContext(ctx)["ctx"].(map[string]any)
+		jsCtx := svc.buildJsContext(ctx)
+		ctxMap := jsCtx["ctx"].(map[string]any)
 		if ctxMap["activeCompanyId"] != "A" {
 			t.Fatalf("activeCompanyId = %#v", ctxMap["activeCompanyId"])
 		}
@@ -94,7 +95,7 @@ func TestBuildJsContext_SpanMetadataAndCompanyGuards(t *testing.T) {
 		if !ok || len(enabled) != 2 || enabled[0] != "A" || enabled[1] != "B" {
 			t.Fatalf("enabledCompanyIds = %#v", ctxMap["enabledCompanyIds"])
 		}
-		identity := svc.buildJsContext(ctx)["identity"].(map[string]any)
+		identity := jsCtx["identity"].(map[string]any)
 		allowed, ok := identity["allowedCompanyIds"].([]string)
 		if !ok || len(allowed) != 2 || allowed[0] != "A" || allowed[1] != "B" {
 			t.Fatalf("allowedCompanyIds = %#v", identity["allowedCompanyIds"])

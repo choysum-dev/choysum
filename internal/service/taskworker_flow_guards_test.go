@@ -136,7 +136,23 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 		if err := db.Model(&task.Execution{}).Where("job_id = ?", "job-lease-lost").Update("lease_owner", "other").Error; err != nil {
 			t.Fatalf("steal lease: %v", err)
 		}
-		time.Sleep(80 * time.Millisecond)
+		// Give the 5ms heartbeat at least one tick to observe the stolen lease.
+		deadline := time.After(2 * time.Second)
+		for {
+			var owner string
+			if err := db.Model(&task.Execution{}).Select("lease_owner").Where("job_id = ?", "job-lease-lost").Scan(&owner).Error; err != nil {
+				t.Fatalf("lease_owner: %v", err)
+			}
+			if owner == "other" {
+				time.Sleep(30 * time.Millisecond)
+				break
+			}
+			select {
+			case <-deadline:
+				t.Fatal("timed out waiting for stolen lease to persist")
+			case <-time.After(10 * time.Millisecond):
+			}
+		}
 		finish()
 
 		select {
@@ -166,16 +182,20 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 		}
 
 		var armed atomic.Bool
-		store, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
+		cancelHits := make(chan struct{}, 8)
+		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
 			payload := map[string]any{"job": map[string]any{}}
 			if armed.Load() {
 				payload = map[string]any{"job": map[string]any{"status": "cancelled"}}
+				select {
+				case cancelHits <- struct{}{}:
+				default:
+				}
 			}
 			if err := converter.MapToMessage(payload, resp); err != nil {
 				t.Errorf("MapToMessage: %v", err)
 			}
 		})
-		_ = store
 
 		cfg := taskFlowConfig()
 		cfg.Task.Worker.CancelPollIntervalMs = 5
@@ -212,7 +232,16 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 			t.Fatal("target method did not start")
 		}
 		armed.Store(true)
-		time.Sleep(80 * time.Millisecond)
+		select {
+		case <-cancelHits:
+		case <-time.After(2 * time.Second):
+			t.Fatal("cancel poll did not observe cancelled status")
+		}
+		// One more cancel-poll interval so the worker applies CANCELLED before we unblock the handler.
+		select {
+		case <-cancelHits:
+		case <-time.After(500 * time.Millisecond):
+		}
 		finish()
 
 		select {
