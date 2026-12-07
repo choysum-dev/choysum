@@ -154,8 +154,9 @@ func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
 	}})
 	defer srv.Close()
 
-	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
-	runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: srv.URL + "/v1/index.json"}
+	catalogURL := srv.URL + "/v1/index.json"
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{ModuleCatalogIndexURL: catalogURL}}
+	runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: catalogURL}
 
 	// Non-semver runtime version keeps ResolveCLICompatVersion empty so --all prints the skip warning.
 	root := &cobra.Command{Use: "choysum", Version: "dev"}
@@ -169,32 +170,38 @@ func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
 	if !strings.Contains(warnOut, clicompat.CompatFilterSkippedWarning()) {
 		t.Fatalf("expected compat skipped warning, stderr=%q err=%v", warnOut, err)
 	}
-	if err == nil {
-		t.Fatal("expected peek failure after compat warning")
+	if err == nil || !strings.Contains(err.Error(), "npm metadata") {
+		t.Fatalf("expected peek npm metadata error via local catalog, err=%v", err)
 	}
 }
 
 func TestModuleSubcommandRunE_Wiring(t *testing.T) {
 	modulesPath := t.TempDir()
-	scopeGetter := func() scope.Scope {
-		return &commandTestScope{ctx: context.Background(), cfg: newCommandTestConfig(modulesPath)}
-	}
-	optionsGetter := func() cliruntime.Options {
-		cfg := newCommandTestConfig(modulesPath)
-		options := cliruntime.NewScopeInputConfigOptions(snapshot.New(cfg))
-		return cliruntime.Options{
-			DefaultChoysumPath: options.DefaultChoysumPath,
-			ModulesPath:        options.ModulesPath,
-			TmpPath:            options.TmpPath,
-		}
-	}
-
 	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
 		Name: "auth", LatestVersion: "v1.0.0", Description: "Auth",
 	}})
 	defer catalog.Close()
+	catalogURL := catalog.URL + "/v1/index.json"
+
+	scopeGetter := func() scope.Scope {
+		cfg := newCommandTestConfig(modulesPath)
+		cfg.ModuleCatalogIndexURL = catalogURL
+		return &commandTestScope{ctx: context.Background(), cfg: cfg}
+	}
+	optionsGetter := func() cliruntime.Options {
+		cfg := newCommandTestConfig(modulesPath)
+		cfg.ModuleCatalogIndexURL = catalogURL
+		options := cliruntime.NewScopeInputConfigOptions(snapshot.New(cfg))
+		return cliruntime.Options{
+			DefaultChoysumPath:    options.DefaultChoysumPath,
+			ModulesPath:           options.ModulesPath,
+			TmpPath:               options.TmpPath,
+			ModuleCatalogIndexURL: catalogURL,
+		}
+	}
+
 	optionsGetterRemote := func() cliruntime.Options {
-		return cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json", DefaultChoysumPath: filepath.Join(modulesPath, ".choysum"), ModulesPath: modulesPath, TmpPath: filepath.Join(modulesPath, ".choysum", "tmp")}
+		return cliruntime.Options{ModuleCatalogIndexURL: catalogURL, DefaultChoysumPath: filepath.Join(modulesPath, ".choysum"), ModulesPath: modulesPath, TmpPath: filepath.Join(modulesPath, ".choysum", "tmp")}
 	}
 
 	searchLocal := newModuleSearchCmd(scopeGetter, optionsGetter)

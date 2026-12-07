@@ -13,6 +13,7 @@ import (
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	"github.com/choysum-dev/choysum/internal/config/snapshot"
 	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
 func TestNewCommandRuntimeScope_RejectsMissingConfig(t *testing.T) {
@@ -169,6 +170,13 @@ func TestNewCommandRuntimeScope_FullScopeWithSQLite(t *testing.T) {
 	if runtimeScope == nil {
 		t.Fatal("expected initialized scope")
 	}
+	t.Cleanup(func() {
+		if db, ok := scope.DBForScope(context.Background(), runtimeScope); ok && db != nil {
+			if sqlDB, sqlErr := db.DB(); sqlErr == nil {
+				_ = sqlDB.Close()
+			}
+		}
+	})
 	input := cliruntime.NewScopeInputConfigOptions(snapshot.New(&config.Config{
 		ModulesPath: modules,
 	}))

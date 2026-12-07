@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	clicompat "github.com/choysum-dev/choysum/internal/cli/compat"
 	clioutput "github.com/choysum-dev/choysum/internal/cli/output"
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	"github.com/choysum-dev/choysum/internal/config/snapshot"
@@ -1128,8 +1129,18 @@ func TestNewTypeFetchCmd_Run_ToolingContextCanceledReturnsContextError(t *testin
 func runCommandConstructorExit(t *testing.T, scenario string) (string, int) {
 	t.Helper()
 
+	compatPrefix := clicompat.CLICompatVersionEnv + "="
+	baseEnv := os.Environ()
+	filtered := baseEnv[:0]
+	for _, entry := range baseEnv {
+		if strings.HasPrefix(entry, compatPrefix) {
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+
 	cmd := exec.Command(os.Args[0], "-test.run=TestCommandConstructorExitHelper")
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(filtered,
 		commandConstructorHelperEnv+"=1",
 		"CHOYSUM_CMD_CONSTRUCTOR_SCENARIO="+scenario,
 	)
