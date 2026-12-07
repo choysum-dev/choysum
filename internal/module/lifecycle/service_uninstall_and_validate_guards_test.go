@@ -4,7 +4,9 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -71,12 +73,32 @@ func TestCheckModuleInstalledWithoutTable(t *testing.T) {
 
 func TestModuleOpLoggerNilFallback(t *testing.T) {
 	t.Parallel()
-	logger := moduleOpLogger(nil, "opid", plan.OpInstall, "demo")
-	if logger == nil {
-		t.Fatal("expected default logger")
+	if moduleOpLogger(nil, "opid", plan.OpInstall, "demo") == nil {
+		t.Fatal("nil logger must fall back to slog.Default")
 	}
-	user := moduleUserLogger(nil, "  ")
-	if user == nil {
-		t.Fatal("expected blank-module user logger")
+	if moduleUserLogger(nil, "  ") == nil {
+		t.Fatal("nil user logger must fall back to slog.Default")
+	}
+
+	var buf bytes.Buffer
+	base := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	logger := moduleOpLogger(base, "opid-1", plan.OpInstall, "demo")
+	logger.Info("probe")
+	got := buf.String()
+	for _, want := range []string{"opid=opid-1", "op=install", "module=demo"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("op logger missing %q in %q", want, got)
+		}
+	}
+
+	buf.Reset()
+	user := moduleUserLogger(base, "  ")
+	user.Info("user-probe")
+	userOut := buf.String()
+	if !strings.Contains(userOut, "user-probe") {
+		t.Fatalf("blank-module user logger missing message: %q", userOut)
+	}
+	if strings.Contains(userOut, "module=") {
+		t.Fatalf("blank module must not attach module attr: %q", userOut)
 	}
 }
