@@ -5,6 +5,7 @@ package i18nimport
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -165,16 +166,13 @@ msgstr "你好"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Close DB so UpsertPackagedTerms fails after parse.
-	sqlDB, err := rs.Session().DB.DB()
-	if err != nil {
-		t.Fatal(err)
+	old := migrateTranslationTermTable
+	migrateTranslationTermTable = func(scope.Scope, string) error {
+		return errors.New("migrate auth_translation_term: forced")
 	}
-	if err := sqlDB.Close(); err != nil {
-		t.Fatal(err)
-	}
-	err = ImportModuleI18nDir(rs, reg, "auth", "auth", root)
-	if err == nil || !strings.Contains(err.Error(), "import zh_CN.po") {
+	t.Cleanup(func() { migrateTranslationTermTable = old })
+	err := ImportModuleI18nDir(rs, reg, "auth", "auth", root)
+	if err == nil || !strings.Contains(err.Error(), "import zh_CN.po") || !strings.Contains(err.Error(), "forced") {
 		t.Fatalf("upsert error wrap: %v", err)
 	}
 }

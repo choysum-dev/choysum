@@ -226,8 +226,8 @@ msgstr "你好"
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil {
-		t.Fatal("unreadable po should fail")
+	}); err == nil || !(strings.Contains(err.Error(), "permission denied") || strings.Contains(err.Error(), "zh_CN.po") || os.IsPermission(err)) {
+		t.Fatalf("unreadable po: %v", err)
 	}
 
 	// With SkipPotCheck, loadPotKeys still reads pot for orphan detection.
@@ -245,8 +245,8 @@ msgstr "你好"
 		Modules:      []string{"demo"},
 		Lang:         "zh_CN",
 		SkipPotCheck: true,
-	}); err == nil {
-		t.Fatal("unreadable pot should fail loadPotKeys")
+	}); err == nil || !(strings.Contains(err.Error(), "permission denied") || strings.Contains(err.Error(), "demo.pot") || os.IsPermission(err)) {
+		t.Fatalf("unreadable pot: %v", err)
 	}
 }
 
