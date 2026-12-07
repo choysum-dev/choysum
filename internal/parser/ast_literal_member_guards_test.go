@@ -139,6 +139,7 @@ func TestTsgoParseClassNode_DecoratorFailureStopsClass(t *testing.T) {
 	p.jsonMarshal = func(any) ([]byte, error) {
 		return nil, errors.New("marshal failed")
 	}
+	t.Cleanup(func() { p.jsonMarshal = nil })
 	classNode := p.tsgoFindClassNode(ctx, "")
 	decNode := classNode.Decorators()[0]
 	_, err := p.tsgoParseDecorator(ctx, decNode)

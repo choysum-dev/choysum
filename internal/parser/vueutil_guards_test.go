@@ -41,7 +41,13 @@ func TestFindVueChildrenWithSameName_VisitedShortCircuit(t *testing.T) {
 	}
 	first := findVueChildrenWithSameName(results, "Dup")
 	second := findVueChildrenWithSameName(append(results, first...), "Dup")
-	if len(first) != 2 || len(second) != 2 {
+	wantPaths := []string{"/app/a.vue", "/app/b.vue"}
+	if len(first) != len(wantPaths) || len(second) != len(wantPaths) {
 		t.Fatalf("first=%#v second=%#v", first, second)
+	}
+	for i, wantPath := range wantPaths {
+		if first[i].Path != wantPath || second[i].Path != wantPath {
+			t.Fatalf("order first[%d]=%q second[%d]=%q want %q", i, first[i].Path, i, second[i].Path, wantPath)
+		}
 	}
 }

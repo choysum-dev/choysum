@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
+
 	"github.com/choysum-dev/choysum/internal/parser"
 )
 
@@ -191,6 +193,17 @@ func TestParseExcludeMap_FromOptionsNode(t *testing.T) {
 	t.Parallel()
 	sourcePath := filepath.Join(t.TempDir(), "exclude.ts")
 	source := `defineModelActions('auth.User', { entityTitle: 'User', exclude: ['delete', 'copy'] })`
+	ctx := newUIParseCtxForTest(t, source)
+	var excludes map[string]bool
+	for _, obj := range findNodesInSourceFileByKind(ctx.sourceFile, tsast.KindObjectLiteralExpression) {
+		if m := ctx.parseExcludeMap(obj); m["delete"] && m["copy"] {
+			excludes = m
+			break
+		}
+	}
+	if excludes == nil {
+		t.Fatal("parseExcludeMap did not surface delete and copy excludes")
+	}
 	decls, issues := collectUiResourceDecls(sourcePath, source)
 	if len(issues) != 0 {
 		t.Fatalf("issues = %#v", issues)
