@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
@@ -28,17 +29,19 @@ func TestCompareVersionSemverAndFallback(t *testing.T) {
 
 func TestRuntimeOptionsFromScopeNil(t *testing.T) {
 	t.Parallel()
+	wantMode := config.NewDefaultCompileConfig().BundleMode
 	got := runtimeOptionsFromScope(nil)
 	if got.modulesPath != "" || got.distPath != "" || got.authInternalKey != "" {
 		t.Fatalf("nil scope options = %#v", got)
 	}
-	if got.compileBundleMode == "" {
-		t.Fatal("expected default compile bundle mode")
+	if got.compileBundleMode != wantMode {
+		t.Fatalf("compileBundleMode = %q want %q", got.compileBundleMode, wantMode)
 	}
 }
 
 func TestNewRuntimeOptionsPartialFlags(t *testing.T) {
 	t.Parallel()
+	wantMode := config.NewDefaultCompileConfig().BundleMode
 	got := newRuntimeOptions(
 		scope.PathsRuntimeOptions{ModulesPath: "/m", DistPath: "/d"},
 		true,
@@ -50,8 +53,8 @@ func TestNewRuntimeOptionsPartialFlags(t *testing.T) {
 	if got.modulesPath != "/m" || got.distPath != "/d" || got.authInternalKey != "k" {
 		t.Fatalf("partial options = %#v", got)
 	}
-	if got.compileBundleMode == "  " {
-		t.Fatal("blank bundle mode must keep default")
+	if got.compileBundleMode != wantMode {
+		t.Fatalf("blank bundle mode = %q want default %q", got.compileBundleMode, wantMode)
 	}
 
 	ignored := newRuntimeOptions(
@@ -65,8 +68,8 @@ func TestNewRuntimeOptionsPartialFlags(t *testing.T) {
 	if ignored.modulesPath != "" || ignored.distPath != "" || ignored.authInternalKey != "" {
 		t.Fatalf("false flags must ignore values: %#v", ignored)
 	}
-	if ignored.compileBundleMode == "production" {
-		t.Fatal("false compile flag must keep default bundle mode")
+	if ignored.compileBundleMode != wantMode {
+		t.Fatalf("false compile flag bundle mode = %q want %q", ignored.compileBundleMode, wantMode)
 	}
 }
 
@@ -78,8 +81,14 @@ func TestChecksumForEntryStable(t *testing.T) {
 	if a == "" || a != b {
 		t.Fatalf("checksum unstable: %q vs %q", a, b)
 	}
-	other := checksumForEntry(RegistryEntry{Version: "1.0.1", Phase: "post", Order: 2, Name: "seed"})
-	if other == a {
-		t.Fatal("version change must alter checksum")
+	for _, mutated := range []RegistryEntry{
+		{Version: "1.0.1", Phase: "post", Order: 2, Name: "seed"},
+		{Version: "1.0.0", Phase: "pre", Order: 2, Name: "seed"},
+		{Version: "1.0.0", Phase: "post", Order: 3, Name: "seed"},
+		{Version: "1.0.0", Phase: "post", Order: 2, Name: "other"},
+	} {
+		if got := checksumForEntry(mutated); got == a {
+			t.Fatalf("mutation %#v must alter checksum", mutated)
+		}
 	}
 }
