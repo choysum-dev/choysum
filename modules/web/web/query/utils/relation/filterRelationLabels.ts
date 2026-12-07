@@ -6,7 +6,7 @@ import { isNullOperator } from '@/web/web/query/utils/filter/operators';
 import { isGroup } from '@/web/web/query/utils/filter/structures';
 import { getFieldMetadataView } from '@/web/web/stores/modelStore';
 
-const RELATION_PREVIEW_TYPES = new Set(['manytoone', 'manytooneref']);
+const RELATION_PREVIEW_TYPES = new Set(['manytoone', 'manytooneid']);
 
 export function relationLabelCacheKey(relationModel: string, id: string): string {
   return `${relationModel}::${id}`;
@@ -45,7 +45,7 @@ function isRelationPreviewMeta(meta: { type?: unknown; relationModel?: unknown }
 }
 
 /**
- * Walk a filter draft and collect target-model → id sets for manytoone / manytooneref leaves.
+ * Walk a filter draft and collect target-model → id sets for manytoone / manytooneid leaves.
  * Skips is / is not; expands in / not in arrays.
  */
 export function collectRelationIdsFromGroup(

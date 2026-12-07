@@ -1096,12 +1096,12 @@ func (p *BackendPlugin) setFieldMeta(parserResults []*parser.ParserResult) error
 
 				// Relation fields.
 				switch ftype {
-				case "ManyToOneRef":
+				case "ManyToOneId":
 					field.Relation = "ManyToOne"
 					if tm, ok := options["targetModel"].(string); ok {
 						field.RelationModel = tm
 					}
-				case "ManyToManyRef":
+				case "ManyToManyIds":
 					field.Relation = "ManyToMany"
 					if tm, ok := options["targetModel"].(string); ok {
 						field.RelationModel = tm

@@ -175,7 +175,7 @@ export function serializeTrackedValue(value: unknown, fieldType?: string): Track
   if (value === undefined || value === null) {
     return { t, v: null };
   }
-  if (t === 'ManyToOne' || t === 'ManyToOneRef') {
+  if (t === 'ManyToOne' || t === 'ManyToOneId') {
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       const id = String((value as { Id?: unknown }).Id ?? '').trim();
       return { t, v: id ? { id } : null };

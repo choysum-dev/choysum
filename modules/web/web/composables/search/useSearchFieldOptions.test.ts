@@ -75,7 +75,7 @@ describe('useSearchFieldOptions', () => {
     const store = {
       metadata: { fields: {
         Name: { id: '1', type: 'varchar', string: 'Name' },
-        Ref: { id: '2', type: 'manytooneref', relationModel: 'base.X' },
+        Ref: { id: '2', type: 'manytooneid', relationModel: 'base.X' },
         Tags: { id: '3', type: 'manytomany' },
         Blob: { id: '4', type: 'jsonobject' },
       } },

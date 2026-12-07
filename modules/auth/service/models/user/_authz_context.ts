@@ -103,7 +103,7 @@ export async function computeEffectiveRoleScopes(
   for (const ur of userRoles || []) {
     const roleId = maybeId(ur.RoleId);
     if (!roleId) continue;
-    // CompanyId is ManyToOneRef (string id or {Id}) or empty for a global assignment.
+    // CompanyId is ManyToOneId (string id or {Id}) or empty for a global assignment.
     mergeScope(roleId, maybeId(ur.CompanyId) || null);
   }
 

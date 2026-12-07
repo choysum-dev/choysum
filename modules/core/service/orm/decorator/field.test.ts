@@ -8,7 +8,7 @@ import type {
   FieldOptions,
   FlatManyToOneFieldOptions,
   FlatManyToManyFieldOptions,
-  FlatManyToOneRefFieldOptions,
+  FlatManyToOneIdFieldOptions,
   FlatOneToManyFieldOptions,
 } from '../metadata/field';
 import { createTermReference, createTranslate } from '../../i18n';
@@ -199,21 +199,21 @@ test('Field decorator auto-fills selection and ref columns metadata', () => {
     Avatar!: string;
   }
 
-  class ManyToOneRefModel extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'test.FieldTargetModel' } } as any)
+  class ManyToOneIdModel extends BaseModel {
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'test.FieldTargetModel' } } as any)
     ParentId!: string;
   }
 
-  class ManyToManyRefModel extends BaseModel {
-    @Field({ type: 'ManyToManyRef', relation: { targetModel: 'test.FieldTargetModel' } } as any)
+  class ManyToManyIdsModel extends BaseModel {
+    @Field({ type: 'ManyToManyIds', relation: { targetModel: 'test.FieldTargetModel' } } as any)
     TagIds!: string[];
   }
 
   const selectionMeta = MetadataStorage.instance.getModelMetadata(AutoSelectionModel as any).fields.get('Status') as any;
   const binaryMeta = MetadataStorage.instance.getModelMetadata(BinaryFieldModel as any).fields.get('Content') as any;
   const imageMeta = MetadataStorage.instance.getModelMetadata(ImageFieldModel as any).fields.get('Avatar') as any;
-  const m2oRefMeta = MetadataStorage.instance.getModelMetadata(ManyToOneRefModel as any).fields.get('ParentId') as any;
-  const m2mRefMeta = MetadataStorage.instance.getModelMetadata(ManyToManyRefModel as any).fields.get('TagIds') as any;
+  const m2oRefMeta = MetadataStorage.instance.getModelMetadata(ManyToOneIdModel as any).fields.get('ParentId') as any;
+  const m2mRefMeta = MetadataStorage.instance.getModelMetadata(ManyToManyIdsModel as any).fields.get('TagIds') as any;
 
   expect(selectionMeta?.selection).toEqual([
     { value: 'a', label: 'A' },
@@ -336,11 +336,11 @@ test('Field decorator rejects _lt label with empty src and whitespace-only label
 test('Field decorator validates ref/relation/compute/decimal constraints', () => {
   expect(() => {
     class MissingRefTargetModel extends BaseModel {
-      @Field({ type: 'ManyToOneRef' } as any)
+      @Field({ type: 'ManyToOneId' } as any)
       Ref!: string;
     }
     return MissingRefTargetModel;
-  }).toThrow('ManyToOneRef requires relation.targetModel');
+  }).toThrow('ManyToOneId requires relation.targetModel');
 
   expect(() => {
     class OneToManyColumnModel extends BaseModel {
@@ -351,31 +351,31 @@ test('Field decorator validates ref/relation/compute/decimal constraints', () =>
   }).toThrow('column/select syntax is forbidden');
 });
 
-test('Field decorator accepts DynamicRecord with modelField and rejects missing/invalid options', () => {
+test('Field decorator accepts Reference with modelField and rejects missing/invalid options', () => {
   class DynOk extends BaseModel {
     @Field({ type: 'varchar', size: 120 } as any)
     Model!: string;
 
-    @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 } as any)
+    @Field({ type: 'Reference', modelField: 'Model', size: 20 } as any)
     ResId!: string;
   }
   const meta = MetadataStorage.instance.getModelMetadata(DynOk as any).fields.get('ResId') as any;
-  expect(meta?.type).toBe('DynamicRecord');
+  expect(meta?.type).toBe('Reference');
   expect(meta?.modelField).toBe('Model');
   expect(meta?.column?.size).toBe(20);
 
   expect(() => {
     class MissingModelField extends BaseModel {
-      @Field({ type: 'DynamicRecord' } as any)
+      @Field({ type: 'Reference' } as any)
       ResId!: string;
     }
     return MissingModelField;
-  }).toThrow('DynamicRecord requires modelField');
+  }).toThrow('Reference requires modelField');
 
   expect(() => {
     class WithRelation extends BaseModel {
       @Field({
-        type: 'DynamicRecord',
+        type: 'Reference',
         modelField: 'Model',
         relation: { targetModel: 'partner.Partner' },
       } as any)
@@ -470,20 +470,20 @@ test('Field option typing enforces function-only relation models for object rela
     relation: { targetModel: () => FieldTargetModel },
   } satisfies FieldOptions<any>;
 
-  const validManyToOneRef = {
-    type: 'ManyToOneRef',
+  const validManyToOneId = {
+    type: 'ManyToOneId',
     relation: { targetModel: 'test.FieldTargetModel' },
     size: 20,
   } satisfies FieldOptions<any>;
 
-  const validManyToManyRef = {
-    type: 'ManyToManyRef',
+  const validManyToManyIds = {
+    type: 'ManyToManyIds',
     relation: { targetModel: 'test.FieldTargetModel' },
   } satisfies FieldOptions<any>;
 
   expect(validManyToOne).toBeDefined();
-  expect(validManyToOneRef).toBeDefined();
-  expect(validManyToManyRef).toBeDefined();
+  expect(validManyToOneId).toBeDefined();
+  expect(validManyToManyIds).toBeDefined();
 
   // @ts-expect-error ManyToOne relation.targetModel must be a constructor factory.
   const invalidManyToOne: FieldOptions<any> = {
@@ -491,22 +491,22 @@ test('Field option typing enforces function-only relation models for object rela
     relation: { targetModel: 'test.FieldTargetModel' },
   };
 
-  // @ts-expect-error ManyToOneRef relation.targetModel must be a model identifier string.
-  const invalidManyToOneRef: FieldOptions<any> = {
-    type: 'ManyToOneRef',
+  // @ts-expect-error ManyToOneId relation.targetModel must be a model identifier string.
+  const invalidManyToOneId: FieldOptions<any> = {
+    type: 'ManyToOneId',
     relation: { targetModel: () => FieldTargetModel },
     size: 20,
   };
 
-  // @ts-expect-error ManyToManyRef relation.targetModel must be a model identifier string.
-  const invalidManyToManyRef: FieldOptions<any> = {
-    type: 'ManyToManyRef',
+  // @ts-expect-error ManyToManyIds relation.targetModel must be a model identifier string.
+  const invalidManyToManyIds: FieldOptions<any> = {
+    type: 'ManyToManyIds',
     relation: { targetModel: () => FieldTargetModel },
   };
 
   expect(invalidManyToOne).toBeDefined();
-  expect(invalidManyToOneRef).toBeDefined();
-  expect(invalidManyToManyRef).toBeDefined();
+  expect(invalidManyToOneId).toBeDefined();
+  expect(invalidManyToManyIds).toBeDefined();
 });
 
 test('Field decorator validates size/precision/scale constraints', () => {
@@ -670,18 +670,18 @@ test('Field decorator rejects selection item with non-string value', () => {
 test('Field decorator rejects ref types with top-level targetModel', () => {
   expect(() => {
     class BadRefTopLevelModel extends BaseModel {
-      @Field({ type: 'ManyToOneRef', targetModel: 'test.Foo' } as any)
+      @Field({ type: 'ManyToOneId', targetModel: 'test.Foo' } as any)
       Ref!: string;
     }
     return BadRefTopLevelModel;
   }).toThrow('requires relation.targetModel');
 
   expect(() => {
-    class BadM2MRefTopLevelModel extends BaseModel {
-      @Field({ type: 'ManyToManyRef', targetModel: 'test.Foo' } as any)
+    class BadM2MIdsTopLevelModel extends BaseModel {
+      @Field({ type: 'ManyToManyIds', targetModel: 'test.Foo' } as any)
       Refs!: string[];
     }
-    return BadM2MRefTopLevelModel;
+    return BadM2MIdsTopLevelModel;
   }).toThrow('requires relation.targetModel');
 });
 
@@ -1106,7 +1106,7 @@ test('Field decorator accepts checkCompany on ManyToOne and rejects elsewhere', 
     PartnerId!: FieldTargetModel;
 
     @Field({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       checkCompany: true,
       relation: { targetModel: 'test.FieldTargetModel' },
     } as any)
@@ -1122,7 +1122,7 @@ test('Field decorator accepts checkCompany on ManyToOne and rejects elsewhere', 
       Name!: string;
     }
     return BadCheckCompanyType;
-  }).toThrow('checkCompany is only supported on ManyToOne / ManyToOneRef fields');
+  }).toThrow('checkCompany is only supported on ManyToOne / ManyToOneId fields');
 
   expect(() => {
     class BadCheckCompanyValue extends BaseModel {
@@ -1139,7 +1139,7 @@ test('Field decorator accepts checkCompany on ManyToOne and rejects elsewhere', 
 
 test('Field decorator stores monetary currencyField and rejects scale options', () => {
   class MonetaryOkModel extends BaseModel {
-    @Field({ type: 'ManyToOneRef', relation: { targetModel: 'base.Currency' }, size: 20 } as any)
+    @Field({ type: 'ManyToOneId', relation: { targetModel: 'base.Currency' }, size: 20 } as any)
     CurrencyId!: string;
 
     @Field({ type: 'monetary', currencyField: 'CurrencyId' } as any)
@@ -1424,39 +1424,39 @@ test('Field condition typing: ctor target infers QueryCondition; string Ref stay
   } satisfies FlatManyToOneFieldOptions<TypedConditionTarget>;
   expect(invalidManyToOneField).toBeDefined();
 
-  // ManyToOneRef: string targetModel keeps untyped UntypedQueryCondition without a type argument.
-  const validManyToOneRef = {
-    type: 'ManyToOneRef' as const,
+  // ManyToOneId: string targetModel keeps untyped UntypedQueryCondition without a type argument.
+  const validManyToOneId = {
+    type: 'ManyToOneId' as const,
     relation: { targetModel: 'base.Currency' },
     condition: ['IsActive', '=', true] as const,
     size: 20,
-  } satisfies FlatManyToOneRefFieldOptions;
+  } satisfies FlatManyToOneIdFieldOptions;
 
-  const validManyToOneRefUnknownField = {
-    type: 'ManyToOneRef' as const,
+  const validManyToOneIdUnknownField = {
+    type: 'ManyToOneId' as const,
     relation: { targetModel: 'base.Currency' },
     condition: ['AnyStringFieldName', '=', true] as const,
     size: 20,
-  } satisfies FlatManyToOneRefFieldOptions;
+  } satisfies FlatManyToOneIdFieldOptions;
 
-  expect(validManyToOneRef).toBeDefined();
-  expect(validManyToOneRefUnknownField).toBeDefined();
+  expect(validManyToOneId).toBeDefined();
+  expect(validManyToOneIdUnknownField).toBeDefined();
 
   // Field<TTarget> on Ref tightens condition via import type (no value import).
   const validTypedRef = {
-    type: 'ManyToOneRef' as const,
+    type: 'ManyToOneId' as const,
     relation: { targetModel: 'demo.TypedConditionTarget' },
     condition: ['IsActive', '=', true] as const,
     size: 20,
-  } satisfies FlatManyToOneRefFieldOptions<TypedConditionTarget>;
+  } satisfies FlatManyToOneIdFieldOptions<TypedConditionTarget>;
 
   const invalidTypedRef = {
-    type: 'ManyToOneRef' as const,
+    type: 'ManyToOneId' as const,
     relation: { targetModel: 'demo.TypedConditionTarget' },
     // @ts-expect-error Field<TTarget> Ref condition must use a field from TTarget.
     condition: ['NotARealField', '=', true] as const,
     size: 20,
-  } satisfies FlatManyToOneRefFieldOptions<TypedConditionTarget>;
+  } satisfies FlatManyToOneIdFieldOptions<TypedConditionTarget>;
   expect(validTypedRef).toBeDefined();
   expect(invalidTypedRef).toBeDefined();
 
@@ -1531,7 +1531,7 @@ test('Field condition typing: ctor target infers QueryCondition; string Ref stay
   } satisfies FlatOneToManyFieldOptions<O2MChild>;
   expect(invalidOneToManyMissingInverse).toBeDefined();
 
-  // ManyToOneRef-style string FK on the target is a valid inverseField (any string key, not only *Id).
+  // ManyToOneId-style string FK on the target is a valid inverseField (any string key, not only *Id).
   class O2MChildWithRefFk extends BaseModel {
     ParentRef!: string;
     IsActive!: boolean;
@@ -1562,7 +1562,7 @@ test('Field condition typing: ctor target infers QueryCondition; string Ref stay
     TargetId!: TypedConditionTarget | null;
 
     @Field({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: 'base.Currency' },
       condition: ['IsActive', '=', true],
       size: 20,
@@ -1570,7 +1570,7 @@ test('Field condition typing: ctor target infers QueryCondition; string Ref stay
     CurrencyId!: string;
 
     @Field<TypedConditionTarget>({
-      type: 'ManyToOneRef',
+      type: 'ManyToOneId',
       relation: { targetModel: 'demo.TypedConditionTarget' },
       condition: ['IsActive', '=', true],
       size: 20,

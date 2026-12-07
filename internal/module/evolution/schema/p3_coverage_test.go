@@ -123,14 +123,14 @@ func TestAppendJoinTables_EdgeCases(t *testing.T) {
 	if err := appendJoinTablesFromModels(&desired, []*meta.Model{noJoin}); err == nil || !strings.Contains(err.Error(), "missing joinModel") {
 		t.Fatalf("missing joinModel: %v", err)
 	}
-	// ManyToManyRef without joinModel is skipped (not an error).
+	// ManyToManyIds without joinModel is skipped (not an error).
 	refOnly := &meta.Model{
 		Application: "auth", Name: "User", ModelTable: "auth_user",
-		Fields: []*meta.Field{newFieldWithOptions(t, "Tags", `{"type":"ManyToManyRef","relation":{"targetModel":"auth.Role"}}`)},
+		Fields: []*meta.Field{newFieldWithOptions(t, "Tags", `{"type":"ManyToManyIds","relation":{"targetModel":"auth.Role"}}`)},
 	}
 	desired = DesiredSchema{Tables: map[string][]ColumnSpec{}}
 	if err := appendJoinTablesFromModels(&desired, []*meta.Model{refOnly}); err != nil {
-		t.Fatalf("ManyToManyRef: %v", err)
+		t.Fatalf("ManyToManyIds: %v", err)
 	}
 	if fieldIsExplicitManyToMany(nil) || fieldIsExplicitManyToMany(&meta.Field{}) {
 		t.Fatal("fieldIsExplicitManyToMany nil/empty")
@@ -173,21 +173,21 @@ func TestAppendJoinTables_EdgeCases(t *testing.T) {
 	if err := appendJoinTablesFromModels(&desired, []*meta.Model{relOnly}); err == nil || !strings.Contains(err.Error(), "missing joinModel") {
 		t.Fatalf("unparseable ManyToMany without joinModel: %v", err)
 	}
-	// ManyToManyRef must not fail closed even if Relation looks like ManyToMany.
+	// ManyToManyIds must not fail closed even if Relation looks like ManyToMany.
 	refWithRel := &meta.Model{
 		Application: "auth", Name: "User", ModelTable: "auth_user",
-		Fields: []*meta.Field{newFieldWithOptions(t, "CompanyIds", `{"type":"ManyToManyRef","relation":{"targetModel":"base.Company"}}`)},
+		Fields: []*meta.Field{newFieldWithOptions(t, "CompanyIds", `{"type":"ManyToManyIds","relation":{"targetModel":"base.Company"}}`)},
 	}
 	refWithRel.Fields[0].Relation = "ManyToMany"
 	desired = DesiredSchema{Tables: map[string][]ColumnSpec{}}
 	if err := appendJoinTablesFromModels(&desired, []*meta.Model{refWithRel}); err != nil {
-		t.Fatalf("ManyToManyRef with Relation=ManyToMany: %v", err)
+		t.Fatalf("ManyToManyIds with Relation=ManyToMany: %v", err)
 	}
-	// ManyToManyRef + joinModel must still not become a join-table owner.
+	// ManyToManyIds + joinModel must still not become a join-table owner.
 	refWithJoin := &meta.Model{
 		Application: "auth", Name: "User", ModelTable: "auth_user",
 		Fields: []*meta.Field{newFieldWithOptions(t, "Roles", `{
-			"type":"ManyToManyRef",
+			"type":"ManyToManyIds",
 			"relation":{
 				"joinModel":"auth.UserRole",
 				"joinField":"UserId",
@@ -201,10 +201,10 @@ func TestAppendJoinTables_EdgeCases(t *testing.T) {
 		{Name: "user_id", PhysicalType: "char"}, {Name: "role_id", PhysicalType: "char"},
 	}}}
 	if err := appendJoinTablesFromModels(&desired, []*meta.Model{refWithJoin}); err != nil {
-		t.Fatalf("ManyToManyRef with joinModel: %v", err)
+		t.Fatalf("ManyToManyIds with joinModel: %v", err)
 	}
 	if len(desired.JoinTables) != 0 {
-		t.Fatalf("ManyToManyRef must not own join tables, got %#v", desired.JoinTables)
+		t.Fatalf("ManyToManyIds must not own join tables, got %#v", desired.JoinTables)
 	}
 	if _, _, _, _, ok := manyToManyJoinMeta(nil); ok {
 		t.Fatal("manyToManyJoinMeta(nil) must be false")

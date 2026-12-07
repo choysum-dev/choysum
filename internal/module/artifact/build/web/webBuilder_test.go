@@ -773,7 +773,7 @@ func TestGetTemplateImportComponents_SkipsTypeOnlyAndStringLiteralNameHits(t *te
 	parentSFC := `<template>
   <div>
     <CompanyListView />
-    <ChoyManyToOneRefField
+    <ChoyManyToOneIdField
       :searchView="CompanyListView"
       :search-view-title="_t('Select Company')"
       @value-click="onCompanyValueClick"

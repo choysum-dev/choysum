@@ -108,7 +108,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyDecimalField :store="store" prop="DecimalValue" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneRefField
+          <ChoyManyToOneIdField
             :store="store"
             prop="CurrencyId"
             :searchView="CurrencyListView"
@@ -163,7 +163,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="CompanyNote" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField
+          <ChoyManyToOneIdField
             :store="store"
             prop="CompanyId"
             :searchView="CompanyListView"
@@ -197,7 +197,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyManyToOneField>
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField
+          <ChoyManyToOneIdField
             :store="store"
             prop="CategoryRefId"
             :searchView="SandboxCategoryListView"
@@ -217,10 +217,10 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyCol>
         <ChoyCol :span="12">
           <!--
-            ManyToManyRef is string[] on the parent, so TagTableRefIds.Name is not a FieldPath.
+            ManyToManyIds is string[] on the parent, so TagTableRefIds.Name is not a FieldPath.
             Nested columns bind via field-prefix + row; type the column store as the target model.
           -->
-          <ChoyManyToManyRefField
+          <ChoyManyToManyIdsField
             :store="store"
             prop="TagTableRefIds"
             :search-list="SandboxTagListView"
@@ -230,7 +230,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyVarcharField :store="(refStore as ModelStore<SandboxTag> | undefined)" prop="Name" />
               <ChoyVarcharField :store="(refStore as ModelStore<SandboxTag> | undefined)" prop="Code" />
             </template>
-          </ChoyManyToManyRefField>
+          </ChoyManyToManyIdsField>
         </ChoyCol>
         <ChoyCol :span="12">
           <ChoyManyToManyTagsField
@@ -242,7 +242,7 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol :span="12">
-          <ChoyManyToManyRefTagsField
+          <ChoyManyToManyIdsTagsField
             :store="store"
             prop="TagRefIds"
             :search-list="SandboxTagListView"
@@ -267,7 +267,7 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol :span="12">
-          <ChoyManyToManyRefTreeField
+          <ChoyManyToManyIdsTreeField
             :store="store"
             prop="CategoryPathIds"
             :label="_t('Category Path')"
@@ -383,13 +383,13 @@ import {
   ChoyIntField,
   ChoyJsonField,
   ChoyManyToManyField,
-  ChoyManyToManyRefField,
-  ChoyManyToManyRefTagsField,
-  ChoyManyToManyRefTreeField,
+  ChoyManyToManyIdsField,
+  ChoyManyToManyIdsTagsField,
+  ChoyManyToManyIdsTreeField,
   ChoyManyToManyTagsField,
   ChoyManyToManyTreeField,
   ChoyManyToOneField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoyMonetaryField,
   ChoyNumberField,
   ChoyOneToManyField,

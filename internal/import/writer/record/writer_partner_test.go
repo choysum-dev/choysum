@@ -156,11 +156,11 @@ func seedPartnerImportSchema(t *testing.T, db *gorm.DB) {
 	}); err != nil {
 		t.Fatalf("code unique spec: %v", err)
 	}
-	companyField := &meta.Field{Name: "CompanyId", FieldType: "ManyToOneRef", NotNull: true, ModelId: partnerModel.Id}
+	companyField := &meta.Field{Name: "CompanyId", FieldType: "ManyToOneId", NotNull: true, ModelId: partnerModel.Id}
 	if err := companyField.SetResolvedSpec(&meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{
 			Name:      "CompanyId",
-			FieldType: "ManyToOneRef",
+			FieldType: "ManyToOneId",
 			StorageHints: &meta.FieldStructuralStorageHints{
 				UniqueIndex: strPtr("uidx_partner_company_code"),
 			},

@@ -81,7 +81,7 @@ func TestExportFieldNodeManyToOneChildren(t *testing.T) {
 	}
 	m2o := meta.Field{
 		Name:          "CompanyId",
-		FieldType:     "ManyToOneRef",
+		FieldType:     "ManyToOneId",
 		RelationModel: "base.Company",
 		ModelId:       partner.Id,
 		FieldString:   "Company",
@@ -98,7 +98,7 @@ func TestExportFieldNodeManyToOneChildren(t *testing.T) {
 func TestExportFieldNodeRelationFromResolvedSpec(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	db := runtimeScope.Session().DB
-	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneRef", FieldString: "Currency"}
+	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneId", FieldString: "Currency"}
 	spec := &meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{
 			Relation: map[string]any{"targetModel": "base.Currency"},
@@ -175,7 +175,7 @@ func TestExportFieldNodeInvalidRelationTargetInDB(t *testing.T) {
 	db := runtimeScope.Session().DB
 	field := meta.Field{
 		Name:          "CompanyId",
-		FieldType:     "ManyToOneRef",
+		FieldType:     "ManyToOneId",
 		RelationModel: "missing.Company",
 		FieldString:   "Company",
 	}
@@ -186,7 +186,7 @@ func TestExportFieldNodeInvalidRelationTargetInDB(t *testing.T) {
 }
 
 func TestExportFieldNodeResolvedSpecBadRelationType(t *testing.T) {
-	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneRef"}
+	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneId"}
 	_ = field.SetResolvedSpec(&meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{
 			Relation: map[string]any{"targetModel": 123},
@@ -256,7 +256,7 @@ func TestExportFieldNodeManyToOneIsExpandableStub(t *testing.T) {
 	}
 	node, err := exportFieldNode(db, meta.Field{
 		Name:          "CompanyId",
-		FieldType:     "ManyToOneRef",
+		FieldType:     "ManyToOneId",
 		RelationModel: "base.Company",
 		FieldString:   "Company",
 	}, "", "", false)
@@ -396,7 +396,7 @@ func TestExportFieldNodeListFieldsErrorOnRelation(t *testing.T) {
 	}
 	node, err := exportFieldNode(db, meta.Field{
 		Name:          "CompanyId",
-		FieldType:     "ManyToOneRef",
+		FieldType:     "ManyToOneId",
 		RelationModel: "base.Company",
 		FieldString:   "Company",
 	}, "", "", false)
@@ -415,7 +415,7 @@ func TestShouldSkipExportFieldBinaryAndMany2Many(t *testing.T) {
 }
 
 func TestImportwriterFieldRelationTargetResolvedSpecMissingTarget(t *testing.T) {
-	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneRef"}
+	field := &meta.Field{Name: "CurrencyId", FieldType: "ManyToOneId"}
 	_ = field.SetResolvedSpec(&meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{Relation: map[string]any{"targetModel": ""}},
 	})
@@ -487,7 +487,7 @@ func TestDescribeFieldsParentPathLoadsRelatedFields(t *testing.T) {
 }
 
 func TestExportFieldNodeReturnsNodeWhenRelationTargetFails(t *testing.T) {
-	field := meta.Field{Name: "CurrencyId", FieldType: "ManyToOneRef", FieldString: "Currency"}
+	field := meta.Field{Name: "CurrencyId", FieldType: "ManyToOneId", FieldString: "Currency"}
 	if err := field.SetResolvedSpec(&meta.FieldResolvedSpec{
 		Structural: meta.FieldStructuralSpec{
 			Relation: map[string]any{"targetModel": 123},
@@ -503,7 +503,7 @@ func TestExportFieldNodeReturnsNodeWhenRelationTargetFails(t *testing.T) {
 
 func TestImportwriterFieldRelationTargetUsesRelationModel(t *testing.T) {
 	target, err := importwriter.FieldRelationTarget(&meta.Field{
-		Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company",
+		Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "base.Company",
 	})
 	if err != nil || target != "base.Company" {
 		t.Fatalf("target=%q err=%v", target, err)
@@ -616,7 +616,7 @@ func TestDescribeFieldsSkipsBrokenFieldNodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := db.Create(&meta.Field{
-		Name: "Broken", FieldType: "ManyToOneRef", RelationModel: "missing.Model", ModelId: partnerModel.Id,
+		Name: "Broken", FieldType: "ManyToOneId", RelationModel: "missing.Model", ModelId: partnerModel.Id,
 	}).Error; err != nil {
 		t.Fatal(err)
 	}

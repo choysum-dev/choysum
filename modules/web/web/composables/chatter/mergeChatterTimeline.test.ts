@@ -139,8 +139,8 @@ test('mergeChatterTimeline: keeps jsonobject envelopes with id keys as JSON', ()
         Id: 'f2',
         FieldName: 'CompanyId',
         Type: 'update',
-        OldValue: { t: 'ManyToOneRef', v: { id: 'co1' } },
-        NewValue: { t: 'ManyToOneRef', v: { id: '' } },
+        OldValue: { t: 'ManyToOneId', v: { id: 'co1' } },
+        NewValue: { t: 'ManyToOneId', v: { id: '' } },
         CreatedAt: '2024-01-01T01:00:00.000Z',
       },
       {

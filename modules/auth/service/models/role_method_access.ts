@@ -36,7 +36,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
    * Application-level scope when the entry targets an entire application.
    */
   @Field<MetaApplication>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaApplication' },
     notNull: false,
     size: 20,
@@ -49,7 +49,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
    * Model-level scope when the entry targets an entire model.
    */
   @Field<MetaModel>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaModel' },
     notNull: false,
     size: 20,
@@ -62,7 +62,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
    * Service-level scope when the entry targets one concrete RPC method surface.
    */
   @Field<MetaService>({
-    type: 'ManyToOneRef', relation: { targetModel: 'meta.MetaService' },
+    type: 'ManyToOneId', relation: { targetModel: 'meta.MetaService' },
     notNull: false,
       size: 20,
       index: true,

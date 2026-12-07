@@ -114,7 +114,7 @@ export function useFilterEditorBindings(store: ModelStore<any>, deps: FilterEdit
       return base;
     }
     const t = metaTypeOf(field);
-    if (t === 'manytoone' || t === 'manytooneref') {
+    if (t === 'manytoone' || t === 'manytooneid') {
       const base = baseGetOperatorOptions('manytoone');
       if (t === 'manytoone' && isTreeManyToOne(field)) {
         const vals = new Set(base.map(o => o.value));

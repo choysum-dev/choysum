@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
       data-testid="user-list-avatar"
     />
     <ChoyVarcharField prop="Username" :store="store" />
-    <ChoyManyToOneRefField :store="store" prop="CompanyId" />
+    <ChoyManyToOneIdField :store="store" prop="CompanyId" />
     <ChoyVarcharField prop="Email" :store="store" />
     <ChoyVarcharField prop="Phone" :store="store" />
     <ChoyVarcharField prop="FullName" :store="store" />
@@ -35,7 +35,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
+import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 import { userActions } from './user_actions';

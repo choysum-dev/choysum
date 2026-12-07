@@ -113,7 +113,7 @@ export default class SandboxRecord extends BaseModel {
   DecimalValue?: Decimal;
 
   @Field<Currency>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Currency' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -247,7 +247,7 @@ export default class SandboxRecord extends BaseModel {
   CompanyNote?: string;
 
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -278,7 +278,7 @@ export default class SandboxRecord extends BaseModel {
   readonly CategoryName?: string;
 
   @Field<SandboxCategory>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'sandbox.SandboxCategory' },
     condition: ['IsActive', '=', true],
     size: 36,
@@ -332,31 +332,31 @@ export default class SandboxRecord extends BaseModel {
   Categories?: SandboxCategory[];
 
   @Field<SandboxTag>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxTag' },
     string: _lt('Tag Refs', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyRef bound with the Tags widget in Form.', {
+    help: _lt('ManyToManyIds bound with the Tags widget in Form.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   TagRefIds?: string[];
 
   @Field<SandboxTag>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxTag' },
     string: _lt('Tag Ref Table', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyRef bound with the list/table widget in Form.', {
+    help: _lt('ManyToManyIds bound with the list/table widget in Form.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   TagTableRefIds?: string[];
 
   @Field<SandboxCategory>({
-    type: 'ManyToManyRef',
+    type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxCategory' },
     condition: ['IsActive', '=', true],
     string: _lt('Category Path', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyRef bound with the tree widget in Form.', {
+    help: _lt('ManyToManyIds bound with the tree widget in Form.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })

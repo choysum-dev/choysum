@@ -282,7 +282,7 @@ func seedCountryWithM2OMeta(t *testing.T, db *gorm.DB) {
 		t.Fatal(err)
 	}
 	if err := db.Create(&meta.Field{
-		Name: "OrphanM2O", FieldType: "ManyToOneRef", RelationModel: "missing.Currency", ModelId: country.Id,
+		Name: "OrphanM2O", FieldType: "ManyToOneId", RelationModel: "missing.Currency", ModelId: country.Id,
 	}).Error; err != nil {
 		t.Fatal(err)
 	}

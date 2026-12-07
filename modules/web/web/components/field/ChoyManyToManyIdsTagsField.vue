@@ -217,9 +217,9 @@ import {
   unwrapListSelectionRecords,
 } from './manyToManyRelationHelpers';
 
-const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyRefTagsField' });
+const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyIdsTagsField' });
 
-defineOptions({ name: 'ChoyManyToManyRefTagsField', inheritAttrs: false });
+defineOptions({ name: 'ChoyManyToManyIdsTagsField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 
@@ -314,7 +314,7 @@ const relationStore = computed<ModelStore<any> | undefined>(() => {
   try {
     return createModelStore(target);
   } catch (e) {
-    console.warn(`[ChoyManyToManyRefTagsField] Failed to create store for model '${target}'`, e);
+    console.warn(`[ChoyManyToManyIdsTagsField] Failed to create store for model '${target}'`, e);
     return undefined;
   }
 });
@@ -525,7 +525,7 @@ async function ensureHydrated(ids: string[]) {
     const rows = Array.isArray(records) ? records : [];
     for (const row of rows) upsertHydrated(row);
   } catch (e) {
-    console.warn('[ChoyManyToManyRefTagsField] hydrate failed', e);
+    console.warn('[ChoyManyToManyIdsTagsField] hydrate failed', e);
   } finally {
     for (const id of missing) hydratingIds.value.delete(id);
   }
@@ -584,7 +584,7 @@ async function relationSearch(keyword: string, opts: { limit: number }): Promise
     const picked = new Set(selectedIds.value.map(String));
     return mapNameSearchRows(searchRows.value).filter(opt => !picked.has(String(opt.id)));
   } catch (e) {
-    console.warn('[ChoyManyToManyRefTagsField] search failed', e);
+    console.warn('[ChoyManyToManyIdsTagsField] search failed', e);
     searchRows.value = [];
     return [];
   } finally {

@@ -10,7 +10,7 @@ import { computed, defineComponent, h, ref } from 'vue';
 import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyManyToManyRefTreeField from './ChoyManyToManyRefTreeField.vue';
+import ChoyManyToManyIdsTreeField from './ChoyManyToManyIdsTreeField.vue';
 import RelationTree from '@/web/web/components/internal/RelationTree.vue';
 
 const RelationTreeStub = defineComponent({
@@ -56,7 +56,7 @@ function relationStoreStub(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('ChoyManyToManyRefTreeField patch coverage', () => {
+describe('ChoyManyToManyIdsTreeField patch coverage', () => {
   beforeEach(() => {
     stubSfc(ChoyFieldBase as any, {
       name: 'ChoyFieldBase',
@@ -91,7 +91,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
       items: ['c1'],
       relationStore: relationStoreStub(),
     });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', expandOnClickNode: true },
     });
     await flushPromises();
@@ -137,7 +137,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
 
   test('parseChildrenValue / normalizeRow / empty store load residuals', async () => {
     const binding = makeBinding({ items: [], relationStore: undefined });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', lazy: true },
     });
     await flushPromises();
@@ -160,7 +160,7 @@ describe('ChoyManyToManyRefTreeField patch coverage', () => {
       items: [],
       relationStore: relationStoreStub({ Search }),
     });
-    const m = mountApp(ChoyManyToManyRefTreeField as any, {
+    const m = mountApp(ChoyManyToManyIdsTreeField as any, {
       props: { binding, renderMode: 'form', lazy: true },
     });
     await flushPromises();

@@ -86,12 +86,12 @@ export function looksLikeRelation(meta: WebFieldMetadata | undefined): boolean {
 export function normalizeDiffRelation(type: string | undefined): RelationType | undefined {
   switch (String(type || '').toLowerCase()) {
     case 'manytoone':
-    case 'manytooneref':
+    case 'manytooneid':
       return 'ManyToOne';
     case 'onetomany':
       return 'OneToMany';
     case 'manytomany':
-    case 'manytomanyref':
+    case 'manytomanyids':
       return 'ManyToMany';
     default:
       return undefined;
@@ -316,18 +316,18 @@ export function slimRelationRefsForChanged(draft: any, changed: string[], fields
     const rootMeta = metaMap[root];
     const rootType = lowerType(rootMeta);
 
-    if (isRefLike(val) || rootType === 'manytooneref') {
+    if (isRefLike(val) || rootType === 'manytooneid') {
       setAtPath(out, segs, refId(val));
       continue;
     }
 
     if (Array.isArray(val)) {
       const mapped = val.map(item => {
-        if (isRefLike(item) || rootType === 'manytomanyref') return refId(item);
+        if (isRefLike(item) || rootType === 'manytomanyids') return refId(item);
         return item;
       });
       // Drop empty values for many-to-many reference payloads.
-      const finalVal = rootType === 'manytomanyref' ? mapped.filter(v => v !== undefined && v !== null) : mapped;
+      const finalVal = rootType === 'manytomanyids' ? mapped.filter(v => v !== undefined && v !== null) : mapped;
       setAtPath(out, segs, finalVal);
     }
   }
@@ -454,7 +454,7 @@ export function detectStructuralChangedRelations(collapsed: Set<string>, baselin
     const m = meta[top];
     const fieldType = typeof m?.type === 'string' ? m.type : '';
     const lowerType = fieldType.toLowerCase();
-    const isRelArrayExplicit = isRelationFieldType(fieldType) && (lowerType === 'onetomany' || lowerType === 'manytomany' || lowerType === 'manytomanyref');
+    const isRelArrayExplicit = isRelationFieldType(fieldType) && (lowerType === 'onetomany' || lowerType === 'manytomany' || lowerType === 'manytomanyids');
     const oldArr = baseline && Array.isArray(baseline[top]) ? baseline[top] : undefined;
     const newArr = current && Array.isArray(current[top]) ? current[top] : undefined;
 

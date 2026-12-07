@@ -41,10 +41,10 @@ SPDX-License-Identifier: Apache-2.0
           <ChoySelectionField :store="store" prop="Mode" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaApplicationId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaUiResourceId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
         </ChoyCol>
       </ChoyGrid>
     </ChoyCard>
@@ -68,7 +68,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
+import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 

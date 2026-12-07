@@ -151,7 +151,7 @@ import ChoyTimeField from '@/web/web/components/field/ChoyTimeField.vue';
 import ChoyDatetimeField from '@/web/web/components/field/ChoyDatetimeField.vue';
 import ChoyJsonField from '@/web/web/components/field/ChoyJsonField.vue';
 import ChoyManyToOneField from '@/web/web/components/field/ChoyManyToOneField.vue';
-import ChoyManyToOneRefField from '@/web/web/components/field/ChoyManyToOneRefField.vue';
+import ChoyManyToOneIdField from '@/web/web/components/field/ChoyManyToOneIdField.vue';
 import ChoyBinaryField from '@/web/web/components/field/ChoyBinaryField.vue';
 import ChoyImageField from '@/web/web/components/field/ChoyImageField.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
@@ -222,7 +222,7 @@ function onFieldFocus() {
 }
 
 const fieldType = computed(() => metaTypeOf(props.condition.field || ''));
-const isRelationValueField = computed(() => fieldType.value === 'manytoone' || fieldType.value === 'manytooneref');
+const isRelationValueField = computed(() => fieldType.value === 'manytoone' || fieldType.value === 'manytooneid');
 
 const fieldComponent = computed(() => {
   switch (fieldType.value) {
@@ -254,8 +254,8 @@ const fieldComponent = computed(() => {
       return ChoyJsonField;
     case 'manytoone':
       return ChoyManyToOneField;
-    case 'manytooneref':
-      return ChoyManyToOneRefField;
+    case 'manytooneid':
+      return ChoyManyToOneIdField;
     case 'binary':
       return ChoyBinaryField;
     case 'image':
@@ -270,7 +270,7 @@ const fieldComponent = computed(() => {
 const valuePlaceholder = computed(() => {
   switch (fieldType.value) {
     case 'manytoone':
-    case 'manytooneref':
+    case 'manytooneid':
       return _t('Select a record');
     case 'date':
       return _t('Select date');
@@ -288,7 +288,7 @@ const valuePlaceholder = computed(() => {
 });
 
 const extraProps = computed(() => {
-  if (fieldType.value !== 'manytoone' && fieldType.value !== 'manytooneref') {
+  if (fieldType.value !== 'manytoone' && fieldType.value !== 'manytooneid') {
     return {};
   }
   return {
@@ -358,7 +358,7 @@ watch(
     binding.meta = meta;
     binding.prop = fieldName || 'value';
     binding.relationStore =
-      metaTypeOf(fieldName) === 'manytoone' || metaTypeOf(fieldName) === 'manytooneref'
+      metaTypeOf(fieldName) === 'manytoone' || metaTypeOf(fieldName) === 'manytooneid'
         ? relationStoreOf(fieldName)
         : undefined;
   },

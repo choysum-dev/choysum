@@ -42,7 +42,7 @@ export default class AttachmentContent extends BaseModel {
    * Stored payload row that backs the attachment content.
    */
   @Field<StoredContent>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'document.StoredContent' },
     size: 20,
     checkCompany: true,
@@ -149,7 +149,7 @@ export default class AttachmentContent extends BaseModel {
    * Company that owns the attachment content.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,

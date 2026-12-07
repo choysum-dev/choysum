@@ -4,7 +4,7 @@
 import { MetadataStorage } from '../metadata';
 import { validateModelCompanyField } from '../metadata/company_field';
 import { validateModelMonetaryCurrencyFields } from '../metadata/monetary_currency';
-import { validateModelDynamicRecordFields } from '../metadata/dynamic_record';
+import { validateModelReferenceFields } from '../metadata/reference';
 import { validateModelPropertiesDefinitionFields } from '../metadata/properties_definition';
 import BaseModel from '../model/model';
 import type { ModelCtor } from '../model/types';
@@ -164,7 +164,7 @@ export function Model(name: string, options?: ModelOptions) {
     const registered = MetadataStorage.instance.getModelMetadata(target);
     validateModelCompanyField(registered);
     validateModelMonetaryCurrencyFields(registered);
-    validateModelDynamicRecordFields(registered);
+    validateModelReferenceFields(registered);
     validateModelPropertiesDefinitionFields(registered);
 
     registerLoadedModelForGeneratedServiceMetadata(fullModelName, target);

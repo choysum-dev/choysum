@@ -147,7 +147,7 @@ describe('SearchFilter preview labels', () => {
     unmount();
   });
 
-  test('hydrates manytoone and manytooneref preview DisplayName via createModelStore', async () => {
+  test('hydrates manytoone and manytooneid preview DisplayName via createModelStore', async () => {
     installChoyButtonStub();
     stubSfc(SearchFilterGroup, {
       name: 'SearchFilterGroup',
@@ -167,7 +167,7 @@ describe('SearchFilter preview labels', () => {
     const store = {
       metadata: { fields: {
         PartnerId: { type: 'manytoone', relationModel: 'base.Partner' },
-        CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+        CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
       } },
     } as any;
     const draft = {
@@ -226,7 +226,7 @@ describe('SearchFilter preview labels', () => {
       props: {
         store: {
           metadata: { fields: {
-            LanguageId: { type: 'manytooneref', relationModel: 'base.Language' },
+            LanguageId: { type: 'manytooneid', relationModel: 'base.Language' },
           } },
         } as any,
         draft: {

@@ -17,7 +17,7 @@ SPDX-License-Identifier: Apache-2.0
 
     <ChoyVarcharField :store="store" prop="Name" />
     <ChoyVarcharField :store="store" prop="Code" />
-    <ChoyManyToOneRefField :store="store" prop="CompanyId" />
+    <ChoyManyToOneIdField :store="store" prop="CompanyId" />
     <ChoyIntField :store="store" prop="CustomerRank" />
     <ChoyIntField :store="store" prop="SupplierRank" />
     <ChoyBooleanField :store="store" prop="IsActive" />
@@ -40,7 +40,7 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyIntField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
 } from '@/web';
 import { partnerActions, partnerOpenDetailAction } from './partner_actions';
 

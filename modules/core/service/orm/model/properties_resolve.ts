@@ -100,7 +100,7 @@ function resolveContainerModelName(containerFieldMeta: FieldMetadata | undefined
     }
   }
   if (typeof targetModel === 'string') {
-    // ManyToOneRef full name "app.Model" → short name after last dot
+    // ManyToOneId full name "app.Model" → short name after last dot
     const trimmed = targetModel.trim();
     if (!trimmed) return undefined;
     const parts = trimmed.split('.');

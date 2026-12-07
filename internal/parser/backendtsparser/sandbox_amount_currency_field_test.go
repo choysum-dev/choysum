@@ -59,7 +59,7 @@ func TestBuildFieldResolvedSpec_ModelFieldAndSelectionModels(t *testing.T) {
 			Name: "Field",
 			Arguments: []*meta.Argument{{
 				Type: "ObjectLiteral",
-				Value: `{"type":"DynamicRecord","modelField":" Model ","selectionModels":[" sandbox.A ","","sandbox.B",42]}`,
+				Value: `{"type":"Reference","modelField":" Model ","selectionModels":[" sandbox.A ","","sandbox.B",42]}`,
 			}},
 		}},
 	}
@@ -83,12 +83,12 @@ func TestBuildFieldResolvedSpec_ModelFieldAndSelectionModels(t *testing.T) {
 			Name: "Field",
 			Arguments: []*meta.Argument{{
 				Type:  "ObjectLiteral",
-				Value: `{"type":"DynamicRecord","modelField":"  ","selectionModels":["  ",""]}`,
+				Value: `{"type":"Reference","modelField":"  ","selectionModels":["  ",""]}`,
 			}},
 		}},
 	}
 	if _, err := buildFieldResolvedSpec(blank, nil, nil, "demo", "demo.scope", nil); err != nil {
-		t.Fatalf("blank DynamicRecord companions: %v", err)
+		t.Fatalf("blank Reference companions: %v", err)
 	}
 	if blank.ModelField != "" || blank.SelectionModels != "" {
 		t.Fatalf("blank companions must stay empty, got modelField=%q selectionModels=%q", blank.ModelField, blank.SelectionModels)
@@ -161,7 +161,7 @@ func TestParseSandboxCurrencyIdRelationModel(t *testing.T) {
 			continue
 		}
 		t.Logf("CurrencyId FieldType=%q RelationModel=%q", f.FieldType, f.RelationModel)
-		if f.FieldType != "ManyToOneRef" {
+		if f.FieldType != "ManyToOneId" {
 			t.Fatalf("FieldType=%q", f.FieldType)
 		}
 		if f.RelationModel != "base.Currency" {

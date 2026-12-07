@@ -36,7 +36,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
    * Application-level scope when the rule applies to an entire application.
    */
   @Field<MetaApplication>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaApplication' },
     notNull: false,
     size: 20,
@@ -52,7 +52,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
    * Model-level scope when the rule applies to an entire model.
    */
   @Field<MetaModel>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaModel' },
     notNull: false,
     size: 20,
@@ -68,7 +68,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
    * Field-level scope when the rule applies to one concrete field.
    */
   @Field<MetaField>({
-    type: 'ManyToOneRef', relation: { targetModel: 'meta.MetaField' },
+    type: 'ManyToOneId', relation: { targetModel: 'meta.MetaField' },
     notNull: false,
       size: 20,
       index: true,

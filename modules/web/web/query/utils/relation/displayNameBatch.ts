@@ -59,7 +59,7 @@ export async function batchLoadRefRecordsByModel(
         }
         lookups.set(model, map);
       } catch (e) {
-        console.warn(`${logPrefix} Failed to hydrate ManyToOneRef for target '${model}'`, e);
+        console.warn(`${logPrefix} Failed to hydrate ManyToOneId for target '${model}'`, e);
         lookups.set(model, map);
       }
     })

@@ -199,17 +199,17 @@ msgstr ""
 
 #: service/models/sandbox_record.ts:338
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the Tags widget in Form."
+msgid "ManyToManyIds bound with the Tags widget in Form."
 msgstr ""
 
 #: service/models/sandbox_record.ts:348
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the list/table widget in Form."
+msgid "ManyToManyIds bound with the list/table widget in Form."
 msgstr ""
 
 #: service/models/sandbox_record.ts:359
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the tree widget in Form."
+msgid "ManyToManyIds bound with the tree widget in Form."
 msgstr ""
 
 #: service/models/sandbox_record.ts:75

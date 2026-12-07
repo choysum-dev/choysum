@@ -29,7 +29,7 @@ export type PartnerIdentifierLookupResp = {
 export default class PartnerIdentifier extends BaseModel {
   /** Owning partner reference. */
   @Field<Partner>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'partner.Partner' },
     size: 20,
     checkCompany: true,
@@ -41,7 +41,7 @@ export default class PartnerIdentifier extends BaseModel {
 
   /** Owning company reference. */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,
@@ -80,7 +80,7 @@ export default class PartnerIdentifier extends BaseModel {
 
   /** Optional country reference associated with the identifier. */
   @Field<Country>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
     condition: ['IsActive', '=', true],
     size: 20,

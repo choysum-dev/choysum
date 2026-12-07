@@ -15,8 +15,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
     <ChoySelectionField prop="Kind" :store="store" />
-    <ChoyManyToOneRefField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneRefField prop="MetaModelId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaModelId" :store="store" />
     <ChoyBooleanField prop="PermRead" :store="store" />
     <ChoyBooleanField prop="PermWrite" :store="store" />
     <ChoyBooleanField prop="PermCreate" :store="store" />
@@ -30,7 +30,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleRecordRule from '@/auth/service/models/role_record_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
+import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
 import { recordRuleActions } from './role_record_rule_actions';
 
 defineOptions({ name: 'RoleRecordRuleListView', inheritAttrs: true });

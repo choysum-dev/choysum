@@ -22,7 +22,7 @@ test('defaultListColumnSortableForFieldType allows scalars and ManyToOne* ', () 
     'time',
     'selection',
     'ManyToOne',
-    'ManyToOneRef',
+    'ManyToOneId',
   ]) {
     expect(defaultListColumnSortableForFieldType(t)).toBe(true);
   }
@@ -31,7 +31,7 @@ test('defaultListColumnSortableForFieldType allows scalars and ManyToOne* ', () 
 test('defaultListColumnSortableForFieldType rejects ToMany* and blob-like types', () => {
   for (const t of [
     'ManyToMany',
-    'ManyToManyRef',
+    'ManyToManyIds',
     'OneToMany',
     'image',
     'binary',

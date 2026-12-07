@@ -9,7 +9,7 @@ import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import ChoyFieldBase from './ChoyFieldBase.vue';
-import ChoyManyToManyRefField from './ChoyManyToManyRefField.vue';
+import ChoyManyToManyIdsField from './ChoyManyToManyIdsField.vue';
 import {
   ChoyDialog,
   ChoyDialogContent,
@@ -96,7 +96,7 @@ function makeBinding(opts?: {
       fieldPrefix: null,
     },
     prop: opts?.prop || 'TagRefIds',
-    meta: (opts?.meta || { type: 'ManyToManyRef', relationModel: 'demo.Tag' }) as any,
+    meta: (opts?.meta || { type: 'ManyToManyIds', relationModel: 'demo.Tag' }) as any,
     fieldRef: () => fieldValue as any,
     fieldRefOf: () => fieldValue as any,
     recordRef: () => computed(() => ({ Id: 'parent' })) as any,
@@ -283,7 +283,7 @@ function installStubs(mode: 'edit' | 'display' | 'both' = 'edit') {
   });
 }
 
-describe('ChoyManyToManyRefField mount coverage', () => {
+describe('ChoyManyToManyIdsField mount coverage', () => {
   let lastOnchangeResult: any;
   let msgWarn: ReturnType<typeof fnRecorder>;
   let restoreFactory: (() => void) | undefined;
@@ -316,7 +316,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
   });
 
   function mountField(props: Record<string, unknown>) {
-    return mountApp(ChoyManyToManyRefField as any, {
+    return mountApp(ChoyManyToManyIdsField as any, {
       props: { renderMode: 'form', showIndex: true, ...props },
       plugins: [pinia],
       provide: { lastOnchangeResult },
@@ -388,7 +388,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
   });
 
   test('openPicker warns without relationStore and opens dialog when resolved', async () => {
-    const missing = makeBinding({ items: [], relationStore: undefined, meta: { type: 'ManyToManyRef' } });
+    const missing = makeBinding({ items: [], relationStore: undefined, meta: { type: 'ManyToManyIds' } });
     const m1 = mountField({ binding: missing.binding, searchList: SearchListStub });
     await nextTick();
     m1.click('[data-test="add-row"]');
@@ -538,7 +538,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
     const { binding } = makeBinding({
       items: [],
       relationStore: undefined,
-      meta: { type: 'ManyToManyRef' },
+      meta: { type: 'ManyToManyIds' },
     });
     const m = mountField({
       binding,
@@ -589,7 +589,7 @@ describe('ChoyManyToManyRefField mount coverage', () => {
         Search: search,
       },
     });
-    binding.store = { storeId, metadata: { fields: { Tags: { type: 'ManyToManyRef' } } } } as any;
+    binding.store = { storeId, metadata: { fields: { Tags: { type: 'ManyToManyIds' } } } } as any;
     const m = mountField({ binding, searchList: SearchListStub });
     await flushPromises();
     m.unmount();

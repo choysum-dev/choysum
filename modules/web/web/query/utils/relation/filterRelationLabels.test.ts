@@ -17,12 +17,12 @@ test('extractRelationId supports string, object, and empty', () => {
   expect(extractRelationId(['x'])).toBeUndefined();
 });
 
-test('collectRelationIdsFromGroup gathers manytoone and manytooneref ids', () => {
+test('collectRelationIdsFromGroup gathers manytoone and manytooneid ids', () => {
   const meta = {
     Name: { type: 'varchar' },
     PartnerId: { type: 'ManyToOne', relationModel: 'base.Partner' },
-    CompanyId: { type: 'manytooneref', relationModel: 'base.Company' },
-    LanguageId: { type: 'ManyToOneRef', relationModel: 'base.Language' },
+    CompanyId: { type: 'manytooneid', relationModel: 'base.Company' },
+    LanguageId: { type: 'ManyToOneId', relationModel: 'base.Language' },
   };
   const root = {
     id: 'g',

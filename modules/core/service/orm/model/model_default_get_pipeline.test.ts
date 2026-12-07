@@ -31,7 +31,7 @@ class PipelineDynamicDemo extends BaseModel {
   @Field({ type: 'varchar', size: 120 })
   Model!: string;
 
-  @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 })
+  @Field({ type: 'Reference', modelField: 'Model', size: 20 })
   ResId!: string;
 }
 
@@ -130,7 +130,7 @@ test('runDefaultGetPipeline merges stub GetEffective for non-core models', async
   }
 });
 
-test('runDefaultGetPipeline skips DynamicRecord id when explicit model differs from default', async () => {
+test('runDefaultGetPipeline skips Reference id when explicit model differs from default', async () => {
   __setLookupFieldDefaultModelForTest('partner', {
     async GetEffective() {
       return { Model: 'sandbox.A', ResId: 'a1' };

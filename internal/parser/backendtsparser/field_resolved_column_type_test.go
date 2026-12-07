@@ -24,11 +24,11 @@ func TestResolveColumnType_HtmlMapsToText(t *testing.T) {
 	}
 }
 
-func TestResolveColumnType_DynamicRecordMapsToChar(t *testing.T) {
-	if got := resolveColumnType("DynamicRecord"); got != "char" {
-		t.Fatalf("resolveColumnType(DynamicRecord)=%q, want char", got)
+func TestResolveColumnType_ReferenceMapsToChar(t *testing.T) {
+	if got := resolveColumnType("Reference"); got != "char" {
+		t.Fatalf("resolveColumnType(Reference)=%q, want char", got)
 	}
-	if got := resolveColumnType("ManyToOneRef"); got != "char" {
-		t.Fatalf("resolveColumnType(ManyToOneRef)=%q, want char", got)
+	if got := resolveColumnType("ManyToOneId"); got != "char" {
+		t.Fatalf("resolveColumnType(ManyToOneId)=%q, want char", got)
 	}
 }

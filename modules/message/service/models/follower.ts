@@ -181,7 +181,7 @@ export default class Follower extends PolymorphicRecordModel {
   Model: string;
 
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'Model',
     size: 20,
     notNull: true,
@@ -192,7 +192,7 @@ export default class Follower extends PolymorphicRecordModel {
   ResId: string;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     notNull: true,
@@ -203,7 +203,7 @@ export default class Follower extends PolymorphicRecordModel {
   UserId: string;
 
   @Field<MessageSubtype>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'message.MessageSubtype' },
     size: 20,
     index: true,

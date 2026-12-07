@@ -83,7 +83,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mb-2 text-sm leading-relaxed text-foreground/70">
             {{ _t('Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant).') }}
           </p>
-          <ChoyManyToManyRefTreeField
+          <ChoyManyToManyIdsTreeField
             :store="store"
             prop="AccessUiResourceIds"
             :label="_t('Accessible UI Resources')"
@@ -111,7 +111,7 @@ SPDX-License-Identifier: Apache-2.0
                 <span class="rfv-ui-resource-node__label">{{ resolveUiResourceLabel(row, label) }}</span>
               </button>
             </template>
-          </ChoyManyToManyRefTreeField>
+          </ChoyManyToManyIdsTreeField>
           <div v-if="inspectedUiResource" class="rfv-ui-requires mt-3 rounded-md border border-border bg-background px-3 py-2.5">
             <div class="rfv-ui-requires__title mb-1.5 text-[13px] font-semibold">
               {{ _t('Requires → derived Method RPCs') }}
@@ -170,8 +170,8 @@ SPDX-License-Identifier: Apache-2.0
                 </p>
                 <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
                   <ChoySelectionField :store="store" prop="RecordRules.Kind" />
-                  <ChoyManyToOneRefField :store="store" prop="RecordRules.MetaApplicationId" />
-                  <ChoyManyToOneRefField :store="store" prop="RecordRules.MetaModelId" />
+                  <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
+                  <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
                   <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
                   <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
                   <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
@@ -193,9 +193,9 @@ SPDX-License-Identifier: Apache-2.0
                   {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
                 </p>
                 <ChoyOneToManyField :store="store" prop="FieldRules" label="">
-                  <ChoyManyToOneRefField :store="store" prop="FieldRules.MetaApplicationId" />
-                  <ChoyManyToOneRefField :store="store" prop="FieldRules.MetaModelId" />
-                  <ChoyManyToOneRefField :store="store" prop="FieldRules.MetaFieldId" />
+                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
+                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
+                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
                   <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
                   <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
                 </ChoyOneToManyField>
@@ -214,9 +214,9 @@ SPDX-License-Identifier: Apache-2.0
                   {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
                 </p>
                 <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
-                  <ChoyManyToOneRefField :store="store" prop="MethodAccesses.MetaApplicationId" />
-                  <ChoyManyToOneRefField :store="store" prop="MethodAccesses.MetaModelId" />
-                  <ChoyManyToOneRefField :store="store" prop="MethodAccesses.MetaServiceId" />
+                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
+                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
+                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
                   <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
                 </ChoyOneToManyField>
               </div>
@@ -235,8 +235,8 @@ SPDX-License-Identifier: Apache-2.0
                 </p>
                 <ChoyOneToManyField :store="store" prop="UiResources" label="">
                   <ChoySelectionField :store="store" prop="UiResources.Mode" />
-                  <ChoyManyToOneRefField :store="store" prop="UiResources.MetaApplicationId" />
-                  <ChoyManyToOneRefField :store="store" prop="UiResources.MetaUiResourceId" />
+                  <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
+                  <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
                 </ChoyOneToManyField>
               </div>
             </details>
@@ -257,7 +257,7 @@ import { CircleHelp, GitBranch, Menu, Settings, User } from 'lucide-vue-next';
 
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { useI18n } from 'vue-i18n';
-import { ChoyBooleanField, ChoyStatBox, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySelectionField, ChoyStatInfo, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneRefField, ChoyManyToManyRefTreeField} from '@/web';
+import { ChoyBooleanField, ChoyStatBox, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySelectionField, ChoyStatInfo, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneIdField, ChoyManyToManyIdsTreeField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { createTranslate, translateTerm } from '@/web/web/i18n';
 import type { TermReference } from '@/core/service/i18n';

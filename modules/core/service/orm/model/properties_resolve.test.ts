@@ -94,14 +94,14 @@ async function expectRejects(promise: Promise<unknown>, codeOrMsg: string | RegE
   }
 }
 
-test('properties PP6: definition must be ManyToOne / ManyToOneRef', () => {
+test('properties PP6: definition must be ManyToOne / ManyToOneId', () => {
   const badMeta = {
     fields: new Map([
       ['Name', { name: 'Name', type: 'varchar' }],
       ['BadProperties', { name: 'BadProperties', type: 'properties', definition: 'Name' }],
     ]),
   } as any;
-  expect(() => validateModelPropertiesDefinitionFields(badMeta)).toThrow(/ManyToOne or ManyToOneRef/);
+  expect(() => validateModelPropertiesDefinitionFields(badMeta)).toThrow(/ManyToOne or ManyToOneId/);
 
   const okMeta = MetadataStorage.instance.getModelMetadata(Pp1Task as any);
   expect(() => validateModelPropertiesDefinitionFields(okMeta)).not.toThrow();

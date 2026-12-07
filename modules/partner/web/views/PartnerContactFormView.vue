@@ -29,7 +29,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoySelectionField :store="store" prop="AddressType" :selection="addressTypeOptions" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField
+          <ChoyManyToOneIdField
             :store="store"
             prop="AddressId"
             :searchView="AddressListView"
@@ -81,7 +81,7 @@ import {
   ChoyNumberField,
   ChoySelectionField,
   ChoyVarcharField,
-  type ChoyViewMode as ViewMode,  ChoyIntField, ChoyManyToOneRefField} from '@/web';
+  type ChoyViewMode as ViewMode,  ChoyIntField, ChoyManyToOneIdField} from '@/web';
 
 defineOptions({ name: 'PartnerContactFormView', inheritAttrs: true });
 const { _t } = createTranslate('partner', { scope: 'web/views/PartnerContactFormView' });

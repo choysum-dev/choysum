@@ -14,9 +14,9 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
-    <ChoyManyToOneRefField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneRefField prop="MetaModelId" :store="store" />
-    <ChoyManyToOneRefField prop="MetaServiceId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaModelId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaServiceId" :store="store" />
     <ChoySelectionField prop="LogicalModelName" :store="store" />
     <ChoySelectionField prop="Mode" :store="store" />
     <ChoySelectionField prop="Source" :store="store" />
@@ -29,7 +29,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneRefField} from '@/web';
+import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
 import { methodAccessActions } from './role_method_access_actions';
 
 defineOptions({ name: 'RoleMethodAccessListView', inheritAttrs: true });

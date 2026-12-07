@@ -76,7 +76,7 @@ export default class Partner extends PartnerCollaborationModel {
 
   /** Owning company reference. */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -138,7 +138,7 @@ export default class Partner extends PartnerCollaborationModel {
 
   /** Default language reference. */
   @Field<Language>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Language' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -149,7 +149,7 @@ export default class Partner extends PartnerCollaborationModel {
 
   /** Default currency reference. */
   @Field<Currency>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Currency' },
     condition: ['IsActive', '=', true],
     size: 20,
@@ -160,7 +160,7 @@ export default class Partner extends PartnerCollaborationModel {
 
   /** Default country reference. */
   @Field<Country>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
     condition: ['IsActive', '=', true],
     size: 20,

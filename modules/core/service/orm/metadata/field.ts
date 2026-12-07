@@ -139,7 +139,7 @@ type FlatCommonOptions = {
    */
   tracking?: boolean;
   /**
-   * Odoo-style check_company: when true on ManyToOne / ManyToOneRef, related-row
+   * Odoo-style check_company: when true on ManyToOne / ManyToOneId, related-row
    * ownership must match the parent row. Each side uses its model `companyField`
    * (falls back to `CompanyId` only for non-isolated parents). Related shared/NULL passes.
    */
@@ -165,7 +165,7 @@ type FlatNoPropertiesDefinitionOption = { definition?: never };
 /** Prevents `condition` from inferring as `unknown` on non-relational FieldOptions union arms. */
 type FlatNoConditionOption = { condition?: never };
 
-type FlatRefRelationOption = {
+type FlatIdRelationOption = {
   targetModel: string;
   onDelete?: never;
   onUpdate?: never;
@@ -187,7 +187,7 @@ type FlatManyToOneRelationOption<TTarget extends BaseModel> = {
 
 type FlatOneToManyRelationOption<TTarget extends BaseModel> = {
   targetModel: () => ModelCtor<TTarget>;
-  /** FK on the target that points back to the host (ManyToOne or ManyToOneRef). */
+  /** FK on the target that points back to the host (ManyToOne or ManyToOneId). */
   inverseField: OneToManyInverseFieldKey<TTarget>;
   onDelete?: never;
   onUpdate?: never;
@@ -253,9 +253,9 @@ type FlatScalarFieldOptions<T extends BaseModel> = {
     | 'monetary'
     | 'properties'
     | 'selection'
-    | 'ManyToOneRef'
-    | 'ManyToManyRef'
-    | 'DynamicRecord'
+    | 'ManyToOneId'
+    | 'ManyToManyIds'
+    | 'Reference'
     | 'ManyToOne'
     | 'OneToMany'
     | 'ManyToMany'
@@ -305,12 +305,12 @@ type FlatMonetaryFieldOptions<T extends BaseModel> = {
   FlatNoPropertiesDefinitionOption &
   FlatNoConditionOption;
 
-/** Host-model field key used as Properties parent container (ManyToOne / ManyToOneRef at runtime). */
+/** Host-model field key used as Properties parent container (ManyToOne / ManyToOneId at runtime). */
 export type PropertiesContainerFieldKey<T extends BaseModel> = Extract<keyof T, string>;
 
 /**
  * Properties value field (PP6): omit `definition` = App-level container;
- * `definition: 'ProjectId'` = parent-record container (runtime must be M2O / M2ORef).
+ * `definition: 'ProjectId'` = parent-record container (runtime must be M2O / M2OId).
  */
 export type FlatPropertiesFieldOptions<T extends BaseModel> = {
   type: 'properties';
@@ -360,10 +360,10 @@ export type RelationalConditionDeclaration<TTarget extends BaseModel = BaseModel
   | ((this: typeof BaseModel) => RelationalConditionDeclaration<TTarget>);
 
 /**
- * Authoring forms for Ref `@Field({ condition })` when `targetModel` is a cross-app string id.
+ * Authoring forms for ManyToOneId / ManyToManyIds `@Field({ condition })` when `targetModel` is a cross-app string id.
  * Untyped: cannot infer target fields without value-importing the target model into the host app bundle.
  */
-export type RefRelationalConditionDeclaration =
+export type IdRelationalConditionDeclaration =
   | UntypedQueryCondition
   | ((this: typeof BaseModel) => UntypedQueryCondition);
 
@@ -376,36 +376,36 @@ export type RelationalConditionKind = 'static' | 'dynamic';
  * which then shows `condition?: unknown` even when Field<TTarget> resolved correctly.
  */
 
-/** ManyToOneRef flat options (string targetModel). Optional TTarget tightens `condition`. */
-export type FlatManyToOneRefFieldOptions<TTarget extends BaseModel | undefined = undefined> = {
-  type: 'ManyToOneRef';
-  relation: FlatRefRelationOption;
+/** ManyToOneId flat options (string targetModel). Optional TTarget tightens `condition`. */
+export type FlatManyToOneIdFieldOptions<TTarget extends BaseModel | undefined = undefined> = {
+  type: 'ManyToOneId';
+  relation: FlatIdRelationOption;
   size?: number;
   /**
-   * Default filter on the Ref target (candidate search + M2MRef load).
+   * Default filter on the Id-field target (candidate search + M2MIds load).
    * Pass Field<TTarget>({...}) with import type to type-check against the target;
    * omit the type argument to keep untyped UntypedQueryCondition.
    */
   condition?: [TTarget] extends [BaseModel]
     ? RelationalConditionDeclaration<TTarget>
-    : RefRelationalConditionDeclaration;
+    : IdRelationalConditionDeclaration;
 } & FlatCommonOptions &
   FlatNoSelectionOption &
   FlatNoDecimalOptions &
   FlatNoPropertiesDefinitionOption;
 
-/** ManyToManyRef flat options (string targetModel). Optional TTarget tightens `condition`. */
-export type FlatManyToManyRefFieldOptions<TTarget extends BaseModel | undefined = undefined> = {
-  type: 'ManyToManyRef';
-  relation: FlatRefRelationOption;
+/** ManyToManyIds flat options (string targetModel). Optional TTarget tightens `condition`. */
+export type FlatManyToManyIdsFieldOptions<TTarget extends BaseModel | undefined = undefined> = {
+  type: 'ManyToManyIds';
+  relation: FlatIdRelationOption;
   /**
-   * Default filter on the Ref target (candidate search + M2MRef load).
+   * Default filter on the Id-field target (candidate search + M2MIds load).
    * Pass Field<TTarget>({...}) with import type to type-check against the target;
    * omit the type argument to keep untyped UntypedQueryCondition.
    */
   condition?: [TTarget] extends [BaseModel]
     ? RelationalConditionDeclaration<TTarget>
-    : RefRelationalConditionDeclaration;
+    : IdRelationalConditionDeclaration;
 } & FlatCommonOptions &
   FlatNoSelectionOption &
   FlatNoSizeOption &
@@ -413,12 +413,12 @@ export type FlatManyToManyRefFieldOptions<TTarget extends BaseModel | undefined 
   FlatNoPropertiesDefinitionOption;
 
 /**
- * DynamicRecord: id column for a row-polymorphic target.
+ * Reference: id column for a row-polymorphic target.
  * Sibling `modelField` holds the technical model name (e.g. Model / OwnerModel).
  * No relation.targetModel — target is resolved per row.
  */
-export type FlatDynamicRecordFieldOptions = {
-  type: 'DynamicRecord';
+export type FlatReferenceFieldOptions = {
+  type: 'Reference';
   /** Sibling field name that stores the target fullModelName. */
   modelField: string;
   size?: number;
@@ -487,9 +487,9 @@ export type FlatFieldOptions<T extends BaseModel = BaseModel, TJoin extends Base
   | FlatMonetaryFieldOptions<T>
   | FlatPropertiesFieldOptions<T>
   | FlatSelectionFieldOptions<T>
-  | FlatManyToOneRefFieldOptions
-  | FlatManyToManyRefFieldOptions
-  | FlatDynamicRecordFieldOptions
+  | FlatManyToOneIdFieldOptions
+  | FlatManyToManyIdsFieldOptions
+  | FlatReferenceFieldOptions
   | FlatManyToOneFieldOptions<TTarget>
   | FlatOneToManyFieldOptions<TTarget>
   | FlatManyToManyFieldOptions<TJoin, TTarget>;
@@ -545,10 +545,10 @@ export type FieldType =
   | 'jsonobject'
   /** Parent-defined schema / child values map (Properties); physical ≈ jsonobject. */
   | 'properties'
-  | 'ManyToOneRef'
-  | 'ManyToManyRef'
+  | 'ManyToOneId'
+  | 'ManyToManyIds'
   /** Pseudo-relation id column; sibling model name via modelField (no fixed targetModel). */
-  | 'DynamicRecord'
+  | 'Reference'
   | 'selection'
   | 'ManyToOne'
   | 'OneToMany'
@@ -569,23 +569,23 @@ export type ToManyRelationFieldType = Extract<RelationFieldType, 'OneToMany' | '
  */
 export type RelationalConditionFieldType = Extract<
   FieldType,
-  'ManyToOne' | 'ManyToOneRef' | 'OneToMany' | 'ManyToMany' | 'ManyToManyRef'
+  'ManyToOne' | 'ManyToOneId' | 'OneToMany' | 'ManyToMany' | 'ManyToManyIds'
 >;
 
 /** Shared allowlist for decorator validation and Search/relationConditionSource / relation-load enforcement. */
 export const RELATIONAL_CONDITION_TYPES = new Set<FieldType>([
   'ManyToOne',
-  'ManyToOneRef',
+  'ManyToOneId',
   'OneToMany',
   'ManyToMany',
-  'ManyToManyRef',
+  'ManyToManyIds',
 ]);
 
 type KeysOfType<T, V> = Extract<{ [K in keyof T]-?: T[K] extends V ? K : never }[keyof T], string>;
 
 /**
- * OneToMany inverse FK on the target: ManyToOne (model-typed) or ManyToOneRef (string-typed).
- * Ref property names are not assumed to end with `Id` — any string field may be the inverse.
+ * OneToMany inverse FK on the target: ManyToOne (model-typed) or ManyToOneId (string-typed).
+ * ManyToOneId property names are not assumed to end with `Id` — any string field may be the inverse.
  */
 export type OneToManyInverseFieldKey<T extends BaseModel> = Extract<
   | KeysOfType<T, BaseModel>
@@ -743,11 +743,11 @@ export interface FieldMetadata {
   column?: ColumnOptions<BaseModel, unknown>;
   relation?: RuntimeRelationMetadata;
   /**
-   * Sibling model-name field for DynamicRecord (technical fullModelName).
+   * Sibling model-name field for Reference (technical fullModelName).
    * Absent on fixed-target relation fields.
    */
   modelField?: string;
-  /** Optional allowlist of fullModelName values for DynamicRecord. */
+  /** Optional allowlist of fullModelName values for Reference. */
   selectionModels?: string[];
   /** Static options (English msgid labels). Omitted for dynamic selection. */
   selection?: readonly SelectionItem[];
@@ -801,7 +801,7 @@ export interface FieldMetadata {
    */
   tracking?: boolean;
   /**
-   * When true on ManyToOne / ManyToOneRef, enforce parent↔related ownership
+   * When true on ManyToOne / ManyToOneId, enforce parent↔related ownership
    * compatibility via each side's `companyField` (Odoo check_company).
    * Related shared rows (NULL) pass.
    */

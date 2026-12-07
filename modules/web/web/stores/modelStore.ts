@@ -148,9 +148,9 @@ export type WebFieldMetadata = {
   scale?: number;
   scaleField?: string;
   currencyField?: string;
-  /** Sibling model-name field for DynamicRecord. */
+  /** Sibling model-name field for Reference. */
   modelField?: string;
-  /** Optional allowlist of fullModelName values for DynamicRecord. */
+  /** Optional allowlist of fullModelName values for Reference. */
   selectionModels?: string[];
   round?: string;
   isReadonly?: boolean;
@@ -185,7 +185,7 @@ export type WebFieldMetadata = {
   relationInverseJoinField?: string;
 };
 
-const RELATION_FIELD_TYPES = new Set(['manytoone', 'onetomany', 'manytomany', 'manytooneref', 'manytomanyref']);
+const RELATION_FIELD_TYPES = new Set(['manytoone', 'onetomany', 'manytomany', 'manytooneid', 'manytomanyids']);
 
 export function isRelationFieldType(type: string | undefined): boolean {
   return RELATION_FIELD_TYPES.has(String(type || '').toLowerCase());

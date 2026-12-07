@@ -21,7 +21,7 @@ import { asObjectRecord } from '../../../utils/object';
 import { createServiceByModel } from '../../rpc';
 import type { ModelConstructor, ModelService } from '../../../rpc/types';
 import { assertOptionalDownloadDisposition, type DownloadDispositionValue } from '../../utils/normalization';
-import { assertDynamicRecordWritePairs } from '../metadata/dynamic_record';
+import { assertReferenceWritePairs } from '../metadata/reference';
 
 type AttachmentDownloadDisposition = DownloadDispositionValue;
 type AttachmentWriteAction =
@@ -230,7 +230,7 @@ export class CreateOperations {
     // 2.1) Defensively strip again so DefaultGet or callers cannot reintroduce compute fields into the create payload.
     value = this.stripComputedFields<T>(ModelCtor, value as Partial<Insertable<T>>);
 
-    assertDynamicRecordWritePairs(meta, value as UnknownRecord, 'create');
+    assertReferenceWritePairs(meta, value as UnknownRecord, 'create');
 
     // 2.2) Normalize binary/image field writes into set/clear/noop actions.
     const attachmentActions = isAttachmentWritePipelineEnabled(ownerModel)
@@ -460,7 +460,7 @@ export class CreateOperations {
     for (const v of strippedInput) {
       const next = await ModelCtor.DefaultGet(v);
       const cleaned = this.stripComputedFields<T>(ModelCtor, next as Partial<Insertable<T>>);
-      assertDynamicRecordWritePairs(meta, cleaned as UnknownRecord, 'create');
+      assertReferenceWritePairs(meta, cleaned as UnknownRecord, 'create');
       preProcessed.push(cleaned);
     }
 

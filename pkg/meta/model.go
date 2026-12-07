@@ -16,7 +16,7 @@ type BaseModel struct {
 	CreatedAt time.Time      `gorm:"index"`
 	UpdatedAt time.Time      `gorm:"index"`
 	DeletedAt gorm.DeletedAt `gorm:"index"`
-	// char(20) matches TS BaseModel ManyToOneRef audit uids (not varchar via size:20).
+	// char(20) matches TS BaseModel ManyToOneId audit uids (not varchar via size:20).
 	CreatedUid sql.NullString `gorm:"type:char(20);index"`
 	UpdatedUid sql.NullString `gorm:"type:char(20);index"`
 	DeletedUid sql.NullString `gorm:"type:char(20);index"`

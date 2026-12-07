@@ -200,8 +200,8 @@ export function validateAutoInverseRelatedPath(meta: ModelMetadata, fieldName: s
     leafMeta.type === 'ManyToOne' ||
     leafMeta.type === 'OneToMany' ||
     leafMeta.type === 'ManyToMany' ||
-    leafMeta.type === 'ManyToOneRef' ||
-    leafMeta.type === 'ManyToManyRef'
+    leafMeta.type === 'ManyToOneId' ||
+    leafMeta.type === 'ManyToManyIds'
   ) {
     throw new Error(`Field ${fieldName}: related.path leaf "${leaf}" must be a writable scalar field`);
   }

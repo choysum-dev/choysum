@@ -35,7 +35,7 @@ export default class AttachmentUploadSession extends BaseModel {
    * Optional owner record targeted by the upload.
    */
   @Field({
-    type: 'DynamicRecord',
+    type: 'Reference',
     modelField: 'OwnerModel',
     size: 20,
     index: true,
@@ -75,7 +75,7 @@ export default class AttachmentUploadSession extends BaseModel {
    * User who prepared the upload session.
    */
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     notNull: true,
@@ -247,7 +247,7 @@ export default class AttachmentUploadSession extends BaseModel {
    * Attachment content record created when the upload is finalized.
    */
   @Field<AttachmentContent>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'document.AttachmentContent' },
     size: 20,
     checkCompany: true,
@@ -261,7 +261,7 @@ export default class AttachmentUploadSession extends BaseModel {
    * Company that owns the upload session.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     notNull: true,

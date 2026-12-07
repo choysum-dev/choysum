@@ -242,25 +242,25 @@ test('buildUpdatePayload keeps the first entry when duplicate link ids collide',
   expect(payload.Lines).toBeUndefined();
 });
 
-test('buildUpdatePayload treats ManyToOneRef like ManyToOne string ids', () => {
+test('buildUpdatePayload treats ManyToOneId like ManyToOne string ids', () => {
   const sameId = buildUpdatePayload(
     { CurrencyId: 'C1' },
     { CurrencyId: { Id: 'C1', DisplayName: '人民币' } },
-    { CurrencyId: { type: 'ManyToOneRef' } }
+    { CurrencyId: { type: 'ManyToOneId' } }
   );
   expect(sameId.CurrencyId).toBeUndefined();
 
   const changed = buildUpdatePayload(
     { CurrencyId: 'C1' },
     { CurrencyId: { Id: 'C2', DisplayName: 'USD' } },
-    { CurrencyId: { type: 'ManyToOneRef' } }
+    { CurrencyId: { type: 'ManyToOneId' } }
   );
   expect(changed.CurrencyId).toBe('C2');
 
   const cleared = buildUpdatePayload(
     { CurrencyId: { Id: 'C1', DisplayName: '人民币' } },
     { CurrencyId: null },
-    { CurrencyId: { type: 'ManyToOneRef' } }
+    { CurrencyId: { type: 'ManyToOneId' } }
   );
   expect(cleared.CurrencyId).toBeNull();
 });

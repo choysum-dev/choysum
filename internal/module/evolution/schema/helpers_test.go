@@ -321,9 +321,9 @@ func attachResolvedSpecForTestField(field *meta.Field, options string) {
 	switch typeStr {
 	case "selection":
 		spec.Migration.ResolvedColumnType = "varchar"
-	case "ManyToOne", "ManyToOneRef":
+	case "ManyToOne", "ManyToOneId":
 		spec.Migration.ResolvedColumnType = "char"
-	case "ManyToManyRef":
+	case "ManyToManyIds":
 		spec.Migration.ResolvedColumnType = "jsonobject"
 	case "binary", "image":
 		spec.Migration.ResolvedColumnType = "blob"

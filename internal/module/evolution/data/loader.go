@@ -2285,7 +2285,7 @@ func (l *Loader) detectFieldCardinality(tx *gorm.DB, modelFull string, fieldName
 	}
 	var c refCardinality
 	switch field.FieldType {
-	case "ManyToMany", "OneToMany":
+	case "ManyToMany", "ManyToManyIds", "OneToMany":
 		c = refCardinalityManyToMany
 	default:
 		c = refCardinalityManyToOne

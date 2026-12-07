@@ -193,18 +193,18 @@ msgstr "明细行"
 
 #: service/models/sandbox_record.ts:338
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the Tags widget in Form."
-msgstr "表单中使用 Tags 小部件绑定的 ManyToManyRef。"
+msgid "ManyToManyIds bound with the Tags widget in Form."
+msgstr "表单中使用 Tags 小部件绑定的 ManyToManyIds。"
 
 #: service/models/sandbox_record.ts:348
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the list/table widget in Form."
-msgstr "表单中使用列表/表格小部件绑定的 ManyToManyRef。"
+msgid "ManyToManyIds bound with the list/table widget in Form."
+msgstr "表单中使用列表/表格小部件绑定的 ManyToManyIds。"
 
 #: service/models/sandbox_record.ts:359
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyRef bound with the tree widget in Form."
-msgstr "表单中使用树形控件绑定的 ManyToManyRef。"
+msgid "ManyToManyIds bound with the tree widget in Form."
+msgstr "表单中使用树形控件绑定的 ManyToManyIds。"
 
 #: service/models/sandbox_record.ts:75
 msgctxt "sandbox.model.SandboxRecord.fields"

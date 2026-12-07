@@ -16,7 +16,7 @@ test('resolveUserFilterUserId: treats null, undefined, and empty string as missi
   expect(resolveUserFilterUserId('')).toBe('');
 });
 
-test('resolveUserFilterUserId: unwraps ManyToOneRef { Id } including null/empty nested Id', () => {
+test('resolveUserFilterUserId: unwraps ManyToOneId { Id } including null/empty nested Id', () => {
   expect(resolveUserFilterUserId({ Id: 'u1' })).toBe('u1');
   expect(resolveUserFilterUserId({ Id: '  u2  ' })).toBe('u2');
   expect(resolveUserFilterUserId({ Id: null })).toBe('');

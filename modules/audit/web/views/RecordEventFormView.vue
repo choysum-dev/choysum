@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Model" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyDynamicRecordField :store="store" prop="ResId" model-prop="Model" />
+          <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" />
         </ChoyCol>
         <ChoyCol>
           <ChoyVarcharField :store="store" prop="FieldName" />
@@ -30,10 +30,10 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Action" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneRefField :store="store" prop="ActorId" />
+          <ChoyManyToOneIdField :store="store" prop="ActorId" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneRefField :store="store" prop="CompanyId" />
+          <ChoyManyToOneIdField :store="store" prop="CompanyId" />
         </ChoyCol>
         <ChoyCol>
           <ChoyCharField :store="store" prop="ChangeSetId" />
@@ -65,11 +65,11 @@ import {
   ChoyCharField,
   ChoyCol,
   ChoyDatetimeField,
-  ChoyDynamicRecordField,
+  ChoyReferenceField,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
   ChoyVarcharField,

@@ -35,10 +35,10 @@ function resolveRelationTargetModelName(relation: FieldMetadata['relation']): st
   return undefined;
 }
 
-/** True when sibling is ManyToOne / ManyToOneRef targeting base.Currency. */
+/** True when sibling is ManyToOne / ManyToOneId targeting base.Currency. */
 export function isCurrencyRelationField(sibling: FieldMetadata | undefined): boolean {
   if (!sibling) return false;
-  if (sibling.type === 'ManyToOneRef') {
+  if (sibling.type === 'ManyToOneId') {
     return resolveRelationTargetModelName(sibling.relation) === BASE_CURRENCY_FULL_NAME;
   }
   if (sibling.type === 'ManyToOne') {
@@ -68,14 +68,14 @@ export function validateModelMonetaryCurrencyFields(meta: ModelMetadata): void {
       if (!resolved) continue;
       if (resolved !== BASE_CURRENCY_FULL_NAME) {
         throw new Error(
-          `@Field(${fieldName}) currencyField "${currencyField}" must be ManyToOne or ManyToOneRef targeting ${BASE_CURRENCY_FULL_NAME}`
+          `@Field(${fieldName}) currencyField "${currencyField}" must be ManyToOne or ManyToOneId targeting ${BASE_CURRENCY_FULL_NAME}`
         );
       }
       continue;
     }
     if (!isCurrencyRelationField(sibling)) {
       throw new Error(
-        `@Field(${fieldName}) currencyField "${currencyField}" must be ManyToOne or ManyToOneRef targeting ${BASE_CURRENCY_FULL_NAME}`
+        `@Field(${fieldName}) currencyField "${currencyField}" must be ManyToOne or ManyToOneId targeting ${BASE_CURRENCY_FULL_NAME}`
       );
     }
   }

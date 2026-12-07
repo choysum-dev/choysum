@@ -7,7 +7,7 @@ export type TreeBoxHeight = number | 'auto' | string;
 const AUTO_STYLE: Record<string, string> = { height: 'auto' };
 
 /**
- * Box style for M2M / M2MRef tree field hosts.
+ * Box style for M2M / M2MIds tree field hosts.
  * - `number`: fixed height in px (scrolls when content overflows)
  * - `'auto'` / empty / invalid: grow with content
  * - other string: used as CSS `height` (e.g. `20rem`, `50vh`)

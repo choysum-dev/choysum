@@ -220,7 +220,7 @@ export function encodeForDb(meta: ModelMetadata, input: SelectResult): SelectRes
       continue;
     }
 
-    if (fm?.type === 'ManyToOneRef' && fm.column) {
+    if (fm?.type === 'ManyToOneId' && fm.column) {
       if (v == null) {
         out[k] = null;
       } else if (typeof v === 'string') {
@@ -236,7 +236,7 @@ export function encodeForDb(meta: ModelMetadata, input: SelectResult): SelectRes
       continue;
     }
 
-    if (fm?.type === 'ManyToManyRef' && fm.column) {
+    if (fm?.type === 'ManyToManyIds' && fm.column) {
       // Persist as a JSON array string (column type is JSON). Passing a raw JS
       // array makes the SQL binder expand it as a row-value tuple and SQLite
       // fails with "row value misused" on UPDATE.
@@ -370,7 +370,7 @@ export function decodeFromDb(meta: ModelMetadata, row: SelectResult): SelectResu
       return;
     }
 
-    if (t === 'ManyToManyRef') {
+    if (t === 'ManyToManyIds') {
       if (cur == null) {
         out[k] = [];
         return;

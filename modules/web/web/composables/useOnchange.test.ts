@@ -37,8 +37,8 @@ describe('normalizeDiffRelation', () => {
   test('maps manytoone -> ManyToOne', () => {
     expect(normalizeDiffRelation('manytoone')).toBe('ManyToOne');
   });
-  test('maps manytooneref -> ManyToOne', () => {
-    expect(normalizeDiffRelation('manytooneref')).toBe('ManyToOne');
+  test('maps manytooneid -> ManyToOne', () => {
+    expect(normalizeDiffRelation('manytooneid')).toBe('ManyToOne');
   });
   test('maps onetomany -> OneToMany', () => {
     expect(normalizeDiffRelation('onetomany')).toBe('OneToMany');
@@ -46,8 +46,8 @@ describe('normalizeDiffRelation', () => {
   test('maps manytomany -> ManyToMany', () => {
     expect(normalizeDiffRelation('manytomany')).toBe('ManyToMany');
   });
-  test('maps manytomanyref -> ManyToMany', () => {
-    expect(normalizeDiffRelation('manytomanyref')).toBe('ManyToMany');
+  test('maps manytomanyids -> ManyToMany', () => {
+    expect(normalizeDiffRelation('manytomanyids')).toBe('ManyToMany');
   });
   test('returns undefined for unknown types', () => {
     expect(normalizeDiffRelation('string')).toBeUndefined();

@@ -4,7 +4,7 @@
 import type { ModelMetadata } from './model';
 import type { FieldMetadata } from './field';
 
-const PROPERTIES_CONTAINER_TYPES = new Set(['ManyToOne', 'ManyToOneRef']);
+const PROPERTIES_CONTAINER_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
 
 /** True when sibling can serve as a Properties parent container (PP6). */
 export function isPropertiesContainerRelationField(sibling: FieldMetadata | undefined): boolean {
@@ -14,7 +14,7 @@ export function isPropertiesContainerRelationField(sibling: FieldMetadata | unde
 
 /**
  * Model-level check: `definition` on `properties` fields must name an existing
- * ManyToOne / ManyToOneRef on the same model (PP6).
+ * ManyToOne / ManyToOneId on the same model (PP6).
  */
 export function validateModelPropertiesDefinitionFields(meta: ModelMetadata): void {
   const fields = meta.fields;
@@ -30,7 +30,7 @@ export function validateModelPropertiesDefinitionFields(meta: ModelMetadata): vo
     }
     if (!isPropertiesContainerRelationField(sibling)) {
       throw new Error(
-        `@Field(${fieldName}) definition "${definition}" must be ManyToOne or ManyToOneRef (got ${String(sibling.type || '')})`
+        `@Field(${fieldName}) definition "${definition}" must be ManyToOne or ManyToOneId (got ${String(sibling.type || '')})`
       );
     }
   }

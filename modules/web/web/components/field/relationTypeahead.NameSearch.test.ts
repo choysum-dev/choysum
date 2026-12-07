@@ -15,8 +15,8 @@ import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToOneField from './ChoyManyToOneField.vue';
-import ChoyManyToOneRefField from './ChoyManyToOneRefField.vue';
-import ChoyManyToManyRefTagsField from './ChoyManyToManyRefTagsField.vue';
+import ChoyManyToOneIdField from './ChoyManyToOneIdField.vue';
+import ChoyManyToManyIdsTagsField from './ChoyManyToManyIdsTagsField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
 
 function makeM2OBinding(relationStore: any): UseField {
@@ -234,10 +234,10 @@ describe('relation typeahead NameSearch / NameCreate', () => {
     missing.unmount();
   });
 
-  test('ChoyManyToOneRefField NameSearch mirrors M2O wiring', async () => {
+  test('ChoyManyToOneIdField NameSearch mirrors M2O wiring', async () => {
     const NameSearch = fnRecorder(async () => [{ Id: 'p1', DisplayName: 'Alice' }]);
     const Search = fnRecorder();
-    const m = mountField(ChoyManyToOneRefField, {
+    const m = mountField(ChoyManyToOneIdField, {
       binding: makeM2OBinding({ NameSearch, Search, fullModelName: 'partner.Partner' }),
       pageSize: 12,
     });
@@ -257,11 +257,11 @@ describe('relation typeahead NameSearch / NameCreate', () => {
     m.unmount();
   });
 
-  test('ChoyManyToOneRefField remote search is a no-op without relationStore', async () => {
+  test('ChoyManyToOneIdField remote search is a no-op without relationStore', async () => {
     const warn = console.warn;
     console.warn = () => {};
     try {
-      const missing = mountField(ChoyManyToOneRefField, {
+      const missing = mountField(ChoyManyToOneIdField, {
         binding: makeM2OBinding(undefined),
       });
       await clickRemote(missing);
@@ -274,10 +274,10 @@ describe('relation typeahead NameSearch / NameCreate', () => {
   });
 
 
-  test('ChoyManyToManyRefTagsField NameSearch uses hydration fields', async () => {
+  test('ChoyManyToManyIdsTagsField NameSearch uses hydration fields', async () => {
     const NameSearch = fnRecorder(async () => [{ Id: 't1', DisplayName: 'Alice' }]);
     const Search = fnRecorder(async () => []);
-    const m = mountField(ChoyManyToManyRefTagsField, {
+    const m = mountField(ChoyManyToManyIdsTagsField, {
       binding: makeM2MBinding({ NameSearch, Search, fullModelName: 'partner.Partner' }),
       suggestLimit: 9,
     });
@@ -348,7 +348,7 @@ describe('relation typeahead NameSearch / NameCreate', () => {
       NameCreate: NameCreateRef,
       fullModelName: 'partner.Partner',
     });
-    const m2oRef = mountField(ChoyManyToOneRefField, {
+    const m2oRef = mountField(ChoyManyToOneIdField, {
       binding: bindingRef,
       allowCreate: true,
     });
@@ -370,7 +370,7 @@ describe('relation typeahead NameSearch / NameCreate', () => {
       Search: fnRecorder(async () => []),
       fullModelName: 'partner.Partner',
     });
-    const refTags = mountField(ChoyManyToManyRefTagsField, {
+    const refTags = mountField(ChoyManyToManyIdsTagsField, {
       binding: bindingRefTags,
       allowCreate: true,
       nameField: 'Title',
@@ -386,8 +386,8 @@ describe('relation typeahead NameSearch / NameCreate', () => {
   test('Create entry hidden when allowCreate is false or unset', async () => {
     for (const [Comp, testId, makeBinding] of [
       [ChoyManyToOneField, 'choy-m2o-name-create', makeM2OBinding],
-      [ChoyManyToOneRefField, 'choy-m2o-name-create', makeM2OBinding],
-      [ChoyManyToManyRefTagsField, 'choy-m2m-name-create', makeM2MBinding],
+      [ChoyManyToOneIdField, 'choy-m2o-name-create', makeM2OBinding],
+      [ChoyManyToManyIdsTagsField, 'choy-m2m-name-create', makeM2MBinding],
     ] as const) {
       for (const allowCreate of [undefined, false] as const) {
         const m = mountField(Comp, {

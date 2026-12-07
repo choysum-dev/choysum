@@ -6,7 +6,7 @@ import type { ChatterRecordEventEntry } from './chatterTypes';
 /**
  * Formats a RecordEvent value envelope (or a plain display string) for Chatter.
  */
-const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneRef']);
+const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
 
 export function formatTrackedDisplay(value: unknown): string | null {
   if (value == null) return null;

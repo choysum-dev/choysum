@@ -5,7 +5,7 @@ import { execute } from './executor';
 import { asyncFnRecorder } from '@/web/web/__tests__/mountApp';
 import { registerFieldPath, unregisterFieldPath } from './utils/registry/field';
 
-test('execute hydrates ManyToManyRef id lists via createModelStore', async () => {
+test('execute hydrates ManyToManyIds id lists via createModelStore', async () => {
   const tagSearch = asyncFnRecorder(async () => [
     { Id: 't1', DisplayName: 'Red' },
     { Id: 't2', DisplayName: 'Blue' },
@@ -21,7 +21,7 @@ test('execute hydrates ManyToManyRef id lists via createModelStore', async () =>
     storeId: 'demo.Item',
     fullModelName: 'demo.Item',
     metadata: { fields: {
-      Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
     } },
     Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1', 't2'] }]),
   } as any;
@@ -52,7 +52,7 @@ test('execute hydrates ManyToManyRef id lists via createModelStore', async () =>
   }
 });
 
-test('execute skips ManyToManyRef hydrate when entries already carry labels', async () => {
+test('execute skips ManyToManyIds hydrate when entries already carry labels', async () => {
   const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'ShouldNotRun' }]);
   const createModelStore = (modelName: string) => {
     if (modelName === 'demo.Tag') {
@@ -65,7 +65,7 @@ test('execute skips ManyToManyRef hydrate when entries already carry labels', as
     storeId: 'demo.ItemLabeled',
     fullModelName: 'demo.ItemLabeled',
     metadata: { fields: {
-      Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+      Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
     } },
     Search: asyncFnRecorder(async () => [
       {
@@ -101,7 +101,7 @@ test('execute skips ManyToManyRef hydrate when entries already carry labels', as
   }
 });
 
-test('execute skips ManyToManyRef hydrate when host did not register nested leaves', async () => {
+test('execute skips ManyToManyIds hydrate when host did not register nested leaves', async () => {
   const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'Red' }]);
   const createModelStore = (modelName: string) => {
     if (modelName === 'demo.Tag') {
@@ -115,7 +115,7 @@ test('execute skips ManyToManyRef hydrate when host did not register nested leav
     fullModelName: 'demo.ItemBare',
     metadata: {
       fields: {
-        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+        Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
       },
     },
     Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1'] }]),
@@ -135,7 +135,7 @@ test('execute skips ManyToManyRef hydrate when host did not register nested leav
   expect((snapshot.rows[0] as any)?.payload?.Tags).toEqual(['t1']);
 });
 
-test('execute skips ManyToOneRef hydrate without host nested registration', async () => {
+test('execute skips ManyToOneId hydrate without host nested registration', async () => {
   const partnerSearch = asyncFnRecorder(async () => [{ Id: 'p1', DisplayName: 'Acme' }]);
   const createModelStore = (modelName: string) => {
     if (modelName === 'partner.Partner') {
@@ -149,7 +149,7 @@ test('execute skips ManyToOneRef hydrate without host nested registration', asyn
     fullModelName: 'sale.Order',
     metadata: {
       fields: {
-        PartnerId: { type: 'ManyToOneRef', relationModel: 'partner.Partner' },
+        PartnerId: { type: 'ManyToOneId', relationModel: 'partner.Partner' },
       },
     },
     Search: asyncFnRecorder(async () => [{ Id: 'o1', PartnerId: 'p1' }]),
@@ -169,7 +169,7 @@ test('execute skips ManyToOneRef hydrate without host nested registration', asyn
   expect((snapshot.rows[0] as any)?.payload?.PartnerId).toBe('p1');
 });
 
-test('execute hydrates partial ManyToManyRef maps and keeps unknown ids', async () => {
+test('execute hydrates partial ManyToManyIds maps and keeps unknown ids', async () => {
   const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'Only' }]);
   const createModelStore = (modelName: string) => {
     if (modelName === 'demo.Tag') {
@@ -183,7 +183,7 @@ test('execute hydrates partial ManyToManyRef maps and keeps unknown ids', async 
     fullModelName: 'demo.ItemPartial',
     metadata: {
       fields: {
-        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+        Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
       },
     },
     Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1', 't2'] }]),
@@ -208,7 +208,7 @@ test('execute hydrates partial ManyToManyRef maps and keeps unknown ids', async 
   }
 });
 
-test('execute skips blank and already-labeled ManyToManyRef entries', async () => {
+test('execute skips blank and already-labeled ManyToManyIds entries', async () => {
   const tagSearch = asyncFnRecorder(async () => [{ Id: 't9', DisplayName: 'Nine' }]);
   const createModelStore = (modelName: string) => {
     if (modelName === 'demo.Tag') {
@@ -222,7 +222,7 @@ test('execute skips blank and already-labeled ManyToManyRef entries', async () =
     fullModelName: 'demo.ItemSkip',
     metadata: {
       fields: {
-        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+        Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
       },
     },
     Search: asyncFnRecorder(async () => [
@@ -253,7 +253,7 @@ test('execute skips blank and already-labeled ManyToManyRef entries', async () =
   }
 });
 
-test('execute tolerates failed ManyToManyRef target Search', async () => {
+test('execute tolerates failed ManyToManyIds target Search', async () => {
   const tagSearch = asyncFnRecorder(async () => {
     throw new Error('tag search down');
   });
@@ -269,7 +269,7 @@ test('execute tolerates failed ManyToManyRef target Search', async () => {
     fullModelName: 'demo.ItemFail',
     metadata: {
       fields: {
-        Tags: { type: 'ManyToManyRef', relationModel: 'demo.Tag' },
+        Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
       },
     },
     Search: asyncFnRecorder(async () => [{ Id: 'i1', Tags: ['t1'] }]),

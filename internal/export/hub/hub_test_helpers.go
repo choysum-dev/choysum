@@ -139,7 +139,7 @@ func seedPartnerModelFieldsDB(db *gorm.DB) error {
 	for _, field := range []meta.Field{
 		{Name: "Name", FieldType: "varchar", ModelId: modelID, FieldString: "Name"},
 		{Name: "Code", FieldType: "varchar", ModelId: modelID, FieldString: "Code"},
-		{Name: "CompanyId", FieldType: "ManyToOneRef", RelationModel: "base.Company", ModelId: modelID, FieldString: "Company"},
+		{Name: "CompanyId", FieldType: "ManyToOneId", RelationModel: "base.Company", ModelId: modelID, FieldString: "Company"},
 	} {
 		if err := db.Create(&field).Error; err != nil {
 			return err

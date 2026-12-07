@@ -13,7 +13,7 @@ import {
   ChoyDatetimeField,
   ChoyImageField,
   ChoyListView,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoySearchView,
   ChoyTableColumn,
   ChoyVarcharField,
@@ -55,7 +55,7 @@ function installListStubs(capture: Captured) {
   stubSfc(ChoyBooleanField as any, { name: 'ChoyBooleanField', setup: () => () => null });
   stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
   stubSfc(ChoyImageField as any, { name: 'ChoyImageField', setup: () => () => null });
-  stubSfc(ChoyManyToOneRefField as any, { name: 'ChoyManyToOneRefField', setup: () => () => null });
+  stubSfc(ChoyManyToOneIdField as any, { name: 'ChoyManyToOneIdField', setup: () => () => null });
   stubSfc(ChoyViewSwitcher as any, { name: 'ChoyViewSwitcher', setup: () => () => null });
 }
 
@@ -67,7 +67,7 @@ function restoreListStubs() {
   restoreSfc(ChoyBooleanField as any);
   restoreSfc(ChoyDatetimeField as any);
   restoreSfc(ChoyImageField as any);
-  restoreSfc(ChoyManyToOneRefField as any);
+  restoreSfc(ChoyManyToOneIdField as any);
   restoreSfc(ChoyViewSwitcher as any);
 }
 

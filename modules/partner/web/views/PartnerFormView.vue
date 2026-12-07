@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyVarcharField :store="store" prop="Code" :rules="requiredRules" />
             </ChoyCol>
             <ChoyCol :span="3">
-              <ChoyManyToOneRefField
+              <ChoyManyToOneIdField
                 :store="store"
                 prop="CompanyId"
                 :searchView="CompanyListView"
@@ -54,7 +54,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyIntField :store="store" prop="SupplierRank" />
             </ChoyCol>
             <ChoyCol :span="3">
-              <ChoyManyToOneRefField
+              <ChoyManyToOneIdField
                 :store="store"
                 prop="LanguageId"
                 :searchView="LanguageListView"
@@ -62,7 +62,7 @@ SPDX-License-Identifier: Apache-2.0
               />
             </ChoyCol>
             <ChoyCol :span="3">
-              <ChoyManyToOneRefField
+              <ChoyManyToOneIdField
                 :store="store"
                 prop="CurrencyId"
                 :searchView="CurrencyListView"
@@ -72,7 +72,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyGrid>
           <ChoyGrid :cols="12">
             <ChoyCol :span="3">
-              <ChoyManyToOneRefField
+              <ChoyManyToOneIdField
                 :store="store"
                 prop="CountryId"
                 :searchView="CountryListView"
@@ -233,7 +233,7 @@ import {
   ChoyGrid,
   ChoyIntField,
   ChoyManyToOneField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoyOneToManyKanbanField,
   ChoyTab,
   ChoyTabs,

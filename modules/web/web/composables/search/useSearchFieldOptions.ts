@@ -42,7 +42,7 @@ export function isFilterableSearchField(prop: string, meta: Partial<WebFieldMeta
   const view = getFieldMetadataView(meta as any);
   if (!view.isRelation) return true;
   const lowerType = String(meta?.type ?? '').toLowerCase();
-  return lowerType === 'manytoone' || lowerType === 'manytooneref';
+  return lowerType === 'manytoone' || lowerType === 'manytooneid';
 }
 
 /** Fields eligible for Group by (excludes collections / json blobs). */

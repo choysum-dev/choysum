@@ -15,7 +15,7 @@ import {
 function monetaryMeta() {
   return {
     fields: new Map<string, any>([
-      ['CurrencyId', { type: 'ManyToOneRef', column: { name: 'CurrencyId' } }],
+      ['CurrencyId', { type: 'ManyToOneId', column: { name: 'CurrencyId' } }],
       ['Amount', { type: 'monetary', name: 'Amount', column: { name: 'Amount', currencyField: 'CurrencyId' } }],
       ['Note', { type: 'varchar', column: { name: 'Note' } }],
     ]),

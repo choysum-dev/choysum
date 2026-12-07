@@ -61,7 +61,7 @@ describe('query executor browse attachment descriptor regression', () => {
       fullModelName: 'auth.User',
       metadata: { fields: {
         Avatar: { type: 'image' },
-        CompanyId: { type: 'ManyToOneRef', relationModel: 'base.Company' },
+        CompanyId: { type: 'ManyToOneId', relationModel: 'base.Company' },
       } },
       Browse: async () => ({
         Id: 'USR-1',

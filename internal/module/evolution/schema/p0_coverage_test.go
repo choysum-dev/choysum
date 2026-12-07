@@ -329,10 +329,10 @@ func TestColumnSpecFromFieldMoreBranches(t *testing.T) {
 		t.Fatalf("js default skip: %#v %v", col, err)
 	}
 
-	m2m := newFieldWithOptions(t, "TagsRef", `{"type":"ManyToManyRef"}`)
+	m2m := newFieldWithOptions(t, "TagsRef", `{"type":"ManyToManyIds"}`)
 	col, err = columnSpecFromField(m2m, model)
 	if err != nil || col == nil || col.PhysicalType != "jsonobject" {
-		t.Fatalf("ManyToManyRef: %#v %v", col, err)
+		t.Fatalf("ManyToManyIds: %#v %v", col, err)
 	}
 	props := newFieldWithOptions(t, "Props", `{"type":"properties"}`)
 	col, err = columnSpecFromField(props, model)
@@ -350,16 +350,16 @@ func TestColumnSpecFromFieldMoreBranches(t *testing.T) {
 		t.Fatalf("unsupported skip: %#v %v", col, err)
 	}
 
-	m2oRef := newFieldWithOptions(t, "Partner", `{"type":"ManyToOneRef"}`)
+	m2oRef := newFieldWithOptions(t, "Partner", `{"type":"ManyToOneId"}`)
 	col, err = columnSpecFromField(m2oRef, model)
 	if err != nil || col == nil || col.PhysicalType != "char" || col.Size == nil {
-		t.Fatalf("ManyToOneRef: %#v %v", col, err)
+		t.Fatalf("ManyToOneId: %#v %v", col, err)
 	}
 
-	dyn := newFieldWithOptions(t, "ResId", `{"type":"DynamicRecord","modelField":"Model"}`)
+	dyn := newFieldWithOptions(t, "ResId", `{"type":"Reference","modelField":"Model"}`)
 	col, err = columnSpecFromField(dyn, model)
 	if err != nil || col == nil || col.PhysicalType != "char" || col.Size == nil {
-		t.Fatalf("DynamicRecord: %#v %v", col, err)
+		t.Fatalf("Reference: %#v %v", col, err)
 	}
 }
 
@@ -799,12 +799,12 @@ func TestDesiredFieldErrorAndPhysicalFallbacks(t *testing.T) {
 	m2m := &meta.Field{Name: "Tags"}
 	_ = m2m.SetResolvedSpec(&meta.FieldResolvedSpec{
 		FieldName:  "Tags",
-		Structural: meta.FieldStructuralSpec{Name: "Tags", FieldType: "ManyToManyRef"},
-		Migration:  meta.FieldMigrationDecision{ShouldCreateColumn: true, ResolvedColumnType: "ManyToManyRef"},
+		Structural: meta.FieldStructuralSpec{Name: "Tags", FieldType: "ManyToManyIds"},
+		Migration:  meta.FieldMigrationDecision{ShouldCreateColumn: true, ResolvedColumnType: "ManyToManyIds"},
 	})
 	col, err = columnSpecFromField(m2m, model)
 	if err != nil || col == nil || col.PhysicalType != "jsonobject" {
-		t.Fatalf("ManyToManyRef fallback: %#v %v", col, err)
+		t.Fatalf("ManyToManyIds fallback: %#v %v", col, err)
 	}
 
 	sel := &meta.Field{Name: "Status"}

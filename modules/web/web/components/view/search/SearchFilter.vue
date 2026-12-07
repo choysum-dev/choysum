@@ -139,10 +139,10 @@ function onConfirmClick() {
 
 // Recursive preview and leaf counting using SQL-style formatting.
 const { preview, leafCount } = (() => {
-  // manytoone / manytooneref: prefer cached DisplayName; fall back to bare id.
+  // manytoone / manytooneid: prefer cached DisplayName; fall back to bare id.
   function toPreviewValue(field: string, raw: any): any {
     const t = metaTypeOf(field);
-    if (t === 'manytoone' || t === 'manytooneref') {
+    if (t === 'manytoone' || t === 'manytooneid') {
       const model = relationModelOf(field);
       return formatRelationPreviewValue(raw, id => (model ? relationLabelOf(model, id) : id));
     }

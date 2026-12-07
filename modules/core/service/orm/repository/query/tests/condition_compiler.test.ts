@@ -544,7 +544,7 @@ test('repository condition compiler contains on many-to-many ref field does not 
   const meta = {
     type: DemoModel,
     tableName: () => 'demo_table',
-    fields: new Map([['FollowerIds', { type: 'ManyToManyRef', column: { name: 'FollowerIds' } }]]),
+    fields: new Map([['FollowerIds', { type: 'ManyToManyIds', column: { name: 'FollowerIds' } }]]),
   } as any;
 
   const eb = createExpressionBuilder();

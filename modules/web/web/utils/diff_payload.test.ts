@@ -18,26 +18,26 @@ test('FE buildUpdatePayload omits isReadonly fields', () => {
   expect(payload).not.toHaveProperty('LineCount');
 });
 
-test('FE buildUpdatePayload ManyToManyRef id lists', () => {
+test('FE buildUpdatePayload ManyToManyIds id lists', () => {
   const payload = buildUpdatePayload(
     { TagIds: ['a', 'b'] },
     { TagIds: [{ Id: 'b' }, { Id: 'c' }, 'd'] },
-    { TagIds: { type: 'ManyToManyRef' } },
+    { TagIds: { type: 'ManyToManyIds' } },
   );
   expect(payload.TagIds).toEqual(['b', 'c', 'd']);
   // Non-array values both collapse to [] → unchanged → omitted.
   expect(
-    buildUpdatePayload({ TagIds: null }, { TagIds: 'x' }, { TagIds: { type: 'ManyToManyRef' } }).TagIds,
+    buildUpdatePayload({ TagIds: null }, { TagIds: 'x' }, { TagIds: { type: 'ManyToManyIds' } }).TagIds,
   ).toBeUndefined();
   // Empty → non-empty list.
   expect(
-    buildUpdatePayload({ TagIds: null }, { TagIds: ['z'] }, { TagIds: { type: 'ManyToManyRef' } }).TagIds,
+    buildUpdatePayload({ TagIds: null }, { TagIds: ['z'] }, { TagIds: { type: 'ManyToManyIds' } }).TagIds,
   ).toEqual(['z']);
 });
 
-test('FE buildUpdatePayload ManyToOneRef / ManyToOne', () => {
+test('FE buildUpdatePayload ManyToOneId / ManyToOne', () => {
   expect(
-    buildUpdatePayload({ C: '1' }, { C: { Id: '2' } }, { C: { type: 'ManyToOneRef' } }).C,
+    buildUpdatePayload({ C: '1' }, { C: { Id: '2' } }, { C: { type: 'ManyToOneId' } }).C,
   ).toBe('2');
   expect(
     buildUpdatePayload({ C: '1' }, { C: null }, { C: { relation: 'ManyToOne' } }).C,

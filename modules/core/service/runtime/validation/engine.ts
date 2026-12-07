@@ -171,7 +171,7 @@ export class ValidationEngine {
     ) {
       for (const [name, fieldMeta] of ctx.metadata.fields) {
         if (!fieldMeta?.checkCompany) continue;
-        if (fieldMeta.type !== 'ManyToOne' && fieldMeta.type !== 'ManyToOneRef') continue;
+        if (fieldMeta.type !== 'ManyToOne' && fieldMeta.type !== 'ManyToOneId') continue;
         fields.add(name);
       }
     }
@@ -258,7 +258,7 @@ export class ValidationEngine {
         continue;
       }
 
-      if (meta.type !== 'ManyToOne' && meta.type !== 'ManyToOneRef') {
+      if (meta.type !== 'ManyToOne' && meta.type !== 'ManyToOneId') {
         continue;
       }
 

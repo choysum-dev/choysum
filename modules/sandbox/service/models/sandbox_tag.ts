@@ -4,7 +4,7 @@
 import { BaseModel, Field, Model } from '@/core/service';
 import { _lt } from '../i18n';
 
-/** Tag master for ManyToMany and ManyToManyRef Tags widget. */
+/** Tag master for ManyToMany and ManyToManyIds Tags widget. */
 @Model('SandboxTag')
 export default class SandboxTag extends BaseModel {
   @Field({

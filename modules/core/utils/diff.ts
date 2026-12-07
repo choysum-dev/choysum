@@ -353,7 +353,7 @@ export function buildUpdatePayload(original: Plain, current: Plain, fieldsMeta?:
   const payload: Plain = {};
   const allKeys = new Set<string>([...Object.keys(original ?? {}), ...Object.keys(current ?? {})]);
 
-  const processed = new Map<string, RelationType | 'ManyToManyRef'>();
+  const processed = new Map<string, RelationType | 'ManyToManyIds'>();
   /** Select-only / deny-write / declarative readonly — client compute may dirty these. */
   const readonlyKeys = new Set<string>();
 
@@ -366,19 +366,19 @@ export function buildUpdatePayload(original: Plain, current: Plain, fieldsMeta?:
     }
     const rel = fm?.relation as RelationType | undefined;
 
-    // ManyToManyRef: send ID lists and compare them after dedupe and sorting.
-    if (fm?.type === 'ManyToManyRef') {
+    // ManyToManyIds: send ID lists and compare them after dedupe and sorting.
+    if (fm?.type === 'ManyToManyIds') {
       const origIds = toIdList(original?.[key]);
       const currIds = toIdList(current?.[key]);
       const same = origIds.length === currIds.length && origIds.every(id => currIds.includes(id));
       if (!same) payload[key] = currIds;
-      processed.set(key, 'ManyToManyRef');
+      processed.set(key, 'ManyToManyIds');
       continue;
     }
 
-    // ManyToOneRef: web fieldsMetadata often has type only (no relation: 'ManyToOne').
+    // ManyToOneId: web fieldsMetadata often has type only (no relation: 'ManyToOne').
     // Compare / submit string ids so display objects never enter the write patch.
-    if (fm?.type === 'ManyToOneRef' || rel === 'ManyToOne') {
+    if (fm?.type === 'ManyToOneId' || rel === 'ManyToOne') {
       const oId = toId(original?.[key]);
       const cId = toId(current?.[key]);
       if (oId !== cId) payload[key] = cId ?? null;

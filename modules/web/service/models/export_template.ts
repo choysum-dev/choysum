@@ -46,7 +46,7 @@ export default class ExportTemplate extends BaseModel {
   ModelName: string;
 
   @Field({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     notNull: false,
     size: 20,

@@ -33,7 +33,7 @@ function clone<T>(v: T): T {
   }
 }
 
-/** Extract ManyToOne / ManyToOneRef id from string or `{ Id }` display object. */
+/** Extract ManyToOne / ManyToOneId id from string or `{ Id }` display object. */
 function relationIdOf(value: unknown): string | null {
   if (value == null || value === '') return null;
   if (typeof value === 'string') {
@@ -1034,7 +1034,7 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
 
         if (updateRes && typeof updateRes === 'object') {
           // Merge updated fields into original and draft state.
-          // ManyToOneRef bare ids keep their labels via field-local Browse/options (cross-app).
+          // ManyToOneId bare ids keep their labels via field-local Browse/options (cross-app).
           const updated = { ...original, ...updateRes };
           vm.original = clone(updated);
           vm.draft = clone(updated);

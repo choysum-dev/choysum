@@ -58,7 +58,7 @@ export default class RoleUiResource extends AuthzMutationModel {
    * Application-level scope. Mutually exclusive with MetaUiResourceId.
    */
   @Field<MetaApplication>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaApplication' },
     notNull: false,
     size: 20,
@@ -71,7 +71,7 @@ export default class RoleUiResource extends AuthzMutationModel {
    * Concrete UI resource scope. Mutually exclusive with MetaApplicationId.
    */
   @Field<MetaUiResource>({
-    type: 'ManyToOneRef', relation: { targetModel: 'meta.MetaUiResource' },
+    type: 'ManyToOneId', relation: { targetModel: 'meta.MetaUiResource' },
     notNull: false,
     size: 20,
     index: true,

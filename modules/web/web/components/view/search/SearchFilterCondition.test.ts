@@ -20,7 +20,7 @@ import ChoyTimeField from '@/web/web/components/field/ChoyTimeField.vue';
 import ChoyDatetimeField from '@/web/web/components/field/ChoyDatetimeField.vue';
 import ChoyJsonField from '@/web/web/components/field/ChoyJsonField.vue';
 import ChoyManyToOneField from '@/web/web/components/field/ChoyManyToOneField.vue';
-import ChoyManyToOneRefField from '@/web/web/components/field/ChoyManyToOneRefField.vue';
+import ChoyManyToOneIdField from '@/web/web/components/field/ChoyManyToOneIdField.vue';
 import ChoyBinaryField from '@/web/web/components/field/ChoyBinaryField.vue';
 import ChoyImageField from '@/web/web/components/field/ChoyImageField.vue';
 import ChoySelectionField from '@/web/web/components/field/ChoySelectionField.vue';
@@ -40,7 +40,7 @@ const fieldSfcs = [
   ChoyDatetimeField,
   ChoyJsonField,
   ChoyManyToOneField,
-  ChoyManyToOneRefField,
+  ChoyManyToOneIdField,
   ChoyBinaryField,
   ChoyImageField,
   ChoySelectionField,
@@ -60,7 +60,7 @@ const fieldStubClass: Array<[any, string]> = [
   [ChoyDatetimeField, 'f-dt'],
   [ChoyJsonField, 'f-json'],
   [ChoyManyToOneField, 'f-m2o'],
-  [ChoyManyToOneRefField, 'f-m2oref'],
+  [ChoyManyToOneIdField, 'f-m2oid'],
   [ChoyBinaryField, 'f-bin'],
   [ChoyImageField, 'f-img'],
   [ChoySelectionField, 'f-selection'],
@@ -298,7 +298,7 @@ describe('SearchFilterCondition', () => {
       ['Date', 'date', 'f-date'],
       ['Time', 'time', 'f-time'],
       ['Json', 'jsonobject', 'f-json'],
-      ['Ref', 'manytooneref', 'f-m2oref'],
+      ['Ref', 'manytooneid', 'f-m2oid'],
       ['Bin', 'binary', 'f-bin'],
       ['Img', 'image', 'f-img'],
       ['Html', 'html', 'f-varchar'],

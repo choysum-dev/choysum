@@ -38,13 +38,13 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaApplicationId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaModelId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaFieldId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaFieldId" />
         </ChoyCol>
         <ChoyCol :span="6">
           <ChoySelectionField :store="store" prop="LogicalModelName" />
@@ -77,7 +77,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
+import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { fieldRuleActions } from './role_field_rule_actions';
 

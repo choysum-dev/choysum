@@ -172,7 +172,7 @@ test('serializeTrackedValue covers primitives, dates, JSON undefined, and string
   expect(serializeTrackedValue(true)).toEqual({ t: 'unknown', v: true });
   expect(serializeTrackedValue(1n)).toEqual({ t: 'unknown', v: '1' });
   expect(serializeTrackedValue({ toJSON: () => undefined })).toEqual({ t: 'unknown', v: null });
-  expect(serializeTrackedValue('co1', 'ManyToOneRef')).toEqual({ t: 'ManyToOneRef', v: { id: 'co1' } });
+  expect(serializeTrackedValue('co1', 'ManyToOneId')).toEqual({ t: 'ManyToOneId', v: { id: 'co1' } });
   const circular: any = {};
   circular.self = circular;
   expect(() => serializeTrackedValue(circular)).toThrow(/failed to serialize/);

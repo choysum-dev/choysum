@@ -29,10 +29,10 @@ SPDX-License-Identifier: Apache-2.0
           <ChoySelectionField :store="store" prop="Kind" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaApplicationId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
         <ChoyCol :span="6">
-          <ChoyManyToOneRefField :store="store" prop="MetaModelId" />
+          <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
         </ChoyCol>
         <ChoyCol :span="12">
           <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
@@ -74,7 +74,7 @@ import { recordRuleActions } from './role_record_rule_actions';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import RoleRecordRuleAudienceHints from '@/auth/web/views/RoleRecordRuleAudienceHints.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneRefField} from '@/web';
+import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'RoleRecordRuleFormView', inheritAttrs: true });

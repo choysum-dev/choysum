@@ -21,7 +21,7 @@ export default class CompanyScopedResource extends BaseModel {
    * Company scope for the row. Null means the row is shared across companies.
    */
   @Field<Company>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     notNull: false,
     size: 20,

@@ -72,7 +72,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
    * Application-level scope when the rule targets an entire application.
    */
   @Field<MetaApplication>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaApplication' },
     notNull: false,
     size: 20,
@@ -85,7 +85,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
    * Model-level scope when the rule targets one concrete model.
    */
   @Field<MetaModel>({
-    type: 'ManyToOneRef',
+    type: 'ManyToOneId',
     relation: { targetModel: 'meta.MetaModel' },
     notNull: false,
     size: 20,

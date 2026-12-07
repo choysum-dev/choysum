@@ -238,9 +238,9 @@ func resolveColumnType(fieldType string) string {
 	switch fieldType {
 	case "selection":
 		return "varchar"
-	case "ManyToOne", "ManyToOneRef", "DynamicRecord":
+	case "ManyToOne", "ManyToOneId", "Reference":
 		return "char"
-	case "ManyToManyRef":
+	case "ManyToManyIds":
 		return "jsonobject"
 	case "binary", "image":
 		return "blob"
@@ -872,7 +872,7 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 		allowed := map[string]struct{}{
 			"char": {}, "varchar": {}, "text": {}, "html": {}, "boolean": {}, "int": {}, "number": {},
 			"decimal": {}, "monetary": {}, "date": {}, "datetime": {}, "selection": {},
-			"ManyToOne": {}, "ManyToOneRef": {},
+			"ManyToOne": {}, "ManyToOneId": {},
 		}
 		if _, ok := allowed[fieldType]; !ok {
 			spec.Diagnostics = append(spec.Diagnostics, meta.FieldDiagnostic{
