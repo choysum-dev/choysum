@@ -81,7 +81,7 @@ func TestPackageJSONToModule_FullFieldsAndRejects(t *testing.T) {
 
 	badVersion := *pkg
 	badVersion.Version = "not-semver"
-	if _, err := PackageJSONToModule(&badVersion, "/m/demo", nil); err == nil {
-		t.Fatal("expected invalid version rejection")
+	if _, err := PackageJSONToModule(&badVersion, "/m/demo", nil); err == nil || !strings.Contains(err.Error(), "invalid package version") {
+		t.Fatalf("invalid version = %v", err)
 	}
 }
