@@ -230,7 +230,7 @@ export class CreateOperations {
     // 2.1) Defensively strip again so DefaultGet or callers cannot reintroduce compute fields into the create payload.
     value = this.stripComputedFields<T>(ModelCtor, value as Partial<Insertable<T>>);
 
-    assertDynamicRecordWritePairs(meta, value as UnknownRecord);
+    assertDynamicRecordWritePairs(meta, value as UnknownRecord, 'create');
 
     // 2.2) Normalize binary/image field writes into set/clear/noop actions.
     const attachmentActions = isAttachmentWritePipelineEnabled(ownerModel)
@@ -460,7 +460,7 @@ export class CreateOperations {
     for (const v of strippedInput) {
       const next = await ModelCtor.DefaultGet(v);
       const cleaned = this.stripComputedFields<T>(ModelCtor, next as Partial<Insertable<T>>);
-      assertDynamicRecordWritePairs(meta, cleaned as UnknownRecord);
+      assertDynamicRecordWritePairs(meta, cleaned as UnknownRecord, 'create');
       preProcessed.push(cleaned);
     }
 

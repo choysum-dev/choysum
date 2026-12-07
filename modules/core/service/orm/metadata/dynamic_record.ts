@@ -52,16 +52,20 @@ export function validateModelDynamicRecordFields(meta: ModelMetadata): void {
   }
 }
 
+export type DynamicRecordPairMode = 'update' | 'create';
+
 /**
  * Write-time pair rule for a full or partial payload.
  * - Rejects a non-blank id when the sibling model key is also present and blank.
+ * - Create mode also rejects a non-blank id when the model key is omitted (no stored row).
  * - When selectionModels is set, rejects a non-blank model outside the allowlist.
- * - If the model key is omitted (partial update), the existing row model is assumed.
+ * - Update mode: if the model key is omitted, the existing row model is assumed.
  */
 export function dynamicRecordPairError(
   fieldName: string,
   fm: FieldMetadata,
   row: Record<string, unknown>,
+  mode: DynamicRecordPairMode = 'update',
 ): string | undefined {
   if (!fm || fm.type !== 'DynamicRecord') return undefined;
   const modelField = typeof fm.modelField === 'string' ? fm.modelField.trim() : '';
@@ -71,8 +75,14 @@ export function dynamicRecordPairError(
   const modelPresent = Object.prototype.hasOwnProperty.call(row, modelField);
   if (!idPresent && !modelPresent) return undefined;
 
-  if (idPresent && !isBlank(row[fieldName]) && modelPresent && isBlank(row[modelField])) {
-    return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
+  if (idPresent && !isBlank(row[fieldName])) {
+    if (mode === 'create') {
+      if (!modelPresent || isBlank(row[modelField])) {
+        return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
+      }
+    } else if (modelPresent && isBlank(row[modelField])) {
+      return `@Field(${fieldName}) DynamicRecord id requires ${modelField}`;
+    }
   }
 
   if (modelPresent && !isBlank(row[modelField])) {
@@ -93,6 +103,8 @@ export function dynamicRecordPairError(
 /**
  * When an update blanks the sibling model without touching the id, clear the id so the pair
  * cannot remain inconsistent against a stored non-blank id.
+ * An explicit `undefined` id is treated as omitted so cleanup still runs.
+ * Cleared ids use blank string (not null) so notNull DynamicRecord columns accept the write.
  */
 export function normalizeDynamicRecordUpdatePairs(
   meta: ModelMetadata,
@@ -107,9 +119,11 @@ export function normalizeDynamicRecordUpdatePairs(
     if (!modelField) continue;
     if (!Object.prototype.hasOwnProperty.call(values, modelField)) continue;
     if (!isBlank(values[modelField])) continue;
-    if (Object.prototype.hasOwnProperty.call(values, fieldName)) continue;
+    if (Object.prototype.hasOwnProperty.call(values, fieldName) && values[fieldName] !== undefined) {
+      continue;
+    }
     if (!next) next = { ...values };
-    next[fieldName] = null;
+    next[fieldName] = '';
   }
   return next ?? values;
 }
@@ -117,12 +131,16 @@ export function normalizeDynamicRecordUpdatePairs(
 /**
  * Validates DynamicRecord pairs on a write payload (Create/Update values).
  */
-export function assertDynamicRecordWritePairs(meta: ModelMetadata, row: Record<string, unknown>): void {
+export function assertDynamicRecordWritePairs(
+  meta: ModelMetadata,
+  row: Record<string, unknown>,
+  mode: DynamicRecordPairMode = 'update',
+): void {
   const fields = meta.fields;
   if (!fields || !row) return;
   for (const [fieldName, fm] of fields) {
     if (!fm || fm.type !== 'DynamicRecord') continue;
-    const err = dynamicRecordPairError(fieldName, fm, row);
+    const err = dynamicRecordPairError(fieldName, fm, row, mode);
     if (err) throw new Error(err);
   }
 }

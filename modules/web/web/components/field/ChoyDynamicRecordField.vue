@@ -24,8 +24,16 @@ SPDX-License-Identifier: Apache-2.0
   >
     <template #edit="{ fieldValue, record, inputId, inputName, describedBy, invalid }">
       <div class="flex w-full flex-col gap-1.5" data-anchor="choy.dynamic-record-edit">
+        <span
+          v-if="isModelFieldReadonly"
+          class="text-muted-foreground border-input bg-muted/40 flex h-8 w-full items-center rounded-md border px-2 text-sm"
+          data-testid="choy-dynamic-record-model"
+          :aria-label="modelPlaceholder"
+        >
+          {{ modelFromRecord(record) || modelPlaceholder }}
+        </span>
         <select
-          v-if="modelOptions.length > 0"
+          v-else-if="modelOptions.length > 0"
           class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
           :value="modelFromRecord(record)"
           :aria-label="modelPlaceholder"
@@ -149,6 +157,8 @@ const props = withDefaults(
       Browse: (id: string, fields?: any) => Promise<any>;
       NameSearch?: (q: string, cond?: any, opts?: any) => Promise<any[]>;
       fullModelName?: string;
+      metadata?: { fields?: Record<string, unknown> };
+      getFieldMeta?: (name: string) => unknown;
     };
   }>(),
   {
@@ -181,6 +191,15 @@ const resolvedModelProp = computed(() => {
 });
 
 binding.registerFields(resolvedModelProp.value);
+
+/** Companion model column may be ACL/meta readonly while the id column stays writable. */
+const isModelFieldReadonly = computed(() => {
+  const store = props.store ?? (binding as { store?: ModelStore<T> }).store;
+  const meta = store?.getFieldMeta?.(resolvedModelProp.value);
+  if (meta?.isReadonly === true) return true;
+  const staticMeta = store?.metadata?.fields?.[resolvedModelProp.value] as { isReadonly?: boolean } | undefined;
+  return staticMeta?.isReadonly === true;
+});
 
 const toView = (raw: any) => (raw ?? null) as V | null;
 const fromView = (v: V | null) => (v ?? null) as any;
@@ -445,6 +464,23 @@ function markInflight(key: string, on: boolean) {
   hydrateInflightKeys.value = next;
 }
 
+function browseLabelFields(store: {
+  metadata?: { fields?: Record<string, unknown> };
+  getFieldMeta?: (name: string) => unknown;
+}): string[] {
+  const candidates = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar'] as const;
+  const fields = store.metadata?.fields;
+  // Without metadata (test stubs), keep the full candidate list.
+  if (!fields || typeof fields !== 'object') return [...candidates];
+  const out: string[] = [];
+  for (const name of candidates) {
+    if (fields[name] != null || store.getFieldMeta?.(name) != null) out.push(name);
+  }
+  // Always ask for Id so Browse still returns a row shape; DisplayName when known.
+  if (!out.includes('Id')) out.unshift('Id');
+  return out;
+}
+
 async function runHydrate(model: string, id: string, key: string) {
   if (hydratedLabels.value.has(key) || hydrateFailedKeys.value.has(key)) {
     markInflight(key, false);
@@ -452,7 +488,11 @@ async function runHydrate(model: string, id: string, key: string) {
   }
   // Trigger dependents once for the reserved inflight set (deferred off render).
   hydrateInflightKeys.value = new Set(hydrateInflightKeys.value);
-  let store: { Browse: (id: string, fields?: any) => Promise<any> } | null = null;
+  let store: {
+    Browse: (id: string, fields?: any) => Promise<any>;
+    metadata?: { fields?: Record<string, unknown> };
+    getFieldMeta?: (name: string) => unknown;
+  } | null = null;
   try {
     store = props.createTargetStore
       ? props.createTargetStore(model)
@@ -463,7 +503,7 @@ async function runHydrate(model: string, id: string, key: string) {
     return;
   }
   try {
-    const row = await store.Browse(id, ['Id', 'DisplayName', 'Name', 'Title', 'NameChar'] as any);
+    const row = await store.Browse(id, browseLabelFields(store) as any);
     // Drop stale completions only when a newer label already landed for this key.
     if (hydratedLabels.value.has(key)) {
       markInflight(key, false);
@@ -511,6 +551,13 @@ watch(
     if (prevKey && prevKey !== '|' && hydrateFailedKeys.value.has(prevKey)) {
       const next = new Set(hydrateFailedKeys.value);
       next.delete(prevKey);
+      hydrateFailedKeys.value = next;
+    }
+    // Returning to a previously failed target must retry once (not stick on raw id).
+    const nextKey = `${model || ''}|${id || ''}`;
+    if (nextKey !== '|' && hydrateFailedKeys.value.has(nextKey)) {
+      const next = new Set(hydrateFailedKeys.value);
+      next.delete(nextKey);
       hydrateFailedKeys.value = next;
     }
     scheduleHydrate(model, id);

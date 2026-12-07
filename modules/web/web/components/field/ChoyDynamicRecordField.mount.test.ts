@@ -706,4 +706,99 @@ describe('ChoyDynamicRecordField', () => {
     expect(ssFail.hydrateFailedKeys.has(keyFail)).toBe(false);
     mFail.unmount();
   });
+
+  test('edit: readonly companion model renders fixed text', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Virt seed' }));
+    const { binding } = makeBinding({
+      edit: true,
+      resId: 'rec1',
+      model: 'sandbox.SandboxRecord',
+      selectionModels: ['sandbox.SandboxRecord', 'sandbox.Other'],
+    });
+    (binding as any).store = {
+      getFieldMeta: (name: string) => (name === 'Model' ? { isReadonly: true } : undefined),
+      metadata: { fields: { Model: { isReadonly: true }, ResId: { type: 'DynamicRecord' } } },
+    };
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        store: (binding as any).store,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const modelEl = m.q('[data-testid="choy-dynamic-record-model"]') as HTMLElement;
+    expect(modelEl.tagName.toLowerCase()).toBe('span');
+    expect((modelEl.textContent || '').includes('sandbox.SandboxRecord')).toBe(true);
+    // Readonly path must not mount the editable select/input (same testid).
+    expect(m.setupState().isModelFieldReadonly).toBe(true);
+    m.unmount();
+  });
+
+  test('hydrate: Browse requests only fields present on target metadata', async () => {
+    const Browse = fnRecorder(async (id: string, fields?: string[]) => {
+      expect(fields).toEqual(['Id', 'DisplayName']);
+      return { Id: id, DisplayName: 'DN-only' };
+    });
+    const { binding } = makeBinding({ resId: 'meta1', model: 'sandbox.SandboxRecord' });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({
+          Browse,
+          fullModelName: model,
+          metadata: { fields: { Id: {}, DisplayName: {} } },
+        }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(Browse.calls.length).toBeGreaterThan(0);
+    const el = m.q('[data-anchor="choy.dynamic-record"]') as HTMLElement;
+    expect((el.textContent || '').includes('DN-only')).toBe(true);
+    m.unmount();
+  });
+
+  test('hydrate: returning to a failed target clears fail marker and retries', async () => {
+    // Fail lands after leaving the target so prevKey cleanup does not clear it.
+    let releaseFail!: (err: Error) => void;
+    const pendingFail = new Promise<any>((_resolve, reject) => {
+      releaseFail = reject;
+    });
+    let phase: 'pending' | 'ok' = 'pending';
+    const Browse = fnRecorder(async (id: string) => {
+      if (phase === 'pending' && id === 'retry1') return pendingFail;
+      return { Id: id, DisplayName: `Label-${id}` };
+    });
+    const { binding, record, value } = makeBinding({ resId: 'retry1', model: 'sandbox.SandboxRecord' });
+    const m = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse, fullModelName: model }),
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+
+    // Leave before the first Browse rejects.
+    value.value = 'other';
+    record.value = { ...record.value, ResId: 'other', Model: 'sandbox.Other' };
+    await nextTick();
+    releaseFail(new Error('late fail'));
+    await flushPromises();
+    expect(ss.hydrateFailedKeys.has('sandbox.SandboxRecord|retry1')).toBe(true);
+
+    phase = 'ok';
+    value.value = 'retry1';
+    record.value = { ...record.value, ResId: 'retry1', Model: 'sandbox.SandboxRecord' };
+    await flushPromises();
+    await nextTick();
+    expect(String(ss.hydratedLabels.get('sandbox.SandboxRecord|retry1'))).toBe('Label-retry1');
+    expect(ss.hydrateFailedKeys.has('sandbox.SandboxRecord|retry1')).toBe(false);
+    m.unmount();
+  });
 });

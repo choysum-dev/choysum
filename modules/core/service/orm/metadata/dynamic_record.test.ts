@@ -48,6 +48,9 @@ test('dynamicRecordPairError allows both empty / both present and rejects id-onl
   expect(dynamicRecordPairError('ResId', fm, { Model: 'audit.RecordEvent', ResId: '' })).toBeUndefined();
   expect(dynamicRecordPairError('ResId', fm, { ResId: 'x' })).toBeUndefined();
   expect(dynamicRecordPairError('ResId', fm, { Model: '', ResId: 'x' })).toMatch(/requires Model/);
+  // Create: nonblank id without model key is rejected (no stored sibling).
+  expect(dynamicRecordPairError('ResId', fm, { ResId: 'x' }, 'create')).toMatch(/requires Model/);
+  expect(dynamicRecordPairError('ResId', fm, { ResId: 'x', Model: 'a.b' }, 'create')).toBeUndefined();
 });
 
 test('dynamicRecordPairError enforces selectionModels allowlist', () => {
@@ -81,9 +84,24 @@ test('normalizeDynamicRecordUpdatePairs clears id when model is blanked alone', 
     ]),
   } as any;
   expect(normalizeDynamicRecordUpdatePairs(meta, { Name: 'x' })).toEqual({ Name: 'x' });
-  expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '' })).toEqual({ Model: '', ResId: null });
+  expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '' })).toEqual({ Model: '', ResId: '' });
+  expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '', ResId: undefined })).toEqual({
+    Model: '',
+    ResId: '',
+  });
   expect(normalizeDynamicRecordUpdatePairs(meta, { Model: '', ResId: 'keep' })).toEqual({
     Model: '',
     ResId: 'keep',
   });
+});
+
+test('assertDynamicRecordWritePairs create mode rejects omitted model with id', () => {
+  const meta = {
+    fields: new Map([
+      ['Model', { type: 'varchar' }],
+      ['ResId', { type: 'DynamicRecord', modelField: 'Model' }],
+    ]),
+  } as any;
+  expect(() => assertDynamicRecordWritePairs(meta, { ResId: 'x' }, 'create')).toThrow(/requires Model/);
+  assertDynamicRecordWritePairs(meta, { ResId: 'x', Model: 'a.b' }, 'create');
 });

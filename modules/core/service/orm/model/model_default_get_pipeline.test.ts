@@ -26,6 +26,15 @@ class PipelinePartnerDemo extends BaseModel {
   Code!: string;
 }
 
+@Model('PipelineDynamicDemo', { application: 'partner' })
+class PipelineDynamicDemo extends BaseModel {
+  @Field({ type: 'varchar', size: 120 })
+  Model!: string;
+
+  @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 })
+  ResId!: string;
+}
+
 function restoreLookup(application: string) {
   __setLookupFieldDefaultModelForTest(application, undefined);
 }
@@ -116,6 +125,28 @@ test('runDefaultGetPipeline merges stub GetEffective for non-core models', async
     expect((out as any).Code).toBe('from-effective');
     // FieldDefault did not set Name; column default fills it.
     expect((out as any).Name).toBe('from-column');
+  } finally {
+    restoreLookup('partner');
+  }
+});
+
+test('runDefaultGetPipeline skips DynamicRecord id when explicit model differs from default', async () => {
+  __setLookupFieldDefaultModelForTest('partner', {
+    async GetEffective() {
+      return { Model: 'sandbox.A', ResId: 'a1' };
+    },
+  });
+
+  try {
+    const mismatched = await runDefaultGetPipeline(PipelineDynamicDemo as any, {
+      Model: 'sandbox.B',
+    } as any);
+    expect((mismatched as any).Model).toBe('sandbox.B');
+    expect((mismatched as any).ResId).toBeUndefined();
+
+    const matched = await runDefaultGetPipeline(PipelineDynamicDemo as any, {} as any);
+    expect((matched as any).Model).toBe('sandbox.A');
+    expect((matched as any).ResId).toBe('a1');
   } finally {
     restoreLookup('partner');
   }
