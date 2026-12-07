@@ -23,9 +23,9 @@ func TestIsEntryPointPath_CleanSlashEquivalence(t *testing.T) {
 	if !plugin.isEntryPointPath(filepath.FromSlash("/repo/modules/web/web/./index.ts")) {
 		t.Fatal("clean-equivalent ./ path must match")
 	}
-	trailingSlash := filepath.FromSlash("/repo/modules/web/web/index.ts/")
-	if !plugin.isEntryPointPath(trailingSlash) {
-		t.Fatalf("trailing-slash path must match after clean: %q", trailingSlash)
+	parentHop := filepath.FromSlash("/repo/modules/web/web/../web/index.ts")
+	if !plugin.isEntryPointPath(parentHop) {
+		t.Fatalf("parent-hop path must match after clean: %q", parentHop)
 	}
 	if plugin.isEntryPointPath("") {
 		t.Fatal("empty path must not match")
