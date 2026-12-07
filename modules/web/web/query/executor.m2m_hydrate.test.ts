@@ -292,3 +292,99 @@ test('execute tolerates failed ManyToManyIds target Search', async () => {
     unregisterFieldPath(store.storeId, 'Tags.DisplayName');
   }
 });
+
+test('execute swallows outer ManyToManyIds hydrate errors when row set throws', async () => {
+  const tagSearch = asyncFnRecorder(async () => [{ Id: 't1', DisplayName: 'Red' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'demo.Tag') {
+      return { storeId: 'demo.Tag', Search: tagSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const row: any = { Id: 'i1' };
+  Object.defineProperty(row, 'Tags', {
+    configurable: true,
+    enumerable: true,
+    get: () => ['t1'],
+    set: () => {
+      throw new Error('tags set boom');
+    },
+  });
+
+  const store = {
+    storeId: 'demo.ItemSetBoom',
+    fullModelName: 'demo.ItemSetBoom',
+    metadata: {
+      fields: {
+        Tags: { type: 'ManyToManyIds', relationModel: 'demo.Tag' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [row]),
+  } as any;
+
+  registerFieldPath(store.storeId, 'Tags.DisplayName', { companion: true });
+  try {
+    const snapshot = await execute(
+      {
+        main: { kind: 'search', params: {}, hash: 'search-m2m-set-boom' },
+        auxiliary: [],
+      } as any,
+      store,
+      'list',
+      { createModelStore },
+    );
+    expect((snapshot.rows[0] as any)?.payload?.Id).toBe('i1');
+    expect(tagSearch.calls.length).toBe(1);
+  } finally {
+    unregisterFieldPath(store.storeId, 'Tags.DisplayName');
+  }
+});
+
+test('execute swallows outer ManyToOneId hydrate errors when row set throws', async () => {
+  const partnerSearch = asyncFnRecorder(async () => [{ Id: 'p1', DisplayName: 'Acme' }]);
+  const createModelStore = (modelName: string) => {
+    if (modelName === 'partner.Partner') {
+      return { storeId: 'partner.Partner', Search: partnerSearch } as any;
+    }
+    throw new Error(`unexpected model: ${modelName}`);
+  };
+
+  const row: any = { Id: 'o1' };
+  Object.defineProperty(row, 'PartnerId', {
+    configurable: true,
+    enumerable: true,
+    get: () => 'p1',
+    set: () => {
+      throw new Error('partner set boom');
+    },
+  });
+
+  const store = {
+    storeId: 'demo.OrderSetBoom',
+    fullModelName: 'demo.OrderSetBoom',
+    metadata: {
+      fields: {
+        PartnerId: { type: 'ManyToOneId', relationModel: 'partner.Partner' },
+      },
+    },
+    Search: asyncFnRecorder(async () => [row]),
+  } as any;
+
+  registerFieldPath(store.storeId, 'PartnerId.DisplayName', { companion: true });
+  try {
+    const snapshot = await execute(
+      {
+        main: { kind: 'search', params: {}, hash: 'search-m2o-set-boom' },
+        auxiliary: [],
+      } as any,
+      store,
+      'list',
+      { createModelStore },
+    );
+    expect((snapshot.rows[0] as any)?.payload?.Id).toBe('o1');
+    expect(partnerSearch.calls.length).toBe(1);
+  } finally {
+    unregisterFieldPath(store.storeId, 'PartnerId.DisplayName');
+  }
+});

@@ -215,4 +215,80 @@ describe('ChoyManyToManyIdsTreeField patch coverage', () => {
     expect(items[0]).toBe('r1');
     m.unmount();
   });
+
+  test('preloadTreeByLayers failure warns but keeps root rows', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const Search = fnRecorder(async (_cond: unknown, opts?: any) => {
+        const fieldList = Array.isArray(opts?.fields) ? opts.fields : [];
+        if (fieldList.includes('Childs')) {
+          throw new Error('preload-child-search-fail');
+        }
+        return [{ Id: 'c1', DisplayName: 'Cat', ParentId: null, Sequence: 1 }];
+      });
+      const binding = makeBinding({
+        items: [],
+        relationStore: relationStoreStub({ Search }),
+      });
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: {
+          binding,
+          store: { fullModelName: 'demo.Record', storeId: 'host-1' },
+          renderMode: 'form',
+          lazy: false,
+          childrenField: 'Childs',
+          rootCondition: ['ParentId', 'is', null],
+        },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      expect(ss.treeData.length).toBeGreaterThan(0);
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('preload tree children failed')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
+
+  test('loadTreeNode lazy child Search failure warns and resolves empty', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    const Search = fnRecorder(async () => {
+      throw new Error('lazy-child-search-fail');
+    });
+    try {
+      const binding = makeBinding({
+        items: [],
+        relationStore: relationStoreStub({ Search }),
+      });
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: { binding, renderMode: 'form', lazy: true },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      const data: any = {
+        __id: 'n1',
+        __depth: 1,
+        __childrenLoaded: false,
+        raw: { Id: 'n1' },
+      };
+      let resolved: any = null;
+      await ss.loadTreeNode({ level: 1, data }, (rows: any) => {
+        resolved = rows;
+      });
+      expect(resolved).toEqual([]);
+      expect(data.__childrenLoaded).toBe(true);
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('lazy load node children failed')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
 });

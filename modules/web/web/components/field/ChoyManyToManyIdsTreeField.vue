@@ -478,8 +478,9 @@ function syncTreeCheckedKeys(): void {
   syncingTree.value = true;
   try {
     const ids = readCurrentSelectedIds();
-    editTreeRef.value?.setCheckedKeys(ids, false);
-    displayTreeRef.value?.setCheckedKeys(ids, false);
+    // Optional-call: stub/partial tree refs may exist without setCheckedKeys.
+    editTreeRef.value?.setCheckedKeys?.(ids, false);
+    displayTreeRef.value?.setCheckedKeys?.(ids, false);
   } finally {
     syncingTree.value = false;
   }

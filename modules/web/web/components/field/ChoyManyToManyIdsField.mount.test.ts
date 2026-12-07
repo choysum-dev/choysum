@@ -642,4 +642,36 @@ describe('ChoyManyToManyIdsField mount coverage', () => {
     expect(m.q('.ov-table-stub')).toBeNull();
     m.unmount();
   });
+
+  test('ensureHydrated warns when relation Search fails', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const Search = fnRecorder(async () => {
+        throw new Error('hydrate-search-fail');
+      });
+      const { binding } = makeBinding({
+        items: ['t-missing'],
+        prop: 'Tags',
+        relationStore: {
+          fullModelName: 'demo.Tag',
+          storeId: 'rel-hydrate-fail',
+          Search,
+        },
+      });
+      const m = mountField({ binding, searchList: SearchListStub });
+      await flushPromises();
+      await nextTick();
+      const ss = m.setupState() as any;
+      await ss.ensureHydrated(['t-missing']);
+      expect(Search.calls.length).toBeGreaterThan(0);
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('hydrate failed')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
 });
