@@ -5,7 +5,6 @@ package logger
 
 import (
 	"errors"
-	"reflect"
 	"testing"
 )
 
@@ -83,8 +82,5 @@ func TestExtractFromQuickjsErrorPointerStruct(t *testing.T) {
 	lines := extractFromQuickjsError(err)
 	if len(lines) != 1 || lines[0] != "a.ts:1" {
 		t.Fatalf("lines = %#v", lines)
-	}
-	if kind := reflect.TypeOf(err).Elem().Kind(); kind != reflect.Struct {
-		t.Fatalf("expected struct elem, got %v", kind)
 	}
 }

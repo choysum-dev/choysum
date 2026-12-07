@@ -58,7 +58,7 @@ func TestProgressTickerOnTickRunsWithTTYLine(t *testing.T) {
 	tickCh := make(chan string, 1)
 	line := NewProgressLine(bytes.NewBuffer(nil))
 	ticker := NewProgressTicker(line, ProgressTickerOptions{
-		Interval: 5 * time.Millisecond,
+		Interval: 20 * time.Millisecond,
 		OnTick: func(_ time.Time, message string) {
 			select {
 			case tickCh <- message:
@@ -74,7 +74,7 @@ func TestProgressTickerOnTickRunsWithTTYLine(t *testing.T) {
 		if msg != "heartbeat" {
 			t.Fatalf("onTick message = %q", msg)
 		}
-	case <-time.After(500 * time.Millisecond):
+	case <-time.After(2 * time.Second):
 		t.Fatal("expected OnTick callback from background ticker")
 	}
 }

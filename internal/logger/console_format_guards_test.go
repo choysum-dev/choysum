@@ -29,7 +29,7 @@ type consoleStringer struct{ text string }
 func (s consoleStringer) String() string { return s.text }
 
 func TestNewConsoleHandlerClearsWorkingDirOnLookupError(t *testing.T) {
-	t.Parallel()
+	// Not parallel: stubConsoleWorkingDirectory mutates package-level consoleWorkingDirectory.
 	stubConsoleWorkingDirectory(t, "", fmt.Errorf("no cwd"))
 	buf := bytes.NewBuffer(nil)
 	h, ok := newConsoleHandler(buf, slog.LevelInfo).(*consoleHandler)
@@ -142,6 +142,15 @@ func TestConsoleHandlerDebugIncludesSourceFromPC(t *testing.T) {
 
 	var pcs [1]uintptr
 	_ = runtime.Callers(0, pcs[:])
+	frames := runtime.CallersFrames(pcs[:])
+	frame, _ := frames.Next()
+	if frame.File == "" {
+		t.Fatal("expected caller frame file")
+	}
+	wantFile := frame.File
+	if idx := strings.LastIndex(wantFile, "/"); idx >= 0 {
+		wantFile = wantFile[idx+1:]
+	}
 
 	buf := bytes.NewBuffer(nil)
 	h := newConsoleHandler(buf, slog.LevelDebug)
@@ -150,8 +159,8 @@ func TestConsoleHandlerDebugIncludesSourceFromPC(t *testing.T) {
 		t.Fatalf("Handle: %v", err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "DEBUG") || !strings.Contains(out, "[") {
-		t.Fatalf("expected debug source bracket, got %q", out)
+	if !strings.Contains(out, "DEBUG") || !strings.Contains(out, wantFile) {
+		t.Fatalf("expected debug source with %q, got %q", wantFile, out)
 	}
 }
 
