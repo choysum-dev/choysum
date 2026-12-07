@@ -5,6 +5,7 @@ package jsengine
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -54,12 +55,20 @@ func TestDedupeInitScripts_NilAndEmpty(t *testing.T) {
 	if err != nil || out != nil {
 		t.Fatalf("nil scripts = (%v,%v)", out, err)
 	}
-	out, err = DedupeInitScripts([]*JsScript{nil, {Content: "a", FileName: "a.js"}, nil, {Content: "a", FileName: "b.js"}})
+	first := &JsScript{Content: "a", FileName: "a.js"}
+	out, err = DedupeInitScripts([]*JsScript{nil, first, nil, {Content: "a", FileName: "b.js"}})
 	if err != nil {
 		t.Fatalf("dedupe: %v", err)
 	}
-	if len(out) != 1 || out[0].FileName != "a.js" {
-		t.Fatalf("dedupe out = %#v", out)
+	if len(out) != 1 || out[0] != first {
+		t.Fatalf("dedupe must keep first content winner: %#v", out)
+	}
+	_, err = DedupeInitScripts([]*JsScript{
+		{Content: "one", FileName: "same.js"},
+		{Content: "two", FileName: "same.js"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "initScripts name conflict") {
+		t.Fatalf("name conflict = %v", err)
 	}
 }
 
@@ -69,11 +78,11 @@ func TestRuntimePluginOptionsNilProvider(t *testing.T) {
 	if got := plugin.Options(nil, nil); got != nil {
 		t.Fatalf("nil options = %#v", got)
 	}
-	concrete, ok := plugin.(runtimePlugin)
+	withProvider, ok := plugin.(runtimePluginWithProvider)
 	if !ok {
-		t.Fatalf("unexpected plugin type %T", plugin)
+		t.Fatalf("expected OptionsWithProvider on %T", plugin)
 	}
-	if got := concrete.OptionsWithProvider(nil, nil); got != nil {
+	if got := withProvider.OptionsWithProvider(nil, nil); got != nil {
 		t.Fatalf("nil provider options = %#v", got)
 	}
 	if got := runtimePluginNameIndex([]RuntimePlugin{nil, NewRuntimePlugin("  ", nil), NewRuntimePlugin("demo", nil), NewRuntimePlugin("demo", nil)}); len(got) != 1 || got["demo"] != 2 {
