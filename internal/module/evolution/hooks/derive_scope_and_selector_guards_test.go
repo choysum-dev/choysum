@@ -31,10 +31,14 @@ func TestDeriveRuntimeScopeGuards(t *testing.T) {
 	if got := deriveRuntimeScope(nil, base); got != base {
 		t.Fatal("nil ctx must keep base scope")
 	}
-	marker := context.WithValue(context.Background(), struct{}{}, "x")
+	type markerKey struct{}
+	marker := context.WithValue(context.Background(), markerKey{}, "x")
 	got := deriveRuntimeScope(marker, base)
-	if got == nil || got.Context() != marker {
-		t.Fatalf("expected WithContext scope, got %#v", got)
+	if got == nil {
+		t.Fatal("expected WithContext scope")
+	}
+	if got.Context().Value(markerKey{}) != "x" {
+		t.Fatalf("expected marker value on derived context, got %#v", got.Context())
 	}
 }
 

@@ -4,6 +4,7 @@
 package scripts
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -20,8 +21,8 @@ func TestCompareVersionSemverAndFallback(t *testing.T) {
 	if got := compareVersion("alpha", "beta"); got >= 0 {
 		t.Fatalf("lexicographic fallback = %d", got)
 	}
-	if got := compareVersion("v1.0.0", "not-a-semver"); got == 0 {
-		t.Fatalf("mixed validity should not compare equal via semver path: %d", got)
+	if got, want := compareVersion("v1.0.0", "not-a-semver"), strings.Compare("v1.0.0", "not-a-semver"); got != want {
+		t.Fatalf("mixed validity = %d want lexicographic %d", got, want)
 	}
 }
 
@@ -51,6 +52,21 @@ func TestNewRuntimeOptionsPartialFlags(t *testing.T) {
 	}
 	if got.compileBundleMode == "  " {
 		t.Fatal("blank bundle mode must keep default")
+	}
+
+	ignored := newRuntimeOptions(
+		scope.PathsRuntimeOptions{ModulesPath: "/ignored", DistPath: "/ignored"},
+		false,
+		scope.CompileRuntimeOptions{BundleMode: "production"},
+		false,
+		scope.AuthRuntimeOptions{InternalKey: "ignored"},
+		false,
+	)
+	if ignored.modulesPath != "" || ignored.distPath != "" || ignored.authInternalKey != "" {
+		t.Fatalf("false flags must ignore values: %#v", ignored)
+	}
+	if ignored.compileBundleMode == "production" {
+		t.Fatal("false compile flag must keep default bundle mode")
 	}
 }
 
