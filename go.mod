@@ -8,14 +8,14 @@ require (
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/buke/quickjs-go v0.7.8
 	github.com/buke/typescript-go-internal/v7 v7.0.2
-	github.com/chromedp/cdproto v0.160.11
-	github.com/chromedp/chromedp v0.24.0
+	github.com/chromedp/cdproto v0.161.0
+	github.com/chromedp/chromedp v0.24.3
 	github.com/dhamidi/tailwind-go v0.4.0
 	github.com/ettle/strcase v0.2.0
 	github.com/evanw/esbuild v0.28.2
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/golang-cz/devslog v0.0.17
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/grandcat/zeroconf v1.0.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
