@@ -74,7 +74,15 @@ func TestServiceMethodHandlerWithoutInterceptor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("direct handler: %v", err)
 	}
-	if resp == nil {
-		t.Fatal("expected response")
+	respMsg, ok := resp.(*dynamicpb.Message)
+	if !ok || respMsg == nil {
+		t.Fatalf("resp = %#v, want *dynamicpb.Message", resp)
+	}
+	respMap, err := converter.MessageToMap(respMsg)
+	if err != nil {
+		t.Fatalf("MessageToMap: %v", err)
+	}
+	if respMap["access_token"] != "direct" || respMap["expires_at"] != "11" {
+		t.Fatalf("resp = %#v, want access_token=direct expires_at=11", respMap)
 	}
 }

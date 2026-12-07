@@ -5,11 +5,22 @@ package mdns
 
 import (
 	"net"
+	"reflect"
+	"sort"
 	"testing"
 
 	registrypkg "github.com/choysum-dev/choysum/pkg/registry"
 	"google.golang.org/grpc/resolver"
 )
+
+func multicastInterfaceNames(ifaces []net.Interface) []string {
+	names := make([]string, 0, len(ifaces))
+	for _, iface := range ifaces {
+		names = append(names, iface.Name)
+	}
+	sort.Strings(names)
+	return names
+}
 
 func TestLocalEndpointsLockedFiltersAndNormalizesBindAddresses(t *testing.T) {
 	t.Parallel()
@@ -88,13 +99,20 @@ func TestMdnsRegistryUnRegisterNilAndUnknownEndpoint(t *testing.T) {
 func TestGetCurrentInterfacesWildcardHostReturnsAllMulticast(t *testing.T) {
 	t.Parallel()
 	for _, host := range []string{"", "0.0.0.0"} {
+		want := listMulticastInterfaces()
 		got, err := getCurrentInterfaces(host)
 		if err != nil {
 			t.Fatalf("host %q: %v", host, err)
 		}
-		all := listMulticastInterfaces()
-		if len(got) != len(all) {
-			t.Skipf("interface set changed between calls (got %d, all %d)", len(got), len(all))
+		wantNames := multicastInterfaceNames(want)
+		gotNames := multicastInterfaceNames(got)
+		if !reflect.DeepEqual(gotNames, wantNames) {
+			t.Skipf("interface set changed between calls (got %v, want %v)", gotNames, wantNames)
+		}
+		for _, iface := range got {
+			if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagMulticast == 0 {
+				t.Fatalf("host %q iface %q flags = %v, want Up|Multicast", host, iface.Name, iface.Flags)
+			}
 		}
 	}
 }

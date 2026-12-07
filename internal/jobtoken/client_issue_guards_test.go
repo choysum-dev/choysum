@@ -76,8 +76,15 @@ func setupIssueTaskJobTokenBufconn(t *testing.T, environment string, internalKey
 }
 
 type issueTaskJobTokenCapture struct {
+	mu       sync.Mutex
 	incoming metadata.MD
 	invoke   map[string]interface{}
+}
+
+func (c *issueTaskJobTokenCapture) snapshot() (metadata.MD, map[string]interface{}) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.incoming, c.invoke
 }
 
 func setupIssueTaskJobTokenCaptureBufconn(t *testing.T) (func(context.Context, string) (*grpc.ClientConn, error), *issueTaskJobTokenCapture) {
@@ -99,15 +106,19 @@ func setupIssueTaskJobTokenCaptureBufconn(t *testing.T) (func(context.Context, s
 		Methods: []grpc.MethodDesc{{
 			MethodName: string(methodDesc.Name()),
 			Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
-				capture.incoming, _ = metadata.FromIncomingContext(ctx)
+				incoming, _ := metadata.FromIncomingContext(ctx)
 				msg := dynamicpb.NewMessage(reqDesc)
 				if err := dec(msg); err != nil {
 					return nil, err
 				}
-				capture.invoke, err = converter.MessageToMap(msg)
+				invoke, err := converter.MessageToMap(msg)
 				if err != nil {
 					return nil, err
 				}
+				capture.mu.Lock()
+				capture.incoming = incoming
+				capture.invoke = invoke
+				capture.mu.Unlock()
 				return nil, errors.New("captured invoke")
 			},
 		}},
@@ -163,17 +174,18 @@ func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected invoke to stop after metadata capture")
 	}
-	if capture.invoke == nil {
+	incoming, invoke := capture.snapshot()
+	if invoke == nil {
 		t.Fatal("expected invoke payload to be captured")
 	}
-	if got := capture.invoke["job_id"]; got != "job-prod" {
+	if got := invoke["job_id"]; got != "job-prod" {
 		t.Fatalf("job_id = %#v, want job-prod", got)
 	}
-	if got := capture.invoke["target_app"]; got != "auth" {
+	if got := invoke["target_app"]; got != "auth" {
 		t.Fatalf("target_app = %#v, want auth", got)
 	}
-	if vals := capture.incoming.Get(internalKeyHeader); len(vals) != 0 {
-		t.Fatalf("production must not attach internal key header, metadata=%#v", capture.incoming)
+	if vals := incoming.Get(internalKeyHeader); len(vals) != 0 {
+		t.Fatalf("production must not attach internal key header, metadata=%#v", incoming)
 	}
 }
 
@@ -198,17 +210,18 @@ func TestIssueTaskJobTokenSkipsAttachingBlankOrNilAuthInternalKey(t *testing.T) 
 			if err == nil {
 				t.Fatal("expected invoke to stop after metadata capture")
 			}
-			if capture.invoke == nil {
+			incoming, invoke := capture.snapshot()
+			if invoke == nil {
 				t.Fatal("expected invoke payload to be captured")
 			}
-			if got := capture.invoke["job_id"]; got != "job-meta" {
+			if got := invoke["job_id"]; got != "job-meta" {
 				t.Fatalf("job_id = %#v, want job-meta", got)
 			}
-			if got := capture.invoke["target_app"]; got != "auth" {
+			if got := invoke["target_app"]; got != "auth" {
 				t.Fatalf("target_app = %#v, want auth", got)
 			}
-			if vals := capture.incoming.Get(internalKeyHeader); len(vals) != 0 {
-				t.Fatalf("must not attach internal key header, metadata=%#v", capture.incoming)
+			if vals := incoming.Get(internalKeyHeader); len(vals) != 0 {
+				t.Fatalf("must not attach internal key header, metadata=%#v", incoming)
 			}
 		})
 	}
