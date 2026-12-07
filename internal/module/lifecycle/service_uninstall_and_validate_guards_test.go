@@ -22,8 +22,12 @@ func TestServiceUninstallTrimsNameAndRejectsEmpty(t *testing.T) {
 	if err := svc.Uninstall(context.Background(), UninstallRequest{Name: "   "}); err == nil || !strings.Contains(err.Error(), "module name is empty") {
 		t.Fatalf("blank uninstall = %v", err)
 	}
-	if err := svc.Uninstall(context.Background(), UninstallRequest{Name: "  missing-module  "}); err == nil || !strings.Contains(err.Error(), "not found") {
+	err := svc.Uninstall(context.Background(), UninstallRequest{Name: "  missing-module  "})
+	if err == nil || !strings.Contains(err.Error(), "module missing-module not found") {
 		t.Fatalf("padded missing uninstall = %v", err)
+	}
+	if strings.Contains(err.Error(), "  missing-module  ") {
+		t.Fatalf("error still carries untrimmed name: %v", err)
 	}
 }
 
@@ -137,5 +141,13 @@ func TestModuleOpLoggerNilFallback(t *testing.T) {
 	}
 	if _, ok := attrValue(userStore.attrs, "module"); ok {
 		t.Fatalf("blank module must not attach module attr: %#v", userStore.attrs)
+	}
+
+	namedStore := &attrCaptureStore{}
+	named := moduleUserLogger(slog.New(&attrCaptureHandler{store: namedStore}), "demo")
+	named.Info("named-probe")
+	got, ok := attrValue(namedStore.attrs, "module")
+	if !ok || got.String() != "demo" {
+		t.Fatalf("named user logger module attr = (%v,%v)", ok, got)
 	}
 }
