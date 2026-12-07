@@ -137,6 +137,7 @@ func TestShortenConsoleTraceLocationBranches(t *testing.T) {
 }
 
 func TestConsoleHandlerDebugIncludesSourceFromPC(t *testing.T) {
+	// Not parallel: stubConsoleTerminalWriter mutates a package-level var.
 	t.Setenv("NO_COLOR", "1")
 	stubConsoleTerminalWriter(t, false)
 

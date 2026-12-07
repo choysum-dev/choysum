@@ -22,8 +22,8 @@ func TestCloneLogConfigNilUsesDefault(t *testing.T) {
 	if cfg == nil {
 		t.Fatal("expected default log config")
 	}
-	if cfg.Format == "" && cfg.Level == "" {
-		t.Fatalf("unexpected empty default: %#v", cfg)
+	if cfg.Level != "info" {
+		t.Fatalf("cloneLogConfig(nil) Level = %q, want info", cfg.Level)
 	}
 }
 

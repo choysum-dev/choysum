@@ -52,6 +52,8 @@ func TestSameProgressWriterRejectsIncomparableTargets(t *testing.T) {
 }
 
 func TestProgressTickerOnTickRunsWithTTYLine(t *testing.T) {
+	// Not parallel: stubConsoleTerminalWriter mutates a package-level var; non-parallel
+	// tests finish before the parallel batch runs (same pattern as logger_test.go).
 	t.Setenv("NO_COLOR", "")
 	stubConsoleTerminalWriter(t, true)
 
@@ -89,6 +91,7 @@ func TestProgressTickerSetMessageIgnoresWhitespaceOnly(t *testing.T) {
 }
 
 func TestProgressLineTTYDoneWithoutActiveBarrierSkipsClear(t *testing.T) {
+	// Not parallel: stubConsoleTerminalWriter mutates a package-level var.
 	t.Setenv("NO_COLOR", "")
 	stubConsoleTerminalWriter(t, true)
 
