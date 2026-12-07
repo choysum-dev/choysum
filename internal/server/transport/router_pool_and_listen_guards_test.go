@@ -13,13 +13,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/auth"
 	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -90,11 +91,14 @@ func TestGRPCWebProxyDirectorBlocksTaskWorkerAndDialsRegistry(t *testing.T) {
 	taskReq := grpcWebRequest(t, "/task.TaskWorker/ExecuteJob")
 	taskRR := httptest.NewRecorder()
 	proxy.ServeHTTP(taskRR, taskReq)
-	if taskRR.Code == 0 {
-		t.Fatal("expected task worker status")
+	if taskRR.Code != http.StatusOK {
+		t.Fatalf("task status = %d, want 200", taskRR.Code)
 	}
-	if msg := taskRR.Header().Get("Grpc-Message"); !strings.Contains(msg, "TaskWorker") {
-		t.Fatalf("grpc-message = %q, headers=%v body=%q", msg, taskRR.Header(), taskRR.Body.String())
+	if got := taskRR.Header().Get("Grpc-Status"); got != "12" {
+		t.Fatalf("task grpc-status = %q, want %d (%s)", got, codes.Unimplemented, codes.Unimplemented)
+	}
+	if msg := taskRR.Header().Get("Grpc-Message"); msg != "TaskWorker is not available via gRPC-Web" {
+		t.Fatalf("grpc-message = %q", msg)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -103,8 +107,11 @@ func TestGRPCWebProxyDirectorBlocksTaskWorkerAndDialsRegistry(t *testing.T) {
 	regReq = regReq.WithContext(metadata.NewIncomingContext(ctx, metadata.Pairs("user-agent", "test", "connection", "keep-alive")))
 	regRR := httptest.NewRecorder()
 	proxy.ServeHTTP(regRR, regReq)
-	if regRR.Code == 0 {
-		t.Fatal("expected registry proxy status")
+	if regRR.Code != http.StatusOK {
+		t.Fatalf("registry status = %d, want 200", regRR.Code)
+	}
+	if got := regRR.Header().Get("Grpc-Status"); got != "4" {
+		t.Fatalf("registry grpc-status = %q, want %d (%s)", got, codes.DeadlineExceeded, codes.DeadlineExceeded)
 	}
 }
 
@@ -150,9 +157,14 @@ func TestGRPCClientPoolDialNilCacheAndMissingCreds(t *testing.T) {
 		t.Fatal(err)
 	}
 	pool.conns = nil
-	conn, err := pool.Dial(context.Background(), "auth.User")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	conn, err := pool.Dial(ctx, "auth.User")
 	if err != nil || conn == nil {
-		t.Fatalf("dial after nil cache: conn=%v err=%v", conn, err)
+		t.Fatalf("lazy dial: conn=%v err=%v", conn, err)
+	}
+	if state := conn.GetState(); state != connectivity.Idle {
+		t.Fatalf("lazy dial state = %s, want %s", state, connectivity.Idle)
 	}
 	pool.CloseAll()
 

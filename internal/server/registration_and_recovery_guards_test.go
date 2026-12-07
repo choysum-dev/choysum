@@ -188,7 +188,9 @@ func TestRegistrationNilAndEndpointFailureGuards(t *testing.T) {
 		t.Fatalf("streams = %#v", batch.result.GRPCMethods)
 	}
 
-	plain := &GRPCWebServer{server: grpc.NewServer(), registry: errorRegistry{}}
+	plainServer := grpc.NewServer()
+	t.Cleanup(plainServer.Stop)
+	plain := &GRPCWebServer{server: plainServer, registry: errorRegistry{}}
 	err = (&registrationBatch{}).registerGRPC(plain, &fakeWatchedService{descs: []*grpc.ServiceDesc{{
 		ServiceName: "demo.Plain",
 		Methods:     []grpc.MethodDesc{{MethodName: "Ping"}},

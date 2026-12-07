@@ -154,29 +154,23 @@ func TestHotreloadDispatchSkipsDuplicateModule(t *testing.T) {
 }
 
 func TestEnqueueWatchEventDropsUnresolvedPathAndMissingQueue(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("mode 000 does not block root")
-	}
 	root := t.TempDir()
+	srv := &GRPCWebServer{runtimeScope: newServerTestScope()}
 	blocked := filepath.Join(root, "secret")
 	if err := os.Mkdir(blocked, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(blocked, 0); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
-
-	srv := &GRPCWebServer{runtimeScope: newServerTestScope()}
-	missing := filepath.Join(blocked, "missing.ts")
-	if srv.enqueueWatchEvent(missing) {
-		t.Fatal("unreadable path should be dropped")
-	}
-	if err := srv.handleWatchedFileChange(missing); err == nil {
-		t.Fatal("expected resolve error from handleWatchedFileChange")
-	}
-	if _, err := srv.dispatchWatchHandler(missing); err == nil {
-		t.Fatal("expected resolve error from dispatchWatchHandler")
+	if chmodDeniesRead(t, blocked) {
+		missing := filepath.Join(blocked, "missing.ts")
+		if srv.enqueueWatchEvent(missing) {
+			t.Fatal("unreadable path should be dropped")
+		}
+		if err := srv.handleWatchedFileChange(missing); err == nil {
+			t.Fatal("expected resolve error from handleWatchedFileChange")
+		}
+		if _, err := srv.dispatchWatchHandler(missing); err == nil {
+			t.Fatal("expected resolve error from dispatchWatchHandler")
+		}
 	}
 
 	note := filepath.Join(root, "note.ts")
@@ -202,15 +196,11 @@ func TestWatchRegistrationNilAndDuplicateGuards(t *testing.T) {
 		{ServiceName: "web", ModuleName: "web", Root: root},
 		{ServiceName: "web", ModuleName: "file", Root: fileRoot},
 	}
-	if os.Geteuid() != 0 {
-		blocked := filepath.Join(root, "secret")
-		if err := os.Mkdir(blocked, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Chmod(blocked, 0); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	blocked := filepath.Join(root, "secret")
+	if err := os.Mkdir(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if chmodDeniesRead(t, blocked) {
 		plans = append(plans, registrationWatchPlan{
 			ServiceName: "web", ModuleName: "blocked", Root: filepath.Join(blocked, "missing.ts"),
 		})
@@ -234,23 +224,35 @@ func TestWatchRegistrationNilAndDuplicateGuards(t *testing.T) {
 	if err := srv.registerWatchTarget(registeredWatchTarget{serviceName: "web", moduleName: "file", root: fileRoot}); err != nil {
 		t.Fatal(err)
 	}
-	if os.Geteuid() != 0 {
-		blocked := filepath.Join(root, "walk-secret")
-		if err := os.Mkdir(blocked, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Chmod(blocked, 0); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	walkSecret := filepath.Join(root, "walk-secret")
+	if err := os.Mkdir(walkSecret, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if chmodDeniesRead(t, walkSecret) {
 		if err := srv.registerWatchTarget(registeredWatchTarget{serviceName: "web", moduleName: "walk", root: root}); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
+func chmodDeniesRead(t *testing.T, path string) bool {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		return false
+	}
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o755) })
+	if _, err := os.ReadDir(path); err == nil {
+		return false
+	}
+	return true
+}
+
 func TestHotreloadLifecycleAndFingerprintGuards(t *testing.T) {
 	state := &hotreloadState{queueSize: -1}
+	t.Cleanup(func() { _ = state.closeWatcher() })
 	if err := state.addWatch(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
@@ -299,6 +301,7 @@ func TestHotreloadLifecycleAndFingerprintGuards(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = watcher.Close() })
 	loopSrv.hotreload.watcher = watcher
 	if err := watcher.Close(); err != nil {
 		t.Fatal(err)

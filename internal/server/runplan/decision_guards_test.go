@@ -75,9 +75,6 @@ func TestValidateDistBlankTargetsAndUnreadableAssets(t *testing.T) {
 	if err := ValidateDistForTargets("bundle", t.TempDir(), []string{"", "  "}); err != nil {
 		t.Fatalf("blank targets: %v", err)
 	}
-	if os.Geteuid() == 0 {
-		t.Skip("mode 000 does not block root")
-	}
 	dist := t.TempDir()
 	app := filepath.Join(dist, "apps", "auth")
 	blocked := filepath.Join(app, "assets", "secret")
@@ -87,10 +84,16 @@ func TestValidateDistBlankTargetsAndUnreadableAssets(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(app, "index.js"), []byte("// auth"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if os.Geteuid() == 0 {
+		t.Skip("mode 000 does not block root")
+	}
 	if err := os.Chmod(blocked, 0); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.ReadDir(blocked); err == nil {
+		t.Skip("filesystem ignores mode 000; unreadable assets not exercised")
+	}
 	err := ValidateDistForTargets("application", dist, []string{"auth"})
 	if err == nil || !strings.Contains(err.Error(), "app proto assets missing") {
 		t.Fatalf("unreadable assets: %v", err)
