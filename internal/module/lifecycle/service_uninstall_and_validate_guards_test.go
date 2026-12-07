@@ -4,7 +4,6 @@
 package lifecycle
 
 import (
-	"bytes"
 	"context"
 	"log/slog"
 	"strings"
@@ -71,6 +70,43 @@ func TestCheckModuleInstalledWithoutTable(t *testing.T) {
 	}
 }
 
+type attrCaptureStore struct {
+	msgs  []string
+	attrs []slog.Attr
+}
+
+type attrCaptureHandler struct {
+	store *attrCaptureStore
+	pre   []slog.Attr
+}
+
+func (h *attrCaptureHandler) Enabled(context.Context, slog.Level) bool { return true }
+func (h *attrCaptureHandler) Handle(_ context.Context, r slog.Record) error {
+	h.store.msgs = append(h.store.msgs, r.Message)
+	h.store.attrs = append(h.store.attrs, h.pre...)
+	r.Attrs(func(a slog.Attr) bool {
+		h.store.attrs = append(h.store.attrs, a)
+		return true
+	})
+	return nil
+}
+func (h *attrCaptureHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return &attrCaptureHandler{
+		store: h.store,
+		pre:   append(append([]slog.Attr{}, h.pre...), attrs...),
+	}
+}
+func (h *attrCaptureHandler) WithGroup(string) slog.Handler { return h }
+
+func attrValue(attrs []slog.Attr, key string) (slog.Value, bool) {
+	for _, a := range attrs {
+		if a.Key == key {
+			return a.Value, true
+		}
+	}
+	return slog.Value{}, false
+}
+
 func TestModuleOpLoggerNilFallback(t *testing.T) {
 	t.Parallel()
 	if moduleOpLogger(nil, "opid", plan.OpInstall, "demo") == nil {
@@ -80,25 +116,26 @@ func TestModuleOpLoggerNilFallback(t *testing.T) {
 		t.Fatal("nil user logger must fall back to slog.Default")
 	}
 
-	var buf bytes.Buffer
-	base := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	logger := moduleOpLogger(base, "opid-1", plan.OpInstall, "demo")
+	opStore := &attrCaptureStore{}
+	logger := moduleOpLogger(slog.New(&attrCaptureHandler{store: opStore}), "opid-1", plan.OpInstall, "demo")
 	logger.Info("probe")
-	got := buf.String()
-	for _, want := range []string{"opid=opid-1", "op=install", "module=demo"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("op logger missing %q in %q", want, got)
+	if len(opStore.msgs) != 1 || opStore.msgs[0] != "probe" {
+		t.Fatalf("op logger msgs = %#v", opStore.msgs)
+	}
+	for key, want := range map[string]string{"opid": "opid-1", "op": string(plan.OpInstall), "module": "demo"} {
+		got, ok := attrValue(opStore.attrs, key)
+		if !ok || got.String() != want {
+			t.Fatalf("op logger attr %q = (%v,%v) want %q", key, ok, got, want)
 		}
 	}
 
-	buf.Reset()
-	user := moduleUserLogger(base, "  ")
+	userStore := &attrCaptureStore{}
+	user := moduleUserLogger(slog.New(&attrCaptureHandler{store: userStore}), "  ")
 	user.Info("user-probe")
-	userOut := buf.String()
-	if !strings.Contains(userOut, "user-probe") {
-		t.Fatalf("blank-module user logger missing message: %q", userOut)
+	if len(userStore.msgs) != 1 || userStore.msgs[0] != "user-probe" {
+		t.Fatalf("user logger msgs = %#v", userStore.msgs)
 	}
-	if strings.Contains(userOut, "module=") {
-		t.Fatalf("blank module must not attach module attr: %q", userOut)
+	if _, ok := attrValue(userStore.attrs, "module"); ok {
+		t.Fatalf("blank module must not attach module attr: %#v", userStore.attrs)
 	}
 }
