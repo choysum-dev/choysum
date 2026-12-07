@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 )
 
 func TestIsTypeURLBuildVersionToken(t *testing.T) {
@@ -75,10 +74,14 @@ func TestWithRequestSlotContext_NilAndCanceled(t *testing.T) {
 	}
 	<-state.requestSem
 
-	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	if err := state.withRequestSlotContext(ctx, func() error { return errors.New("boom") }); err == nil || err.Error() != "boom" {
+	if err := state.withRequestSlotContext(context.Background(), func() error { return errors.New("boom") }); err == nil || err.Error() != "boom" {
 		t.Fatalf("run error = %v", err)
+	}
+	select {
+	case state.requestSem <- struct{}{}:
+		<-state.requestSem
+	default:
+		t.Fatal("request slot was not released after callback error")
 	}
 }
 
@@ -167,12 +170,19 @@ func TestFetchTypeRecursiveWithRetry_CanceledAndSuccess(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	results, err := fetchTypeRecursiveWithRetry(context.Background(), srv.Client(), t.TempDir(), srv.URL+"/ok.d.ts", "ok", nil, nil, 2)
+	typesDir := t.TempDir()
+	results, err := fetchTypeRecursiveWithRetry(context.Background(), srv.Client(), typesDir, srv.URL+"/ok.d.ts", "ok", nil, nil, 2)
 	if err != nil {
 		t.Fatalf("retry success: %v", err)
 	}
-	if len(results) == 0 || results[0].CachedPath == "" {
-		t.Fatalf("expected cached result, got %#v", results)
+	if len(results) != 1 {
+		t.Fatalf("expected one cached result, got %#v", results)
+	}
+	if results[0].Package != "ok" || results[0].CachedPath == "" {
+		t.Fatalf("unexpected result %#v", results[0])
+	}
+	if _, err := os.Stat(results[0].CachedPath); err != nil {
+		t.Fatalf("cache file missing: %v", err)
 	}
 }
 
