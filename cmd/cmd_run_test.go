@@ -21,11 +21,20 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
 type runExitPanic struct {
 	code int
+}
+
+var runCommandHooksMu sync.Mutex
+
+func lockRunCommandHooks(t *testing.T) {
+	t.Helper()
+	runCommandHooksMu.Lock()
+	t.Cleanup(runCommandHooksMu.Unlock)
 }
 
 func captureStderrWithPanic(t *testing.T, fn func()) (string, any) {
@@ -67,6 +76,7 @@ func runtimeValidationToRunError(err *cliruntime.RunValidationError) *runError {
 }
 
 func TestRunCommandTreatsContextCanceledAsGracefulStop(t *testing.T) {
+	lockRunCommandHooks(t)
 	tests := []struct {
 		name     string
 		serveErr error
@@ -152,6 +162,7 @@ func TestRunCommandTreatsContextCanceledAsGracefulStop(t *testing.T) {
 }
 
 func TestRunCommandScopeInitErrorOutput(t *testing.T) {
+	lockRunCommandHooks(t)
 	tests := []struct {
 		name             string
 		scopeErr         error
@@ -918,6 +929,7 @@ func TestApplyRunAccessLogFlagEdgeCases(t *testing.T) {
 }
 
 func TestRunCommandAccessLogFlagAppliesToScope(t *testing.T) {
+	lockRunCommandHooks(t)
 	configPath, _, _ := writeTempInitializedRunConfig(t, false)
 	stub := &runCommandStubServer{serveErr: context.Canceled}
 

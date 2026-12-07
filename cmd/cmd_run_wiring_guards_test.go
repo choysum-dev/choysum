@@ -18,6 +18,7 @@ import (
 )
 
 func TestRunCommand_StartupValidationFailureExits(t *testing.T) {
+	lockRunCommandHooks(t)
 	tmpDir := t.TempDir()
 	cfgPath := filepath.Join(tmpDir, "config.yaml")
 	body := fmt.Sprintf(`default_choysum_path: %q
@@ -51,6 +52,7 @@ db:
 }
 
 func TestRunCommand_DatabaseConnectFailureExits(t *testing.T) {
+	lockRunCommandHooks(t)
 	tmpDir := t.TempDir()
 	modules := filepath.Join(tmpDir, "modules")
 	dist := filepath.Join(tmpDir, "dist")
@@ -96,6 +98,7 @@ server:
 }
 
 func TestRunCommand_ServerUnexpectedErrorExits(t *testing.T) {
+	lockRunCommandHooks(t)
 	configPath, _, _ := writeTempInitializedRunConfig(t, false)
 
 	originalFactory := runServerFactory
