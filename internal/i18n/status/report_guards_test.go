@@ -57,32 +57,18 @@ msgstr ""
 	if err != nil {
 		t.Fatalf("StatusReport: %v", err)
 	}
-	if len(report.Issues) < 4 {
-		t.Fatalf("expected missing issues across modules, got %#v", report.Issues)
+	want := []struct{ module, scope, src string }{
+		{"alpha", "a@first", "A"},
+		{"alpha", "z@last", "Z"},
+		{"beta", "a@first", "A"},
+		{"beta", "z@last", "Z"},
 	}
-	// Sort ties: Module, then Kind, then Scope, then Src.
-	for i := 1; i < len(report.Issues); i++ {
-		prev, cur := report.Issues[i-1], report.Issues[i]
-		if prev.Module > cur.Module {
-			t.Fatalf("module order broken at %d: %#v then %#v", i, prev, cur)
-		}
-		if prev.Module != cur.Module {
-			continue
-		}
-		if prev.Kind > cur.Kind {
-			t.Fatalf("kind order broken at %d: %#v then %#v", i, prev, cur)
-		}
-		if prev.Kind != cur.Kind {
-			continue
-		}
-		if prev.Scope > cur.Scope {
-			t.Fatalf("scope order broken at %d: %#v then %#v", i, prev, cur)
-		}
-		if prev.Scope != cur.Scope {
-			continue
-		}
-		if prev.Src > cur.Src {
-			t.Fatalf("src order broken at %d: %#v then %#v", i, prev, cur)
+	if len(report.Issues) != len(want) {
+		t.Fatalf("issues=%#v", report.Issues)
+	}
+	for i, issue := range report.Issues {
+		if issue.Kind != IssueMissing || issue.Module != want[i].module || issue.Scope != want[i].scope || issue.Src != want[i].src {
+			t.Fatalf("issue[%d]=%#v, want %+v", i, issue, want[i])
 		}
 	}
 }
@@ -244,7 +230,7 @@ msgstr "你好"
 		t.Fatal("unreadable po should fail")
 	}
 
-	// Unreadable pot while SkipPotCheck=false surfaces via checkPotDirty extract or loadPotKeys.
+	// With SkipPotCheck, loadPotKeys still reads pot for orphan detection.
 	potPath := filepath.Join(i18nDir, "demo.pot")
 	_ = os.Chmod(poPath, 0o644)
 	if err := os.Chmod(potPath, 0); err != nil {
@@ -254,7 +240,6 @@ msgstr "你好"
 	if _, readErr := os.ReadFile(potPath); readErr == nil {
 		t.Skip("filesystem ignores mode 000 for pot")
 	}
-	// With SkipPotCheck, loadPotKeys still reads pot for orphan detection.
 	if _, err := StatusReport(Options{
 		ModulesPath:  root,
 		Modules:      []string{"demo"},

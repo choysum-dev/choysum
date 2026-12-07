@@ -23,9 +23,13 @@ import (
 
 func newInternalTestScope(t *testing.T) *hookScope {
 	t.Helper()
-	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "import-guards.db")), &gorm.Config{})
+	dir := t.TempDir()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "import-guards.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
 	return &hookScope{
 		ctx:     context.Background(),
@@ -219,33 +223,58 @@ msgstr "新"
 	}
 }
 
-func TestPurgeRetiredS7TermsEmptyLangSkipped(t *testing.T) {
+func TestPurgeRetiredS7TermsRecordsAffectedLangs(t *testing.T) {
 	rs := newInternalTestScope(t)
 	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := i18nmodels.TranslationTermTableName("auth")
-	row := i18nmodels.TranslationTerm{
-		Application: "auth",
-		Module:      "auth",
-		Lang:        "zh_CN",
-		Scope:       "a@t",
-		Src:         "Hello",
-		Value:       "你好",
-		Kind:        "field_label",
-		Source:      i18nmodels.SourcePackaged,
+	rows := []i18nmodels.TranslationTerm{
+		{
+			Application: "auth",
+			Module:      "auth",
+			Lang:        "zh_CN",
+			Scope:       "a@t",
+			Src:         "Hello",
+			Value:       "你好",
+			Kind:        "field_label",
+			Source:      i18nmodels.SourcePackaged,
+		},
+		{
+			Application: "auth",
+			Module:      "auth",
+			Lang:        "   ",
+			Scope:       "a@blank",
+			Src:         "BlankLang",
+			Value:       "x",
+			Kind:        "menu",
+			Source:      i18nmodels.SourcePackaged,
+		},
 	}
-	if err := rs.Session().Table(table).Create(&row).Error; err != nil {
-		t.Fatal(err)
+	for i := range rows {
+		if err := rs.Session().Table(table).Create(&rows[i]).Error; err != nil {
+			t.Fatal(err)
+		}
 	}
 	affected, purged, err := purgeRetiredS7Terms(rs.Session(), table, "auth")
 	if err != nil {
 		t.Fatalf("purge: %v", err)
 	}
-	if purged < 1 {
+	if purged < 2 {
 		t.Fatalf("purged=%d", purged)
 	}
 	if _, ok := affected["zh_CN"]; !ok {
 		t.Fatalf("affected=%#v", affected)
+	}
+	// Whitespace-only langs are purged from the table but omitted from the affected map.
+	if _, ok := affected[""]; ok {
+		t.Fatalf("blank lang must not appear in affected map: %#v", affected)
+	}
+	var remaining int64
+	if err := rs.Session().Table(table).Where("module = ?", "auth").Count(&remaining).Error; err != nil {
+		t.Fatal(err)
+	}
+	if remaining != 0 {
+		t.Fatalf("retired kinds should be deleted, remaining=%d", remaining)
 	}
 }

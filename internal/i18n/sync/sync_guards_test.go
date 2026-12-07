@@ -127,9 +127,6 @@ func TestWithoutFlagAndUnreadablePoPath(t *testing.T) {
 		t.Fatalf("nil flags = %#v", got)
 	}
 
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
-		return
-	}
 	root := t.TempDir()
 	i18nDir := filepath.Join(root, "i18n")
 	if err := os.MkdirAll(i18nDir, 0o755); err != nil {
