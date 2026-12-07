@@ -16,6 +16,7 @@ import (
 )
 
 func TestExecuteInstallModuleGenRuntimeProtoCommitFailureRollsBackProto(t *testing.T) {
+	t.Parallel()
 	const opID = "runtime-proto-commit-fail"
 	rootDir := t.TempDir()
 	modulesRoot := filepath.Join(rootDir, "modules")

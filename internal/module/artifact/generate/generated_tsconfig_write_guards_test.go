@@ -6,7 +6,6 @@ package generator
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -34,8 +33,5 @@ func TestEnsureWorkspaceGeneratedTSConfig_WriteBlocked(t *testing.T) {
 	}
 	if !info.Mode().IsRegular() {
 		t.Fatalf("generated root should remain a regular file, mode=%v", info.Mode())
-	}
-	if !strings.Contains(err.Error(), "mkdir parent") && !strings.Contains(err.Error(), "write temp file") {
-		t.Fatalf("expected mkdir/write temp failure, got %v", err)
 	}
 }

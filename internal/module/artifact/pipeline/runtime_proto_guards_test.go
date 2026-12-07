@@ -165,6 +165,10 @@ func TestExecuteUpgradeRuntimeProtoMirrorFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected app-stage runtime proto mirror failure")
 	}
+	msg := err.Error()
+	if !strings.Contains(msg, "missing-target") && !strings.Contains(msg, "no such file") {
+		t.Fatalf("expected runtime proto mirror failure from broken symlink, got %v", err)
+	}
 }
 
 func TestExecuteInstallSkipsPostInstallGenerationForBlankApplication(t *testing.T) {
