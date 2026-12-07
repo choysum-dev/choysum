@@ -7,17 +7,20 @@ import (
 	"context"
 	"errors"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-func setupIssueTaskJobTokenBufconn(t *testing.T, environment string, internalKey string, authenticator *fakeAuthenticator) (func(context.Context, string) (*grpc.ClientConn, error), *config.AuthConfig, func()) {
+func setupIssueTaskJobTokenBufconn(t *testing.T, environment string, internalKey string, authenticator *fakeAuthenticator) (func(context.Context, string) (*grpc.ClientConn, error), *config.AuthConfig) {
 	t.Helper()
 	if authenticator == nil {
 		authenticator = &fakeAuthenticator{issueToken: "issued-token", issueExp: 1700000000}
@@ -35,11 +38,16 @@ func setupIssueTaskJobTokenBufconn(t *testing.T, environment string, internalKey
 	server.RegisterService(desc, service)
 	go func() { _ = server.Serve(lis) }()
 
-	var conn *grpc.ClientConn
+	var (
+		conn   *grpc.ClientConn
+		connMu sync.Mutex
+	)
 	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
 		if serviceName != ServiceFullName() {
 			return nil, errors.New("unexpected service")
 		}
+		connMu.Lock()
+		defer connMu.Unlock()
 		if conn != nil {
 			return conn, nil
 		}
@@ -53,30 +61,95 @@ func setupIssueTaskJobTokenBufconn(t *testing.T, environment string, internalKey
 		conn = c
 		return conn, nil
 	}
-	return dialer, runtimeScope.cfg.Auth, func() {
+	t.Cleanup(func() {
 		server.Stop()
+		connMu.Lock()
 		if conn != nil {
 			_ = conn.Close()
 		}
-	}
+		connMu.Unlock()
+		_ = lis.Close()
+	})
+	return dialer, runtimeScope.cfg.Auth
 }
 
-func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
-	var outgoing metadata.MD
+type issueTaskJobTokenCapture struct {
+	incoming metadata.MD
+	invoke   map[string]interface{}
+}
+
+func setupIssueTaskJobTokenCaptureBufconn(t *testing.T) (func(context.Context, string) (*grpc.ClientConn, error), *issueTaskJobTokenCapture) {
+	t.Helper()
+	capture := &issueTaskJobTokenCapture{}
+	reqDesc, err := ReqDesc()
+	if err != nil {
+		t.Fatalf("ReqDesc: %v", err)
+	}
+	methodDesc, err := MethodDesc()
+	if err != nil {
+		t.Fatalf("MethodDesc: %v", err)
+	}
+
+	lis := bufconn.Listen(1024 * 1024)
+	server := grpc.NewServer()
+	serviceDesc := &grpc.ServiceDesc{
+		ServiceName: ServiceFullName(),
+		Methods: []grpc.MethodDesc{{
+			MethodName: string(methodDesc.Name()),
+			Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+				capture.incoming, _ = metadata.FromIncomingContext(ctx)
+				msg := dynamicpb.NewMessage(reqDesc)
+				if err := dec(msg); err != nil {
+					return nil, err
+				}
+				capture.invoke, err = converter.MessageToMap(msg)
+				if err != nil {
+					return nil, err
+				}
+				return nil, errors.New("captured invoke")
+			},
+		}},
+	}
+	server.RegisterService(serviceDesc, nil)
+	go func() { _ = server.Serve(lis) }()
+
+	var (
+		conn   *grpc.ClientConn
+		connMu sync.Mutex
+	)
 	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
 		if serviceName != ServiceFullName() {
 			return nil, errors.New("unexpected service")
 		}
-		return grpc.DialContext(ctx, "capture",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
-				return nil, errors.New("no network required")
-			}),
-			grpc.WithUnaryInterceptor(func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
-				outgoing, _ = metadata.FromOutgoingContext(ctx)
-				return errors.New("captured outgoing metadata")
-			}),
+		connMu.Lock()
+		defer connMu.Unlock()
+		if conn != nil {
+			return conn, nil
+		}
+		c, err := grpc.DialContext(ctx, "bufnet",
+			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
 		)
+		if err != nil {
+			return nil, err
+		}
+		conn = c
+		return conn, nil
 	}
+	t.Cleanup(func() {
+		server.Stop()
+		connMu.Lock()
+		if conn != nil {
+			_ = conn.Close()
+		}
+		connMu.Unlock()
+		_ = lis.Close()
+	})
+	return dialer, capture
+}
+
+func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
+	dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
 	authCfg := &config.AuthConfig{InternalKey: "secret"}
 	_, err := IssueTaskJobToken(context.Background(), authCfg, "production", dialer, IssueRequest{
 		JobId:             "job-prod",
@@ -88,8 +161,17 @@ func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected invoke to stop after metadata capture")
 	}
-	if vals := outgoing.Get(internalKeyHeader); len(vals) != 0 {
-		t.Fatalf("production must not attach internal key header, metadata=%#v", outgoing)
+	if capture.invoke == nil {
+		t.Fatal("expected invoke payload to be captured")
+	}
+	if got := capture.invoke["job_id"]; got != "job-prod" {
+		t.Fatalf("job_id = %#v, want job-prod", got)
+	}
+	if got := capture.invoke["target_app"]; got != "auth" {
+		t.Fatalf("target_app = %#v, want auth", got)
+	}
+	if vals := capture.incoming.Get(internalKeyHeader); len(vals) != 0 {
+		t.Fatalf("production must not attach internal key header, metadata=%#v", capture.incoming)
 	}
 }
 
@@ -102,21 +184,7 @@ func TestIssueTaskJobTokenSkipsAttachingBlankOrNilAuthInternalKey(t *testing.T) 
 		{name: "nil auth config", cfg: nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var outgoing metadata.MD
-			dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-				if serviceName != ServiceFullName() {
-					return nil, errors.New("unexpected service")
-				}
-				return grpc.DialContext(ctx, "capture",
-					grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
-						return nil, errors.New("no network required")
-					}),
-					grpc.WithUnaryInterceptor(func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
-						outgoing, _ = metadata.FromOutgoingContext(ctx)
-						return errors.New("captured outgoing metadata")
-					}),
-				)
-			}
+			dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
 			_, err := IssueTaskJobToken(context.Background(), tc.cfg, "development", dialer, IssueRequest{
 				JobId:             "job-meta",
 				TargetApp:         "auth",
@@ -128,19 +196,27 @@ func TestIssueTaskJobTokenSkipsAttachingBlankOrNilAuthInternalKey(t *testing.T) 
 			if err == nil {
 				t.Fatal("expected invoke to stop after metadata capture")
 			}
-			if vals := outgoing.Get(internalKeyHeader); len(vals) != 0 {
-				t.Fatalf("must not attach internal key header, metadata=%#v", outgoing)
+			if capture.invoke == nil {
+				t.Fatal("expected invoke payload to be captured")
+			}
+			if got := capture.invoke["job_id"]; got != "job-meta" {
+				t.Fatalf("job_id = %#v, want job-meta", got)
+			}
+			if got := capture.invoke["target_app"]; got != "auth" {
+				t.Fatalf("target_app = %#v, want auth", got)
+			}
+			if vals := capture.incoming.Get(internalKeyHeader); len(vals) != 0 {
+				t.Fatalf("must not attach internal key header, metadata=%#v", capture.incoming)
 			}
 		})
 	}
 }
 
 func TestIssueTaskJobTokenTrimsAccessTokenFromResponse(t *testing.T) {
-	dialer, authCfg, cleanup := setupIssueTaskJobTokenBufconn(t, "development", "secret", &fakeAuthenticator{
+	dialer, authCfg := setupIssueTaskJobTokenBufconn(t, "development", "secret", &fakeAuthenticator{
 		issueToken: "  trimmed-token  ",
 		issueExp:   42,
 	})
-	defer cleanup()
 
 	resp, err := IssueTaskJobToken(context.Background(), authCfg, "development", dialer, IssueRequest{
 		JobId:             "job-trim",
@@ -158,8 +234,7 @@ func TestIssueTaskJobTokenTrimsAccessTokenFromResponse(t *testing.T) {
 }
 
 func TestIssueTaskJobTokenRejectsInvalidPayload(t *testing.T) {
-	dialer, authCfg, cleanup := setupIssueTaskJobTokenBufconn(t, "development", "secret", nil)
-	defer cleanup()
+	dialer, authCfg := setupIssueTaskJobTokenBufconn(t, "development", "secret", nil)
 
 	_, err := IssueTaskJobToken(context.Background(), authCfg, "development", dialer, IssueRequest{
 		JobId:      "job-bad",

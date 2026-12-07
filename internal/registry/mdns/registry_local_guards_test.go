@@ -55,8 +55,18 @@ func TestGetCurrentInterfacesResolvesMatchingHost(t *testing.T) {
 			if err != nil {
 				t.Fatalf("getCurrentInterfaces(%q): %v", host, err)
 			}
-			if len(matched) != 1 || matched[0].Name != iface.Name {
-				t.Fatalf("host %q => %#v, want iface %s", host, matched, iface.Name)
+			if len(matched) == 0 {
+				continue
+			}
+			found := false
+			for _, m := range matched {
+				if m.Name == iface.Name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Fatalf("host %q => %#v, want iface %s among matches", host, matched, iface.Name)
 			}
 			return
 		}

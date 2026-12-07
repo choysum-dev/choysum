@@ -47,4 +47,10 @@ func TestRuntimeOptionsFromScopeNilAndFilteredSkipMethods(t *testing.T) {
 			t.Fatalf("unexpected skip method %q in %#v", method, got.entryAuthSkipMethods)
 		}
 	}
+	for _, method := range got.entryAuthSkipMethods {
+		switch method {
+		case "  ", "auth.User/Open", "auth.User/Register":
+			t.Fatalf("unexpected skip method %q", method)
+		}
+	}
 }
