@@ -11,6 +11,13 @@ import (
 
 func TestFindParserResultByPath_EmptyAndMiss(t *testing.T) {
 	t.Parallel()
+	if got := (*BasePlugin)(nil).FindParserResultByPath("any.ts"); got != nil {
+		t.Fatalf("nil receiver = %#v", got)
+	}
+	if got := (&BasePlugin{}).FindParserResultByPath("any.ts"); got != nil {
+		t.Fatalf("nil ParserResults = %#v", got)
+	}
+
 	plugin := &BasePlugin{
 		ParserResults: []*parser.ParserResult{
 			{Path: "a.ts", RawContent: "a"},
@@ -33,5 +40,14 @@ func TestFindParserResultByPath_EmptyAndMiss(t *testing.T) {
 	}
 	if got := plugin.FindParserResultByPath("missing.ts"); got != nil {
 		t.Fatalf("index miss = %#v", got)
+	}
+
+	plugin.ParserResults = append(plugin.ParserResults, &parser.ParserResult{Path: "c.ts", RawContent: "c"})
+	if got := plugin.FindParserResultByPath("c.ts"); got != nil {
+		t.Fatalf("stale index must not see unindexed append: %#v", got)
+	}
+	plugin.rebuildParserResultsByPath()
+	if got := plugin.FindParserResultByPath("c.ts"); got == nil || got.RawContent != "c" {
+		t.Fatalf("rebuilt index miss for append = %#v", got)
 	}
 }
