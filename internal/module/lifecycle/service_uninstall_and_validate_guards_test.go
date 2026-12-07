@@ -21,8 +21,8 @@ func TestServiceUninstallTrimsNameAndRejectsEmpty(t *testing.T) {
 	if err := svc.Uninstall(context.Background(), UninstallRequest{Name: "   "}); err == nil || !strings.Contains(err.Error(), "module name is empty") {
 		t.Fatalf("blank uninstall = %v", err)
 	}
-	if err := svc.Uninstall(context.Background(), UninstallRequest{Name: "missing-module"}); err == nil {
-		t.Fatal("expected missing module uninstall to fail")
+	if err := svc.Uninstall(context.Background(), UninstallRequest{Name: "  missing-module  "}); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("padded missing uninstall = %v", err)
 	}
 }
 
@@ -48,6 +48,11 @@ func TestModuleUninstallerValidateRejectsWrongStatus(t *testing.T) {
 
 func TestLogUpgradeStepNilReceiver(t *testing.T) {
 	t.Parallel()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("nil receiver must be a no-op, panicked: %v", r)
+		}
+	}()
 	(*moduleUpgrader)(nil).logUpgradeStep("demo", "prepare", time.Now())
 }
 
