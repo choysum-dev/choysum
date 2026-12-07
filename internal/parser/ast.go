@@ -210,15 +210,6 @@ type TsParser struct {
 	ImportsMap     map[string]*Import
 	DynamicImports []*Import
 	ExportsMap     map[string]*Export
-	// jsonMarshal overrides encoding/json.Marshal for decorator argument serialization (tests).
-	jsonMarshal func(any) ([]byte, error)
-}
-
-func (p *TsParser) marshalDecoratorJSON(v any) ([]byte, error) {
-	if p != nil && p.jsonMarshal != nil {
-		return p.jsonMarshal(v)
-	}
-	return json.Marshal(v)
 }
 
 type tsgoImportExportCtx struct {
@@ -950,7 +941,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := p.marshalDecoratorJSON(value)
+			jsonValue, err := json.Marshal(value)
 			if err != nil {
 				return nil, err
 			}
@@ -960,7 +951,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := p.marshalDecoratorJSON(value)
+			jsonValue, err := json.Marshal(value)
 			if err != nil {
 				return nil, err
 			}
@@ -970,7 +961,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := p.marshalDecoratorJSON(value)
+			jsonValue, err := json.Marshal(value)
 			if err != nil {
 				return nil, err
 			}

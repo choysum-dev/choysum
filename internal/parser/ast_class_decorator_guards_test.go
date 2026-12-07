@@ -144,7 +144,7 @@ export default class Svc {
 }
 
 func TestTsgoParseClassNode_SkipsNilMembers(t *testing.T) {
-	t.Parallel()
+	// Not parallel: temporarily mutates class Members.Nodes on the parsed AST.
 	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/members.ts",
 		"export default class M { value: number }\n")
 	classNode := p.tsgoFindClassNode(ctx, "")

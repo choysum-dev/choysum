@@ -40,7 +40,7 @@ import { defineComponent } from 'vue'
 export default defineComponent()
 `
 	result, err = parseVueComponentWithTSGo(nil, filepath.Join(t.TempDir(), "noargs.ts"), bad)
-	if err != nil || result == nil {
+	if err != nil || result == nil || len(result.componentPropertys) != 0 {
 		t.Fatalf("noargs = %#v %v", result, err)
 	}
 }

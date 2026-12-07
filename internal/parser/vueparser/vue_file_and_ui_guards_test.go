@@ -25,8 +25,8 @@ const n = ref(1)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	if result.VueComponent == nil || result.VueComponent.Name != "SetupOverride" {
-		t.Fatalf("component = %#v", result.VueComponent)
+	if result == nil || result.VueComponent == nil || result.VueComponent.Name != "SetupOverride" {
+		t.Fatalf("component = %#v", result)
 	}
 }
 
@@ -110,6 +110,14 @@ func TestLineColumnForOffset_OutOfRange(t *testing.T) {
 	line, col := lineColumnForOffset("abc", 2)
 	if line != 1 || col != 3 {
 		t.Fatalf("offset 2 = %d,%d want 1,3", line, col)
+	}
+	line, col = lineColumnForOffset("abc", 99)
+	if line != 1 || col != 4 {
+		t.Fatalf("offset 99 = %d,%d want clamped end 1,4", line, col)
+	}
+	line, col = lineColumnForOffset("abc", -1)
+	if line != 1 || col != 1 {
+		t.Fatalf("offset -1 = %d,%d want 1,1", line, col)
 	}
 }
 

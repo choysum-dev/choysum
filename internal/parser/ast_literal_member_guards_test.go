@@ -4,7 +4,6 @@
 package parser
 
 import (
-	"errors"
 	"testing"
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
@@ -129,27 +128,6 @@ export default class Gen<T> {
 		if err != nil || method == nil || method.Name != name {
 			t.Fatalf("%s method = %#v %v", name, method, err)
 		}
-	}
-}
-
-func TestTsgoParseClassNode_DecoratorFailureStopsClass(t *testing.T) {
-	t.Parallel()
-	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/baddec.ts",
-		"import { D } from './d'\n@D({ v: 1 })\nexport default class X {}\n")
-	p.jsonMarshal = func(any) ([]byte, error) {
-		return nil, errors.New("marshal failed")
-	}
-	t.Cleanup(func() { p.jsonMarshal = nil })
-	classNode := p.tsgoFindClassNode(ctx, "")
-	decNode := classNode.Decorators()[0]
-	_, err := p.tsgoParseDecorator(ctx, decNode)
-	if err == nil {
-		t.Fatal("expected decorator conversion to fail")
-	}
-	p.ImportsMap = ctx.imports
-	p.ExportsMap = ctx.exports
-	if _, err2 := p.tsgoParseClassNode(""); err2 == nil {
-		t.Fatal("expected class parse to fail when decorator conversion fails")
 	}
 }
 

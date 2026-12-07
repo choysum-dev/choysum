@@ -54,11 +54,14 @@ export * from './wild_a'
 export * from './wild_b'
 `
 	_, ctx := mustParseTSGoCtx(t, path, content)
-	if len(ctx.imports) < 2 {
-		t.Fatalf("imports = %#v", ctx.imports)
+	if ctx.imports["Local"] == nil || ctx.imports["Local"].ReferenceIdent != "Renamed" {
+		t.Fatalf("Local import = %#v", ctx.imports["Local"])
 	}
 	if ctx.exports["Out"] == nil || ctx.exports["Out"].ReferenceIdent != "Renamed" {
 		t.Fatalf("Out export = %#v", ctx.exports["Out"])
+	}
+	if ctx.exports["Wrapper"] == nil || ctx.exports["Wrapper"].ReferenceIdent != "default" {
+		t.Fatalf("Wrapper export = %#v", ctx.exports["Wrapper"])
 	}
 	wild := ctx.exports["*"]
 	if wild == nil || len(wild.Wildcard) != 2 {

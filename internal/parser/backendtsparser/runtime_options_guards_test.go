@@ -14,13 +14,13 @@ import (
 
 type plainNoFactoryScope struct{}
 
-func (plainNoFactoryScope) Run(func(scope.Scope) error) error       { return nil }
-func (plainNoFactoryScope) Transactor() scope.Transactor            { return nil }
-func (plainNoFactoryScope) Session() *scope.Session                 { return nil }
-func (plainNoFactoryScope) WithContext(context.Context) scope.Scope { return plainNoFactoryScope{} }
-func (plainNoFactoryScope) Context() context.Context                { return context.Background() }
-func (plainNoFactoryScope) Logger() *slog.Logger                    { return slog.Default() }
-func (plainNoFactoryScope) Config() *config.Config                  { return nil }
+func (plainNoFactoryScope) Run(func(scope.Scope) error) error         { return nil }
+func (plainNoFactoryScope) Transactor() scope.Transactor              { return nil }
+func (plainNoFactoryScope) Session() *scope.Session                   { return nil }
+func (plainNoFactoryScope) WithContext(context.Context) scope.Scope   { return plainNoFactoryScope{} }
+func (plainNoFactoryScope) Context() context.Context                  { return context.Background() }
+func (plainNoFactoryScope) Logger() *slog.Logger                      { return slog.Default() }
+func (plainNoFactoryScope) Config() *config.Config                    { return nil }
 
 func TestNewRuntimeOptionsAndFromScopeGuards(t *testing.T) {
 	t.Parallel()
