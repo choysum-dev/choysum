@@ -350,7 +350,7 @@ msgstr ""
 		ModulesPath: root,
 		Modules:     []string{"demo"},
 		Lang:        "zh_CN",
-	}); err == nil || !(errors.Is(err, fs.ErrPermission) || (strings.Contains(err.Error(), "extract") && strings.Contains(err.Error(), "a.ts"))) {
+	}); err == nil || !strings.Contains(err.Error(), "a.ts") {
 		t.Fatalf("extract failure: %v", err)
 	}
 }

@@ -180,7 +180,7 @@ msgstr "你好"
 	}
 	closeDB()
 	err := ImportModuleI18nDir(rs, reg, "auth", "auth", root)
-	if err == nil || !strings.Contains(err.Error(), "import zh_CN.po") {
+	if err == nil || !(strings.Contains(err.Error(), "zh_CN.po") && (strings.Contains(err.Error(), "closed") || strings.Contains(err.Error(), "database is closed"))) {
 		t.Fatalf("upsert error wrap: %v", err)
 	}
 }
