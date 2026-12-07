@@ -15,13 +15,25 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/choysum-dev/choysum/internal/testing/scopetest"
+	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
+	"gorm.io/gorm"
 )
 
 func TestNewDbNilLoggerUsesDiscardHandler(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "nil-logger.db")
-	db := newDb(context.Background(), scope.DatabaseRuntimeOptions{Dialect: "sqlite", DSN: dsn}, nil)
+
+	var db *gorm.DB
+	func() {
+		defer func() {
+			if recover() != nil {
+				t.Fatal("newDb with nil logger must not panic on sqlite open")
+			}
+		}()
+		db = newDb(context.Background(), scope.DatabaseRuntimeOptions{Dialect: "sqlite", DSN: dsn}, nil)
+	}()
 	if db == nil {
 		t.Fatal("expected db with nil logger")
 	}
@@ -30,6 +42,16 @@ func TestNewDbNilLoggerUsesDiscardHandler(t *testing.T) {
 		t.Fatalf("db.DB: %v", err)
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := sqlDB.Ping(); err != nil {
+		t.Fatalf("Ping with nil logger db: %v", err)
+	}
+
+	runtimeScope := newDefaultScopeFromInput(context.Background(), scopetest.FactoryInputFromConfig(&config.Config{
+		Db: &config.DbConfig{Dialect: "sqlite", DSN: dsn},
+	}), nil)
+	if runtimeScope == nil || runtimeScope.Session() == nil {
+		t.Fatal("expected live scope when factory input uses nil logger")
+	}
 }
 
 func TestSQLiteFilePathFromDSNParseFailure(t *testing.T) {
@@ -73,6 +95,9 @@ func TestEnsureMySQLTimezoneTablesViaProbeDriver(t *testing.T) {
 			t.Cleanup(func() { _ = sqlDB.Close() })
 
 			err = ensureMySQLTimezoneTables(sqlDB)
+			if regCount.Load() != 1 {
+				t.Fatalf("probe driver Open calls = %d, want 1", regCount.Load())
+			}
 			if tc.wantErr == "" {
 				if err != nil {
 					t.Fatalf("ensureMySQLTimezoneTables = %v, want nil", err)

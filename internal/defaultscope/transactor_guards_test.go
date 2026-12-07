@@ -12,6 +12,15 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
+func defaultTransactionFromTest(t *testing.T, tx scope.Transaction) *defaultTransaction {
+	t.Helper()
+	localTx, ok := tx.(*defaultTransaction)
+	if !ok {
+		t.Fatalf("transaction type %T, want *defaultTransaction", tx)
+	}
+	return localTx
+}
+
 func TestTransactorDoGuards(t *testing.T) {
 	t.Parallel()
 	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
@@ -143,6 +152,14 @@ func TestTransactorNestedCommitsThroughSavepoint(t *testing.T) {
 	if nestedCount != 1 {
 		t.Fatalf("nested-ok count = %d, want 1", nestedCount)
 	}
+
+	var outerCount int64
+	if err := runtimeScope.Session().Model(&runRecord{}).Where("name = ?", "outer-nested-ok").Count(&outerCount).Error; err != nil {
+		t.Fatalf("Count outer-nested-ok: %v", err)
+	}
+	if outerCount != 1 {
+		t.Fatalf("outer-nested-ok count = %d, want 1", outerCount)
+	}
 }
 
 func TestTransactorNestedRollbackCauseWithoutHandlerError(t *testing.T) {
@@ -157,7 +174,7 @@ func TestTransactorNestedRollbackCauseWithoutHandlerError(t *testing.T) {
 			if err := nestedScope.Session().Create(&runRecord{Name: "nested-marked"}).Error; err != nil {
 				return err
 			}
-			nestedTx.(*defaultTransaction).markRollback(cause)
+			defaultTransactionFromTest(t, nestedTx).markRollback(cause)
 			return nil
 		})
 		if !errors.Is(innerErr, cause) {
@@ -175,6 +192,14 @@ func TestTransactorNestedRollbackCauseWithoutHandlerError(t *testing.T) {
 	}
 	if markedCount != 0 {
 		t.Fatalf("nested-marked count = %d, want 0 (rolled back to savepoint)", markedCount)
+	}
+
+	var outerAfterCount int64
+	if err := runtimeScope.Session().Model(&runRecord{}).Where("name = ?", "outer-after-mark").Count(&outerAfterCount).Error; err != nil {
+		t.Fatalf("Count outer-after-mark: %v", err)
+	}
+	if outerAfterCount != 1 {
+		t.Fatalf("outer-after-mark count = %d, want 1 (committed after nested rollback cause)", outerAfterCount)
 	}
 }
 
@@ -230,7 +255,7 @@ func TestTransactorRunNestedJoinsRollbackErrors(t *testing.T) {
 	nestedErr := errors.New("nested failure")
 	rollbackErr := errors.New("rollback to savepoint failed")
 	err := runtimeScope.Transactor().Required(context.Background(), func(txScope scope.Scope, tx scope.Transaction) error {
-		parent := &stubParentTransaction{inner: tx.(*defaultTransaction), rollbackToErr: rollbackErr}
+		parent := &stubParentTransaction{inner: defaultTransactionFromTest(t, tx), rollbackToErr: rollbackErr}
 		transactor := txScope.Transactor().(*defaultTransactor)
 		joined := transactor.runNested(tx.Context(), parent, scope.TransactionOptions{SavepointName: "join_sp"}, func(scope.Scope, scope.Transaction) error {
 			return nestedErr
