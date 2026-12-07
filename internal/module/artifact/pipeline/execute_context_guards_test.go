@@ -91,6 +91,7 @@ func TestExecuteUpgradeUsesModuleNameFallbackInProgress(t *testing.T) {
 }
 
 func TestExecuteInstallPendingModuleGenRollbackFailureLogsWarning(t *testing.T) {
+	t.Parallel()
 	const opID = "pending-rollback-fail"
 	rootDir := t.TempDir()
 	modulesRoot := filepath.Join(rootDir, "modules")

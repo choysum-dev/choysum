@@ -13,6 +13,9 @@ import (
 
 func TestWriteFileAtomicWriteFailure(t *testing.T) {
 	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses directory permission bits")
+	}
 	root := t.TempDir()
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		t.Fatal(err)

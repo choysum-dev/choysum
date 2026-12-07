@@ -20,15 +20,14 @@ import (
 )
 
 func TestExecuteAppStageManifestRollbackLogsWarning(t *testing.T) {
+	t.Parallel()
 	rootDir := t.TempDir()
 	distRoot := filepath.Join(rootDir, "dist")
 	modulesRoot := filepath.Join(rootDir, "modules")
 	const opID = "manifest-rollback-log"
 	manifestPath := filepath.Join(distRoot, distmanifest.DistManifestFileName)
 
-	// Block rollback restore for committed proto by pre-creating failed-new sibling later;
-	// force proto commit failure during phase 2 after manifest committed with separate op.
-	// Simpler: commit manifest then fail web commit and assert manifest rollback log.
+	// Block web CommitKeepBackup backup dir so phase-2 web commit fails after dist/proto commit.
 	var logBuf bytes.Buffer
 	root := &meta.Module{Name: "base", ApplicationStr: "crm"}
 	webTarget := filepath.Join(modulesRoot, "api", "web", "crm")
@@ -82,12 +81,20 @@ func TestExecuteAppStageManifestRollbackLogsWarning(t *testing.T) {
 		t.Fatal("expected web commit failure during phase 2")
 	}
 	logs := logBuf.String()
-	if !strings.Contains(logs, "pipeline rollback failed") && !strings.Contains(logs, "pipeline rolled back") {
-		t.Fatalf("expected rollback log, got %q", logs)
+	if !strings.Contains(logs, "pipeline web commit failed") {
+		t.Fatalf("expected web commit failure log, got %q", logs)
+	}
+	protoTarget := filepath.Join(modulesRoot, "api", "proto", "crm")
+	if !strings.Contains(logs, "pipeline rolled back") || !strings.Contains(logs, protoTarget) {
+		t.Fatalf("expected proto rollback warning log, got %q", logs)
+	}
+	if strings.Contains(logs, distmanifest.DistManifestFileName) {
+		t.Fatalf("dist manifest must not be committed before web commit; logs %q", logs)
 	}
 }
 
 func TestExecuteCanceledDuringProtoCommitPhase(t *testing.T) {
+	t.Parallel()
 	rootDir := t.TempDir()
 	distRoot := filepath.Join(rootDir, "dist")
 	modulesRoot := filepath.Join(rootDir, "modules")

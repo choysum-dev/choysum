@@ -85,9 +85,9 @@ func TestExecuteInstallRuntimeProtoMirrorFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected runtime proto mirror failure")
 	}
-	if !strings.Contains(err.Error(), "missing-target") && !strings.Contains(err.Error(), "no such file") {
-		// platform-specific symlink read errors
-		t.Logf("mirror error: %v", err)
+	msg := err.Error()
+	if !strings.Contains(msg, "missing-target") && !strings.Contains(msg, "no such file") {
+		t.Fatalf("expected runtime proto mirror failure from broken symlink, got %v", err)
 	}
 }
 

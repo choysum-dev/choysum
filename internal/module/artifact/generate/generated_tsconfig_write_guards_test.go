@@ -25,7 +25,17 @@ func TestEnsureWorkspaceGeneratedTSConfig_WriteBlocked(t *testing.T) {
 	}
 
 	_, err = ensureWorkspaceGeneratedTSConfig(runtimeScope)
-	if err == nil || (!strings.Contains(err.Error(), "mkdir parent") && !strings.Contains(err.Error(), "write temp file")) {
-		t.Fatalf("expected write failure, got %v", err)
+	if err == nil {
+		t.Fatal("expected write failure")
+	}
+	info, statErr := os.Stat(generatedRoot)
+	if statErr != nil {
+		t.Fatalf("generated root should remain a regular file: %v", statErr)
+	}
+	if !info.Mode().IsRegular() {
+		t.Fatalf("generated root should remain a regular file, mode=%v", info.Mode())
+	}
+	if !strings.Contains(err.Error(), "mkdir parent") && !strings.Contains(err.Error(), "write temp file") {
+		t.Fatalf("expected mkdir/write temp failure, got %v", err)
 	}
 }
