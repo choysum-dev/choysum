@@ -151,7 +151,7 @@ func TestPoolExecutePrefersFinishedResultForCanceledContext(t *testing.T) {
 	exec := &JsExecutor{options: &JsExecutorOption{
 		minPoolSize:     1,
 		maxPoolSize:     1,
-		queueSize:       64,
+		queueSize:       256,
 		createThreshold: 1,
 		selectThreshold: 1,
 	}}
@@ -164,18 +164,29 @@ func TestPoolExecutePrefersFinishedResultForCanceledContext(t *testing.T) {
 	ids := []uint32{1}
 	p.threadIds.Store(&ids)
 	atomic.StoreUint32(&p.threadCount, 1)
+	// The worker is not started. Close its channels so a later stop cannot
+	// block on an action nobody will receive.
+	t.Cleanup(th.closeOwnedChannels)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
+
+	missing := newTask(ctx, &jsengine.JsRequest{Id: "missing-result"})
+	got, err := p.execute(missing)
+	if got != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("execute(no result) = (%v, %v), want context.Canceled", got, err)
+	}
+
+	// The result is already buffered and the context is already canceled, so
+	// both select arms return that response. Repeating the call covers the
+	// ctx.Done arm without the assertion depending on which arm is chosen.
 	want := &jsengine.JsResponse{Id: "already-finished"}
-	// Both the canceled context and the buffered result are ready. select chooses
-	// one at random, so repeat until the finished-result arm inside ctx.Done has run.
-	for i := 0; i < 64; i++ {
+	for range 128 {
 		task := newTask(ctx, &jsengine.JsRequest{Id: "already-finished"})
 		task.resultChan <- &taskResult{response: want}
-		got, err := p.execute(task)
+		got, err = p.execute(task)
 		if err != nil || got != want {
-			t.Fatalf("execute() = (%v, %v), want the buffered response", got, err)
+			t.Fatalf("execute(buffered) = (%v, %v), want the buffered response", got, err)
 		}
 	}
 }

@@ -13,8 +13,12 @@ import (
 
 // makeWorkingDirectoryUnsearchable removes search permission on the process
 // working directory so os.Getwd and filepath.Abs of relative paths fail.
+// Callers must not use t.Parallel: t.Chdir changes the process working directory.
 func makeWorkingDirectoryUnsearchable(t *testing.T) {
 	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses directory permission checks")
+	}
 
 	dir := t.TempDir()
 	t.Chdir(dir)
@@ -23,7 +27,7 @@ func makeWorkingDirectoryUnsearchable(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
 	if _, err := os.Getwd(); err == nil {
-		t.Fatal("expected Getwd to fail when the working directory is not searchable")
+		t.Skip("filesystem ignores mode 000")
 	}
 }
 
@@ -135,12 +139,18 @@ func TestApplyPathInvariantsCollapsesRelativePathsWhenCwdIsUnsearchable(t *testi
 }
 
 func TestDefaultConfigPathReportsUnsearchableWorkingDirectory(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses directory permission checks")
+	}
 	dir := t.TempDir()
 	t.Chdir(dir)
 	if err := os.Chmod(dir, 0); err != nil {
 		t.Fatalf("chmod cwd: %v", err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	if _, err := os.Stat("config.yaml"); err == nil || os.IsNotExist(err) {
+		t.Skip("filesystem ignores mode 000")
+	}
 
 	_, err := DefaultConfigPath()
 	if err == nil || os.IsNotExist(err) || !strings.Contains(err.Error(), "stat config file failed") || !strings.Contains(err.Error(), "permission denied") {

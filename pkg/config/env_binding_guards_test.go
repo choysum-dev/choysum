@@ -10,6 +10,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+// TestBindStructEnvSkipsUnexportedFields must not call t.Parallel.
+// t.Setenv updates the process environment.
 func TestBindStructEnvSkipsUnexportedFields(t *testing.T) {
 	type hiddenOnly struct {
 		secret int `mapstructure:"secret"`
