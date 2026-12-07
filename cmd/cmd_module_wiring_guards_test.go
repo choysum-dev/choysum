@@ -323,8 +323,11 @@ func TestRunModuleSearchRemote_TabulatesMatches(t *testing.T) {
 
 func TestRunModuleInfoRemote_FilteredCatalogMarshalPath(t *testing.T) {
 	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
-		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
-		VersionCLIRanges: map[string]string{"v1.0.0": ">=1.0.0 <2.0.0"},
+		Name: "auth", LatestVersion: "v3.0.0", Versions: []string{"v1.0.0", "v3.0.0"},
+		VersionCLIRanges: map[string]string{
+			"v1.0.0": ">=1.0.0 <2.0.0",
+			"v3.0.0": ">=3.0.0 <4.0.0",
+		},
 	}})
 	defer catalog.Close()
 	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
@@ -336,8 +339,12 @@ func TestRunModuleInfoRemote_FilteredCatalogMarshalPath(t *testing.T) {
 	if err := runModuleInfoRemote(cmd, runtimeScope, opts, "auth", "v1.5.0", false); err != nil {
 		t.Fatalf("filtered info: %v", err)
 	}
-	if !strings.Contains(out.String(), `"name": "auth"`) {
-		t.Fatalf("output = %q", out.String())
+	payload := out.String()
+	if !strings.Contains(payload, `"name": "auth"`) || !strings.Contains(payload, `"v1.0.0"`) {
+		t.Fatalf("expected filtered compatible version, got %q", payload)
+	}
+	if strings.Contains(payload, `"v3.0.0"`) {
+		t.Fatalf("expected incompatible v3.0.0 filtered out, got %q", payload)
 	}
 }
 
