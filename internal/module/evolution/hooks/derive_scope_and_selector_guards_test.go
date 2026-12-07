@@ -17,7 +17,9 @@ type stubScope struct {
 }
 
 func (s *stubScope) WithContext(ctx context.Context) scope.Scope {
-	return &stubScope{ctx: ctx}
+	cp := *s
+	cp.ctx = ctx
+	return &cp
 }
 
 func (s *stubScope) Context() context.Context { return s.ctx }
