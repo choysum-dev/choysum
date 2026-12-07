@@ -17,11 +17,11 @@ func TestTsgoConvertArrayLiteral_SkipsNilElements(t *testing.T) {
 	arr := decl.Initializer.AsArrayLiteralExpression()
 	orig := arr.Elements.Nodes
 	arr.Elements.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { arr.Elements.Nodes = orig })
 	got, err := p.tsgoConvertArrayLiteralToArray(ctx, decl.Initializer)
 	if err != nil || len(got) != 3 {
 		t.Fatalf("array with nil hole = %#v %v", got, err)
 	}
-	arr.Elements.Nodes = orig
 }
 
 func TestTsgoParseExport_SkipsNilSpecifiersInNamedExports(t *testing.T) {
@@ -30,7 +30,9 @@ func TestTsgoParseExport_SkipsNilSpecifiersInNamedExports(t *testing.T) {
 	for _, stmt := range ctx.source.Statements.Nodes {
 		if stmt != nil && stmt.Kind == tsast.KindExportDeclaration {
 			named := stmt.AsExportDeclaration().ExportClause.AsNamedExports()
-			named.Elements.Nodes = append([]*tsast.Node{nil}, named.Elements.Nodes...)
+			orig := named.Elements.Nodes
+			named.Elements.Nodes = append([]*tsast.Node{nil}, orig...)
+			t.Cleanup(func() { named.Elements.Nodes = orig })
 			ctx.parseExport(stmt)
 			break
 		}

@@ -89,7 +89,9 @@ func TestParseImport_SkipsNilImportSpecifiers(t *testing.T) {
 	for _, stmt := range ctx.source.Statements.Nodes {
 		if stmt != nil && stmt.Kind == tsast.KindImportDeclaration {
 			named := stmt.AsImportDeclaration().ImportClause.AsImportClause().NamedBindings.AsNamedImports()
-			named.Elements.Nodes = append([]*tsast.Node{nil}, named.Elements.Nodes...)
+			orig := named.Elements.Nodes
+			named.Elements.Nodes = append([]*tsast.Node{nil}, orig...)
+			t.Cleanup(func() { named.Elements.Nodes = orig })
 			ctx.parseImport(stmt)
 			break
 		}

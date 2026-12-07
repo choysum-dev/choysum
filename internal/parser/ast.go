@@ -16,6 +16,9 @@ import (
 	tspath "github.com/buke/typescript-go-internal/v7/pkg/tspath"
 )
 
+// jsonMarshal is encoding/json.Marshal; tests may override to force marshal failures.
+var jsonMarshal = json.Marshal
+
 type AstTree = tsast.SourceFile
 
 func ParseTSTree(ctx context.Context, path string, content string) (*AstTree, error) {
@@ -941,7 +944,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshal(value)
 			if err != nil {
 				return nil, err
 			}
@@ -951,7 +954,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshal(value)
 			if err != nil {
 				return nil, err
 			}
@@ -961,7 +964,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshal(value)
 			if err != nil {
 				return nil, err
 			}

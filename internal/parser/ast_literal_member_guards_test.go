@@ -4,10 +4,17 @@
 package parser
 
 import (
+	"errors"
 	"testing"
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 )
+
+func swapJSONMarshal(fn func(any) ([]byte, error)) func() {
+	prev := jsonMarshal
+	jsonMarshal = fn
+	return func() { jsonMarshal = prev }
+}
 
 func TestParseImport_EmptyModuleSpecifier(t *testing.T) {
 	t.Parallel()
@@ -77,8 +84,9 @@ func TestTsgoConvertArrayLiteralToMap_WrongKind(t *testing.T) {
 	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/arr.ts", "const a = [1]\n")
 	varNode := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
 	decl := varNode.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration()
-	if _, err := p.tsgoConvertObjectLiteralToMap(ctx, decl.Initializer); err != nil {
-		t.Fatalf("array passed to object convert should yield empty map: %v", err)
+	got, err := p.tsgoConvertObjectLiteralToMap(ctx, decl.Initializer)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("array passed to object convert should yield empty map: %#v %v", got, err)
 	}
 }
 
@@ -129,19 +137,21 @@ export default class Gen<T> {
 }
 
 func TestTsgoParseClassNode_DecoratorFailureStopsClass(t *testing.T) {
-	t.Parallel()
+	t.Cleanup(swapJSONMarshal(func(any) ([]byte, error) {
+		return nil, errors.New("marshal failed")
+	}))
 	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/baddec.ts",
-		"import { D } from './d'\n@D(nested({ bad: circular }))\nexport default class X {}\n")
+		"import { D } from './d'\n@D({ v: 1 })\nexport default class X {}\n")
 	classNode := p.tsgoFindClassNode(ctx, "")
 	decNode := classNode.Decorators()[0]
 	_, err := p.tsgoParseDecorator(ctx, decNode)
-	if err != nil {
-		// Even if nested object conversion fails, ParseClassNode should surface it.
-		p.ImportsMap = ctx.imports
-		p.ExportsMap = ctx.exports
-		if _, err2 := p.tsgoParseClassNode(""); err2 == nil {
-			t.Fatal("expected class parse to fail when decorator conversion fails")
-		}
+	if err == nil {
+		t.Fatal("expected decorator conversion to fail")
+	}
+	p.ImportsMap = ctx.imports
+	p.ExportsMap = ctx.exports
+	if _, err2 := p.tsgoParseClassNode(""); err2 == nil {
+		t.Fatal("expected class parse to fail when decorator conversion fails")
 	}
 }
 

@@ -151,11 +151,11 @@ func TestTsgoParseClassNode_SkipsNilMembers(t *testing.T) {
 	members := classNode.AsClassDeclaration().Members
 	orig := members.Nodes
 	members.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { members.Nodes = orig })
 	p.ImportsMap = ctx.imports
 	p.ExportsMap = ctx.exports
 	class, err := p.tsgoParseClassNode("")
 	if err != nil || class == nil || len(class.MemberVars) != 1 {
 		t.Fatalf("class = %#v err=%v", class, err)
 	}
-	members.Nodes = orig
 }

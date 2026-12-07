@@ -57,8 +57,8 @@ export default defineComponent({ extends: NamedBase })
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	if result.extendsProperty != nil {
-		t.Fatalf("non-default extends should be ignored: %#v", result.extendsProperty)
+	if result == nil || result.extendsProperty != nil {
+		t.Fatalf("non-default extends should be ignored: %#v", result)
 	}
 }
 
@@ -76,8 +76,8 @@ export default defineComponent({})
 	if err != nil {
 		t.Fatalf("parse vue: %v", err)
 	}
-	if result.VueComponent == nil || result.VueComponent.Name != "OverrideName" {
-		t.Fatalf("component name = %#v", result.VueComponent)
+	if result == nil || result.VueComponent == nil || result.VueComponent.Name != "OverrideName" {
+		t.Fatalf("component = %#v", result)
 	}
 
 	_, err = p.Parse(nil, "/virtual/modules/auth/web/views/Broken.vue", `<template><div/></template>`)

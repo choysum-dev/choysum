@@ -128,14 +128,12 @@ func TestParseStrictModelActionTitlesProperty_ErrorPaths(t *testing.T) {
 	for _, tc := range cases {
 		_, _, err := parseStrictModelActionTitlesProperty(tc.in, "auth", nil)
 		if tc.frag == "" {
-			if strings.Contains(tc.in, "{ }") {
-				if err != nil {
-					t.Fatalf("%q: empty object should succeed, got %v", tc.in, err)
-				}
-				continue
+			if err != nil {
+				t.Fatalf("%q: empty object should succeed, got %v", tc.in, err)
 			}
+			continue
 		}
-		if err == nil || (tc.frag != "" && !strings.Contains(err.Error(), tc.frag)) {
+		if err == nil || !strings.Contains(err.Error(), tc.frag) {
 			t.Fatalf("%q err = %v want fragment %q", tc.in, err, tc.frag)
 		}
 	}

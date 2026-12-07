@@ -58,7 +58,7 @@ func TestBuildFieldResolvedSpec_ModelFieldAndSelectionModels(t *testing.T) {
 		Decorators: []*meta.Decorator{{
 			Name: "Field",
 			Arguments: []*meta.Argument{{
-				Type: "ObjectLiteral",
+				Type:  "ObjectLiteral",
 				Value: `{"type":"Reference","modelField":" Model ","selectionModels":[" sandbox.A ","","sandbox.B",42]}`,
 			}},
 		}},
@@ -139,7 +139,6 @@ func TestParseSandboxAmountCurrencyField(t *testing.T) {
 	}
 	t.Fatal("Amount field not found")
 }
-
 
 func TestParseSandboxCurrencyIdRelationModel(t *testing.T) {
 	_, thisFile, _, _ := runtime.Caller(0)
