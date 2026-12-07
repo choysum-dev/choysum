@@ -16,9 +16,6 @@ import (
 	tspath "github.com/buke/typescript-go-internal/v7/pkg/tspath"
 )
 
-// jsonMarshal is encoding/json.Marshal; tests may override to force marshal failures.
-var jsonMarshal = json.Marshal
-
 type AstTree = tsast.SourceFile
 
 func ParseTSTree(ctx context.Context, path string, content string) (*AstTree, error) {
@@ -213,6 +210,15 @@ type TsParser struct {
 	ImportsMap     map[string]*Import
 	DynamicImports []*Import
 	ExportsMap     map[string]*Export
+	// jsonMarshal overrides encoding/json.Marshal for decorator argument serialization (tests).
+	jsonMarshal func(any) ([]byte, error)
+}
+
+func (p *TsParser) marshalDecoratorJSON(v any) ([]byte, error) {
+	if p != nil && p.jsonMarshal != nil {
+		return p.jsonMarshal(v)
+	}
+	return json.Marshal(v)
 }
 
 type tsgoImportExportCtx struct {
@@ -944,7 +950,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := jsonMarshal(value)
+			jsonValue, err := p.marshalDecoratorJSON(value)
 			if err != nil {
 				return nil, err
 			}
@@ -954,7 +960,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := jsonMarshal(value)
+			jsonValue, err := p.marshalDecoratorJSON(value)
 			if err != nil {
 				return nil, err
 			}
@@ -964,7 +970,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := jsonMarshal(value)
+			jsonValue, err := p.marshalDecoratorJSON(value)
 			if err != nil {
 				return nil, err
 			}

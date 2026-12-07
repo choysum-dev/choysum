@@ -198,4 +198,11 @@ func TestParseExcludeMap_FromOptionsNode(t *testing.T) {
 	if len(decls) == 0 {
 		t.Fatal("expected model action decls")
 	}
+	declByID := make(map[string]*parser.UiResourceDecl, len(decls))
+	for _, decl := range decls {
+		declByID[decl.ID] = decl
+	}
+	if declByID["auth.action.user_delete"] != nil || declByID["auth.action.user_copy"] != nil {
+		t.Fatalf("exclude should skip delete/copy actions: %#v", declByID)
+	}
 }

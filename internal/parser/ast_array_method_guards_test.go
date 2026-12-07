@@ -48,6 +48,8 @@ func TestParseImport_SkipsEmptyLocalImportName(t *testing.T) {
 	for _, stmt := range ctx.source.Statements.Nodes {
 		if stmt != nil && stmt.Kind == tsast.KindImportDeclaration {
 			spec := stmt.AsImportDeclaration().ImportClause.AsImportClause().NamedBindings.AsNamedImports().Elements.Nodes[0]
+			origName := spec.AsImportSpecifier().PropertyName
+			t.Cleanup(func() { spec.AsImportSpecifier().PropertyName = origName })
 			spec.AsImportSpecifier().PropertyName = tsast.NewNodeFactory(tsast.NodeFactoryHooks{}).NewIdentifier("")
 			ctx.parseImport(stmt)
 			break

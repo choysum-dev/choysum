@@ -71,9 +71,7 @@ func TestTsgoIsLiteralNodeAndPropertyNameGuards(t *testing.T) {
 	if tsgoIsLiteralNode(nil) {
 		t.Fatal("nil literal")
 	}
-	parser, ctx := mustParseTSGoCtx(t, "/virtual/x.ts", "const o = { 'quoted': 1 }\n")
-	stmt := parser.tsgoFindClassNode(ctx, "")
-	_ = stmt
+	_, ctx := mustParseTSGoCtx(t, "/virtual/x.ts", "const o = { 'quoted': 1 }\n")
 	varStmt := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
 	decl := varStmt.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration()
 	obj := decl.Initializer

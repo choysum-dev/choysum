@@ -10,12 +10,6 @@ import (
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 )
 
-func swapJSONMarshal(fn func(any) ([]byte, error)) func() {
-	prev := jsonMarshal
-	jsonMarshal = fn
-	return func() { jsonMarshal = prev }
-}
-
 func TestParseImport_EmptyModuleSpecifier(t *testing.T) {
 	t.Parallel()
 	_, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/blank.ts", "import Side from ''\n")
@@ -56,6 +50,8 @@ func TestTsgoParseDecorator_SkipsNilArgument(t *testing.T) {
 	decNode := classNode.Decorators()[0]
 	call := decNode.AsDecorator().Expression.AsCallExpression()
 	if call.Arguments != nil {
+		orig := call.Arguments.Nodes
+		t.Cleanup(func() { call.Arguments.Nodes = orig })
 		call.Arguments.Nodes = append(call.Arguments.Nodes, nil)
 	}
 	dec, err := p.tsgoParseDecorator(ctx, decNode)
@@ -137,11 +133,12 @@ export default class Gen<T> {
 }
 
 func TestTsgoParseClassNode_DecoratorFailureStopsClass(t *testing.T) {
-	t.Cleanup(swapJSONMarshal(func(any) ([]byte, error) {
-		return nil, errors.New("marshal failed")
-	}))
+	t.Parallel()
 	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/baddec.ts",
 		"import { D } from './d'\n@D({ v: 1 })\nexport default class X {}\n")
+	p.jsonMarshal = func(any) ([]byte, error) {
+		return nil, errors.New("marshal failed")
+	}
 	classNode := p.tsgoFindClassNode(ctx, "")
 	decNode := classNode.Decorators()[0]
 	_, err := p.tsgoParseDecorator(ctx, decNode)

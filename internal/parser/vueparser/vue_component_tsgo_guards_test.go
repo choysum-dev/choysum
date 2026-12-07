@@ -31,7 +31,7 @@ const inner = defineComponent({ name: 'Inner' })
 export default inner
 `
 	result, err = parseVueComponentWithTSGo(nil, filepath.Join(t.TempDir(), "indirect.ts"), content)
-	if err != nil || result == nil || result.extendsProperty != nil {
+	if err != nil || result == nil || len(result.componentPropertys) != 0 {
 		t.Fatalf("indirect export = %#v %v", result, err)
 	}
 

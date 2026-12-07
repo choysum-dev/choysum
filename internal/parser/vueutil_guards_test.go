@@ -41,7 +41,7 @@ func TestFindVueChildrenWithSameName_VisitedShortCircuit(t *testing.T) {
 	}
 	first := findVueChildrenWithSameName(results, "Dup")
 	second := findVueChildrenWithSameName(append(results, first...), "Dup")
-	if len(first) != 2 || len(second) < 2 {
+	if len(first) != 2 || len(second) != 2 {
 		t.Fatalf("first=%#v second=%#v", first, second)
 	}
 }
