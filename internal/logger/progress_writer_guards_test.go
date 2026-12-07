@@ -108,19 +108,21 @@ func TestProgressLineTTYDoneWithoutActiveBarrierSkipsClear(t *testing.T) {
 }
 
 func TestProgressAwareWriterWriteClearsWhenBarrierMatches(t *testing.T) {
+	// Not parallel: stubConsoleTerminalWriter mutates a package-level var.
 	t.Setenv("NO_COLOR", "")
 	stubConsoleTerminalWriter(t, true)
 
 	buf := bytes.NewBuffer(nil)
 	line := NewProgressLine(buf)
 	line.Update(0, "working")
+	beforeClears := strings.Count(buf.String(), "\r\x1b[K")
 
 	wrapped := wrapProgressAwareWriter(buf).(*progressAwareWriter)
 	if _, err := wrapped.Write([]byte("log\n")); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	out := buf.String()
-	if strings.Count(out, "\r\x1b[K") < 2 {
+	if strings.Count(out, "\r\x1b[K") <= beforeClears {
 		t.Fatalf("expected barrier clear before structured write, got %q", out)
 	}
 }

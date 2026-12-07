@@ -30,6 +30,7 @@ func (s consoleStringer) String() string { return s.text }
 
 func TestNewConsoleHandlerClearsWorkingDirOnLookupError(t *testing.T) {
 	// Not parallel: stubConsoleWorkingDirectory mutates package-level consoleWorkingDirectory.
+	// Non-parallel tests complete before the package's t.Parallel() batch runs.
 	stubConsoleWorkingDirectory(t, "", fmt.Errorf("no cwd"))
 	buf := bytes.NewBuffer(nil)
 	h, ok := newConsoleHandler(buf, slog.LevelInfo).(*consoleHandler)

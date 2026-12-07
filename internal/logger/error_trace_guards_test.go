@@ -52,8 +52,8 @@ func TestCollectErrorFramesIncludesPCAndQuickJS(t *testing.T) {
 	pcs := callerPCs()
 	pcErr := &errWithFrame{frame: frameHolder{frames: pcs}, msg: "pc"}
 	frames := collectErrorFrames(pcErr)
-	if len(frames) == 0 {
-		t.Fatal("expected PC-derived frames")
+	if len(frames) == 0 || frames[0].File == "" {
+		t.Fatalf("expected PC-derived frames with file, got %#v", frames)
 	}
 
 	ptr := &quickjsErr{msg: "js", Stack: "at page.ts:9"}
