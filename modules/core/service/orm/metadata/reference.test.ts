@@ -3,7 +3,7 @@
 
 import {
   assertReferenceWritePairs,
-  dynamicRecordPairError,
+  referencePairError,
   normalizeReferenceUpdatePairs,
   validateModelReferenceFields,
 } from './reference';
@@ -41,26 +41,26 @@ test('validateModelReferenceFields accepts varchar sibling and rejects missing/i
   } as any);
 });
 
-test('dynamicRecordPairError allows both empty / both present and rejects id-only when model key present', () => {
+test('referencePairError allows both empty / both present and rejects id-only when model key present', () => {
   const fm = { type: 'Reference', modelField: 'Model' } as any;
-  expect(dynamicRecordPairError('ResId', fm, { Model: '', ResId: '' })).toBeUndefined();
-  expect(dynamicRecordPairError('ResId', fm, { Model: 'audit.RecordEvent', ResId: 'x' })).toBeUndefined();
-  expect(dynamicRecordPairError('ResId', fm, { Model: 'audit.RecordEvent', ResId: '' })).toBeUndefined();
-  expect(dynamicRecordPairError('ResId', fm, { ResId: 'x' })).toBeUndefined();
-  expect(dynamicRecordPairError('ResId', fm, { Model: '', ResId: 'x' })).toMatch(/requires Model/);
+  expect(referencePairError('ResId', fm, { Model: '', ResId: '' })).toBeUndefined();
+  expect(referencePairError('ResId', fm, { Model: 'audit.RecordEvent', ResId: 'x' })).toBeUndefined();
+  expect(referencePairError('ResId', fm, { Model: 'audit.RecordEvent', ResId: '' })).toBeUndefined();
+  expect(referencePairError('ResId', fm, { ResId: 'x' })).toBeUndefined();
+  expect(referencePairError('ResId', fm, { Model: '', ResId: 'x' })).toMatch(/requires Model/);
   // Create: nonblank id without model key is rejected (no stored sibling).
-  expect(dynamicRecordPairError('ResId', fm, { ResId: 'x' }, 'create')).toMatch(/requires Model/);
-  expect(dynamicRecordPairError('ResId', fm, { ResId: 'x', Model: 'a.b' }, 'create')).toBeUndefined();
+  expect(referencePairError('ResId', fm, { ResId: 'x' }, 'create')).toMatch(/requires Model/);
+  expect(referencePairError('ResId', fm, { ResId: 'x', Model: 'a.b' }, 'create')).toBeUndefined();
 });
 
-test('dynamicRecordPairError enforces selectionModels allowlist', () => {
+test('referencePairError enforces selectionModels allowlist', () => {
   const fm = {
     type: 'Reference',
     modelField: 'Model',
     selectionModels: ['sandbox.A', 'sandbox.B'],
   } as any;
-  expect(dynamicRecordPairError('ResId', fm, { Model: 'sandbox.A', ResId: 'x' })).toBeUndefined();
-  expect(dynamicRecordPairError('ResId', fm, { Model: 'sandbox.Z', ResId: 'x' })).toMatch(/one of/);
+  expect(referencePairError('ResId', fm, { Model: 'sandbox.A', ResId: 'x' })).toBeUndefined();
+  expect(referencePairError('ResId', fm, { Model: 'sandbox.Z', ResId: 'x' })).toMatch(/one of/);
 });
 
 test('assertReferenceWritePairs skips untouched fields on partial update', () => {

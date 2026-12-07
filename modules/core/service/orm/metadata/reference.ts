@@ -61,7 +61,7 @@ export type ReferencePairMode = 'update' | 'create';
  * - When selectionModels is set, rejects a non-blank model outside the allowlist.
  * - Update mode: if the model key is omitted, the existing row model is assumed.
  */
-export function dynamicRecordPairError(
+export function referencePairError(
   fieldName: string,
   fm: FieldMetadata,
   row: Record<string, unknown>,
@@ -140,7 +140,7 @@ export function assertReferenceWritePairs(
   if (!fields || !row) return;
   for (const [fieldName, fm] of fields) {
     if (!fm || fm.type !== 'Reference') continue;
-    const err = dynamicRecordPairError(fieldName, fm, row, mode);
+    const err = referencePairError(fieldName, fm, row, mode);
     if (err) throw new Error(err);
   }
 }

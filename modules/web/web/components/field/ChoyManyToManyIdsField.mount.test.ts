@@ -552,6 +552,34 @@ describe('ChoyManyToManyIdsField mount coverage', () => {
     m.unmount();
   });
 
+  test('createModelStore failure warns and leaves relationStore undefined', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const { binding } = makeBinding({
+        items: [],
+        relationStore: undefined,
+        meta: { type: 'ManyToManyIds' },
+      });
+      const m = mountField({
+        binding,
+        searchList: SearchListStub,
+        targetModel: 'demo.MissingModel.That.Fails',
+      });
+      await flushPromises();
+      await nextTick();
+      const ss = m.setupState() as any;
+      expect(ss.relationStore).toBeFalsy();
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('Failed to create store')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
+
   test('seeds hydrated cache from object draft rows before Search', async () => {
     const search = fnRecorder(async () => [{ Id: 'seed-1', DisplayName: 'FromSearch' }]);
     const { binding } = makeBinding({

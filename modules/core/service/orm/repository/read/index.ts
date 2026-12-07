@@ -13,9 +13,7 @@ export {
 export { executeRepositorySearch } from './search';
 export {
   peelManyToOneIdNestedSelection,
-  peelRefNestedSelection,
   expandManyToOneIdSelection,
-  expandIdSelection,
   ID_SELECTION_EXPAND_IN_CHUNK,
 } from './id_selection_expand';
 export type { IdExpandEntry, IdExpandPlan, IdExpandDial } from './id_selection_expand';

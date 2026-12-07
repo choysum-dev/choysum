@@ -69,14 +69,6 @@ export function peelManyToOneIdNestedSelection(
   meta: ModelMetadata,
   fields: unknown[]
 ): { fields: unknown[]; plan: IdExpandPlan } {
-  return peelRefNestedSelection(meta, fields);
-}
-
-/** @see peelManyToOneIdNestedSelection */
-export function peelRefNestedSelection(
-  meta: ModelMetadata,
-  fields: unknown[]
-): { fields: unknown[]; plan: IdExpandPlan } {
   if (!Array.isArray(fields) || fields.length === 0) {
     return { fields: Array.isArray(fields) ? fields : [], plan: [] };
   }
@@ -88,7 +80,7 @@ export function peelRefNestedSelection(
   for (const field of fields) {
     if (typeof field === 'string') {
       const name = field.trim();
-      // Dedupe when the same root also appears as a peeled Ref nested selection.
+      // Dedupe when the same root also appears as a peeled Id nested selection.
       if (name && !scalarRoots.has(name)) {
         cleaned.push(name);
         scalarRoots.add(name);
@@ -198,19 +190,10 @@ function entryHasLabel(entry: unknown): boolean {
 }
 
 /**
- * Rewrites scalar *Ref FK ids into nested maps/lists using dial Search on the target model.
+ * Rewrites scalar ManyToOneId / ManyToManyIds values into nested maps/lists using dial Search.
  * Soft-fails per target (keeps scalars) when dial or Search fails.
  */
 export async function expandManyToOneIdSelection(
-  records: ObjectRecord[],
-  plan: IdExpandPlan,
-  dialFn: IdExpandDial = defaultDial as IdExpandDial
-): Promise<void> {
-  return expandIdSelection(records, plan, dialFn);
-}
-
-/** @see expandManyToOneIdSelection */
-export async function expandIdSelection(
   records: ObjectRecord[],
   plan: IdExpandPlan,
   dialFn: IdExpandDial = defaultDial as IdExpandDial

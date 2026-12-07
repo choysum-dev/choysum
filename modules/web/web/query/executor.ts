@@ -23,7 +23,7 @@ type ExecutorStoreDeps = {
   createModelStore: CreateModelStore;
 };
 
-function manyToOneRefFields(store: ModelStore<any>): Array<[string, { type?: string; relationModel?: string }]> {
+function manyToOneIdFields(store: ModelStore<any>): Array<[string, { type?: string; relationModel?: string }]> {
   const meta = store.metadata.fields || {};
   return Object.entries(meta).filter(([, f]) => f.type === 'ManyToOneId' && f.relationModel) as Array<
     [string, { type?: string; relationModel?: string }]
@@ -47,7 +47,7 @@ async function hydrateManyToOneIds(store: ModelStore<any>, items: any[], deps: E
   if (!items || items.length === 0) return;
 
   try {
-    const refFields = manyToOneRefFields(store);
+    const refFields = manyToOneIdFields(store);
     if (refFields.length === 0) return;
 
     const batch = new Map<string, Set<string>>();
@@ -95,7 +95,7 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
   if (!rows || rows.length === 0) return;
 
   try {
-    const refFields = new Map(manyToOneRefFields(store));
+    const refFields = new Map(manyToOneIdFields(store));
     if (refFields.size === 0) return;
 
     const batch = new Map<string, Set<string>>();
@@ -138,7 +138,7 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
         }
         if (changed) {
           node.labels = labels;
-          // Only patch Ref aliases on raw.labels so non-Ref (e.g. ManyToOne) labels stay as BE sent them.
+          // Only patch ManyToOneId aliases on raw.labels so non-Id (e.g. ManyToOne) labels stay as BE sent them.
           if (node.raw && typeof node.raw === 'object') {
             const rawLabels = {
               ...((node.raw as { labels?: Record<string, string> }).labels || {}),
@@ -170,7 +170,7 @@ async function hydrateGroupRefLabels(store: ModelStore<any>, rows: GroupRow[], d
   }
 }
 
-function manyToManyRefEntryNeedsHydrate(entry: unknown): boolean {
+function manyToManyIdsEntryNeedsHydrate(entry: unknown): boolean {
   if (typeof entry === 'string') return Boolean(String(entry).trim());
   if (!entry || typeof entry !== 'object') return false;
   const row = entry as { Id?: unknown; DisplayName?: unknown; Name?: unknown; Title?: unknown; Code?: unknown };
@@ -185,7 +185,7 @@ function manyToManyRefEntryNeedsHydrate(entry: unknown): boolean {
  * Replaces bare id lists with target-model objects that at least contain Id and DisplayName.
  * Skips entries that already carry a displayable label (ORM dial expand / prior hydrate).
  */
-async function hydrateManyToManyIdss(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
+async function hydrateManyToManyIds(store: ModelStore<any>, items: any[], deps: ExecutorStoreDeps) {
   if (!items || items.length === 0) return;
 
   try {
@@ -202,7 +202,7 @@ async function hydrateManyToManyIdss(store: ModelStore<any>, items: any[], deps:
         const val = item[fieldName];
         if (!Array.isArray(val)) continue;
         for (const entry of val) {
-          if (!manyToManyRefEntryNeedsHydrate(entry)) continue;
+          if (!manyToManyIdsEntryNeedsHydrate(entry)) continue;
           const id = typeof entry === 'string' ? entry.trim() : String((entry as { Id?: unknown })?.Id ?? '').trim();
           if (!id) continue;
           const target = f.relationModel!;
@@ -249,7 +249,7 @@ async function hydrateManyToManyIdss(store: ModelStore<any>, items: any[], deps:
         const map = lookups.get(target);
         if (!map) continue;
         item[fieldName] = val.map((entry: any) => {
-          if (!manyToManyRefEntryNeedsHydrate(entry)) return entry;
+          if (!manyToManyIdsEntryNeedsHydrate(entry)) return entry;
           const id = typeof entry === 'string' ? entry.trim() : String(entry?.Id ?? '').trim();
           if (!id) return entry;
           return map.get(id) ?? entry;
@@ -716,7 +716,7 @@ export async function execute(
     // Keep browse decoding consistent with search decoding.
     if (rec) {
       await hydrateManyToOneIds(store, [rec], storeDeps);
-      await hydrateManyToManyIdss(store, [rec], storeDeps);
+      await hydrateManyToManyIds(store, [rec], storeDeps);
       decodeBinaryImageFields(store, [rec]);
       await enrichBinaryImageDescriptors(store, [rec], storeDeps);
       normalizeRelationProjectionPayload([rec]);
@@ -728,7 +728,7 @@ export async function execute(
     const groups = Array.isArray(mainRes) ? mainRes : (mainRes?.groups ?? []);
     const total = typeof auxRes[0] === 'number' ? auxRes[0] : (mainRes?.total ?? undefined);
     const rows = toGroupRows(groups);
-    // *Ref display names are frontend-only: rewrite group labels without changing keys.
+    // ManyToOneId display names are frontend-only: rewrite group labels without changing keys.
     await hydrateGroupRefLabels(store, rows, storeDeps);
     return { kind: 'group', rows, total, planHash: main.hash, ts: Date.now(), uiView };
   }
@@ -737,7 +737,7 @@ export async function execute(
 
   // Hydrate reference fields before normalization for top-level fields.
   await hydrateManyToOneIds(store, items, storeDeps);
-  await hydrateManyToManyIdss(store, items, storeDeps);
+  await hydrateManyToManyIds(store, items, storeDeps);
 
   // Decode binary and image fields into descriptors for field-view components.
   decodeBinaryImageFields(store, items);

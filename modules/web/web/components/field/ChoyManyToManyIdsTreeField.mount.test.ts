@@ -152,6 +152,36 @@ describe('ChoyManyToManyIdsTreeField patch coverage', () => {
     m.unmount();
   });
 
+  test('createModelStore failure warns and leaves relationStore undefined', async () => {
+    const warn = fnRecorder();
+    const prevWarn = console.warn;
+    console.warn = warn as any;
+    try {
+      const binding = makeBinding({
+        items: [],
+        relationStore: undefined,
+      });
+      (binding as any).meta = { type: 'ManyToManyIds', relationModel: 'demo.MissingModel.That.Fails' };
+      const m = mountApp(ChoyManyToManyIdsTreeField as any, {
+        props: {
+          binding,
+          renderMode: 'form',
+          lazy: true,
+          targetModel: 'demo.MissingModel.That.Fails',
+        },
+      });
+      await flushPromises();
+      const ss = m.setupState() as any;
+      expect(ss.relationStore).toBeFalsy();
+      expect(
+        warn.calls.some(args => String(args[0] || '').includes('Failed to create store')),
+      ).toBe(true);
+      m.unmount();
+    } finally {
+      console.warn = prevWarn;
+    }
+  });
+
   test('applySelectedIds from onCheck and Search failure clear', async () => {
     const Search = fnRecorder(async () => {
       throw new Error('ref-tree-search-fail');
