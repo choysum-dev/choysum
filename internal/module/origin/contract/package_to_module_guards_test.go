@@ -4,6 +4,7 @@
 package contract
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -43,17 +44,38 @@ func TestPackageJSONToModule_FullFieldsAndRejects(t *testing.T) {
 	if mod.Name != "demo" || mod.Version != "v1.2.3" || mod.ApplicationStr != "demo" || mod.Category != "tools" {
 		t.Fatalf("identity fields = %#v", mod)
 	}
+	if mod.Description != "Demo module" || mod.License != "LGPL-3.0-or-later" || mod.Author != "Alice" {
+		t.Fatalf("trimmed metadata = desc=%q license=%q author=%q", mod.Description, mod.License, mod.Author)
+	}
 	if mod.Path != "/tmp/modules/demo" {
 		t.Fatalf("path = %q", mod.Path)
 	}
 	if mod.WebEntryPoint != "web/index.ts" || mod.ServiceEntryPoint != "service/index.ts" {
 		t.Fatalf("entry points = web=%q service=%q", mod.WebEntryPoint, mod.ServiceEntryPoint)
 	}
-	if len(mod.DependsStr) == 0 || len(mod.EntryPoints) == 0 || len(mod.DataStr) == 0 || len(mod.DemoStr) == 0 || len(mod.ExternalDependencies) == 0 {
-		t.Fatalf("expected marshaled fields, got depends=%d entry=%d data=%d demo=%d ext=%d",
-			len(mod.DependsStr), len(mod.EntryPoints), len(mod.DataStr), len(mod.DemoStr), len(mod.ExternalDependencies))
+	var depends []string
+	if err := json.Unmarshal(mod.DependsStr, &depends); err != nil || len(depends) != 1 || depends[0] != "core" {
+		t.Fatalf("DependsStr = %s err=%v", mod.DependsStr, err)
 	}
-	if len(res.PeerDependencies) == 0 || res.PeerDependencies["vue"] == "" {
+	var entryPoints map[string]string
+	if err := json.Unmarshal(mod.EntryPoints, &entryPoints); err != nil || entryPoints["web"] != "web/index.ts" || entryPoints["service"] != "service/index.ts" {
+		t.Fatalf("EntryPoints = %s err=%v", mod.EntryPoints, err)
+	}
+	var data []string
+	if err := json.Unmarshal(mod.DataStr, &data); err != nil || len(data) != 1 || data[0] != "data/bootstrap.json" {
+		t.Fatalf("DataStr = %s err=%v", mod.DataStr, err)
+	}
+	var demo []string
+	if err := json.Unmarshal(mod.DemoStr, &demo); err != nil || len(demo) != 1 || demo[0] != "demo/demo.json" {
+		t.Fatalf("DemoStr = %s err=%v", mod.DemoStr, err)
+	}
+	var external struct {
+		Binary map[string]string `json:"binary"`
+	}
+	if err := json.Unmarshal(mod.ExternalDependencies, &external); err != nil || external.Binary["wkhtmltopdf"] != ">=0.12" {
+		t.Fatalf("ExternalDependencies = %s err=%v", mod.ExternalDependencies, err)
+	}
+	if res.PeerDependencies["vue"] != "^3.0.0" {
 		t.Fatalf("peer deps = %#v", res.PeerDependencies)
 	}
 
