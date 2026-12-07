@@ -1,0 +1,337 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package cmd
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
+	"github.com/choysum-dev/choysum/internal/config/snapshot"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	internalorigin "github.com/choysum-dev/choysum/internal/module/origin"
+	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
+	"github.com/spf13/cobra"
+)
+
+type moduleInfoLocalScope struct {
+	moduleQueryTestScope
+	cfg *config.Config
+}
+
+func (s *moduleInfoLocalScope) Config() *config.Config {
+	if s.cfg != nil {
+		return s.cfg
+	}
+	return &config.Config{}
+}
+
+func (s *moduleInfoLocalScope) FactoryInput() scope.FactoryInput {
+	if s.cfg == nil {
+		return nil
+	}
+	options := cliruntime.NewScopeInputConfigOptions(snapshot.New(s.cfg))
+	if options == nil {
+		return nil
+	}
+	runtimeOptions := cliruntime.Options{
+		DefaultChoysumPath:    options.DefaultChoysumPath,
+		ModulesPath:           options.ModulesPath,
+		TmpPath:               options.TmpPath,
+		ModuleCatalogIndexURL: strings.TrimSpace(options.ModuleCatalogIndexURL),
+	}
+	return cliruntime.NewCommandScopeInput(options, runtimeOptions)
+}
+
+func TestRunModuleInfoLocal_AttachesSourceSnapshot(t *testing.T) {
+	workspace := t.TempDir()
+	modulesPath := filepath.Join(workspace, "modules")
+	writeCommandPackage(t, modulesPath, "auth", `{
+		"name": "@choysum-dev/auth",
+		"version": "1.0.0",
+		"choysum": {"moduleName": "auth", "application": "auth", "depends": []}
+	}`)
+	cfg := newCommandTestConfig(modulesPath)
+	cfg.ConfigPath = filepath.Join(workspace, "config.yaml")
+
+	base, db := newModuleQueryTestScope(t)
+	if err := db.AutoMigrate(&modmeta.ModuleSourceSnapshot{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&modmeta.ModuleSourceSnapshot{
+		ModuleName: "auth",
+		SourceType: "local",
+		SourceRef:  "modules/auth",
+		Available:  true,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	env := &moduleInfoLocalScope{moduleQueryTestScope: *base, cfg: cfg}
+	envGetter := func() scope.Scope { return env }
+
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	if err := runModuleInfoLocal(cmd, envGetter, "auth"); err != nil {
+		t.Fatalf("runModuleInfoLocal: %v", err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(out.Bytes(), &payload); err != nil {
+		t.Fatalf("payload: %v out=%q", err, out.String())
+	}
+	source, ok := payload["source"].(map[string]any)
+	if !ok || source["moduleName"] != "auth" || source["sourceType"] != "local" {
+		t.Fatalf("source snapshot = %#v", payload["source"])
+	}
+}
+
+func TestRunModuleListLocal_EmptyLockAndReadFailure(t *testing.T) {
+	t.Run("empty lock bindings message", func(t *testing.T) {
+		work := t.TempDir()
+		modules := filepath.Join(work, "modules")
+		choysumPath := filepath.Join(work, ".choysum")
+		if err := os.MkdirAll(modules, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cfg := newCommandTestConfig(modules)
+		cfg.DefaultChoysumPath = choysumPath
+		runtimeScope := &commandTestScope{ctx: context.Background(), cfg: cfg}
+		opts := cliruntime.Options{ModulesPath: modules, DefaultChoysumPath: choysumPath, TmpPath: filepath.Join(choysumPath, "tmp")}
+
+		var out bytes.Buffer
+		cmd := &cobra.Command{}
+		cmd.SetOut(&out)
+		if err := runModuleListLocal(cmd, runtimeScope, opts); err != nil {
+			t.Fatalf("list local: %v", err)
+		}
+		if !strings.Contains(out.String(), "No source bindings found.") {
+			t.Fatalf("output = %q", out.String())
+		}
+	})
+
+	t.Run("lock read failure", func(t *testing.T) {
+		work := t.TempDir()
+		modules := filepath.Join(work, "modules")
+		choysumPath := filepath.Join(work, ".choysum")
+		if err := os.MkdirAll(modules, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(choysumPath, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		lockDir := filepath.Join(choysumPath, "modules.lock.json")
+		if err := os.Mkdir(lockDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cfg := newCommandTestConfig(modules)
+		cfg.DefaultChoysumPath = choysumPath
+		runtimeScope := &commandTestScope{ctx: context.Background(), cfg: cfg}
+		opts := cliruntime.Options{ModulesPath: modules, DefaultChoysumPath: choysumPath, TmpPath: filepath.Join(choysumPath, "tmp")}
+
+		cmd := &cobra.Command{}
+		err := runModuleListLocal(cmd, runtimeScope, opts)
+		if err == nil || !strings.Contains(err.Error(), "read modules lock") {
+			t.Fatalf("lock read err = %v", err)
+		}
+	})
+}
+
+func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
+	srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
+		VersionCLIRanges: map[string]string{"v1.0.0": ">=1.0.0 <2.0.0"},
+	}})
+	defer srv.Close()
+
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+	runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: srv.URL + "/v1/index.json"}
+
+	root := &cobra.Command{Use: "choysum", Version: "v0.0.0-dev"}
+	infoCmd := &cobra.Command{Use: "info"}
+	root.AddCommand(infoCmd)
+
+	err := runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v1.0.0", "", true)
+	if err == nil {
+		t.Fatal("expected peek failure after compat warning")
+	}
+}
+
+func TestModuleSubcommandRunE_Wiring(t *testing.T) {
+	modulesPath := t.TempDir()
+	scopeGetter := func() scope.Scope {
+		return &commandTestScope{ctx: context.Background(), cfg: newCommandTestConfig(modulesPath)}
+	}
+	optionsGetter := func() cliruntime.Options {
+		cfg := newCommandTestConfig(modulesPath)
+		options := cliruntime.NewScopeInputConfigOptions(snapshot.New(cfg))
+		return cliruntime.Options{
+			DefaultChoysumPath: options.DefaultChoysumPath,
+			ModulesPath:        options.ModulesPath,
+			TmpPath:            options.TmpPath,
+		}
+	}
+
+	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+		Name: "auth", LatestVersion: "v1.0.0", Description: "Auth",
+	}})
+	defer catalog.Close()
+	optionsGetterRemote := func() cliruntime.Options {
+		return cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json", DefaultChoysumPath: filepath.Join(modulesPath, ".choysum"), ModulesPath: modulesPath, TmpPath: filepath.Join(modulesPath, ".choysum", "tmp")}
+	}
+
+	search := newModuleSearchCmd(scopeGetter, optionsGetterRemote)
+	if _, err := executeCommandForTest(t, search, "--remote", "auth"); err != nil {
+		t.Fatalf("search remote: %v", err)
+	}
+
+	list := newModuleListCmd(scopeGetter, optionsGetterRemote)
+	if _, err := executeCommandForTest(t, list, "--remote", "--all"); err != nil {
+		t.Fatalf("list remote: %v", err)
+	}
+
+	info := newModuleInfoCmd(scopeGetter, optionsGetterRemote)
+	if _, err := executeCommandForTest(t, info, "--remote", "--all", "auth"); err != nil {
+		t.Fatalf("info remote: %v", err)
+	}
+
+	fetch := newModuleFetchCmd(scopeGetter)
+	if _, err := executeCommandForTest(t, fetch, "missing-module"); err == nil {
+		t.Fatal("expected fetch failure")
+	}
+
+	purge := newModulePurgeCmd(scopeGetter)
+	if out, err := executeCommandForTest(t, purge, "nobinding"); err != nil || !strings.Contains(out, "Purged module nobinding") {
+		t.Fatalf("purge unbound module = %v %q", err, out)
+	}
+
+	_ = internalorigin.WorkspaceRoot(scopeGetter())
+	_ = optionsGetter
+}
+
+func TestEnsurePurgeModuleNotInstalled_BlocksInstalledModule(t *testing.T) {
+	runtimeScope, db := newModuleQueryTestScope(t)
+	if err := db.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Module{Name: "auth", ApplicationStr: "auth", Status: meta.Installed, Version: "v1", Path: "auth"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	err := ensurePurgeModuleNotInstalled(runtimeScope, "auth")
+	if err == nil || !strings.Contains(err.Error(), "is installed") {
+		t.Fatalf("installed purge guard = %v", err)
+	}
+}
+
+func TestNewModuleSearchCmd_LocalRunERequiresScope(t *testing.T) {
+	cmd := newModuleSearchCmd(func() scope.Scope { return nil }, func() cliruntime.Options { return cliruntime.Options{} })
+	if _, err := executeCommandForTest(t, cmd, "auth"); err == nil || !strings.Contains(err.Error(), "scope is not initialized") {
+		t.Fatalf("nil scope = %v", err)
+	}
+}
+
+func TestListRemoteCatalogModules_InvalidIndexURL(t *testing.T) {
+	_, err := listRemoteCatalogModules(&cobra.Command{}, &commandTestScope{}, cliruntime.Options{ModuleCatalogIndexURL: "https://bad.example/v1/catalog.json"}, "")
+	if err == nil || !strings.Contains(err.Error(), "index.json") {
+		t.Fatalf("list remote = %v", err)
+	}
+}
+
+func TestRunModuleListRemote_SkipsIncompatibleModules(t *testing.T) {
+	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{
+		{Name: "skipme", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"}, VersionCLIRanges: map[string]string{"v1.0.0": ">=9.0.0 <10.0.0"}},
+	})
+	defer catalog.Close()
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+	opts := cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json"}
+
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	if err := runModuleListRemote(cmd, runtimeScope, opts, "v1.0.0", false); err != nil {
+		t.Fatalf("list remote: %v", err)
+	}
+	if !strings.Contains(out.String(), "No remote modules found.") {
+		t.Fatalf("output = %q", out.String())
+	}
+}
+
+func TestNewCoordinatorForCommand_NilContextUsesBackground(t *testing.T) {
+	envGetter := func() scope.Scope {
+		return &commandTestScope{ctx: context.Background(), cfg: newCommandTestConfig(t.TempDir())}
+	}
+	coordinator, ctx, err := newCoordinatorForCommand(envGetter, &cobra.Command{})
+	if err != nil || coordinator == nil || ctx == nil {
+		t.Fatalf("coordinator = %v %v %v", coordinator, ctx, err)
+	}
+}
+
+func TestRequireCommandScope(t *testing.T) {
+	if _, err := requireCommandScope(func() scope.Scope { return nil }); err == nil || !strings.Contains(err.Error(), "scope is not initialized") {
+		t.Fatalf("nil scope = %v", err)
+	}
+}
+
+func TestRunModuleSearchRemote_TabulatesMatches(t *testing.T) {
+	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{
+		{Name: "zebra", LatestVersion: "v2.0.0", Description: "Z"},
+		{Name: "alpha", LatestVersion: "v1.0.0", Description: "A"},
+	})
+	defer catalog.Close()
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+	opts := cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json"}
+
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	if err := runModuleSearchRemote(cmd, runtimeScope, opts, "alpha"); err != nil {
+		t.Fatal(err)
+	}
+	text := out.String()
+	if !strings.Contains(text, "alpha") || !strings.Contains(text, "MODULE") {
+		t.Fatalf("tab output = %q", text)
+	}
+}
+
+func TestRunModuleInfoRemote_FilteredCatalogMarshalPath(t *testing.T) {
+	catalog := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
+		VersionCLIRanges: map[string]string{"v1.0.0": ">=1.0.0 <2.0.0"},
+	}})
+	defer catalog.Close()
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+	opts := cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json"}
+
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	if err := runModuleInfoRemote(cmd, runtimeScope, opts, "auth", "v1.5.0", false); err != nil {
+		t.Fatalf("filtered info: %v", err)
+	}
+	if !strings.Contains(out.String(), `"name": "auth"`) {
+		t.Fatalf("output = %q", out.String())
+	}
+}
+
+func TestModuleIndexViewPayloadIncludesNullableFields(t *testing.T) {
+	payload := moduleIndexViewToPayload(moduleIndexView{
+		ModuleName:    "auth",
+		SourceType:    "local",
+		SourceRef:     "modules/auth",
+		Available:     true,
+		Version:       sql.NullString{String: "v1.0.0", Valid: true},
+		LocalPath:     sql.NullString{String: "modules/auth", Valid: true},
+		InstallStatus: sql.NullString{String: string(meta.Installed), Valid: true},
+	})
+	if payload["version"] != "v1.0.0" || payload["installStatus"] != string(meta.Installed) {
+		t.Fatalf("payload = %#v", payload)
+	}
+}
