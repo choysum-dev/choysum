@@ -1,0 +1,302 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package service
+
+import (
+	"context"
+	"errors"
+	"net"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/choysum-dev/choysum/internal/task"
+	"github.com/choysum-dev/choysum/pkg/config"
+	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
+	"github.com/choysum-dev/choysum/pkg/grpc/converter"
+	"github.com/choysum-dev/choysum/pkg/grpc/loader"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/dynamicpb"
+	"gorm.io/gorm"
+)
+
+const taskCancelGetJobProto = `syntax = "proto3";
+package task;
+
+service Job {
+	rpc GetJob(GetJobReq) returns (GetJobResp);
+}
+
+message GetJobReq {
+	string job_id = 1;
+	repeated string fields = 2;
+}
+
+message JobRecord {
+	string cancelRequestedAt = 1;
+	string status = 2;
+}
+
+message GetJobResp {
+	JobRecord job = 1;
+}
+`
+
+func TestHandleExisting_MissingRowAndUpdateFailure(t *testing.T) {
+	t.Run("missing job is retryable", func(t *testing.T) {
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
+			db:  newTaskExecutionStoreTestDB(t),
+		}}
+		state, _, err := store.handleExisting(context.Background(), &executeJobRequest{JobId: "missing"}, "owner-next")
+		if state != "FAILED_RETRYABLE" || !errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Fatalf("missing job = (%s, %v)", state, err)
+		}
+	})
+
+	t.Run("blocked update is retryable", func(t *testing.T) {
+		db := newTaskExecutionStoreTestDB(t)
+		if err := db.Exec(`CREATE TRIGGER guard_block_job_update
+BEFORE UPDATE ON task_job_execution
+BEGIN
+  SELECT RAISE(ABORT, 'blocked update');
+END;`).Error; err != nil {
+			t.Fatalf("create trigger: %v", err)
+		}
+		now := time.Now().UTC()
+		if err := db.Create(&task.Execution{
+			JobId: "job-blocked", Status: "failed", LeaseOwner: "owner-old", CreatedAt: now, UpdatedAt: now,
+		}).Error; err != nil {
+			t.Fatalf("insert: %v", err)
+		}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
+			db:  db,
+		}}
+		state, _, err := store.handleExisting(context.Background(), &executeJobRequest{JobId: "job-blocked", Attempt: 2}, "owner-next")
+		if state != "FAILED_RETRYABLE" || err == nil || !strings.Contains(err.Error(), "blocked update") {
+			t.Fatalf("blocked update = (%s, %v)", state, err)
+		}
+	})
+}
+
+func TestHandleExisting_LostCompareAndSwap(t *testing.T) {
+	db := newTaskExecutionStoreTestDB(t)
+	now := time.Now().UTC()
+	if err := db.Create(&task.Execution{
+		JobId: "job-cas", Status: "failed", LeaseOwner: "owner-old", CreatedAt: now, UpdatedAt: now,
+	}).Error; err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+
+	// Flip the row to succeeded inside the same transaction so the conditional
+	// update matches nothing and handleExisting reloads the terminal state.
+	var flipped atomic.Bool
+	db.Callback().Update().Before("gorm:update").Register("guard_lose_cas", func(tx *gorm.DB) {
+		if !flipped.CompareAndSwap(false, true) {
+			return
+		}
+		if err := tx.Session(&gorm.Session{NewDB: true}).Exec(
+			`UPDATE task_job_execution SET status = ? WHERE job_id = ?`, "succeeded", "job-cas",
+		).Error; err != nil {
+			tx.AddError(err)
+		}
+	})
+
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
+		db:  db,
+	}}
+	state, resp, err := store.handleExisting(context.Background(), &executeJobRequest{JobId: "job-cas", Attempt: 3}, "owner-next")
+	if err != nil || state != "SUCCEEDED" || resp.Status != "SUCCEEDED" {
+		t.Fatalf("lost cas = (%s, %#v, %v)", state, resp, err)
+	}
+}
+
+func TestWatchCancel_NilCheckerReturns(t *testing.T) {
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{CancelPollIntervalMs: 5}}},
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan struct{})
+	go func() {
+		store.watchCancel(ctx, "job-nil-checker", nil, nil, nil)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("nil checker did not stop watchCancel")
+	}
+}
+
+func TestIsCancelRequestedViaTask_DialMapAndTimestampGuards(t *testing.T) {
+	registerTaskCancelProto(t, taskCancelGetJobProto)
+	t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+
+	t.Run("missing job descriptor", func(t *testing.T) {
+		registerTaskCancelProto(t, "syntax = \"proto3\";\npackage task;\nmessage Unused {}\n")
+		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{},
+		}}
+		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
+			t.Fatal("dialer should not run when GetJob is not registered")
+			return nil, errors.New("unreachable")
+		})
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-missing-desc")
+		if cancelled || ok {
+			t.Fatalf("missing descriptor = %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("dial failure", func(t *testing.T) {
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
+		}}
+		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
+			return nil, errors.New("dial failed")
+		})
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-dial")
+		if cancelled || ok {
+			t.Fatalf("dial failure = %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("request fields that do not match the descriptor", func(t *testing.T) {
+		registerTaskCancelProto(t, `syntax = "proto3";
+package task;
+
+service Job {
+  rpc GetJob(GetJobReq) returns (GetJobResp);
+}
+
+message GetJobReq { int32 job_id = 1; }
+message GetJobResp {}
+`)
+		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{},
+		}}
+		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
+			t.Fatal("dialer should not run when the request cannot be encoded")
+			return nil, errors.New("unreachable")
+		})
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-bad-request")
+		if cancelled || ok {
+			t.Fatalf("map failure = %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("snake case cancel timestamp", func(t *testing.T) {
+		registerTaskCancelProto(t, `syntax = "proto3";
+package task;
+
+service Job {
+  rpc GetJob(GetJobReq) returns (GetJobResp);
+}
+
+message GetJobReq {
+  string job_id = 1;
+  repeated string fields = 2;
+}
+
+message JobRecord {
+  string cancel_requested_at = 1;
+  string status = 2;
+}
+
+message GetJobResp {
+  JobRecord job = 1;
+}
+`)
+		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+
+		md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
+		if err != nil {
+			t.Fatalf("GetMethodDescriptor: %v", err)
+		}
+		store, ctx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
+			if err := converter.MapToMessage(map[string]any{
+				"job": map[string]any{"cancel_requested_at": "2024-01-02T03:04:05Z"},
+			}, resp); err != nil {
+				t.Fatalf("MapToMessage: %v", err)
+			}
+		})
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-snake")
+		if !cancelled || !ok {
+			t.Fatalf("snake_case timestamp = %v,%v", cancelled, ok)
+		}
+	})
+}
+
+func registerTaskCancelProto(t *testing.T, content string) {
+	t.Helper()
+	loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", content)
+}
+
+func cancelCheckStore(t *testing.T, md protoreflect.MethodDescriptor, fill func(*dynamicpb.Message)) (taskExecutionStore, context.Context) {
+	t.Helper()
+	lis := bufconn.Listen(1024 * 1024)
+	server := grpc.NewServer()
+	server.RegisterService(&grpc.ServiceDesc{
+		ServiceName: "task.Job",
+		HandlerType: (*interface{})(nil),
+		Methods: []grpc.MethodDesc{{
+			MethodName: "GetJob",
+			Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+				reqMsg := dynamicpb.NewMessage(md.Input())
+				if err := dec(reqMsg); err != nil {
+					return nil, err
+				}
+				resp := dynamicpb.NewMessage(md.Output())
+				fill(resp)
+				return resp, nil
+			},
+		}},
+	}, nil)
+	go func() { _ = server.Serve(lis) }()
+	t.Cleanup(server.Stop)
+
+	var conn *grpc.ClientConn
+	t.Cleanup(func() {
+		if conn != nil {
+			_ = conn.Close()
+		}
+	})
+	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
+		if serviceName != "task.Job" {
+			return nil, errors.New("unexpected service " + serviceName)
+		}
+		if conn != nil {
+			return conn, nil
+		}
+		c, err := grpc.DialContext(ctx, "bufnet",
+			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+		)
+		if err != nil {
+			return nil, err
+		}
+		conn = c
+		return conn, nil
+	}
+	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
+	return taskExecutionStore{runtimeScope: &taskWorkerTestScope{ctx: ctx, cfg: &config.Config{}}}, ctx
+}
