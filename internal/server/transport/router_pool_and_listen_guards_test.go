@@ -111,8 +111,8 @@ func TestGRPCWebProxyDirectorBlocksTaskWorkerAndDialsRegistry(t *testing.T) {
 	if regRR.Code != http.StatusOK {
 		t.Fatalf("registry status = %d, want 200", regRR.Code)
 	}
-	if registry.lastTarget != "auth.User" {
-		t.Fatalf("registry resolver target = %q, want auth.User", registry.lastTarget)
+	if gotTarget := registry.lastTargetEndpoint(); gotTarget != "auth.User" {
+		t.Fatalf("registry resolver target = %q, want auth.User", gotTarget)
 	}
 	got := regRR.Header().Get("Grpc-Status")
 	switch got {

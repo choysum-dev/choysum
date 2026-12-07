@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -49,9 +50,22 @@ func (fakeResolver) Close()                                {}
 // trackingDialRegistry reports a fixed backend address and records the resolver
 // target endpoint chosen by the grpc-web director's registry dial path.
 type trackingDialRegistry struct {
+	mu         sync.Mutex
 	scheme     string
 	addr       string
 	lastTarget string
+}
+
+func (r *trackingDialRegistry) setLastTarget(target string) {
+	r.mu.Lock()
+	r.lastTarget = target
+	r.mu.Unlock()
+}
+
+func (r *trackingDialRegistry) lastTargetEndpoint() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.lastTarget
 }
 
 func (r *trackingDialRegistry) Scheme() string { return r.scheme }
@@ -74,7 +88,7 @@ type trackingDialResolverBuilder struct {
 
 func (b trackingDialResolverBuilder) Scheme() string { return b.reg.scheme }
 func (b trackingDialResolverBuilder) Build(target resolver.Target, cc resolver.ClientConn, _ resolver.BuildOptions) (resolver.Resolver, error) {
-	b.reg.lastTarget = target.Endpoint()
+	b.reg.setLastTarget(target.Endpoint())
 	if err := cc.UpdateState(resolver.State{Addresses: []resolver.Address{{Addr: b.reg.addr}}}); err != nil {
 		return nil, err
 	}
