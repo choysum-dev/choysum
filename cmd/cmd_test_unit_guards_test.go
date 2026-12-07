@@ -6,9 +6,10 @@ package cmd
 import (
 	"context"
 	"errors"
+	"testing"
+
 	pkgrunner "github.com/choysum-dev/choysum/internal/testing/runner"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"testing"
 )
 
 func TestNewTestUnitCmd_SilencesGenericTestsFailedError(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	clicompat "github.com/choysum-dev/choysum/internal/cli/compat"
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	"github.com/choysum-dev/choysum/internal/config/snapshot"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
@@ -146,6 +147,7 @@ func TestRunModuleListLocal_EmptyLockAndReadFailure(t *testing.T) {
 }
 
 func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
+	t.Setenv(clicompat.CLICompatVersionEnv, "")
 	srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
 		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
 		VersionCLIRanges: map[string]string{"v1.0.0": ">=1.0.0 <2.0.0"},
@@ -155,11 +157,18 @@ func TestRunModuleInfoRemote_ShowAllWarnsWhenPinnedWithoutCompat(t *testing.T) {
 	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
 	runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: srv.URL + "/v1/index.json"}
 
-	root := &cobra.Command{Use: "choysum", Version: "v0.0.0-dev"}
+	// Non-semver runtime version keeps ResolveCLICompatVersion empty so --all prints the skip warning.
+	root := &cobra.Command{Use: "choysum", Version: "dev"}
 	infoCmd := &cobra.Command{Use: "info"}
 	root.AddCommand(infoCmd)
 
-	err := runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v1.0.0", "", true)
+	var err error
+	warnOut := captureStderr(t, func() {
+		err = runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v1.0.0", "", true)
+	})
+	if !strings.Contains(warnOut, clicompat.CompatFilterSkippedWarning()) {
+		t.Fatalf("expected compat skipped warning, stderr=%q err=%v", warnOut, err)
+	}
 	if err == nil {
 		t.Fatal("expected peek failure after compat warning")
 	}
@@ -188,6 +197,11 @@ func TestModuleSubcommandRunE_Wiring(t *testing.T) {
 		return cliruntime.Options{ModuleCatalogIndexURL: catalog.URL + "/v1/index.json", DefaultChoysumPath: filepath.Join(modulesPath, ".choysum"), ModulesPath: modulesPath, TmpPath: filepath.Join(modulesPath, ".choysum", "tmp")}
 	}
 
+	searchLocal := newModuleSearchCmd(scopeGetter, optionsGetter)
+	if _, err := executeCommandForTest(t, searchLocal, "auth"); err != nil {
+		t.Fatalf("search local: %v", err)
+	}
+
 	search := newModuleSearchCmd(scopeGetter, optionsGetterRemote)
 	if _, err := executeCommandForTest(t, search, "--remote", "auth"); err != nil {
 		t.Fatalf("search remote: %v", err)
@@ -214,7 +228,6 @@ func TestModuleSubcommandRunE_Wiring(t *testing.T) {
 	}
 
 	_ = internalorigin.WorkspaceRoot(scopeGetter())
-	_ = optionsGetter
 }
 
 func TestEnsurePurgeModuleNotInstalled_BlocksInstalledModule(t *testing.T) {

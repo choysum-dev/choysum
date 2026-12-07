@@ -100,6 +100,7 @@ func TestTypeFetchCmd_CustomUpstreamAndOfflineSummary(t *testing.T) {
 }
 
 func TestTypeFetchCmd_ToolingTypeFetchFailureContinues(t *testing.T) {
+	// Not parallel: mutates package-level fetch/tooling hooks.
 	prevFetch := fetchTypeDefinitionContext
 	prevPkgs := ideToolingTypePackages
 	t.Cleanup(func() {
@@ -132,6 +133,7 @@ func TestTypeFetchCmd_ToolingTypeFetchFailureContinues(t *testing.T) {
 }
 
 func TestTypeFetchCmd_OfflineRunRecordsCompilerAndToolingHits(t *testing.T) {
+	// Not parallel: mutates package-level fetch/tooling hooks.
 	prevFetch := fetchTypeDefinitionContext
 	prevPkgs := ideToolingTypePackages
 	t.Cleanup(func() {
@@ -210,7 +212,7 @@ func TestTypeFetchCmd_AllModeContinuesWhenOneModuleFails(t *testing.T) {
 }
 
 func TestTypeFetchCmd_CompilerTypeFetchFailureContinues(t *testing.T) {
-	t.Parallel()
+	// Not parallel: mutates package-level fetchTypeDefinitionContext.
 	prev := fetchTypeDefinitionContext
 	t.Cleanup(func() { fetchTypeDefinitionContext = prev })
 	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, pkg, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {

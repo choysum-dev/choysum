@@ -89,6 +89,9 @@ func TestCommanderPersistentPreRun_ReportsDefaultConfigPathStatFailure(t *testin
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(work, 0o700) })
+	if _, err := os.Open(work); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
 
 	c := NewCommander(context.Background(), "test-version")
 	sub, _, err := c.rootCmd.Find([]string{"install"})
