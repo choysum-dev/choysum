@@ -14,8 +14,10 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
@@ -244,5 +246,8 @@ func TestIssueTaskJobTokenRejectsInvalidPayload(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected missing required fields to fail at server")
+	}
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("err = %v, want InvalidArgument", err)
 	}
 }
