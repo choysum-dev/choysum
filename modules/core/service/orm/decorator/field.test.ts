@@ -351,6 +351,40 @@ test('Field decorator validates ref/relation/compute/decimal constraints', () =>
   }).toThrow('column/select syntax is forbidden');
 });
 
+test('Field decorator accepts DynamicRecord with modelField and rejects missing/invalid options', () => {
+  class DynOk extends BaseModel {
+    @Field({ type: 'varchar', size: 120 } as any)
+    Model!: string;
+
+    @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 } as any)
+    ResId!: string;
+  }
+  const meta = MetadataStorage.instance.getModelMetadata(DynOk as any).fields.get('ResId') as any;
+  expect(meta?.type).toBe('DynamicRecord');
+  expect(meta?.modelField).toBe('Model');
+  expect(meta?.column?.size).toBe(20);
+
+  expect(() => {
+    class MissingModelField extends BaseModel {
+      @Field({ type: 'DynamicRecord' } as any)
+      ResId!: string;
+    }
+    return MissingModelField;
+  }).toThrow('DynamicRecord requires modelField');
+
+  expect(() => {
+    class WithRelation extends BaseModel {
+      @Field({
+        type: 'DynamicRecord',
+        modelField: 'Model',
+        relation: { targetModel: 'partner.Partner' },
+      } as any)
+      ResId!: string;
+    }
+    return WithRelation;
+  }).toThrow('must not declare relation');
+});
+
 test('Field decorator registers flat storage hints and related metadata', () => {
   class FlatFieldModel extends BaseModel {
     @Field({ type: 'varchar', size: 64, required: true, indexed: true } as any)

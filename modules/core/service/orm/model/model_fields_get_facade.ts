@@ -231,6 +231,12 @@ function buildFieldMeta(
   if (typeof column?.scale === 'number') meta.scale = column.scale;
   if (typeof column?.scaleField === 'string' && column.scaleField.trim()) meta.scaleField = column.scaleField.trim();
   if (typeof column?.currencyField === 'string' && column.currencyField.trim()) meta.currencyField = column.currencyField.trim();
+  if (typeof field.modelField === 'string' && field.modelField.trim()) {
+    meta.modelField = field.modelField.trim();
+  }
+  if (Array.isArray(field.selectionModels) && field.selectionModels.length > 0) {
+    meta.selectionModels = field.selectionModels.map(x => String(x).trim()).filter(Boolean);
+  }
   if (column?.index !== undefined && column.index !== false) meta.indexed = true;
 
   if (field.translate === true) {

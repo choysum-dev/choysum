@@ -261,7 +261,8 @@ export default class RecordEvent extends PolymorphicRecordModel {
   Model: string;
 
   @Field({
-    type: 'char',
+    type: 'DynamicRecord',
+    modelField: 'Model',
     size: 20,
     notNull: true,
     index: 'idx_audit_record_event_model_resid_created',

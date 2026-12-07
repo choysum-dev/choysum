@@ -15,6 +15,14 @@ class ModelInstanceHarness extends BaseModel {
   Name!: string;
 }
 
+class ModelInstanceDynamicHarness extends BaseModel {
+  @Field({ type: 'varchar', size: 120 })
+  Model!: string;
+
+  @Field({ type: 'DynamicRecord', modelField: 'Model', size: 20 })
+  ResId!: string;
+}
+
 function newHarness(entity: Record<string, any>) {
   const token = (BaseModel as any).FACTORY_TOKEN as symbol;
   return new ModelInstanceHarness(token, entity as any, undefined as any) as any;
@@ -63,6 +71,48 @@ test('updateModelInstance returns instance when nothing changed', async () => {
 
   const out = await updateModelInstance(instance as any);
   expect(out).toBe(instance);
+});
+
+test('updateModelInstance normalizes DynamicRecord pairs before write', async () => {
+  const originalGetRepository = RepositoryFactory.getRepository;
+  const originalPrepareForUpdate = RelationFactory.prepareForUpdate;
+  const updatePayloads: any[] = [];
+  const preparePayloads: any[] = [];
+
+  try {
+    RepositoryFactory.getRepository = (() => ({
+      search: async () => [{ Id: 'MI-DR-1', UpdatedAt: new Date('2024-01-01T00:00:00Z') }],
+      update: async (values: any) => {
+        updatePayloads.push(values);
+        return [{ Id: 'MI-DR-1' }];
+      },
+    })) as any;
+
+    RelationFactory.prepareForUpdate = (async (_ctor: any, values: any) => {
+      preparePayloads.push({ ...values });
+      return { processedValue: values, relations: { oneToManyRelations: [], manyToManyRelations: [] } };
+    }) as any;
+
+    const token = (BaseModel as any).FACTORY_TOKEN as symbol;
+    const instance = new ModelInstanceDynamicHarness(
+      token,
+      { Id: 'MI-DR-1', Model: 'sandbox.A', ResId: 'a1' } as any,
+      undefined as any,
+    ) as any;
+    instance.Model = '';
+    instance[MODEL_SYMBOLS.getChangedFields] = () => ['Model'];
+    instance[MODEL_SYMBOLS.collectRelationChanges] = () => ({});
+    instance[MODEL_SYMBOLS.resetChanges] = () => {};
+    instance[MODEL_SYMBOLS.resetRelationChanges] = () => {};
+
+    await updateModelInstance(instance as any);
+
+    expect(preparePayloads[0]).toEqual({ Model: '', ResId: '' });
+    expect(updatePayloads.length).toBe(1);
+  } finally {
+    RepositoryFactory.getRepository = originalGetRepository;
+    RelationFactory.prepareForUpdate = originalPrepareForUpdate;
+  }
 });
 
 test('loadModelInstance merges fields and hydrates model data', async () => {

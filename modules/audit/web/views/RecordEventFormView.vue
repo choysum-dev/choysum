@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Model" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyCharField :store="store" prop="ResId" />
+          <ChoyDynamicRecordField :store="store" prop="ResId" model-prop="Model" />
         </ChoyCol>
         <ChoyCol>
           <ChoyVarcharField :store="store" prop="FieldName" />
@@ -65,6 +65,7 @@ import {
   ChoyCharField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyDynamicRecordField,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,

@@ -148,6 +148,10 @@ export type WebFieldMetadata = {
   scale?: number;
   scaleField?: string;
   currencyField?: string;
+  /** Sibling model-name field for DynamicRecord. */
+  modelField?: string;
+  /** Optional allowlist of fullModelName values for DynamicRecord. */
+  selectionModels?: string[];
   round?: string;
   isReadonly?: boolean;
   indexed?: boolean;

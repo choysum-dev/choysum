@@ -52,7 +52,8 @@ export default class AttachmentBinding extends BaseModel {
    * Owner record that holds the attachment binding.
    */
   @Field({
-    type: 'char',
+    type: 'DynamicRecord',
+    modelField: 'OwnerModel',
     size: 20,
     notNull: true,
     index: true,

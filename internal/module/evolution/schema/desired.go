@@ -218,7 +218,7 @@ func columnSpecFromField(field *meta.Field, model *meta.Model) (*ColumnSpec, err
 		}
 	}
 
-	if typeStr == "ManyToOne" || typeStr == "ManyToOneRef" {
+	if typeStr == "ManyToOne" || typeStr == "ManyToOneRef" || typeStr == "DynamicRecord" {
 		if col.PhysicalType == typeStr || col.PhysicalType == "" {
 			col.PhysicalType = "char"
 		}
@@ -229,7 +229,12 @@ func columnSpecFromField(field *meta.Field, model *meta.Model) (*ColumnSpec, err
 		if !col.NotNull && field.NotNull {
 			col.NotNull = true
 		}
-		if !col.Indexed && !col.Unique && !col.UniqueIndex {
+		// Default-index when the author did not explicitly set indexed=false / unique.
+		explicitIndexOptOut := false
+		if hints := resolved.Structural.StorageHints; hints != nil && hints.Indexed != nil && !*hints.Indexed {
+			explicitIndexOptOut = true
+		}
+		if !explicitIndexOptOut && !col.Indexed && !col.Unique && !col.UniqueIndex {
 			col.Indexed = true
 		}
 	}

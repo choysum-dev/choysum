@@ -255,6 +255,7 @@ type FlatScalarFieldOptions<T extends BaseModel> = {
     | 'selection'
     | 'ManyToOneRef'
     | 'ManyToManyRef'
+    | 'DynamicRecord'
     | 'ManyToOne'
     | 'OneToMany'
     | 'ManyToMany'
@@ -411,6 +412,25 @@ export type FlatManyToManyRefFieldOptions<TTarget extends BaseModel | undefined 
   FlatNoDecimalOptions &
   FlatNoPropertiesDefinitionOption;
 
+/**
+ * DynamicRecord: id column for a row-polymorphic target.
+ * Sibling `modelField` holds the technical model name (e.g. Model / OwnerModel).
+ * No relation.targetModel — target is resolved per row.
+ */
+export type FlatDynamicRecordFieldOptions = {
+  type: 'DynamicRecord';
+  /** Sibling field name that stores the target fullModelName. */
+  modelField: string;
+  size?: number;
+  /** Optional allowlist of fullModelName values (write + editable widget). */
+  selectionModels?: string[];
+} & FlatCommonOptions &
+  FlatNoRelationOption &
+  FlatNoSelectionOption &
+  FlatNoDecimalOptions &
+  FlatNoPropertiesDefinitionOption &
+  FlatNoConditionOption;
+
 /** ManyToOne flat options (ctor targetModel; condition typed against target field names). */
 export type FlatManyToOneFieldOptions<TTarget extends BaseModel = BaseModel> = {
   type: 'ManyToOne';
@@ -469,6 +489,7 @@ export type FlatFieldOptions<T extends BaseModel = BaseModel, TJoin extends Base
   | FlatSelectionFieldOptions<T>
   | FlatManyToOneRefFieldOptions
   | FlatManyToManyRefFieldOptions
+  | FlatDynamicRecordFieldOptions
   | FlatManyToOneFieldOptions<TTarget>
   | FlatOneToManyFieldOptions<TTarget>
   | FlatManyToManyFieldOptions<TJoin, TTarget>;
@@ -526,6 +547,8 @@ export type FieldType =
   | 'properties'
   | 'ManyToOneRef'
   | 'ManyToManyRef'
+  /** Pseudo-relation id column; sibling model name via modelField (no fixed targetModel). */
+  | 'DynamicRecord'
   | 'selection'
   | 'ManyToOne'
   | 'OneToMany'
@@ -719,6 +742,13 @@ export interface FieldMetadata {
   helpText?: TermReference;
   column?: ColumnOptions<BaseModel, unknown>;
   relation?: RuntimeRelationMetadata;
+  /**
+   * Sibling model-name field for DynamicRecord (technical fullModelName).
+   * Absent on fixed-target relation fields.
+   */
+  modelField?: string;
+  /** Optional allowlist of fullModelName values for DynamicRecord. */
+  selectionModels?: string[];
   /** Static options (English msgid labels). Omitted for dynamic selection. */
   selection?: readonly SelectionItem[];
   /** `dynamic` when selection is a method name or callable (P3). */

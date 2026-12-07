@@ -16,6 +16,10 @@ import { getRuntimeErrorMessage, runWithValidationBypass } from './model_write_h
 import type { ValidationBypassCapable } from './model_write_helpers';
 import type { ObjectRecord, UnknownRecord } from '../../../utils/types';
 import { _t } from '@/core/service/i18n_binder';
+import {
+  assertDynamicRecordWritePairs,
+  normalizeDynamicRecordUpdatePairs,
+} from '../metadata/dynamic_record';
 
 /** Wide field list for instance load; avoids FieldSelection<ConcreteModel> circularity. */
 type InstanceLoadFieldSelection = FieldSelection<ObjectRecord>;
@@ -93,7 +97,15 @@ export async function updateModelInstance<T extends BaseModel>(instance: T, opti
     }
     const currentUpdatedAt = currentEntities[0].UpdatedAt as Date | undefined;
 
-    const { processedValue, relations } = await RelationFactory.prepareForUpdate(instance.constructor as ModelCtor, updateObj, Object.keys(updateObj));
+    const metaForPairs = getModelRuntimeMetadata(instance.constructor as ModelCtor);
+    const pairedUpdate = normalizeDynamicRecordUpdatePairs(metaForPairs, updateObj);
+    assertDynamicRecordWritePairs(metaForPairs, pairedUpdate);
+
+    const { processedValue, relations } = await RelationFactory.prepareForUpdate(
+      instance.constructor as ModelCtor,
+      pairedUpdate,
+      Object.keys(pairedUpdate),
+    );
 
     if (hasRelationChanges) {
       RelationFactory.prepareRelationChanges(instance.constructor as ModelCtor, instance, relationChanges, relations);

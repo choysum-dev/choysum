@@ -295,6 +295,7 @@ export { default as ChoyDatetimeField } from './components/field/ChoyDatetimeFie
 export { default as ChoyTimeField } from './components/field/ChoyTimeField.vue';
 export { default as ChoyManyToOneField } from './components/field/ChoyManyToOneField.vue';
 export { default as ChoyManyToOneRefField } from './components/field/ChoyManyToOneRefField.vue';
+export { default as ChoyDynamicRecordField } from './components/field/ChoyDynamicRecordField.vue';
 export { default as ChoyManyToManyField } from './components/field/ChoyManyToManyField.vue';
 export { default as ChoyManyToManyTagsField } from './components/field/ChoyManyToManyTagsField.vue';
 export { default as ChoyManyToManyTreeField } from './components/field/ChoyManyToManyTreeField.vue';

@@ -221,6 +221,8 @@ func rawFieldFromField(f *pkgmeta.Field, modelID sql.NullString) *rawField {
 		Scale:                    f.Scale,
 		ScaleField:               f.ScaleField,
 		CurrencyField:            f.CurrencyField,
+		ModelField:               f.ModelField,
+		SelectionModels:          f.SelectionModels,
 		Round:                    f.Round,
 		ResolvedSpec:             f.ResolvedSpec,
 		ModelId:                  modelID,

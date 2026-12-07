@@ -271,6 +271,16 @@ msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr "总位数不得超过 %s"
 
+#: web/components/field/ChoyDynamicRecordField.vue:116
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select model..."
+msgstr "选择模型…"
+
+#: web/components/field/ChoyDynamicRecordField.vue:117
+msgctxt "web/components/field/ChoyDynamicRecordField"
+msgid "Select record..."
+msgstr "选择记录…"
+
 #: web/components/field/ChoyFieldBase.vue:326
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values"
