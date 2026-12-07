@@ -63,15 +63,22 @@ func TestGarbageCollectorPurgeGuards(t *testing.T) {
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
-	if err := db.Exec(`CREATE TRIGGER kept_block_delete BEFORE DELETE ON kept BEGIN SELECT RAISE(ABORT, 'blocked'); END`).Error; err != nil {
-		t.Fatalf("create trigger: %v", err)
-	}
 	old := time.Now().UTC().Add(-72 * time.Hour)
-	if err := db.Exec(
-		`INSERT INTO kept (id, status, finished_at, full_method) VALUES (?, ?, ?, ?)`,
-		"row-1", "succeeded", old, "auth.User/Login",
-	).Error; err != nil {
-		t.Fatalf("insert: %v", err)
+	fresh := time.Now().UTC().Add(-time.Hour)
+	for _, row := range []struct {
+		id, status string
+		finished   time.Time
+	}{
+		{"old-ok", "succeeded", old},
+		{"fresh-ok", "succeeded", fresh},
+		{"old-failed", "failed", old},
+	} {
+		if err := db.Exec(
+			`INSERT INTO kept (id, status, finished_at, full_method) VALUES (?, ?, ?, ?)`,
+			row.id, row.status, row.finished, "auth.User/Login",
+		).Error; err != nil {
+			t.Fatalf("insert %s: %v", row.id, err)
+		}
 	}
 
 	runtimeScope := &gcTestScope{
@@ -81,14 +88,7 @@ func TestGarbageCollectorPurgeGuards(t *testing.T) {
 		cfg:    &config.Config{Task: config.NewDefaultTaskConfig()},
 	}
 	gc := NewGarbageCollector(runtimeScope)
-	cutoff := time.Now().UTC()
-
-	var ids []string
-	if err := db.Table("kept").Select("id").
-		Where("status = ? AND finished_at IS NOT NULL AND finished_at < ?", "succeeded", cutoff).
-		Pluck("id", &ids).Error; err != nil || len(ids) != 1 || ids[0] != "row-1" {
-		t.Fatalf("precondition ids=%v err=%v", ids, err)
-	}
+	cutoff := time.Now().UTC().Add(-24 * time.Hour)
 
 	gc.purgeTaskJob(db, cutoff, nil)
 	gc.purgeTaskExecution(db, cutoff, nil)
@@ -103,14 +103,34 @@ func TestGarbageCollectorPurgeGuards(t *testing.T) {
 		"auth.User/Login": nil,
 	})
 
+	// Positive path: status+cutoff predicate deletes only the aged succeeded row.
 	gc.purgeByStatus(db, "kept", "id", "succeeded", &cutoff, 10)
-	gc.purgeByStatusWithMethod(db, "kept", "id", "full_method", "auth.User/Login", "succeeded", &cutoff, 10)
+	var ids []string
+	if err := db.Table("kept").Order("id").Pluck("id", &ids).Error; err != nil {
+		t.Fatalf("pluck: %v", err)
+	}
+	if len(ids) != 2 || ids[0] != "fresh-ok" || ids[1] != "old-failed" {
+		t.Fatalf("after succeeded purge ids=%v, want [fresh-ok old-failed]", ids)
+	}
 
+	gc.purgeByStatusWithMethod(db, "kept", "id", "full_method", "auth.User/Login", "failed", &cutoff, 10)
+	if err := db.Table("kept").Order("id").Pluck("id", &ids).Error; err != nil {
+		t.Fatalf("pluck: %v", err)
+	}
+	if len(ids) != 1 || ids[0] != "fresh-ok" {
+		t.Fatalf("after failed+method purge ids=%v, want [fresh-ok]", ids)
+	}
+
+	// Error path: blocked DELETE is swallowed and leaves the remaining row.
+	if err := db.Exec(`CREATE TRIGGER kept_block_delete BEFORE DELETE ON kept BEGIN SELECT RAISE(ABORT, 'blocked'); END`).Error; err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+	gc.purgeByStatus(db, "kept", "id", "succeeded", &cutoff, 10)
 	var n int64
 	if err := db.Table("kept").Count(&n).Error; err != nil {
 		t.Fatalf("count: %v", err)
 	}
 	if n != 1 {
-		t.Fatalf("rows = %d, want the blocked delete to keep the row", n)
+		t.Fatalf("rows = %d, want the blocked delete to keep the fresh row", n)
 	}
 }

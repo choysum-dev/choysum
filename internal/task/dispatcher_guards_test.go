@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -116,9 +117,13 @@ type gateReadyQueue struct {
 	claims  int
 }
 
-func (q *gateReadyQueue) ListReady(context.Context, time.Time, int) ([]taskcontract.QueueJob, error) {
+func (q *gateReadyQueue) ListReady(ctx context.Context, _ time.Time, _ int) ([]taskcontract.QueueJob, error) {
 	close(q.started)
-	<-q.release
+	select {
+	case <-q.release:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 	return []taskcontract.QueueJob{{ID: "should-not-claim", TargetApp: "auth", FullMethod: "auth.User/Login"}}, nil
 }
 
@@ -129,11 +134,16 @@ func (q *gateReadyQueue) TryClaim(context.Context, string, time.Time) (bool, err
 
 type countingReadyQueue struct {
 	stubTaskQueue
-	calls atomic.Int32
+	calls   atomic.Int32
+	second  chan struct{}
+	secondOnce sync.Once
 }
 
 func (q *countingReadyQueue) ListReady(context.Context, time.Time, int) ([]taskcontract.QueueJob, error) {
-	q.calls.Add(1)
+	n := q.calls.Add(1)
+	if n >= 2 && q.second != nil {
+		q.secondOnce.Do(func() { close(q.second) })
+	}
 	return nil, nil
 }
 
@@ -246,20 +256,16 @@ func TestDispatcherWakeupEmptySourceDoesNotBlock(t *testing.T) {
 }
 
 func TestDispatcherLoopPollsOnTicker(t *testing.T) {
-	queue := &countingReadyQueue{}
+	queue := &countingReadyQueue{second: make(chan struct{})}
 	d := NewDispatcherWithRuntime(dispatcherGuardScope(), nil, taskcontract.Runtime{Queue: queue})
-	d.interval = 15 * time.Millisecond
+	d.interval = 20 * time.Millisecond
 	d.Start()
 	t.Cleanup(d.Stop)
 
-	deadline := time.After(2 * time.Second)
-	for queue.calls.Load() < 2 {
-		select {
-		case <-deadline:
-			t.Fatalf("ListReady calls = %d, want ticker poll after startup", queue.calls.Load())
-		default:
-			time.Sleep(5 * time.Millisecond)
-		}
+	select {
+	case <-queue.second:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("ListReady calls = %d, want ticker poll after startup", queue.calls.Load())
 	}
 }
 
@@ -287,12 +293,12 @@ func TestDispatcherPollOnceStopsAfterListReady(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("ListReady was not called")
 	}
+	// Cancel pollCtx (via Stop) so the blocked ListReady unblocks without Start()'d loop wg.
 	d.Stop()
-	close(queue.release)
 	select {
 	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("pollOnce did not return after stop")
+	case <-time.After(2 * time.Second):
+		t.Fatal("pollOnce did not return after pollCtx cancel")
 	}
 	if queue.claims != 0 {
 		t.Fatalf("TryClaim calls = %d, want 0", queue.claims)

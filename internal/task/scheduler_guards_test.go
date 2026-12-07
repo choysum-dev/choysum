@@ -190,11 +190,21 @@ func TestProcessScheduleGuards(t *testing.T) {
 		}
 	})
 
-	t.Run("impossible calendar date returns without disabling", func(t *testing.T) {
-		// 31 February never occurs, so the minute scan exhausts the year window.
+	t.Run("no matching cron slot returns without disabling", func(t *testing.T) {
 		store := &scriptScheduleStore{advanceOK: true}
 		queue := &scriptTaskQueue{}
 		s := newScheduler(store, queue, discardTaskLogger())
+		// Empty minutes: nextCronTime fails in one pass (covers the helper false path).
+		if _, ok := nextCronTime(now, &cronFields{
+			minutes: map[int]bool{},
+			hours:   map[int]bool{0: true},
+			dom:     map[int]bool{1: true},
+			month:   map[int]bool{1: true},
+			dow:     map[int]bool{0: true},
+		}); ok {
+			t.Fatal("empty minutes must not match")
+		}
+		// 31 February never matches; processSchedule must return without Disable/Enqueue.
 		s.processSchedule(nil, dueGuardSchedule("never", "UTC", "0 0 31 2 *", nil), now)
 		if store.advanceCalls != 0 || len(store.disabled) != 0 || len(store.nextIDs) != 0 || len(queue.jobs) != 0 {
 			t.Fatalf("advance=%d disabled=%v next=%v jobs=%d", store.advanceCalls, store.disabled, store.nextIDs, len(queue.jobs))

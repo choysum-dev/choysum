@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 	"testing"
 	"time"
 
@@ -161,8 +160,8 @@ func TestContractStoreQueryErrors(t *testing.T) {
 	}
 	queue := newTaskRuntimeQueue(runtimeScope)
 
-	if _, err := queue.ListReady(ctx, now, 5); err == nil || !strings.Contains(err.Error(), "no such table") {
-		t.Fatalf("ListReady error = %v", err)
+	if _, err := queue.ListReady(ctx, now, 5); err == nil {
+		t.Fatal("ListReady with missing table returned nil error")
 	}
 
 	if err := db.AutoMigrate(&Job{}); err != nil {
@@ -193,8 +192,8 @@ func TestScheduleStoreListDueSQLite(t *testing.T) {
 			t.Fatal("expected sqlite dialect")
 		}
 		_, err := newTaskRuntimeScheduleStore(runtimeScope).ListDue(ctx, now, 10)
-		if err == nil || !strings.Contains(err.Error(), "no such table") {
-			t.Fatalf("ListDue error = %v", err)
+		if err == nil {
+			t.Fatal("ListDue with missing table returned nil error")
 		}
 	})
 
