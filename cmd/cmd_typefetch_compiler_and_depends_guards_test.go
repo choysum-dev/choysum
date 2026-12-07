@@ -44,16 +44,25 @@ func TestValidateTypeFetchDependsCompleteness_BlankDepsAndMissing(t *testing.T) 
 	}
 	writePkg("root", `{"name":"root","choysum":{"depends":["","leaf","ghost"]}}`)
 	writePkg("leaf", `{"name":"leaf","choysum":{"depends":[]}}`)
+	// ghost is declared by root but intentionally omitted from the selected module set.
+	writePkg("ghost", `{"name":"ghost","choysum":{"depends":[]}}`)
 
 	missing, err := validateTypeFetchDependsCompleteness(root, []string{"", "root", "leaf"})
 	if err != nil {
 		t.Fatalf("validate: %v", err)
 	}
 	if len(missing) != 1 || missing[0] != "ghost" {
-		t.Fatalf("missing = %#v", missing)
+		t.Fatalf("missing = %#v want [ghost] (declared dep outside selected set)", missing)
+	}
+	for _, name := range missing {
+		if name == "leaf" || name == "root" {
+			t.Fatalf("selected modules must not be reported missing: %#v", missing)
+		}
 	}
 
-	if _, err := validateTypeFetchDependsCompleteness(root, []string{"../escape"}); err == nil || !strings.Contains(err.Error(), "invalid module path") {
-		t.Fatalf("escape module = %v", err)
+	for _, bad := range []string{"../escape", "a/../../b", filepath.Join("..", "escape")} {
+		if _, err := validateTypeFetchDependsCompleteness(root, []string{bad}); err == nil || !strings.Contains(err.Error(), "invalid module path") {
+			t.Fatalf("bad module %q = %v", bad, err)
+		}
 	}
 }
