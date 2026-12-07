@@ -5,6 +5,8 @@ package compat
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,20 +14,37 @@ import (
 	"strings"
 	"testing"
 
+	msemver "github.com/Masterminds/semver/v3"
 	sourceregistry "github.com/choysum-dev/choysum/internal/module/origin/registry"
 )
 
 func TestCLIVersionForConstraintRejectsOverlongSemVer(t *testing.T) {
 	t.Parallel()
 
-	raw := "1.0.0-" + strings.Repeat("a", 300)
-	normalized, ok := NormalizeCLICompatVersion(raw)
-	if !ok || !strings.HasPrefix(normalized, "v1.0.0-") {
-		t.Fatalf("NormalizeCLICompatVersion() = (%q, %v)", normalized, ok)
+	prefix := "1.0.0-"
+	within := prefix + strings.Repeat("a", msemver.MaxVersionLen-len(prefix))
+	over := prefix + strings.Repeat("a", msemver.MaxVersionLen-len(prefix)+1)
+	if len(within) != msemver.MaxVersionLen || len(over) != msemver.MaxVersionLen+1 {
+		t.Fatalf("lengths within=%d over=%d limit=%d", len(within), len(over), msemver.MaxVersionLen)
 	}
-	version, err := CLIVersionForConstraint(raw)
-	if err == nil || version != nil || !strings.Contains(err.Error(), "ERR_CLI_COMPAT_VERSION_INVALID") {
-		t.Fatalf("CLIVersionForConstraint() = (%v, %v)", version, err)
+
+	parsed, err := CLIVersionForConstraint(within)
+	if err != nil || parsed == nil || parsed.String() != within {
+		t.Fatalf("CLIVersionForConstraint(limit) = (%v, %v), want %s", parsed, err, within)
+	}
+
+	normalized, ok := NormalizeCLICompatVersion(over)
+	trimmed := strings.TrimPrefix(normalized, "v")
+	if !ok || trimmed != over {
+		t.Fatalf("NormalizeCLICompatVersion(over) = (%q, %v)", normalized, ok)
+	}
+	if _, err := msemver.NewVersion(trimmed); !errors.Is(err, msemver.ErrVersionTooLong) {
+		t.Fatalf("NewVersion(over) = %v, want ErrVersionTooLong", err)
+	}
+	version, err := CLIVersionForConstraint(over)
+	want := fmt.Sprintf("ERR_CLI_COMPAT_VERSION_INVALID: Invalid CLI compatibility version %q. Expected SemVer like '1.7.0' or 'v1.7.0'.", over)
+	if version != nil || err == nil || err.Error() != want {
+		t.Fatalf("CLIVersionForConstraint(over) = (%v, %v), want %s", version, err, want)
 	}
 }
 

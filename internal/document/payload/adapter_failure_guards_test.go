@@ -171,6 +171,29 @@ func TestDeleteStoredContentRecordGuards(t *testing.T) {
 			t.Fatalf("err = %v, want nil when the row still exists", err)
 		}
 	})
+
+	t.Run("driver delete then one row marked", func(t *testing.T) {
+		var deleted []string
+		repo := &guardStoredContentRepository{markRows: 1}
+		adapter := newAdapter(nil, Options{
+			Repository: repo,
+			DriverFactory: stubStoredContentDriverFactory{newDriverFunc: func(provider string, _ *config.AttachmentConfig) (pkgstorage.StoredContentDriver, error) {
+				return stubStoredContentDriver{
+					providerName: provider,
+					deleteFunc: func(_ context.Context, got pkgstorage.StoredContentRecord) error {
+						deleted = append(deleted, got.ID)
+						return nil
+					},
+				}, nil
+			}},
+		})
+		if err := adapter.deleteStoredContentRecord(ctx, record); err != nil {
+			t.Fatalf("err = %v, want nil after driver delete and mark", err)
+		}
+		if len(deleted) != 1 || deleted[0] != record.ID {
+			t.Fatalf("driver delete ids = %#v, want [%s]", deleted, record.ID)
+		}
+	})
 }
 
 func TestPutStoredContentDriverAndCreateErrors(t *testing.T) {

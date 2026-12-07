@@ -6,6 +6,8 @@ package s3
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -55,7 +57,7 @@ func TestStoredContentDriverGetObjectRejectsInvalidBucket(t *testing.T) {
 func TestStoredContentDriverRoundTripAgainstFakeS3(t *testing.T) {
 	t.Parallel()
 
-	endpoint, objects := startGuardS3Server(t)
+	endpoint, objects, putDecodeErr := startGuardS3Server(t)
 	driver, err := NewStoredContentDriver(guardS3Attachment(endpoint))
 	if err != nil {
 		t.Fatalf("NewStoredContentDriver: %v", err)
@@ -68,8 +70,16 @@ func TestStoredContentDriverRoundTripAgainstFakeS3(t *testing.T) {
 		ContentType:    "text/plain",
 		Body:           body,
 	})
+	if decErr := putDecodeErr(); decErr != nil {
+		t.Fatalf("decode aws chunked put body: %v", decErr)
+	}
 	if err != nil {
 		t.Fatalf("Put() = %v", err)
+	}
+	for path, payload := range objects() {
+		if !bytes.Equal(payload, body) {
+			t.Fatalf("stored %s = %q, want decoded body %q", path, payload, body)
+		}
 	}
 	if !strings.Contains(mutation.LocatorJSON, `"bucket":"attachments"`) || !strings.Contains(mutation.LocatorJSON, "staging/up-round/abc123def456") {
 		t.Fatalf("locator = %s", mutation.LocatorJSON)
@@ -102,10 +112,11 @@ func guardS3Attachment(endpoint string) *config.AttachmentConfig {
 	}}
 }
 
-func startGuardS3Server(t *testing.T) (string, func() map[string][]byte) {
+func startGuardS3Server(t *testing.T) (string, func() map[string][]byte, func() error) {
 	t.Helper()
 
 	var mu sync.Mutex
+	var putDecodeErr error
 	objects := map[string][]byte{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -115,9 +126,15 @@ func startGuardS3Server(t *testing.T) (string, func() map[string][]byte) {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
-			if decoded, ok := decodeGuardAWSChunked(payload); ok {
-				payload = decoded
+			decoded, decErr := decodeGuardAWSChunked(payload)
+			if decErr != nil {
+				mu.Lock()
+				putDecodeErr = decErr
+				mu.Unlock()
+				http.Error(w, decErr.Error(), http.StatusBadRequest)
+				return
 			}
+			payload = decoded
 			mu.Lock()
 			objects[r.URL.Path] = append([]byte(nil), payload...)
 			mu.Unlock()
@@ -159,19 +176,24 @@ func startGuardS3Server(t *testing.T) (string, func() map[string][]byte) {
 		}
 		return copied
 	}
-	return strings.TrimPrefix(server.URL, "http://"), snapshot
+	decodeErr := func() error {
+		mu.Lock()
+		defer mu.Unlock()
+		return putDecodeErr
+	}
+	return strings.TrimPrefix(server.URL, "http://"), snapshot, decodeErr
 }
 
-func decodeGuardAWSChunked(body []byte) ([]byte, bool) {
+func decodeGuardAWSChunked(body []byte) ([]byte, error) {
 	if !bytes.Contains(body, []byte("chunk-signature=")) {
-		return body, false
+		return body, nil
 	}
 	var decoded bytes.Buffer
 	rest := body
 	for len(rest) > 0 {
 		lineEnd := bytes.Index(rest, []byte("\r\n"))
 		if lineEnd < 0 {
-			return nil, false
+			return nil, errors.New("aws chunked body missing chunk header")
 		}
 		header := string(rest[:lineEnd])
 		rest = rest[lineEnd+2:]
@@ -181,13 +203,13 @@ func decodeGuardAWSChunked(body []byte) ([]byte, bool) {
 		}
 		size, err := strconv.ParseInt(strings.TrimSpace(sizeHex), 16, 64)
 		if err != nil {
-			return nil, false
+			return nil, fmt.Errorf("aws chunked size %q: %w", sizeHex, err)
 		}
 		if size == 0 {
-			return decoded.Bytes(), true
+			return decoded.Bytes(), nil
 		}
 		if int64(len(rest)) < size {
-			return nil, false
+			return nil, errors.New("aws chunked body shorter than declared chunk")
 		}
 		decoded.Write(rest[:size])
 		rest = rest[size:]
@@ -195,5 +217,5 @@ func decodeGuardAWSChunked(body []byte) ([]byte, bool) {
 			rest = rest[2:]
 		}
 	}
-	return decoded.Bytes(), true
+	return nil, errors.New("aws chunked body missing terminating chunk")
 }

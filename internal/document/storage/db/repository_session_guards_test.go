@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -55,7 +56,7 @@ func TestStoredContentRepositoryRequiresSession(t *testing.T) {
 func TestStoredContentRepositoryUsesBaseDBWhenContextIsNil(t *testing.T) {
 	t.Parallel()
 
-	database := newGuardStoredContentDB(t)
+	database, _ := newGuardStoredContentDB(t)
 	repo := NewStoredContentRepository(RepositoryDeps{DB: database})
 	input := guardStoredContentInput("sc-nil-ctx", "db", "")
 	if err := repo.Create(nil, input); err != nil {
@@ -74,7 +75,7 @@ func TestStoredContentRepositoryUsesBaseDBWhenContextIsNil(t *testing.T) {
 func TestStoredContentRepositoryNormalizesBlankProviderAndRejectsLocatorJSON(t *testing.T) {
 	t.Parallel()
 
-	database := newGuardStoredContentDB(t)
+	database, _ := newGuardStoredContentDB(t)
 	repo := NewStoredContentRepository(RepositoryDeps{DB: database})
 	ctx := context.Background()
 
@@ -103,7 +104,7 @@ func TestStoredContentRepositoryNormalizesBlankProviderAndRejectsLocatorJSON(t *
 func TestStoredContentRepositoryGetByIDReportsMissingAndBadLocator(t *testing.T) {
 	t.Parallel()
 
-	database := newGuardStoredContentDB(t)
+	database, _ := newGuardStoredContentDB(t)
 	repo := NewStoredContentRepository(RepositoryDeps{DB: database})
 	ctx := context.Background()
 
@@ -128,15 +129,9 @@ func TestStoredContentRepositoryGetByIDReportsMissingAndBadLocator(t *testing.T)
 func TestStoredContentRepositoryClosedDBErrors(t *testing.T) {
 	t.Parallel()
 
-	database := newGuardStoredContentDB(t)
+	database, closeDB := newGuardStoredContentDB(t)
 	repo := NewStoredContentRepository(RepositoryDeps{DB: database})
-	sqlDB, err := database.DB()
-	if err != nil {
-		t.Fatalf("DB() = %v", err)
-	}
-	if err := sqlDB.Close(); err != nil {
-		t.Fatalf("Close() = %v", err)
-	}
+	closeDB()
 
 	ctx := context.Background()
 	now := time.Now().UTC()
@@ -148,13 +143,24 @@ func TestStoredContentRepositoryClosedDBErrors(t *testing.T) {
 	}
 }
 
-func newGuardStoredContentDB(t *testing.T) *gorm.DB {
+func newGuardStoredContentDB(t *testing.T) (*gorm.DB, func()) {
 	t.Helper()
 
-	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	dsn := "file:" + strings.ReplaceAll(t.Name(), "/", "_") + "?mode=memory&cache=shared"
+	database, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
+	sqlDB, err := database.DB()
+	if err != nil {
+		t.Fatalf("sql DB: %v", err)
+	}
+	var once sync.Once
+	closeDB := func() {
+		once.Do(func() { _ = sqlDB.Close() })
+	}
+	t.Cleanup(closeDB)
+
 	err = database.Exec(`
 		CREATE TABLE document_stored_content (
 			id TEXT PRIMARY KEY,
@@ -170,7 +176,7 @@ func newGuardStoredContentDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatalf("create document_stored_content: %v", err)
 	}
-	return database
+	return database, closeDB
 }
 
 func guardStoredContentInput(id, provider, locatorJSON string) pkgstorage.CreateStoredContentInput {
