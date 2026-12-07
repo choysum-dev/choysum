@@ -33,6 +33,9 @@ func TestStaticScopeProviderAndResolveScopeGuards(t *testing.T) {
 	if ResolveScope(provider, marker) == nil {
 		t.Fatal("provider resolve must succeed")
 	}
+	if ResolveScope(func(context.Context) scope.Scope { return nil }, marker) != nil {
+		t.Fatal("non-nil provider returning nil must stay nil")
+	}
 }
 
 func TestRuntimeOptionsFromScopeNil(t *testing.T) {
@@ -85,7 +88,9 @@ func TestRuntimePluginOptionsNilProvider(t *testing.T) {
 	if got := withProvider.OptionsWithProvider(nil, nil); got != nil {
 		t.Fatalf("nil provider options = %#v", got)
 	}
-	if got := runtimePluginNameIndex([]RuntimePlugin{nil, NewRuntimePlugin("  ", nil), NewRuntimePlugin("demo", nil), NewRuntimePlugin("demo", nil)}); len(got) != 1 || got["demo"] != 2 {
-		t.Fatalf("name index = %#v", got)
+	firstDemo := NewRuntimePlugin("demo", nil)
+	got := runtimePluginNameIndex([]RuntimePlugin{nil, NewRuntimePlugin("  ", nil), firstDemo, NewRuntimePlugin("demo", nil)})
+	if len(got) != 1 || got["demo"] != 2 {
+		t.Fatalf("first-wins name index = %#v", got)
 	}
 }
