@@ -46,6 +46,41 @@ type fakeResolver struct{}
 func (fakeResolver) ResolveNow(resolver.ResolveNowOptions) {}
 func (fakeResolver) Close()                                {}
 
+// trackingDialRegistry reports a fixed backend address and records the resolver
+// target endpoint chosen by the grpc-web director's registry dial path.
+type trackingDialRegistry struct {
+	scheme     string
+	addr       string
+	lastTarget string
+}
+
+func (r *trackingDialRegistry) Scheme() string { return r.scheme }
+func (trackingDialRegistry) Register(string, *resolver.Address) (*registry.Endpoint, error) {
+	return nil, nil
+}
+func (trackingDialRegistry) UnRegister(*registry.Endpoint) error { return nil }
+func (trackingDialRegistry) UnRegisterAll() error                { return nil }
+func (trackingDialRegistry) ListServices() ([]*registry.Endpoint, error) {
+	return nil, nil
+}
+func (trackingDialRegistry) GetService(string) ([]*registry.Endpoint, error) { return nil, nil }
+func (r *trackingDialRegistry) Resolver() resolver.Builder {
+	return trackingDialResolverBuilder{reg: r}
+}
+
+type trackingDialResolverBuilder struct {
+	reg *trackingDialRegistry
+}
+
+func (b trackingDialResolverBuilder) Scheme() string { return b.reg.scheme }
+func (b trackingDialResolverBuilder) Build(target resolver.Target, cc resolver.ClientConn, _ resolver.BuildOptions) (resolver.Resolver, error) {
+	b.reg.lastTarget = target.Endpoint()
+	if err := cc.UpdateState(resolver.State{Addresses: []resolver.Address{{Addr: b.reg.addr}}}); err != nil {
+		return nil, err
+	}
+	return fakeResolver{}, nil
+}
+
 func TestGRPCClientPoolLifecycle(t *testing.T) {
 	pool, err := NewGRPCClientPool(GRPCClientPoolOptions{Address: "127.0.0.1:9527", MaxCachedConn: 1})
 	if err != nil {

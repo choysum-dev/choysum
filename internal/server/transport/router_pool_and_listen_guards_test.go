@@ -81,8 +81,9 @@ func TestGRPCWebProxyDirectorBlocksTaskWorkerAndDialsRegistry(t *testing.T) {
 	origTracing := grpc.EnableTracing
 	t.Cleanup(func() { grpc.EnableTracing = origTracing })
 
+	registry := &trackingDialRegistry{scheme: "dialtest", addr: "127.0.0.1:1"}
 	proxy := NewGRPCWebProxy(GRPCWebProxyOptions{
-		Registry:       fakeRegistry{},
+		Registry:       registry,
 		Address:        "127.0.0.1:1",
 		Logger:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 		MaxRecvMsgSize: 1024 * 1024,
@@ -110,15 +111,16 @@ func TestGRPCWebProxyDirectorBlocksTaskWorkerAndDialsRegistry(t *testing.T) {
 	if regRR.Code != http.StatusOK {
 		t.Fatalf("registry status = %d, want 200", regRR.Code)
 	}
-	// Dial via fake registry can surface as DeadlineExceeded, Unavailable, or
-	// Canceled depending on resolver timing; empty trailers also occur when the
-	// inbound context expires mid-flight. Assert the registry path ran (not TaskWorker).
+	if registry.lastTarget != "auth.User" {
+		t.Fatalf("registry resolver target = %q, want auth.User", registry.lastTarget)
+	}
 	got := regRR.Header().Get("Grpc-Status")
 	switch got {
-	case "4", "14", "1", "":
-		// ok: deadline / unavailable / canceled / timed-out without trailers
+	case "4", "14", "1":
+		// DeadlineExceeded, Unavailable, or Canceled after dialing via registry.
 	default:
-		t.Fatalf("registry grpc-status = %q, want dial-failure (4/14/1) or empty", got)
+		t.Fatalf("registry grpc-status = %q, want dial-failure (%d/%d/%d)",
+			got, codes.DeadlineExceeded, codes.Unavailable, codes.Canceled)
 	}
 }
 
