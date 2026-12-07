@@ -591,4 +591,119 @@ describe('ChoyDynamicRecordField', () => {
     expect(Browse.calls.length).toBe(callsAfter);
     m.unmount();
   });
+
+  test('hydrate: DisplayName===id with no better field; stale/failed race branches', async () => {
+    // All label candidates empty or === id → keep DisplayName (even when it equals id).
+    const BrowseDn = fnRecorder(async (id: string) => ({
+      Id: id,
+      DisplayName: id,
+      Name: id,
+      Title: '',
+      NameChar: null,
+    }));
+    const { binding: bDn } = makeBinding({ resId: 'only-id', model: 'sandbox.SandboxRecord' });
+    const mDn = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: bDn,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: BrowseDn, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const elDn = mDn.q('[data-anchor="choy.dynamic-record"]') as HTMLElement;
+    expect((elDn.textContent || '').includes('only-id')).toBe(true);
+    mDn.unmount();
+
+    // Blank DisplayName and no other fields → fall back to id.
+    const BrowseBlank = fnRecorder(async (id: string) => ({ Id: id }));
+    const { binding: bBlank } = makeBinding({ resId: 'blank-dn', model: 'sandbox.SandboxRecord' });
+    const mBlank = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: bBlank,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: BrowseBlank, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    await nextTick();
+    const ssBlank = mBlank.setupState() as any;
+    expect(String(ssBlank.hydratedLabels.get('sandbox.SandboxRecord|blank-dn'))).toBe('blank-dn');
+    mBlank.unmount();
+
+    // runHydrate early-return when key already hydrated or already failed.
+    const BrowseLate = fnRecorder(async () => ({ Id: 'late', DisplayName: 'Late' }));
+    const { binding: bLate } = makeBinding({ resId: 'late', model: 'sandbox.SandboxRecord' });
+    const mLate = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: bLate,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: BrowseLate, fullModelName: model }),
+      },
+    });
+    await flushPromises();
+    const ssLate = mLate.setupState() as any;
+    const keyLate = 'sandbox.SandboxRecord|late';
+    expect(ssLate.hydratedLabels.has(keyLate)).toBe(true);
+    // Already hydrated: scheduleHydrate no-ops; force runHydrate early exit.
+    ssLate.scheduleHydrate('sandbox.SandboxRecord', 'late');
+    await ssLate.runHydrate('sandbox.SandboxRecord', 'late', keyLate);
+    expect(BrowseLate.calls.length).toBe(1);
+
+    ssLate.hydrateFailedKeys = new Set(['sandbox.SandboxRecord|fail-early']);
+    ssLate.hydrateInflightKeys = new Set(['sandbox.SandboxRecord|fail-early']);
+    await ssLate.runHydrate('sandbox.SandboxRecord', 'fail-early', 'sandbox.SandboxRecord|fail-early');
+    expect(ssLate.hydrateInflightKeys.has('sandbox.SandboxRecord|fail-early')).toBe(false);
+    mLate.unmount();
+
+    // Stale success: label already present when Browse resolves → drop completion.
+    let releaseOk!: (row: any) => void;
+    const pendingOk = new Promise<any>(resolve => {
+      releaseOk = resolve;
+    });
+    const BrowseStaleOk = fnRecorder(async () => pendingOk);
+    const { binding: bOk } = makeBinding({ resId: 'stale-ok', model: 'sandbox.SandboxRecord' });
+    const mOk = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: bOk,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: BrowseStaleOk, fullModelName: model }),
+      },
+    });
+    await nextTick();
+    const ssOk = mOk.setupState() as any;
+    const keyOk = 'sandbox.SandboxRecord|stale-ok';
+    ssOk.hydratedLabels = new Map([[keyOk, 'Prefilled']]);
+    releaseOk({ Id: 'stale-ok', DisplayName: 'ShouldNotWin' });
+    await flushPromises();
+    await nextTick();
+    expect(String(ssOk.hydratedLabels.get(keyOk))).toBe('Prefilled');
+    mOk.unmount();
+
+    // Stale failure: label already present when Browse rejects → keep cache, skip fail mark.
+    let rejectBrowse!: (err: Error) => void;
+    const pendingFail = new Promise<any>((_resolve, reject) => {
+      rejectBrowse = reject;
+    });
+    const BrowseStaleFail = fnRecorder(async () => pendingFail);
+    const { binding: bFail } = makeBinding({ resId: 'stale-fail', model: 'sandbox.SandboxRecord' });
+    const mFail = mountApp(ChoyDynamicRecordField as any, {
+      props: {
+        binding: bFail,
+        renderMode: 'form',
+        createTargetStore: (model: string) => ({ Browse: BrowseStaleFail, fullModelName: model }),
+      },
+    });
+    await nextTick();
+    const ssFail = mFail.setupState() as any;
+    const keyFail = 'sandbox.SandboxRecord|stale-fail';
+    ssFail.hydratedLabels = new Map([[keyFail, 'KeepMe']]);
+    ssFail.hydrateFailedKeys = new Set();
+    rejectBrowse(new Error('browse boom'));
+    await flushPromises();
+    await nextTick();
+    expect(String(ssFail.hydratedLabels.get(keyFail))).toBe('KeepMe');
+    expect(ssFail.hydrateFailedKeys.has(keyFail)).toBe(false);
+    mFail.unmount();
+  });
 });
