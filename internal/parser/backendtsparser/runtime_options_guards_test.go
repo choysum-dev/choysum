@@ -4,10 +4,23 @@
 package backendtsparser
 
 import (
+	"context"
+	"log/slog"
 	"testing"
 
+	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
+
+type plainNoFactoryScope struct{}
+
+func (plainNoFactoryScope) Run(func(scope.Scope) error) error         { return nil }
+func (plainNoFactoryScope) Transactor() scope.Transactor              { return nil }
+func (plainNoFactoryScope) Session() *scope.Session                   { return nil }
+func (plainNoFactoryScope) WithContext(context.Context) scope.Scope   { return plainNoFactoryScope{} }
+func (plainNoFactoryScope) Context() context.Context                  { return context.Background() }
+func (plainNoFactoryScope) Logger() *slog.Logger                      { return slog.Default() }
+func (plainNoFactoryScope) Config() *config.Config                    { return nil }
 
 func TestNewRuntimeOptionsAndFromScopeGuards(t *testing.T) {
 	t.Parallel()
@@ -19,5 +32,12 @@ func TestNewRuntimeOptionsAndFromScopeGuards(t *testing.T) {
 	}
 	if got := runtimeOptionsFromScope(nil); got.modulesPath != "" {
 		t.Fatalf("nil scope = %#v", got)
+	}
+	if got := runtimeOptionsFromScope(plainNoFactoryScope{}); got.modulesPath != "" {
+		t.Fatalf("plain scope without factory input = %#v", got)
+	}
+	got := runtimeOptionsFromScope(newBackendParserTestScope())
+	if got.modulesPath != "/virtual/modules" {
+		t.Fatalf("carrier scope modulesPath = %#v", got)
 	}
 }

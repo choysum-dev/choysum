@@ -5,7 +5,6 @@ package tsgoctx
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
@@ -22,7 +21,14 @@ func TestParseWithKind_RelativePathAndForcedKind(t *testing.T) {
 	if !filepath.IsAbs(ctx.Path) {
 		t.Fatalf("expected absolute path, got %q", ctx.Path)
 	}
-	want := strings.TrimSuffix(ctx.Path, ".ts")
+	if ctx.Source == nil || ctx.Source.ScriptKind != tscore.ScriptKindJS {
+		t.Fatalf("forced ScriptKindJS not applied: %#v", ctx.Source)
+	}
+	// CurrentModuleSpecPath only strips a trailing ".ts" extension.
+	if filepath.Ext(ctx.Path) != ".ts" {
+		t.Fatalf("expected .ts input to stay .ts after absolutize, got %q", ctx.Path)
+	}
+	want := ctx.Path[:len(ctx.Path)-len(".ts")]
 	if got := ctx.CurrentModuleSpecPath(); got != want {
 		t.Fatalf("CurrentModuleSpecPath = %q want %q", got, want)
 	}
