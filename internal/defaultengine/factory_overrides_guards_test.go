@@ -76,11 +76,28 @@ func TestQuickjsFactoryWithRuntimePluginOverridesProviderBuildsFactory(t *testin
 		},
 	}
 
+	marker := jsengine.NewRuntimePlugin("custom:provider-marker", func(scope.Scope, auth.Authenticator) []jsengine.JsEngineOption {
+		return []jsengine.JsEngineOption{quickjsengine.WithScript(&jsengine.JsScript{
+			FileName: "scripts/custom/provider.js",
+			Content: `(function() {
+				globalThis.$choysum = globalThis.$choysum || {};
+				globalThis.$choysum.__rpc__ = async function(req) {
+					return {
+						id: req.id,
+						result: { service: req.service },
+						context: { providerMarker: true }
+					};
+				};
+			})();`,
+		})}
+	})
+
 	factory := QuickjsFactoryWithRuntimePluginOverridesProvider(
 		jsengine.StaticScopeProvider(runtimeScope),
 		nil,
 		[]jsengine.RuntimePlugin{
 			jsengine.NewRuntimePlugin(quickjsengine.RuntimePluginConsole, nil),
+			marker,
 		},
 	)
 	if factory == nil {
@@ -92,4 +109,17 @@ func TestQuickjsFactoryWithRuntimePluginOverridesProviderBuildsFactory(t *testin
 		t.Fatalf("factory() error = %v", err)
 	}
 	defer func() { _ = engine.Close() }()
+
+	qjs, ok := engine.(*quickjsengine.QuickjsEngine)
+	if !ok || qjs == nil || qjs.Runtime == nil || qjs.Ctx == nil {
+		t.Fatalf("expected *quickjsengine.QuickjsEngine with live runtime/context, got %T", engine)
+	}
+
+	resp, err := engine.Execute(context.Background(), &jsengine.JsRequest{Id: "req-provider", Service: "demo"})
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if marked, ok := resp.Context["providerMarker"].(bool); !ok || !marked {
+		t.Fatalf("expected provider override marker in response context, got %#v", resp.Context)
+	}
 }

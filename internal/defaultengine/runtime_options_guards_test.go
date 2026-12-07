@@ -53,6 +53,9 @@ func TestRuntimeOptionsGuardsNilScopeAndDatabaseInput(t *testing.T) {
 	if got := newRuntimeOptions(scope.DatabaseRuntimeOptions{Dialect: "postgres"}, false); got.dbDialect != "" {
 		t.Fatalf("ok=false should ignore dialect, got %#v", got)
 	}
+	if got := newRuntimeOptions(scope.DatabaseRuntimeOptions{Dialect: ""}, true); got.dbDialect != "" {
+		t.Fatalf("ok=true empty dialect = %#v", got)
+	}
 
 	noDB := &envOnlyScope{
 		ctx:    context.Background(),
@@ -60,6 +63,18 @@ func TestRuntimeOptionsGuardsNilScopeAndDatabaseInput(t *testing.T) {
 	}
 	if got := runtimeOptionsFromScope(noDB); got.dbDialect != "" {
 		t.Fatalf("scope without database input = %#v", got)
+	}
+
+	dbInputNoDialect := &defaultEngineTestScope{
+		ctx:    context.Background(),
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		cfg: &config.Config{
+			Db:     &config.DbConfig{},
+			Server: config.NewDefaultServerConfig(),
+		},
+	}
+	if got := runtimeOptionsFromScope(dbInputNoDialect); got.dbDialect != "" {
+		t.Fatalf("scope with database input but no dialect = %#v", got)
 	}
 
 	withDB := &defaultEngineTestScope{
