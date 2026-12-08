@@ -18,9 +18,30 @@ import argparse
 import json
 import pathlib
 import subprocess
+import sys
+import time
 from typing import Iterable
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+# Transient module-proxy / network failures seen on Mainline Verify when
+# `go list` fetches zip payloads (e.g. proxy.golang.org INTERNAL_ERROR).
+_GO_LIST_ATTEMPTS = 3
+_GO_LIST_RETRY_SLEEP_SEC = 2.0
+_TRANSIENT_GO_LIST_MARKERS = (
+    "proxy.golang.org",
+    "stream error",
+    "INTERNAL_ERROR",
+    "i/o timeout",
+    "connection reset",
+    "TLS handshake timeout",
+    "temporary failure",
+    "Unexpected EOF",
+    "EOF",
+    "dial tcp",
+    "no such host",
+    "http2: server sent GOAWAY",
+)
 
 # Named shards with go-list patterns. Order matters only for display.
 # `rest` is computed as the complement and must not appear here.
@@ -51,20 +72,39 @@ SHARD_SPECS: list[dict[str, object]] = [
 ]
 
 
+def is_transient_go_list_error(stderr: str) -> bool:
+    """True when stderr looks like a flaky module download / network fault."""
+    text = stderr or ""
+    return any(marker in text for marker in _TRANSIENT_GO_LIST_MARKERS)
+
+
 def run_go_list(patterns: Iterable[str], *, cwd: pathlib.Path = REPO_ROOT) -> list[str]:
     cmd = ["go", "list", *patterns]
-    proc = subprocess.run(
-        cmd,
-        cwd=cwd,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
-        raise SystemExit(
-            f"go list failed ({proc.returncode}): {' '.join(cmd)}\n{proc.stderr.strip()}"
+    last_stderr = ""
+    last_code = 1
+    for attempt in range(1, _GO_LIST_ATTEMPTS + 1):
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            check=False,
+            capture_output=True,
+            text=True,
         )
-    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        if proc.returncode == 0:
+            return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        last_code = proc.returncode
+        last_stderr = (proc.stderr or "").strip()
+        if attempt >= _GO_LIST_ATTEMPTS or not is_transient_go_list_error(last_stderr):
+            break
+        print(
+            f"warning: go list attempt {attempt}/{_GO_LIST_ATTEMPTS} failed "
+            f"(transient module/network error); retrying in {_GO_LIST_RETRY_SLEEP_SEC:.0f}s",
+            file=sys.stderr,
+        )
+        time.sleep(_GO_LIST_RETRY_SLEEP_SEC)
+    raise SystemExit(
+        f"go list failed ({last_code}): {' '.join(cmd)}\n{last_stderr}"
+    )
 
 
 def partition_packages(cwd: pathlib.Path = REPO_ROOT) -> dict[str, list[str]]:
