@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  __setFieldChangeTargetAuthForTest,
-  __setFieldChangeTargetDialForTest,
+  __setRecordEventTargetAuthForTest,
+  __setRecordEventTargetDialForTest,
   assertTargetRecordReadable,
 } from '../target_record';
 import { AuditErrCode, isAuditError } from '../error';
 
 function resetSeams(): void {
-  __setFieldChangeTargetAuthForTest(undefined);
-  __setFieldChangeTargetDialForTest(undefined);
+  __setRecordEventTargetAuthForTest(undefined);
+  __setRecordEventTargetDialForTest(undefined);
 }
 
 async function withSeams<T>(fn: () => Promise<T>): Promise<T> {
@@ -24,7 +24,7 @@ async function withSeams<T>(fn: () => Promise<T>): Promise<T> {
 
 test('audit target_record: denies when the test override is null', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetAuthForTest(null);
+    __setRecordEventTargetAuthForTest(null);
     let err: unknown;
     try {
       await assertTargetRecordReadable('base.UoM', 'r1', 'denied');
@@ -37,14 +37,14 @@ test('audit target_record: denies when the test override is null', async () => {
 
 test('audit target_record: allows when the test override succeeds', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetAuthForTest(async () => undefined);
+    __setRecordEventTargetAuthForTest(async () => undefined);
     await assertTargetRecordReadable('base.UoM', 'r1', 'denied');
   });
 });
 
 test('audit target_record: denies when dial Search is missing', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(((_name: string) => ({})) as any);
+    __setRecordEventTargetDialForTest(((_name: string) => ({})) as any);
     let err: unknown;
     try {
       await assertTargetRecordReadable('base.UoM', 'r1', 'denied');
@@ -58,7 +58,7 @@ test('audit target_record: denies when dial Search is missing', async () => {
 
 test('audit target_record: allows when dial Search finds the record', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(
+    __setRecordEventTargetDialForTest(
       () =>
         ({
           Search: async () => [{ Id: 'r1' }],
@@ -70,7 +70,7 @@ test('audit target_record: allows when dial Search finds the record', async () =
 
 test('audit target_record: denies when dial Search returns no rows', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(
+    __setRecordEventTargetDialForTest(
       () =>
         ({
           Search: async () => [],
@@ -89,7 +89,7 @@ test('audit target_record: denies when dial Search returns no rows', async () =>
 test('audit target_record: maps dial Search failures (including permission-shaped) to domain permission denied', async () => {
   await withSeams(async () => {
     const denied = { code: AuditErrCode.PERMISSION_DENIED, message: 'blocked' };
-    __setFieldChangeTargetDialForTest(
+    __setRecordEventTargetDialForTest(
       () =>
         ({
           Search: async () => {
@@ -111,7 +111,7 @@ test('audit target_record: maps dial Search failures (including permission-shape
 
 test('audit target_record: maps other dial failures to permission denied', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(
+    __setRecordEventTargetDialForTest(
       () =>
         ({
           Search: async () => {
@@ -131,7 +131,7 @@ test('audit target_record: maps other dial failures to permission denied', async
 
 test('audit target_record: denies when dial Search returns a non-array payload', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(
+    __setRecordEventTargetDialForTest(
       () =>
         ({
           Search: async () => ({ Id: 'r1' }),
@@ -149,7 +149,7 @@ test('audit target_record: denies when dial Search returns a non-array payload',
 
 test('audit target_record: denies when dial returns a null service', async () => {
   await withSeams(async () => {
-    __setFieldChangeTargetDialForTest(() => null as any);
+    __setRecordEventTargetDialForTest(() => null as any);
     let err: unknown;
     try {
       await assertTargetRecordReadable('base.UoM', 'r1', 'denied');
