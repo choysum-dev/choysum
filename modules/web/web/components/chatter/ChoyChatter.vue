@@ -119,10 +119,10 @@ import {
 import { useInjectedChatterTimeline } from '@/web/web/composables/chatter/useChatterTimeline';
 import { useInjectedChatterThreadTips } from '@/web/web/composables/chatter/useChatterThreadTips';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
-import { resolveUserMenuAvatarDisplaySrc } from '@/auth/web/components/layout/user_menu_avatar';
 import { createTranslate } from '@/web/web/i18n';
 import ChoyCard from '../layout/ChoyCard.vue';
 import type { ChatterTimelineEntry } from './chatterTypes';
+import { resolveChatterAvatarDisplaySrc } from './chatterAvatarSrc';
 import { resolveChoyChatterAuthorLabel } from './chatterHelpers';
 import { createChatterModelStore } from './chatterModelStore';
 import { resolveTrackedFieldLabel } from './trackedDisplayOpts';
@@ -498,7 +498,7 @@ async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<voi
       if (nextAvatars.has(id)) continue;
       const avatar = (row as { Avatar?: unknown })?.Avatar;
       avatarJobs.push(
-        resolveUserMenuAvatarDisplaySrc(avatar)
+        resolveChatterAvatarDisplaySrc(avatar)
           .then(src => {
             nextAvatars.set(id, src || '');
           })
@@ -528,7 +528,7 @@ async function seedCurrentUserAvatar(force = false): Promise<void> {
   }
   const avatar = (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar;
   try {
-    const src = await resolveUserMenuAvatarDisplaySrc(avatar);
+    const src = await resolveChatterAvatarDisplaySrc(avatar);
     if (!force && authorAvatars.value.has(id)) return;
     const next = new Map(authorAvatars.value);
     next.set(id, src || '');

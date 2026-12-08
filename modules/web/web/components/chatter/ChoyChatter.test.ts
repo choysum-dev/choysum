@@ -24,6 +24,7 @@ import ChoyChatter from './ChoyChatter.vue';
 import ChoyChatterComposer from './ChoyChatterComposer.vue';
 import ChoyChatterFollowerBar from './ChoyChatterFollowerBar.vue';
 import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
+import { setChatterAvatarDisplaySrcResolverForTest } from './chatterAvatarSrc';
 import { setChatterModelStoreFactoryForTest } from './chatterModelStore';
 
 describe('ChoyChatter', () => {
@@ -144,6 +145,7 @@ describe('ChoyChatter', () => {
     restoreSfc(ChoyChatterComposer as any);
     restoreSfc(ChoyChatterTimeline as any);
     setChatterModelStoreFactoryForTest(null);
+    setChatterAvatarDisplaySrcResolverForTest(null);
   });
 
   function storeProvide(caps?: { message: boolean; audit: boolean; document: boolean }) {
@@ -748,6 +750,19 @@ describe('ChoyChatter', () => {
           body: 'x',
           authorUid: 'usr_missing',
         },
+        {
+          kind: 'recordEvent',
+          id: 'e_missing',
+          at: 2,
+          fieldName: 'State',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
       ],
     }).mounted;
     await flushPromises();
@@ -789,29 +804,90 @@ describe('ChoyChatter', () => {
     failed.unmount();
   });
 
-  test('seedCurrentUserAvatar tolerates resolve failures', async () => {
-    useAuthStore().currentUser = {
-      Id: 'usr_test',
-      Name: 'Tester',
-      Avatar: { not: 'a-url' },
-    } as any;
-    const { mounted } = mountChrome({ currentUserId: '', currentUserName: '' });
+  test('author avatar resolve failures fall back to empty src', async () => {
+    setChatterAvatarDisplaySrcResolverForTest(async () => {
+      throw new Error('avatar boom');
+    });
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return {
+          BrowseMany: async () => [{ Id: 'usr_other', DisplayName: 'Other', Avatar: 'x' }],
+        };
+      }
+      return { ensureFieldsGet: async () => undefined };
+    });
+    stubSfc(ChoyChatterTimeline as any, {
+      props: ['entries', 'resolveAuthorAvatar'],
+      setup(props: any) {
+        return () =>
+          h('div', { class: 'timeline' }, [
+            h('span', { class: 'other-avatar' }, props.resolveAuthorAvatar?.('usr_other') || 'none'),
+          ]);
+      },
+    });
+    const { mounted } = mountChrome({
+      entries: [
+        {
+          kind: 'message',
+          id: 'm1',
+          at: 1,
+          type: 'comment',
+          body: 'hi',
+          authorUid: 'usr_other',
+        },
+      ],
+    });
     await flushPromises();
+    expect(mounted.q('.other-avatar')?.textContent).toBe('none');
     mounted.unmount();
   });
 
-  test('seedCurrentUserAvatar refreshes when Avatar changes', async () => {
+  test('seedCurrentUserAvatar seeds, skips when cached, force-refreshes, and tolerates failures', async () => {
+    const calls: unknown[] = [];
+    setChatterAvatarDisplaySrcResolverForTest(async avatar => {
+      calls.push(avatar);
+      if (avatar === 'throw-me') throw new Error('seed boom');
+      return typeof avatar === 'string' ? avatar : '';
+    });
     useAuthStore().currentUser = {
       Id: 'usr_test',
       Name: 'Tester',
       Avatar: 'https://example.com/a.png',
     } as any;
-    const { mounted } = mountChrome({ currentUserId: '', currentUserName: '' });
+    const mounted = mountBound();
+    await flushPromises();
+    expect(calls.length).toBeGreaterThanOrEqual(1);
+
+    // User-id change with the same Avatar re-enters seed without force; cached id returns early.
+    const beforeSkip = calls.length;
+    useAuthStore().currentUser = {
+      Id: 'usr_other',
+      Name: 'Other',
+      Avatar: 'https://example.com/a.png',
+    } as any;
     await flushPromises();
     useAuthStore().currentUser = {
       Id: 'usr_test',
       Name: 'Tester',
+      Avatar: 'https://example.com/a.png',
+    } as any;
+    await flushPromises();
+    expect(calls.length).toBe(beforeSkip + 1);
+
+    // Avatar change forces a refresh.
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
       Avatar: 'https://example.com/b.png',
+    } as any;
+    await flushPromises();
+    expect(calls).toContain('https://example.com/b.png');
+
+    // Force refresh with a throwing resolver still clears to empty.
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'throw-me',
     } as any;
     await flushPromises();
     mounted.unmount();
