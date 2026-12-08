@@ -288,6 +288,8 @@ type gatewayDocumentAttachmentFixture struct {
 	authorizeErr    error
 	commitErr       error
 	resolveErr      error
+	omitAuthorizeResult bool
+	omitCommitResult    bool
 
 	authorizeReq map[string]any
 	commitReq    map[string]any
@@ -345,6 +347,9 @@ func (f *gatewayDocumentAttachmentFixture) AuthorizeUploadPut(ctx context.Contex
 		return nil, err
 	}
 	resp := dynamicpb.NewMessage(methodDesc.Output())
+	if f.omitAuthorizeResult {
+		return resp, nil
+	}
 	if err := converter.MapToMessage(map[string]any{"result": f.authorizeResult}, resp); err != nil {
 		return nil, err
 	}
@@ -373,6 +378,9 @@ func (f *gatewayDocumentAttachmentFixture) CommitUploadPut(ctx context.Context, 
 		return nil, err
 	}
 	resp := dynamicpb.NewMessage(methodDesc.Output())
+	if f.omitCommitResult {
+		return resp, nil
+	}
 	if err := converter.MapToMessage(map[string]any{"result": f.commitResult}, resp); err != nil {
 		return nil, err
 	}
