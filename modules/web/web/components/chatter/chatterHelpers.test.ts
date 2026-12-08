@@ -62,6 +62,38 @@ test('formatRecordEventSummary normalizes empty values', () => {
   ).toBe('字段:A->B');
 });
 
+test('formatTrackedDisplay covers selection/boolean/number/translate edge cases', () => {
+  expect(formatTrackedDisplay({ t: 'selection', v: '  ' })).toBeNull();
+  expect(
+    formatTrackedDisplay(
+      { t: 'selection', v: 'draft' },
+      {
+        fieldName: 'State',
+        selectionLabelsByField: new Map([['Other', new Map([['draft', 'Nope']])]]),
+        selectionLabels: new Map([['draft', 'Draft']]),
+      },
+    ),
+  ).toBe('Draft');
+  expect(
+    formatTrackedDisplay(
+      { t: 'selection', v: 'x' },
+      { selectionLabels: { x: '  ' } },
+    ),
+  ).toBe('x');
+  expect(formatTrackedDisplay({ t: 'boolean', v: '1' })).toBe('True');
+  expect(formatTrackedDisplay({ t: 'boolean', v: 0 }, { booleanFalseLabel: 'No' })).toBe('No');
+  expect(formatTrackedDisplay({ t: 'float', v: 1.5 })).toBe('1.5');
+  expect(formatTrackedDisplay({ t: 'bigint', v: 9.8 })).toBe('9');
+  expect(formatTrackedDisplay({ t: 'integer', v: '42' })).toBe('42');
+  expect(formatTrackedDisplay({ t: 'jsonobject', v: 'raw' })).toBe('raw');
+  expect(
+    formatTrackedDisplay({ t: 'varchar', v: { n: 1, nested: { a: 1 } } }, { lang: 'zh_CN' }),
+  ).toBe('{"n":1,"nested":{"a":1}}');
+  expect(
+    formatTrackedDisplay({ t: 'varchar', v: { zh_CN: '  ', en_US: 'Hi' } }, { lang: 'zh_CN' }),
+  ).toBe('Hi');
+});
+
 test('formatTrackedDisplay unwraps envelopes and relation ids', () => {
   expect(formatTrackedDisplay(null)).toBeNull();
   expect(formatTrackedDisplay({ t: 'varchar', v: 'A' })).toBe('A');
@@ -182,6 +214,12 @@ test('formatChoyRelativeTime covers just now, minutes ago, same-day clock, and a
   expect(
     formatChoyRelativeTime(now - 48 * 3_600_000, { now, tz: 'UTC' }),
   ).toEqual({ relative: '2023-12-31 12:00', absolute: '2023-12-31 12:00' });
+  expect(formatChoyRelativeTime(now + 60_000, { now, tz: 'UTC' }).relative).toBe(
+    '2024-01-02 12:01',
+  );
+  expect(formatChoyRelativeTime(now, { now: Number.NaN, tz: 'UTC' }).relative).toBe(
+    '2024-01-02 12:00',
+  );
 });
 
 test('formatRecordEvent listRecordEventChanges resolves field labels for single and folded rows', () => {
@@ -192,6 +230,13 @@ test('formatRecordEvent listRecordEventChanges resolves field labels for single 
       name => (name === 'Name' ? '名称' : name),
     ),
   ).toEqual([{ field: '名称', oldValue: 'A', newValue: 'B' }]);
+  expect(
+    listRecordEventChanges(
+      event({ fieldName: 'Name', oldValue: null, newValue: null }),
+      'Field',
+      () => '  ',
+    ),
+  ).toEqual([{ field: 'Name', oldValue: '', newValue: '' }]);
   expect(
     listRecordEventChanges({
       kind: 'recordEvent',

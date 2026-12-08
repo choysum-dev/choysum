@@ -90,7 +90,20 @@ describe('ChoyFormView #footer', () => {
       },
     });
     await flushPromises();
-    expect(mounted.q('[data-testid="form-jump-activity"]')).not.toBeNull();
+    const jump = mounted.q('[data-testid="form-jump-activity"]') as HTMLElement | null;
+    expect(jump).not.toBeNull();
+
+    const chatter = mounted.q('[data-testid="form-chatter"]') as HTMLElement | null;
+    expect(chatter).not.toBeNull();
+    let scrolled = 0;
+    const original = chatter!.scrollIntoView;
+    (chatter as any).scrollIntoView = () => {
+      scrolled += 1;
+    };
+    jump!.click();
+    await flushPromises();
+    expect(scrolled).toBe(1);
+    (chatter as any).scrollIntoView = original;
     mounted.unmount();
   });
 });

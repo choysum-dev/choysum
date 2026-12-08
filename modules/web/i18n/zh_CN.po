@@ -96,92 +96,102 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr "用户"
 
-#: web/components/chatter/ChoyChatter.vue:67
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Activity"
-msgstr "动态"
-
-#: web/components/chatter/ChoyChatter.vue:13
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Loading activity..."
-msgstr "正在加载动态..."
-
-#: web/components/chatter/ChoyChatter.vue:13
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "No activity yet"
-msgstr "暂无动态"
-
-#: web/components/chatter/ChoyChatter.vue
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Record created"
-msgstr "记录已创建"
-
-#: web/components/chatter/ChoyChatter.vue
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Record removed"
-msgstr "记录已删除"
-
-#: web/components/chatter/ChoyChatter.vue
+#: web/components/chatter/ChoyChatter.vue:282
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s changed from %s to %s"
 msgstr "%s 从 %s 改为 %s"
 
-#: web/components/chatter/ChoyChatter.vue
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Action: %s"
-msgstr "动作：%s"
-
-#: web/components/chatter/ChoyChatter.vue
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Field"
-msgstr "字段"
-
-#: web/components/chatter/ChoyChatter.vue
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "just now"
-msgstr "刚刚"
-
-#: web/components/chatter/ChoyChatter.vue
+#: web/components/chatter/ChoyChatter.vue:287
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s minutes ago"
 msgstr "%s 分钟前"
 
-#: web/components/chatter/ChoyChatter.vue
+#: web/components/chatter/ChoyChatter.vue:284
 msgctxt "web/components/chatter/ChoyChatter"
-msgid "System"
-msgstr "系统"
+msgid "Action: %s"
+msgstr "动作：%s"
 
-#: web/components/chatter/ChoyChatter.vue
+#: web/components/chatter/ChoyChatter.vue:76 web/components/view/ChoyFormView.vue:82
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Activity"
+msgstr "动态"
+
+#: web/components/chatter/ChoyChatter.vue:285
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Field"
+msgstr "字段"
+
+#: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Loading activity..."
+msgstr "正在加载动态..."
+
+#: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "No activity yet"
+msgstr "暂无动态"
+
+#: web/components/chatter/ChoyChatter.vue:280
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record created"
+msgstr "记录已创建"
+
+#: web/components/chatter/ChoyChatter.vue:281
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record removed"
+msgstr "记录已删除"
+
+#: web/components/chatter/ChoyChatter.vue:288
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show %s more fields"
 msgstr "显示其余 %s 个字段"
 
-#: web/components/chatter/ChoyChatter.vue
+#: web/components/chatter/ChoyChatter.vue:289
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show fewer fields"
 msgstr "收起字段"
 
-#: web/components/chatter/ChoyChatterComposer.vue:36
+#: web/components/chatter/ChoyChatter.vue:297
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "System"
+msgstr "系统"
+
+#: web/components/chatter/ChoyChatter.vue:286
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "just now"
+msgstr "刚刚"
+
+#: web/components/chatter/ChoyChatterComposer.vue:53
+msgctxt "web/components/chatter/ChoyChatterComposer"
+msgid "Ctrl+Enter to post"
+msgstr "Ctrl+Enter 发布"
+
+#: web/components/chatter/ChoyChatterComposer.vue:45
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Post"
 msgstr "发布"
 
-#: web/components/chatter/ChoyChatterComposer.vue:37
+#: web/components/chatter/ChoyChatterComposer.vue:46
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Posting…"
 msgstr "发布中…"
 
-#: web/components/chatter/ChoyChatterComposer.vue:35
+#: web/components/chatter/ChoyChatterComposer.vue:44
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Write a comment..."
 msgstr "写评论..."
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:44
+#: web/components/chatter/ChoyChatterComposer.vue:53
+msgctxt "web/components/chatter/ChoyChatterComposer"
+msgid "⌘+Enter to post"
+msgstr "⌘+Enter 发布"
+
+#: web/components/chatter/ChoyChatterFollowerBar.vue:48
 msgctxt "web/components/chatter/ChoyChatterFollowerBar"
 msgid "%d follower"
 msgstr "%d 位关注者"
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:44
+#: web/components/chatter/ChoyChatterFollowerBar.vue:48
 msgctxt "web/components/chatter/ChoyChatterFollowerBar"
 msgid "%d followers"
 msgstr "%d 位关注者"
@@ -320,16 +330,6 @@ msgstr "不得小于 %s"
 msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr "总位数不得超过 %s"
-
-#: web/components/field/ChoyReferenceField.vue:116
-msgctxt "web/components/field/ChoyReferenceField"
-msgid "Select model..."
-msgstr "选择模型…"
-
-#: web/components/field/ChoyReferenceField.vue:117
-msgctxt "web/components/field/ChoyReferenceField"
-msgid "Select record..."
-msgstr "选择记录…"
 
 #: web/components/field/ChoyFieldBase.vue:326
 msgctxt "web/components/field/ChoyFieldBase"
@@ -611,16 +611,6 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr "选择关联项"
 
-#: web/components/field/ChoyManyToManyKanbanField.vue:86
-msgctxt "web/components/field/ChoyManyToManyKanbanField"
-msgid "No data"
-msgstr "暂无数据"
-
-#: web/components/field/ChoyManyToManyKanbanField.vue:127
-msgctxt "web/components/field/ChoyManyToManyKanbanField"
-msgid "Untitled"
-msgstr "未命名"
-
 #: web/components/field/ChoyManyToManyIdsField.vue:12
 msgctxt "web/components/field/ChoyManyToManyIdsField"
 msgid "Actions"
@@ -696,6 +686,16 @@ msgctxt "web/components/field/ChoyManyToManyIdsTreeField"
 msgid "No data"
 msgstr "暂无数据"
 
+#: web/components/field/ChoyManyToManyKanbanField.vue:86
+msgctxt "web/components/field/ChoyManyToManyKanbanField"
+msgid "No data"
+msgstr "暂无数据"
+
+#: web/components/field/ChoyManyToManyKanbanField.vue:127
+msgctxt "web/components/field/ChoyManyToManyKanbanField"
+msgid "Untitled"
+msgstr "未命名"
+
 #: web/components/field/ChoyManyToManyTagsField.vue:69
 msgctxt "web/components/field/ChoyManyToManyTagsField"
 msgid "Cancel"
@@ -766,32 +766,32 @@ msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Select record"
 msgstr "选择记录"
 
-#: web/components/field/ChoyManyToOneIdField.vue:36
+#: web/components/field/ChoyManyToOneIdField.vue:38
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyManyToOneIdField.vue:169
+#: web/components/field/ChoyManyToOneIdField.vue:172
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create \"%s\""
 msgstr "创建“%s”"
 
-#: web/components/field/ChoyManyToOneIdField.vue:178
+#: web/components/field/ChoyManyToOneIdField.vue:181
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create failed"
 msgstr "创建失败"
 
-#: web/components/field/ChoyManyToOneIdField.vue:37
+#: web/components/field/ChoyManyToOneIdField.vue:39
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "OK"
 msgstr "确定"
 
-#: web/components/field/ChoyManyToOneIdField.vue:125
+#: web/components/field/ChoyManyToOneIdField.vue:128
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Please select..."
 msgstr "请选择…"
 
-#: web/components/field/ChoyManyToOneIdField.vue:126
+#: web/components/field/ChoyManyToOneIdField.vue:129
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Select record"
 msgstr "选择记录"
@@ -1155,6 +1155,16 @@ msgstr "暂无属性定义"
 msgctxt "web/components/field/ChoyPropertiesField"
 msgid "Yes"
 msgstr "是"
+
+#: web/components/field/ChoyReferenceField.vue:126
+msgctxt "web/components/field/ChoyReferenceField"
+msgid "Select model..."
+msgstr "选择模型…"
+
+#: web/components/field/ChoyReferenceField.vue:127
+msgctxt "web/components/field/ChoyReferenceField"
+msgid "Select record..."
+msgstr "选择记录…"
 
 #: web/components/field/ChoySelectionField.vue:13
 msgctxt "web/components/field/ChoySelectionField"
@@ -1893,10 +1903,6 @@ msgstr "显示搜索"
 
 #: web/components/view/ChoyFormView.vue:36
 msgctxt "web/components/view/FormView"
-msgid "Activity"
-msgstr "动态"
-
-msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr "取消"
 
@@ -1915,12 +1921,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr "删除"
 
-#: web/components/view/ChoyFormView.vue:77
+#: web/components/view/ChoyFormView.vue:81
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:566
+#: web/components/view/ChoyFormView.vue:584
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
@@ -1970,7 +1976,7 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr "重置"
 
-#: web/components/view/ChoyFormView.vue:557 web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:575 web/components/view/ChoyFormView.vue:582
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -1980,7 +1986,7 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:557 web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:575 web/components/view/ChoyFormView.vue:582
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
@@ -2145,12 +2151,12 @@ msgctxt "web/components/view/ViewBase"
 msgid "Actions"
 msgstr "操作"
 
-#: web/components/view/ChoyViewBase.vue:100
+#: web/components/view/ChoyViewBase.vue:109
 msgctxt "web/components/view/ViewBase"
 msgid "Primary actions"
 msgstr "主要操作"
 
-#: web/components/view/ChoyViewBase.vue:101
+#: web/components/view/ChoyViewBase.vue:110
 msgctxt "web/components/view/ViewBase"
 msgid "Secondary actions"
 msgstr "次要操作"
@@ -4180,6 +4186,10 @@ msgstr "用户"
 #~ msgctxt "web/components/view/ChoySettingsView"
 #~ msgid "You have unsaved changes. Discard them?"
 #~ msgstr "有未保存的更改。要放弃吗？"
+
+#~ msgctxt "web/components/view/FormView"
+#~ msgid "Activity"
+#~ msgstr "动态"
 
 #~ msgctxt "web/components/view/FormView"
 #~ msgid "Are you sure you want to delete the current record? This action cannot be undone."

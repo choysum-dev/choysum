@@ -965,12 +965,16 @@ function hasStatusbarStatus(): boolean {
   return !!slots['statusbar-status'];
 }
 
-/** Scroll the paper-outside Chatter / activity strip into view when present. */
+/** Scroll this form's paper-outside Chatter / activity strip into view when present. */
 function scrollToActivity(): void {
   if (typeof document === 'undefined') return;
+  const root =
+    (formRef.value?.closest?.('[data-slot="view-scroll"]') as ParentNode | null) ||
+    (formRef.value?.closest?.('[data-slot="view-root"]') as ParentNode | null) ||
+    document;
   const target =
-    document.querySelector('[data-anchor="choy.chatter"]') ||
-    document.querySelector('[data-slot="view-footer"]');
+    root.querySelector('[data-anchor="choy.chatter"]') ||
+    root.querySelector('[data-slot="view-footer"]');
   if (target && 'scrollIntoView' in target) {
     (target as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

@@ -161,6 +161,26 @@ describe('ChoyViewContainer', () => {
     mounted.unmount();
   });
 
+  test('body+footer without footer still wraps only the sheet in the scroller', async () => {
+    const mounted = mountApp(ChoyViewContainer as any, {
+      props: { scrollRegions: 'body+footer', sheetSurface: false, class: ['gap-x-2', false, null, ''] as any },
+      slots: {
+        header: () => h('div', { 'data-testid': 'hdr' }, 'H'),
+        default: () => h('div', { 'data-testid': 'body' }, 'B'),
+      },
+    });
+    await flushPromises();
+    const scroll = mounted.q('[data-slot=view-scroll]') as HTMLElement | null;
+    expect(scroll).not.toBeNull();
+    expect(scroll!.className).toContain('gap-3');
+    expect(mounted.q('[data-slot=view-footer]')).toBeNull();
+    expect(mounted.q('[data-slot=view-body]')!.parentElement).toBe(scroll);
+    expect(mounted.q('[data-slot=view-header]')!.className).not.toContain(
+      'mx-[var(--choy-view-sheet-gutter)]',
+    );
+    mounted.unmount();
+  });
+
   test('omits header/footer wrappers when those slots are empty', async () => {
     const omitted = mountApp(ChoyViewContainer as any, {
       slots: { default: () => h('div', { 'data-testid': 'body' }, 'only') },

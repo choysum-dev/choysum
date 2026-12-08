@@ -121,10 +121,10 @@ import { useInjectedChatterThreadTips } from '@/web/web/composables/chatter/useC
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { resolveUserMenuAvatarDisplaySrc } from '@/auth/web/components/layout/user_menu_avatar';
 import { createTranslate } from '@/web/web/i18n';
-import { createModelStore } from '@/web/web/stores/registry';
 import ChoyCard from '../layout/ChoyCard.vue';
 import type { ChatterTimelineEntry } from './chatterTypes';
 import { resolveChoyChatterAuthorLabel } from './chatterHelpers';
+import { createChatterModelStore } from './chatterModelStore';
 import { resolveTrackedFieldLabel } from './trackedDisplayOpts';
 import ChoyChatterComposer from './ChoyChatterComposer.vue';
 import ChoyChatterFollowerBar from './ChoyChatterFollowerBar.vue';
@@ -440,9 +440,9 @@ async function refreshTrackedFieldLabels(entries: ChatterTimelineEntry[]): Promi
   const names = collectTrackedFieldNames(entries);
   if (!model || names.length === 0) return;
   const generation = ++fieldLabelGeneration;
-  let store: ReturnType<typeof createModelStore> | null = null;
+  let store: ReturnType<typeof createChatterModelStore> | null = null;
   try {
-    store = createModelStore(model);
+    store = createChatterModelStore(model);
   } catch {
     return;
   }
@@ -465,9 +465,9 @@ async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<voi
   const missingLabels = [...ids].filter(id => !authorLabels.value.has(id));
   const missingAvatars = [...ids].filter(id => !authorAvatars.value.has(id));
   if (missingLabels.length === 0 && missingAvatars.length === 0) return;
-  let userStore: ReturnType<typeof createModelStore> | null = null;
+  let userStore: ReturnType<typeof createChatterModelStore> | null = null;
   try {
-    userStore = createModelStore('auth.User');
+    userStore = createChatterModelStore('auth.User');
   } catch {
     return;
   }

@@ -18,7 +18,7 @@ import (
 )
 
 func TestInstallModeCaller_InjectsAuthUserAdminIdentity(t *testing.T) {
-	t.Parallel()
+	// Shares package-global auth.user_admin ResID cache with sibling tests.
 	importcaller.ResetCachedInstallSuperuserForTest()
 	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
 
@@ -55,7 +55,7 @@ func TestInstallModeCaller_InjectsAuthUserAdminIdentity(t *testing.T) {
 }
 
 func TestInstallModeCaller_PreservesExplicitIdentity(t *testing.T) {
-	t.Parallel()
+	// Shares package-global auth.user_admin ResID cache with sibling tests.
 	importcaller.ResetCachedInstallSuperuserForTest()
 	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
 
@@ -91,7 +91,7 @@ func TestInstallModeCaller_PreservesExplicitIdentity(t *testing.T) {
 }
 
 func TestInstallModeCaller_SkipsIdentityBeforeAuthSeed(t *testing.T) {
-	t.Parallel()
+	// Shares package-global auth.user_admin ResID cache with sibling tests.
 	importcaller.ResetCachedInstallSuperuserForTest()
 	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
 
@@ -107,6 +107,89 @@ func TestInstallModeCaller_SkipsIdentityBeforeAuthSeed(t *testing.T) {
 	}
 	if _, ok := inner.last.Context["identity"]; ok {
 		t.Fatalf("unexpected identity before auth.user_admin exists: %#v", inner.last.Context["identity"])
+	}
+}
+
+func TestInstallModeCaller_EmptyAdminResIDAndNonStringUserID(t *testing.T) {
+	importcaller.ResetCachedInstallSuperuserForTest()
+	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
+
+	runtimeScope := newInstallSuperuserTestScope(t)
+	if err := runtimeScope.Session().DB.Create(&modmeta.ModelData{
+		Application: "auth",
+		Module:      "auth",
+		Name:        "user_admin",
+		ModelId:     "model-user",
+		ModelName:   "User",
+		ResID:       "   ",
+		NoUpdate:    true,
+	}).Error; err != nil {
+		t.Fatalf("seed blank res_id: %v", err)
+	}
+	inner := &captureCaller{}
+	ctx := scope.ContextWithScope(context.Background(), runtimeScope)
+	_, err := (importcaller.InstallModeCaller{Inner: inner}).Call(ctx, importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if _, ok := inner.last.Context["identity"]; ok {
+		t.Fatalf("blank res_id must not inject identity: %#v", inner.last.Context["identity"])
+	}
+
+	if err := runtimeScope.Session().DB.Model(&modmeta.ModelData{}).
+		Where("module = ? AND name = ?", "auth", "user_admin").
+		Update("res_id", "admin-res-id-000002").Error; err != nil {
+		t.Fatalf("update res_id: %v", err)
+	}
+	_, err = (importcaller.InstallModeCaller{Inner: inner}).Call(ctx, importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+		Context: map[string]any{
+			"identity": map[string]any{"userId": 42, "role": "seed"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Call with non-string userId: %v", err)
+	}
+	identity, _ := inner.last.Context["identity"].(map[string]any)
+	if identity["userId"] != "admin-res-id-000002" {
+		t.Fatalf("non-string userId should be replaced: %#v", identity)
+	}
+	if identity["role"] != "seed" {
+		t.Fatalf("existing identity keys must be preserved: %#v", identity)
+	}
+
+	// Second call hits the positive cache.
+	_, err = (importcaller.InstallModeCaller{Inner: inner}).Call(ctx, importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+	})
+	if err != nil {
+		t.Fatalf("cached Call: %v", err)
+	}
+	identity, _ = inner.last.Context["identity"].(map[string]any)
+	if identity["userId"] != "admin-res-id-000002" {
+		t.Fatalf("cached identity = %#v", identity)
+	}
+}
+
+func TestInstallModeCaller_NoSessionSkipsLookup(t *testing.T) {
+	importcaller.ResetCachedInstallSuperuserForTest()
+	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
+
+	inner := &captureCaller{}
+	_, err := (importcaller.InstallModeCaller{Inner: inner}).Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if _, ok := inner.last.Context["identity"]; ok {
+		t.Fatalf("unexpected identity without session: %#v", inner.last.Context["identity"])
 	}
 }
 

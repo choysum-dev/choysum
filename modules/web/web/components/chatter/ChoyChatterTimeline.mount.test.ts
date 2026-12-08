@@ -219,4 +219,77 @@ describe('ChoyChatterTimeline mount', () => {
     expect(mounted.q('[data-slot=message-scroller]')).not.toBeNull();
     mounted.unmount();
   });
+
+  test('folded ChangeSet collapses after three fields and expands on toggle', async () => {
+    const changes = [
+      { fieldName: 'A', oldValue: '1', newValue: '2' },
+      { fieldName: 'B', oldValue: '3', newValue: '4' },
+      { fieldName: 'C', oldValue: '5', newValue: '6' },
+      { fieldName: 'D', oldValue: '7', newValue: '8' },
+      { fieldName: 'E', oldValue: '', newValue: '10' },
+    ];
+    const mounted = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'Pat',
+        authorAvatarSrc: 'https://example.com/p.png',
+        labels: {
+          showMoreFields: (n: number) => `more:${n}`,
+          showFewerFields: 'fewer',
+        },
+        entry: {
+          kind: 'recordEvent',
+          id: 'changeset:cs1',
+          at: Date.UTC(2024, 0, 2, 16, 0, 0),
+          fieldName: null,
+          eventType: 'update',
+          action: null,
+          oldValue: null,
+          newValue: null,
+          actorId: 'u1',
+          changeSetId: 'cs1',
+          changes,
+        },
+      },
+    });
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(3);
+    const toggle = mounted.q('[data-anchor="choy.chatter.record-event.fold-toggle"]') as HTMLElement | null;
+    expect(toggle?.textContent).toContain('more:2');
+    toggle!.click();
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(5);
+    expect(toggle!.textContent).toContain('fewer');
+    toggle!.click();
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(3);
+    mounted.unmount();
+  });
+
+  test('action record-event uses outline bubble summary', async () => {
+    const mounted = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'Sys',
+        labels: { action: (name: string) => `Ran ${name}` },
+        entry: {
+          kind: 'recordEvent',
+          id: 'a1',
+          at: Date.UTC(2024, 0, 2, 17, 0, 0),
+          fieldName: null,
+          eventType: 'action',
+          action: 'Confirm',
+          oldValue: null,
+          newValue: null,
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-anchor="choy.chatter.record-event"]')?.getAttribute('data-event-kind')).toBe(
+      'action',
+    );
+    expect(mounted.text()).toContain('Ran Confirm');
+    mounted.unmount();
+  });
 });

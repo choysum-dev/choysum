@@ -240,6 +240,47 @@ test('mergeChatterTimeline folds update rows that share ChangeSetId', () => {
   expect(foldRecordEventChangeSets([])).toEqual([]);
 });
 
+test('foldRecordEventChangeSets keeps single-update ChangeSet rows unfolded', () => {
+  const folded = foldRecordEventChangeSets([
+    {
+      kind: 'recordEvent',
+      id: 'f1',
+      at: 1,
+      fieldName: 'Name',
+      eventType: 'update',
+      action: null,
+      oldValue: 'A',
+      newValue: 'B',
+      actorId: 'u1',
+      changeSetId: 'solo',
+      changes: null,
+    },
+  ]);
+  expect(folded).toHaveLength(1);
+  expect(folded[0]?.id).toBe('f1');
+  expect(folded[0]?.changes).toBeNull();
+});
+
+test('mergeChatterTimeline applies displayOpts to relation envelopes', () => {
+  const entries = mergeChatterTimeline(
+    [],
+    [
+      {
+        Id: 'r1',
+        FieldName: 'CompanyId',
+        Type: 'update',
+        OldValue: { t: 'ManyToOneId', v: { id: 'co1' } },
+        NewValue: { t: 'ManyToOneId', v: { id: 'co2' } },
+        CreatedAt: '2024-01-01T00:00:00.000Z',
+      },
+    ],
+    { relationLabels: new Map([['co1', 'Acme'], ['co2', 'Beta']]) },
+  );
+  expect(entries).toHaveLength(1);
+  expect(entries[0]?.kind === 'recordEvent' ? entries[0].oldValue : null).toBe('Acme');
+  expect(entries[0]?.kind === 'recordEvent' ? entries[0].newValue : null).toBe('Beta');
+});
+
 test('compareChatterTimelineEntries tie-breaks equal kind by id', () => {
   const at = Date.parse('2024-01-01T00:00:00.000Z');
   expect(

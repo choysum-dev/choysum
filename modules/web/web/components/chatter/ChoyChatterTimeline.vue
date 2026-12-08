@@ -91,6 +91,8 @@ withDefaults(
       fieldFallback?: string;
       justNow?: string;
       minutesAgo?: (n: number) => string;
+      showMoreFields?: (n: number) => string;
+      showFewerFields?: string;
     };
     loadingLabel?: string;
     emptyLabel?: string;

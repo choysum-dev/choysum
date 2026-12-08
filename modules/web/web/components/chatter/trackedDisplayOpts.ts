@@ -11,6 +11,19 @@ import type { FormatTrackedDisplayOpts } from './chatterHelpers';
 
 const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
 
+type ModelStoreLike = {
+  ensureFieldsGet?: (names: string[]) => Promise<unknown>;
+  getFieldMeta?: (name: string) => { selection?: unknown; relationModel?: string; stringText?: TermReference } | undefined;
+  metadata?: { fields?: Record<string, { selection?: unknown; relationModel?: string; stringText?: TermReference }> };
+  BrowseMany?: (ids: string[], fields: string[]) => Promise<unknown[]>;
+  getFieldsGetTranslatedString?: (name: string) => string | undefined;
+};
+
+export type TrackedDisplayOptsDeps = {
+  createModelStore?: (model: string) => ModelStoreLike;
+  getGlobalComposer?: () => unknown;
+};
+
 function envelopeParts(
   value: unknown,
 ): { type: string; inner: unknown } | null {
@@ -21,7 +34,8 @@ function envelopeParts(
   return { type: String(t || '').trim(), inner: v };
 }
 
-function relationIdFromEnvelope(value: unknown): string | null {
+/** Exported for unit coverage of relation envelope parsing. */
+export function relationIdFromEnvelope(value: unknown): string | null {
   const parts = envelopeParts(value);
   if (!parts || !RELATION_ENVELOPE_TYPES.has(parts.type)) return null;
   if (parts.inner == null || typeof parts.inner !== 'object' || Array.isArray(parts.inner)) return null;
@@ -48,7 +62,10 @@ export async function buildTrackedDisplayOpts(
   recordEvents: ChatterRecordEventRow[] | null | undefined,
   lang?: string | null,
   booleanLabels?: { trueLabel?: string; falseLabel?: string } | null,
+  deps: TrackedDisplayOptsDeps = {},
 ): Promise<FormatTrackedDisplayOpts> {
+  const createStore = deps.createModelStore || (createModelStore as unknown as TrackedDisplayOptsDeps['createModelStore'])!;
+  const resolveComposer = deps.getGlobalComposer || getGlobalComposer;
   const opts: FormatTrackedDisplayOpts = {
     lang: String(lang || '').trim() || null,
     selectionLabels: new Map(),
@@ -60,9 +77,9 @@ export async function buildTrackedDisplayOpts(
   const model = String(threadModel || '').trim();
   if (!model || !recordEvents?.length) return opts;
 
-  let store: ReturnType<typeof createModelStore> | null = null;
+  let store: ModelStoreLike | null = null;
   try {
-    store = createModelStore(model);
+    store = createStore(model);
   } catch {
     return opts;
   }
@@ -80,7 +97,7 @@ export async function buildTrackedDisplayOpts(
   const selectionLabelsByField = opts.selectionLabelsByField as Map<string, Map<string, string>>;
   const relationLabels = opts.relationLabels as Map<string, string>;
   const idsByTarget = new Map<string, Set<string>>();
-  const composer = getGlobalComposer();
+  const composer = resolveComposer();
 
   for (const fieldName of fieldNames) {
     const meta = store.getFieldMeta?.(fieldName) || store.metadata?.fields?.[fieldName];
@@ -122,14 +139,14 @@ export async function buildTrackedDisplayOpts(
 
   for (const [target, ids] of idsByTarget) {
     if (ids.size === 0) continue;
-    let targetStore: ReturnType<typeof createModelStore> | null = null;
+    let targetStore: ModelStoreLike | null = null;
     try {
-      targetStore = createModelStore(target);
+      targetStore = createStore(target);
     } catch {
       continue;
     }
     try {
-      const rows = await targetStore.BrowseMany([...ids], ['Id', 'DisplayName', 'Name'] as any);
+      const rows = await targetStore.BrowseMany?.([...ids], ['Id', 'DisplayName', 'Name'] as any);
       for (const row of rows || []) {
         const id = String((row as { Id?: unknown })?.Id ?? '').trim();
         if (!id) continue;
@@ -151,18 +168,24 @@ export async function buildTrackedDisplayOpts(
  * Resolve a human field label via the same D6 path as form widgets
  * (FieldsGet overlay → stringText translateTerm → msgid → field name).
  */
-export function resolveTrackedFieldLabel(threadModel: string, fieldName: string): string {
+export function resolveTrackedFieldLabel(
+  threadModel: string,
+  fieldName: string,
+  deps: TrackedDisplayOptsDeps = {},
+): string {
+  const createStore = deps.createModelStore || (createModelStore as unknown as TrackedDisplayOptsDeps['createModelStore'])!;
+  const resolveComposer = deps.getGlobalComposer || getGlobalComposer;
   const model = String(threadModel || '').trim();
   const name = String(fieldName || '').trim();
   if (!model || !name) return name;
   try {
-    const store = createModelStore(model);
+    const store = createStore(model);
     const meta = store.getFieldMeta?.(name) || store.metadata?.fields?.[name];
     return resolveFieldLabel({
       prop: name,
       meta,
       fieldsGetTranslatedString: store.getFieldsGetTranslatedString?.(name),
-      composer: getGlobalComposer(),
+      composer: resolveComposer(),
     });
   } catch {
     return name;

@@ -116,7 +116,11 @@ describe('ChoyChatterComposer', () => {
     expect(root?.getAttribute('data-expanded')).toBe('false');
     expect(mounted.q('textarea')?.getAttribute('rows')).toBe('1');
 
-    const state = mounted.setupState() as { onFocus: () => void; onBlur: () => void };
+    const state = mounted.setupState() as {
+      onFocus: () => void;
+      onBlur: () => void;
+      onPanelMouseDown: (event: MouseEvent) => void;
+    };
     state.onFocus();
     await nextTick();
     expect(root?.getAttribute('data-expanded')).toBe('true');
@@ -138,5 +142,86 @@ describe('ChoyChatterComposer', () => {
     await nextTick();
     expect(root?.getAttribute('data-expanded')).toBe('false');
     mounted.unmount();
+  });
+
+  test('panel mousedown expands; skips when disabled or posting', async () => {
+    const mounted = mountApp(ChoyChatterComposer as any, {
+      props: { posting: false, disabled: false },
+      reactiveProps: true,
+    });
+    await flushPromises();
+    const state = mounted.setupState() as {
+      onPanelMouseDown: (event: MouseEvent) => void;
+      onBlur: () => void;
+    };
+    const rootSel = '[data-anchor="choy.chatter.composer"]';
+    const panel = mounted.q('[data-anchor="choy.chatter.composer.panel"]') as HTMLElement;
+    // Provide closest so the FE minimal DOM does not need multi-selector support.
+    const withClosest = (el: HTMLElement) => Object.assign(el, { closest: () => null });
+    state.onPanelMouseDown({ target: withClosest(panel) } as unknown as MouseEvent);
+    await nextTick();
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('true');
+
+    const ta = mounted.q('textarea') as HTMLElement;
+    state.onPanelMouseDown({
+      target: Object.assign(ta, { closest: () => null, tagName: 'TEXTAREA' }),
+    } as unknown as MouseEvent);
+    await nextTick();
+
+    state.onBlur();
+    await nextTick();
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('false');
+
+    mounted.props.disabled = true;
+    await nextTick();
+    state.onPanelMouseDown({ target: withClosest(panel) } as unknown as MouseEvent);
+    await nextTick();
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('false');
+
+    mounted.props.disabled = false;
+    mounted.props.posting = true;
+    await nextTick();
+    // Posting itself keeps the composer expanded.
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('true');
+    mounted.unmount();
+  });
+
+  test('submit is a no-op while connectivity is unreachable', async () => {
+    const { createPinia, setActivePinia } = await import('pinia');
+    const { useConnectivityStore } = await import('@/web/web/stores/connectivityStore');
+    setActivePinia(createPinia());
+    useConnectivityStore().markUnreachable();
+
+    const posts: string[] = [];
+    const mounted = mountApp(ChoyChatterComposer as any, {
+      props: { posting: false },
+      on: { onPost: (body: string) => posts.push(body) },
+    });
+    await flushPromises();
+    (mounted.root as ComposerExposed).setDraft('offline');
+    (mounted.root as ComposerExposed).submit();
+    await flushPromises();
+    expect(posts).toEqual([]);
+    mounted.unmount();
+  });
+
+  test('shortcut hint prefers Ctrl on non-Apple navigator.platform', async () => {
+    const g = globalThis as { navigator?: { platform?: string; userAgent?: string } };
+    const prev = g.navigator;
+    g.navigator = { platform: 'Win32', userAgent: 'Windows' };
+    try {
+      const mounted = mountApp(ChoyChatterComposer as any, {
+        props: { posting: false },
+      });
+      await flushPromises();
+      (mounted.root as ComposerExposed).setDraft('x');
+      await nextTick();
+      expect(
+        String(mounted.q('[data-anchor="choy.chatter.composer.shortcut"]')?.textContent || ''),
+      ).toContain('Ctrl+Enter');
+      mounted.unmount();
+    } finally {
+      g.navigator = prev;
+    }
   });
 });
