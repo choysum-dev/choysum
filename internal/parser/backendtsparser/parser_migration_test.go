@@ -1929,6 +1929,52 @@ export default class HintsModel extends BaseModel {
 	}
 }
 
+// Identifier defaults are stored as the identifier text (not resolved const values).
+// TranslationTerm Kind/Source must use string literals so MetaModel SQL defaults match Go GORM.
+func TestTsParser_FieldDefaultIdentifierIsNotResolved(t *testing.T) {
+	runtimeScope := newBackendParserTestScope()
+	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}
+	p := NewTsParser(runtimeScope, module)
+
+	path := "/virtual/modules/test/service/default_ident.ts"
+	content := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+const KIND_LITERAL = 'literal';
+
+@Model('DefaultIdentModel')
+export default class DefaultIdentModel extends BaseModel {
+  @Field({ type: 'varchar', size: 64, default: KIND_LITERAL })
+  public Kind: string
+
+  @Field({ type: 'varchar', size: 32, default: 'packaged' })
+  public Source: string
+}
+`
+	r, err := p.Parse(map[string]string{}, path, content)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	fieldByName := map[string]*meta.Field{}
+	for _, f := range r.Model.Fields {
+		fieldByName[f.Name] = f
+	}
+	kindSpec, err := fieldByName["Kind"].GetResolvedSpec()
+	if err != nil || kindSpec == nil || kindSpec.Structural.StorageHints == nil || kindSpec.Structural.StorageHints.Default == nil {
+		t.Fatalf("Kind resolved default: err=%v spec=%+v", err, kindSpec)
+	}
+	if got := *kindSpec.Structural.StorageHints.Default; got != "KIND_LITERAL" {
+		t.Fatalf("identifier default = %q, want KIND_LITERAL (unresolved)", got)
+	}
+	srcSpec, err := fieldByName["Source"].GetResolvedSpec()
+	if err != nil || srcSpec == nil || srcSpec.Structural.StorageHints == nil || srcSpec.Structural.StorageHints.Default == nil {
+		t.Fatalf("Source resolved default: err=%v spec=%+v", err, srcSpec)
+	}
+	if got := *srcSpec.Structural.StorageHints.Default; got != "packaged" {
+		t.Fatalf("string literal default = %q, want packaged", got)
+	}
+}
+
 func TestTsParser_TranslateFieldResolvesToJsonobject(t *testing.T) {
 	runtimeScope := newBackendParserTestScope()
 	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}

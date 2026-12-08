@@ -81,9 +81,11 @@ func ParsePoTerms(poText []byte) (terms []ParsedPoTerm, rejectedNoCtxt int, obso
 // Install/CLI call this path only; do not dial model gRPC for packaged import.
 // Obsolete (#~) entries do not prune ordinary rows (D12a). Entries without msgctxt
 // are rejected and logged (D12c). Kind defaults to literal; `#. kind: <name>` overrides.
-// Schema ownership is TranslationTerm MetaModel migrate; if the physical table is
-// still missing, a create-only fallback runs (indexes/columns on existing tables
-// are not evolved here).
+//
+// Dual-track schema contract (TranslationTerm only among per-app platform stores):
+//   - MetaModel track: product ORM / UI / normal module upgrade column evolution.
+//   - Go import track: AutoMigrate the same Go TranslationTerm (full meta.BaseModel
+//     embed) then CreateInBatches — write contract is the Go struct, not a slim DTO.
 func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, application, module, lang string, poText []byte) (*ImportStats, error) {
 	application = strings.TrimSpace(application)
 	module = strings.TrimSpace(module)
@@ -102,8 +104,7 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 	stats.SkippedObsolete = obsolete
 
 	tableName := i18nmodels.TranslationTermTableName(application)
-	migrateErr := migrateTranslationTermTableIfMissing(runtimeScope, application, tableName)
-	if migrateErr != nil {
+	if migrateErr := ensureTranslationTermTable(runtimeScope, application); migrateErr != nil {
 		return stats, migrateErr
 	}
 	logger := runtimeScope.Logger()
@@ -218,14 +219,9 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 // Swapped in tests to force migrate failures without closing the DB.
 var migrateTranslationTermTable = i18nmodels.MigrateTranslationTermTable
 
-// migrateTranslationTermTableIfMissing creates the physical table when the write
-// path runs without a prior MetaModel migrate (tests / install ordering).
-// It does not AutoMigrate or re-ensure indexes when the table already exists;
-// schema evolution stays on the TranslationTerm MetaModel path.
-func migrateTranslationTermTableIfMissing(runtimeScope scope.Scope, application, tableName string) error {
-	if runtimeScope.Session().Migrator().HasTable(tableName) {
-		return nil
-	}
+// ensureTranslationTermTable AutoMigrates {application}_translation_term so the
+// physical table matches Go TranslationTerm + meta.BaseModel before CreateInBatches.
+func ensureTranslationTermTable(runtimeScope scope.Scope, application string) error {
 	return migrateTranslationTermTable(runtimeScope, application)
 }
 

@@ -34,8 +34,12 @@ func NormalizeKind(kind string) string {
 
 // TranslationTerm is the per-application terminology storage row.
 // Physical table name is {application}_translation_term (see TranslationTermTableName).
-// Runtime tables are created by TranslationTerm MetaModel AutoMigrate (unique key on
-// Module, Lang, Scope, Src, Kind is ensured by the TS model / migrate path).
+//
+// Dual-track schema:
+//   - MetaModel (TS {app}.TranslationTerm): product ORM / UI / upgrade evolution;
+//     unique key on Module, Lang, Scope, Src, Kind.
+//   - Go packaged import: AutoMigrate this struct (full BaseModel embed) then
+//     CreateInBatches — the Go model is the write contract for that path.
 type TranslationTerm struct {
 	meta.BaseModel `gorm:"embedded"`
 
@@ -72,8 +76,9 @@ func TranslationTermTableName(application string) string {
 	return strings.TrimSpace(application) + "_translation_term"
 }
 
-// MigrateTranslationTermTable creates the physical table for unit-test fixtures.
-// Production installs rely on TranslationTerm MetaModel AutoMigrate only.
+// MigrateTranslationTermTable AutoMigrates {application}_translation_term and
+// ensures the unique index. Used by unit-test fixtures and by packaged PO import
+// so CreateInBatches can use the full Go TranslationTerm (meta.BaseModel embed).
 func MigrateTranslationTermTable(runtimeScope scope.Scope, application string) error {
 	application = strings.TrimSpace(application)
 	if application == "" {

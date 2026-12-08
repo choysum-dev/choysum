@@ -409,7 +409,8 @@ export default class TranslationTermBaseModel extends BaseModel {
     size: 64,
     notNull: true,
     index: true,
-    default: KIND_LITERAL,
+    // String literal required: parser stores @Field default as-is (identifiers are not resolved).
+    default: 'literal',
     string: _lt('Kind', { scope: 'core.model.TranslationTerm.fields' }),
   })
   Kind!: string;
@@ -418,7 +419,8 @@ export default class TranslationTermBaseModel extends BaseModel {
     type: 'varchar',
     size: 32,
     notNull: true,
-    default: SOURCE_PACKAGED,
+    // String literal required: must match Go TranslationTerm SQL default + packaged Source.
+    default: 'packaged',
     string: _lt('Source', { scope: 'core.model.TranslationTerm.fields' }),
   })
   Source!: string;
