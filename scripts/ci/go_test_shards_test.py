@@ -202,6 +202,49 @@ class GoTestShardsTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 mod.run_go_list(["./..."])
             self.assertIn("go list failed", str(cm.exception))
+            self.assertEqual(run_mock.call_count, 1)
+
+    def test_is_transient_go_list_error_markers(self):
+        mod = load_mod()
+        self.assertTrue(
+            mod.is_transient_go_list_error(
+                'golang.org/x/crypto@v0.59.0: read "https://proxy.golang.org/...zip": '
+                "stream error: stream ID 153; INTERNAL_ERROR; received from peer"
+            )
+        )
+        self.assertFalse(mod.is_transient_go_list_error("package foo is not in std"))
+
+    def test_run_go_list_retries_transient_then_succeeds(self):
+        mod = load_mod()
+        with mock.patch.object(mod.subprocess, "run") as run_mock:
+            run_mock.side_effect = [
+                mock.Mock(
+                    returncode=1,
+                    stdout="",
+                    stderr="proxy.golang.org stream error INTERNAL_ERROR",
+                ),
+                mock.Mock(returncode=0, stdout="example.com/a\n", stderr=""),
+            ]
+            with mock.patch.object(mod.time, "sleep") as sleep_mock:
+                pkgs = mod.run_go_list(["./..."])
+            self.assertEqual(pkgs, ["example.com/a"])
+            self.assertEqual(run_mock.call_count, 2)
+            sleep_mock.assert_called_once()
+
+    def test_run_go_list_exhausts_transient_retries(self):
+        mod = load_mod()
+        with mock.patch.object(mod.subprocess, "run") as run_mock:
+            run_mock.return_value = mock.Mock(
+                returncode=1,
+                stdout="",
+                stderr="proxy.golang.org stream error INTERNAL_ERROR",
+            )
+            with mock.patch.object(mod.time, "sleep") as sleep_mock:
+                with self.assertRaises(SystemExit) as cm:
+                    mod.run_go_list(["./..."])
+            self.assertIn("go list failed", str(cm.exception))
+            self.assertEqual(run_mock.call_count, mod._GO_LIST_ATTEMPTS)
+            self.assertEqual(sleep_mock.call_count, mod._GO_LIST_ATTEMPTS - 1)
 
     def test_packages_rejects_unknown_shard(self):
         mod = load_mod()
