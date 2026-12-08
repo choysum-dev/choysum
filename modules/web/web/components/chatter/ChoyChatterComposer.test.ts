@@ -155,18 +155,11 @@ describe('ChoyChatterComposer', () => {
       onBlur: () => void;
     };
     const rootSel = '[data-anchor="choy.chatter.composer"]';
-    const panel = mounted.q('[data-anchor="choy.chatter.composer.panel"]') as HTMLElement;
-    // Provide closest so the FE minimal DOM does not need multi-selector support.
-    const withClosest = (el: HTMLElement) => Object.assign(el, { closest: () => null });
-    state.onPanelMouseDown({ target: withClosest(panel) } as unknown as MouseEvent);
+    // Plain stubs only; avoid focusField()/live DOM focus (pollutes later FE focus tests).
+    const textareaTarget = { closest: () => null, tagName: 'TEXTAREA' };
+    state.onPanelMouseDown({ target: textareaTarget } as unknown as MouseEvent);
     await nextTick();
     expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('true');
-
-    const ta = mounted.q('textarea') as HTMLElement;
-    state.onPanelMouseDown({
-      target: Object.assign(ta, { closest: () => null, tagName: 'TEXTAREA' }),
-    } as unknown as MouseEvent);
-    await nextTick();
 
     state.onBlur();
     await nextTick();
@@ -174,7 +167,7 @@ describe('ChoyChatterComposer', () => {
 
     mounted.props.disabled = true;
     await nextTick();
-    state.onPanelMouseDown({ target: withClosest(panel) } as unknown as MouseEvent);
+    state.onPanelMouseDown({ target: textareaTarget } as unknown as MouseEvent);
     await nextTick();
     expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('false');
 
