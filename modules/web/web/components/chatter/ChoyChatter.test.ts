@@ -517,10 +517,16 @@ describe('ChoyChatter', () => {
     expect(mounted.q('.you-label')?.textContent).toBe('Tester');
     mounted.unmount();
 
-    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ' } as any;
+    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ', FullName: 'Ada Admin' } as any;
+    const fullName = mountBound();
+    await flushPromises();
+    expect(fullName.q('.you-label')?.textContent).toBe('Ada Admin');
+    fullName.unmount();
+
+    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ', Username: 'admin' } as any;
     const unnamed = mountBound();
     await flushPromises();
-    expect(unnamed.q('.you-label')?.textContent).toBe('You');
+    expect(unnamed.q('.you-label')?.textContent).toBe('admin');
     unnamed.unmount();
   });
 

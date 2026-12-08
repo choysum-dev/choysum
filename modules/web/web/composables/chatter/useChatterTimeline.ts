@@ -16,6 +16,8 @@ import {
   mergeChatterTimeline,
   parseChatterTimestamp,
 } from './mergeChatterTimeline';
+import { buildTrackedDisplayOpts } from '@/web/web/components/chatter/trackedDisplayOpts';
+import { useI18nStore } from '@/web/web/stores/i18nStore';
 
 const MESSAGE_FIELDS = ['Id', 'Type', 'Body', 'AuthorUid', 'CreatedAt'] as const;
 const RECORD_EVENT_FIELDS = [
@@ -162,7 +164,15 @@ export function useChatterTimeline(
           : Promise.resolve([]);
       const [messages, recordEvents] = await Promise.all([messagesPromise, recordEventsPromise]);
       if (generation !== refreshGeneration) return;
-      entries.value = mergeChatterTimeline(messages, recordEvents);
+      let lang = '';
+      try {
+        lang = String(useI18nStore().activeLanguage?.code || '').trim();
+      } catch {
+        lang = '';
+      }
+      const displayOpts = await buildTrackedDisplayOpts(threadModel, recordEvents, lang);
+      if (generation !== refreshGeneration) return;
+      entries.value = mergeChatterTimeline(messages, recordEvents, displayOpts);
     } catch (err) {
       if (generation !== refreshGeneration) return;
       // Keep local upserts / prior rows visible when Search fails.

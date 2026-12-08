@@ -41,11 +41,17 @@ SPDX-License-Identifier: Apache-2.0
                 v-if="entry.kind === 'message'"
                 :entry="entry"
                 :author-label="resolveAuthorLabel(entry.authorUid)"
+                :author-avatar-src="resolveAuthorAvatar(entry.authorUid)"
+                :just-now-label="recordEventLabels.justNow"
+                :minutes-ago-label="recordEventLabels.minutesAgo"
               />
               <ChoyChatterRecordEventItem
                 v-else
                 :entry="entry"
                 :author-label="resolveAuthorLabel(entry.actorId)"
+                :author-avatar-src="resolveAuthorAvatar(entry.actorId)"
+                :field-label="resolveFieldLabel"
+                :labels="recordEventLabels"
               />
             </MessageScrollerItem>
           </MessageScrollerContent>
@@ -74,6 +80,17 @@ withDefaults(
     loading?: boolean;
     error?: string | null;
     resolveAuthorLabel?: (userId: string | null | undefined) => string;
+    resolveAuthorAvatar?: (userId: string | null | undefined) => string;
+    resolveFieldLabel?: (fieldName: string) => string;
+    recordEventLabels?: {
+      created?: string;
+      unlinked?: string;
+      changed?: (field: string, oldValue: string, newValue: string) => string;
+      action?: (name: string) => string;
+      fieldFallback?: string;
+      justNow?: string;
+      minutesAgo?: (n: number) => string;
+    };
     loadingLabel?: string;
     emptyLabel?: string;
   }>(),
@@ -83,6 +100,9 @@ withDefaults(
     error: null,
     resolveAuthorLabel: (userId: string | null | undefined) =>
       resolveChoyChatterAuthorLabel(userId),
+    resolveAuthorAvatar: () => '',
+    resolveFieldLabel: (fieldName: string) => fieldName,
+    recordEventLabels: () => ({}),
   },
 );
 </script>

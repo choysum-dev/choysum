@@ -41,6 +41,9 @@ SPDX-License-Identifier: Apache-2.0
         :loading="resolvedLoading"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
+        :resolve-author-avatar="resolveAuthorAvatar"
+        :resolve-field-label="resolveFieldLabel"
+        :record-event-labels="recordEventLabels"
         :loading-label="_t('Loading activity...')"
         :empty-label="_t('No activity yet')"
       />
@@ -60,10 +63,13 @@ import {
 import { useInjectedChatterTimeline } from '@/web/web/composables/chatter/useChatterTimeline';
 import { useInjectedChatterThreadTips } from '@/web/web/composables/chatter/useChatterThreadTips';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
+import { resolveUserMenuAvatarDisplaySrc } from '@/auth/web/components/layout/user_menu_avatar';
 import { createTranslate } from '@/web/web/i18n';
+import { createModelStore } from '@/web/web/stores/registry';
 import ChoyCard from '../layout/ChoyCard.vue';
 import type { ChatterTimelineEntry } from './chatterTypes';
 import { resolveChoyChatterAuthorLabel } from './chatterHelpers';
+import { resolveTrackedFieldLabel } from './trackedDisplayOpts';
 import ChoyChatterComposer from './ChoyChatterComposer.vue';
 import ChoyChatterFollowerBar from './ChoyChatterFollowerBar.vue';
 import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
@@ -185,7 +191,18 @@ const currentUserNameResolved = computed(() => {
     return String(props.currentUserName).trim();
   }
   if (!props.bindStore) return '';
-  return String((authStore.currentUser as { Name?: string } | null)?.Name || '').trim();
+  const user = authStore.currentUser as {
+    FullName?: string;
+    DisplayName?: string;
+    Name?: string;
+    Username?: string;
+  } | null;
+  return (
+    String(user?.FullName || '').trim() ||
+    String(user?.DisplayName || '').trim() ||
+    String(user?.Name || '').trim() ||
+    String(user?.Username || '').trim()
+  );
 });
 
 function isPostingContextCurrent(targetModel: string, targetResId: string): boolean {
@@ -299,12 +316,181 @@ const canToggleFollow = computed(
     !!String(props.resId || '').trim(),
 );
 
+const authorLabels = ref<Map<string, string>>(new Map());
+const authorAvatars = ref<Map<string, string>>(new Map());
+let authorLabelsGeneration = 0;
+/** Bumped after FieldsGet so tracked field labels re-resolve with overlays. */
+const fieldLabelEpoch = ref(0);
+let fieldLabelGeneration = 0;
+
+const recordEventLabels = computed(() => ({
+  created: _t('Record created'),
+  unlinked: _t('Record removed'),
+  changed: (field: string, oldValue: string, newValue: string) =>
+    _t('%s changed from %s to %s', field, oldValue, newValue),
+  action: (name: string) => _t('Action: %s', name),
+  fieldFallback: _t('Field'),
+  justNow: _t('just now'),
+  minutesAgo: (n: number) => _t('%s minutes ago', n),
+}));
+
 function resolveAuthorLabel(userId: string | null | undefined): string {
   return resolveChoyChatterAuthorLabel(userId, {
     currentUserId: currentUserIdResolved.value || null,
     currentUserName: currentUserNameResolved.value || null,
+    userLabels: authorLabels.value,
+    systemLabel: _t('System'),
   });
 }
+
+function resolveAuthorAvatar(userId: string | null | undefined): string {
+  const id = String(userId || '').trim();
+  if (!id) return '';
+  return authorAvatars.value.get(id) || '';
+}
+
+function resolveFieldLabel(fieldName: string): string {
+  void fieldLabelEpoch.value;
+  return resolveTrackedFieldLabel(String(props.model || ''), fieldName);
+}
+
+function collectTrackedFieldNames(entries: ChatterTimelineEntry[]): string[] {
+  const names = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind !== 'recordEvent') continue;
+    if (entry.changes?.length) {
+      for (const change of entry.changes) {
+        const name = String(change.fieldName || '').trim();
+        if (name) names.add(name);
+      }
+      continue;
+    }
+    const name = String(entry.fieldName || '').trim();
+    if (name) names.add(name);
+  }
+  return [...names];
+}
+
+async function refreshTrackedFieldLabels(entries: ChatterTimelineEntry[]): Promise<void> {
+  const model = String(props.model || '').trim();
+  const names = collectTrackedFieldNames(entries);
+  if (!model || names.length === 0) return;
+  const generation = ++fieldLabelGeneration;
+  let store: ReturnType<typeof createModelStore> | null = null;
+  try {
+    store = createModelStore(model);
+  } catch {
+    return;
+  }
+  try {
+    await store.ensureFieldsGet?.(names);
+    if (generation !== fieldLabelGeneration) return;
+    fieldLabelEpoch.value += 1;
+  } catch {
+    // Keep msgid / stringText labels when FieldsGet fails.
+  }
+}
+
+async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<void> {
+  const generation = ++authorLabelsGeneration;
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === 'message' && entry.authorUid) ids.add(entry.authorUid);
+    if (entry.kind === 'recordEvent' && entry.actorId) ids.add(entry.actorId);
+  }
+  const missingLabels = [...ids].filter(id => !authorLabels.value.has(id));
+  const missingAvatars = [...ids].filter(id => !authorAvatars.value.has(id));
+  if (missingLabels.length === 0 && missingAvatars.length === 0) return;
+  let userStore: ReturnType<typeof createModelStore> | null = null;
+  try {
+    userStore = createModelStore('auth.User');
+  } catch {
+    return;
+  }
+  const browseIds = [...new Set([...missingLabels, ...missingAvatars])];
+  try {
+    const rows = await userStore.BrowseMany(browseIds, [
+      'Id',
+      'DisplayName',
+      'FullName',
+      'Name',
+      'Username',
+      'Avatar',
+    ] as any);
+    if (generation !== authorLabelsGeneration) return;
+    const nextLabels = new Map(authorLabels.value);
+    const nextAvatars = new Map(authorAvatars.value);
+    const avatarJobs: Promise<void>[] = [];
+    for (const row of rows || []) {
+      const id = String((row as { Id?: unknown })?.Id ?? '').trim();
+      if (!id) continue;
+      if (!nextLabels.has(id)) {
+        const label =
+          String((row as { DisplayName?: unknown })?.DisplayName ?? '').trim() ||
+          String((row as { FullName?: unknown })?.FullName ?? '').trim() ||
+          String((row as { Name?: unknown })?.Name ?? '').trim() ||
+          String((row as { Username?: unknown })?.Username ?? '').trim() ||
+          id;
+        nextLabels.set(id, label);
+      }
+      if (nextAvatars.has(id)) continue;
+      const avatar = (row as { Avatar?: unknown })?.Avatar;
+      avatarJobs.push(
+        resolveUserMenuAvatarDisplaySrc(avatar)
+          .then(src => {
+            nextAvatars.set(id, src || '');
+          })
+          .catch(() => {
+            nextAvatars.set(id, '');
+          }),
+      );
+    }
+    await Promise.all(avatarJobs);
+    if (generation !== authorLabelsGeneration) return;
+    authorLabels.value = nextLabels;
+    authorAvatars.value = nextAvatars;
+  } catch {
+    // Keep raw uids when user Browse fails.
+  }
+}
+
+async function seedCurrentUserAvatar(): Promise<void> {
+  const id = currentUserIdResolved.value;
+  if (!id || authorAvatars.value.has(id)) return;
+  const avatar = (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar;
+  try {
+    const src = await resolveUserMenuAvatarDisplaySrc(avatar);
+    if (authorAvatars.value.has(id)) return;
+    const next = new Map(authorAvatars.value);
+    next.set(id, src || '');
+    authorAvatars.value = next;
+  } catch {
+    if (authorAvatars.value.has(id)) return;
+    const next = new Map(authorAvatars.value);
+    next.set(id, '');
+    authorAvatars.value = next;
+  }
+}
+
+watch(
+  resolvedEntries,
+  entries => {
+    void refreshAuthorLabels(entries);
+    void refreshTrackedFieldLabels(entries);
+  },
+  { immediate: true },
+);
+
+watch(
+  () => [
+    currentUserIdResolved.value,
+    (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar,
+  ],
+  () => {
+    void seedCurrentUserAvatar();
+  },
+  { immediate: true, deep: true },
+);
 
 async function onPost(body: string): Promise<void> {
   if (props.bindStore) {

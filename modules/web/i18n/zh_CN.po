@@ -111,6 +111,46 @@ msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr "暂无动态"
 
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record created"
+msgstr "记录已创建"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record removed"
+msgstr "记录已删除"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "%s changed from %s to %s"
+msgstr "%s 从 %s 改为 %s"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Action: %s"
+msgstr "动作：%s"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Field"
+msgstr "字段"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "just now"
+msgstr "刚刚"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "%s minutes ago"
+msgstr "%s 分钟前"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "System"
+msgstr "系统"
+
 #: web/components/chatter/ChoyChatterComposer.vue:36
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Post"

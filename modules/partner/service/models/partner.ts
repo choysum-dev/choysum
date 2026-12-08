@@ -55,6 +55,7 @@ export default class Partner extends PartnerCollaborationModel {
     size: 100,
     notNull: true,
     translate: true,
+    tracking: true,
     index: 'trigram',
     string: _lt('Name', { scope: 'partner.model.Partner.fields' }),
   })
@@ -67,6 +68,7 @@ export default class Partner extends PartnerCollaborationModel {
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_partner_company_code',
+    tracking: true,
     string: _lt('Code', { scope: 'partner.model.Partner.fields' }),
     help: _lt('Unique within the company; stored in uppercase.', {
       scope: 'partner.model.Partner.fields',

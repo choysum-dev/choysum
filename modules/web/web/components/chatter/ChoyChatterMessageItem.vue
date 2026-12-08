@@ -9,15 +9,22 @@ SPDX-License-Identifier: Apache-2.0
     data-anchor="choy.chatter.message"
     align="start"
   >
-    <MessageAvatar aria-hidden="true">
+    <MessageAvatar class="self-start" aria-hidden="true">
       <Avatar class="size-8">
+        <AvatarImage v-if="authorAvatarSrc" :src="authorAvatarSrc" :alt="authorLabel" />
         <AvatarFallback class="text-xs font-medium">{{ initials }}</AvatarFallback>
       </Avatar>
     </MessageAvatar>
     <MessageContent class="flex-1 gap-1">
-      <MessageHeader class="justify-between gap-2 px-0">
+      <MessageHeader class="gap-1.5 px-0">
         <span class="font-semibold text-foreground">{{ authorLabel }}</span>
-        <span>{{ timeLabel }}</span>
+        <time
+          class="font-normal text-muted-foreground"
+          :datetime="absoluteTime || undefined"
+          :title="absoluteTime || undefined"
+        >
+          {{ relativeTime }}
+        </time>
       </MessageHeader>
       <Bubble variant="outline" align="start">
         <BubbleContent class="whitespace-pre-wrap wrap-break-word">
@@ -31,9 +38,10 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { ChatterMessageEntry } from './chatterTypes';
-import { formatChoyUtcIso, resolveChoyChatterInitials } from './chatterHelpers';
+import { formatChoyRelativeTime, resolveChoyChatterInitials } from './chatterHelpers';
 import Avatar from '../vendor/ui/avatar/Avatar.vue';
 import AvatarFallback from '../vendor/ui/avatar/AvatarFallback.vue';
+import AvatarImage from '../vendor/ui/avatar/AvatarImage.vue';
 import Bubble from '../vendor/ui/bubble/Bubble.vue';
 import BubbleContent from '../vendor/ui/bubble/BubbleContent.vue';
 import Message from '../vendor/ui/message/Message.vue';
@@ -41,11 +49,30 @@ import MessageAvatar from '../vendor/ui/message/MessageAvatar.vue';
 import MessageContent from '../vendor/ui/message/MessageContent.vue';
 import MessageHeader from '../vendor/ui/message/MessageHeader.vue';
 
-const props = defineProps<{
-  entry: ChatterMessageEntry;
-  authorLabel: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    entry: ChatterMessageEntry;
+    authorLabel: string;
+    authorAvatarSrc?: string;
+    justNowLabel?: string;
+    minutesAgoLabel?: (n: number) => string;
+  }>(),
+  {
+    authorAvatarSrc: '',
+    justNowLabel: undefined,
+    minutesAgoLabel: undefined,
+  },
+);
 
-const timeLabel = computed(() => formatChoyUtcIso(props.entry.at));
+const timeParts = computed(() =>
+  formatChoyRelativeTime(props.entry.at, {
+    labels: {
+      justNow: props.justNowLabel,
+      minutesAgo: props.minutesAgoLabel,
+    },
+  }),
+);
+const relativeTime = computed(() => timeParts.value.relative);
+const absoluteTime = computed(() => timeParts.value.absolute);
 const initials = computed(() => resolveChoyChatterInitials(props.authorLabel));
 </script>

@@ -71,6 +71,7 @@ describe('ChoyChatterTimeline mount', () => {
     expect(msg.text()).toContain('AL');
     expect(msg.text()).toContain('Ada Lovelace');
     expect(msg.text()).toContain('Hello chatter');
+    expect(String(msg.q('[data-slot=message-avatar]')?.className || '')).toContain('self-start');
     msg.unmount();
 
     const change = mountApp(ChoyChatterRecordEventItem as any, {
@@ -86,15 +87,52 @@ describe('ChoyChatterTimeline mount', () => {
           oldValue: 'A',
           newValue: 'B',
           actorId: 'u2',
+          changeSetId: null,
+          changes: null,
         },
       },
     });
     await flushPromises();
     expect(change.q('[data-anchor="choy.chatter.record-event"]')).not.toBeNull();
     expect(change.q('[data-slot=bubble]')).not.toBeNull();
-    expect(change.text()).toContain('BO');
+    expect(change.q('[data-anchor="choy.chatter.record-event.change"]')).not.toBeNull();
+    expect(change.text()).toContain('B');
     expect(change.text()).toContain('Name');
+    expect(change.text()).toContain('→');
+    expect(change.q('[data-anchor="choy.chatter.record-event.change-values"]')?.getAttribute('dir')).toBeNull();
+    expect(
+      String(change.q('[data-anchor="choy.chatter.record-event.change-arrow"]')?.className || ''),
+    ).toContain('rtl:rotate-180');
+    expect(String(change.q('[data-slot=message-avatar]')?.className || '')).toContain('self-start');
     change.unmount();
+
+    const created = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'System',
+        labels: { created: 'Record created' },
+        entry: {
+          kind: 'recordEvent',
+          id: 'fc0',
+          at: Date.UTC(2024, 0, 2, 12, 30, 0),
+          fieldName: null,
+          eventType: 'create',
+          action: null,
+          oldValue: null,
+          newValue: null,
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      },
+    });
+    await flushPromises();
+    expect(created.q('[data-anchor="choy.chatter.record-event"]')?.getAttribute('data-event-kind')).toBe(
+      'lifecycle',
+    );
+    expect(created.q('[data-slot=bubble]')).toBeNull();
+    expect(created.q('[data-anchor="choy.chatter.record-event.lifecycle"]')).not.toBeNull();
+    expect(created.text()).toContain('Record created');
+    created.unmount();
   });
 
   test('populated timeline mounts MessageScroller items for each entry', async () => {

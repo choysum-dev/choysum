@@ -8,6 +8,10 @@
  * (fail-closed) so compliance history is not silently dropped. Skip quietly when
  * the model is audit.RecordEvent itself (avoid recursion) or when no tracked
  * fields participate in the write.
+ *
+ * Callers that set `@Field({ tracking: true })` must ensure `audit` is installed
+ * in the same closure (module depends or install profile); otherwise Create /
+ * Update / Delete on that model fail closed when dialing RecordEvent.
  */
 
 import { dial } from './model_pool';
