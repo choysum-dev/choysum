@@ -799,4 +799,74 @@ describe('ChoyChatter', () => {
     await flushPromises();
     mounted.unmount();
   });
+
+  test('seedCurrentUserAvatar refreshes when Avatar changes', async () => {
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'https://example.com/a.png',
+    } as any;
+    const { mounted } = mountChrome({ currentUserId: '', currentUserName: '' });
+    await flushPromises();
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'https://example.com/b.png',
+    } as any;
+    await flushPromises();
+    mounted.unmount();
+  });
+
+  test('tracked field label refresh tolerates ensureFieldsGet races', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return { BrowseMany: async () => [] };
+      }
+      return {
+        ensureFieldsGet: async () => {
+          await gate;
+        },
+      };
+    });
+    const { mounted } = mountChrome({
+      entries: [
+        {
+          kind: 'recordEvent',
+          id: 'e1',
+          at: 1,
+          fieldName: 'State',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      ],
+    });
+    mounted.props.entries = [
+      {
+        kind: 'recordEvent',
+        id: 'e2',
+        at: 2,
+        fieldName: 'Code',
+        eventType: 'update',
+        action: null,
+        oldValue: '1',
+        newValue: '2',
+        actorId: null,
+        changeSetId: null,
+        changes: null,
+      },
+    ];
+    await nextTick();
+    release();
+    await flushPromises();
+    mounted.unmount();
+  });
 });

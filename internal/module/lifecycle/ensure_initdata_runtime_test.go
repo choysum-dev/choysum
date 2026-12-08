@@ -212,6 +212,88 @@ func TestScriptAppNames_skipsNilAndNameless(t *testing.T) {
 	}
 }
 
+type sessionOnlyScope struct {
+	sess *scope.Session
+}
+
+func (s sessionOnlyScope) Run(fn func(scope.Scope) error) error { return fn(s) }
+func (s sessionOnlyScope) Session() *scope.Session             { return s.sess }
+func (s sessionOnlyScope) Transactor() scope.Transactor        { return nil }
+func (s sessionOnlyScope) WithContext(context.Context) scope.Scope {
+	return s
+}
+func (s sessionOnlyScope) Context() context.Context { return context.Background() }
+func (s sessionOnlyScope) Logger() *slog.Logger     { return nil }
+
+func TestInstalledPerAppDistScripts_guards(t *testing.T) {
+	if installedPerAppDistScripts(nil) != nil {
+		t.Fatal("nil scope")
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "per-app-guard.db")},
+		DistPath: "   ",
+	}
+	rs := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if got := installedPerAppDistScripts(rs); got != nil {
+		t.Fatalf("blank DistPath: %#v", got)
+	}
+	if got := installedPerAppDistScripts(sessionOnlyScope{sess: rs.Session()}); got != nil {
+		t.Fatalf("scope without PathsRuntimeOptions: %#v", got)
+	}
+}
+
+func TestEnsureInitdataRuntime_midInstallSkipsNamelessDistScript(t *testing.T) {
+	prevInstalled := installedAppScriptsForInitdata
+	prevPerApp := installedPerAppDistScriptsForInitdata
+	t.Cleanup(func() {
+		installedAppScriptsForInitdata = prevInstalled
+		installedPerAppDistScriptsForInitdata = prevPerApp
+	})
+	bundle := &jsengine.JsScript{FileName: "bundles/index.js", Content: "stale"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{bundle}
+	}
+	installedPerAppDistScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{
+			{FileName: "bundles/orphan.js", Content: "skip-me"},
+			{FileName: "apps/audit/index.js", Content: "audit"},
+		}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			bundle,
+			{FileName: "staging/document/index.js", Content: "document"},
+		},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "staging/message/index.js", Contents: []byte("message")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	for _, script := range exec.reloaded {
+		if strings.Contains(script.FileName, "orphan") {
+			t.Fatalf("nameless dist script must be skipped: %#v", exec.reloaded)
+		}
+	}
+	joined := ""
+	for _, script := range exec.reloaded {
+		joined += script.FileName + ","
+	}
+	if !strings.Contains(joined, "apps/audit/index.js") {
+		t.Fatalf("expected audit app folded in: %s", joined)
+	}
+}
+
 func TestEnsureInitdataRuntime_midInstallSkipsDistAppAlreadyInLive(t *testing.T) {
 	dist := t.TempDir()
 	bundleDir := filepath.Join(dist, "bundles")

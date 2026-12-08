@@ -19,6 +19,7 @@ import (
 )
 
 var installedAppScriptsForInitdata = installedAppScripts
+var installedPerAppDistScriptsForInitdata = installedPerAppDistScripts
 var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
 
 // EnsureInitdataRuntime loads the canonical initdata script set onto the
@@ -110,7 +111,7 @@ func buildInitdataDesiredScripts(
 		// when the live prefix does not already cover them (avoids dual-loading
 		// the same app under staging + apps paths).
 		covered := scriptAppNames(desired)
-		for _, script := range installedPerAppDistScripts(runtimeScope) {
+		for _, script := range installedPerAppDistScriptsForInitdata(runtimeScope) {
 			app := scriptAppName(script.FileName)
 			if app == "" {
 				continue

@@ -154,6 +154,32 @@ describe('useChatterTimeline', () => {
     scope.stop();
   });
 
+  test('tolerates missing i18n store when building tracked display opts', async () => {
+    const { setActivePinia, createPinia } = await import('pinia');
+    setActivePinia(undefined as any);
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueueResolved([
+      { Id: 'm1', Type: 'comment', Body: 'hello', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m1']);
+    scope.stop();
+    setActivePinia(createPinia());
+  });
+
   test('loads merged timeline entries on success', async () => {
     const messages = makeSearchQueue();
     const fields = makeSearchQueue();

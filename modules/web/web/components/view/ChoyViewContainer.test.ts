@@ -181,6 +181,32 @@ describe('ChoyViewContainer', () => {
     mounted.unmount();
   });
 
+  test('body+footer prefers important/nested gap tokens for the scroll column', async () => {
+    const important = mountApp(ChoyViewContainer as any, {
+      props: { scrollRegions: 'body+footer', class: '!gap-8' },
+      slots: {
+        default: () => h('div', { 'data-testid': 'body' }, 'B'),
+        footer: () => h('div', { 'data-testid': 'ftr' }, 'F'),
+      },
+    });
+    await flushPromises();
+    expect(important.q('[data-slot=view-scroll]')!.className).toContain('!gap-8');
+    expect(important.q('[data-slot=view-container]')!.className).not.toContain('gap-3');
+    important.unmount();
+
+    const nested = mountApp(ChoyViewContainer as any, {
+      props: {
+        scrollRegions: 'body+footer',
+        class: [['sm:gap-2', 0 as any, null], { 'gap-x-1': true, 'lg:gap-6': false, 'gap-7': true }] as any,
+      },
+      slots: { default: () => h('div') },
+    });
+    await flushPromises();
+    // First full gap token wins for the scroll column (sm:gap-2 before gap-7).
+    expect(nested.q('[data-slot=view-scroll]')!.className).toContain('sm:gap-2');
+    nested.unmount();
+  });
+
   test('omits header/footer wrappers when those slots are empty', async () => {
     const omitted = mountApp(ChoyViewContainer as any, {
       slots: { default: () => h('div', { 'data-testid': 'body' }, 'only') },

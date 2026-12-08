@@ -155,14 +155,35 @@ describe('ChoyChatterComposer', () => {
       onBlur: () => void;
     };
     const rootSel = '[data-anchor="choy.chatter.composer"]';
-    // Plain stubs only; avoid focusField()/live DOM focus (pollutes later FE focus tests).
+    // Plain stubs only; blur after any focusField nextTick to protect later FE focus tests.
     const textareaTarget = { closest: () => null, tagName: 'TEXTAREA' };
     state.onPanelMouseDown({ target: textareaTarget } as unknown as MouseEvent);
     await nextTick();
     expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('true');
 
+    // Button/link targets are ignored.
     state.onBlur();
     await nextTick();
+    state.onPanelMouseDown({
+      target: { closest: () => ({}), tagName: 'DIV' },
+    } as unknown as MouseEvent);
+    await nextTick();
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('false');
+
+    // Non-textarea panel click expands and schedules focusField.
+    state.onPanelMouseDown({
+      target: { closest: () => null, tagName: 'DIV' },
+    } as unknown as MouseEvent);
+    await nextTick();
+    await flushPromises();
+    expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('true');
+    state.onBlur();
+    try {
+      (document.activeElement as { blur?: () => void } | null)?.blur?.();
+    } catch {
+      // minimal DOM may not implement blur
+    }
+    await flushPromises();
     expect(mounted.q(rootSel)?.getAttribute('data-expanded')).toBe('false');
 
     mounted.props.disabled = true;
