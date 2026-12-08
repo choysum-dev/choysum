@@ -116,6 +116,22 @@ func TestEnsureInitdataRuntime_midInstallKeepsLivePrefixOverStaleBundle(t *testi
 	}
 }
 
+func TestScriptAppName(t *testing.T) {
+	cases := map[string]string{
+		"/tmp/dist/apps/audit/index.js":     "audit",
+		"apps/document/index.js":            "document",
+		"/work/staging/message/index.js":    "message",
+		"staging/sandbox/index.js":          "sandbox",
+		"bundles/index.js":                  "",
+		"":                                  "",
+	}
+	for in, want := range cases {
+		if got := scriptAppName(in); got != want {
+			t.Fatalf("scriptAppName(%q)=%q want %q", in, got, want)
+		}
+	}
+}
+
 func TestEnsureInitdataRuntime_installedBundleContentReplacesStaleLive(t *testing.T) {
 	prev := installedAppScriptsForInitdata
 	t.Cleanup(func() { installedAppScriptsForInitdata = prev })

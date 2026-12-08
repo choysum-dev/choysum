@@ -7,6 +7,8 @@ import type { ObjectRecord } from './types';
 type RuntimeEnv = ObjectRecord;
 const RUNTIME_ENV_GLOBAL_KEYS = ['__CHOYSUM_RUNTIME_ENV__', '__CHOYSUM_ENV__'] as const;
 const RUNTIME_GLOBAL_POOL_KEY = 'pool';
+/** Install-time field tracking: RecordEvent ctor across dual-bundle Maps. */
+const RUNTIME_AUDIT_RECORD_EVENT_CTOR_KEY = '__choysumAuditRecordEventCtor';
 const RUNTIME_ONCHANGE_FLAG_OVERRIDES_KEY = '__CHOYSUM_TEST_ONCHANGE_FLAGS__';
 const RUNTIME_COMPUTE_AUDIT_BUCKET_KEY = '__choysumComputeAudit';
 
@@ -45,6 +47,15 @@ export function getRuntimeGlobalPoolValue(): unknown {
 
 export function setRuntimeGlobalPoolValue(value: unknown): void {
   setRuntimeGlobalValue(RUNTIME_GLOBAL_POOL_KEY, value);
+}
+
+/** Ctor stash for install-mode field tracking when pool Maps fork across bundles. */
+export function getRuntimeAuditRecordEventCtorValue(): unknown {
+  return getRuntimeGlobalValue(RUNTIME_AUDIT_RECORD_EVENT_CTOR_KEY);
+}
+
+export function setRuntimeAuditRecordEventCtorValue(value: unknown): void {
+  setRuntimeGlobalValue(RUNTIME_AUDIT_RECORD_EVENT_CTOR_KEY, value);
 }
 
 export function getRuntimeOnchangeFlagOverridesValue(): unknown {

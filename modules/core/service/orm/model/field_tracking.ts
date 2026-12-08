@@ -6,19 +6,29 @@
  *
  * Failure policy (frozen): audit AppendMany failures **block** the business write
  * (fail-closed) so compliance history is not silently dropped. Skip quietly when
- * the model is audit.RecordEvent itself (avoid recursion) or when no tracked
- * fields participate in the write.
+ * the model is audit.RecordEvent itself (avoid recursion) or when no tracked fields
+ * participate in the write.
+ *
+ * Under install_mode, AppendMany is resolved only in-process from `globalThis.pool`
+ * (same isolate as EnsureInitdataRuntime). Dial/gRPC is forbidden then because newly
+ * installed apps are not registry children until process reload ("no children to
+ * pick from"). If the Model is not in the pool yet, tracking soft-skips so install
+ * can finish; seed history is written when audit is already loaded into that pool.
  *
  * Callers that set `@Field({ tracking: true })` must ensure `audit` is installed
  * in the same closure (module depends or install profile); otherwise Create /
- * Update / Delete on that model fail closed when dialing RecordEvent.
+ * Update / Delete on that model fail closed when dialing RecordEvent (outside
+ * install_mode).
  */
 
 import { dial } from './model_pool';
 import { MetadataStorage } from '../metadata';
 import type { FieldMetadata } from '../metadata/field';
 import type { ModelCtor } from './types';
+import { getRuntimeAuditRecordEventCtorValue, getRuntimeGlobalPoolValue } from '@/core/utils/env';
+import { asObjectRecord, asRuntimeCarrier } from '@/core/utils/object';
 import type { ObjectRecord } from '../../../utils/types';
+import { isInstallModeContext } from '../repository/authz';
 import {
   getActiveCompanyId,
   getCurrentReq,
@@ -239,9 +249,42 @@ function resolveAppendMany(): AppendManyFn | null {
   }
 }
 
+function bindAppendManyFromModel(model: unknown): AppendManyFn | null {
+  const modelRecord = asRuntimeCarrier(model) ?? asObjectRecord(model);
+  const appendMany = modelRecord?.AppendMany;
+  if (typeof appendMany !== 'function') return null;
+  return (appendMany as AppendManyFn).bind(model);
+}
+
+/**
+ * Install-mode AppendMany: bind the Model static in-process only.
+ * Prefer the globalThis ctor stash (survives dual-bundle pool Maps), then pool.get.
+ * Never dial — the generated client falls through to gRPC when local misses.
+ */
+function resolveLocalAppendMany(): AppendManyFn | null {
+  if (appendManyOverride !== undefined) return appendManyOverride;
+
+  const stashed = bindAppendManyFromModel(getRuntimeAuditRecordEventCtorValue());
+  if (stashed) return stashed;
+
+  const poolValue = getRuntimeGlobalPoolValue();
+  const poolRecord = asRuntimeCarrier(poolValue) ?? asObjectRecord(poolValue);
+  const get = poolRecord?.get;
+  if (typeof get !== 'function') return null;
+
+  let model: unknown;
+  try {
+    model = (get as (this: unknown, name: string) => unknown).call(poolValue, AUDIT_RECORD_EVENT);
+  } catch {
+    return null;
+  }
+  return bindAppendManyFromModel(model);
+}
+
 /**
  * After a successful scalar write, append RecordEvent rows for tracked fields.
- * Fail-closed: AppendMany errors propagate to the caller.
+ * Fail-closed outside install_mode. Under install_mode, in-process Append only;
+ * soft-skip when audit.RecordEvent is not in the initdata pool yet.
  */
 export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent): Promise<void> {
   const ModelCtor = event.childCtor;
@@ -273,8 +316,16 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
     }
   })();
 
-  const appendMany = resolveAppendMany();
+  const installMode = isInstallModeContext();
+  const appendMany = installMode ? resolveLocalAppendMany() : resolveAppendMany();
   if (!appendMany) {
+    if (installMode) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[FieldTracking] skip ${trackedModel} tracking under install_mode: ${AUDIT_RECORD_EVENT} not in local pool`
+      );
+      return;
+    }
     throw new Error(`[FieldTracking] ${AUDIT_RECORD_EVENT} is not available but ${trackedModel} has tracking fields`);
   }
 
