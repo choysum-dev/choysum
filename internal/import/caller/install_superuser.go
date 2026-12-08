@@ -70,7 +70,11 @@ func lookupAuthUserAdminResID(ctx context.Context) string {
 	if id == "" {
 		return ""
 	}
-	cachedAuthUserAdminID.Store(id)
+	// Only cache outside a transaction so a rolled-back install cannot leave a
+	// stale ResID that later seed writes would attribute to a missing user.
+	if _, inTx := scope.TransactionFromContext(ctx); !inTx {
+		cachedAuthUserAdminID.Store(id)
+	}
 	return id
 }
 

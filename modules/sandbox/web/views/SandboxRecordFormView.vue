@@ -338,9 +338,8 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
 
-    <template #footer>
+    <template v-if="chatterResId" #footer>
       <ChoyChatter
-        v-if="chatterResId"
         :key="chatterResId"
         bind-store
         model="sandbox.SandboxRecord"

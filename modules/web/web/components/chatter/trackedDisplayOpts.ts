@@ -146,14 +146,12 @@ export async function buildTrackedDisplayOpts(
       continue;
     }
     try {
-      const rows = await targetStore.BrowseMany?.([...ids], ['Id', 'DisplayName', 'Name'] as any);
+      // Match ManyToOne display projection: DisplayName is the standard label field.
+      const rows = await targetStore.BrowseMany?.([...ids], ['Id', 'DisplayName'] as any);
       for (const row of rows || []) {
         const id = String((row as { Id?: unknown })?.Id ?? '').trim();
         if (!id) continue;
-        const label =
-          String((row as { DisplayName?: unknown })?.DisplayName ?? '').trim() ||
-          String((row as { Name?: unknown })?.Name ?? '').trim() ||
-          id;
+        const label = String((row as { DisplayName?: unknown })?.DisplayName ?? '').trim() || id;
         relationLabels.set(id, label);
       }
     } catch {

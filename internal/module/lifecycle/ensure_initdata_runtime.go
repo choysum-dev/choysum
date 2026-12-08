@@ -246,15 +246,23 @@ func installedPerAppDistScripts(runtimeScope scope.Scope) []*jsengine.JsScript {
 }
 
 // scriptAppName extracts the application segment from apps/<app>/ or staging/<app>/ paths.
+// Uses the rightmost /apps/ or /staging/ marker so DistPath prefixes like
+// /srv/apps/<tenant>/dist/apps/<app>/… still resolve to <app>, not the tenant segment.
 func scriptAppName(fileName string) string {
 	name := filepath.ToSlash(strings.TrimSpace(fileName))
+	bestI := -1
+	bestMarker := ""
 	for _, marker := range []string{"/apps/", "/staging/"} {
-		if i := strings.Index(name, marker); i >= 0 {
-			rest := name[i+len(marker):]
-			app := strings.TrimSpace(strings.Split(rest, "/")[0])
-			if app != "" && app != "index.js" {
-				return app
-			}
+		if i := strings.LastIndex(name, marker); i >= 0 && i >= bestI {
+			bestI = i
+			bestMarker = marker
+		}
+	}
+	if bestI >= 0 {
+		rest := name[bestI+len(bestMarker):]
+		app := strings.TrimSpace(strings.Split(rest, "/")[0])
+		if app != "" && app != "index.js" {
+			return app
 		}
 	}
 	// Bare "apps/<app>/index.js" (no leading slash) from some test fixtures.

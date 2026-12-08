@@ -23,6 +23,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { useListViewExpose } from '@/web/web/composables/useListView';
@@ -43,7 +44,7 @@ import { recordEventOpenDetailAction } from './record_event_actions';
 
 defineOptions({ name: 'RecordEventListView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventListView' });
-const systemActorLabel = _t('System');
+const systemActorLabel = computed(() => _t('System'));
 
 const props = withDefaults(
   defineProps<{

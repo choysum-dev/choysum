@@ -187,7 +187,8 @@ test('buildTrackedDisplayOpts browses relation labels and tolerates Browse failu
   expect((failed.relationLabels as Map<string, string>).size).toBe(0);
 });
 
-test('buildTrackedDisplayOpts uses Name when DisplayName is blank', async () => {
+test('buildTrackedDisplayOpts falls back to id when DisplayName is blank', async () => {
+  let browsedFields: string[] | undefined;
   const opts = await buildTrackedDisplayOpts(
     'sandbox.SandboxRecord',
     [
@@ -203,7 +204,10 @@ test('buildTrackedDisplayOpts uses Name when DisplayName is blank', async () => 
       createModelStore: (model: string) => {
         if (model === 'base.Company') {
           return {
-            BrowseMany: async () => [{ Id: 'co2', DisplayName: '  ', Name: 'Fallback' }],
+            BrowseMany: async (_ids: string[], fields: string[]) => {
+              browsedFields = fields;
+              return [{ Id: 'co2', DisplayName: '  ', Name: 'Ignored' }];
+            },
           };
         }
         return {
@@ -212,7 +216,8 @@ test('buildTrackedDisplayOpts uses Name when DisplayName is blank', async () => 
       },
     },
   );
-  expect((opts.relationLabels as Map<string, string>).get('co2')).toBe('Fallback');
+  expect(browsedFields).toEqual(['Id', 'DisplayName']);
+  expect((opts.relationLabels as Map<string, string>).get('co2')).toBe('co2');
 });
 
 test('resolveTrackedFieldLabel falls back to field name on blank or store errors', () => {
