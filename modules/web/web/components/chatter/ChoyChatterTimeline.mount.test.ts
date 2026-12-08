@@ -204,6 +204,29 @@ describe('ChoyChatterTimeline mount', () => {
     await flushPromises();
     expect(withoutMore.q('[data-anchor="choy.chatter.timeline.load-more"]')).toBeNull();
     withoutMore.unmount();
+
+    const failed = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: true,
+        loadMoreError: 'load more failed',
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    expect(failed.q('[data-anchor="choy.chatter.timeline.load-more-error"]')?.textContent || '').toContain(
+      'load more failed',
+    );
+    expect(failed.q('[data-slot=message-scroller]')).not.toBeNull();
+    failed.unmount();
   });
 
   test('populated timeline mounts MessageScroller items for each entry', async () => {

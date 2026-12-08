@@ -38,6 +38,7 @@ SPDX-License-Identifier: Apache-2.0
         :loading="resolvedLoading"
         :loading-more="resolvedLoadingMore"
         :has-more-older="resolvedHasMoreOlder"
+        :load-more-error="resolvedLoadMoreError"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
         :resolve-author-avatar="resolveAuthorAvatar"
@@ -88,6 +89,7 @@ SPDX-License-Identifier: Apache-2.0
         :loading="resolvedLoading"
         :loading-more="resolvedLoadingMore"
         :has-more-older="resolvedHasMoreOlder"
+        :load-more-error="resolvedLoadMoreError"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
         :resolve-author-avatar="resolveAuthorAvatar"
@@ -159,6 +161,7 @@ const props = withDefaults(
     loading?: boolean;
     loadingMore?: boolean;
     hasMoreOlder?: boolean;
+    loadMoreError?: string | null;
     error?: string | null;
     following?: boolean;
     followerCount?: number;
@@ -183,6 +186,7 @@ const props = withDefaults(
     loading: false,
     loadingMore: false,
     hasMoreOlder: false,
+    loadMoreError: null,
     error: null,
     following: false,
     followerCount: 0,
@@ -205,6 +209,7 @@ const emit = defineEmits<{
   post: [body: string];
   follow: [];
   unfollow: [];
+  loadMore: [];
 }>();
 
 const composerRef = ref<{ clear: () => void } | null>(null);
@@ -238,13 +243,17 @@ const {
   loadingMore: storeLoadingMore,
   hasMoreOlder: storeHasMoreOlder,
   error: storeError,
+  loadMoreError: storeLoadMoreError,
   refreshUnlessKnown,
   loadMoreOlder,
   upsertMessageEntry,
 } = useInjectedChatterTimeline(boundModel, boundResId);
 
 function onLoadMoreOlder(): void {
-  if (!storeBound.value) return;
+  if (!storeBound.value) {
+    emit('loadMore');
+    return;
+  }
   void loadMoreOlder();
 }
 
@@ -375,6 +384,9 @@ const resolvedLoadingMore = computed(() =>
 );
 const resolvedHasMoreOlder = computed(() =>
   props.bindStore ? storeHasMoreOlder.value : !!props.hasMoreOlder,
+);
+const resolvedLoadMoreError = computed(() =>
+  props.bindStore ? storeLoadMoreError.value : (props.loadMoreError ?? null),
 );
 const resolvedError = computed(() =>
   props.bindStore ? storeError.value : (props.error ?? null),

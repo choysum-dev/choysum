@@ -573,7 +573,9 @@ describe('useChatterTimeline', () => {
 
     await timeline.loadMoreOlder();
     await flush();
-    expect(timeline.error.value).toBe('load more failed');
+    expect(timeline.loadMoreError.value).toBe('load more failed');
+    expect(timeline.error.value).toBeNull();
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m2']);
     expect(timeline.loadingMore.value).toBe(false);
 
     await timeline.refresh({ force: true });
@@ -581,7 +583,8 @@ describe('useChatterTimeline', () => {
     expect(timeline.hasMoreOlder.value).toBe(true);
     await timeline.loadMoreOlder();
     await flush();
-    expect(timeline.error.value).toBe('boom');
+    expect(timeline.loadMoreError.value).toBe('boom');
+    expect(timeline.error.value).toBeNull();
     scope.stop();
   });
 });

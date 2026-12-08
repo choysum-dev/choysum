@@ -37,6 +37,7 @@ describe('ChoyChatter', () => {
   const loadingMore = ref(false);
   const hasMoreOlder = ref(false);
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const SearchByRecord = fnRecorder(async () => [] as any[]);
   const Follow = fnRecorder(async () => ({ UserId: 'usr_test' }));
   const Unfollow = fnRecorder(async () => 1);
@@ -63,6 +64,7 @@ describe('ChoyChatter', () => {
     loadingMore.value = false;
     hasMoreOlder.value = false;
     error.value = null;
+    loadMoreError.value = null;
     SearchByRecord.mockReset();
     Follow.mockReset();
     Unfollow.mockReset();
@@ -176,6 +178,7 @@ describe('ChoyChatter', () => {
         loadingMore,
         hasMoreOlder,
         error,
+        loadMoreError,
         refresh,
         refreshUnlessKnown,
         loadMoreOlder,
@@ -439,7 +442,7 @@ describe('ChoyChatter', () => {
     mounted.unmount();
   });
 
-  test('bindStore: load-more triggers timeline loadMoreOlder; chrome mode does not', async () => {
+  test('bindStore: load-more triggers timeline loadMoreOlder; chrome mode emits loadMore', async () => {
     const bound = mountBound();
     await flushPromises();
     loadMoreOlder.mockClear();
@@ -448,16 +451,34 @@ describe('ChoyChatter', () => {
     expect(loadMoreOlder.calls.length).toBe(1);
     bound.unmount();
 
+    const chromeLoadMore = fnRecorder();
     const { mounted: chrome } = mountChrome({
       entries: [{ kind: 'message', id: 'm1', at: 1, type: 'comment', body: 'hi', authorUid: 'u1' }],
       hasMoreOlder: true,
     });
+    // Remount with listener — mountChrome's on bag is fixed; click path uses Host emit.
+    chrome.unmount();
+    const mounted = mountApp(ChoyChatter as any, {
+      props: {
+        model: 'partner.Partner',
+        resId: 'res_1',
+        entries: [{ kind: 'message', id: 'm1', at: 1, type: 'comment', body: 'hi', authorUid: 'u1' }],
+        hasMoreOlder: true,
+        currentUserId: 'usr_test',
+        currentUserName: 'Tester',
+      },
+      reactiveProps: true,
+      plugins: [pinia],
+      provide: storeProvide(),
+      on: { onLoadMore: () => chromeLoadMore() },
+    });
     await flushPromises();
     loadMoreOlder.mockClear();
-    chrome.click('.timeline-load-more');
+    mounted.click('.timeline-load-more');
     await flushPromises();
     expect(loadMoreOlder.calls.length).toBe(0);
-    chrome.unmount();
+    expect(chromeLoadMore.calls.length).toBe(1);
+    mounted.unmount();
   });
 
   test('bindStore: loads followers, posts, follows, and unfollows', async () => {

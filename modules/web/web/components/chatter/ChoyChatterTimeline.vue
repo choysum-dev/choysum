@@ -25,10 +25,19 @@ SPDX-License-Identifier: Apache-2.0
     />
     <template v-else>
       <div
-        v-if="hasMoreOlder"
-        class="flex justify-center py-1"
+        v-if="hasMoreOlder || loadMoreError"
+        class="flex flex-col items-center gap-1 py-1"
       >
+        <p
+          v-if="loadMoreError"
+          class="px-3 text-center text-xs text-destructive"
+          role="alert"
+          data-anchor="choy.chatter.timeline.load-more-error"
+        >
+          {{ loadMoreError }}
+        </p>
         <button
+          v-if="hasMoreOlder"
           type="button"
           class="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-60"
           data-anchor="choy.chatter.timeline.load-more"
@@ -96,6 +105,7 @@ withDefaults(
     loading?: boolean;
     loadingMore?: boolean;
     hasMoreOlder?: boolean;
+    loadMoreError?: string | null;
     error?: string | null;
     resolveAuthorLabel?: (userId: string | null | undefined) => string;
     resolveAuthorAvatar?: (userId: string | null | undefined) => string;
@@ -121,6 +131,7 @@ withDefaults(
     loading: false,
     loadingMore: false,
     hasMoreOlder: false,
+    loadMoreError: null,
     error: null,
     resolveAuthorLabel: (userId: string | null | undefined) =>
       resolveChoyChatterAuthorLabel(userId),

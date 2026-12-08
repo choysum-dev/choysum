@@ -32,6 +32,30 @@ function clampSearchByRecordLimit(raw: unknown): number | undefined {
 }
 
 /**
+ * Normalize a before cursor timestamp to the stored datetime form (ISO / Date).
+ * Epoch-ms numbers from FE would otherwise mismatch ISO text columns (SQLite).
+ */
+function normalizeSearchByRecordBeforeAt(
+  value: string | number | Date
+): string | number | Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return null;
+    const asDate = new Date(value);
+    return Number.isNaN(asDate.getTime()) ? null : asDate.toISOString();
+  }
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  if (/^-?\d+$/.test(text)) {
+    const asDate = new Date(Number(text));
+    return Number.isNaN(asDate.getTime()) ? null : asDate.toISOString();
+  }
+  return text;
+}
+
+/**
  * Shared SearchByRecord skeleton for models keyed by polymorphic Model + ResId
  * (message.Message / message.Follower, audit.RecordEvent, …).
  *
@@ -95,12 +119,8 @@ export default abstract class PolymorphicRecordModel extends BaseModel {
     const before = options?.before;
     if (before) {
       const beforeId = String(before.Id || '').trim();
-      const beforeAt = before.CreatedAt;
-      const atOk =
-        beforeAt instanceof Date
-          ? !Number.isNaN(beforeAt.getTime())
-          : beforeAt != null && String(beforeAt).trim() !== '';
-      if (beforeId && atOk) {
+      const beforeAt = normalizeSearchByRecordBeforeAt(before.CreatedAt);
+      if (beforeId && beforeAt != null) {
         andParts.push({
           Or: [
             [orderField, '<', beforeAt],

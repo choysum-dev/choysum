@@ -319,6 +319,16 @@ test('PolymorphicRecordModel: SearchByRecord limit + before keyset', async () =>
   expect(calls[0]?.options?.fields).toEqual(['Id']);
 
   calls.length = 0;
+  const epoch = Date.parse('2024-01-02T00:00:00.000Z');
+  await Paged.SearchByRecord('partner.Partner', 'r1', ['Id'], {
+    limit: 2,
+    before: { CreatedAt: epoch, Id: 'id2' },
+  });
+  const epochOr = calls[0]?.condition?.And?.[2]?.Or;
+  expect(epochOr?.[0]).toEqual(['CreatedAt', '<', '2024-01-02T00:00:00.000Z']);
+  expect(epochOr?.[1]?.And?.[0]).toEqual(['CreatedAt', '=', '2024-01-02T00:00:00.000Z']);
+
+  calls.length = 0;
   await Paged.SearchByRecord('partner.Partner', 'r1', ['Id'], { limit: 9999 });
   expect(calls[0]?.options?.limit).toBe(200);
 

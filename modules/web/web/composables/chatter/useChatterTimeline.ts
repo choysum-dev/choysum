@@ -133,6 +133,7 @@ export function useChatterTimeline(
   const loadingMore = ref(false);
   const hasMoreOlder = ref(false);
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   let refreshGeneration = 0;
   let inFlight: Promise<void> | null = null;
   let trailingRequested = false;
@@ -193,7 +194,9 @@ export function useChatterTimeline(
     if (!caps.message || !threadModel || !threadResId) {
       entries.value = [];
       error.value = null;
+      loadMoreError.value = null;
       loading.value = false;
+      loadingMore.value = false;
       hasMoreMessages = false;
       hasMoreRecordEvents = false;
       syncHasMoreOlder();
@@ -203,7 +206,9 @@ export function useChatterTimeline(
     if (!messageStore) {
       entries.value = [];
       error.value = null;
+      loadMoreError.value = null;
       loading.value = false;
+      loadingMore.value = false;
       hasMoreMessages = false;
       hasMoreRecordEvents = false;
       syncHasMoreOlder();
@@ -211,7 +216,9 @@ export function useChatterTimeline(
     }
 
     loading.value = true;
+    loadingMore.value = false;
     error.value = null;
+    loadMoreError.value = null;
     try {
       const pageOpts: ChatterSearchByRecordOptions = { limit: pageSize };
       const messagesPromise = messageStore.SearchByRecord(
@@ -260,6 +267,8 @@ export function useChatterTimeline(
       // current-thread entries because they call refresh() without force.
       entries.value = [];
       error.value = null;
+      loadMoreError.value = null;
+      loadingMore.value = false;
       hasMoreMessages = false;
       hasMoreRecordEvents = false;
       syncHasMoreOlder();
@@ -315,7 +324,7 @@ export function useChatterTimeline(
     }
 
     loadingMore.value = true;
-    error.value = null;
+    loadMoreError.value = null;
     const run = async () => {
       try {
         ensureStores(caps);
@@ -349,9 +358,12 @@ export function useChatterTimeline(
         syncHasMoreOlder();
       } catch (err) {
         if (generation !== refreshGeneration) return;
-        error.value = err instanceof Error ? err.message : String(err);
+        // Keep the existing timeline visible; surface failure next to load-more.
+        loadMoreError.value = err instanceof Error ? err.message : String(err);
       } finally {
-        if (generation === refreshGeneration) loadingMore.value = false;
+        // Always clear even if a concurrent refresh bumped generation, so the
+        // load-more control cannot stay stuck disabled.
+        loadingMore.value = false;
       }
     };
     loadMoreInFlight = run();
@@ -376,6 +388,7 @@ export function useChatterTimeline(
     loadingMore,
     hasMoreOlder,
     error,
+    loadMoreError,
     refresh,
     refreshUnlessKnown,
     loadMoreOlder,
