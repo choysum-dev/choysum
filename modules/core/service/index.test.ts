@@ -16,6 +16,7 @@ test('core/service entrypoint export surface stays limited to modeling DSL primi
     'Model',
     'PolymorphicRecordModel',
     'PropertyDefinitionBaseModel',
+    'SEARCH_BY_RECORD_MAX_LIMIT',
     'Search',
     'SqlCompute',
     'dial',

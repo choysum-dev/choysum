@@ -139,7 +139,7 @@ describe('ChoyChatter', () => {
         'resolveAuthorLabel',
       ],
       emits: ['loadMore'],
-      setup(props: any) {
+      setup(props: any, { emit }: any) {
         return () =>
           h('div', { class: 'timeline' }, [
             h('span', { class: 'system-label' }, props.resolveAuthorLabel?.(null)),
@@ -148,6 +148,11 @@ describe('ChoyChatter', () => {
             h('span', { class: 'timeline-loading' }, props.loading ? 'loading' : 'ready'),
             h('span', { class: 'timeline-error' }, props.error || ''),
             h('span', { class: 'timeline-count' }, String((props.entries || []).length)),
+            h('button', {
+              type: 'button',
+              class: 'timeline-load-more',
+              onClick: () => emit('loadMore'),
+            }),
           ]);
       },
     });
@@ -432,6 +437,27 @@ describe('ChoyChatter', () => {
     expect(refreshUnlessKnown.calls.length).toBe(1);
     expect(refreshUnlessKnown.calls[0]?.[0]).toBe('tip-msg');
     mounted.unmount();
+  });
+
+  test('bindStore: load-more triggers timeline loadMoreOlder; chrome mode does not', async () => {
+    const bound = mountBound();
+    await flushPromises();
+    loadMoreOlder.mockClear();
+    bound.click('.timeline-load-more');
+    await flushPromises();
+    expect(loadMoreOlder.calls.length).toBe(1);
+    bound.unmount();
+
+    const { mounted: chrome } = mountChrome({
+      entries: [{ kind: 'message', id: 'm1', at: 1, type: 'comment', body: 'hi', authorUid: 'u1' }],
+      hasMoreOlder: true,
+    });
+    await flushPromises();
+    loadMoreOlder.mockClear();
+    chrome.click('.timeline-load-more');
+    await flushPromises();
+    expect(loadMoreOlder.calls.length).toBe(0);
+    chrome.unmount();
   });
 
   test('bindStore: loads followers, posts, follows, and unfollows', async () => {

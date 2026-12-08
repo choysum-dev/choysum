@@ -161,6 +161,31 @@ describe('ChoyChatterTimeline mount', () => {
     expect((btn as HTMLButtonElement | null)?.disabled).toBe(true);
     withMore.unmount();
 
+    const idle = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: true,
+        loadingMore: false,
+        loadMoreLabel: 'Load earlier activity',
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    const idleBtn = idle.q('[data-anchor="choy.chatter.timeline.load-more"]') as HTMLButtonElement | null;
+    expect(idleBtn).not.toBeNull();
+    expect(idleBtn?.textContent || '').toContain('Load earlier activity');
+    idleBtn!.click();
+    await flushPromises();
+    idle.unmount();
+
     const withoutMore = mountApp(ChoyChatterTimeline as any, {
       props: {
         hasMoreOlder: false,

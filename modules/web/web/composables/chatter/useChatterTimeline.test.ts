@@ -490,4 +490,98 @@ describe('useChatterTimeline', () => {
     expect(timeline.loadingMore.value).toBe(false);
     scope.stop();
   });
+
+  test('clears when message store factory returns null', async () => {
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        getMessageStore: () => null as any,
+        getRecordEventStore: () => ({ SearchByRecord: async () => [] } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.loading.value).toBe(false);
+    expect(timeline.hasMoreOlder.value).toBe(false);
+    scope.stop();
+  });
+
+  test('loadMoreOlder clears hasMore when page rows never become timeline cursors', async () => {
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    messages.enqueueResolved([
+      { Id: '', Type: 'comment', Body: 'ghost', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: { message: true, audit: false, document: false },
+        pageSize: 1,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    expect(timeline.entries.value).toEqual([]);
+    expect(timeline.hasMoreOlder.value).toBe(true);
+    await timeline.loadMoreOlder();
+    await flush();
+    expect(timeline.hasMoreOlder.value).toBe(false);
+    expect(messages.search.calls.length).toBe(1);
+    scope.stop();
+  });
+
+  test('loadMoreOlder records Error and non-Error failures', async () => {
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    const pageSize = 1;
+    messages.enqueueResolved([
+      { Id: 'm2', Type: 'comment', Body: 'new', AuthorUid: 'u1', CreatedAt: '2024-01-02T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    messages.enqueueRejected(new Error('load more failed'));
+    fields.enqueueResolved([]);
+    messages.enqueueResolved([
+      { Id: 'm3', Type: 'comment', Body: 'again', AuthorUid: 'u1', CreatedAt: '2024-01-03T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([]);
+    messages.enqueueRejected('boom' as any);
+    fields.enqueueResolved([]);
+
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: { message: true, audit: false, document: false },
+        pageSize,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+    await flush();
+    expect(timeline.hasMoreOlder.value).toBe(true);
+
+    await timeline.loadMoreOlder();
+    await flush();
+    expect(timeline.error.value).toBe('load more failed');
+    expect(timeline.loadingMore.value).toBe(false);
+
+    await timeline.refresh({ force: true });
+    await flush();
+    expect(timeline.hasMoreOlder.value).toBe(true);
+    await timeline.loadMoreOlder();
+    await flush();
+    expect(timeline.error.value).toBe('boom');
+    scope.stop();
+  });
 });
