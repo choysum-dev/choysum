@@ -477,7 +477,6 @@ async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<voi
       'Id',
       'DisplayName',
       'FullName',
-      'Name',
       'Username',
       'Avatar',
     ] as any);
@@ -492,7 +491,6 @@ async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<voi
         const label =
           String((row as { DisplayName?: unknown })?.DisplayName ?? '').trim() ||
           String((row as { FullName?: unknown })?.FullName ?? '').trim() ||
-          String((row as { Name?: unknown })?.Name ?? '').trim() ||
           String((row as { Username?: unknown })?.Username ?? '').trim() ||
           id;
         nextLabels.set(id, label);
@@ -518,18 +516,25 @@ async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<voi
   }
 }
 
-async function seedCurrentUserAvatar(): Promise<void> {
+async function seedCurrentUserAvatar(force = false): Promise<void> {
   const id = currentUserIdResolved.value;
-  if (!id || authorAvatars.value.has(id)) return;
+  if (!id) return;
+  if (force) {
+    const cleared = new Map(authorAvatars.value);
+    cleared.delete(id);
+    authorAvatars.value = cleared;
+  } else if (authorAvatars.value.has(id)) {
+    return;
+  }
   const avatar = (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar;
   try {
     const src = await resolveUserMenuAvatarDisplaySrc(avatar);
-    if (authorAvatars.value.has(id)) return;
+    if (!force && authorAvatars.value.has(id)) return;
     const next = new Map(authorAvatars.value);
     next.set(id, src || '');
     authorAvatars.value = next;
   } catch {
-    if (authorAvatars.value.has(id)) return;
+    if (!force && authorAvatars.value.has(id)) return;
     const next = new Map(authorAvatars.value);
     next.set(id, '');
     authorAvatars.value = next;
@@ -550,8 +555,10 @@ watch(
     currentUserIdResolved.value,
     (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar,
   ],
-  () => {
-    void seedCurrentUserAvatar();
+  (_next, prev) => {
+    const avatarChanged =
+      prev != null && !Object.is(_next?.[1], (prev as unknown[])?.[1]);
+    void seedCurrentUserAvatar(avatarChanged);
   },
   { immediate: true, deep: true },
 );

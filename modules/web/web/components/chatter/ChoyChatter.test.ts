@@ -650,7 +650,7 @@ describe('ChoyChatter', () => {
               { Id: '  ' },
               {
                 Id: 'actor_1',
-                Name: 'Actor',
+                Username: 'Actor',
                 Avatar: null,
               },
             ];
