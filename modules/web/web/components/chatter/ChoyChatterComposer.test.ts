@@ -206,9 +206,21 @@ describe('ChoyChatterComposer', () => {
   });
 
   test('shortcut hint prefers Ctrl on non-Apple navigator.platform', async () => {
-    const g = globalThis as { navigator?: { platform?: string; userAgent?: string } };
+    const g = globalThis as {
+      navigator?: { platform?: string; userAgent?: string };
+    };
+    const hadOwn = Object.prototype.hasOwnProperty.call(g, 'navigator');
     const prev = g.navigator;
-    g.navigator = { platform: 'Win32', userAgent: 'Windows' };
+    Object.defineProperty(g, 'navigator', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: {
+        ...(prev || {}),
+        platform: 'Win32',
+        userAgent: 'Windows',
+      },
+    });
     try {
       const mounted = mountApp(ChoyChatterComposer as any, {
         props: { posting: false },
@@ -221,7 +233,23 @@ describe('ChoyChatterComposer', () => {
       ).toContain('Ctrl+Enter');
       mounted.unmount();
     } finally {
-      g.navigator = prev;
+      if (hadOwn) {
+        Object.defineProperty(g, 'navigator', {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          value: prev,
+        });
+      } else {
+        try {
+          delete (g as { navigator?: unknown }).navigator;
+        } catch {
+          Object.defineProperty(g, 'navigator', {
+            configurable: true,
+            value: undefined,
+          });
+        }
+      }
     }
   });
 });
