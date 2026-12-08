@@ -56,8 +56,15 @@ SPDX-License-Identifier: Apache-2.0
       />
     </ChoyCard>
 
-    <div v-else class="flex flex-col gap-2">
-      <div class="flex w-full items-center justify-between gap-2">
+    <div
+      v-else
+      class="flex flex-col gap-2 border-t border-border/70 pt-3"
+      data-anchor="choy.chatter.canvas"
+    >
+      <div
+        class="sticky top-0 z-[1] -mx-1 flex w-full items-center justify-between gap-2 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        data-anchor="choy.chatter.canvas-header"
+      >
         <span class="text-sm font-semibold tracking-tight text-foreground">{{ resolvedTitle }}</span>
         <ChoyChatterFollowerBar
           :following="resolvedFollowing"
@@ -83,14 +90,19 @@ SPDX-License-Identifier: Apache-2.0
         :empty-label="_t('No activity yet')"
       />
 
-      <ChoyChatterComposer
+      <div
         v-if="composerVisible"
-        ref="composerRef"
-        :disabled="disabled"
-        :posting="resolvedPosting"
-        :error="resolvedPostError"
-        @post="onPost"
-      />
+        class="sticky bottom-0 z-[1] -mx-1 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        data-anchor="choy.chatter.canvas-composer"
+      >
+        <ChoyChatterComposer
+          ref="composerRef"
+          :disabled="disabled"
+          :posting="resolvedPosting"
+          :error="resolvedPostError"
+          @post="onPost"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -382,6 +394,8 @@ const recordEventLabels = computed(() => ({
   fieldFallback: _t('Field'),
   justNow: _t('just now'),
   minutesAgo: (n: number) => _t('%s minutes ago', n),
+  showMoreFields: (n: number) => _t('Show %s more fields', n),
+  showFewerFields: _t('Show fewer fields'),
 }));
 
 function resolveAuthorLabel(userId: string | null | undefined): string {

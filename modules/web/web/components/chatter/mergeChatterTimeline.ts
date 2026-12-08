@@ -98,18 +98,23 @@ function toRecordEventEntry(
   const id = String(row?.Id || '').trim();
   const at = parseChatterTimestamp(row?.CreatedAt);
   if (!id || at == null) return null;
+  const fieldName =
+    row?.FieldName == null || String(row.FieldName).trim() === ''
+      ? null
+      : String(row.FieldName).trim();
+  const valueOpts: FormatTrackedDisplayOpts = {
+    ...(displayOpts || {}),
+    fieldName,
+  };
   return {
     kind: 'recordEvent',
     id,
     at,
-    fieldName:
-      row?.FieldName == null || String(row.FieldName).trim() === ''
-        ? null
-        : String(row.FieldName).trim(),
+    fieldName,
     eventType: String(row?.Type || '').trim() || 'update',
     action: row?.Action == null || String(row.Action).trim() === '' ? null : String(row.Action).trim(),
-    oldValue: formatTrackedDisplay(row?.OldValue, displayOpts),
-    newValue: formatTrackedDisplay(row?.NewValue, displayOpts),
+    oldValue: formatTrackedDisplay(row?.OldValue, valueOpts),
+    newValue: formatTrackedDisplay(row?.NewValue, valueOpts),
     actorId:
       row?.ActorId == null || String(row.ActorId).trim() === ''
         ? null

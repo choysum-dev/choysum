@@ -85,6 +85,23 @@ test('formatTrackedDisplay unwraps envelopes and relation ids', () => {
   ).toBe('Open');
   expect(
     formatTrackedDisplay(
+      { t: 'selection', v: 'draft' },
+      {
+        fieldName: 'State',
+        selectionLabels: { draft: 'Wrong' },
+        selectionLabelsByField: new Map([['State', new Map([['draft', 'Draft']])]]),
+      },
+    ),
+  ).toBe('Draft');
+  expect(
+    formatTrackedDisplay(
+      { t: 'boolean', v: true },
+      { booleanTrueLabel: 'Yes', booleanFalseLabel: 'No' },
+    ),
+  ).toBe('Yes');
+  expect(formatTrackedDisplay({ t: 'integer', v: 48 })).toBe('48');
+  expect(
+    formatTrackedDisplay(
       { t: 'varchar', v: { en_US: 'Hello', zh_CN: '你好' } },
       { lang: 'zh_CN' },
     ),

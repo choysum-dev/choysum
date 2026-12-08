@@ -265,6 +265,16 @@ SPDX-License-Identifier: Apache-2.0
         @next="formRecordPager.goNext()"
         @goto="formRecordPager.goTo($event)"
       />
+      <button
+        v-if="!isSettingsPresentation && slots.footer"
+        type="button"
+        class="text-muted-foreground hover:text-foreground inline-flex h-control-sm shrink-0 items-center rounded-md px-2 text-xs font-medium"
+        data-anchor="choy.form.jump-activity"
+        data-testid="form-jump-activity"
+        @click="scrollToActivity"
+      >
+        {{ activityJumpLabel }}
+      </button>
       <slot name="trailing" />
     </template>
 
@@ -374,7 +384,12 @@ defineOptions({ name: 'ChoyFormView' });
  * ViewSwitcher) while reusing form-root / leave / BusyHost / control submit.
  */
 const { _t, _lt } = createTranslate('web', { scope: 'web/components/view/FormView' });
+// Reuse Chatter catalog so the jump label matches the footer strip without a new term seed.
+const { _t: _tChatterActivity } = createTranslate('web', {
+  scope: 'web/components/chatter/ChoyChatter',
+});
 const detailsTitle = _lt('Details');
+const activityJumpLabel = computed(() => _tChatterActivity('Activity'));
 
 const FORM_CHILD_SUBMIT_API_REGISTER_KEY = 'form-child-submit-api-register';
 const FORM_EMBEDDED_CONTEXT_KEY = 'form-embedded-context';
@@ -948,6 +963,17 @@ function hasStatusbarButtons(): boolean {
 }
 function hasStatusbarStatus(): boolean {
   return !!slots['statusbar-status'];
+}
+
+/** Scroll the paper-outside Chatter / activity strip into view when present. */
+function scrollToActivity(): void {
+  if (typeof document === 'undefined') return;
+  const target =
+    document.querySelector('[data-anchor="choy.chatter"]') ||
+    document.querySelector('[data-slot="view-footer"]');
+  if (target && 'scrollIntoView' in target) {
+    (target as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 /** Reset lives in ⋮ during create/edit so the left bar stays [Save][Cancel][title][⋮]. */
 const showResetInOverflow = computed(

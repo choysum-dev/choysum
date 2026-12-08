@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { resolveFieldLabel } from '@/web/web/composables/resolveFieldLabel';
+import { resolveSelectionOptionLabel } from '@/web/web/composables/resolveSelectionOptionLabel';
+import type { TermReference } from '@/core/service/i18n';
 import { getGlobalComposer } from '@/web/web/i18n';
 import { createModelStore } from '@/web/web/stores/registry';
 import type { ChatterRecordEventRow } from './chatterTypes';
@@ -27,18 +29,33 @@ function relationIdFromEnvelope(value: unknown): string | null {
   return id || null;
 }
 
+function collectTrackedFieldNames(recordEvents: ChatterRecordEventRow[]): string[] {
+  const names = new Set<string>();
+  for (const row of recordEvents) {
+    const fieldName = String(row?.FieldName || '').trim();
+    if (fieldName) names.add(fieldName);
+  }
+  return [...names];
+}
+
 /**
  * Builds display opts for tracked envelopes: active lang, selection labels, relation names.
+ * Ensures FieldsGet overlays so selection options are present (static ClientModel meta
+ * often only carries selectionKind until FieldsGet runs).
  */
 export async function buildTrackedDisplayOpts(
   threadModel: string,
   recordEvents: ChatterRecordEventRow[] | null | undefined,
   lang?: string | null,
+  booleanLabels?: { trueLabel?: string; falseLabel?: string } | null,
 ): Promise<FormatTrackedDisplayOpts> {
   const opts: FormatTrackedDisplayOpts = {
     lang: String(lang || '').trim() || null,
     selectionLabels: new Map(),
+    selectionLabelsByField: new Map(),
     relationLabels: new Map(),
+    booleanTrueLabel: booleanLabels?.trueLabel || null,
+    booleanFalseLabel: booleanLabels?.falseLabel || null,
   };
   const model = String(threadModel || '').trim();
   if (!model || !recordEvents?.length) return opts;
@@ -50,20 +67,48 @@ export async function buildTrackedDisplayOpts(
     return opts;
   }
 
+  const fieldNames = collectTrackedFieldNames(recordEvents);
+  if (fieldNames.length > 0) {
+    try {
+      await store.ensureFieldsGet?.(fieldNames);
+    } catch {
+      // Keep static meta when FieldsGet fails.
+    }
+  }
+
   const selectionLabels = opts.selectionLabels as Map<string, string>;
+  const selectionLabelsByField = opts.selectionLabelsByField as Map<string, Map<string, string>>;
   const relationLabels = opts.relationLabels as Map<string, string>;
   const idsByTarget = new Map<string, Set<string>>();
+  const composer = getGlobalComposer();
+
+  for (const fieldName of fieldNames) {
+    const meta = store.getFieldMeta?.(fieldName) || store.metadata?.fields?.[fieldName];
+    const selection = Array.isArray(meta?.selection) ? meta.selection : [];
+    if (selection.length === 0) continue;
+    const stringText = (meta as { stringText?: TermReference } | undefined)?.stringText;
+    const fieldMap = new Map<string, string>();
+    for (const item of selection) {
+      const value = String((item as { value?: unknown })?.value ?? '').trim();
+      if (!value) continue;
+      const rawLabel = String((item as { label?: unknown })?.label ?? value).trim() || value;
+      const label = resolveSelectionOptionLabel({
+        label: rawLabel,
+        fieldStringText: stringText,
+        composer,
+      });
+      if (!label) continue;
+      fieldMap.set(value, label);
+      // Flat map keeps last write; per-field map is preferred at format time.
+      selectionLabels.set(value, label);
+    }
+    if (fieldMap.size > 0) selectionLabelsByField.set(fieldName, fieldMap);
+  }
 
   for (const row of recordEvents) {
     const fieldName = String(row?.FieldName || '').trim();
     if (!fieldName) continue;
     const meta = store.getFieldMeta?.(fieldName) || store.metadata?.fields?.[fieldName];
-    const selection = Array.isArray(meta?.selection) ? meta.selection : [];
-    for (const item of selection) {
-      const value = String((item as { value?: unknown })?.value ?? '').trim();
-      const label = String((item as { label?: unknown })?.label ?? '').trim();
-      if (value && label) selectionLabels.set(value, label);
-    }
     const target = String(meta?.relationModel || '').trim();
     if (!target) continue;
     for (const raw of [row?.OldValue, row?.NewValue]) {

@@ -63,4 +63,34 @@ describe('ChoyFormView #footer', () => {
 
     mounted.unmount();
   });
+
+  test('shows Activity jump when header and #footer are present', async () => {
+    const { router } = createFeStubRouter({
+      route: { name: 'login', path: '/web/login', fullPath: '/web/login', params: {}, query: {}, meta: {} },
+    });
+    const store = createUiModelStore({
+      fields: [{ name: 'Username', label: 'Username', type: 'varchar' }],
+      initialValues: { Username: 'admin' },
+    });
+    const mounted = mountApp(ChoyFormView as any, {
+      props: {
+        store,
+        viewMode: 'display',
+        resolveRecordIdFromRoute: false,
+        showMessages: false,
+        showHeader: true,
+        showActions: false,
+        recordId: 'rec-1',
+      },
+      plugins: [createPinia(), router],
+      slots: {
+        default: () => h('div', { 'data-testid': 'form-fields' }, 'fields'),
+        footer: () =>
+          h('div', { 'data-anchor': 'choy.chatter', 'data-testid': 'form-chatter' }, 'chatter'),
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-testid="form-jump-activity"]')).not.toBeNull();
+    mounted.unmount();
+  });
 });

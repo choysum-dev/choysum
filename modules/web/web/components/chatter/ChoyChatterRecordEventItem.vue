@@ -21,27 +21,36 @@ SPDX-License-Identifier: Apache-2.0
         <span
           :class="
             isLifecycle
-              ? 'font-medium text-muted-foreground'
+              ? 'font-medium text-foreground'
               : 'font-semibold text-foreground'
           "
         >
           {{ authorLabel }}
         </span>
-        <time
-          class="font-normal text-muted-foreground"
-          :datetime="absoluteTime || undefined"
-          :title="absoluteTime || undefined"
-        >
-          {{ relativeTime }}
-        </time>
+        <TooltipProvider :delay-duration="400">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <time
+                class="cursor-default font-normal text-muted-foreground underline-offset-2 hover:underline"
+                :datetime="absoluteTime || undefined"
+              >
+                {{ relativeTime }}
+              </time>
+            </TooltipTrigger>
+            <TooltipContent v-if="absoluteTime" side="top" :side-offset="4">
+              {{ absoluteTime }}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </MessageHeader>
 
       <p
         v-if="isLifecycle"
-        class="text-sm text-muted-foreground"
+        class="text-sm text-foreground"
         data-anchor="choy.chatter.record-event.lifecycle"
       >
-        {{ lifecycleSummary }}
+        <span class="font-medium">{{ lifecycleSummary }}</span>
+        <span v-if="absoluteTime" class="text-muted-foreground"> · {{ absoluteTime }}</span>
       </p>
 
       <Bubble
@@ -62,25 +71,36 @@ SPDX-License-Identifier: Apache-2.0
         class="border-border/70 bg-muted/20"
         :aria-label="updateAriaLabel"
       >
-        <BubbleContent class="flex flex-col gap-0.5 text-foreground/80">
+        <BubbleContent class="flex flex-col gap-1 text-foreground/80">
+          <button
+            v-if="canCollapse"
+            type="button"
+            class="self-start text-xs font-medium text-muted-foreground hover:text-foreground"
+            data-anchor="choy.chatter.record-event.fold-toggle"
+            @click="expanded = !expanded"
+          >
+            {{ foldToggleLabel }}
+          </button>
           <div
-            v-for="(change, index) in changeLines"
+            v-for="(change, index) in visibleChangeLines"
             :key="`${change.field}:${index}`"
             class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
             data-anchor="choy.chatter.record-event.change"
           >
-            <span class="font-medium text-foreground">{{ change.field }}</span>
+            <span class="min-w-0 shrink-0 text-xs font-semibold tracking-tight text-foreground">
+              {{ change.field }}
+            </span>
             <!--
               Follow document direction: old at inline-start, new at inline-end.
               Mirror the arrow in RTL; isolate value text so Latin/numbers keep their script direction.
             -->
             <span
-              class="inline-flex flex-wrap items-baseline gap-x-2"
+              class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5"
               data-anchor="choy.chatter.record-event.change-values"
             >
               <span
                 v-if="change.oldValue !== ''"
-                class="text-muted-foreground line-through decoration-muted-foreground/50 [unicode-bidi:isolate]"
+                class="rounded-sm bg-muted/60 px-1 py-px text-muted-foreground line-through decoration-muted-foreground/50 [unicode-bidi:isolate]"
                 dir="auto"
               >
                 {{ change.oldValue }}
@@ -90,7 +110,10 @@ SPDX-License-Identifier: Apache-2.0
                 data-anchor="choy.chatter.record-event.change-arrow"
                 aria-hidden="true"
               >→</span>
-              <span class="[unicode-bidi:isolate]" dir="auto">{{ change.newValue }}</span>
+              <span
+                class="rounded-sm bg-background px-1 py-px font-medium text-foreground [unicode-bidi:isolate]"
+                dir="auto"
+              >{{ change.newValue }}</span>
             </span>
           </div>
         </BubbleContent>
@@ -100,7 +123,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { ChatterRecordEventEntry } from './chatterTypes';
 import {
   formatChoyRelativeTime,
@@ -117,6 +140,12 @@ import Message from '../vendor/ui/message/Message.vue';
 import MessageAvatar from '../vendor/ui/message/MessageAvatar.vue';
 import MessageContent from '../vendor/ui/message/MessageContent.vue';
 import MessageHeader from '../vendor/ui/message/MessageHeader.vue';
+import Tooltip from '../vendor/ui/tooltip/Tooltip.vue';
+import TooltipContent from '../vendor/ui/tooltip/TooltipContent.vue';
+import TooltipProvider from '../vendor/ui/tooltip/TooltipProvider.vue';
+import TooltipTrigger from '../vendor/ui/tooltip/TooltipTrigger.vue';
+
+const COLLAPSE_AFTER = 3;
 
 const props = withDefaults(
   defineProps<{
@@ -132,6 +161,8 @@ const props = withDefaults(
       fieldFallback?: string;
       justNow?: string;
       minutesAgo?: (n: number) => string;
+      showMoreFields?: (n: number) => string;
+      showFewerFields?: string;
     };
   }>(),
   {
@@ -140,6 +171,8 @@ const props = withDefaults(
     fieldLabel: undefined,
   },
 );
+
+const expanded = ref(false);
 
 const eventType = computed(() => String(props.entry.eventType || '').trim().toLowerCase());
 const eventKind = computed(() => {
@@ -174,6 +207,17 @@ const absoluteTime = computed(() => timeParts.value.absolute);
 const changeLines = computed(() =>
   listRecordEventChanges(props.entry, summaryLabels.value.fieldFallback, props.fieldLabel),
 );
+const canCollapse = computed(() => changeLines.value.length > COLLAPSE_AFTER);
+const visibleChangeLines = computed(() =>
+  canCollapse.value && !expanded.value
+    ? changeLines.value.slice(0, COLLAPSE_AFTER)
+    : changeLines.value,
+);
+const foldToggleLabel = computed(() => {
+  if (expanded.value) return props.labels.showFewerFields || 'Show fewer fields';
+  const hidden = Math.max(0, changeLines.value.length - COLLAPSE_AFTER);
+  return props.labels.showMoreFields?.(hidden) || `Show ${hidden} more fields`;
+});
 
 const lifecycleSummary = computed(() =>
   formatRecordEventSummary(props.entry, summaryLabels.value, props.fieldLabel),

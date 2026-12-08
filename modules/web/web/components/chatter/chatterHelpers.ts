@@ -13,10 +13,20 @@ const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
 export type FormatTrackedDisplayOpts = {
   /** Prefer this lang key when the envelope holds a translate map. */
   lang?: string | null;
-  /** Map selection stored values → labels. */
+  /** Map selection stored values → labels (flat fallback). */
   selectionLabels?: ReadonlyMap<string, string> | Record<string, string> | null;
+  /**
+   * Per-field selection labels (preferred over flat `selectionLabels` when the
+   * formatting call knows the FieldName).
+   */
+  selectionLabelsByField?: ReadonlyMap<string, ReadonlyMap<string, string>> | null;
+  /** Field name used to pick `selectionLabelsByField` when set. */
+  fieldName?: string | null;
   /** Map relation ids → display names. */
   relationLabels?: ReadonlyMap<string, string> | Record<string, string> | null;
+  /** Boolean envelope display (defaults True/False). */
+  booleanTrueLabel?: string | null;
+  booleanFalseLabel?: string | null;
 };
 
 function lookupLabel(
@@ -30,6 +40,15 @@ function lookupLabel(
   }
   const hit = (table as Record<string, string>)[key];
   return hit == null || String(hit).trim() === '' ? null : String(hit);
+}
+
+function formatTrackedNumber(inner: unknown, type: string): string {
+  if (typeof inner === 'number' && Number.isFinite(inner)) {
+    if (type === 'integer' || type === 'bigint') return String(Math.trunc(inner));
+    return String(inner);
+  }
+  const raw = String(inner ?? '').trim();
+  return raw;
 }
 
 function formatTranslateMap(inner: Record<string, unknown>, lang?: string | null): string | null {
@@ -65,11 +84,24 @@ export function formatTrackedDisplay(
       return lookupLabel(opts.relationLabels, id) || id;
     }
     if (type === 'boolean') {
-      return inner === true || inner === 'true' || inner === 1 || inner === '1' ? 'True' : 'False';
+      const truthy = inner === true || inner === 'true' || inner === 1 || inner === '1';
+      return truthy
+        ? String(opts.booleanTrueLabel || 'True')
+        : String(opts.booleanFalseLabel || 'False');
     }
     if (type === 'selection') {
       const raw = String(inner).trim();
-      return lookupLabel(opts.selectionLabels, raw) || raw || null;
+      if (!raw) return null;
+      const field = String(opts.fieldName || '').trim();
+      if (field && opts.selectionLabelsByField) {
+        const byField = opts.selectionLabelsByField.get(field);
+        const hit = byField ? lookupLabel(byField, raw) : null;
+        if (hit) return hit;
+      }
+      return lookupLabel(opts.selectionLabels, raw) || raw;
+    }
+    if (type === 'monetary' || type === 'float' || type === 'integer' || type === 'bigint') {
+      return formatTrackedNumber(inner, type);
     }
     // jsonobject must keep full JSON (including objects that happen to have an `id` key).
     if (type.toLowerCase() === 'jsonobject') {

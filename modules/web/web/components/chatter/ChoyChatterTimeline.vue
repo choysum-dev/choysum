@@ -28,9 +28,10 @@ SPDX-License-Identifier: Apache-2.0
       auto-scroll
       default-scroll-position="end"
     >
-      <MessageScroller class="h-auto max-h-[28rem] min-h-0">
+      <!-- Override kit size-full / flex-grow so a short feed does not stretch into empty space. -->
+      <MessageScroller class="!h-auto max-h-[28rem] w-full min-h-0 shrink-0 grow-0">
         <!-- overscroll-y-auto: allow scroll chaining to the form when the timeline hits top/bottom (kit default is overscroll-contain). -->
-        <MessageScrollerViewport class="h-auto max-h-[28rem] overscroll-y-auto px-0.5">
+        <MessageScrollerViewport class="!h-auto max-h-[28rem] overscroll-y-auto px-0.5">
           <MessageScrollerContent class="flex flex-col gap-1.5 py-0.5">
             <MessageScrollerItem
               v-for="entry in entries"

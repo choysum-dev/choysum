@@ -151,6 +151,16 @@ msgctxt "web/components/chatter/ChoyChatter"
 msgid "System"
 msgstr "系统"
 
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Show %s more fields"
+msgstr "显示其余 %s 个字段"
+
+#: web/components/chatter/ChoyChatter.vue
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Show fewer fields"
+msgstr "收起字段"
+
 #: web/components/chatter/ChoyChatterComposer.vue:36
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Post"
@@ -1882,6 +1892,10 @@ msgid "Show search"
 msgstr "显示搜索"
 
 #: web/components/view/ChoyFormView.vue:36
+msgctxt "web/components/view/FormView"
+msgid "Activity"
+msgstr "动态"
+
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr "取消"
