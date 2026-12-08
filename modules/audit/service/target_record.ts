@@ -14,17 +14,17 @@ let targetRecordAuthOverride: TargetRecordAuthFn | null | undefined;
 let targetRecordDialOverride: TargetRecordDialFn | undefined;
 
 /**
- * Test-only override for FieldChange target-record read checks.
+ * Test-only override for RecordEvent target-record read checks.
  * undefined = live dial Search; null = force deny; function = stub.
  */
-export function __setFieldChangeTargetAuthForTest(fn: TargetRecordAuthFn | null | undefined): void {
+export function __setRecordEventTargetAuthForTest(fn: TargetRecordAuthFn | null | undefined): void {
   targetRecordAuthOverride = fn;
 }
 
 /**
  * Test-only override for the live target dial used when auth override is unset.
  */
-export function __setFieldChangeTargetDialForTest(fn: TargetRecordDialFn | undefined): void {
+export function __setRecordEventTargetDialForTest(fn: TargetRecordDialFn | undefined): void {
   targetRecordDialOverride = fn;
 }
 

@@ -5,7 +5,7 @@ import RecordEvent, { assertRecordEventType, __setRecordEventCorrelationReqReade
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withUnlinkAppendAfterDelete } from '@/core/service/orm/model/field_tracking';
 import { AuditErrCode, isAuditError } from '../error';
-import { __setFieldChangeTargetAuthForTest } from '../target_record';
+import { __setRecordEventTargetAuthForTest } from '../target_record';
 import {
   TOPIC_AUDIT_RECORD_EVENT_APPENDED,
   AUDIT_RECORD_EVENT_TIP_SOURCE,
@@ -66,12 +66,12 @@ function resetRequestContext(): void {
 
 async function withAuditScope<T>(fn: () => Promise<T>): Promise<T> {
   resetRequestContext();
-  __setFieldChangeTargetAuthForTest(async () => undefined);
+  __setRecordEventTargetAuthForTest(async () => undefined);
   __setAuditPublishTipForTest(undefined);
   try {
     return await fn();
   } finally {
-    __setFieldChangeTargetAuthForTest(undefined);
+    __setRecordEventTargetAuthForTest(undefined);
     __setRecordEventCorrelationReqReaderForTest(undefined);
     __setAuditPublishTipForTest(undefined);
   }
@@ -177,7 +177,7 @@ test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation m
     }
     expect((searchErr as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
 
-    __setFieldChangeTargetAuthForTest(null);
+    __setRecordEventTargetAuthForTest(null);
     let deniedErr: unknown;
     try {
       await RecordEvent.SearchByRecord('base.UoM', uid('uom'), ['Id']);
@@ -185,7 +185,7 @@ test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation m
       deniedErr = e;
     }
     expect((deniedErr as any).code).toBe(AuditErrCode.PERMISSION_DENIED);
-    __setFieldChangeTargetAuthForTest(async () => undefined);
+    __setRecordEventTargetAuthForTest(async () => undefined);
 
     let spoofErr: unknown;
     try {
