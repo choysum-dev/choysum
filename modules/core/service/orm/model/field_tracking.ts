@@ -9,6 +9,10 @@
  * the model is audit.RecordEvent itself (avoid recursion) or when no tracked fields
  * participate in the write.
  *
+ * Delete / unlink: Append runs only after a successful repository delete. If
+ * Append then fails, the error is rethrown but the deleted rows are not rolled
+ * back (no shared delete+audit transaction).
+ *
  * Under install_mode, AppendMany is resolved only in-process from `globalThis.pool`
  * (same isolate as EnsureInitdataRuntime). Dial/gRPC is forbidden then because newly
  * installed apps are not registry children until process reload ("no children to

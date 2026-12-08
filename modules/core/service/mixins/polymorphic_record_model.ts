@@ -6,6 +6,30 @@ import type { FieldSelection } from '../api/selection';
 import type { Selectable } from '../orm/repository/types';
 import BaseModel from '../orm/model/model';
 import type { ModelCtor, RowOf } from '../orm/model/types';
+import { normalizeLimit } from '../utils/normalization';
+
+/** Hard cap for SearchByRecord limit (Chatter default page is smaller). */
+export const SEARCH_BY_RECORD_MAX_LIMIT = 200;
+
+/** Keyset cursor: rows strictly older than this (CreatedAt, Id) pair. */
+export type SearchByRecordBefore = {
+  CreatedAt: string | number | Date;
+  Id: string;
+};
+
+/** Optional paging / field selection for SearchByRecord. */
+export type SearchByRecordOptions<T = unknown> = {
+  fields?: FieldSelection<T>;
+  /** Omit = unbounded (legacy). Clamped to {@link SEARCH_BY_RECORD_MAX_LIMIT}. */
+  limit?: number;
+  before?: SearchByRecordBefore;
+};
+
+function clampSearchByRecordLimit(raw: unknown): number | undefined {
+  const n = normalizeLimit(raw);
+  if (n == null) return undefined;
+  return Math.min(n, SEARCH_BY_RECORD_MAX_LIMIT);
+}
 
 /**
  * Shared SearchByRecord skeleton for models keyed by polymorphic Model + ResId
@@ -39,12 +63,16 @@ export default abstract class PolymorphicRecordModel extends BaseModel {
 
   /**
    * Searches this model's rows for one target record after a readability probe.
+   *
+   * Without `limit`, returns all matching rows in CreatedAt asc (legacy).
+   * With `limit`, returns the newest window (or older than `before`) in CreatedAt asc.
    */
   public static async SearchByRecord<C extends ModelCtor>(
     this: C & typeof PolymorphicRecordModel,
     model: string,
     resId: string,
-    fields?: FieldSelection<RowOf<C>>
+    fields?: FieldSelection<RowOf<C>>,
+    options?: SearchByRecordOptions<RowOf<C>>
   ): Promise<Array<Partial<RowOf<C>>>> {
     const m = String(model || '').trim();
     const id = String(resId || '').trim();
@@ -52,18 +80,61 @@ export default abstract class PolymorphicRecordModel extends BaseModel {
       this.raisePolymorphicInvalidArgument('SearchByRecord requires Model and ResId');
     }
     await this.assertPolymorphicTargetReadable(m, id);
-    const condition = {
-      And: [
-        ['Model', '=', m],
-        ['ResId', '=', id],
-      ],
-    } as QueryCondition<RowOf<C>>;
-    return this.Search(condition, {
-      fields,
-      orderBy: {
-        field: this.polymorphicOrderByField() as Extract<keyof Selectable<RowOf<C>>, string>,
-        order: 'asc',
-      } satisfies OrderBy<RowOf<C>>,
-    }) as unknown as Promise<Array<Partial<RowOf<C>>>>;
+
+    const resolvedFields = fields ?? options?.fields;
+    const limit = clampSearchByRecordLimit(options?.limit);
+    const orderField = this.polymorphicOrderByField();
+    const orderFieldKey = orderField as Extract<keyof Selectable<RowOf<C>>, string>;
+    const idFieldKey = 'Id' as Extract<keyof Selectable<RowOf<C>>, string>;
+
+    const andParts: unknown[] = [
+      ['Model', '=', m],
+      ['ResId', '=', id],
+    ];
+
+    const before = options?.before;
+    if (before) {
+      const beforeId = String(before.Id || '').trim();
+      const beforeAt = before.CreatedAt;
+      const atOk =
+        beforeAt instanceof Date
+          ? !Number.isNaN(beforeAt.getTime())
+          : beforeAt != null && String(beforeAt).trim() !== '';
+      if (beforeId && atOk) {
+        andParts.push({
+          Or: [
+            [orderField, '<', beforeAt],
+            {
+              And: [
+                [orderField, '=', beforeAt],
+                ['Id', '<', beforeId],
+              ],
+            },
+          ],
+        });
+      }
+    }
+
+    const condition = { And: andParts } as QueryCondition<RowOf<C>>;
+
+    if (limit == null) {
+      return this.Search(condition, {
+        fields: resolvedFields,
+        orderBy: {
+          field: orderFieldKey,
+          order: 'asc',
+        } satisfies OrderBy<RowOf<C>>,
+      }) as unknown as Promise<Array<Partial<RowOf<C>>>>;
+    }
+
+    const rows = (await this.Search(condition, {
+      fields: resolvedFields,
+      limit,
+      orderBy: [
+        { field: orderFieldKey, order: 'desc' },
+        { field: idFieldKey, order: 'desc' },
+      ] satisfies OrderBy<RowOf<C>>[],
+    })) as Array<Partial<RowOf<C>>>;
+    return rows.slice().reverse();
   }
 }

@@ -36,13 +36,18 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyChatterTimeline
         :entries="resolvedEntries"
         :loading="resolvedLoading"
+        :loading-more="resolvedLoadingMore"
+        :has-more-older="resolvedHasMoreOlder"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
         :resolve-author-avatar="resolveAuthorAvatar"
         :resolve-field-label="resolveFieldLabel"
         :record-event-labels="recordEventLabels"
         :loading-label="_t('Loading activity...')"
+        :loading-more-label="_t('Loading...')"
+        :load-more-label="_t('Load earlier activity')"
         :empty-label="_t('No activity yet')"
+        @load-more="onLoadMoreOlder"
       />
 
       <ChoyChatterComposer
@@ -81,13 +86,18 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyChatterTimeline
         :entries="resolvedEntries"
         :loading="resolvedLoading"
+        :loading-more="resolvedLoadingMore"
+        :has-more-older="resolvedHasMoreOlder"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
         :resolve-author-avatar="resolveAuthorAvatar"
         :resolve-field-label="resolveFieldLabel"
         :record-event-labels="recordEventLabels"
         :loading-label="_t('Loading activity...')"
+        :loading-more-label="_t('Loading...')"
+        :load-more-label="_t('Load earlier activity')"
         :empty-label="_t('No activity yet')"
+        @load-more="onLoadMoreOlder"
       />
 
       <div
@@ -147,6 +157,8 @@ const props = withDefaults(
     bindStore?: boolean;
     entries?: ChatterTimelineEntry[];
     loading?: boolean;
+    loadingMore?: boolean;
+    hasMoreOlder?: boolean;
     error?: string | null;
     following?: boolean;
     followerCount?: number;
@@ -169,6 +181,8 @@ const props = withDefaults(
     bindStore: false,
     entries: () => [],
     loading: false,
+    loadingMore: false,
+    hasMoreOlder: false,
     error: null,
     following: false,
     followerCount: 0,
@@ -221,10 +235,18 @@ const boundResId = computed(() => (storeBound.value ? props.resId : undefined));
 const {
   entries: storeEntries,
   loading: storeLoading,
+  loadingMore: storeLoadingMore,
+  hasMoreOlder: storeHasMoreOlder,
   error: storeError,
   refreshUnlessKnown,
+  loadMoreOlder,
   upsertMessageEntry,
 } = useInjectedChatterTimeline(boundModel, boundResId);
+
+function onLoadMoreOlder(): void {
+  if (!storeBound.value) return;
+  void loadMoreOlder();
+}
 
 /** Tip path: skip Search when tip entity id is already on the timeline (local Post). */
 async function onThreadTip(tip?: { messageId?: string } | null): Promise<void> {
@@ -347,6 +369,12 @@ const resolvedEntries = computed(() =>
 );
 const resolvedLoading = computed(() =>
   props.bindStore ? storeLoading.value : !!props.loading,
+);
+const resolvedLoadingMore = computed(() =>
+  props.bindStore ? storeLoadingMore.value : !!props.loadingMore,
+);
+const resolvedHasMoreOlder = computed(() =>
+  props.bindStore ? storeHasMoreOlder.value : !!props.hasMoreOlder,
 );
 const resolvedError = computed(() =>
   props.bindStore ? storeError.value : (props.error ?? null),

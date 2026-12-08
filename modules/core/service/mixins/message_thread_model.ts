@@ -10,6 +10,7 @@ import type {
   MessageThreadPostReq,
   MessageThreadUnfollowReq,
 } from './message_thread_contracts';
+import type { SearchByRecordOptions } from './polymorphic_record_model';
 
 /** Minimal stub row for cross-app dial (core must not import message models). */
 type MessageThreadStubRow = Record<string, unknown>;
@@ -17,13 +18,23 @@ type MessageThreadStubRow = Record<string, unknown>;
 /** Typing stubs: core must not import message.Message / message.Follower. */
 type MessageModelStub = ModelConstructor & {
   Post(req: MessageThreadPostReq, fields?: FieldSelection<MessageThreadStubRow>): Promise<Partial<MessageThreadStubRow>>;
-  SearchByRecord(model: string, resId: string, fields?: FieldSelection<MessageThreadStubRow>): Promise<Partial<MessageThreadStubRow>[]>;
+  SearchByRecord(
+    model: string,
+    resId: string,
+    fields?: FieldSelection<MessageThreadStubRow>,
+    options?: SearchByRecordOptions<MessageThreadStubRow>
+  ): Promise<Partial<MessageThreadStubRow>[]>;
 };
 
 type FollowerModelStub = ModelConstructor & {
   Follow(req: MessageThreadFollowReq, fields?: FieldSelection<MessageThreadStubRow>): Promise<Partial<MessageThreadStubRow>>;
   Unfollow(req: MessageThreadUnfollowReq): Promise<number>;
-  SearchByRecord(model: string, resId: string, fields?: FieldSelection<MessageThreadStubRow>): Promise<Partial<MessageThreadStubRow>[]>;
+  SearchByRecord(
+    model: string,
+    resId: string,
+    fields?: FieldSelection<MessageThreadStubRow>,
+    options?: SearchByRecordOptions<MessageThreadStubRow>
+  ): Promise<Partial<MessageThreadStubRow>[]>;
 };
 
 /**
@@ -51,9 +62,10 @@ export default abstract class MessageThreadModel extends BaseModel {
   public static async MessageSearchByRecord(
     model: string,
     resId: string,
-    fields?: FieldSelection<MessageThreadStubRow>
+    fields?: FieldSelection<MessageThreadStubRow>,
+    options?: SearchByRecordOptions<MessageThreadStubRow>
   ): Promise<Partial<MessageThreadStubRow>[]> {
-    return dial<MessageModelStub>('message.Message').SearchByRecord(model, resId, fields);
+    return dial<MessageModelStub>('message.Message').SearchByRecord(model, resId, fields, options);
   }
 
   /** Subscribe a user to a business record thread. */
@@ -70,8 +82,9 @@ export default abstract class MessageThreadModel extends BaseModel {
   public static async MessageSearchFollowersByRecord(
     model: string,
     resId: string,
-    fields?: FieldSelection<MessageThreadStubRow>
+    fields?: FieldSelection<MessageThreadStubRow>,
+    options?: SearchByRecordOptions<MessageThreadStubRow>
   ): Promise<Partial<MessageThreadStubRow>[]> {
-    return dial<FollowerModelStub>('message.Follower').SearchByRecord(model, resId, fields);
+    return dial<FollowerModelStub>('message.Follower').SearchByRecord(model, resId, fields, options);
   }
 }

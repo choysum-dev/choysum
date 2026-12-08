@@ -96,30 +96,35 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr "用户"
 
-#: web/components/chatter/ChoyChatter.vue:282
+#: web/components/chatter/ChoyChatter.vue:300
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s changed from %s to %s"
 msgstr "%s 从 %s 改为 %s"
 
-#: web/components/chatter/ChoyChatter.vue:287
+#: web/components/chatter/ChoyChatter.vue:305
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s minutes ago"
 msgstr "%s 分钟前"
 
-#: web/components/chatter/ChoyChatter.vue:284
+#: web/components/chatter/ChoyChatter.vue:302
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Action: %s"
 msgstr "动作：%s"
 
-#: web/components/chatter/ChoyChatter.vue:76 web/components/view/ChoyFormView.vue:82
+#: web/components/chatter/ChoyChatter.vue:80 web/components/view/ChoyFormView.vue:82
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Activity"
 msgstr "动态"
 
-#: web/components/chatter/ChoyChatter.vue:285
+#: web/components/chatter/ChoyChatter.vue:303
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Field"
 msgstr "字段"
+
+#: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Load earlier activity"
+msgstr "加载更早的动态"
 
 #: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
 msgctxt "web/components/chatter/ChoyChatter"
@@ -128,35 +133,40 @@ msgstr "正在加载动态..."
 
 #: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
 msgctxt "web/components/chatter/ChoyChatter"
+msgid "Loading..."
+msgstr "加载中..."
+
+#: web/components/chatter/ChoyChatter.vue:16 web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr "暂无动态"
 
-#: web/components/chatter/ChoyChatter.vue:280
+#: web/components/chatter/ChoyChatter.vue:298
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record created"
 msgstr "记录已创建"
 
-#: web/components/chatter/ChoyChatter.vue:281
+#: web/components/chatter/ChoyChatter.vue:299
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record removed"
 msgstr "记录已删除"
 
-#: web/components/chatter/ChoyChatter.vue:288
+#: web/components/chatter/ChoyChatter.vue:306
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show %s more fields"
 msgstr "显示其余 %s 个字段"
 
-#: web/components/chatter/ChoyChatter.vue:289
+#: web/components/chatter/ChoyChatter.vue:307
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show fewer fields"
 msgstr "收起字段"
 
-#: web/components/chatter/ChoyChatter.vue:297
+#: web/components/chatter/ChoyChatter.vue:315
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "System"
 msgstr "系统"
 
-#: web/components/chatter/ChoyChatter.vue:286
+#: web/components/chatter/ChoyChatter.vue:304
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "just now"
 msgstr "刚刚"

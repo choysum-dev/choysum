@@ -16,11 +16,13 @@ function flush(): Promise<void> {
 
 function makeSearchQueue() {
   const queue: Array<() => Promise<unknown[]>> = [];
-  const search = asyncFnRecorder((_model: string, _resId: string, _fields: readonly string[]) => {
-    const next = queue.shift();
-    if (!next) return [];
-    return next();
-  });
+  const search = asyncFnRecorder(
+    (_model: string, _resId: string, _fields: readonly string[], _options?: unknown) => {
+      const next = queue.shift();
+      if (!next) return [];
+      return next();
+    }
+  );
   return {
     search,
     enqueue(factory: () => Promise<unknown[]>) {
@@ -414,6 +416,78 @@ describe('useChatterTimeline', () => {
     await flush();
     expect(timeline.error.value).toBeNull();
     expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m2']);
+    scope.stop();
+  });
+
+  test('pages newest window then loadMoreOlder with per-stream before cursors', async () => {
+    const messages = makeSearchQueue();
+    const fields = makeSearchQueue();
+    const pageSize = 2;
+    messages.enqueueResolved([
+      { Id: 'm2', Type: 'comment', Body: 'newer', AuthorUid: 'u1', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      { Id: 'm3', Type: 'comment', Body: 'newest', AuthorUid: 'u1', CreatedAt: '2024-01-03T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([
+      {
+        Id: 'f2',
+        FieldName: 'Name',
+        Type: 'update',
+        OldValue: { t: 'varchar', v: 'A' },
+        NewValue: { t: 'varchar', v: 'B' },
+        ActorId: 'u2',
+        CreatedAt: '2024-01-02T12:00:00.000Z',
+      },
+      {
+        Id: 'f3',
+        Type: 'create',
+        ActorId: 'u2',
+        CreatedAt: '2024-01-03T12:00:00.000Z',
+      },
+    ]);
+    messages.enqueueResolved([
+      { Id: 'm1', Type: 'comment', Body: 'older', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    fields.enqueueResolved([
+      {
+        Id: 'f1',
+        Type: 'create',
+        ActorId: 'u2',
+        CreatedAt: '2024-01-01T12:00:00.000Z',
+      },
+    ]);
+
+    const model = ref('partner.Partner');
+    const resId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const timeline = scope.run(() =>
+      useChatterTimeline(model, resId, {
+        caps: CAPS_ALL,
+        pageSize,
+        getMessageStore: () => ({ SearchByRecord: messages.search } as any),
+        getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
+      })
+    );
+    if (!timeline) throw new Error('timeline missing');
+
+    await flush();
+    expect(messages.search.calls[0]?.[3]).toEqual({ limit: pageSize });
+    expect(fields.search.calls[0]?.[3]).toEqual({ limit: pageSize });
+    expect(timeline.hasMoreOlder.value).toBe(true);
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m2', 'f2', 'm3', 'f3']);
+
+    await timeline.loadMoreOlder();
+    await flush();
+    expect(messages.search.calls[1]?.[3]).toEqual({
+      limit: pageSize,
+      before: { CreatedAt: Date.parse('2024-01-02T00:00:00.000Z'), Id: 'm2' },
+    });
+    expect(fields.search.calls[1]?.[3]).toEqual({
+      limit: pageSize,
+      before: { CreatedAt: Date.parse('2024-01-02T12:00:00.000Z'), Id: 'f2' },
+    });
+    expect(timeline.entries.value.map(entry => entry.id)).toEqual(['m1', 'f1', 'm2', 'f2', 'm3', 'f3']);
+    expect(timeline.hasMoreOlder.value).toBe(false);
+    expect(timeline.loadingMore.value).toBe(false);
     scope.stop();
   });
 });

@@ -16,6 +16,11 @@ export { default as AttachmentOwnerMixin } from './attachment_owner_model';
 export { default as MessageThreadModel } from './message_thread_model';
 export { default as PolymorphicRecordModel } from './polymorphic_record_model';
 export type {
+  SearchByRecordBefore,
+  SearchByRecordOptions,
+} from './polymorphic_record_model';
+export { SEARCH_BY_RECORD_MAX_LIMIT } from './polymorphic_record_model';
+export type {
   AttachmentOwnerBindReq,
   AttachmentOwnerBindResp,
   AttachmentOwnerDownloadDisposition,

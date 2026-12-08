@@ -30,9 +30,12 @@ import { setChatterModelStoreFactoryForTest } from './chatterModelStore';
 describe('ChoyChatter', () => {
   const refresh = fnRecorder(async () => undefined);
   const refreshUnlessKnown = fnRecorder(async () => undefined);
+  const loadMoreOlder = fnRecorder(async () => undefined);
   const upsertMessageEntry = fnRecorder(() => undefined);
   const entries = ref<any[]>([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
+  const hasMoreOlder = ref(false);
   const error = ref<string | null>(null);
   const SearchByRecord = fnRecorder(async () => [] as any[]);
   const Follow = fnRecorder(async () => ({ UserId: 'usr_test' }));
@@ -52,10 +55,13 @@ describe('ChoyChatter', () => {
     setActivePinia(pinia);
     refresh.mockClear();
     refreshUnlessKnown.mockClear();
+    loadMoreOlder.mockClear();
     upsertMessageEntry.mockClear();
     composerClear.mockClear();
     entries.value = [];
     loading.value = false;
+    loadingMore.value = false;
+    hasMoreOlder.value = false;
     error.value = null;
     SearchByRecord.mockReset();
     Follow.mockReset();
@@ -124,7 +130,15 @@ describe('ChoyChatter', () => {
       },
     });
     stubSfc(ChoyChatterTimeline as any, {
-      props: ['entries', 'loading', 'error', 'resolveAuthorLabel'],
+      props: [
+        'entries',
+        'loading',
+        'loadingMore',
+        'hasMoreOlder',
+        'error',
+        'resolveAuthorLabel',
+      ],
+      emits: ['loadMore'],
       setup(props: any) {
         return () =>
           h('div', { class: 'timeline' }, [
@@ -154,9 +168,12 @@ describe('ChoyChatter', () => {
       [UseChatterTimelineKey]: () => ({
         entries,
         loading,
+        loadingMore,
+        hasMoreOlder,
         error,
         refresh,
         refreshUnlessKnown,
+        loadMoreOlder,
         upsertMessageEntry,
       }),
       [UseChatterThreadTipsKey]: () => undefined,

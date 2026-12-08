@@ -339,6 +339,8 @@ test('audit.RecordEvent: AppendMany shares ChangeSetId and publishes one tip', a
     expect(published[0].topic).toBe(TOPIC_AUDIT_RECORD_EVENT_APPENDED);
     expect(published[0].payload.changeSetId).toBe(String((rows[0] as any).ChangeSetId));
     expect(published[0].payload.recordEventId).toBe((rows[0] as any).Id);
+    expect(typeof published[0].at).toBe('number');
+    expect(Number.isFinite(published[0].at)).toBe(true);
   });
 });
 

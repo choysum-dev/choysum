@@ -10,7 +10,7 @@ import type {
   ChatterMessageRow,
   ChatterTimelineEntry,
 } from './chatterTypes';
-import { getMessageStore, getRecordEventStore } from './chatterStores';
+import { getMessageStore, getRecordEventStore, type ChatterSearchByRecordOptions } from './chatterStores';
 import {
   compareChatterTimelineEntries,
   mergeChatterTimeline,
@@ -32,6 +32,9 @@ const RECORD_EVENT_FIELDS = [
   'ChangeSetId',
 ] as const;
 
+/** Newest-window page size for Chatter SearchByRecord. */
+export const CHATTER_PAGE_SIZE = 40;
+
 export type UseChatterTimelineDeps = {
   getMessageStore?: typeof getMessageStore;
   getRecordEventStore?: typeof getRecordEventStore;
@@ -41,6 +44,8 @@ export type UseChatterTimelineDeps = {
    * a plain object is a fixed snapshot.
    */
   caps?: CollaborationCaps;
+  /** Override page size (unit harness). */
+  pageSize?: number;
 };
 
 /** Optional override for `useChatterTimeline` (unit harness). */
@@ -86,6 +91,33 @@ function upsertTimelineEntry(
   return next;
 }
 
+function oldestCursorOfKind(
+  list: ChatterTimelineEntry[],
+  kind: ChatterTimelineEntry['kind']
+): { CreatedAt: number; Id: string } | null {
+  for (const entry of list) {
+    if (entry.kind !== kind) continue;
+    const id = String(entry.id || '').trim();
+    if (!id || entry.at == null) continue;
+    return { CreatedAt: entry.at, Id: id };
+  }
+  return null;
+}
+
+function mergeTimelinePages(
+  current: ChatterTimelineEntry[],
+  page: ChatterTimelineEntry[]
+): ChatterTimelineEntry[] {
+  const byKey = new Map<string, ChatterTimelineEntry>();
+  for (const entry of current) {
+    byKey.set(`${entry.kind}:${entry.id}`, entry);
+  }
+  for (const entry of page) {
+    byKey.set(`${entry.kind}:${entry.id}`, entry);
+  }
+  return Array.from(byKey.values()).sort(compareChatterTimelineEntries);
+}
+
 /**
  * Chatter timeline. Local writes upsert from Post return rows; tip/poll refresh
  * is for other clients / unknown tip ids (SubscribeThread already fans message + audit tips).
@@ -95,12 +127,18 @@ export function useChatterTimeline(
   resId: Ref<string | undefined>,
   deps?: UseChatterTimelineDeps
 ) {
+  const pageSize = Math.max(1, Math.floor(deps?.pageSize ?? CHATTER_PAGE_SIZE));
   const entries = ref<ChatterTimelineEntry[]>([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
+  const hasMoreOlder = ref(false);
   const error = ref<string | null>(null);
   let refreshGeneration = 0;
   let inFlight: Promise<void> | null = null;
   let trailingRequested = false;
+  let hasMoreMessages = false;
+  let hasMoreRecordEvents = false;
+  let loadMoreInFlight: Promise<void> | null = null;
 
   const capsRef = deps?.caps
     ? computed(() => deps.caps as CollaborationCaps)
@@ -120,6 +158,10 @@ export function useChatterTimeline(
     }
   }
 
+  function syncHasMoreOlder(): void {
+    hasMoreOlder.value = hasMoreMessages || hasMoreRecordEvents;
+  }
+
   function hasKnownId(knownId: string): boolean {
     const id = String(knownId || '').trim();
     if (!id) return false;
@@ -135,6 +177,14 @@ export function useChatterTimeline(
     if (inFlight) trailingRequested = true;
   }
 
+  async function resolveDisplayLang(): Promise<string> {
+    try {
+      return String(useI18nStore().activeLanguage?.code || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
   async function doRefresh(): Promise<void> {
     const generation = ++refreshGeneration;
     const caps = capsRef.value;
@@ -144,6 +194,9 @@ export function useChatterTimeline(
       entries.value = [];
       error.value = null;
       loading.value = false;
+      hasMoreMessages = false;
+      hasMoreRecordEvents = false;
+      syncHasMoreOlder();
       return;
     }
     ensureStores(caps);
@@ -151,28 +204,35 @@ export function useChatterTimeline(
       entries.value = [];
       error.value = null;
       loading.value = false;
+      hasMoreMessages = false;
+      hasMoreRecordEvents = false;
+      syncHasMoreOlder();
       return;
     }
 
     loading.value = true;
     error.value = null;
     try {
-      const messagesPromise = messageStore.SearchByRecord(threadModel, threadResId, [...MESSAGE_FIELDS]);
+      const pageOpts: ChatterSearchByRecordOptions = { limit: pageSize };
+      const messagesPromise = messageStore.SearchByRecord(
+        threadModel,
+        threadResId,
+        [...MESSAGE_FIELDS],
+        pageOpts
+      );
       const recordEventsPromise =
         caps.audit && recordEventStore
-          ? recordEventStore.SearchByRecord(threadModel, threadResId, [...RECORD_EVENT_FIELDS])
+          ? recordEventStore.SearchByRecord(threadModel, threadResId, [...RECORD_EVENT_FIELDS], pageOpts)
           : Promise.resolve([]);
       const [messages, recordEvents] = await Promise.all([messagesPromise, recordEventsPromise]);
       if (generation !== refreshGeneration) return;
-      let lang = '';
-      try {
-        lang = String(useI18nStore().activeLanguage?.code || '').trim();
-      } catch {
-        lang = '';
-      }
+      const lang = await resolveDisplayLang();
       const displayOpts = await buildTrackedDisplayOpts(threadModel, recordEvents, lang);
       if (generation !== refreshGeneration) return;
       entries.value = mergeChatterTimeline(messages, recordEvents, displayOpts);
+      hasMoreMessages = messages.length >= pageSize;
+      hasMoreRecordEvents = caps.audit ? recordEvents.length >= pageSize : false;
+      syncHasMoreOlder();
     } catch (err) {
       if (generation !== refreshGeneration) return;
       // Keep local upserts / prior rows visible when Search fails.
@@ -200,6 +260,9 @@ export function useChatterTimeline(
       // current-thread entries because they call refresh() without force.
       entries.value = [];
       error.value = null;
+      hasMoreMessages = false;
+      hasMoreRecordEvents = false;
+      syncHasMoreOlder();
     }
     let flight!: Promise<void>;
     const run = async () => {
@@ -230,6 +293,75 @@ export function useChatterTimeline(
     await refresh();
   }
 
+  /** Prepend an older page for each stream that still has more history. */
+  async function loadMoreOlder(): Promise<void> {
+    if (loadingMore.value || loading.value || !hasMoreOlder.value) return;
+    if (loadMoreInFlight) return loadMoreInFlight;
+
+    const caps = capsRef.value;
+    const threadModel = String(model.value || '').trim();
+    const threadResId = String(resId.value || '').trim();
+    if (!caps.message || !threadModel || !threadResId || !messageStore) return;
+
+    const generation = refreshGeneration;
+    const messageBefore = hasMoreMessages ? oldestCursorOfKind(entries.value, 'message') : null;
+    const recordEventBefore =
+      hasMoreRecordEvents && caps.audit ? oldestCursorOfKind(entries.value, 'recordEvent') : null;
+    if (!messageBefore && !recordEventBefore) {
+      hasMoreMessages = false;
+      hasMoreRecordEvents = false;
+      syncHasMoreOlder();
+      return;
+    }
+
+    loadingMore.value = true;
+    error.value = null;
+    const run = async () => {
+      try {
+        ensureStores(caps);
+        const messagesPromise =
+          messageBefore != null
+            ? messageStore!.SearchByRecord(threadModel, threadResId, [...MESSAGE_FIELDS], {
+                limit: pageSize,
+                before: messageBefore,
+              })
+            : Promise.resolve([]);
+        const recordEventsPromise =
+          recordEventBefore != null && recordEventStore
+            ? recordEventStore.SearchByRecord(threadModel, threadResId, [...RECORD_EVENT_FIELDS], {
+                limit: pageSize,
+                before: recordEventBefore,
+              })
+            : Promise.resolve([]);
+        const [messages, recordEvents] = await Promise.all([messagesPromise, recordEventsPromise]);
+        if (generation !== refreshGeneration) return;
+        const lang = await resolveDisplayLang();
+        const displayOpts = await buildTrackedDisplayOpts(threadModel, recordEvents, lang);
+        if (generation !== refreshGeneration) return;
+        const page = mergeChatterTimeline(messages, recordEvents, displayOpts);
+        entries.value = mergeTimelinePages(entries.value, page);
+        if (messageBefore != null) {
+          hasMoreMessages = messages.length >= pageSize;
+        }
+        if (recordEventBefore != null) {
+          hasMoreRecordEvents = recordEvents.length >= pageSize;
+        }
+        syncHasMoreOlder();
+      } catch (err) {
+        if (generation !== refreshGeneration) return;
+        error.value = err instanceof Error ? err.message : String(err);
+      } finally {
+        if (generation === refreshGeneration) loadingMore.value = false;
+      }
+    };
+    loadMoreInFlight = run();
+    try {
+      await loadMoreInFlight;
+    } finally {
+      loadMoreInFlight = null;
+    }
+  }
+
   watch(
     [model, resId, () => capsRef.value.message, () => capsRef.value.audit],
     () => {
@@ -241,9 +373,12 @@ export function useChatterTimeline(
   return {
     entries,
     loading,
+    loadingMore,
+    hasMoreOlder,
     error,
     refresh,
     refreshUnlessKnown,
+    loadMoreOlder,
     upsertMessageEntry,
   };
 }
