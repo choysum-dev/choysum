@@ -4,11 +4,51 @@
 package policy
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
+
+func TestResolveInstalledDependencies_NilModuleAndNilLoader(t *testing.T) {
+	t.Parallel()
+	deps, err := ResolveInstalledDependencies(func(name string) (*meta.Module, error) {
+		t.Fatalf("loader should not run for nil module; name=%s", name)
+		return nil, nil
+	}, nil)
+	if err != nil || deps != nil {
+		t.Fatalf("nil module => deps=%v err=%v, want nil,nil", deps, err)
+	}
+	_, err = ResolveInstalledDependencies(nil, &meta.Module{Name: "core", DependsStr: []byte(`["auth"]`)})
+	if err == nil || !strings.Contains(err.Error(), "dependency loader is nil") {
+		t.Fatalf("nil loader error = %v", err)
+	}
+}
+
+func TestResolveInstalledDependencies_LoadErrorAndNotInstalled(t *testing.T) {
+	t.Parallel()
+	_, err := ResolveInstalledDependencies(func(name string) (*meta.Module, error) {
+		return nil, errors.New("boom")
+	}, &meta.Module{Name: "core", DependsStr: []byte(`["auth"]`)})
+	if err == nil || !strings.Contains(err.Error(), "error loading installed dependency auth") {
+		t.Fatalf("load error = %v", err)
+	}
+
+	_, err = ResolveInstalledDependencies(func(name string) (*meta.Module, error) {
+		return &meta.Module{Name: name, Status: meta.Uninstalled}, nil
+	}, &meta.Module{Name: "core", DependsStr: []byte(`["auth"]`)})
+	if err == nil || !strings.Contains(err.Error(), "dependency auth is not installed") {
+		t.Fatalf("not-installed error = %v", err)
+	}
+
+	_, err = ResolveInstalledDependencies(func(name string) (*meta.Module, error) {
+		return nil, nil
+	}, &meta.Module{Name: "core", DependsStr: []byte(`["auth"]`)})
+	if err == nil || !strings.Contains(err.Error(), "dependency auth is not installed") {
+		t.Fatalf("nil installed dep error = %v", err)
+	}
+}
 
 func TestResolveInstalledDependencies_EmptyDependsStrReturnsNoDeps(t *testing.T) {
 	called := false
