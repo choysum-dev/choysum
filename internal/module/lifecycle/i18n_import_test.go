@@ -153,8 +153,8 @@ func TestRunTerminologyImport_ensureInitdataRuntimeError(t *testing.T) {
 	// Replaces package-level installedAppScriptsForInitdata; must not run parallel.
 	rs := newI18nTestScope(t)
 	exec := &reloadFailExec{}
-	exec.scripts = []*jsengine.JsScript{{FileName: "a.js", Content: "1"}}
-	// Inject an extra script so merge differs from GetJsScripts and Reload runs.
+	// Empty live scripts so terminology still prepares the initdata runtime.
+	exec.scripts = nil
 	prev := installedAppScriptsForInitdata
 	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
 	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
@@ -163,6 +163,32 @@ func TestRunTerminologyImport_ensureInitdataRuntimeError(t *testing.T) {
 	err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), exec)
 	if err == nil || !strings.Contains(err.Error(), "prepare terminology runtime") {
 		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestRunTerminologyImport_keepsLoadedInitdataScripts(t *testing.T) {
+	t.Cleanup(func() { importpkg.SetRun(runner.Run) })
+	importpkg.SetRun(func(ctx context.Context, _ scope.Scope, _ importpkg.Spec) (importpkg.Report, error) {
+		return importpkg.Report{Profile: importpkg.ProfileTerminology}, nil
+	})
+	rs := newI18nTestScope(t)
+	exec := &reloadCaptureExec{scripts: []*jsengine.JsScript{
+		{FileName: "bundles/index.js", Content: "bundle"},
+		{FileName: "staging/apps/audit/index.js", Content: "audit"},
+	}}
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{{FileName: "bundles/index.js", Content: "stale-bundle"}}
+	}
+	if err := runTerminologyImport(rs, "auth", "demo", t.TempDir(), exec); err != nil {
+		t.Fatalf("runTerminologyImport: %v", err)
+	}
+	if exec.reloadCount != 0 {
+		t.Fatalf("reloadCount=%d, want 0 (keep mid-install staging apps)", exec.reloadCount)
+	}
+	if got := len(exec.GetJsScripts()); got != 2 {
+		t.Fatalf("scripts=%d, want mid-install prefix intact", got)
 	}
 }
 

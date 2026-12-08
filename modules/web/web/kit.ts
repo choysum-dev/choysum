@@ -360,17 +360,21 @@ export { default as ChoyChatterFollowerBar } from './components/chatter/ChoyChat
 export { default as ChoyChatterMessageItem } from './components/chatter/ChoyChatterMessageItem.vue';
 export { default as ChoyChatterRecordEventItem } from './components/chatter/ChoyChatterRecordEventItem.vue';
 export {
+  formatChoyRelativeTime,
   formatChoyUtcIso,
   formatRecordEventSummary,
   formatTrackedDisplay,
+  listRecordEventChanges,
   resolveChoyChatterAuthorLabel,
 } from './components/chatter/chatterHelpers';
 export {
   compareChatterTimelineEntries,
+  foldRecordEventChangeSets,
   mergeChatterTimeline,
   parseChatterTimestamp,
 } from './components/chatter/mergeChatterTimeline';
 export type {
+  ChatterRecordEventChange,
   ChatterRecordEventEntry,
   ChatterRecordEventRow,
   ChatterMessageEntry,

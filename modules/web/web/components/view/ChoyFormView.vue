@@ -23,6 +23,7 @@ SPDX-License-Identifier: Apache-2.0
     :mode="formBusyMode"
     :sheet-surface="!isEmbedded"
     :sheet-pad="isEmbedded ? 'none' : 'form'"
+    :scroll-regions="isEmbedded ? 'body' : 'body+footer'"
     :busy-host-class="formSheetHostClass"
     :busy-host-attrs="{
       'data-anchor': isSettingsPresentation ? 'choy.settings.sheet' : 'choy.form-view',
@@ -264,6 +265,16 @@ SPDX-License-Identifier: Apache-2.0
         @next="formRecordPager.goNext()"
         @goto="formRecordPager.goTo($event)"
       />
+      <button
+        v-if="!isSettingsPresentation && slots.footer"
+        type="button"
+        class="text-muted-foreground hover:text-foreground inline-flex h-control-sm shrink-0 items-center rounded-md px-2 text-xs font-medium"
+        data-anchor="choy.form.jump-activity"
+        data-testid="form-jump-activity"
+        @click="scrollToActivity"
+      >
+        {{ activityJumpLabel }}
+      </button>
       <slot name="trailing" />
     </template>
 
@@ -276,6 +287,14 @@ SPDX-License-Identifier: Apache-2.0
     >
       <slot :form-data="exposedFormData" :view-mode="viewMode" :loading="loading" />
     </form>
+
+    <!--
+      Paper-outside collaboration (ChoyChatter, future strips) uses #footer →
+      view-footer. Keep fields / notebook / O2M in default only.
+    -->
+    <template v-if="slots.footer" #footer>
+      <slot name="footer" />
+    </template>
   </ChoyViewBase>
 </template>
 
@@ -365,7 +384,12 @@ defineOptions({ name: 'ChoyFormView' });
  * ViewSwitcher) while reusing form-root / leave / BusyHost / control submit.
  */
 const { _t, _lt } = createTranslate('web', { scope: 'web/components/view/FormView' });
+// Reuse Chatter catalog so the jump label matches the footer strip without a new term seed.
+const { _t: _tChatterActivity } = createTranslate('web', {
+  scope: 'web/components/chatter/ChoyChatter',
+});
 const detailsTitle = _lt('Details');
+const activityJumpLabel = computed(() => _tChatterActivity('Activity'));
 
 const FORM_CHILD_SUBMIT_API_REGISTER_KEY = 'form-child-submit-api-register';
 const FORM_EMBEDDED_CONTEXT_KEY = 'form-embedded-context';
@@ -453,8 +477,8 @@ const hasSettingsDirty = computed(
 // =============================
 // Section 4: View layout notes
 // =============================
-// The shell fills the workspace. Field, notebook, and chatter content scroll
-// inside the form body rather than the page shell.
+// The shell fills the workspace. Sheet fields and #footer (e.g. Chatter) share
+// one page scroller under a fixed Action Bar.
 
 // =============================
 // Section 5: Slots declaration
@@ -496,6 +520,11 @@ defineSlots<{
   trailing(): any;
   /** Extra items inside the title ⋮ menu. */
   'title-menu'(): any;
+  /**
+   * Paper-outside region (view-footer). Put ChoyChatter and similar strips here,
+   * not in default.
+   */
+  footer(): any;
   default(props: { formData: Partial<ClientModel<T>>; viewMode: ViewMode; loading: boolean }): any;
 }>();
 
@@ -641,8 +670,16 @@ const resolvedResolveRecordIdFromRoute = computed<boolean>(() =>
 const formViewBaseClass = computed(() =>
   !isEmbedded.value ? 'choy-form-view gap-2' : 'choy-form-view',
 );
+/**
+ * Page Form scrolls sheet+footer as one column (ViewContainer body+footer).
+ * Embedded keeps an inner body scroller (dialog / nested hosts).
+ */
 const formSheetHostClass = computed(() =>
-  cn('min-h-0 flex-1 overflow-y-auto', !isEmbedded.value && 'choy-form-view__sheet'),
+  cn(
+    isEmbedded.value
+      ? 'min-h-0 flex-1 overflow-y-auto'
+      : 'min-w-0 choy-form-view__sheet',
+  ),
 );
 // Explicit createTo (incl. false) always wins. Embedded / settings / picker skip index fallback.
 const resolvedCreateTo = useResolvedCreateTo(
@@ -926,6 +963,21 @@ function hasStatusbarButtons(): boolean {
 }
 function hasStatusbarStatus(): boolean {
   return !!slots['statusbar-status'];
+}
+
+/** Scroll this form's paper-outside Chatter / activity strip into view when present. */
+function scrollToActivity(): void {
+  if (typeof document === 'undefined') return;
+  const root =
+    (formRef.value?.closest?.('[data-slot="view-scroll"]') as ParentNode | null) ||
+    (formRef.value?.closest?.('[data-slot="view-root"]') as ParentNode | null) ||
+    document;
+  const target =
+    root.querySelector('[data-anchor="choy.chatter"]') ||
+    root.querySelector('[data-slot="view-footer"]');
+  if (target && 'scrollIntoView' in target) {
+    (target as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 /** Reset lives in ⋮ during create/edit so the left bar stays [Save][Cancel][title][⋮]. */
 const showResetInOverflow = computed(

@@ -116,6 +116,251 @@ func TestEnsureInitdataRuntime_midInstallKeepsLivePrefixOverStaleBundle(t *testi
 	}
 }
 
+func TestScriptAppName(t *testing.T) {
+	cases := map[string]string{
+		"/tmp/dist/apps/audit/index.js":                   "audit",
+		"apps/document/index.js":                          "document",
+		"/work/staging/message/index.js":                  "message",
+		"staging/sandbox/index.js":                        "sandbox",
+		"/srv/apps/acme/dist/apps/audit/index.js":         "audit",
+		"/srv/apps/acme/dist/apps/document/index.js":      "document",
+		"/srv/apps/acme/staging/message/index.js":         "message",
+		"bundles/index.js":                                "",
+		"":                                                "",
+	}
+	for in, want := range cases {
+		if got := scriptAppName(in); got != want {
+			t.Fatalf("scriptAppName(%q)=%q want %q", in, got, want)
+		}
+	}
+}
+
+func TestEnsureInitdataRuntime_midInstallMergesPerAppDistNotInLive(t *testing.T) {
+	dist := t.TempDir()
+	bundleDir := filepath.Join(dist, "bundles")
+	auditDir := filepath.Join(dist, "apps", "audit")
+	if err := os.MkdirAll(bundleDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(auditDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bundleDir, "index.js"), []byte("stale-bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(auditDir, "index.js"), []byte("audit-dist"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "mid-per-app.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{
+		Name: "audit", ApplicationStr: "audit", Status: meta.Installed,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	bundle := &jsengine.JsScript{FileName: "bundles/index.js", Content: "stale-bundle"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{bundle}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			bundle,
+			{FileName: "staging/document/index.js", Content: "document-live"},
+		},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "staging/message/index.js", Contents: []byte("message")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, rs, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	names := make([]string, 0, len(exec.reloaded))
+	for _, script := range exec.reloaded {
+		names = append(names, script.FileName)
+	}
+	joined := strings.Join(names, ",")
+	if !strings.Contains(joined, "staging/document/index.js") ||
+		!strings.Contains(joined, "apps/audit/index.js") ||
+		!strings.Contains(joined, "staging/message/index.js") {
+		t.Fatalf("reloaded=%v want live document + dist audit + build message", names)
+	}
+}
+
+func TestScriptAppNames_skipsNilAndNameless(t *testing.T) {
+	got := scriptAppNames([]*jsengine.JsScript{
+		nil,
+		{FileName: "bundles/index.js"},
+		{FileName: "apps/audit/index.js"},
+	})
+	if _, ok := got["audit"]; !ok || len(got) != 1 {
+		t.Fatalf("got=%v", got)
+	}
+}
+
+type sessionOnlyScope struct {
+	sess *scope.Session
+}
+
+func (s sessionOnlyScope) Run(fn func(scope.Scope) error) error { return fn(s) }
+func (s sessionOnlyScope) Session() *scope.Session             { return s.sess }
+func (s sessionOnlyScope) Transactor() scope.Transactor        { return nil }
+func (s sessionOnlyScope) WithContext(context.Context) scope.Scope {
+	return s
+}
+func (s sessionOnlyScope) Context() context.Context { return context.Background() }
+func (s sessionOnlyScope) Logger() *slog.Logger     { return nil }
+
+func TestInstalledPerAppDistScripts_guards(t *testing.T) {
+	if installedPerAppDistScripts(nil) != nil {
+		t.Fatal("nil scope")
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "per-app-guard.db")},
+		DistPath: "   ",
+	}
+	rs := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if got := installedPerAppDistScripts(rs); got != nil {
+		t.Fatalf("blank DistPath: %#v", got)
+	}
+	if got := installedPerAppDistScripts(sessionOnlyScope{sess: rs.Session()}); got != nil {
+		t.Fatalf("scope without PathsRuntimeOptions: %#v", got)
+	}
+}
+
+func TestEnsureInitdataRuntime_midInstallSkipsNamelessDistScript(t *testing.T) {
+	prevInstalled := installedAppScriptsForInitdata
+	prevPerApp := installedPerAppDistScriptsForInitdata
+	t.Cleanup(func() {
+		installedAppScriptsForInitdata = prevInstalled
+		installedPerAppDistScriptsForInitdata = prevPerApp
+	})
+	bundle := &jsengine.JsScript{FileName: "bundles/index.js", Content: "stale"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{bundle}
+	}
+	installedPerAppDistScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{
+			{FileName: "bundles/orphan.js", Content: "skip-me"},
+			{FileName: "apps/audit/index.js", Content: "audit"},
+		}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			bundle,
+			{FileName: "staging/document/index.js", Content: "document"},
+		},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "staging/message/index.js", Contents: []byte("message")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	for _, script := range exec.reloaded {
+		if strings.Contains(script.FileName, "orphan") {
+			t.Fatalf("nameless dist script must be skipped: %#v", exec.reloaded)
+		}
+	}
+	joined := ""
+	for _, script := range exec.reloaded {
+		joined += script.FileName + ","
+	}
+	if !strings.Contains(joined, "apps/audit/index.js") {
+		t.Fatalf("expected audit app folded in: %s", joined)
+	}
+}
+
+func TestEnsureInitdataRuntime_midInstallSkipsDistAppAlreadyInLive(t *testing.T) {
+	dist := t.TempDir()
+	bundleDir := filepath.Join(dist, "bundles")
+	auditDir := filepath.Join(dist, "apps", "audit")
+	if err := os.MkdirAll(bundleDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(auditDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bundleDir, "index.js"), []byte("stale-bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(auditDir, "index.js"), []byte("audit-dist"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Db:       &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "mid-covered.db")},
+		DistPath: dist,
+	}
+	rs := defaultscope.NewDefaultScope(
+		context.Background(),
+		scopetest.FactoryInputFromConfig(cfg),
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if sqlDB, err := rs.Session().DB.DB(); err == nil {
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := rs.Session().DB.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rs.Session().DB.Create(&meta.Module{
+		Name: "audit", ApplicationStr: "audit", Status: meta.Installed,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	prev := installedAppScriptsForInitdata
+	t.Cleanup(func() { installedAppScriptsForInitdata = prev })
+	bundle := &jsengine.JsScript{FileName: "bundles/index.js", Content: "stale-bundle"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{bundle}
+	}
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{
+			bundle,
+			{FileName: "staging/audit/index.js", Content: "audit-live"},
+		},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "staging/message/index.js", Contents: []byte("message")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, rs, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	for _, script := range exec.reloaded {
+		if strings.Contains(script.FileName, "apps/audit") {
+			t.Fatalf("live audit should suppress dist apps/audit: %#v", exec.reloaded)
+		}
+	}
+}
+
 func TestEnsureInitdataRuntime_installedBundleContentReplacesStaleLive(t *testing.T) {
 	prev := installedAppScriptsForInitdata
 	t.Cleanup(func() { installedAppScriptsForInitdata = prev })

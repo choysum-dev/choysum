@@ -3,10 +3,12 @@
 
 import type {
   ChatterMessageRow,
+  ChatterRecordEventChange,
+  ChatterRecordEventEntry,
   ChatterRecordEventRow,
   ChatterTimelineEntry,
 } from './chatterTypes';
-import { formatTrackedDisplay } from './chatterHelpers';
+import { formatTrackedDisplay, type FormatTrackedDisplayOpts } from './chatterHelpers';
 
 /**
  * Parses a wire timestamp into epoch ms, or null when unusable.
@@ -89,12 +91,101 @@ function asValidEpochMs(value: number): number | null {
   return Number.isNaN(new Date(value).getTime()) ? null : value;
 }
 
+function toRecordEventEntry(
+  row: ChatterRecordEventRow,
+  displayOpts?: FormatTrackedDisplayOpts,
+): ChatterRecordEventEntry | null {
+  const id = String(row?.Id || '').trim();
+  const at = parseChatterTimestamp(row?.CreatedAt);
+  if (!id || at == null) return null;
+  const fieldName =
+    row?.FieldName == null || String(row.FieldName).trim() === ''
+      ? null
+      : String(row.FieldName).trim();
+  const valueOpts: FormatTrackedDisplayOpts = {
+    ...(displayOpts || {}),
+    fieldName,
+  };
+  return {
+    kind: 'recordEvent',
+    id,
+    at,
+    fieldName,
+    eventType: String(row?.Type || '').trim() || 'update',
+    action: row?.Action == null || String(row.Action).trim() === '' ? null : String(row.Action).trim(),
+    oldValue: formatTrackedDisplay(row?.OldValue, valueOpts),
+    newValue: formatTrackedDisplay(row?.NewValue, valueOpts),
+    actorId:
+      row?.ActorId == null || String(row.ActorId).trim() === ''
+        ? null
+        : String(row.ActorId).trim(),
+    changeSetId:
+      row?.ChangeSetId == null || String(row.ChangeSetId).trim() === ''
+        ? null
+        : String(row.ChangeSetId).trim(),
+    changes: null,
+  };
+}
+
+/**
+ * Fold update events that share a ChangeSetId into one timeline bubble.
+ * create/unlink/action stay as single rows even when ChangeSetId is present.
+ */
+export function foldRecordEventChangeSets(
+  events: ChatterRecordEventEntry[],
+): ChatterRecordEventEntry[] {
+  const groups = new Map<string, ChatterRecordEventEntry[]>();
+  const singles: ChatterRecordEventEntry[] = [];
+
+  for (const entry of events) {
+    const changeSetId = entry.changeSetId;
+    const isUpdate = String(entry.eventType || '').trim().toLowerCase() === 'update';
+    if (!changeSetId || !isUpdate) {
+      singles.push(entry);
+      continue;
+    }
+    const bucket = groups.get(changeSetId) || [];
+    bucket.push(entry);
+    groups.set(changeSetId, bucket);
+  }
+
+  const folded: ChatterRecordEventEntry[] = [...singles];
+  for (const [changeSetId, bucket] of groups) {
+    if (bucket.length === 1) {
+      folded.push(bucket[0]!);
+      continue;
+    }
+    bucket.sort(compareChatterTimelineEntries);
+    const head = bucket[0]!;
+    const changes: ChatterRecordEventChange[] = bucket.map(item => ({
+      fieldName: item.fieldName,
+      oldValue: item.oldValue,
+      newValue: item.newValue,
+    }));
+    folded.push({
+      kind: 'recordEvent',
+      id: `changeset:${changeSetId}`,
+      at: head.at,
+      fieldName: null,
+      eventType: 'update',
+      action: null,
+      oldValue: null,
+      newValue: null,
+      actorId: head.actorId,
+      changeSetId,
+      changes,
+    });
+  }
+  return folded;
+}
+
 /**
  * Merges message and record-event rows into a sorted timeline.
  */
 export function mergeChatterTimeline(
   messages: ChatterMessageRow[] | null | undefined,
   recordEvents: ChatterRecordEventRow[] | null | undefined,
+  displayOpts?: FormatTrackedDisplayOpts,
 ): ChatterTimelineEntry[] {
   const entries: ChatterTimelineEntry[] = [];
 
@@ -115,28 +206,12 @@ export function mergeChatterTimeline(
     });
   }
 
+  const recordEntries: ChatterRecordEventEntry[] = [];
   for (const row of recordEvents || []) {
-    const id = String(row?.Id || '').trim();
-    const at = parseChatterTimestamp(row?.CreatedAt);
-    if (!id || at == null) continue;
-    entries.push({
-      kind: 'recordEvent',
-      id,
-      at,
-      fieldName:
-        row?.FieldName == null || String(row.FieldName).trim() === ''
-          ? null
-          : String(row.FieldName).trim(),
-      eventType: String(row?.Type || '').trim() || 'update',
-      action: row?.Action == null || String(row.Action).trim() === '' ? null : String(row.Action).trim(),
-      oldValue: formatTrackedDisplay(row?.OldValue),
-      newValue: formatTrackedDisplay(row?.NewValue),
-      actorId:
-        row?.ActorId == null || String(row.ActorId).trim() === ''
-          ? null
-          : String(row.ActorId).trim(),
-    });
+    const entry = toRecordEventEntry(row, displayOpts);
+    if (entry) recordEntries.push(entry);
   }
+  entries.push(...foldRecordEventChangeSets(recordEntries));
 
   // Collapse duplicates by `kind:id` before sorting so the winner does not
   // depend on sort stability for equal comparator results (QuickJS).

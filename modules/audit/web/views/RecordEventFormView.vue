@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Action" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="ActorId" />
+          <ChoyManyToOneIdField :store="store" prop="ActorId" :empty-display="systemActorLabel" />
         </ChoyCol>
         <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="CompanyId" />
@@ -56,6 +56,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
@@ -78,6 +79,7 @@ import {
 
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
+const systemActorLabel = computed(() => _t('System'));
 
 const props = defineProps<{
   store?: ModelStore<RecordEvent>;

@@ -6,11 +6,17 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <div
     v-if="chatterVisible"
-    class="choy-chatter mt-3.5"
+    class="choy-chatter"
+    :class="
+      surface === 'canvas'
+        ? 'px-[var(--choy-view-sheet-pad)] pb-[var(--choy-view-sheet-pad)]'
+        : undefined
+    "
     data-anchor="choy.chatter"
     data-region="chatter"
+    :data-surface="surface"
   >
-    <ChoyCard>
+    <ChoyCard v-if="surface === 'card'">
       <template #header>
         <div class="flex w-full items-center justify-between gap-3 font-semibold">
           <span>{{ resolvedTitle }}</span>
@@ -26,25 +32,78 @@ SPDX-License-Identifier: Apache-2.0
         </div>
       </template>
 
-      <ChoyChatterComposer
-        v-if="composerVisible"
-        ref="composerRef"
-        class="mb-3"
-        :disabled="disabled"
-        :posting="resolvedPosting"
-        :error="resolvedPostError"
-        @post="onPost"
-      />
-
+      <!-- Ascending timeline: composer after the feed, next to the newest entries. -->
       <ChoyChatterTimeline
         :entries="resolvedEntries"
         :loading="resolvedLoading"
         :error="resolvedError"
         :resolve-author-label="resolveAuthorLabel"
+        :resolve-author-avatar="resolveAuthorAvatar"
+        :resolve-field-label="resolveFieldLabel"
+        :record-event-labels="recordEventLabels"
         :loading-label="_t('Loading activity...')"
         :empty-label="_t('No activity yet')"
       />
+
+      <ChoyChatterComposer
+        v-if="composerVisible"
+        ref="composerRef"
+        class="mt-3"
+        :disabled="disabled"
+        :posting="resolvedPosting"
+        :error="resolvedPostError"
+        @post="onPost"
+      />
     </ChoyCard>
+
+    <div
+      v-else
+      class="flex flex-col gap-2 border-t border-border/70 pt-3"
+      data-anchor="choy.chatter.canvas"
+    >
+      <div
+        class="sticky top-0 z-[1] -mx-1 flex w-full items-center justify-between gap-2 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        data-anchor="choy.chatter.canvas-header"
+      >
+        <span class="text-sm font-semibold tracking-tight text-foreground">{{ resolvedTitle }}</span>
+        <ChoyChatterFollowerBar
+          :following="resolvedFollowing"
+          :follower-count="resolvedFollowerCount"
+          :loading="resolvedFollowersLoading"
+          :disabled="disabled"
+          :can-toggle="canToggleFollow"
+          @follow="onFollow"
+          @unfollow="onUnfollow"
+        />
+      </div>
+
+      <!-- Ascending timeline: composer after the feed, next to the newest entries. -->
+      <ChoyChatterTimeline
+        :entries="resolvedEntries"
+        :loading="resolvedLoading"
+        :error="resolvedError"
+        :resolve-author-label="resolveAuthorLabel"
+        :resolve-author-avatar="resolveAuthorAvatar"
+        :resolve-field-label="resolveFieldLabel"
+        :record-event-labels="recordEventLabels"
+        :loading-label="_t('Loading activity...')"
+        :empty-label="_t('No activity yet')"
+      />
+
+      <div
+        v-if="composerVisible"
+        class="sticky bottom-0 z-[1] -mx-1 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        data-anchor="choy.chatter.canvas-composer"
+      >
+        <ChoyChatterComposer
+          ref="composerRef"
+          :disabled="disabled"
+          :posting="resolvedPosting"
+          :error="resolvedPostError"
+          @post="onPost"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -63,7 +122,10 @@ import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCa
 import { createTranslate } from '@/web/web/i18n';
 import ChoyCard from '../layout/ChoyCard.vue';
 import type { ChatterTimelineEntry } from './chatterTypes';
+import { resolveChatterAvatarDisplaySrc } from './chatterAvatarSrc';
 import { resolveChoyChatterAuthorLabel } from './chatterHelpers';
+import { createChatterModelStore } from './chatterModelStore';
+import { resolveTrackedFieldLabel } from './trackedDisplayOpts';
 import ChoyChatterComposer from './ChoyChatterComposer.vue';
 import ChoyChatterFollowerBar from './ChoyChatterFollowerBar.vue';
 import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
@@ -94,6 +156,11 @@ const props = withDefaults(
     currentUserId?: string | null;
     currentUserName?: string | null;
     title?: string;
+    /**
+     * Visual surface. `canvas` (default) sits on the shell under the sheet
+     * (Form #footer). `card` wraps content in ChoyCard for standalone hosts.
+     */
+    surface?: 'canvas' | 'card';
   }>(),
   {
     resId: '',
@@ -111,6 +178,7 @@ const props = withDefaults(
     currentUserId: null,
     currentUserName: null,
     title: undefined,
+    surface: 'canvas',
   },
 );
 
@@ -185,7 +253,18 @@ const currentUserNameResolved = computed(() => {
     return String(props.currentUserName).trim();
   }
   if (!props.bindStore) return '';
-  return String((authStore.currentUser as { Name?: string } | null)?.Name || '').trim();
+  const user = authStore.currentUser as {
+    FullName?: string;
+    DisplayName?: string;
+    Name?: string;
+    Username?: string;
+  } | null;
+  return (
+    String(user?.FullName || '').trim() ||
+    String(user?.DisplayName || '').trim() ||
+    String(user?.Name || '').trim() ||
+    String(user?.Username || '').trim()
+  );
 });
 
 function isPostingContextCurrent(targetModel: string, targetResId: string): boolean {
@@ -299,12 +378,190 @@ const canToggleFollow = computed(
     !!String(props.resId || '').trim(),
 );
 
+const authorLabels = ref<Map<string, string>>(new Map());
+const authorAvatars = ref<Map<string, string>>(new Map());
+let authorLabelsGeneration = 0;
+/** Bumped after FieldsGet so tracked field labels re-resolve with overlays. */
+const fieldLabelEpoch = ref(0);
+let fieldLabelGeneration = 0;
+
+const recordEventLabels = computed(() => ({
+  created: _t('Record created'),
+  unlinked: _t('Record removed'),
+  changed: (field: string, oldValue: string, newValue: string) =>
+    _t('%s changed from %s to %s', field, oldValue, newValue),
+  action: (name: string) => _t('Action: %s', name),
+  fieldFallback: _t('Field'),
+  justNow: _t('just now'),
+  minutesAgo: (n: number) => _t('%s minutes ago', n),
+  showMoreFields: (n: number) => _t('Show %s more fields', n),
+  showFewerFields: _t('Show fewer fields'),
+}));
+
 function resolveAuthorLabel(userId: string | null | undefined): string {
   return resolveChoyChatterAuthorLabel(userId, {
     currentUserId: currentUserIdResolved.value || null,
     currentUserName: currentUserNameResolved.value || null,
+    userLabels: authorLabels.value,
+    systemLabel: _t('System'),
   });
 }
+
+function resolveAuthorAvatar(userId: string | null | undefined): string {
+  const id = String(userId || '').trim();
+  if (!id) return '';
+  return authorAvatars.value.get(id) || '';
+}
+
+function resolveFieldLabel(fieldName: string): string {
+  void fieldLabelEpoch.value;
+  return resolveTrackedFieldLabel(String(props.model || ''), fieldName);
+}
+
+function collectTrackedFieldNames(entries: ChatterTimelineEntry[]): string[] {
+  const names = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind !== 'recordEvent') continue;
+    if (entry.changes?.length) {
+      for (const change of entry.changes) {
+        const name = String(change.fieldName || '').trim();
+        if (name) names.add(name);
+      }
+      continue;
+    }
+    const name = String(entry.fieldName || '').trim();
+    if (name) names.add(name);
+  }
+  return [...names];
+}
+
+async function refreshTrackedFieldLabels(entries: ChatterTimelineEntry[]): Promise<void> {
+  const model = String(props.model || '').trim();
+  const names = collectTrackedFieldNames(entries);
+  if (!model || names.length === 0) return;
+  const generation = ++fieldLabelGeneration;
+  let store: ReturnType<typeof createChatterModelStore> | null = null;
+  try {
+    store = createChatterModelStore(model);
+  } catch {
+    return;
+  }
+  try {
+    await store.ensureFieldsGet?.(names);
+    if (generation !== fieldLabelGeneration) return;
+    fieldLabelEpoch.value += 1;
+  } catch {
+    // Keep msgid / stringText labels when FieldsGet fails.
+  }
+}
+
+async function refreshAuthorLabels(entries: ChatterTimelineEntry[]): Promise<void> {
+  const generation = ++authorLabelsGeneration;
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === 'message' && entry.authorUid) ids.add(entry.authorUid);
+    if (entry.kind === 'recordEvent' && entry.actorId) ids.add(entry.actorId);
+  }
+  const missingLabels = [...ids].filter(id => !authorLabels.value.has(id));
+  const missingAvatars = [...ids].filter(id => !authorAvatars.value.has(id));
+  if (missingLabels.length === 0 && missingAvatars.length === 0) return;
+  let userStore: ReturnType<typeof createChatterModelStore> | null = null;
+  try {
+    userStore = createChatterModelStore('auth.User');
+  } catch {
+    return;
+  }
+  const browseIds = [...new Set([...missingLabels, ...missingAvatars])];
+  try {
+    const rows = await userStore.BrowseMany(browseIds, [
+      'Id',
+      'DisplayName',
+      'FullName',
+      'Username',
+      'Avatar',
+    ] as any);
+    if (generation !== authorLabelsGeneration) return;
+    const nextLabels = new Map(authorLabels.value);
+    const nextAvatars = new Map(authorAvatars.value);
+    const avatarJobs: Promise<void>[] = [];
+    for (const row of rows || []) {
+      const id = String((row as { Id?: unknown })?.Id ?? '').trim();
+      if (!id) continue;
+      if (!nextLabels.has(id)) {
+        const label =
+          String((row as { DisplayName?: unknown })?.DisplayName ?? '').trim() ||
+          String((row as { FullName?: unknown })?.FullName ?? '').trim() ||
+          String((row as { Username?: unknown })?.Username ?? '').trim() ||
+          id;
+        nextLabels.set(id, label);
+      }
+      if (nextAvatars.has(id)) continue;
+      const avatar = (row as { Avatar?: unknown })?.Avatar;
+      avatarJobs.push(
+        resolveChatterAvatarDisplaySrc(avatar)
+          .then(src => {
+            nextAvatars.set(id, src || '');
+          })
+          .catch(() => {
+            nextAvatars.set(id, '');
+          }),
+      );
+    }
+    await Promise.all(avatarJobs);
+    if (generation !== authorLabelsGeneration) return;
+    authorLabels.value = nextLabels;
+    authorAvatars.value = nextAvatars;
+  } catch {
+    // Keep raw uids when user Browse fails.
+  }
+}
+
+async function seedCurrentUserAvatar(force = false): Promise<void> {
+  const id = currentUserIdResolved.value;
+  if (!id) return;
+  if (force) {
+    const cleared = new Map(authorAvatars.value);
+    cleared.delete(id);
+    authorAvatars.value = cleared;
+  } else if (authorAvatars.value.has(id)) {
+    return;
+  }
+  const avatar = (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar;
+  try {
+    const src = await resolveChatterAvatarDisplaySrc(avatar);
+    if (!force && authorAvatars.value.has(id)) return;
+    const next = new Map(authorAvatars.value);
+    next.set(id, src || '');
+    authorAvatars.value = next;
+  } catch {
+    if (!force && authorAvatars.value.has(id)) return;
+    const next = new Map(authorAvatars.value);
+    next.set(id, '');
+    authorAvatars.value = next;
+  }
+}
+
+watch(
+  resolvedEntries,
+  entries => {
+    void refreshAuthorLabels(entries);
+    void refreshTrackedFieldLabels(entries);
+  },
+  { immediate: true },
+);
+
+watch(
+  () => [
+    currentUserIdResolved.value,
+    (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar,
+  ],
+  (_next, prev) => {
+    const avatarChanged =
+      prev != null && !Object.is(_next?.[1], (prev as unknown[])?.[1]);
+    void seedCurrentUserAvatar(avatarChanged);
+  },
+  { immediate: true, deep: true },
+);
 
 async function onPost(body: string): Promise<void> {
   if (props.bindStore) {

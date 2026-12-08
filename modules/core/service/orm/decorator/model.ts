@@ -10,7 +10,11 @@ import BaseModel from '../model/model';
 import type { ModelCtor } from '../model/types';
 import type { OrderBy } from '../repository/types';
 import { installConventionalServiceRuntimeWrappers, registerLoadedModelForGeneratedServiceMetadata } from './service';
-import { getRuntimeGlobalPoolValue, setRuntimeGlobalPoolValue } from '@/core/utils/env';
+import {
+  getRuntimeGlobalPoolValue,
+  setRuntimeAuditRecordEventCtorValue,
+  setRuntimeGlobalPoolValue,
+} from '@/core/utils/env';
 import { asObjectRecord, asRuntimeCarrier } from '@/core/utils/object';
 import type { ObjectRecord } from '../../../utils/types';
 
@@ -171,6 +175,11 @@ export function Model(name: string, options?: ModelOptions) {
     installConventionalServiceRuntimeWrappers(target);
 
     modelPool.set(fullModelName, target);
+    // Dual-bundle install: field tracking may not see this ctor via pool.get;
+    // stash on globalThis so install_mode Append can still bind in-process.
+    if (fullModelName === 'audit.RecordEvent') {
+      setRuntimeAuditRecordEventCtorValue(target);
+    }
     return target;
   };
 }

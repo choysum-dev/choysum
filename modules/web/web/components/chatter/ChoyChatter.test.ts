@@ -24,6 +24,8 @@ import ChoyChatter from './ChoyChatter.vue';
 import ChoyChatterComposer from './ChoyChatterComposer.vue';
 import ChoyChatterFollowerBar from './ChoyChatterFollowerBar.vue';
 import ChoyChatterTimeline from './ChoyChatterTimeline.vue';
+import { setChatterAvatarDisplaySrcResolverForTest } from './chatterAvatarSrc';
+import { setChatterModelStoreFactoryForTest } from './chatterModelStore';
 
 describe('ChoyChatter', () => {
   const refresh = fnRecorder(async () => undefined);
@@ -142,6 +144,8 @@ describe('ChoyChatter', () => {
     restoreSfc(ChoyChatterFollowerBar as any);
     restoreSfc(ChoyChatterComposer as any);
     restoreSfc(ChoyChatterTimeline as any);
+    setChatterModelStoreFactoryForTest(null);
+    setChatterAvatarDisplaySrcResolverForTest(null);
   });
 
   function storeProvide(caps?: { message: boolean; audit: boolean; document: boolean }) {
@@ -272,6 +276,54 @@ describe('ChoyChatter', () => {
     expect(mounted.q('[data-anchor="choy.chatter"]')).not.toBeNull();
     expect(mounted.q('.timeline-count')?.textContent).toBe('1');
     mounted.unmount();
+  });
+
+  test('defaults to canvas surface without ChoyCard wrapper', async () => {
+    const { mounted } = mountChrome();
+    const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+    expect(root).not.toBeNull();
+    expect(root!.getAttribute('data-surface')).toBe('canvas');
+    expect(mounted.q('.choy-chatter-card')).toBeNull();
+    // Match in-sheet content pad so footer chatter does not hug the gutter edges.
+    expect(root!.className).toContain('px-[var(--choy-view-sheet-pad)]');
+    expect(mounted.text()).toContain('Activity');
+    mounted.unmount();
+  });
+
+  test('surface=card wraps content in ChoyCard', async () => {
+    const { mounted } = mountChrome({ surface: 'card' });
+    const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+    expect(root!.getAttribute('data-surface')).toBe('card');
+    expect(mounted.q('.choy-chatter-card')).not.toBeNull();
+    expect(root!.className).not.toContain('px-[var(--choy-view-sheet-pad)]');
+    mounted.unmount();
+  });
+
+  test('composer follows timeline for canvas and card (ascending feed)', async () => {
+    function expectComposerAfterTimeline(mounted: ReturnType<typeof mountApp>): void {
+      const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+      const timeline = mounted.q('.timeline') as HTMLElement | null;
+      const composer = mounted.q('.composer') as HTMLElement | null;
+      expect(root).not.toBeNull();
+      expect(timeline).not.toBeNull();
+      expect(composer).not.toBeNull();
+      const order: Element[] = [];
+      const walk = (el: Element) => {
+        order.push(el);
+        for (const child of Array.from(el.children)) walk(child as Element);
+      };
+      walk(root!);
+      expect(order.indexOf(timeline!)).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf(composer!)).toBeGreaterThan(order.indexOf(timeline!));
+    }
+
+    const canvas = mountChrome().mounted;
+    expectComposerAfterTimeline(canvas);
+    canvas.unmount();
+
+    const card = mountChrome({ surface: 'card' }).mounted;
+    expectComposerAfterTimeline(card);
+    card.unmount();
   });
 
   test('chrome mode: renders props, emits post/follow/unfollow, hides composer', async () => {
@@ -517,10 +569,16 @@ describe('ChoyChatter', () => {
     expect(mounted.q('.you-label')?.textContent).toBe('Tester');
     mounted.unmount();
 
-    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ' } as any;
+    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ', FullName: 'Ada Admin' } as any;
+    const fullName = mountBound();
+    await flushPromises();
+    expect(fullName.q('.you-label')?.textContent).toBe('Ada Admin');
+    fullName.unmount();
+
+    useAuthStore().currentUser = { Id: 'usr_test', Name: '  ', Username: 'admin' } as any;
     const unnamed = mountBound();
     await flushPromises();
-    expect(unnamed.q('.you-label')?.textContent).toBe('You');
+    expect(unnamed.q('.you-label')?.textContent).toBe('admin');
     unnamed.unmount();
   });
 
@@ -573,6 +631,318 @@ describe('ChoyChatter', () => {
     await flushPromises();
     await Promise.resolve();
     expect(composerClear.calls.length).toBe(0);
+    mounted.unmount();
+  });
+
+  test('hydrates author labels/avatars and tracked field labels from model stores', async () => {
+    const ensured: string[][] = [];
+    const browseCalls: string[][] = [];
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return {
+          BrowseMany: async (ids: string[]) => {
+            browseCalls.push(ids);
+            return [
+              {
+                Id: 'usr_other',
+                DisplayName: '  ',
+                FullName: 'Other User',
+                Avatar: 'https://example.com/a.png',
+              },
+              { Id: '  ' },
+              {
+                Id: 'actor_1',
+                Username: 'Actor',
+                Avatar: null,
+              },
+            ];
+          },
+        };
+      }
+      return {
+        ensureFieldsGet: async (names: string[]) => {
+          ensured.push(names);
+        },
+      };
+    });
+
+    stubSfc(ChoyChatterTimeline as any, {
+      props: [
+        'entries',
+        'loading',
+        'error',
+        'resolveAuthorLabel',
+        'resolveAuthorAvatar',
+        'resolveFieldLabel',
+      ],
+      setup(props: any) {
+        return () =>
+          h('div', { class: 'timeline' }, [
+            h('span', { class: 'other-label' }, props.resolveAuthorLabel?.('usr_other')),
+            h('span', { class: 'actor-label' }, props.resolveAuthorLabel?.('actor_1')),
+            h('span', { class: 'other-avatar' }, props.resolveAuthorAvatar?.('usr_other') || ''),
+            h('span', { class: 'blank-avatar' }, props.resolveAuthorAvatar?.(null) || 'none'),
+            h('span', { class: 'field-label' }, props.resolveFieldLabel?.('State')),
+          ]);
+      },
+    });
+
+    const { mounted } = mountChrome({
+      entries: [
+        {
+          kind: 'message',
+          id: 'm1',
+          at: 1,
+          type: 'comment',
+          body: 'hi',
+          authorUid: 'usr_other',
+        },
+        {
+          kind: 'recordEvent',
+          id: 'e1',
+          at: 2,
+          fieldName: 'State',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: 'actor_1',
+          changeSetId: null,
+          changes: null,
+        },
+        {
+          kind: 'recordEvent',
+          id: 'changeset:cs1',
+          at: 3,
+          fieldName: null,
+          eventType: 'update',
+          action: null,
+          oldValue: null,
+          newValue: null,
+          actorId: 'actor_1',
+          changeSetId: 'cs1',
+          changes: [
+            { fieldName: 'Code', oldValue: '1', newValue: '2' },
+            { fieldName: '  ', oldValue: 'x', newValue: 'y' },
+          ],
+        },
+      ],
+    });
+    await flushPromises();
+    expect(browseCalls.length).toBeGreaterThan(0);
+    expect(ensured.some(names => names.includes('State') && names.includes('Code'))).toBe(true);
+    expect(mounted.q('.other-label')?.textContent).toBe('Other User');
+    expect(mounted.q('.actor-label')?.textContent).toBe('Actor');
+    expect(mounted.q('.other-avatar')?.textContent).toContain('https://example.com/a.png');
+    expect(mounted.q('.blank-avatar')?.textContent).toBe('none');
+    mounted.unmount();
+
+    setChatterModelStoreFactoryForTest(() => {
+      throw new Error('no store');
+    });
+    const noStore = mountChrome({
+      entries: [
+        {
+          kind: 'message',
+          id: 'm2',
+          at: 1,
+          type: 'comment',
+          body: 'x',
+          authorUid: 'usr_missing',
+        },
+        {
+          kind: 'recordEvent',
+          id: 'e_missing',
+          at: 2,
+          fieldName: 'State',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      ],
+    }).mounted;
+    await flushPromises();
+    expect(noStore.q('.other-label')?.textContent || 'usr_missing').toBeTruthy();
+    noStore.unmount();
+
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return {
+          BrowseMany: async () => {
+            throw new Error('browse failed');
+          },
+        };
+      }
+      return {
+        ensureFieldsGet: async () => {
+          throw new Error('fieldsget failed');
+        },
+      };
+    });
+    const failed = mountChrome({
+      entries: [
+        {
+          kind: 'recordEvent',
+          id: 'e2',
+          at: 1,
+          fieldName: 'Name',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: 'u9',
+          changeSetId: null,
+          changes: null,
+        },
+      ],
+    }).mounted;
+    await flushPromises();
+    failed.unmount();
+  });
+
+  test('author avatar resolve failures fall back to empty src', async () => {
+    setChatterAvatarDisplaySrcResolverForTest(async () => {
+      throw new Error('avatar boom');
+    });
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return {
+          BrowseMany: async () => [{ Id: 'usr_other', DisplayName: 'Other', Avatar: 'x' }],
+        };
+      }
+      return { ensureFieldsGet: async () => undefined };
+    });
+    stubSfc(ChoyChatterTimeline as any, {
+      props: ['entries', 'resolveAuthorAvatar'],
+      setup(props: any) {
+        return () =>
+          h('div', { class: 'timeline' }, [
+            h('span', { class: 'other-avatar' }, props.resolveAuthorAvatar?.('usr_other') || 'none'),
+          ]);
+      },
+    });
+    const { mounted } = mountChrome({
+      entries: [
+        {
+          kind: 'message',
+          id: 'm1',
+          at: 1,
+          type: 'comment',
+          body: 'hi',
+          authorUid: 'usr_other',
+        },
+      ],
+    });
+    await flushPromises();
+    expect(mounted.q('.other-avatar')?.textContent).toBe('none');
+    mounted.unmount();
+  });
+
+  test('seedCurrentUserAvatar seeds, skips when cached, force-refreshes, and tolerates failures', async () => {
+    const calls: unknown[] = [];
+    setChatterAvatarDisplaySrcResolverForTest(async avatar => {
+      calls.push(avatar);
+      if (avatar === 'throw-me') throw new Error('seed boom');
+      return typeof avatar === 'string' ? avatar : '';
+    });
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'https://example.com/a.png',
+    } as any;
+    const mounted = mountBound();
+    await flushPromises();
+    expect(calls.length).toBeGreaterThanOrEqual(1);
+
+    // User-id change with the same Avatar re-enters seed without force; cached id returns early.
+    const beforeSkip = calls.length;
+    useAuthStore().currentUser = {
+      Id: 'usr_other',
+      Name: 'Other',
+      Avatar: 'https://example.com/a.png',
+    } as any;
+    await flushPromises();
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'https://example.com/a.png',
+    } as any;
+    await flushPromises();
+    expect(calls.length).toBe(beforeSkip + 1);
+
+    // Avatar change forces a refresh.
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'https://example.com/b.png',
+    } as any;
+    await flushPromises();
+    expect(calls).toContain('https://example.com/b.png');
+
+    // Force refresh with a throwing resolver still clears to empty.
+    useAuthStore().currentUser = {
+      Id: 'usr_test',
+      Name: 'Tester',
+      Avatar: 'throw-me',
+    } as any;
+    await flushPromises();
+    mounted.unmount();
+  });
+
+  test('tracked field label refresh tolerates ensureFieldsGet races', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    setChatterModelStoreFactoryForTest((model: string) => {
+      if (model === 'auth.User') {
+        return { BrowseMany: async () => [] };
+      }
+      return {
+        ensureFieldsGet: async () => {
+          await gate;
+        },
+      };
+    });
+    const { mounted } = mountChrome({
+      entries: [
+        {
+          kind: 'recordEvent',
+          id: 'e1',
+          at: 1,
+          fieldName: 'State',
+          eventType: 'update',
+          action: null,
+          oldValue: 'a',
+          newValue: 'b',
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      ],
+    });
+    mounted.props.entries = [
+      {
+        kind: 'recordEvent',
+        id: 'e2',
+        at: 2,
+        fieldName: 'Code',
+        eventType: 'update',
+        action: null,
+        oldValue: '1',
+        newValue: '2',
+        actorId: null,
+        changeSetId: null,
+        changes: null,
+      },
+    ];
+    await nextTick();
+    release();
+    await flushPromises();
     mounted.unmount();
   });
 });

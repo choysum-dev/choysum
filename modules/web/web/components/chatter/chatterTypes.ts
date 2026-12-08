@@ -11,6 +11,13 @@ export type ChatterMessageEntry = {
   authorUid: string | null;
 };
 
+/** One field change inside a folded ChangeSet group. */
+export type ChatterRecordEventChange = {
+  fieldName: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+};
+
 /** Record-event / audit entry on the Chatter timeline. */
 export type ChatterRecordEventEntry = {
   kind: 'recordEvent';
@@ -22,6 +29,10 @@ export type ChatterRecordEventEntry = {
   oldValue: string | null;
   newValue: string | null;
   actorId: string | null;
+  /** Shared id for updates from the same business write. */
+  changeSetId: string | null;
+  /** When set, this entry is a folded ChangeSet group (one bubble, many fields). */
+  changes: ChatterRecordEventChange[] | null;
 };
 
 export type ChatterTimelineEntry = ChatterMessageEntry | ChatterRecordEventEntry;

@@ -327,8 +327,13 @@ func runTerminologyImport(runtimeScope scope.Scope, application, moduleName, mod
 		ctx = runtimeScope.Context()
 	}
 	if jsExec != nil {
-		if err := ensureInitdataRuntime(jsExec, runtimeScope, nil); err != nil {
-			return xfmt.Errorf("prepare terminology runtime: %w", err)
+		// Mid-install already loaded staging apps via ensureInitdataRuntime(buildResult).
+		// Reloading with buildResult=nil against a stale pre-plan bundles/index.js would
+		// wipe those apps (e.g. audit) before later modules' initdata runs.
+		if len(jsExec.GetJsScripts()) == 0 {
+			if err := ensureInitdataRuntime(jsExec, runtimeScope, nil); err != nil {
+				return xfmt.Errorf("prepare terminology runtime: %w", err)
+			}
 		}
 		// ORM needs loaded app scripts (TranslationTerm). Empty executor keeps the
 		// Go UpsertPackagedTerms path used by commit unit tests and bridge/hotreload.

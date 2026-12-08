@@ -81,7 +81,7 @@ describe('ChoyFormView workspace height', () => {
     setActivePinia(createPinia());
   });
 
-  test('body scrolls inside the shell; page Form uses tight gap and in-paper body pad', async () => {
+  test('page Form scrolls sheet+footer as one column; tight gap and in-paper pad', async () => {
     const mounted = mountForm({ showHeader: false, showActions: false });
     await flushPromises();
 
@@ -92,9 +92,18 @@ describe('ChoyFormView workspace height', () => {
     expect(root!.className.split(/\s+/)).not.toContain('gap-5');
     expect(root!.className.split(/\s+/)).not.toContain('gap-1');
 
+    const scroll = mounted.q('[data-slot="view-scroll"]') as HTMLElement | null;
+    expect(scroll).not.toBeNull();
+    expect(scroll!.className).toContain('overflow-y-auto');
+    expect(scroll!.className).toContain('flex-1');
+    expect(scroll!.className).toContain('gap-2');
+
     const shell = mounted.q('[data-slot="view-body"]') as HTMLElement | null;
     expect(shell).not.toBeNull();
-    expect(shell!.className).toContain('overflow-hidden');
+    // Content-sized paper inside the shared scroller (not the sole flex-1 scroller).
+    expect(shell!.className).not.toContain('overflow-hidden');
+    expect(shell!.className.split(/\s+/)).not.toContain('flex-1');
+    expect(shell!.className).toContain('shrink-0');
     // Paper shell on view-body; in-paper density on host (sheetPad=form).
     expect(shell!.getAttribute('data-sheet-surface')).toBe('true');
     expect(shell!.className.includes('bg-card')).toBe(true);
@@ -106,11 +115,11 @@ describe('ChoyFormView workspace height', () => {
 
     const body = mounted.q('[data-anchor="choy.form-view"]') as HTMLElement | null;
     expect(body).not.toBeNull();
-    expect(body!.className).toContain('min-h-0');
-    expect(body!.className).toContain('flex-1');
-    expect(body!.className).toContain('overflow-y-auto');
+    expect(body!.className).toContain('min-w-0');
     expect(body!.className).toContain('choy-form-view__sheet');
     expect(body!.className).toContain('p-[var(--choy-view-sheet-pad)]');
+    expect(body!.className).not.toContain('overflow-y-auto');
+    expect(body!.className.split(/\s+/)).not.toContain('flex-1');
     expect(body!.className).not.toContain('border-t');
     expect(body!.getAttribute('data-testid')).toBe('form-sheet');
     expect(body!.getAttribute('data-sheet-pad')).toBe('form');
@@ -119,20 +128,24 @@ describe('ChoyFormView workspace height', () => {
     mounted.unmount();
   });
 
-  test('embedded Form skips in-paper body chrome', async () => {
+  test('embedded Form skips in-paper body chrome and keeps body-only scroll', async () => {
     const mounted = mountForm({ embedded: true, showHeader: false, showActions: false });
     await flushPromises();
     const root = mounted.q('[data-slot="view-container"]') as HTMLElement | null;
     expect(root!.className).toContain('gap-5');
+    expect(mounted.q('[data-slot="view-scroll"]')).toBeNull();
     const sheet = mounted.q('[data-slot="view-body"]') as HTMLElement | null;
     expect(sheet!.getAttribute('data-sheet-surface')).toBe('false');
     expect(sheet!.className.includes('bg-card')).toBe(false);
     expect(sheet!.className).not.toContain('border-border');
     expect(sheet!.className).not.toContain('mx-[var(--choy-view-sheet-gutter)]');
+    expect(sheet!.className).toContain('overflow-hidden');
+    expect(sheet!.className).toContain('flex-1');
     const body = mounted.q('[data-anchor="choy.form-view"]') as HTMLElement | null;
     expect(body).not.toBeNull();
     expect(body!.className).not.toContain('choy-form-view__sheet');
     expect(body!.className).not.toContain('p-[var(--choy-view-sheet-pad)]');
+    expect(body!.className).toContain('overflow-y-auto');
     expect(body!.getAttribute('data-sheet-pad')).toBe('none');
     mounted.unmount();
   });

@@ -13,6 +13,7 @@ SPDX-License-Identifier: Apache-2.0
       variant="outline"
       :disabled="!enabled"
       :busy="loading"
+      :aria-label="actionAriaLabel"
       @execute="toggle"
     >
       {{ loading ? '…' : following ? resolvedUnfollowLabel : resolvedFollowLabel }}
@@ -67,6 +68,10 @@ const enabled = computed(
 );
 const resolvedFollowLabel = computed(() => props.followLabel?.trim() || _t('Follow'));
 const resolvedUnfollowLabel = computed(() => props.unfollowLabel?.trim() || _t('Unfollow'));
+/** Explicit name even while the visible label is a loading ellipsis. */
+const actionAriaLabel = computed(() =>
+  props.following ? resolvedUnfollowLabel.value : resolvedFollowLabel.value,
+);
 const followerCountLabel = computed(() => {
   const count = Number(props.followerCount) || 0;
   return count === 1 ? _t('%d follower', count) : _t('%d followers', count);

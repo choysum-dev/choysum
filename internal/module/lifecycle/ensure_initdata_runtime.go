@@ -19,6 +19,7 @@ import (
 )
 
 var installedAppScriptsForInitdata = installedAppScripts
+var installedPerAppDistScriptsForInitdata = installedPerAppDistScripts
 var scriptFromBuildResultForInitdata = hooks.ScriptFromBuildResult
 
 // EnsureInitdataRuntime loads the canonical initdata script set onto the
@@ -105,6 +106,22 @@ func buildInitdataDesiredScripts(
 		for _, script := range live {
 			appendOrReplace(script)
 		}
+		// Persist may have written dist/apps/<app>/index.js for earlier modules in
+		// this plan while bundles/index.js is still pre-plan. Fold those apps in
+		// when the live prefix does not already cover them (avoids dual-loading
+		// the same app under staging + apps paths).
+		covered := scriptAppNames(desired)
+		for _, script := range installedPerAppDistScriptsForInitdata(runtimeScope) {
+			app := scriptAppName(script.FileName)
+			if app == "" {
+				continue
+			}
+			if _, ok := covered[app]; ok {
+				continue
+			}
+			appendOrReplace(script)
+			covered[app] = struct{}{}
+		}
 	case len(installed) > 0:
 		for _, script := range installed {
 			appendOrReplace(script)
@@ -175,6 +192,25 @@ func installedAppScripts(runtimeScope scope.Scope) []*jsengine.JsScript {
 		return []*jsengine.JsScript{script}
 	}
 
+	return installedPerAppDistScripts(runtimeScope)
+}
+
+// installedPerAppDistScripts loads dist/apps/<app>/index.js for each installed
+// application (no bundles/index.js short-circuit). Used mid-install to recover
+// Persist'd apps while the published bundle is still pre-plan.
+func installedPerAppDistScripts(runtimeScope scope.Scope) []*jsengine.JsScript {
+	if runtimeScope == nil || runtimeScope.Session() == nil || runtimeScope.Session().DB == nil {
+		return nil
+	}
+	paths, ok := scope.PathsRuntimeOptionsFromScope(runtimeScope)
+	if !ok {
+		return nil
+	}
+	distPath := strings.TrimSpace(paths.DistPath)
+	if distPath == "" {
+		return nil
+	}
+
 	var modules []meta.Module
 	if err := runtimeScope.Session().DB.
 		Where("status = ?", meta.Installed).
@@ -200,11 +236,56 @@ func installedAppScripts(runtimeScope scope.Scope) []*jsengine.JsScript {
 	}
 	sort.Strings(apps)
 
-	// Application mode: per-app dist/apps/<app>/index.js.
 	out := make([]*jsengine.JsScript, 0, len(apps))
 	for _, app := range apps {
 		if script := readJSScriptFile(filepath.Join(distPath, "apps", app, "index.js")); script != nil {
 			out = append(out, script)
+		}
+	}
+	return out
+}
+
+// scriptAppName extracts the application segment from apps/<app>/ or staging/<app>/ paths.
+// Uses the rightmost /apps/ or /staging/ marker so DistPath prefixes like
+// /srv/apps/<tenant>/dist/apps/<app>/… still resolve to <app>, not the tenant segment.
+func scriptAppName(fileName string) string {
+	name := filepath.ToSlash(strings.TrimSpace(fileName))
+	bestI := -1
+	bestMarker := ""
+	for _, marker := range []string{"/apps/", "/staging/"} {
+		if i := strings.LastIndex(name, marker); i >= 0 && i >= bestI {
+			bestI = i
+			bestMarker = marker
+		}
+	}
+	if bestI >= 0 {
+		rest := name[bestI+len(bestMarker):]
+		app := strings.TrimSpace(strings.Split(rest, "/")[0])
+		if app != "" && app != "index.js" {
+			return app
+		}
+	}
+	// Bare "apps/<app>/index.js" (no leading slash) from some test fixtures.
+	for _, prefix := range []string{"apps/", "staging/"} {
+		if strings.HasPrefix(name, prefix) {
+			rest := name[len(prefix):]
+			app := strings.TrimSpace(strings.Split(rest, "/")[0])
+			if app != "" && app != "index.js" {
+				return app
+			}
+		}
+	}
+	return ""
+}
+
+func scriptAppNames(scripts []*jsengine.JsScript) map[string]struct{} {
+	out := make(map[string]struct{}, len(scripts))
+	for _, script := range scripts {
+		if script == nil {
+			continue
+		}
+		if app := scriptAppName(script.FileName); app != "" {
+			out[app] = struct{}{}
 		}
 	}
 	return out

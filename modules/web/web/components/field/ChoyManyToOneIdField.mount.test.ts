@@ -300,4 +300,23 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     await nextTick();
     m.unmount();
   });
+
+  test('emptyDisplay shows when the relation id is unset', async () => {
+    const Browse = fnRecorder(async () => ({ Id: 'x', DisplayName: 'X' }));
+    const { binding } = makeBinding({
+      value: null,
+      relationStore: { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' },
+    });
+    const m = mountApp(ChoyManyToOneIdField as any, {
+      props: { binding, renderMode: 'form', emptyDisplay: 'System' },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(Browse.calls.length).toBe(0);
+    expect(m.text()).toContain('System');
+    const display = m.q('.choy-field-display-text') as HTMLElement;
+    expect(display.className).toContain('text-muted-foreground');
+    expect(display.getAttribute('role')).toBeNull();
+    m.unmount();
+  });
 });

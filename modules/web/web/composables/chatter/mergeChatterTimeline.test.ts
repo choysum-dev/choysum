@@ -88,6 +88,8 @@ test('mergeChatterTimeline: normalizes nullable fields and tie-breaks equal time
       oldValue: null,
       newValue: null,
       actorId: null,
+      changeSetId: null,
+      changes: null,
     },
     {
       kind: 'message',

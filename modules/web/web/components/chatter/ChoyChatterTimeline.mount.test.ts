@@ -71,6 +71,7 @@ describe('ChoyChatterTimeline mount', () => {
     expect(msg.text()).toContain('AL');
     expect(msg.text()).toContain('Ada Lovelace');
     expect(msg.text()).toContain('Hello chatter');
+    expect(String(msg.q('[data-slot=message-avatar]')?.className || '')).toContain('self-start');
     msg.unmount();
 
     const change = mountApp(ChoyChatterRecordEventItem as any, {
@@ -86,15 +87,52 @@ describe('ChoyChatterTimeline mount', () => {
           oldValue: 'A',
           newValue: 'B',
           actorId: 'u2',
+          changeSetId: null,
+          changes: null,
         },
       },
     });
     await flushPromises();
     expect(change.q('[data-anchor="choy.chatter.record-event"]')).not.toBeNull();
     expect(change.q('[data-slot=bubble]')).not.toBeNull();
-    expect(change.text()).toContain('BO');
+    expect(change.q('[data-anchor="choy.chatter.record-event.change"]')).not.toBeNull();
+    expect(change.text()).toContain('B');
     expect(change.text()).toContain('Name');
+    expect(change.text()).toContain('→');
+    expect(change.q('[data-anchor="choy.chatter.record-event.change-values"]')?.getAttribute('dir')).toBeNull();
+    expect(
+      String(change.q('[data-anchor="choy.chatter.record-event.change-arrow"]')?.className || ''),
+    ).toContain('rtl:rotate-180');
+    expect(String(change.q('[data-slot=message-avatar]')?.className || '')).toContain('self-start');
     change.unmount();
+
+    const created = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'System',
+        labels: { created: 'Record created' },
+        entry: {
+          kind: 'recordEvent',
+          id: 'fc0',
+          at: Date.UTC(2024, 0, 2, 12, 30, 0),
+          fieldName: null,
+          eventType: 'create',
+          action: null,
+          oldValue: null,
+          newValue: null,
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      },
+    });
+    await flushPromises();
+    expect(created.q('[data-anchor="choy.chatter.record-event"]')?.getAttribute('data-event-kind')).toBe(
+      'lifecycle',
+    );
+    expect(created.q('[data-slot=bubble]')).toBeNull();
+    expect(created.q('[data-anchor="choy.chatter.record-event.lifecycle"]')).not.toBeNull();
+    expect(created.text()).toContain('Record created');
+    created.unmount();
   });
 
   test('populated timeline mounts MessageScroller items for each entry', async () => {
@@ -179,6 +217,79 @@ describe('ChoyChatterTimeline mount', () => {
     await flushPromises();
     expect(mounted.q('[data-testid=choy-spinner]')).toBeNull();
     expect(mounted.q('[data-slot=message-scroller]')).not.toBeNull();
+    mounted.unmount();
+  });
+
+  test('folded ChangeSet collapses after three fields and expands on toggle', async () => {
+    const changes = [
+      { fieldName: 'A', oldValue: '1', newValue: '2' },
+      { fieldName: 'B', oldValue: '3', newValue: '4' },
+      { fieldName: 'C', oldValue: '5', newValue: '6' },
+      { fieldName: 'D', oldValue: '7', newValue: '8' },
+      { fieldName: 'E', oldValue: '', newValue: '10' },
+    ];
+    const mounted = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'Pat',
+        authorAvatarSrc: 'https://example.com/p.png',
+        labels: {
+          showMoreFields: (n: number) => `more:${n}`,
+          showFewerFields: 'fewer',
+        },
+        entry: {
+          kind: 'recordEvent',
+          id: 'changeset:cs1',
+          at: Date.UTC(2024, 0, 2, 16, 0, 0),
+          fieldName: null,
+          eventType: 'update',
+          action: null,
+          oldValue: null,
+          newValue: null,
+          actorId: 'u1',
+          changeSetId: 'cs1',
+          changes,
+        },
+      },
+    });
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(3);
+    const toggle = mounted.q('[data-anchor="choy.chatter.record-event.fold-toggle"]') as HTMLElement | null;
+    expect(toggle?.textContent).toContain('more:2');
+    toggle!.click();
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(5);
+    expect(toggle!.textContent).toContain('fewer');
+    toggle!.click();
+    await flushPromises();
+    expect(mounted.qa('[data-anchor="choy.chatter.record-event.change"]').length).toBe(3);
+    mounted.unmount();
+  });
+
+  test('action record-event uses outline bubble summary', async () => {
+    const mounted = mountApp(ChoyChatterRecordEventItem as any, {
+      props: {
+        authorLabel: 'Sys',
+        labels: { action: (name: string) => `Ran ${name}` },
+        entry: {
+          kind: 'recordEvent',
+          id: 'a1',
+          at: Date.UTC(2024, 0, 2, 17, 0, 0),
+          fieldName: null,
+          eventType: 'action',
+          action: 'Confirm',
+          oldValue: null,
+          newValue: null,
+          actorId: null,
+          changeSetId: null,
+          changes: null,
+        },
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-anchor="choy.chatter.record-event"]')?.getAttribute('data-event-kind')).toBe(
+      'action',
+    );
+    expect(mounted.text()).toContain('Ran Confirm');
     mounted.unmount();
   });
 });

@@ -3,6 +3,7 @@
 
 import { Field, Model } from '../decorator';
 import { MetadataStorage } from '../metadata';
+import { withContext } from '../../runtime/context';
 import BaseModel from './model';
 import {
   __setFieldTrackingActiveCompanyIdForTest,
@@ -117,6 +118,67 @@ test('recordFieldTrackingEvents fails closed when Append is unavailable for trac
       err = e;
     }
     expect(String((err as Error)?.message || '')).toMatch(/audit\.RecordEvent is not available/);
+  } finally {
+    resetTrackingTestSeams();
+  }
+});
+
+test('recordFieldTrackingEvents uses local Append under install_mode when available', async () => {
+  resetTrackingTestSeams();
+  @Model('TrackingInstallHit', { application: 'core', softDelete: false })
+  class TrackingInstallHit extends BaseModel {
+    @Field({ type: 'varchar', size: 32, tracking: true } as any)
+    Name!: string;
+  }
+
+  const appended: any[] = [];
+  __setFieldTrackingAppendForTest(async req => {
+    appended.push(req);
+    return req;
+  });
+  // Dial/gRPC must not be consulted under install_mode even if dialOverride is set.
+  let dialed = false;
+  __setFieldTrackingDialForTest(() => {
+    dialed = true;
+    return {
+      AppendMany: async () => {
+        throw new Error('dial AppendMany must not run under install_mode');
+      },
+    };
+  });
+  try {
+    await withContext({ install_mode: true } as any, async () => {
+      await recordFieldTrackingEvents({
+        childCtor: TrackingInstallHit as any,
+        operation: 'create',
+        afterEntity: { Id: 'seed1', Name: 'n' },
+      });
+    });
+    expect(appended).toHaveLength(1);
+    expect(appended[0].Events[0].Type).toBe('create');
+    expect(dialed).toBe(false);
+  } finally {
+    resetTrackingTestSeams();
+  }
+});
+
+test('recordFieldTrackingEvents soft-skips under install_mode when local Append is unavailable', async () => {
+  resetTrackingTestSeams();
+  @Model('TrackingInstallMiss', { application: 'core', softDelete: false })
+  class TrackingInstallMiss extends BaseModel {
+    @Field({ type: 'varchar', size: 32, tracking: true } as any)
+    Name!: string;
+  }
+
+  __setFieldTrackingAppendForTest(null);
+  try {
+    await withContext({ install_mode: true } as any, async () => {
+      await recordFieldTrackingEvents({
+        childCtor: TrackingInstallMiss as any,
+        operation: 'create',
+        afterEntity: { Id: 'seed1', Name: 'n' },
+      });
+    });
   } finally {
     resetTrackingTestSeams();
   }

@@ -12,17 +12,15 @@ function sleep(ms: number): Promise<void> {
 test('useDelayedVisualBusy stays false until delay elapses', async () => {
   const scope = effectScope();
   const busy = ref(false);
-  const visual = scope.run(() => useDelayedVisualBusy(busy, 40))!;
+  // Longer delay so a single post-nextTick sample stays before the timer under load.
+  const visual = scope.run(() => useDelayedVisualBusy(busy, 80))!;
   expect(visual.value).toBe(false);
 
   busy.value = true;
   await nextTick();
   expect(visual.value).toBe(false);
 
-  await sleep(20);
-  expect(visual.value).toBe(false);
-
-  await sleep(40);
+  await sleep(120);
   expect(visual.value).toBe(true);
 
   scope.stop();

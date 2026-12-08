@@ -102,42 +102,105 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:67
+#: web/components/chatter/ChoyChatter.vue:282
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "%s changed from %s to %s"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:287
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "%s minutes ago"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:284
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Action: %s"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:76
+#: web/components/view/ChoyFormView.vue:82
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Activity"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:13
+#: web/components/chatter/ChoyChatter.vue:285
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Field"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:16
+#: web/components/chatter/ChoyChatter.vue:28
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Loading activity..."
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:13
+#: web/components/chatter/ChoyChatter.vue:16
+#: web/components/chatter/ChoyChatter.vue:28
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:36
+#: web/components/chatter/ChoyChatter.vue:280
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record created"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:281
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Record removed"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:288
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Show %s more fields"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:289
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Show fewer fields"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:297
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "System"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:286
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "just now"
+msgstr ""
+
+#: web/components/chatter/ChoyChatterComposer.vue:53
+msgctxt "web/components/chatter/ChoyChatterComposer"
+msgid "Ctrl+Enter to post"
+msgstr ""
+
+#: web/components/chatter/ChoyChatterComposer.vue:45
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Post"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:37
+#: web/components/chatter/ChoyChatterComposer.vue:46
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Posting…"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:35
+#: web/components/chatter/ChoyChatterComposer.vue:44
 msgctxt "web/components/chatter/ChoyChatterComposer"
 msgid "Write a comment..."
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:44
+#: web/components/chatter/ChoyChatterComposer.vue:53
+msgctxt "web/components/chatter/ChoyChatterComposer"
+msgid "⌘+Enter to post"
+msgstr ""
+
+#: web/components/chatter/ChoyChatterFollowerBar.vue:48
 msgctxt "web/components/chatter/ChoyChatterFollowerBar"
 msgid "%d follower"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:44
+#: web/components/chatter/ChoyChatterFollowerBar.vue:48
 msgctxt "web/components/chatter/ChoyChatterFollowerBar"
 msgid "%d followers"
 msgstr ""
@@ -278,16 +341,6 @@ msgstr ""
 #: web/components/field/ChoyDecimalField.vue:459
 msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
-msgstr ""
-
-#: web/components/field/ChoyReferenceField.vue:116
-msgctxt "web/components/field/ChoyReferenceField"
-msgid "Select model..."
-msgstr ""
-
-#: web/components/field/ChoyReferenceField.vue:117
-msgctxt "web/components/field/ChoyReferenceField"
-msgid "Select record..."
 msgstr ""
 
 #: web/components/field/ChoyFieldBase.vue:326
@@ -581,16 +634,6 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyKanbanField.vue:86
-msgctxt "web/components/field/ChoyManyToManyKanbanField"
-msgid "No data"
-msgstr ""
-
-#: web/components/field/ChoyManyToManyKanbanField.vue:127
-msgctxt "web/components/field/ChoyManyToManyKanbanField"
-msgid "Untitled"
-msgstr ""
-
 #: web/components/field/ChoyManyToManyIdsField.vue:12
 msgctxt "web/components/field/ChoyManyToManyIdsField"
 msgid "Actions"
@@ -666,6 +709,16 @@ msgctxt "web/components/field/ChoyManyToManyIdsTreeField"
 msgid "No data"
 msgstr ""
 
+#: web/components/field/ChoyManyToManyKanbanField.vue:86
+msgctxt "web/components/field/ChoyManyToManyKanbanField"
+msgid "No data"
+msgstr ""
+
+#: web/components/field/ChoyManyToManyKanbanField.vue:127
+msgctxt "web/components/field/ChoyManyToManyKanbanField"
+msgid "Untitled"
+msgstr ""
+
 #: web/components/field/ChoyManyToManyTagsField.vue:69
 msgctxt "web/components/field/ChoyManyToManyTagsField"
 msgid "Cancel"
@@ -736,32 +789,32 @@ msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Select record"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:36
+#: web/components/field/ChoyManyToOneIdField.vue:38
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:169
+#: web/components/field/ChoyManyToOneIdField.vue:172
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:178
+#: web/components/field/ChoyManyToOneIdField.vue:181
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create failed"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:37
+#: web/components/field/ChoyManyToOneIdField.vue:39
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:125
+#: web/components/field/ChoyManyToOneIdField.vue:128
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Please select..."
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:126
+#: web/components/field/ChoyManyToOneIdField.vue:129
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Select record"
 msgstr ""
@@ -1143,6 +1196,16 @@ msgstr ""
 #: web/components/field/ChoyPropertiesField.vue:278
 msgctxt "web/components/field/ChoyPropertiesField"
 msgid "Yes"
+msgstr ""
+
+#: web/components/field/ChoyReferenceField.vue:126
+msgctxt "web/components/field/ChoyReferenceField"
+msgid "Select model..."
+msgstr ""
+
+#: web/components/field/ChoyReferenceField.vue:127
+msgctxt "web/components/field/ChoyReferenceField"
+msgid "Select record..."
 msgstr ""
 
 #: web/components/field/ChoySelectionField.vue:13
@@ -1915,12 +1978,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:77
+#: web/components/view/ChoyFormView.vue:81
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:566
+#: web/components/view/ChoyFormView.vue:584
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -1971,8 +2034,8 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:557
-#: web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:575
+#: web/components/view/ChoyFormView.vue:582
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -1983,8 +2046,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:557
-#: web/components/view/ChoyFormView.vue:564
+#: web/components/view/ChoyFormView.vue:575
+#: web/components/view/ChoyFormView.vue:582
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -2155,12 +2218,12 @@ msgctxt "web/components/view/ViewBase"
 msgid "Actions"
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:100
+#: web/components/view/ChoyViewBase.vue:109
 msgctxt "web/components/view/ViewBase"
 msgid "Primary actions"
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:101
+#: web/components/view/ChoyViewBase.vue:110
 msgctxt "web/components/view/ViewBase"
 msgid "Secondary actions"
 msgstr ""

@@ -19,7 +19,12 @@ SPDX-License-Identifier: Apache-2.0
   [identity: max-width title + ⋮ title-menu] [primary → secondary] | [find] | [trailing]
 -->
 <template>
-  <ChoyViewContainer :class="containerClass" :sheet-surface="sheetSurface" v-bind="attrs">
+  <ChoyViewContainer
+    :class="containerClass"
+    :sheet-surface="sheetSurface"
+    :scroll-regions="scrollRegions"
+    v-bind="attrs"
+  >
     <!--
       Action Bar + optional header-extra (Form statusbar / Chart controls) share
       view-header; vertical rhythm is view-header gap (not padding on extra).
@@ -125,7 +130,9 @@ import { computed, useAttrs, useSlots } from 'vue';
 import { cn, type ClassValue } from '../../lib/utils';
 import ChoyCopyablePageTitle from '@/web/web/components/layout/ChoyCopyablePageTitle.vue';
 import ChoyPageTitleActions from '@/web/web/components/layout/ChoyPageTitleActions.vue';
-import ChoyViewContainer from '@/web/web/components/view/ChoyViewContainer.vue';
+import ChoyViewContainer, {
+  type ChoyViewScrollRegions,
+} from '@/web/web/components/view/ChoyViewContainer.vue';
 import ChoyViewActionBar from '@/web/web/components/view/ChoyViewActionBar.vue';
 import ChoyViewBusyHost from '@/web/web/components/view/ChoyViewBusyHost.vue';
 import { createTranslate } from '@/web/web/i18n';
@@ -186,6 +193,12 @@ const props = withDefaults(
      * flush|none = no pad (rare full-bleed / embedded).
      */
     sheetPad?: ChoyViewSheetPad;
+    /**
+     * Which regions share the main vertical scroller.
+     * `body` (default): List/Kanban — only the sheet scrolls.
+     * `body+footer`: Form — sheet and view-footer scroll together under a fixed header.
+     */
+    scrollRegions?: ChoyViewScrollRegions;
   }>(),
   {
     showHeader: true,
@@ -198,6 +211,7 @@ const props = withDefaults(
     busyHostAttrs: () => ({}),
     sheetSurface: true,
     sheetPad: 'flush',
+    scrollRegions: 'body',
   },
 );
 
@@ -226,6 +240,9 @@ const containerClass = computed(() => cn('gap-5', props.class));
 
 const sheetSurface = computed(() => props.sheetSurface !== false);
 const sheetPad = computed<ChoyViewSheetPad>(() => props.sheetPad || 'flush');
+const scrollRegions = computed<ChoyViewScrollRegions>(() =>
+  props.scrollRegions === 'body+footer' ? 'body+footer' : 'body',
+);
 
 /** form/board presets only — flush/none leave host padding unset. */
 const sheetPadClass = computed(() => {

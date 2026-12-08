@@ -28,10 +28,11 @@ SPDX-License-Identifier: Apache-2.0
       auto-scroll
       default-scroll-position="end"
     >
-      <MessageScroller class="h-auto max-h-[28rem] min-h-0">
+      <!-- Override kit size-full / flex-grow so a short feed does not stretch into empty space. -->
+      <MessageScroller class="!h-auto max-h-[28rem] w-full min-h-0 shrink-0 grow-0">
         <!-- overscroll-y-auto: allow scroll chaining to the form when the timeline hits top/bottom (kit default is overscroll-contain). -->
-        <MessageScrollerViewport class="h-auto max-h-[28rem] overscroll-y-auto px-0.5">
-          <MessageScrollerContent class="flex flex-col gap-2.5 py-1">
+        <MessageScrollerViewport class="!h-auto max-h-[28rem] overscroll-y-auto px-0.5">
+          <MessageScrollerContent class="flex flex-col gap-1.5 py-0.5">
             <MessageScrollerItem
               v-for="entry in entries"
               :key="`${entry.kind}:${entry.id}`"
@@ -41,11 +42,17 @@ SPDX-License-Identifier: Apache-2.0
                 v-if="entry.kind === 'message'"
                 :entry="entry"
                 :author-label="resolveAuthorLabel(entry.authorUid)"
+                :author-avatar-src="resolveAuthorAvatar(entry.authorUid)"
+                :just-now-label="recordEventLabels.justNow"
+                :minutes-ago-label="recordEventLabels.minutesAgo"
               />
               <ChoyChatterRecordEventItem
                 v-else
                 :entry="entry"
                 :author-label="resolveAuthorLabel(entry.actorId)"
+                :author-avatar-src="resolveAuthorAvatar(entry.actorId)"
+                :field-label="resolveFieldLabel"
+                :labels="recordEventLabels"
               />
             </MessageScrollerItem>
           </MessageScrollerContent>
@@ -74,6 +81,19 @@ withDefaults(
     loading?: boolean;
     error?: string | null;
     resolveAuthorLabel?: (userId: string | null | undefined) => string;
+    resolveAuthorAvatar?: (userId: string | null | undefined) => string;
+    resolveFieldLabel?: (fieldName: string) => string;
+    recordEventLabels?: {
+      created?: string;
+      unlinked?: string;
+      changed?: (field: string, oldValue: string, newValue: string) => string;
+      action?: (name: string) => string;
+      fieldFallback?: string;
+      justNow?: string;
+      minutesAgo?: (n: number) => string;
+      showMoreFields?: (n: number) => string;
+      showFewerFields?: string;
+    };
     loadingLabel?: string;
     emptyLabel?: string;
   }>(),
@@ -83,6 +103,9 @@ withDefaults(
     error: null,
     resolveAuthorLabel: (userId: string | null | undefined) =>
       resolveChoyChatterAuthorLabel(userId),
+    resolveAuthorAvatar: () => '',
+    resolveFieldLabel: (fieldName: string) => fieldName,
+    recordEventLabels: () => ({}),
   },
 );
 </script>

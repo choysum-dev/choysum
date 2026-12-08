@@ -7,62 +7,62 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/record_event.ts:292
+#: service/models/record_event.ts:298
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Action"
 msgstr ""
 
-#: service/models/record_event.ts:322
+#: service/models/record_event.ts:328
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr ""
 
-#: service/models/record_event.ts:313
+#: service/models/record_event.ts:319
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Change Set"
 msgstr ""
 
-#: service/models/record_event.ts:331
+#: service/models/record_event.ts:337
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/record_event.ts:285
+#: service/models/record_event.ts:291
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Field Name"
 msgstr ""
 
-#: service/models/record_event.ts:254
+#: service/models/record_event.ts:259
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/record_event.ts:304
+#: service/models/record_event.ts:310
 msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr ""
 
-#: service/models/record_event.ts:298
+#: service/models/record_event.ts:304
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr ""
 
-#: service/models/record_event.ts:263
+#: service/models/record_event.ts:269
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/record_event.ts:338
+#: service/models/record_event.ts:344
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr ""
 
-#: service/models/record_event.ts:345
+#: service/models/record_event.ts:351
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr ""
 
-#: service/models/record_event.ts:278
+#: service/models/record_event.ts:284
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Type"
 msgstr ""
@@ -82,7 +82,7 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/pages/RecordEventList.vue:13
+#: web/pages/RecordEventList.vue:14
 msgctxt "web/pages/RecordEventList"
 msgid "Record Events"
 msgstr ""
@@ -112,8 +112,18 @@ msgctxt "web/views/RecordEventFormView"
 msgid "Record Event"
 msgstr ""
 
+#: web/views/RecordEventFormView.vue:24
+msgctxt "web/views/RecordEventFormView"
+msgid "System"
+msgstr ""
+
 #: web/views/record_event_actions.ts:11
 msgctxt "web/views/RecordEventListView"
 msgid "Open Record Event"
+msgstr ""
+
+#: web/views/RecordEventListView.vue:22
+msgctxt "web/views/RecordEventListView"
+msgid "System"
 msgstr ""
 
