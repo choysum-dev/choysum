@@ -6,6 +6,7 @@ import { createModelStore as defaultCreateModelStore } from '@/web/web/stores/re
 import type { PostMessageReq } from '@/message/service/models/message';
 import type { FollowRecordReq, UnfollowRecordReq } from '@/message/service/models/follower';
 import type { SearchInboxOptions } from '@/message/service/models/notification';
+import type { SearchByRecordOptions } from '@/core/service';
 import type {
   ChatterMessageRow,
   ChatterRecordEventRow,
@@ -18,13 +19,25 @@ export type ChatterStoreDeps = {
   createModelStore?: CreateModelStore;
 };
 
+export type ChatterSearchByRecordOptions = SearchByRecordOptions;
+
 type MessageStoreLike = {
   Post: (req: PostMessageReq) => Promise<ChatterMessageRow>;
-  SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<ChatterMessageRow[]>;
+  SearchByRecord: (
+    model: string,
+    resId: string,
+    fields: readonly string[],
+    options?: ChatterSearchByRecordOptions
+  ) => Promise<ChatterMessageRow[]>;
 };
 
 type RecordEventStoreLike = {
-  SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<ChatterRecordEventRow[]>;
+  SearchByRecord: (
+    model: string,
+    resId: string,
+    fields: readonly string[],
+    options?: ChatterSearchByRecordOptions
+  ) => Promise<ChatterRecordEventRow[]>;
 };
 
 type FollowerStoreLike = {

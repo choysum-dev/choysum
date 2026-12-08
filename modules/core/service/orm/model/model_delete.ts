@@ -46,6 +46,9 @@ export class DeleteOperations {
     // Field tracking → audit.RecordEvent (fail-closed). Append after a successful
     // delete so a rejected delete cannot leave orphan unlink events. Capture the
     // tracking error so purge / upstream still run, then rethrow.
+    // Model-level ordering: Append runs after repository delete. They are not
+    // one shared unit of work here; an enclosing request transaction may still
+    // roll both back if the tracking error escapes the RPC.
     let trackingError: unknown;
     for (const row of oldRows || []) {
       try {

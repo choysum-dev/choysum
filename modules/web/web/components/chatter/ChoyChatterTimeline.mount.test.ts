@@ -135,6 +135,100 @@ describe('ChoyChatterTimeline mount', () => {
     created.unmount();
   });
 
+  test('load-more control renders when hasMoreOlder and hides otherwise', async () => {
+    const withMore = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: true,
+        loadingMore: true,
+        loadMoreLabel: 'Load earlier activity',
+        loadingMoreLabel: 'Loading...',
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    const btn = withMore.q('[data-anchor="choy.chatter.timeline.load-more"]');
+    expect(btn).not.toBeNull();
+    expect(btn?.textContent || '').toContain('Loading...');
+    expect((btn as HTMLButtonElement | null)?.disabled).toBe(true);
+    withMore.unmount();
+
+    const idle = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: true,
+        loadingMore: false,
+        loadMoreLabel: 'Load earlier activity',
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    const idleBtn = idle.q('[data-anchor="choy.chatter.timeline.load-more"]') as HTMLButtonElement | null;
+    expect(idleBtn).not.toBeNull();
+    expect(idleBtn?.textContent || '').toContain('Load earlier activity');
+    idleBtn!.click();
+    await flushPromises();
+    idle.unmount();
+
+    const withoutMore = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: false,
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    expect(withoutMore.q('[data-anchor="choy.chatter.timeline.load-more"]')).toBeNull();
+    withoutMore.unmount();
+
+    const failed = mountApp(ChoyChatterTimeline as any, {
+      props: {
+        hasMoreOlder: true,
+        loadMoreError: 'load more failed',
+        entries: [
+          {
+            kind: 'message',
+            id: 'm1',
+            at: Date.UTC(2024, 0, 2, 12, 0, 0),
+            type: 'comment',
+            body: 'First',
+            authorUid: 'u1',
+          },
+        ],
+      },
+    });
+    await flushPromises();
+    expect(failed.q('[data-anchor="choy.chatter.timeline.load-more-error"]')?.textContent || '').toContain(
+      'load more failed',
+    );
+    expect(failed.q('[data-slot=message-scroller]')).not.toBeNull();
+    failed.unmount();
+  });
+
   test('populated timeline mounts MessageScroller items for each entry', async () => {
     const mounted = mountApp(ChoyChatterTimeline as any, {
       props: {

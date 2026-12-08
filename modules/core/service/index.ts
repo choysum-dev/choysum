@@ -24,6 +24,7 @@ export {
   AttachmentOwnerMixin,
   MessageThreadModel,
   PolymorphicRecordModel,
+  SEARCH_BY_RECORD_MAX_LIMIT,
   type AttachmentOwnerBindReq,
   type AttachmentOwnerBindResp,
   type AttachmentOwnerDownloadDisposition,
@@ -33,4 +34,6 @@ export {
   type MessageThreadFollowReq,
   type MessageThreadPostReq,
   type MessageThreadUnfollowReq,
+  type SearchByRecordBefore,
+  type SearchByRecordOptions,
 } from './mixins';

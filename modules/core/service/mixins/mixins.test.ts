@@ -268,3 +268,84 @@ test('PolymorphicRecordModel: SearchByRecord hits default hooks on bare subclass
   const rows = await FullBare.SearchByRecord('partner.Partner', 'r1');
   expect(rows).toEqual([{ Id: 'ok' }]);
 });
+
+test('PolymorphicRecordModel: SearchByRecord limit + before keyset', async () => {
+  const PolyBase = PolymorphicRecordModel as any;
+  const calls: Array<{ condition: any; options: any }> = [];
+
+  class Paged extends PolyBase {
+    static Search = async (condition: unknown, options?: any) => {
+      calls.push({ condition, options });
+      // Newest-first page: id3, id2 (desc); SearchByRecord reverses to asc.
+      return [
+        { Id: 'id3', CreatedAt: '2024-01-03T00:00:00.000Z' },
+        { Id: 'id2', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      ];
+    };
+    protected static raisePolymorphicInvalidArgument(message: string): never {
+      throw new Error(message);
+    }
+    protected static async assertPolymorphicTargetReadable(): Promise<void> {
+      // allow
+    }
+  }
+
+  const limited = await Paged.SearchByRecord('partner.Partner', 'r1', ['Id', 'CreatedAt'], {
+    limit: 2,
+  });
+  expect(limited.map((r: any) => r.Id)).toEqual(['id2', 'id3']);
+  expect(calls[0]?.options?.limit).toBe(2);
+  expect(calls[0]?.options?.orderBy).toEqual([
+    { field: 'CreatedAt', order: 'desc' },
+    { field: 'Id', order: 'desc' },
+  ]);
+  expect(calls[0]?.condition?.And?.slice(0, 2)).toEqual([
+    ['Model', '=', 'partner.Partner'],
+    ['ResId', '=', 'r1'],
+  ]);
+
+  calls.length = 0;
+  await Paged.SearchByRecord('partner.Partner', 'r1', undefined, {
+    limit: 2,
+    fields: ['Id'],
+    before: { CreatedAt: '2024-01-02T00:00:00.000Z', Id: 'id2' },
+  });
+  const beforeOr = calls[0]?.condition?.And?.[2]?.Or;
+  expect(beforeOr?.[0]).toEqual(['CreatedAt', '<', '2024-01-02T00:00:00.000Z']);
+  expect(beforeOr?.[1]?.And).toEqual([
+    ['CreatedAt', '=', '2024-01-02T00:00:00.000Z'],
+    ['Id', '<', 'id2'],
+  ]);
+  expect(calls[0]?.options?.fields).toEqual(['Id']);
+
+  calls.length = 0;
+  const epoch = Date.parse('2024-01-02T00:00:00.000Z');
+  await Paged.SearchByRecord('partner.Partner', 'r1', ['Id'], {
+    limit: 2,
+    before: { CreatedAt: epoch, Id: 'id2' },
+  });
+  const epochOr = calls[0]?.condition?.And?.[2]?.Or;
+  expect(epochOr?.[0]).toEqual(['CreatedAt', '<', '2024-01-02T00:00:00.000Z']);
+  expect(epochOr?.[1]?.And?.[0]).toEqual(['CreatedAt', '=', '2024-01-02T00:00:00.000Z']);
+
+  calls.length = 0;
+  await Paged.SearchByRecord('partner.Partner', 'r1', ['Id'], { limit: 9999 });
+  expect(calls[0]?.options?.limit).toBe(200);
+
+  calls.length = 0;
+  class Unbounded extends PolyBase {
+    static Search = async (_c: unknown, options?: any) => {
+      calls.push({ condition: _c, options });
+      return [{ Id: 'all' }];
+    };
+    protected static raisePolymorphicInvalidArgument(message: string): never {
+      throw new Error(message);
+    }
+    protected static async assertPolymorphicTargetReadable(): Promise<void> {
+      // allow
+    }
+  }
+  await Unbounded.SearchByRecord('partner.Partner', 'r1');
+  expect(calls[0]?.options?.limit).toBeUndefined();
+  expect(calls[0]?.options?.orderBy).toEqual({ field: 'CreatedAt', order: 'asc' });
+});

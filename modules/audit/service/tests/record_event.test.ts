@@ -339,6 +339,11 @@ test('audit.RecordEvent: AppendMany shares ChangeSetId and publishes one tip', a
     expect(published[0].topic).toBe(TOPIC_AUDIT_RECORD_EVENT_APPENDED);
     expect(published[0].payload.changeSetId).toBe(String((rows[0] as any).ChangeSetId));
     expect(published[0].payload.recordEventId).toBe((rows[0] as any).Id);
+    const tipAt = published[0].at;
+    const rowAt = new Date((rows[0] as any).CreatedAt).getTime();
+    expect(typeof tipAt).toBe('number');
+    expect(Number.isFinite(tipAt)).toBe(true);
+    expect(tipAt).toBe(rowAt);
   });
 });
 
@@ -432,6 +437,8 @@ test('audit.RecordEvent: Append publishes tip even with restricted return fields
     expect(published[0].payload.model).toBe('base.UoM');
     expect(published[0].payload.resId).toBe(resId);
     expect(String(published[0].payload.recordEventId || '')).toBeTruthy();
+    expect(typeof published[0].at).toBe('number');
+    expect(Number.isFinite(published[0].at)).toBe(true);
   });
 });
 

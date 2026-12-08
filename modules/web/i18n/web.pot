@@ -102,30 +102,36 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:282
+#: web/components/chatter/ChoyChatter.vue:300
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s changed from %s to %s"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:287
+#: web/components/chatter/ChoyChatter.vue:305
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s minutes ago"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:284
+#: web/components/chatter/ChoyChatter.vue:302
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Action: %s"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:76
+#: web/components/chatter/ChoyChatter.vue:80
 #: web/components/view/ChoyFormView.vue:82
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Activity"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:285
+#: web/components/chatter/ChoyChatter.vue:303
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Field"
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:16
+#: web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
+msgid "Load earlier activity"
 msgstr ""
 
 #: web/components/chatter/ChoyChatter.vue:16
@@ -137,35 +143,41 @@ msgstr ""
 #: web/components/chatter/ChoyChatter.vue:16
 #: web/components/chatter/ChoyChatter.vue:28
 msgctxt "web/components/chatter/ChoyChatter"
+msgid "Loading..."
+msgstr ""
+
+#: web/components/chatter/ChoyChatter.vue:16
+#: web/components/chatter/ChoyChatter.vue:28
+msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:280
+#: web/components/chatter/ChoyChatter.vue:298
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record created"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:281
+#: web/components/chatter/ChoyChatter.vue:299
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record removed"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:288
+#: web/components/chatter/ChoyChatter.vue:306
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show %s more fields"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:289
+#: web/components/chatter/ChoyChatter.vue:307
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show fewer fields"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:297
+#: web/components/chatter/ChoyChatter.vue:315
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "System"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:286
+#: web/components/chatter/ChoyChatter.vue:304
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "just now"
 msgstr ""

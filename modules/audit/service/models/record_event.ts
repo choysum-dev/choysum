@@ -457,11 +457,14 @@ export default class RecordEvent extends PolymorphicRecordModel {
     const createFields: FieldSelection<RecordEvent> =
       returnFields.length === 0
         ? ['*']
-        : (Array.from(new Set<string>([...returnFields.map(String), 'Id'])) as FieldSelection<RecordEvent>);
+        : (Array.from(
+            new Set<string>([...returnFields.map(String), 'Id', 'CreatedAt'])
+          ) as FieldSelection<RecordEvent>);
     const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
       hint: 'audit.RecordEvent.AppendMany',
     });
-    const firstId = String((created[0] as { Id?: unknown } | undefined)?.Id || '').trim();
+    const first = created[0] as { Id?: unknown; CreatedAt?: Date | string | number | null } | undefined;
+    const firstId = String(first?.Id || '').trim();
     if (!firstId) {
       throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created row without Id' });
     }
@@ -470,6 +473,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
       Model: model,
       ResId: resId,
       ChangeSetId: changeSetId,
+      CreatedAt: first?.CreatedAt,
     });
     return created.map(
       row => projectToSelection(row as object, returnFields) as RowOrProjected<RecordEvent, F>

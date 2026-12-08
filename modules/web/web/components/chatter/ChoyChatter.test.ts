@@ -30,10 +30,14 @@ import { setChatterModelStoreFactoryForTest } from './chatterModelStore';
 describe('ChoyChatter', () => {
   const refresh = fnRecorder(async () => undefined);
   const refreshUnlessKnown = fnRecorder(async () => undefined);
+  const loadMoreOlder = fnRecorder(async () => undefined);
   const upsertMessageEntry = fnRecorder(() => undefined);
   const entries = ref<any[]>([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
+  const hasMoreOlder = ref(false);
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const SearchByRecord = fnRecorder(async () => [] as any[]);
   const Follow = fnRecorder(async () => ({ UserId: 'usr_test' }));
   const Unfollow = fnRecorder(async () => 1);
@@ -52,11 +56,15 @@ describe('ChoyChatter', () => {
     setActivePinia(pinia);
     refresh.mockClear();
     refreshUnlessKnown.mockClear();
+    loadMoreOlder.mockClear();
     upsertMessageEntry.mockClear();
     composerClear.mockClear();
     entries.value = [];
     loading.value = false;
+    loadingMore.value = false;
+    hasMoreOlder.value = false;
     error.value = null;
+    loadMoreError.value = null;
     SearchByRecord.mockReset();
     Follow.mockReset();
     Unfollow.mockReset();
@@ -124,8 +132,16 @@ describe('ChoyChatter', () => {
       },
     });
     stubSfc(ChoyChatterTimeline as any, {
-      props: ['entries', 'loading', 'error', 'resolveAuthorLabel'],
-      setup(props: any) {
+      props: [
+        'entries',
+        'loading',
+        'loadingMore',
+        'hasMoreOlder',
+        'error',
+        'resolveAuthorLabel',
+      ],
+      emits: ['loadMore'],
+      setup(props: any, { emit }: any) {
         return () =>
           h('div', { class: 'timeline' }, [
             h('span', { class: 'system-label' }, props.resolveAuthorLabel?.(null)),
@@ -134,6 +150,11 @@ describe('ChoyChatter', () => {
             h('span', { class: 'timeline-loading' }, props.loading ? 'loading' : 'ready'),
             h('span', { class: 'timeline-error' }, props.error || ''),
             h('span', { class: 'timeline-count' }, String((props.entries || []).length)),
+            h('button', {
+              type: 'button',
+              class: 'timeline-load-more',
+              onClick: () => emit('loadMore'),
+            }),
           ]);
       },
     });
@@ -154,9 +175,13 @@ describe('ChoyChatter', () => {
       [UseChatterTimelineKey]: () => ({
         entries,
         loading,
+        loadingMore,
+        hasMoreOlder,
         error,
+        loadMoreError,
         refresh,
         refreshUnlessKnown,
+        loadMoreOlder,
         upsertMessageEntry,
       }),
       [UseChatterThreadTipsKey]: () => undefined,
@@ -414,6 +439,45 @@ describe('ChoyChatter', () => {
     await tipRefresh?.({ messageId: 'tip-msg' });
     expect(refreshUnlessKnown.calls.length).toBe(1);
     expect(refreshUnlessKnown.calls[0]?.[0]).toBe('tip-msg');
+    mounted.unmount();
+  });
+
+  test('bindStore: load-more triggers timeline loadMoreOlder; chrome mode emits loadMore', async () => {
+    const bound = mountBound();
+    await flushPromises();
+    loadMoreOlder.mockClear();
+    bound.click('.timeline-load-more');
+    await flushPromises();
+    expect(loadMoreOlder.calls.length).toBe(1);
+    bound.unmount();
+
+    const chromeLoadMore = fnRecorder();
+    const { mounted: chrome } = mountChrome({
+      entries: [{ kind: 'message', id: 'm1', at: 1, type: 'comment', body: 'hi', authorUid: 'u1' }],
+      hasMoreOlder: true,
+    });
+    // Remount with listener — mountChrome's on bag is fixed; click path uses Host emit.
+    chrome.unmount();
+    const mounted = mountApp(ChoyChatter as any, {
+      props: {
+        model: 'partner.Partner',
+        resId: 'res_1',
+        entries: [{ kind: 'message', id: 'm1', at: 1, type: 'comment', body: 'hi', authorUid: 'u1' }],
+        hasMoreOlder: true,
+        currentUserId: 'usr_test',
+        currentUserName: 'Tester',
+      },
+      reactiveProps: true,
+      plugins: [pinia],
+      provide: storeProvide(),
+      on: { onLoadMore: () => chromeLoadMore() },
+    });
+    await flushPromises();
+    loadMoreOlder.mockClear();
+    mounted.click('.timeline-load-more');
+    await flushPromises();
+    expect(loadMoreOlder.calls.length).toBe(0);
+    expect(chromeLoadMore.calls.length).toBe(1);
     mounted.unmount();
   });
 
