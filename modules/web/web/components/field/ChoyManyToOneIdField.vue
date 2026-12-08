@@ -62,14 +62,16 @@ SPDX-License-Identifier: Apache-2.0
         :class="
           isDisplayOpenable(fieldValue().value)
             ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
-            : 'text-foreground'
+            : displayLabelFor(fieldValue().value)
+              ? 'text-foreground'
+              : 'text-muted-foreground'
         "
         :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
         :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
         @click="onDisplayValueClick(fieldValue().value as any, $event)"
         @keydown="onDisplayValueKeydown(fieldValue().value as any, $event)"
       >
-        {{ getDisplayLabel(fieldValue().value) }}
+        {{ displayLabelFor(fieldValue().value) }}
       </span>
     </template>
   </ChoyFieldBase>
@@ -208,11 +210,14 @@ const props = withDefaults(
 
     // Ref-specific props.
     targetModel?: string;
+    /** Display-mode text when the id is empty (e.g. audit Actor → System). */
+    emptyDisplay?: string;
   }>(),
   {
     rules: () => [],
     clearable: true,
     placeholder: '',
+    emptyDisplay: '',
     pageSize: 20,
     formItemProps: () => ({}),
     vColumnProps: () => ({}),
@@ -385,6 +390,14 @@ function getDisplayLabel(val: any): string {
   }
 
   return '';
+}
+
+/** Display label, or emptyDisplay when the relation id is unset. */
+function displayLabelFor(val: any): string {
+  const label = getDisplayLabel(val);
+  if (label) return label;
+  const fallback = typeof props.emptyDisplay === 'string' ? props.emptyDisplay.trim() : '';
+  return fallback;
 }
 
 function getDisplayId(val: any): string {

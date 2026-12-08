@@ -338,13 +338,15 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
 
-    <ChoyChatter
-      v-if="chatterResId"
-      :key="chatterResId"
-      bind-store
-      model="sandbox.SandboxRecord"
-      :res-id="chatterResId"
-    />
+    <template #footer>
+      <ChoyChatter
+        v-if="chatterResId"
+        :key="chatterResId"
+        bind-store
+        model="sandbox.SandboxRecord"
+        :res-id="chatterResId"
+      />
+    </template>
   </ChoyFormView>
 </template>
 

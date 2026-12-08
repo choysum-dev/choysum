@@ -6,11 +6,17 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <div
     v-if="chatterVisible"
-    class="choy-chatter mt-3.5"
+    class="choy-chatter"
+    :class="
+      surface === 'canvas'
+        ? 'px-[var(--choy-view-sheet-pad)] pb-[var(--choy-view-sheet-pad)]'
+        : undefined
+    "
     data-anchor="choy.chatter"
     data-region="chatter"
+    :data-surface="surface"
   >
-    <ChoyCard>
+    <ChoyCard v-if="surface === 'card'">
       <template #header>
         <div class="flex w-full items-center justify-between gap-3 font-semibold">
           <span>{{ resolvedTitle }}</span>
@@ -26,16 +32,7 @@ SPDX-License-Identifier: Apache-2.0
         </div>
       </template>
 
-      <ChoyChatterComposer
-        v-if="composerVisible"
-        ref="composerRef"
-        class="mb-3"
-        :disabled="disabled"
-        :posting="resolvedPosting"
-        :error="resolvedPostError"
-        @post="onPost"
-      />
-
+      <!-- Ascending timeline: composer after the feed, next to the newest entries. -->
       <ChoyChatterTimeline
         :entries="resolvedEntries"
         :loading="resolvedLoading"
@@ -47,7 +44,54 @@ SPDX-License-Identifier: Apache-2.0
         :loading-label="_t('Loading activity...')"
         :empty-label="_t('No activity yet')"
       />
+
+      <ChoyChatterComposer
+        v-if="composerVisible"
+        ref="composerRef"
+        class="mt-3"
+        :disabled="disabled"
+        :posting="resolvedPosting"
+        :error="resolvedPostError"
+        @post="onPost"
+      />
     </ChoyCard>
+
+    <div v-else class="flex flex-col gap-2">
+      <div class="flex w-full items-center justify-between gap-2">
+        <span class="text-sm font-semibold tracking-tight text-foreground">{{ resolvedTitle }}</span>
+        <ChoyChatterFollowerBar
+          :following="resolvedFollowing"
+          :follower-count="resolvedFollowerCount"
+          :loading="resolvedFollowersLoading"
+          :disabled="disabled"
+          :can-toggle="canToggleFollow"
+          @follow="onFollow"
+          @unfollow="onUnfollow"
+        />
+      </div>
+
+      <!-- Ascending timeline: composer after the feed, next to the newest entries. -->
+      <ChoyChatterTimeline
+        :entries="resolvedEntries"
+        :loading="resolvedLoading"
+        :error="resolvedError"
+        :resolve-author-label="resolveAuthorLabel"
+        :resolve-author-avatar="resolveAuthorAvatar"
+        :resolve-field-label="resolveFieldLabel"
+        :record-event-labels="recordEventLabels"
+        :loading-label="_t('Loading activity...')"
+        :empty-label="_t('No activity yet')"
+      />
+
+      <ChoyChatterComposer
+        v-if="composerVisible"
+        ref="composerRef"
+        :disabled="disabled"
+        :posting="resolvedPosting"
+        :error="resolvedPostError"
+        @post="onPost"
+      />
+    </div>
   </div>
 </template>
 
@@ -100,6 +144,11 @@ const props = withDefaults(
     currentUserId?: string | null;
     currentUserName?: string | null;
     title?: string;
+    /**
+     * Visual surface. `canvas` (default) sits on the shell under the sheet
+     * (Form #footer). `card` wraps content in ChoyCard for standalone hosts.
+     */
+    surface?: 'canvas' | 'card';
   }>(),
   {
     resId: '',
@@ -117,6 +166,7 @@ const props = withDefaults(
     currentUserId: null,
     currentUserName: null,
     title: undefined,
+    surface: 'canvas',
   },
 );
 

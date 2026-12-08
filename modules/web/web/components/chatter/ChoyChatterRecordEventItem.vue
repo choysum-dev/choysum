@@ -48,9 +48,9 @@ SPDX-License-Identifier: Apache-2.0
         v-else-if="isAction"
         variant="outline"
         align="start"
-        class="border-s-[3px] border-s-info bg-muted/40"
+        class="border-border/70 bg-muted/20"
       >
-        <BubbleContent class="wrap-break-word text-foreground/90">
+        <BubbleContent class="wrap-break-word text-foreground/80">
           {{ actionSummary }}
         </BubbleContent>
       </Bubble>
@@ -59,10 +59,10 @@ SPDX-License-Identifier: Apache-2.0
         v-else
         variant="outline"
         align="start"
-        class="border-s-[3px] border-s-info bg-muted/40"
+        class="border-border/70 bg-muted/20"
         :aria-label="updateAriaLabel"
       >
-        <BubbleContent class="flex flex-col gap-1 text-foreground/90">
+        <BubbleContent class="flex flex-col gap-0.5 text-foreground/80">
           <div
             v-for="(change, index) in changeLines"
             :key="`${change.field}:${index}`"

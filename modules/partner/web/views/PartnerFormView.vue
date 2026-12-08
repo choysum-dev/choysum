@@ -203,9 +203,17 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyTab>
         </ChoyTabs>
       </ChoyCard>
-
-      <ChoyChatter v-if="props.recordId" :key="props.recordId" bind-store model="partner.Partner" :res-id="props.recordId" />
     </div>
+
+    <template #footer>
+      <ChoyChatter
+        v-if="props.recordId"
+        :key="props.recordId"
+        bind-store
+        model="partner.Partner"
+        :res-id="props.recordId"
+      />
+    </template>
   </ChoyFormView>
 </template>
 

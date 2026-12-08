@@ -115,6 +115,52 @@ describe('ChoyViewContainer', () => {
     numeric.unmount();
   });
 
+  test('scrollRegions=body+footer wraps sheet and footer in one scroller', async () => {
+    const mounted = mountApp(ChoyViewContainer as any, {
+      props: { scrollRegions: 'body+footer', class: 'gap-2' },
+      slots: {
+        header: () => h('div', { 'data-testid': 'hdr' }, 'H'),
+        default: () => h('div', { 'data-testid': 'body' }, 'B'),
+        footer: () => h('div', { 'data-testid': 'ftr' }, 'F'),
+      },
+    });
+    await flushPromises();
+    const scroll = mounted.q('[data-slot=view-scroll]') as HTMLElement | null;
+    expect(scroll).not.toBeNull();
+    expect(scroll!.className).toContain('overflow-y-auto');
+    expect(scroll!.className).toContain('gap-2');
+    const body = mounted.q('[data-slot=view-body]') as HTMLElement | null;
+    expect(body!.className).toContain('shrink-0');
+    expect(body!.className.split(/\s+/)).not.toContain('flex-1');
+    expect(body!.className).not.toContain('overflow-hidden');
+    expect(body!.parentElement).toBe(scroll);
+    const footer = mounted.q('[data-slot=view-footer]') as HTMLElement | null;
+    expect(footer).not.toBeNull();
+    expect(footer!.className).toContain('mx-[var(--choy-view-sheet-gutter)]');
+    expect(footer!.parentElement).toBe(scroll);
+    expect(footer!.querySelector('[data-testid=ftr]')?.textContent).toBe('F');
+    mounted.unmount();
+  });
+
+  test('default scrollRegions=body keeps footer outside the sheet scroller', async () => {
+    const mounted = mountApp(ChoyViewContainer as any, {
+      slots: {
+        default: () => h('div', { 'data-testid': 'body' }, 'B'),
+        footer: () => h('div', { 'data-testid': 'ftr' }, 'F'),
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-slot=view-scroll]')).toBeNull();
+    const body = mounted.q('[data-slot=view-body]') as HTMLElement | null;
+    expect(body!.className).toContain('flex-1');
+    expect(body!.className).toContain('overflow-hidden');
+    const footer = mounted.q('[data-slot=view-footer]') as HTMLElement | null;
+    expect(footer).not.toBeNull();
+    expect(footer!.parentElement).toBe(body!.parentElement);
+    expect(footer!.parentElement).not.toBe(body);
+    mounted.unmount();
+  });
+
   test('omits header/footer wrappers when those slots are empty', async () => {
     const omitted = mountApp(ChoyViewContainer as any, {
       slots: { default: () => h('div', { 'data-testid': 'body' }, 'only') },

@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Action" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="ActorId" />
+          <ChoyManyToOneIdField :store="store" prop="ActorId" :empty-display="systemActorLabel" />
         </ChoyCol>
         <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="CompanyId" />
@@ -78,6 +78,7 @@ import {
 
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
+const systemActorLabel = _t('System');
 
 const props = defineProps<{
   store?: ModelStore<RecordEvent>;

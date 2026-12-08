@@ -23,6 +23,7 @@ SPDX-License-Identifier: Apache-2.0
     :mode="formBusyMode"
     :sheet-surface="!isEmbedded"
     :sheet-pad="isEmbedded ? 'none' : 'form'"
+    :scroll-regions="isEmbedded ? 'body' : 'body+footer'"
     :busy-host-class="formSheetHostClass"
     :busy-host-attrs="{
       'data-anchor': isSettingsPresentation ? 'choy.settings.sheet' : 'choy.form-view',
@@ -276,6 +277,14 @@ SPDX-License-Identifier: Apache-2.0
     >
       <slot :form-data="exposedFormData" :view-mode="viewMode" :loading="loading" />
     </form>
+
+    <!--
+      Paper-outside collaboration (ChoyChatter, future strips) uses #footer →
+      view-footer. Keep fields / notebook / O2M in default only.
+    -->
+    <template v-if="slots.footer" #footer>
+      <slot name="footer" />
+    </template>
   </ChoyViewBase>
 </template>
 
@@ -453,8 +462,8 @@ const hasSettingsDirty = computed(
 // =============================
 // Section 4: View layout notes
 // =============================
-// The shell fills the workspace. Field, notebook, and chatter content scroll
-// inside the form body rather than the page shell.
+// The shell fills the workspace. Sheet fields and #footer (e.g. Chatter) share
+// one page scroller under a fixed Action Bar.
 
 // =============================
 // Section 5: Slots declaration
@@ -496,6 +505,11 @@ defineSlots<{
   trailing(): any;
   /** Extra items inside the title ⋮ menu. */
   'title-menu'(): any;
+  /**
+   * Paper-outside region (view-footer). Put ChoyChatter and similar strips here,
+   * not in default.
+   */
+  footer(): any;
   default(props: { formData: Partial<ClientModel<T>>; viewMode: ViewMode; loading: boolean }): any;
 }>();
 
@@ -641,8 +655,16 @@ const resolvedResolveRecordIdFromRoute = computed<boolean>(() =>
 const formViewBaseClass = computed(() =>
   !isEmbedded.value ? 'choy-form-view gap-2' : 'choy-form-view',
 );
+/**
+ * Page Form scrolls sheet+footer as one column (ViewContainer body+footer).
+ * Embedded keeps an inner body scroller (dialog / nested hosts).
+ */
 const formSheetHostClass = computed(() =>
-  cn('min-h-0 flex-1 overflow-y-auto', !isEmbedded.value && 'choy-form-view__sheet'),
+  cn(
+    isEmbedded.value
+      ? 'min-h-0 flex-1 overflow-y-auto'
+      : 'min-w-0 choy-form-view__sheet',
+  ),
 );
 // Explicit createTo (incl. false) always wins. Embedded / settings / picker skip index fallback.
 const resolvedCreateTo = useResolvedCreateTo(

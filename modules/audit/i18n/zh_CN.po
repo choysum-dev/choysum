@@ -106,6 +106,16 @@ msgctxt "web/views/RecordEventFormView"
 msgid "Record Event"
 msgstr "记录事件"
 
+#: web/views/RecordEventFormView.vue
+msgctxt "web/views/RecordEventFormView"
+msgid "System"
+msgstr "系统"
+
+#: web/views/RecordEventListView.vue
+msgctxt "web/views/RecordEventListView"
+msgid "System"
+msgstr "系统"
+
 #: web/views/record_event_actions.ts:11
 msgctxt "web/views/RecordEventListView"
 msgid "Open Record Event"

@@ -274,6 +274,54 @@ describe('ChoyChatter', () => {
     mounted.unmount();
   });
 
+  test('defaults to canvas surface without ChoyCard wrapper', async () => {
+    const { mounted } = mountChrome();
+    const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+    expect(root).not.toBeNull();
+    expect(root!.getAttribute('data-surface')).toBe('canvas');
+    expect(mounted.q('.choy-chatter-card')).toBeNull();
+    // Match in-sheet content pad so footer chatter does not hug the gutter edges.
+    expect(root!.className).toContain('px-[var(--choy-view-sheet-pad)]');
+    expect(mounted.text()).toContain('Activity');
+    mounted.unmount();
+  });
+
+  test('surface=card wraps content in ChoyCard', async () => {
+    const { mounted } = mountChrome({ surface: 'card' });
+    const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+    expect(root!.getAttribute('data-surface')).toBe('card');
+    expect(mounted.q('.choy-chatter-card')).not.toBeNull();
+    expect(root!.className).not.toContain('px-[var(--choy-view-sheet-pad)]');
+    mounted.unmount();
+  });
+
+  test('composer follows timeline for canvas and card (ascending feed)', async () => {
+    function expectComposerAfterTimeline(mounted: ReturnType<typeof mountApp>): void {
+      const root = mounted.q('[data-anchor="choy.chatter"]') as HTMLElement | null;
+      const timeline = mounted.q('.timeline') as HTMLElement | null;
+      const composer = mounted.q('.composer') as HTMLElement | null;
+      expect(root).not.toBeNull();
+      expect(timeline).not.toBeNull();
+      expect(composer).not.toBeNull();
+      const order: Element[] = [];
+      const walk = (el: Element) => {
+        order.push(el);
+        for (const child of Array.from(el.children)) walk(child as Element);
+      };
+      walk(root!);
+      expect(order.indexOf(timeline!)).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf(composer!)).toBeGreaterThan(order.indexOf(timeline!));
+    }
+
+    const canvas = mountChrome().mounted;
+    expectComposerAfterTimeline(canvas);
+    canvas.unmount();
+
+    const card = mountChrome({ surface: 'card' }).mounted;
+    expectComposerAfterTimeline(card);
+    card.unmount();
+  });
+
   test('chrome mode: renders props, emits post/follow/unfollow, hides composer', async () => {
     const { mounted, onPost, onFollow, onUnfollow } = mountChrome();
     expect(mounted.text()).toContain('Activity');
