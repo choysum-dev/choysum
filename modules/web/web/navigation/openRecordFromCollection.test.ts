@@ -7,6 +7,7 @@ import { applyIdToPathTemplate, canOpenDetailRow, resolveDetailPath } from './de
 import { openRecordFromCollection } from './openRecordFromCollection';
 import { peekOpenRecordPageTitle, clearOpenRecordPageTitle } from './prepareOpenRecordPage';
 import { snapshotFromListStore } from './snapshotFromListStore';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 
 test('applyIdToPathTemplate replaces :id and appends bare prefixes', () => {
@@ -205,7 +206,9 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   });
   expect(pushed[pushed.length - 1]).toEqual({ name: 'CountryDetail', params: { id: 'c' } });
 
-  // Failed push clears the seeded session.
+  // Failed push clears the seeded session and open-detail tip/title flash.
+  setActivePinia(createPinia());
+  useBreadcrumbStore().setPendingPageTitle('Stale Tip');
   openRecordFromCollection({
     router: { push: () => Promise.reject(new Error('aborted')) },
     to: '/base/countries/x',
@@ -218,10 +221,13 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
       ids: ['x'],
       windowStart: 0,
     },
+    record: { Id: 'x', DisplayName: 'Should Clear' },
   });
+  expect(peekOpenRecordPageTitle('x')).toBe('Should Clear');
   await Promise.resolve();
   await Promise.resolve();
   expect(useRecordSetStore().active).toBeNull();
+  expect(peekOpenRecordPageTitle('x')).toBe('');
 
   // Fulfilled NavigationFailure also clears the seed for that open.
   const VueRouter = await import('vue-router');
