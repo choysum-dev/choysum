@@ -214,6 +214,57 @@
       }
     },
     {
+      "name": "rma_base_user_message_create_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Message/Create"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_create_many_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Message/CreateMany"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_copy_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Message/Copy"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
       "name": "rma_base_user_message_notification_search_inbox",
       "application": "auth",
       "model": "RoleMethodAccess",

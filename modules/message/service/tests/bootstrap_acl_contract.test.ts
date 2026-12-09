@@ -41,7 +41,7 @@ function baseUserRmaByService(): Map<string, BootstrapRecord[]> {
   return map;
 }
 
-const BARE_MESSAGE_READ_DENY = [
+const BARE_MESSAGE_DENY = [
   'message.Message/Search',
   'message.Message/Browse',
   'message.Message/BrowseMany',
@@ -49,12 +49,25 @@ const BARE_MESSAGE_READ_DENY = [
   'message.Message/NameSearch',
   'message.Message/ReadGroup',
   'message.Message/ReadGroupCount',
+  'message.Message/Create',
+  'message.Message/CreateMany',
+  'message.Message/Copy',
 ] as const;
 
 const MESSAGE_CLIENT_ALLOW = ['message.Message/SearchByRecord', 'message.Message/Post'] as const;
 
-test('message bootstrap allows SearchByRecord/Post and denies bare Message reads for base_user', () => {
+function isBroaderDeny(row: BootstrapRecord): boolean {
+  if (row.values.Mode !== 'deny') return false;
+  const service = String(row.values.MetaServiceId?.serviceRef || '').trim();
+  if (service) return false;
+  const modelRef = String(row.values.MetaModelId?.modelRef || '').trim();
+  // Global deny (all scopes null) or model-scoped Message deny would block allow paths.
+  return !modelRef || modelRef === 'message.Message';
+}
+
+test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
   const byService = baseUserRmaByService();
+  const baseUserRma = records.filter(r => r.model === 'RoleMethodAccess' && isBaseUserRole(r));
 
   for (const service of MESSAGE_CLIENT_ALLOW) {
     const rows = byService.get(service) || [];
@@ -62,8 +75,9 @@ test('message bootstrap allows SearchByRecord/Post and denies bare Message reads
     // Deny-wins: an allow coexisting with deny would still block the client path.
     expect(rows.every(r => r.values.Mode !== 'deny')).toBe(true);
   }
+  expect(baseUserRma.some(isBroaderDeny)).toBe(false);
 
-  for (const service of BARE_MESSAGE_READ_DENY) {
+  for (const service of BARE_MESSAGE_DENY) {
     const rows = byService.get(service) || [];
     expect(rows.some(r => r.values.Mode === 'deny')).toBe(true);
     expect(rows.every(r => r.values.Mode !== 'allow')).toBe(true);
