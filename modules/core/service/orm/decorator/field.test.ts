@@ -759,7 +759,7 @@ test('Field decorator validates scale range 0..18', () => {
   }).toThrow('scale must be in 0..18');
 });
 
-test('Field decorator auto-fills scalar column defaults and skips DisplayName', () => {
+test('Field decorator auto-fills scalar column defaults; DisplayName stays virtual via SqlCompute', () => {
   class AutoScalarModel extends BaseModel {
     @Field({ type: 'int' } as any)
     Count!: number;
@@ -774,8 +774,9 @@ test('Field decorator auto-fills scalar column defaults and skips DisplayName', 
 
   // Scalar type without explicit column gets auto column
   expect(countMeta?.column).toBeDefined();
-  // DisplayName is excluded from auto-column
+  // Inherited BaseModel @SqlCompute keeps DisplayName virtual (no physical column)
   expect(dnMeta?.column).toBeUndefined();
+  expect(meta.sqlComputeHandlers?.has('DisplayName')).toBe(true);
 });
 
 test('Field decorator accepts translate on char/varchar/text and keeps size logical-only', () => {

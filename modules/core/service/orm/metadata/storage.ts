@@ -556,6 +556,26 @@ export class MetadataStorage {
       currentPrototype = Object.getPrototypeOf(currentPrototype);
     }
 
+    // Persisted @Compute wins over inherited @SqlCompute: drop SQL handler and ensure a column.
+    // Remaining SqlCompute fields stay virtual (no physical column), even if a subclass @Field auto-columned.
+    mergedComputeHandlers.forEach((handler, fieldKey) => {
+      const fieldName = String(handler?.field || fieldKey || '').trim();
+      if (!fieldName || handler?.store === false) return;
+      mergedSqlComputeHandlers.delete(fieldName);
+      const fieldMeta = mergedFields.get(fieldName);
+      if (fieldMeta && fieldMeta.column == null) {
+        mergedFields.set(fieldName, { ...fieldMeta, column: {} });
+      }
+    });
+    mergedSqlComputeHandlers.forEach((_handler, fieldKey) => {
+      const fieldName = String(fieldKey || '').trim();
+      if (!fieldName) return;
+      const fieldMeta = mergedFields.get(fieldName);
+      if (fieldMeta && fieldMeta.column != null) {
+        mergedFields.set(fieldName, { ...fieldMeta, column: undefined });
+      }
+    });
+
     // Cache the merged result.
     const result: ModelMetadata = {
       ...metadata,

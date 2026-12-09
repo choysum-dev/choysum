@@ -96,6 +96,8 @@ export function Compute<TModel extends BaseModel>(
       );
     }
 
+    const sqlComputeHandlers = new Map(prev.sqlComputeHandlers || []);
+
     if (options?.store === false) {
       if (existing && existing.column != null) {
         fields.set(fieldName, {
@@ -103,6 +105,17 @@ export function Compute<TModel extends BaseModel>(
           column: undefined,
         });
       }
+    } else {
+      // Persisted compute needs a physical column and overrides any SqlCompute on the same field.
+      if (existing) {
+        if (existing.column == null) {
+          fields.set(fieldName, {
+            ...existing,
+            column: {},
+          });
+        }
+      }
+      sqlComputeHandlers.delete(fieldName);
     }
 
     computeHandlers.set(fieldName, {
@@ -118,6 +131,7 @@ export function Compute<TModel extends BaseModel>(
       type: ctor,
       fields,
       computeHandlers,
+      sqlComputeHandlers,
     });
   };
 }
