@@ -6,6 +6,7 @@ package origin
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -78,8 +79,8 @@ func TestUpgradeSwitchSnapshot_RollbackRestoreParentMissing(t *testing.T) {
 
 func TestUpgradeSwitchSnapshot_CommitRemoveBackupFailure(t *testing.T) {
 	t.Parallel()
-	if os.Geteuid() == 0 {
-		t.Skip("root bypasses permission bits")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("permission-bit failure path is POSIX non-root only")
 	}
 
 	root := t.TempDir()
@@ -109,8 +110,8 @@ func TestUpgradeSwitchSnapshot_CommitRemoveBackupFailure(t *testing.T) {
 
 func TestReadWorkspaceModulesLock_UnreadableFile(t *testing.T) {
 	t.Parallel()
-	if os.Geteuid() == 0 {
-		t.Skip("root bypasses permission bits")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("permission-bit failure path is POSIX non-root only")
 	}
 
 	path := filepath.Join(t.TempDir(), "modules.lock.json")
