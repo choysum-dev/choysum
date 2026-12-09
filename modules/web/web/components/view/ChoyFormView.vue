@@ -782,17 +782,30 @@ const recordChromeTitle = computed(() => {
 
 const chromeTitle = computed(() => {
   const fromRecord = recordChromeTitle.value;
-  if (fromRecord) return fromRecord;
+  if (fromRecord) {
+    // Id-only titleProp labels (DisplayName/ResId fallback) use the hosted route title.
+    const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+    const resId = String(draft?.ResId ?? '').trim();
+    const rowId = String(draft?.Id ?? chromeRecordId.value).trim();
+    if ((resId && fromRecord === resId) || (rowId && fromRecord === rowId)) {
+      const hosted = String(hostedPageTitle.value || '').trim();
+      if (hosted) return hosted;
+    }
+    return fromRecord;
+  }
   // titleProp means a record label is expected — avoid flashing route/menu title.
   if (String(props.titleProp || '').trim()) return '';
   return String(hostedPageTitle.value || '').trim();
 });
 
-/** Align tip with record chrome title; never push hosted route/menu fallback into the tip. */
+/**
+ * Align tip with the resolved ActionBar title. immediate covers explicit pageTitle
+ * before draft load; titleProp keeps tip blank until a real label arrives.
+ */
 watch(
   () =>
     ({
-      title: recordChromeTitle.value,
+      title: chromeTitle.value,
       path: route.path,
       embedded: isEmbedded.value,
       settings: isSettingsPresentation.value,
@@ -811,7 +824,8 @@ watch(
       // Pinia / breadcrumb store may be absent in isolated Form mounts.
     }
     if (fromDraft && recordId) clearOpenRecordPageTitle(recordId);
-  }
+  },
+  { immediate: true }
 );
 
 // Guard the current submit channel from being captured by deeper nested FormView instances.

@@ -63,8 +63,9 @@ test('recordFieldTrackingEvents appends field/create/unlink and skips untracked 
 
     expect(appended.map(r => r.Events[0].Type)).toEqual(['create', 'update', 'unlink']);
     expect(appended[0].TargetDisplayName).toBe('n1');
-    expect(appended[1].TargetDisplayName).toBe('n2');
-    expect(appended[2].TargetDisplayName).toBe('n2');
+    // Update/delete omit write-entity hints (partial rows); dial resolves the label.
+    expect(appended[1].TargetDisplayName == null || appended[1].TargetDisplayName === '').toBe(true);
+    expect(appended[2].TargetDisplayName == null || appended[2].TargetDisplayName === '').toBe(true);
     expect(appended[1].Events[0].FieldName).toBe('Name');
     expect(appended[1].Events[0].OldValue).toEqual({ t: 'varchar', v: 'n1' });
     expect(appended[1].Events[0].NewValue).toEqual({ t: 'varchar', v: 'n2' });

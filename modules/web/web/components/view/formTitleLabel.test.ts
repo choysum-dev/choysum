@@ -22,7 +22,10 @@ test('normalizeFormTitleLabel: DisplayName / Name object', () => {
 });
 
 test('normalizeFormTitleLabel: falls back to first scalar map value', () => {
-  expect(normalizeFormTitleLabel({ Id: 'x', custom: '  Fallback  ' })).toBe('Fallback');
+  // Prefer-key miss: skip nested objects, then take the first non-empty scalar.
+  expect(normalizeFormTitleLabel({ nested: { zh_CN: 'skip' }, custom: '  Fallback  ' })).toBe(
+    'Fallback'
+  );
   expect(normalizeFormTitleLabel({ nested: { zh_CN: 'skip' }, blank: '  ' })).toBe('');
   expect(normalizeFormTitleLabel({})).toBe('');
 });

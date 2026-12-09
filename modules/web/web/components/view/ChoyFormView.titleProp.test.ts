@@ -6,6 +6,7 @@ import type { App } from 'vue';
 import * as VueRouter from 'vue-router';
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { createUiModelStore } from '@/web/web/stores/uiModelStore';
 import {
   clearFieldsByStore,
@@ -141,6 +142,46 @@ describe('ChoyFormView titleProp', () => {
 
     mounted.unmount();
     clearFieldsByStore(storeId);
+  });
+
+  test('tip sync uses explicit pageTitle immediately on non-embedded mounts', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const crumbs = useBreadcrumbStore();
+    crumbs.clearBreadcrumb();
+    crumbs.resetBreadcrumb('demo', 'List', '/demo/items');
+
+    const store = titledStore();
+    const { router } = createFeStubRouter({
+      route: {
+        path: '/demo/items/r1',
+        params: { id: 'r1' },
+        query: {},
+        meta: { pageKind: 'record', pageTitle: 'Route Title' },
+      },
+    });
+    const mounted = mountApp(ChoyFormView as any, {
+      props: {
+        store,
+        pageTitle: 'Custom Tip',
+        viewMode: 'display',
+        embedded: false,
+        showHeader: true,
+        showActions: false,
+        showMessages: false,
+        resolveRecordIdFromRoute: false,
+        recordId: 'r1',
+      },
+      plugins: [pinia, router as any, NoopLoading],
+      stubs: { Breadcrumb: true },
+    });
+    await flushPromises();
+    const tip = crumbs.breadcrumbStack[crumbs.breadcrumbStack.length - 1];
+    expect(tip?.kind).toBe('page');
+    expect(tip?.title).toBe('Custom Tip');
+    expect(tip?.path).toBe('/demo/items/r1');
+    mounted.unmount();
+    clearFieldsByStore(store.storeId);
   });
 
   test('titleProp prefers localStore then controller draft outside settings', async () => {

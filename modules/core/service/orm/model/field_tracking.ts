@@ -362,12 +362,16 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
 
   if (!events.length) return;
 
-  // Prefer label from the in-memory write entity. Create-after-create Append runs
-  // before a cross-app dial Search can reliably see the new row.
-  const targetDisplayName = pickRecordDisplayLabel(
-    (event.afterEntity || event.beforeEntity) as Record<string, unknown> | undefined,
-    resId
-  );
+  // Create-after-create Append runs before dial Search can see the new row, so stash
+  // a write-entity label. Update/delete entities may be partial — omit the hint and
+  // let Append resolve DisplayName via dial Search instead.
+  const targetDisplayName =
+    event.operation === 'create'
+      ? pickRecordDisplayLabel(
+          (event.afterEntity || event.beforeEntity) as Record<string, unknown> | undefined,
+          resId
+        )
+      : null;
 
   const payload = {
     Model: trackedModel,
