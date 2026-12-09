@@ -332,6 +332,8 @@ import {
   type CreateToProp,
 } from '@/web/web/navigation/modelRouteIndex';
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
+import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
+import { normalizeFormTitleLabel } from '@/web/web/components/view/formTitleLabel';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
 import type { ViewMode } from '@/web/web/components/view/viewScopeKeys';
@@ -442,6 +444,12 @@ const props = withDefaults(
     localStore?: UiModelStore | null;
     /** Settings presentation chrome; prefer this bag over scattering flat props. */
     settings?: ChoyFormSettingsBag;
+    /**
+     * Root model field used as page chrome title (from the form draft).
+     * Registered into Browse selection as a companion so it loads even when no
+     * field widget binds the same prop.
+     */
+    titleProp?: Extract<keyof T, string>;
     /** Form-level autocomplete; default off. Individual controls may still override. */
     autocomplete?: string;
   }>(),
@@ -456,6 +464,7 @@ const props = withDefaults(
     registerActionTarget: undefined,
     presentation: 'record',
     localStore: null,
+    titleProp: undefined,
     autocomplete: 'off',
   }
 );
@@ -693,9 +702,57 @@ const resolvedCreateTo = useResolvedCreateTo(
 );
 const slots = useSlots();
 const { pageTitle: hostedPageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(resolvedShowHeader);
+
+/** Keep titleProp in Browse selection before beginDisplay (companion: not an export column). */
+let registeredTitlePropKey = '';
+let registeredTitlePropStoreId = '';
+function syncTitlePropRegistration() {
+  const nextKey = String(props.titleProp ?? '').trim();
+  const nextStoreId = String((store as { storeId?: string } | undefined)?.storeId || '').trim();
+  if (registeredTitlePropKey && registeredTitlePropStoreId) {
+    if (registeredTitlePropKey === nextKey && registeredTitlePropStoreId === nextStoreId) return;
+    unregisterFieldPath(registeredTitlePropStoreId, registeredTitlePropKey);
+    registeredTitlePropKey = '';
+    registeredTitlePropStoreId = '';
+  }
+  if (!nextKey || !nextStoreId) return;
+  registerFieldPath(nextStoreId, nextKey, { companion: true });
+  registeredTitlePropKey = nextKey;
+  registeredTitlePropStoreId = nextStoreId;
+}
+syncTitlePropRegistration();
+watch(
+  () => [props.titleProp, (store as { storeId?: string } | undefined)?.storeId] as const,
+  () => {
+    syncTitlePropRegistration();
+  }
+);
+onBeforeUnmount(() => {
+  if (registeredTitlePropKey && registeredTitlePropStoreId) {
+    unregisterFieldPath(registeredTitlePropStoreId, registeredTitlePropKey);
+    registeredTitlePropKey = '';
+    registeredTitlePropStoreId = '';
+  }
+});
+
+const titleFromProp = computed(() => {
+  const key = String(props.titleProp ?? '').trim();
+  if (!key) return '';
+  if (props.localStore) {
+    return normalizeFormTitleLabel(props.localStore.getField(key));
+  }
+  if (isSettingsPresentation.value && props.draft && typeof props.draft === 'object') {
+    return normalizeFormTitleLabel(getDraftField(settingsDraftBag, key));
+  }
+  const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+  return normalizeFormTitleLabel(draft?.[key]);
+});
+
 const chromeTitle = computed(() => {
   const override = String(props.settings?.pageTitle || '').trim();
   if (override) return override;
+  const fromProp = titleFromProp.value;
+  if (fromProp) return fromProp;
   return String(hostedPageTitle.value || '').trim();
 });
 

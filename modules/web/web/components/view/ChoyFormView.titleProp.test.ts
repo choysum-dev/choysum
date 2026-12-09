@@ -1,0 +1,103 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { createPinia, setActivePinia } from 'pinia';
+import type { App } from 'vue';
+import * as VueRouter from 'vue-router';
+
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { createUiModelStore } from '@/web/web/stores/uiModelStore';
+import {
+  clearFieldsByStore,
+  exportFieldSelection,
+  exportPrimaryFieldSelection,
+} from '@/web/web/query/utils/registry/field';
+import ChoyFormView from './ChoyFormView.vue';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter as (overrides?: object) => {
+  router: {
+    push: (to: unknown) => Promise<unknown>;
+    currentRoute: { value: { path: string; params?: Record<string, string> } };
+  };
+};
+
+const NoopLoading = {
+  install(app: App) {
+    app.directive('loading', {
+      mounted() {},
+      updated() {},
+      unmounted() {},
+    });
+  },
+};
+
+function titledStore() {
+  return createUiModelStore({
+    fields: [
+      { name: 'DisplayName', label: 'Display Name', type: 'varchar' },
+      { name: 'Name', label: 'Name', type: 'varchar' },
+    ],
+    initialValues: { Id: 'r1', DisplayName: 'From Draft', Name: 'Alt' },
+  });
+}
+
+describe('ChoyFormView titleProp', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  function mountSettings(props: Record<string, unknown> = {}) {
+    const store = titledStore();
+    const { router } = createFeStubRouter({
+      route: { path: '/settings/demo', params: {}, query: {}, meta: { pageTitle: 'Route Title' } },
+    });
+    const mounted = mountApp(ChoyFormView as any, {
+      props: {
+        store,
+        presentation: 'settings',
+        draft: { DisplayName: 'From Draft', Name: 'Alt' },
+        titleProp: 'DisplayName',
+        showHeader: true,
+        showActions: false,
+        showMessages: false,
+        resolveRecordIdFromRoute: false,
+        embedded: true,
+        ...props,
+      },
+      plugins: [createPinia(), router as any, NoopLoading],
+      stubs: { Breadcrumb: true },
+    });
+    return { mounted, store };
+  }
+
+  test('registers titleProp as companion Browse path and unregisters on unmount', async () => {
+    const { mounted, store } = mountSettings();
+    await flushPromises();
+    const storeId = store.storeId;
+    expect(exportFieldSelection(storeId)).toContain('DisplayName');
+    // Companion: not an export primary column by default registration order.
+    expect(exportPrimaryFieldSelection(storeId)).not.toContain('DisplayName');
+
+    mounted.unmount();
+    expect(exportFieldSelection(storeId)).not.toContain('DisplayName');
+    clearFieldsByStore(storeId);
+  });
+
+  test('chrome title prefers titleProp draft value over route meta', async () => {
+    const { mounted } = mountSettings();
+    await flushPromises();
+    const title = mounted.q('[data-slot=page-title]');
+    expect(title?.textContent?.trim()).toBe('From Draft');
+    mounted.unmount();
+  });
+
+  test('settings.pageTitle overrides titleProp', async () => {
+    const { mounted } = mountSettings({
+      settings: { pageTitle: 'Explicit Override' },
+    });
+    await flushPromises();
+    const title = mounted.q('[data-slot=page-title]');
+    expect(title?.textContent?.trim()).toBe('Explicit Override');
+    mounted.unmount();
+  });
+});
