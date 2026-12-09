@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     ref="formViewRef"
     v-bind="{ store, recordId, initialValues, viewMode }"
+    title-prop="Title"
     :action-ids="{
       create: sandboxRecordActions.create,
       edit: sandboxRecordActions.edit,

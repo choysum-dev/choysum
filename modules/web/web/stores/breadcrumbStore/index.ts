@@ -517,11 +517,21 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   /**
    * Set the tip page label, pushing a page crumb when the trail is still menu-only
    * (deferred tip after a cold record open).
+   * When the tip is already a page but path lagged (Form sync before afterEach
+   * applySameLeafPage on pager/sibling nav), update in place — do not deepen the trail.
    */
   function ensureTipPageTitle(title: TextSource, opts?: { path?: string }) {
     const path = String(opts?.path ?? '').trim();
     if (replaceTipPageTitle(title, opts)) return true;
     if (!path || !isUsableTipTitle(title)) return false;
+    const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
+    if (tip?.kind === 'page') {
+      tip.path = path;
+      Object.assign(tip, normalizeTitle(title));
+      tip.timestamp = Date.now();
+      applyClickableFlags();
+      return true;
+    }
     pushBreadcrumb(title, path);
     return true;
   }

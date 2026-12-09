@@ -9,6 +9,8 @@ SPDX-License-Identifier: Apache-2.0
     class="choy-statusbar-field mb-0"
     :binding="binding"
     :label="label"
+    :hide-label="hideLabel"
+    :hide-help="hideHelp"
     :rules="mergedRules"
     :formItemProps="mergedFormItemProps"
     :orientation="orientation"
@@ -140,6 +142,17 @@ const props = withDefaults(
     binding?: UseField<T, V>;
 
     label?: string;
+    /**
+     * Identity ribbon chrome: hide the form label row by default.
+     * Pass false only when embedding the statusbar as a labeled form field.
+     */
+    hideLabel?: boolean;
+    /**
+     * Suppress FieldsGet / meta.help tip (and sr-only description).
+     * Default true: header statusbar is stage chrome, not a help-bearing field —
+     * inline mode would otherwise leave a lone (?) beside the ribbon.
+     */
+    hideHelp?: boolean;
     rules?: RuleItem[];
 
     /**
@@ -184,6 +197,8 @@ const props = withDefaults(
     renderMode: 'inline',
     showInlineError: false,
     label: '',
+    hideLabel: true,
+    hideHelp: true,
   },
 );
 

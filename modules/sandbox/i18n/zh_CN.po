@@ -261,11 +261,6 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr "属性"
 
-#: service/models/sandbox_record.ts:203
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Same selection options as State; Form hosts ChoyStatusbarField in #statusbar-status."
-msgstr "与 State 相同的选项；表单在 #statusbar-status 中承载 ChoyStatusbarField。"
-
 #: service/models/sandbox_record.ts:312
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Same-app ManyToMany bound with the Tags widget in Form."
@@ -1057,6 +1052,10 @@ msgstr "标签"
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Same selection options as State; Form binds ChoyStatusbarField."
 #~ msgstr "与状态相同的选项；表单绑定状态条字段。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Same selection options as State; Form hosts ChoyStatusbarField in #statusbar-status."
+#~ msgstr "与 State 相同的选项；表单在 #statusbar-status 中承载 ChoyStatusbarField。"
 
 #~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 #~ msgid "Close"

@@ -64,7 +64,7 @@ describe('ChoyFormView #footer', () => {
     mounted.unmount();
   });
 
-  test('shows Activity jump when header and #footer are present', async () => {
+  test('does not render a header Activity jump when #footer is present', async () => {
     const { router } = createFeStubRouter({
       route: { name: 'login', path: '/web/login', fullPath: '/web/login', params: {}, query: {}, meta: {} },
     });
@@ -90,20 +90,8 @@ describe('ChoyFormView #footer', () => {
       },
     });
     await flushPromises();
-    const jump = mounted.q('[data-testid="form-jump-activity"]') as HTMLElement | null;
-    expect(jump).not.toBeNull();
-
-    const chatter = mounted.q('[data-testid="form-chatter"]') as HTMLElement | null;
-    expect(chatter).not.toBeNull();
-    let scrolled = 0;
-    const original = chatter!.scrollIntoView;
-    (chatter as any).scrollIntoView = () => {
-      scrolled += 1;
-    };
-    jump!.click();
-    await flushPromises();
-    expect(scrolled).toBe(1);
-    (chatter as any).scrollIntoView = original;
+    expect(mounted.q('[data-testid="form-jump-activity"]')).toBeNull();
+    expect(mounted.q('[data-testid="form-chatter"]')).not.toBeNull();
     mounted.unmount();
   });
 });

@@ -586,8 +586,8 @@ const props = withDefaults(
     hideLabel?: boolean;
     /**
      * Suppress the help tip (and sr-only FieldDescription) even when FieldsGet /
-     * meta.help is set. Use in compact chrome (e.g. Preferences) where the tip
-     * competes with section titles.
+     * meta.help is set. Use in compact chrome (e.g. Preferences, statusbar ribbon)
+     * where the tip competes with the control itself.
      */
     hideHelp?: boolean;
     toView?: (raw: V) => View;

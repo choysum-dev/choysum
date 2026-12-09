@@ -707,6 +707,14 @@ describe('breadcrumbStore L1+L2 trail', () => {
     expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu', 'page']);
     expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 10');
 
+    // Form tip sync may land before afterEach advances tip.path (pager sibling).
+    // Path mismatch must update in place — not push another page crumb.
+    const crumbCountBeforeSync = store.breadcrumbStack.length;
+    expect(store.ensureTipPageTitle('示例记录 11', { path: '/base/currencies/cold-2' })).toBe(true);
+    expect(store.breadcrumbStack.length).toBe(crumbCountBeforeSync);
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/base/currencies/cold-2');
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
+
     // Pager replace on a deferred record tip advances path only (keeps prior label).
     store.setPendingPageMode('replace');
     await router.push({
@@ -716,7 +724,7 @@ describe('breadcrumbStore L1+L2 trail', () => {
     await flushPromises();
     const replacedTip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
     expect(replacedTip?.kind).toBe('page');
-    expect(replacedTip?.title).toBe('示例记录 10');
+    expect(replacedTip?.title).toBe('示例记录 11');
     expect(replacedTip?.path).toBe('/base/currencies/cold-2');
 
     // Returning to the list leaf discards a leftover pending title.
