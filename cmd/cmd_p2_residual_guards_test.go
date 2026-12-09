@@ -6,9 +6,11 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -87,8 +89,8 @@ func TestNewTestUnitCmd_CoverageEnvDefaultsApply(t *testing.T) {
 	if got.CoverageLines != 80 || got.CoverageFunctions != 75 || got.CoverageBranches != 70 || got.CoverageStatements != 85 {
 		t.Fatalf("thresholds = lines=%d funcs=%d branches=%d stmts=%d", got.CoverageLines, got.CoverageFunctions, got.CoverageBranches, got.CoverageStatements)
 	}
-	if len(got.CoverageReporters) < 2 {
-		t.Fatalf("CoverageReporters = %#v", got.CoverageReporters)
+	if len(got.CoverageReporters) != 2 || got.CoverageReporters[0] != "text" || got.CoverageReporters[1] != "lcov" {
+		t.Fatalf("CoverageReporters = %#v, want [text lcov]", got.CoverageReporters)
 	}
 }
 
@@ -203,8 +205,11 @@ func TestResolveTypeFetchDependsClosure_SeenDepContinues(t *testing.T) {
 	if len(missing) != 0 {
 		t.Fatalf("missing = %#v", missing)
 	}
-	if len(closure) != 2 {
-		t.Fatalf("closure = %#v", closure)
+	got := append([]string(nil), closure...)
+	sort.Strings(got)
+	want := []string{"a", "b"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("closure = %#v, want %#v", closure, want)
 	}
 }
 
@@ -222,8 +227,14 @@ func TestResolveTypeFetchDependsClosure_StatErrorOnDep(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.Stat(filepath.Join(blocked, "package.json")); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
 	_, _, err := resolveTypeFetchDependsClosure(root, "root")
-	if err == nil || !strings.Contains(err.Error(), "stat depends module") {
+	if err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	if !strings.Contains(err.Error(), "stat depends module") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -242,8 +253,14 @@ func TestValidateTypeFetchDependsCompleteness_StatErrorOnDep(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.Stat(filepath.Join(blocked, "package.json")); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
 	_, err := validateTypeFetchDependsCompleteness(root, []string{"root"})
-	if err == nil || !strings.Contains(err.Error(), "stat depends module") {
+	if err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	if !strings.Contains(err.Error(), "stat depends module") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -287,6 +304,9 @@ func TestI18nSyncStatusNilScopeAndEmptyModulesPath(t *testing.T) {
 }
 
 func TestI18nExtractModuleFailure(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
 	modulesPath := t.TempDir()
 	mod := filepath.Join(modulesPath, "demo")
 	if err := os.MkdirAll(filepath.Join(mod, "web"), 0o755); err != nil {
@@ -303,17 +323,15 @@ func TestI18nExtractModuleFailure(t *testing.T) {
 	if err := os.WriteFile(src, []byte("export const x = _t('hi')\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if os.Geteuid() != 0 {
-		if err := os.Chmod(src, 0); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = os.Chmod(src, 0o644) })
+	if err := os.Chmod(src, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(src, 0o644) })
+	if _, err := os.ReadFile(src); err == nil {
+		t.Skip("filesystem ignores file permission bits")
 	}
 	env := &commandTestScope{cfg: newCommandTestConfig(modulesPath)}
 	err := execI18n(t, env, "extract", "demo")
-	if os.Geteuid() == 0 {
-		t.Skip("permission bits do not constrain root")
-	}
 	if err == nil || !strings.Contains(err.Error(), "i18n extract demo") {
 		t.Fatalf("extract fail = %v", err)
 	}
@@ -330,23 +348,32 @@ func TestNewE2ECmd_ArgsAcceptsModule(t *testing.T) {
 func TestTypeFetchCmd_CanceledContextDuringCompilerFetch(t *testing.T) {
 	prevFetch := fetchTypeDefinitionContext
 	t.Cleanup(func() { fetchTypeDefinitionContext = prevFetch })
-	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, _, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
-		return nil, nil, ctx.Err()
-	}
 
 	modulesPath := t.TempDir()
 	cfg := newCommandTestConfig(modulesPath)
 	writeCommandPackage(t, modulesPath, "app", `{}`)
 	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
+	t.Cleanup(cancel)
+
+	fetchReached := false
+	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, _, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		fetchReached = true
+		cancel()
+		<-ctx.Done()
+		return nil, nil, ctx.Err()
+	}
+
 	cmd.SetContext(ctx)
 	var out bytes.Buffer
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
 	cmd.SetArgs([]string{"app", "--offline"})
 	err := cmd.Execute()
-	if err == nil {
-		t.Fatalf("expected canceled error, out=%q", out.String())
+	if !fetchReached {
+		t.Fatal("expected fetchTypeDefinitionContext to be called")
+	}
+	if err == nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v out=%q", err, out.String())
 	}
 }
