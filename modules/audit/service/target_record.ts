@@ -4,10 +4,12 @@
 import {
   assertRecordReadable,
   dial as defaultDial,
+  pickRecordDisplayLabel,
   type RecordProbeDialFn,
 } from '@/core/service/orm/model';
 import { getModelCtorFromGlobalPool } from '@/core/service/orm/model/model_ctor_lookup';
 import { MetadataStorage } from '@/core/service/api/metadata';
+import { getCurrentReq, getOrInitReqServiceState } from '@/core/service/runtime/context';
 import { AuditErrCode, GrpcCode, newAuditError } from './error';
 
 export type TargetRecordAuthFn = (model: string, resId: string) => Promise<void>;
@@ -15,6 +17,9 @@ export type TargetRecordDialFn = RecordProbeDialFn;
 
 let targetRecordAuthOverride: TargetRecordAuthFn | null | undefined;
 let targetRecordDialOverride: TargetRecordDialFn | undefined;
+
+/** Request-scoped hints from field tracking (create-after-create cannot dial Search). */
+const TARGET_DISPLAY_NAME_HINTS = 'audit.recordEvent.targetDisplayNameHints';
 
 /**
  * Test-only override for RecordEvent target-record read checks.
@@ -64,6 +69,61 @@ type DisplayNameSearchable = {
 
 const TARGET_LABEL_FIELDS = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar', 'Username'] as const;
 
+function hintKey(model: string, resId: string): string {
+  return `${model}\0${resId}`;
+}
+
+/**
+ * Stash a target label for the next RecordEvent DisplayName compute in this request.
+ */
+export function stashTargetDisplayNameHint(model: string, resId: string, label: string): void {
+  const modelName = String(model ?? '').trim();
+  const id = String(resId ?? '').trim();
+  const text = String(label ?? '').trim();
+  if (!modelName || !id || !text) return;
+  const state = getOrInitReqServiceState(getCurrentReq()) as
+    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
+    | undefined;
+  if (!state) return;
+  let map = state[TARGET_DISPLAY_NAME_HINTS];
+  if (!(map instanceof Map)) {
+    map = new Map<string, string>();
+    state[TARGET_DISPLAY_NAME_HINTS] = map;
+  }
+  map.set(hintKey(modelName, id), text);
+}
+
+/**
+ * Read a stashed target label without clearing (CreateMany may compute many rows).
+ */
+export function peekTargetDisplayNameHint(model: string, resId: string): string | null {
+  const modelName = String(model ?? '').trim();
+  const id = String(resId ?? '').trim();
+  if (!modelName || !id) return null;
+  const state = getOrInitReqServiceState(getCurrentReq()) as
+    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
+    | undefined;
+  const map = state?.[TARGET_DISPLAY_NAME_HINTS];
+  if (!(map instanceof Map)) return null;
+  const text = String(map.get(hintKey(modelName, id)) ?? '').trim();
+  return text || null;
+}
+
+/**
+ * Clear a stashed target label after Append CreateMany finishes.
+ */
+export function clearTargetDisplayNameHint(model: string, resId: string): void {
+  const modelName = String(model ?? '').trim();
+  const id = String(resId ?? '').trim();
+  if (!modelName || !id) return;
+  const state = getOrInitReqServiceState(getCurrentReq()) as
+    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
+    | undefined;
+  const map = state?.[TARGET_DISPLAY_NAME_HINTS];
+  if (!(map instanceof Map)) return;
+  map.delete(hintKey(modelName, id));
+}
+
 /**
  * Selection for target Search: only fields that exist on the model.
  * Unknown selection keys throw in the ORM; Partner has no Title/NameChar.
@@ -89,42 +149,10 @@ export function resolveTargetLabelFields(modelName: string): string[] {
   }
 }
 
-/**
- * Normalize a candidate label from Search/Browse.
- * Accepts plain strings and translate lang maps (`{ zh_CN, en_US, ... }`).
- */
-export function normalizeTargetLabel(raw: unknown): string {
-  if (raw == null) return '';
-  if (typeof raw === 'object' && !Array.isArray(raw)) {
-    const map = raw as Record<string, unknown>;
-    for (const key of ['zh_CN', 'en_US']) {
-      const hit = String(map[key] ?? '').trim();
-      if (hit) return hit;
-    }
-    for (const value of Object.values(map)) {
-      const hit = String(value ?? '').trim();
-      if (hit) return hit;
-    }
-    return '';
-  }
-  return String(raw).trim();
-}
-
-/**
- * Pick a human label the same way ChoyReferenceField does for polymorphic targets:
- * prefer DisplayName when it is not just the id, then Name / Title / NameChar / Username.
- */
-export function pickTargetLabel(row: Record<string, unknown> | null | undefined, id: string): string | null {
-  const rid = String(id ?? '').trim();
-  if (!row || !rid) return null;
-  const candidates = [row.DisplayName, row.Name, row.Title, row.NameChar, row.Username];
-  for (const raw of candidates) {
-    const label = normalizeTargetLabel(raw);
-    if (!label || label === rid) continue;
-    return label;
-  }
-  return null;
-}
+export {
+  normalizeRecordDisplayLabel as normalizeTargetLabel,
+  pickRecordDisplayLabel as pickTargetLabel,
+} from '@/core/service/orm/model';
 
 /**
  * Best-effort DisplayName for the business record identified by Model/ResId.
@@ -135,6 +163,9 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
   const id = String(resId ?? '').trim();
   if (!modelName || !id) return null;
 
+  const hinted = peekTargetDisplayNameHint(modelName, id);
+  if (hinted) return hinted;
+
   try {
     const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
     const svc = dialFn<DisplayNameSearchable | null | undefined>(modelName);
@@ -144,7 +175,7 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
       limit: 1,
     });
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    return pickTargetLabel(rows[0] as Record<string, unknown>, id);
+    return pickRecordDisplayLabel(rows[0] as Record<string, unknown>, id);
   } catch {
     return null;
   }

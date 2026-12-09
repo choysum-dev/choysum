@@ -11,7 +11,12 @@ import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query
 import { AuditErrCode, newAuditError } from '../error';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
-import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
+import {
+  assertTargetRecordReadable,
+  clearTargetDisplayNameHint,
+  resolveTargetDisplayName,
+  stashTargetDisplayNameHint,
+} from '../target_record';
 import { publishRecordEventAppendedTip } from '../tips';
 import {
   isCreateAppendAfterCreate,
@@ -41,6 +46,8 @@ export type AppendRecordEventReq = {
   ResId: string;
   CompanyId?: string | null;
   ChangeSetId?: string | null;
+  /** Optional label hint when dial Search cannot see the target yet. */
+  TargetDisplayName?: string | null;
 } & AppendRecordEventItem;
 
 /** Batch append for one ORM write (shared ChangeSetId). */
@@ -49,6 +56,8 @@ export type AppendManyRecordEventReq = {
   ResId: string;
   CompanyId?: string | null;
   ChangeSetId?: string | null;
+  /** Optional label hint when dial Search cannot see the target yet. */
+  TargetDisplayName?: string | null;
   Events: AppendRecordEventItem[];
 };
 
@@ -392,6 +401,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
         ResId: req.ResId,
         CompanyId: req.CompanyId,
         ChangeSetId: req.ChangeSetId,
+        TargetDisplayName: req.TargetDisplayName,
         Events: [
           {
             Type: req.Type,
@@ -457,50 +467,59 @@ export default class RecordEvent extends PolymorphicRecordModel {
     const changeSetId = normalizeOptionalText(req.ChangeSetId) || newChangeSetId();
     const requestId = correlation.requestId ?? null;
     const traceId = correlation.traceId ?? null;
+    const targetDisplayName = normalizeOptionalText(req.TargetDisplayName);
+    if (targetDisplayName) {
+      // Create-after-create often cannot dial Search the new row; compute reads this hint.
+      stashTargetDisplayNameHint(model, resId, targetDisplayName);
+    }
 
-    const createValues = events.map(item => {
-      const type = String(item.Type).trim();
-      return {
+    try {
+      const createValues = events.map(item => {
+        const type = String(item.Type).trim();
+        return {
+          Model: model,
+          ResId: resId,
+          Type: type,
+          FieldName: type === 'update' ? normalizeOptionalText(item.FieldName) : null,
+          Action: type === 'action' ? normalizeOptionalText(item.Action) : null,
+          OldValue: asJsonObject(item.OldValue),
+          NewValue: asJsonObject(item.NewValue),
+          ActorId: actor,
+          CompanyId: companyId,
+          ChangeSetId: changeSetId,
+          RequestId: requestId,
+          TraceId: traceId,
+        };
+      });
+
+      const returnFields: FieldSelection<RecordEvent> = fields ?? [...DEFAULT_APPEND_FIELDS];
+      const createFields: FieldSelection<RecordEvent> =
+        returnFields.length === 0
+          ? ['*']
+          : (Array.from(
+              new Set<string>([...returnFields.map(String), 'Id', 'CreatedAt', 'DisplayName'])
+            ) as FieldSelection<RecordEvent>);
+      const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
+        hint: 'audit.RecordEvent.AppendMany',
+      });
+      const first = created[0] as { Id?: unknown; CreatedAt?: Date | string | number | null } | undefined;
+      const firstId = String(first?.Id || '').trim();
+      if (!firstId) {
+        throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created row without Id' });
+      }
+      await publishRecordEventAppendedTip({
+        Id: firstId,
         Model: model,
         ResId: resId,
-        Type: type,
-        FieldName: type === 'update' ? normalizeOptionalText(item.FieldName) : null,
-        Action: type === 'action' ? normalizeOptionalText(item.Action) : null,
-        OldValue: asJsonObject(item.OldValue),
-        NewValue: asJsonObject(item.NewValue),
-        ActorId: actor,
-        CompanyId: companyId,
         ChangeSetId: changeSetId,
-        RequestId: requestId,
-        TraceId: traceId,
-      };
-    });
-
-    const returnFields: FieldSelection<RecordEvent> = fields ?? [...DEFAULT_APPEND_FIELDS];
-    const createFields: FieldSelection<RecordEvent> =
-      returnFields.length === 0
-        ? ['*']
-        : (Array.from(
-            new Set<string>([...returnFields.map(String), 'Id', 'CreatedAt'])
-          ) as FieldSelection<RecordEvent>);
-    const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
-      hint: 'audit.RecordEvent.AppendMany',
-    });
-    const first = created[0] as { Id?: unknown; CreatedAt?: Date | string | number | null } | undefined;
-    const firstId = String(first?.Id || '').trim();
-    if (!firstId) {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created row without Id' });
+        CreatedAt: first?.CreatedAt,
+      });
+      return created.map(
+        row => projectToSelection(row as object, returnFields) as RowOrProjected<RecordEvent, F>
+      );
+    } finally {
+      clearTargetDisplayNameHint(model, resId);
     }
-    await publishRecordEventAppendedTip({
-      Id: firstId,
-      Model: model,
-      ResId: resId,
-      ChangeSetId: changeSetId,
-      CreatedAt: first?.CreatedAt,
-    });
-    return created.map(
-      row => projectToSelection(row as object, returnFields) as RowOrProjected<RecordEvent, F>
-    );
   }
 
   /**

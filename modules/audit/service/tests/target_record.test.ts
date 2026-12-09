@@ -9,6 +9,9 @@ import {
   pickTargetLabel,
   resolveTargetDisplayName,
   resolveTargetLabelFields,
+  clearTargetDisplayNameHint,
+  peekTargetDisplayNameHint,
+  stashTargetDisplayNameHint,
 } from '../target_record';
 import { AuditErrCode, isAuditError } from '../error';
 
@@ -185,6 +188,24 @@ test('audit target_record: normalizeTargetLabel / pickTargetLabel skip id-only D
   expect(pickTargetLabel({ DisplayName: 'r1', NameChar: 'Virt Lines' }, 'r1')).toBe('Virt Lines');
   expect(pickTargetLabel({ DisplayName: 'r1' }, 'r1')).toBeNull();
   expect(pickTargetLabel({ DisplayName: 'Nice' }, 'r1')).toBe('Nice');
+});
+
+test('audit target_record: resolveTargetDisplayName prefers stashed hint over dial', async () => {
+  await withSeams(async () => {
+    stashTargetDisplayNameHint('sandbox.SandboxRecord', 'r1', '示例记录 08');
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => {
+            throw new Error('dial should not run when hint is present');
+          },
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('示例记录 08');
+    expect(peekTargetDisplayNameHint('sandbox.SandboxRecord', 'r1')).toBe('示例记录 08');
+    clearTargetDisplayNameHint('sandbox.SandboxRecord', 'r1');
+    expect(peekTargetDisplayNameHint('sandbox.SandboxRecord', 'r1')).toBeNull();
+  });
 });
 
 test('audit target_record: resolveTargetDisplayName returns dial DisplayName', async () => {

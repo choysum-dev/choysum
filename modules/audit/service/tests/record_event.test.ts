@@ -130,6 +130,26 @@ test('audit.RecordEvent: DisplayName is a stored compute column and snapshots ta
     );
     expect(String((labeled as any).DisplayName)).toBe('Acme Partner');
 
+    // Create-after-create path: dial Search may miss; TargetDisplayName hint must win.
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => {
+            throw new Error('dial Search unavailable during create-after-create');
+          },
+        }) as any
+    );
+    const hinted = await RecordEvent.Append(
+      {
+        Model: model,
+        ResId: resId,
+        Type: 'create',
+        TargetDisplayName: '示例记录 08',
+      },
+      ['Id', 'DisplayName', 'ResId'] as any
+    );
+    expect(String((hinted as any).DisplayName)).toBe('示例记录 08');
+
     // Sandbox-like: DisplayName SqlCompute falls back to Id; Title holds the human label.
     __setRecordEventTargetDialForTest(
       () =>

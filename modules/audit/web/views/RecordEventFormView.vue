@@ -73,6 +73,7 @@ import { useRoute } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
+import { createModelStore } from '@/web/web/stores/registry';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCharField,
@@ -88,6 +89,33 @@ import {
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
+
+function normalizeTitleLabel(raw: unknown): string {
+  if (raw == null) return '';
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const map = raw as Record<string, unknown>;
+    for (const key of ['zh_CN', 'en_US']) {
+      const hit = String(map[key] ?? '').trim();
+      if (hit) return hit;
+    }
+    for (const value of Object.values(map)) {
+      const hit = String(value ?? '').trim();
+      if (hit) return hit;
+    }
+    return '';
+  }
+  return String(raw).trim();
+}
+
+function pickTitleLabel(row: Record<string, unknown> | null | undefined, id: string): string {
+  const rid = String(id || '').trim();
+  if (!row || !rid) return '';
+  for (const raw of [row.DisplayName, row.Name, row.Title, row.NameChar, row.Username]) {
+    const label = normalizeTitleLabel(raw);
+    if (label && label !== rid) return label;
+  }
+  return '';
+}
 
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
@@ -124,15 +152,49 @@ watch(
       return;
     }
     try {
-      const row = (await (store as any).Browse?.(id, ['DisplayName', 'ResId', 'Type'])) as
-        | { DisplayName?: unknown; ResId?: unknown; Type?: unknown }
+      const row = (await (store as any).Browse?.(id, ['DisplayName', 'ResId', 'Model', 'Type'])) as
+        | { DisplayName?: unknown; ResId?: unknown; Model?: unknown; Type?: unknown }
         | null
         | undefined;
       if (seq !== titleLoadSeq) return;
       const dn = String(row?.DisplayName ?? '').trim();
       const resId = String(row?.ResId ?? '').trim();
-      pageTitle.value = dn && dn !== resId ? dn : fallbackTitle.value;
+      const model = String(row?.Model ?? '').trim();
       eventType.value = String(row?.Type ?? '').trim();
+      if (dn && dn !== resId) {
+        pageTitle.value = dn;
+        return;
+      }
+      // Legacy rows stored ResId as DisplayName; live-resolve target label for the page title.
+      if (model && resId) {
+        const targetStore = createModelStore(model as any, {
+          storeId: `RecordEventTitle_${model}_${resId}`,
+        });
+        // Narrow field sets until Browse accepts the selection (models differ).
+        const fieldAttempts = [
+          ['Id', 'DisplayName', 'Title', 'NameChar'],
+          ['Id', 'DisplayName', 'Name', 'Username'],
+          ['Id', 'DisplayName'],
+        ];
+        for (const fields of fieldAttempts) {
+          try {
+            const target = (await (targetStore as any).Browse?.(resId, fields)) as
+              | Record<string, unknown>
+              | null
+              | undefined;
+            if (seq !== titleLoadSeq) return;
+            const live = pickTitleLabel(target, resId);
+            if (live) {
+              pageTitle.value = live;
+              return;
+            }
+          } catch {
+            // try a narrower selection
+          }
+        }
+      }
+      if (seq !== titleLoadSeq) return;
+      pageTitle.value = fallbackTitle.value;
     } catch {
       if (seq !== titleLoadSeq) return;
       pageTitle.value = fallbackTitle.value;
