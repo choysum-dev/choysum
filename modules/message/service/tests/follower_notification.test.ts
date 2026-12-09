@@ -8,6 +8,7 @@ import Message, {
 } from '../models/message';
 import Follower, { __setMessageFollowTargetAuthForTest, __setMessageFollowDialForTest } from '../models/follower';
 import Notification, {
+  __setDiscussionsSubtypeIdForTest,
   __setNotificationMarkAllReadBatchSizeForTest,
   __setNotificationMarkAllReadMaxIterationsForTest,
 } from '../models/notification';
@@ -102,6 +103,7 @@ async function withMessageScope<T>(userId: string, fn: () => Promise<T>): Promis
     __setMessageFollowDialForTest(undefined);
     __setNotificationMarkAllReadBatchSizeForTest(undefined);
     __setNotificationMarkAllReadMaxIterationsForTest(undefined);
+    __setDiscussionsSubtypeIdForTest(undefined);
   }
 }
 
@@ -229,6 +231,60 @@ test('message.Message: Post does not notify the author follower', async () => {
     await Message.Post({ Model: model, ResId: resId, Body: 'self follow' });
     expect(await Notification.SearchInbox()).toHaveLength(0);
   });
+});
+
+test('message.Notification: fan-out denorm fields match source Message', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const companyId = 'cmp_message_denorm__';
+
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+
+    let messageRow: Partial<Message> = {};
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      // CompanyId is stamped from the Post payload (relation metadata only; no DB FK).
+      messageRow = await Message.Post(
+        {
+          Model: model,
+          ResId: resId,
+          Body: 'denorm contract',
+          CompanyId: companyId,
+        },
+        ['Id', 'Model', 'ResId', 'AuthorUid', 'CompanyId']
+      );
+      expect(String(messageRow.Id || '')).not.toBe('');
+      expect(String(messageRow.CompanyId || '')).toBe(companyId);
+    });
+
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      const rows = await Notification.Search(
+        {
+          And: [
+            ['UserId', '=', FOLLOWER_USER_ID],
+            ['MessageId', '=', String(messageRow.Id)],
+          ],
+        },
+        {
+          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'CompanyId', 'IsRead'],
+          limit: 2,
+        }
+      );
+      expect(rows).toHaveLength(1);
+      const note = rows[0];
+      expect(String(note.MessageId)).toBe(String(messageRow.Id));
+      expect(String(note.Model)).toBe(String(messageRow.Model));
+      expect(String(note.ResId)).toBe(String(messageRow.ResId));
+      expect(String(note.AuthorUid)).toBe(String(messageRow.AuthorUid));
+      expect(String(note.CompanyId)).toBe(String(messageRow.CompanyId));
+      expect(note.IsRead).toBe(false);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
 });
 
 test('message.Notification: MarkRead and MarkAllRead update inbox rows', async () => {
@@ -380,6 +436,61 @@ test('message.Notification: fan-out skips followers subscribed to a non-discussi
     await withMessageScope(typedId, async () => {
       expect(await Notification.SearchInbox()).toHaveLength(1);
     });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Notification: fan-out skips typed followers when discussions subtype is missing', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const typedId = 'usr_msg_nosubtype____';
+    const openId = 'usr_msg_open_________';
+
+    let otherSubtypeId = '';
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const other = await MessageSubtype.Create(
+        {
+          InternalName: `other_${uid('st')}`,
+          Name: 'Other missing-discussions',
+          Description: null,
+        } as any,
+        ['Id'] as any
+      );
+      otherSubtypeId = String((other as any).Id);
+    });
+
+    await withMessageScope(typedId, async () => {
+      await Follower.Follow({ Model: model, ResId: resId, SubtypeId: otherSubtypeId });
+    });
+    await withMessageScope(openId, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+
+    __setDiscussionsSubtypeIdForTest(null);
+    const warnings: string[] = [];
+    const origWarn = console.warn;
+    console.warn = ((...args: unknown[]) => {
+      warnings.push(args.map(String).join(' '));
+    }) as typeof console.warn;
+    try {
+      await withMessageScope(AUTHOR_USER_ID, async () => {
+        await Message.Post({ Model: model, ResId: resId, Body: 'no discussions seed' }, ['Body']);
+      });
+
+      await withMessageScope(typedId, async () => {
+        expect(await Notification.SearchInbox()).toHaveLength(0);
+      });
+      await withMessageScope(openId, async () => {
+        expect(await Notification.SearchInbox()).toHaveLength(1);
+      });
+      expect(warnings.some(msg => msg.includes('discussions subtype missing'))).toBe(true);
+    } finally {
+      console.warn = origWarn;
+      __setDiscussionsSubtypeIdForTest(undefined);
+    }
   } finally {
     __setMessagePublishTipForTest(undefined);
   }

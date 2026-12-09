@@ -21,6 +21,7 @@ export type SearchInboxOptions = {
 
 let markAllReadBatchSize = 500;
 let markAllReadMaxIterations = 1000;
+let discussionsSubtypeIdOverride: string | null | undefined;
 
 /**
  * Test-only override for MarkAllRead Search batch size.
@@ -36,7 +37,18 @@ export function __setNotificationMarkAllReadMaxIterationsForTest(size: number | 
   markAllReadMaxIterations = size == null || size < 0 ? 1000 : size;
 }
 
+/**
+ * Test-only override for the resolved discussions subtype id used by fan-out.
+ * `undefined` = live Search; `null` = pretend the seed is missing.
+ */
+export function __setDiscussionsSubtypeIdForTest(id: string | null | undefined): void {
+  discussionsSubtypeIdOverride = id;
+}
+
 async function resolveDiscussionsSubtypeId(): Promise<string | null> {
+  if (discussionsSubtypeIdOverride !== undefined) {
+    return discussionsSubtypeIdOverride;
+  }
   const rows = await MessageSubtype.sudo(
     () =>
       MessageSubtype.Search(['InternalName', '=', MESSAGE_SUBTYPE_DISCUSSIONS], {
@@ -49,10 +61,15 @@ async function resolveDiscussionsSubtypeId(): Promise<string | null> {
   return id || null;
 }
 
+/**
+ * V1 discussion fan-out: empty SubtypeId means "all posts"; otherwise the
+ * follower must be subscribed to the seeded discussions subtype. If that
+ * subtype cannot be resolved, typed followers are not notified.
+ */
 function followerMatchesDiscussions(row: Follower, discussionsId: string | null): boolean {
   const subtypeId = String(row.SubtypeId || '').trim();
   if (!subtypeId) return true;
-  if (!discussionsId) return true;
+  if (!discussionsId) return false;
   return subtypeId === discussionsId;
 }
 
@@ -134,7 +151,8 @@ export default class Notification extends BaseModel {
   IsRead: boolean;
 
   @Field({
-    type: 'char',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'message.model.Notification.fields' }),
@@ -228,6 +246,7 @@ export default class Notification extends BaseModel {
   /**
    * Creates Notification rows for record followers and best-effort inbox tips.
    * Called from Message.Post after the Message row is authoritative.
+   * Denormalized Model/ResId/AuthorUid/CompanyId are copied from the Message row.
    * Not a gRPC surface (lowercase; in-process only).
    */
   static async fanOutForMessage(created: Partial<Message>): Promise<void> {
@@ -242,6 +261,15 @@ export default class Notification extends BaseModel {
       { hint: 'message.Notification.fanOut.searchFollowers' }
     );
     const discussionsId = await resolveDiscussionsSubtypeId();
+    if (
+      discussionsId == null &&
+      followers.some(row => String((row as Follower).SubtypeId || '').trim() !== '')
+    ) {
+      // Fail-closed for typed followers; surface the missing bootstrap seed.
+      console.warn(
+        'message.Notification.fanOut: discussions subtype missing; skipping typed followers'
+      );
+    }
     const recipientIds = new Set<string>();
     for (const row of followers) {
       const uid = String((row as Follower).UserId || '').trim();

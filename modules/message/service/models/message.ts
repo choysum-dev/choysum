@@ -252,7 +252,8 @@ export default class Message extends PolymorphicRecordModel {
   ResId: string;
 
   @Field({
-    type: 'char',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
     string: _lt('Author', { scope: 'message.model.Message.fields' }),
@@ -260,7 +261,8 @@ export default class Message extends PolymorphicRecordModel {
   AuthorUid: string | null;
 
   @Field({
-    type: 'char',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'message.model.Message.fields' }),
