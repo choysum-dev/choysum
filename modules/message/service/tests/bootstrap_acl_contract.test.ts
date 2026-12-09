@@ -12,6 +12,7 @@ type BootstrapRecord = {
   model: string;
   values: {
     Mode?: string;
+    Kind?: string;
     RoleId?: RoleRef;
     MetaServiceId?: ServiceRef;
     MetaModelId?: { modelRef?: string };
@@ -44,20 +45,15 @@ function baseUserRmaByService(): Map<string, BootstrapRecord[]> {
 }
 
 /**
- * True when a deny lacks an exact serviceRef and could blanket Message allows
- * (global deny, message.Message model/logical deny).
+ * True when a deny lacks an exact serviceRef (global / app / model / logical)
+ * and could deny-wins over SearchByRecord/Post.
  */
 function isBroaderDeny(row: BootstrapRecord): boolean {
   if (row.values.Mode !== 'deny') return false;
-  if (String(row.values.MetaServiceId?.serviceRef || '').trim()) return false;
-  const modelRef = String(row.values.MetaModelId?.modelRef || '').trim();
-  const logical = String(row.values.LogicalModelName || '').trim();
-  if (modelRef === 'message.Message' || logical === 'message.Message') return true;
-  // Global deny: no service/model/logical/app scope.
-  return !modelRef && !logical && row.values.MetaApplicationId == null;
+  return !String(row.values.MetaServiceId?.serviceRef || '').trim();
 }
 
-/** Bare Message RPCs denied for base_user; clients use Post + SearchByRecord only. */
+/** Bare Message data RPCs denied for base_user; clients use Post + SearchByRecord. */
 const BARE_MESSAGE_DENY = [
   'message.Message/Search',
   'message.Message/Browse',
@@ -74,9 +70,6 @@ const BARE_MESSAGE_DENY = [
   'message.Message/UpdateById',
   'message.Message/Delete',
   'message.Message/DeleteById',
-  'message.Message/DefaultGet',
-  'message.Message/FieldsGet',
-  'message.Message/Onchange',
 ] as const;
 
 const MESSAGE_CLIENT_ALLOW = ['message.Message/SearchByRecord', 'message.Message/Post'] as const;
@@ -100,10 +93,11 @@ test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs 
   }
 });
 
-test('message bootstrap Message read RR stays empty And for base_user (probe + RMA gate clients)', () => {
+test('message bootstrap Message read RR stays empty And grant for base_user (probe + RMA gate clients)', () => {
   const messageRead = records.find(r => r.name === 'rrr_base_user_message_read' && isBaseUserRole(r));
   expect(messageRead).toBeTruthy();
   expect(messageRead?.model).toBe('RoleRecordRule');
+  expect(messageRead?.values.Kind).toBe('grant');
   expect(messageRead?.values.MetaModelId?.modelRef).toBe('message.Message');
   expect(messageRead?.values.PermRead).toBe(true);
   expect(messageRead?.values.Condition).toEqual({ And: [] });
