@@ -21,6 +21,7 @@ export type SearchInboxOptions = {
 
 let markAllReadBatchSize = 500;
 let markAllReadMaxIterations = 1000;
+let discussionsSubtypeIdOverride: string | null | undefined;
 
 /**
  * Test-only override for MarkAllRead Search batch size.
@@ -36,7 +37,18 @@ export function __setNotificationMarkAllReadMaxIterationsForTest(size: number | 
   markAllReadMaxIterations = size == null || size < 0 ? 1000 : size;
 }
 
+/**
+ * Test-only override for the resolved discussions subtype id used by fan-out.
+ * `undefined` = live Search; `null` = pretend the seed is missing.
+ */
+export function __setDiscussionsSubtypeIdForTest(id: string | null | undefined): void {
+  discussionsSubtypeIdOverride = id;
+}
+
 async function resolveDiscussionsSubtypeId(): Promise<string | null> {
+  if (discussionsSubtypeIdOverride !== undefined) {
+    return discussionsSubtypeIdOverride;
+  }
   const rows = await MessageSubtype.sudo(
     () =>
       MessageSubtype.Search(['InternalName', '=', MESSAGE_SUBTYPE_DISCUSSIONS], {

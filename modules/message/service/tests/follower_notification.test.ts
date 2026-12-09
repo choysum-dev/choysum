@@ -8,6 +8,7 @@ import Message, {
 } from '../models/message';
 import Follower, { __setMessageFollowTargetAuthForTest, __setMessageFollowDialForTest } from '../models/follower';
 import Notification, {
+  __setDiscussionsSubtypeIdForTest,
   __setNotificationMarkAllReadBatchSizeForTest,
   __setNotificationMarkAllReadMaxIterationsForTest,
 } from '../models/notification';
@@ -102,6 +103,7 @@ async function withMessageScope<T>(userId: string, fn: () => Promise<T>): Promis
     __setMessageFollowDialForTest(undefined);
     __setNotificationMarkAllReadBatchSizeForTest(undefined);
     __setNotificationMarkAllReadMaxIterationsForTest(undefined);
+    __setDiscussionsSubtypeIdForTest(undefined);
   }
 }
 
@@ -446,32 +448,9 @@ test('message.Notification: fan-out skips typed followers when discussions subty
     const resId = uid('res');
     const typedId = 'usr_msg_nosubtype____';
     const openId = 'usr_msg_open_________';
-    const renamedName = `tmp_disc_${uid('st')}`;
 
-    let discussionsId = '';
-    let originalName = MESSAGE_SUBTYPE_DISCUSSIONS;
     let otherSubtypeId = '';
-
     await withMessageScope(AUTHOR_USER_ID, async () => {
-      const discussions = await MessageSubtype.Search(['InternalName', '=', MESSAGE_SUBTYPE_DISCUSSIONS], {
-        fields: ['Id', 'InternalName'],
-        limit: 1,
-      });
-      if (discussions.length === 0) {
-        const created = await MessageSubtype.Create(
-          {
-            InternalName: MESSAGE_SUBTYPE_DISCUSSIONS,
-            Name: 'Discussions',
-            Description: null,
-          } as any,
-          ['Id', 'InternalName'] as any
-        );
-        discussionsId = String((created as any).Id);
-      } else {
-        discussionsId = String((discussions[0] as any).Id);
-        originalName = String((discussions[0] as any).InternalName || MESSAGE_SUBTYPE_DISCUSSIONS);
-      }
-
       const other = await MessageSubtype.Create(
         {
           InternalName: `other_${uid('st')}`,
@@ -481,18 +460,17 @@ test('message.Notification: fan-out skips typed followers when discussions subty
         ['Id'] as any
       );
       otherSubtypeId = String((other as any).Id);
-
-      await MessageSubtype.UpdateById(discussionsId, { InternalName: renamedName } as any, ['Id'] as any);
     });
 
-    try {
-      await withMessageScope(typedId, async () => {
-        await Follower.Follow({ Model: model, ResId: resId, SubtypeId: otherSubtypeId });
-      });
-      await withMessageScope(openId, async () => {
-        await Follower.Follow({ Model: model, ResId: resId });
-      });
+    await withMessageScope(typedId, async () => {
+      await Follower.Follow({ Model: model, ResId: resId, SubtypeId: otherSubtypeId });
+    });
+    await withMessageScope(openId, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
 
+    __setDiscussionsSubtypeIdForTest(null);
+    try {
       await withMessageScope(AUTHOR_USER_ID, async () => {
         await Message.Post({ Model: model, ResId: resId, Body: 'no discussions seed' }, ['Body']);
       });
@@ -504,9 +482,7 @@ test('message.Notification: fan-out skips typed followers when discussions subty
         expect(await Notification.SearchInbox()).toHaveLength(1);
       });
     } finally {
-      await withMessageScope(AUTHOR_USER_ID, async () => {
-        await MessageSubtype.UpdateById(discussionsId, { InternalName: originalName } as any, ['Id'] as any);
-      });
+      __setDiscussionsSubtypeIdForTest(undefined);
     }
   } finally {
     __setMessagePublishTipForTest(undefined);
