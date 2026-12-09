@@ -1551,7 +1551,7 @@ test('compute engine executes @Compute handler method and writes back through th
   expect(changed.has('Total')).toBe(true);
 });
 
-test('compute engine injectVirtualForRead does not execute @SqlCompute handler in runtime read stage', () => {
+test('compute engine injectVirtualForRead does not execute @SqlCompute handler in runtime read stage', async () => {
   class SqlComputeReadModel extends BaseModel {
     Name?: string;
     override DisplayName!: string;
@@ -1585,12 +1585,12 @@ test('compute engine injectVirtualForRead does not execute @SqlCompute handler i
   } as any;
 
   const entity: any = { Name: 'Alice' };
-  ComputeEngine.injectVirtualForRead(meta, entity);
+  await ComputeEngine.injectVirtualForRead(meta, entity);
 
   expect(entity.DisplayName).toBeUndefined();
 });
 
-test('compute engine injectVirtualForRead keeps prefilled @SqlCompute value and skips runtime sql bridge execution', () => {
+test('compute engine injectVirtualForRead keeps prefilled @SqlCompute value and skips runtime sql bridge execution', async () => {
   class SqlComputePrefilledModel extends BaseModel {
     override DisplayName!: string;
 
@@ -1621,7 +1621,7 @@ test('compute engine injectVirtualForRead keeps prefilled @SqlCompute value and 
   } as any;
 
   const entity: any = { DisplayName: 'from-db' };
-  ComputeEngine.injectVirtualForRead(meta, entity);
+  await ComputeEngine.injectVirtualForRead(meta, entity);
 
   expect(entity.DisplayName).toBe('from-db');
 });
@@ -1671,7 +1671,7 @@ test('compute engine injectRelatedForRead when only DisplayName loaded still nee
   expect(entity.CategoryName).toBeNull();
 });
 
-test('compute engine injectVirtualForRead sees OneToMany deps under $rel$ alias', () => {
+test('compute engine injectVirtualForRead sees OneToMany deps under $rel$ alias', async () => {
   class LineCountFromRelModel extends BaseModel {
     Lines?: { Id?: string }[];
     LineCount?: number;
@@ -1708,7 +1708,7 @@ test('compute engine injectVirtualForRead sees OneToMany deps under $rel$ alias'
   const entity: any = {
     $rel$Lines: [{ Id: 'l1' }, { Id: 'l2' }],
   };
-  ComputeEngine.injectVirtualForRead(meta, entity);
+  await ComputeEngine.injectVirtualForRead(meta, entity);
 
   expect(entity.LineCount).toBe(2);
   expect(entity.Lines).toBeUndefined();

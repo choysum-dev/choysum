@@ -557,12 +557,15 @@ export class MetadataStorage {
       currentPrototype = Object.getPrototypeOf(currentPrototype);
     }
 
-    // Persisted @Compute wins over inherited @SqlCompute: drop SQL handler and ensure a column.
-    // Remaining SqlCompute fields stay virtual (no physical column), even if a subclass @Field auto-columned.
+    // @Compute wins over inherited @SqlCompute (persisted or virtual). Persisted compute also
+    // restores a physical column; virtual compute stays column-less so injectVirtualForRead runs.
+    // Remaining SqlCompute-only fields stay virtual (no physical column), even if a subclass
+    // @Field auto-columned.
     mergedComputeHandlers.forEach((handler, fieldKey) => {
       const fieldName = String(handler?.field || fieldKey || '').trim();
-      if (!fieldName || handler?.store === false) return;
+      if (!fieldName) return;
       mergedSqlComputeHandlers.delete(fieldName);
+      if (handler?.store === false) return;
       const fieldMeta = mergedFields.get(fieldName);
       if (fieldMeta) {
         mergedFields.set(fieldName, ensurePhysicalColumn(fieldMeta));

@@ -315,6 +315,46 @@ test('model read browse/search applies fields pruning for virtual compute inject
   }
 });
 
+test('model read browse/search expands virtual-compute deps then strips them from the result', async () => {
+  const originalGetRepository = RepositoryFactory.getRepository;
+  const seenFields: unknown[] = [];
+
+  try {
+    const repo = {
+      async search(_condition: unknown, options?: { fields?: unknown }) {
+        seenFields.push(options?.fields);
+        return [{ Id: 'DEP-1', Name: 'demo' }];
+      },
+    };
+
+    RepositoryFactory.getRepository = (() => repo) as any;
+
+    // Label-only selection must load Name internally so NameVirtual can compute.
+    const row = await ReadOperations.Browse(ModelReadOrder as any, 'DEP-1', ['Id', 'NameVirtual'] as any);
+    expect(seenFields[0]).toEqual(['Id', 'NameVirtual', 'Name']);
+    expect(row.NameVirtual).toBe('demo-v');
+    expect(row.Name).toBeUndefined();
+
+    // Derived virtual walks through NameVirtual → Name, then strips only the physical expand.
+    const derived = await ReadOperations.Browse(ModelReadOrder as any, 'DEP-1', ['Id', 'NameVirtualDerived'] as any);
+    expect(seenFields[1]).toEqual(['Id', 'NameVirtualDerived', 'Name']);
+    expect(derived.NameVirtualDerived).toBe('demo-v-d');
+    expect(derived.NameVirtual).toBe('demo-v');
+    expect(derived.Name).toBeUndefined();
+
+    const rows = await ReadOperations.Search(
+      ModelReadOrder as any,
+      ['Id', '=', 'DEP-1'] as any,
+      { fields: ['Id', 'NameVirtual'] as any } as any
+    );
+    expect(seenFields[2]).toEqual(['Id', 'NameVirtual', 'Name']);
+    expect(rows[0]?.NameVirtual).toBe('demo-v');
+    expect(rows[0]?.Name).toBeUndefined();
+  } finally {
+    RepositoryFactory.getRepository = originalGetRepository;
+  }
+});
+
 test('model read search skips virtual injection when requested fields is an empty array', async () => {
   const originalGetRepository = RepositoryFactory.getRepository;
 

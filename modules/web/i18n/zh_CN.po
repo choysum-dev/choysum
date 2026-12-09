@@ -96,27 +96,27 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr "用户"
 
-#: web/components/chatter/ChoyChatter.vue:300
+#: web/components/chatter/ChoyChatter.vue:310
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s changed from %s to %s"
 msgstr "%s 从 %s 改为 %s"
 
-#: web/components/chatter/ChoyChatter.vue:305
+#: web/components/chatter/ChoyChatter.vue:315
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s minutes ago"
 msgstr "%s 分钟前"
 
-#: web/components/chatter/ChoyChatter.vue:302
+#: web/components/chatter/ChoyChatter.vue:312
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Action: %s"
 msgstr "动作：%s"
 
-#: web/components/chatter/ChoyChatter.vue:80 web/components/view/ChoyFormView.vue:82
+#: web/components/chatter/ChoyChatter.vue:82 web/components/view/ChoyFormView.vue:89
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Activity"
 msgstr "动态"
 
-#: web/components/chatter/ChoyChatter.vue:303
+#: web/components/chatter/ChoyChatter.vue:313
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Field"
 msgstr "字段"
@@ -141,32 +141,32 @@ msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr "暂无动态"
 
-#: web/components/chatter/ChoyChatter.vue:298
+#: web/components/chatter/ChoyChatter.vue:308
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record created"
 msgstr "记录已创建"
 
-#: web/components/chatter/ChoyChatter.vue:299
+#: web/components/chatter/ChoyChatter.vue:309
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record removed"
 msgstr "记录已删除"
 
-#: web/components/chatter/ChoyChatter.vue:306
+#: web/components/chatter/ChoyChatter.vue:316
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show %s more fields"
 msgstr "显示其余 %s 个字段"
 
-#: web/components/chatter/ChoyChatter.vue:307
+#: web/components/chatter/ChoyChatter.vue:317
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show fewer fields"
 msgstr "收起字段"
 
-#: web/components/chatter/ChoyChatter.vue:315
+#: web/components/chatter/ChoyChatter.vue:325
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "System"
 msgstr "系统"
 
-#: web/components/chatter/ChoyChatter.vue:304
+#: web/components/chatter/ChoyChatter.vue:314
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "just now"
 msgstr "刚刚"
@@ -1931,12 +1931,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr "删除"
 
-#: web/components/view/ChoyFormView.vue:81
+#: web/components/view/ChoyFormView.vue:88
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:584
+#: web/components/view/ChoyFormView.vue:699
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
@@ -1986,7 +1986,7 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr "重置"
 
-#: web/components/view/ChoyFormView.vue:575 web/components/view/ChoyFormView.vue:582
+#: web/components/view/ChoyFormView.vue:690 web/components/view/ChoyFormView.vue:697
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -1996,7 +1996,7 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:575 web/components/view/ChoyFormView.vue:582
+#: web/components/view/ChoyFormView.vue:690 web/components/view/ChoyFormView.vue:697
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
@@ -2036,7 +2036,7 @@ msgctxt "web/components/view/KanbanView"
 msgid "Move to lane"
 msgstr "移至泳道"
 
-#: web/components/view/ChoyKanbanView.vue:329
+#: web/components/view/ChoyKanbanView.vue:330
 msgctxt "web/components/view/KanbanView"
 msgid "New"
 msgstr "新建"
@@ -2081,17 +2081,17 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/components/view/ChoyListView.vue:406
+#: web/components/view/ChoyListView.vue:407
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr "该行已不可见，编辑已放弃。"
 
-#: web/components/view/ChoyListView.vue:2 web/components/view/ChoyListView.vue:765
+#: web/components/view/ChoyListView.vue:2 web/components/view/ChoyListView.vue:766
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr "列表加载失败"
 
-#: web/components/view/ChoyListView.vue:472
+#: web/components/view/ChoyListView.vue:473
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr "重排后刷新失败"
@@ -2101,7 +2101,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr "列表刷新失败"
 
-#: web/components/view/ChoyListView.vue:472
+#: web/components/view/ChoyListView.vue:473
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr "行重排失败"
@@ -2155,11 +2155,6 @@ msgstr "上一页"
 msgctxt "web/components/view/SearchView"
 msgid "Search..."
 msgstr "搜索…"
-
-#: web/components/view/ChoyViewBase.vue:13
-msgctxt "web/components/view/ViewBase"
-msgid "Actions"
-msgstr "操作"
 
 #: web/components/view/ChoyViewBase.vue:109
 msgctxt "web/components/view/ViewBase"
@@ -4300,6 +4295,10 @@ msgstr "用户"
 #~ msgctxt "web/components/view/Pagination"
 #~ msgid "Rows per page"
 #~ msgstr "每页行数"
+
+#~ msgctxt "web/components/view/ViewBase"
+#~ msgid "Actions"
+#~ msgstr "操作"
 
 #~ msgctxt "web/components/view/ViewBase"
 #~ msgid "System actions"

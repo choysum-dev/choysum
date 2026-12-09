@@ -30,6 +30,7 @@ import { dial } from './model_pool';
 import { MetadataStorage } from '../metadata';
 import type { FieldMetadata } from '../metadata/field';
 import type { ModelCtor } from './types';
+import { pickRecordDisplayLabel } from './record_display_label';
 import { getRuntimeAuditRecordEventCtorValue, getRuntimeGlobalPoolValue } from '@/core/utils/env';
 import { asObjectRecord, asRuntimeCarrier } from '@/core/utils/object';
 import type { ObjectRecord } from '../../../utils/types';
@@ -69,6 +70,8 @@ type AppendManyFn = (req: {
   ResId: string;
   CompanyId?: string | null;
   ChangeSetId?: string | null;
+  /** Human label from the write entity; avoids create-after-create dial Search misses. */
+  TargetDisplayName?: string | null;
   Events: AppendEvent[];
 }) => Promise<unknown>;
 
@@ -359,11 +362,23 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
 
   if (!events.length) return;
 
+  // Create-after-create Append runs before dial Search can see the new row, so stash
+  // a write-entity label. Update/delete entities may be partial — omit the hint and
+  // let Append resolve DisplayName via dial Search instead.
+  const targetDisplayName =
+    event.operation === 'create'
+      ? pickRecordDisplayLabel(
+          (event.afterEntity || event.beforeEntity) as Record<string, unknown> | undefined,
+          resId
+        )
+      : null;
+
   const payload = {
     Model: trackedModel,
     ResId: resId,
     CompanyId: companyId,
     ChangeSetId: newChangeSetId(),
+    TargetDisplayName: targetDisplayName,
     Events: events,
   };
   if (event.operation === 'delete') {

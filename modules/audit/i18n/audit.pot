@@ -7,77 +7,82 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/record_event.ts:298
+#: service/models/record_event.ts:308
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Action"
 msgstr ""
 
-#: service/models/record_event.ts:328
+#: service/models/record_event.ts:338
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr ""
 
-#: service/models/record_event.ts:319
+#: service/models/record_event.ts:329
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Change Set"
 msgstr ""
 
-#: service/models/record_event.ts:337
+#: service/models/record_event.ts:347
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/record_event.ts:291
+#: service/models/record_event.ts:375
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/record_event.ts:301
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Field Name"
 msgstr ""
 
-#: service/models/record_event.ts:259
+#: service/models/record_event.ts:269
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/record_event.ts:310
+#: service/models/record_event.ts:320
 msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr ""
 
-#: service/models/record_event.ts:304
+#: service/models/record_event.ts:314
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr ""
 
-#: service/models/record_event.ts:269
+#: service/models/record_event.ts:279
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/record_event.ts:344
+#: service/models/record_event.ts:354
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr ""
 
-#: service/models/record_event.ts:351
+#: service/models/record_event.ts:361
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr ""
 
-#: service/models/record_event.ts:284
+#: service/models/record_event.ts:294
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Type"
 msgstr ""
 
-#: web/menu/menus.ts:25
+#: web/menu/menus.ts:19
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:19
+#: web/menu/menus.ts:31
 msgctxt "web/menu/menus"
 msgid "Record Events"
 msgstr ""
 
-#: web/menu/menus.ts:31
+#: web/menu/menus.ts:25
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -107,12 +112,22 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:3
+#: web/views/RecordEventFormView.vue:32
 msgctxt "web/views/RecordEventFormView"
-msgid "Record Event"
+msgid "Change"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:24
+#: web/views/RecordEventFormView.vue:43
+msgctxt "web/views/RecordEventFormView"
+msgid "Correlation"
+msgstr ""
+
+#: web/views/RecordEventFormView.vue:3
+msgctxt "web/views/RecordEventFormView"
+msgid "Event"
+msgstr ""
+
+#: web/views/RecordEventFormView.vue:25
 msgctxt "web/views/RecordEventFormView"
 msgid "System"
 msgstr ""
@@ -122,7 +137,7 @@ msgctxt "web/views/RecordEventListView"
 msgid "Open Record Event"
 msgstr ""
 
-#: web/views/RecordEventListView.vue:22
+#: web/views/RecordEventListView.vue:24
 msgctxt "web/views/RecordEventListView"
 msgid "System"
 msgstr ""

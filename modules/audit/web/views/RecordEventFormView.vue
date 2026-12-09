@@ -7,9 +7,10 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, createTo: props.createTo }"
     view-mode="display"
+    title-prop="DisplayName"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Record Event')">
+    <ChoySection :title="_t('Event')">
       <ChoyGrid>
         <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" />
@@ -35,6 +36,22 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="CompanyId" />
         </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
+
+    <ChoySection :title="_t('Change')">
+      <ChoyGrid>
+        <ChoyCol :span="12">
+          <ChoyJsonField :store="store" prop="OldValue" />
+        </ChoyCol>
+        <ChoyCol :span="12">
+          <ChoyJsonField :store="store" prop="NewValue" />
+        </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
+
+    <ChoySection :title="_t('Correlation')">
+      <ChoyGrid>
         <ChoyCol>
           <ChoyCharField :store="store" prop="ChangeSetId" />
         </ChoyCol>
@@ -43,12 +60,6 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyCol>
         <ChoyCol>
           <ChoyVarcharField :store="store" prop="TraceId" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyJsonField :store="store" prop="OldValue" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyJsonField :store="store" prop="NewValue" />
         </ChoyCol>
       </ChoyGrid>
     </ChoySection>

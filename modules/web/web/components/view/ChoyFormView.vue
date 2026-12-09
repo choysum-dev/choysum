@@ -332,6 +332,13 @@ import {
   type CreateToProp,
 } from '@/web/web/navigation/modelRouteIndex';
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
+import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
+import { normalizeFormTitleLabel, pickRowPageTitle } from '@/web/web/components/view/formTitleLabel';
+import {
+  clearOpenRecordPageTitle,
+  peekOpenRecordPageTitle,
+} from '@/web/web/navigation/prepareOpenRecordPage';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
 import type { ViewMode } from '@/web/web/components/view/viewScopeKeys';
@@ -442,6 +449,17 @@ const props = withDefaults(
     localStore?: UiModelStore | null;
     /** Settings presentation chrome; prefer this bag over scattering flat props. */
     settings?: ChoyFormSettingsBag;
+    /**
+     * Explicit page chrome title (ActionBar + tip sync). Wins over settings.pageTitle
+     * and titleProp when non-empty.
+     */
+    pageTitle?: string;
+    /**
+     * Root model field used as page chrome title (from the form draft).
+     * Registered into Browse selection as a companion so it loads even when no
+     * field widget binds the same prop.
+     */
+    titleProp?: Extract<keyof T, string>;
     /** Form-level autocomplete; default off. Individual controls may still override. */
     autocomplete?: string;
   }>(),
@@ -456,6 +474,8 @@ const props = withDefaults(
     registerActionTarget: undefined,
     presentation: 'record',
     localStore: null,
+    pageTitle: undefined,
+    titleProp: undefined,
     autocomplete: 'off',
   }
 );
@@ -693,10 +713,142 @@ const resolvedCreateTo = useResolvedCreateTo(
 );
 const slots = useSlots();
 const { pageTitle: hostedPageTitle, pageTitleId, pageTitleActionsIo } = useHostPageTitleInView(resolvedShowHeader);
-const chromeTitle = computed(() => {
+
+/** Keep titleProp in Browse selection before beginDisplay (companion: not an export column). */
+let registeredTitlePropKey = '';
+let registeredTitlePropStoreId = '';
+function syncTitlePropRegistration() {
+  const nextKey = String(props.titleProp ?? '').trim();
+  const nextStoreId = String((store as { storeId?: string } | undefined)?.storeId || '').trim();
+  if (registeredTitlePropKey && registeredTitlePropStoreId) {
+    if (registeredTitlePropKey === nextKey && registeredTitlePropStoreId === nextStoreId) return;
+    unregisterFieldPath(registeredTitlePropStoreId, registeredTitlePropKey);
+    registeredTitlePropKey = '';
+    registeredTitlePropStoreId = '';
+  }
+  if (!nextKey || !nextStoreId) return;
+  registerFieldPath(nextStoreId, nextKey, { companion: true });
+  registeredTitlePropKey = nextKey;
+  registeredTitlePropStoreId = nextStoreId;
+}
+syncTitlePropRegistration();
+watch(
+  () => [props.titleProp, (store as { storeId?: string } | undefined)?.storeId] as const,
+  () => {
+    syncTitlePropRegistration();
+  }
+);
+onBeforeUnmount(() => {
+  if (registeredTitlePropKey && registeredTitlePropStoreId) {
+    unregisterFieldPath(registeredTitlePropStoreId, registeredTitlePropKey);
+    registeredTitlePropKey = '';
+    registeredTitlePropStoreId = '';
+  }
+});
+
+const titleFromProp = computed(() => {
+  const key = String(props.titleProp ?? '').trim();
+  if (!key) return '';
+  if (props.localStore) {
+    return normalizeFormTitleLabel(props.localStore.getField(key));
+  }
+  if (isSettingsPresentation.value && props.draft && typeof props.draft === 'object') {
+    return normalizeFormTitleLabel(getDraftField(settingsDraftBag, key));
+  }
+  const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+  return normalizeFormTitleLabel(draft?.[key]);
+});
+
+const chromeRecordId = computed(() =>
+  String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim()
+);
+
+/**
+ * Record-sourced chrome title only (pageTitle / titleProp / draft / open-detail flash).
+ * Excludes hosted route/menu fallback so tip sync does not overwrite a pending tip.
+ */
+const recordChromeTitle = computed(() => {
+  const explicit = String(props.pageTitle || '').trim();
+  if (explicit) return explicit;
   const override = String(props.settings?.pageTitle || '').trim();
   if (override) return override;
+  const fromProp = titleFromProp.value;
+  if (fromProp) return fromProp;
+  const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+  const picked = pickRowPageTitle(draft ?? undefined);
+  if (picked) return picked;
+  return peekOpenRecordPageTitle(chromeRecordId.value);
+});
+
+const chromeTitle = computed(() => {
+  // Explicit overrides win even when they equal the record id (do not hosted-fallback).
+  const explicit = String(props.pageTitle || '').trim();
+  if (explicit) return explicit;
+  const settingsTitle = String(props.settings?.pageTitle || '').trim();
+  if (settingsTitle) return settingsTitle;
+
+  // Derived labels only (titleProp / draft / open-detail flash).
+  const fromRecord = recordChromeTitle.value;
+  if (fromRecord) {
+    // Id-only derived labels use the hosted route title.
+    const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+    const resId = String(draft?.ResId ?? '').trim();
+    const rowId = String(draft?.Id ?? chromeRecordId.value).trim();
+    const recordId = chromeRecordId.value;
+    if (
+      (resId && fromRecord === resId) ||
+      (rowId && fromRecord === rowId) ||
+      (recordId && fromRecord === recordId)
+    ) {
+      const hosted = String(hostedPageTitle.value || '').trim();
+      if (hosted) return hosted;
+    }
+    return fromRecord;
+  }
+  // titleProp means a record label is expected — avoid flashing route/menu title.
+  if (String(props.titleProp || '').trim()) return '';
   return String(hostedPageTitle.value || '').trim();
+});
+
+/**
+ * Align tip with the resolved ActionBar title. immediate covers explicit pageTitle
+ * before draft load; titleProp keeps tip blank until a real label arrives.
+ * Only record/detail chrome (recordId or explicit pageTitle) may push a tip.
+ */
+watch(
+  () =>
+    ({
+      title: chromeTitle.value,
+      path: route.path,
+      embedded: isEmbedded.value,
+      settings: isSettingsPresentation.value,
+      fromDraft: !!(titleFromProp.value || pickRowPageTitle(
+        (controller.vm.draft as Record<string, unknown> | null | undefined) ?? undefined
+      )),
+      recordId: chromeRecordId.value,
+      explicitTitle: !!(String(props.pageTitle || '').trim() || String(props.settings?.pageTitle || '').trim()),
+      draftReady: !!(controller.vm.draft as Record<string, unknown> | null | undefined),
+    }) as const,
+  ({ title, path, embedded, settings, fromDraft, recordId, explicitTitle, draftReady }) => {
+    if (embedded || settings) return;
+    if (!recordId && !explicitTitle) return;
+    const text = String(title || '').trim();
+    if (text) {
+      try {
+        useBreadcrumbStore().ensureTipPageTitle(text, { path });
+      } catch {
+        // Pinia / breadcrumb store may be absent in isolated Form mounts.
+      }
+    }
+    // Drop the open-detail flash once draft settled (with or without a usable label).
+    if (recordId && (fromDraft || draftReady)) clearOpenRecordPageTitle(recordId);
+  },
+  { immediate: true }
+);
+
+onBeforeUnmount(() => {
+  const id = chromeRecordId.value;
+  if (id) clearOpenRecordPageTitle(id);
 });
 
 // Guard the current submit channel from being captured by deeper nested FormView instances.

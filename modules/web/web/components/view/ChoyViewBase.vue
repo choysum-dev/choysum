@@ -53,7 +53,7 @@ SPDX-License-Identifier: Apache-2.0
                 :action-list-ref="(pageTitleActionsIo?.actionListRef as any)"
                 :action-company-id="pageTitleActionsIo?.actionCompanyId"
                 :store="store"
-                :menu-title="pageTitle || _t('Actions')"
+                :menu-title="pageTitle || undefined"
                 :menu-title-id="pageTitleId"
                 :menu-title-class="resolvedPageTitleClass"
               >

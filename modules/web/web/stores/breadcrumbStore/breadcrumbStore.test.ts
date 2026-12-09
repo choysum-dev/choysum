@@ -526,6 +526,17 @@ describe('breadcrumbStore L1+L2 trail', () => {
     store.resetBreadcrumb('solo', 'Solo', '/solo');
     store.updateCurrentTitle('Solo Updated');
     expect(store.breadcrumbStack[0]?.title).toBe('Solo Updated');
+    // Menu tip is not a page segment — Form titleProp sync must no-op.
+    expect(store.replaceTipPageTitle('Ignored Label')).toBe(false);
+    expect(store.breadcrumbStack[0]?.title).toBe('Solo Updated');
+    store.pushBreadcrumb('Record Event', '/solo/rec-1');
+    expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/other' })).toBe(false);
+    const tipBefore = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(tipBefore?.title).toBe('Record Event');
+    expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/rec-1' })).toBe(true);
+    const tipAfter = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(tipAfter?.title).toBe('示例记录 10');
+    expect(tipAfter?.kind).toBe('page');
     expect(store.navigateToBreadcrumb(-1)).toBeNull();
     expect(store.navigateToBreadcrumb(99)).toBeNull();
     store.pushBreadcrumb('Child', '/solo/child');
@@ -670,6 +681,56 @@ describe('breadcrumbStore L1+L2 trail', () => {
     await router.push({ path: '/base/currencies', meta: {} });
     await flushPromises();
     expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu']);
+
+    // Open-detail pending title wins over route meta pageTitle for the tip crumb.
+    store.setPendingPageTitle('示例记录 10');
+    await router.push({
+      path: '/base/currencies/evt-1',
+      meta: { pageTitle: 'Currency Details' },
+    });
+    await flushPromises();
+    const tip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(tip?.kind).toBe('page');
+    expect(tip?.title).toBe('示例记录 10');
+    expect(tip?.path).toBe('/base/currencies/evt-1');
+
+    // Record pageKind without pending defers tip even when defineRoute-style pageTitle is set.
+    await router.push({ path: '/base/currencies', meta: {} });
+    await flushPromises();
+    await router.push({
+      path: '/base/currencies/cold-1',
+      meta: { pageKind: 'record', pageTitle: 'Record Event', title: 'Record Event' },
+    });
+    await flushPromises();
+    expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu']);
+    expect(store.ensureTipPageTitle('示例记录 10', { path: '/base/currencies/cold-1' })).toBe(true);
+    expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu', 'page']);
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 10');
+
+    // Pager replace on a deferred record tip advances path only (keeps prior label).
+    store.setPendingPageMode('replace');
+    await router.push({
+      path: '/base/currencies/cold-2',
+      meta: { pageKind: 'record', pageTitle: 'Record Event' },
+    });
+    await flushPromises();
+    const replacedTip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(replacedTip?.kind).toBe('page');
+    expect(replacedTip?.title).toBe('示例记录 10');
+    expect(replacedTip?.path).toBe('/base/currencies/cold-2');
+
+    // Returning to the list leaf discards a leftover pending title.
+    store.setPendingPageTitle('Should Discard');
+    await router.push({ path: '/base/currencies', meta: {} });
+    await flushPromises();
+    expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu']);
+    store.setPendingPageTitle('示例记录 11');
+    await router.push({
+      path: '/base/currencies/evt-2',
+      meta: { pageTitle: 'Currency Details' },
+    });
+    await flushPromises();
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
 
     mounted.unmount();
   });

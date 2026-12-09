@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
+import { handoffCache } from '@/web/web/query/utils/handoff';
 import { applyIdToPathTemplate, canOpenDetailRow, resolveDetailPath } from './detailPath';
 import { openRecordFromCollection } from './openRecordFromCollection';
+import { peekOpenRecordPageTitle, clearOpenRecordPageTitle } from './prepareOpenRecordPage';
 import { snapshotFromListStore } from './snapshotFromListStore';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 
 test('applyIdToPathTemplate replaces :id and appends bare prefixes', () => {
@@ -122,9 +125,50 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
       ids: ['a', 'b', 'c'],
       windowStart: 0,
     },
+    record: { Id: 'b', DisplayName: 'Belgium' },
   });
   expect(useRecordSetStore().active?.model).toBe('base.Country');
   expect(pushed).toEqual(['/base/countries/b']);
+  // Collection open arms tip/title flash only — no beginDisplay handoff (Browse must run).
+  expect(handoffCache.get('b')).toBeUndefined();
+  expect(peekOpenRecordPageTitle('b')).toBe('Belgium');
+  clearOpenRecordPageTitle('b');
+
+  // Resolve id from named-route params when record/entry ids are unavailable.
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: { name: 'CountryDetail', params: { id: 'from-params' } },
+    entry: {
+      key: 'k-params',
+      model: 'base.Country',
+      condition: {},
+      total: 0,
+      index: 0,
+      ids: [],
+      windowStart: 0,
+    },
+    pageTitle: 'From Params',
+  });
+  expect(peekOpenRecordPageTitle('from-params')).toBe('From Params');
+  clearOpenRecordPageTitle('from-params');
+
+  // No resolvable id skips prepareOpenRecordPage but still navigates.
+  const beforeLen = pushed.length;
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: '/base/countries/orphan-path',
+    entry: {
+      key: 'k-empty',
+      model: 'base.Country',
+      condition: {},
+      total: 0,
+      index: 0,
+      ids: [],
+      windowStart: 0,
+    },
+  });
+  expect(pushed.length).toBe(beforeLen + 1);
+  expect(peekOpenRecordPageTitle('')).toBe('');
 
   // Without Pinia, seed is skipped but navigation still proceeds.
   const { setActivePinia: setPinia } = await import('pinia');
@@ -162,7 +206,9 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   });
   expect(pushed[pushed.length - 1]).toEqual({ name: 'CountryDetail', params: { id: 'c' } });
 
-  // Failed push clears the seeded session.
+  // Failed push clears the seeded session and open-detail tip/title flash.
+  setActivePinia(createPinia());
+  useBreadcrumbStore().setPendingPageTitle('Stale Tip');
   openRecordFromCollection({
     router: { push: () => Promise.reject(new Error('aborted')) },
     to: '/base/countries/x',
@@ -175,10 +221,13 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
       ids: ['x'],
       windowStart: 0,
     },
+    record: { Id: 'x', DisplayName: 'Should Clear' },
   });
+  expect(peekOpenRecordPageTitle('x')).toBe('Should Clear');
   await Promise.resolve();
   await Promise.resolve();
   expect(useRecordSetStore().active).toBeNull();
+  expect(peekOpenRecordPageTitle('x')).toBe('');
 
   // Fulfilled NavigationFailure also clears the seed for that open.
   const VueRouter = await import('vue-router');
@@ -261,6 +310,49 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   await Promise.resolve();
   await Promise.resolve();
   expect(useRecordSetStore().active?.ids).toEqual(['new']);
+
+  // Failed open A must not clear B's newer tip / same-record title flash.
+  setActivePinia(createPinia());
+  let rejectA: (err: Error) => void = () => undefined;
+  const pushA = new Promise((_, reject) => {
+    rejectA = reject as (err: Error) => void;
+  });
+  openRecordFromCollection({
+    router: { push: () => pushA },
+    to: '/base/countries/x',
+    entry: {
+      key: 'prep-a',
+      model: 'base.Country',
+      condition: {},
+      total: 1,
+      index: 0,
+      ids: ['x'],
+      windowStart: 0,
+    },
+    record: { Id: 'x', DisplayName: 'Title A' },
+  });
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: '/base/countries/x',
+    entry: {
+      key: 'prep-b',
+      model: 'base.Country',
+      condition: {},
+      total: 1,
+      index: 0,
+      ids: ['x'],
+      windowStart: 0,
+    },
+    record: { Id: 'x', DisplayName: 'Title B' },
+  });
+  expect(peekOpenRecordPageTitle('x')).toBe('Title B');
+  expect(useBreadcrumbStore().peekPendingPageTitle()).toBe('Title B');
+  rejectA(new Error('aborted'));
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(peekOpenRecordPageTitle('x')).toBe('Title B');
+  expect(useBreadcrumbStore().peekPendingPageTitle()).toBe('Title B');
+  clearOpenRecordPageTitle('x');
 });
 
 test('snapshotFromListStore pageIds override ignores group-only result.rows', () => {
