@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -396,3 +397,107 @@ func TestResolveTypeFetchCompilerTypeVersion_Edges(t *testing.T) {
 		t.Fatalf("fallback latest = %q", got)
 	}
 }
+
+func TestTypeFetchModulePackagePath_RejectsTraversal(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	_, err := typeFetchModulePackagePath(root, "../outside")
+	if err == nil || !strings.Contains(err.Error(), "invalid module path") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestResolveTypeFetchDependsClosure_MissingOptionalDep(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeCommandPackage(t, root, "root", `{"choysum":{"depends":["ghost"]}}`)
+	closure, missing, err := resolveTypeFetchDependsClosure(root, "root")
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if len(closure) == 0 || closure[0] != "root" {
+		t.Fatalf("closure = %#v", closure)
+	}
+	found := false
+	for _, name := range missing {
+		if name == "ghost" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("missing = %#v", missing)
+	}
+}
+
+func TestResolveTypeFetchDependsClosure_SeenDepContinues(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeCommandPackage(t, root, "a", `{"choysum":{"depends":["b"]}}`)
+	writeCommandPackage(t, root, "b", `{"choysum":{"depends":["a"]}}`)
+	closure, missing, err := resolveTypeFetchDependsClosure(root, "a")
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if len(missing) != 0 {
+		t.Fatalf("missing = %#v", missing)
+	}
+	got := append([]string(nil), closure...)
+	sort.Strings(got)
+	want := []string{"a", "b"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("closure = %#v, want %#v", closure, want)
+	}
+}
+
+func TestResolveTypeFetchDependsClosure_StatErrorOnDep(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	root := t.TempDir()
+	writeCommandPackage(t, root, "root", `{"choysum":{"depends":["blocked"]}}`)
+	blocked := filepath.Join(root, "blocked")
+	if err := os.Mkdir(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(blocked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.Stat(filepath.Join(blocked, "package.json")); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	_, _, err := resolveTypeFetchDependsClosure(root, "root")
+	if err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	if !strings.Contains(err.Error(), "stat depends module") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestValidateTypeFetchDependsCompleteness_StatErrorOnDep(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	root := t.TempDir()
+	writeCommandPackage(t, root, "root", `{"choysum":{"depends":["blocked"]}}`)
+	blocked := filepath.Join(root, "blocked")
+	if err := os.Mkdir(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(blocked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.Stat(filepath.Join(blocked, "package.json")); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	_, err := validateTypeFetchDependsCompleteness(root, []string{"root"})
+	if err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	if !strings.Contains(err.Error(), "stat depends module") {
+		t.Fatalf("err = %v", err)
+	}
+}
+

@@ -27,9 +27,11 @@ import (
 	"time"
 
 	clicompat "github.com/choysum-dev/choysum/internal/cli/compat"
+	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	internalorigin "github.com/choysum-dev/choysum/internal/module/origin"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -2033,3 +2035,12 @@ func TestCLIRunRejectsLegacyAdminPasswordStdinFlag(t *testing.T) {
 		t.Fatalf("expected unknown flag error, got %q", output)
 	}
 }
+
+func TestNewE2ECmd_ArgsAcceptsModule(t *testing.T) {
+	t.Parallel()
+	cmd := newE2ECmd(func() scope.Scope { return nil }, func() cliruntime.Options { return testUnitRuntimeOptions(t.TempDir()) })
+	if err := cmd.Args(cmd, []string{"auth"}); err != nil {
+		t.Fatalf("Args = %v", err)
+	}
+}
+
