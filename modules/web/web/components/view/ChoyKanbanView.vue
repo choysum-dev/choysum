@@ -337,6 +337,7 @@ import {
   type DetailToProp,
 } from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
+import { prepareOpenRecordPage } from '@/web/web/navigation/prepareOpenRecordPage';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import { useRoute, useRouter } from 'vue-router';
@@ -676,6 +677,7 @@ function onCardClick(card: ChoyKanbanCard): void {
     } catch {
       // Pinia may be unavailable in unit mounts without an app shell.
     }
+    prepareOpenRecordPage({ recordId: id, record: row });
     void router.push(to as any);
     return;
   }
@@ -687,13 +689,14 @@ function onCardClick(card: ChoyKanbanCard): void {
   });
   // Seed only when the opened id is in the known Search window.
   if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
-    openRecordFromCollection({ router, to, entry });
+    openRecordFromCollection({ router, to, entry, record: row });
   } else {
     try {
       useRecordSetStore().clear();
     } catch {
       // Pinia may be unavailable in unit mounts without an app shell.
     }
+    prepareOpenRecordPage({ recordId: id, record: row });
     void router.push(to as any);
   }
 }

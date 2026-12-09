@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
+import { handoffCache } from '@/web/web/query/utils/handoff';
 import { applyIdToPathTemplate, canOpenDetailRow, resolveDetailPath } from './detailPath';
 import { openRecordFromCollection } from './openRecordFromCollection';
+import { peekOpenRecordPageTitle, clearOpenRecordPageTitle } from './prepareOpenRecordPage';
 import { snapshotFromListStore } from './snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 
@@ -122,9 +124,14 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
       ids: ['a', 'b', 'c'],
       windowStart: 0,
     },
+    record: { Id: 'b', DisplayName: 'Belgium' },
   });
   expect(useRecordSetStore().active?.model).toBe('base.Country');
   expect(pushed).toEqual(['/base/countries/b']);
+  // Collection open arms tip/title flash only — no beginDisplay handoff (Browse must run).
+  expect(handoffCache.get('b')).toBeUndefined();
+  expect(peekOpenRecordPageTitle('b')).toBe('Belgium');
+  clearOpenRecordPageTitle('b');
 
   // Without Pinia, seed is skipped but navigation still proceeds.
   const { setActivePinia: setPinia } = await import('pinia');

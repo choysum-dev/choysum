@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeFormTitleLabel } from './formTitleLabel';
+import { normalizeFormTitleLabel, pickRowPageTitle } from './formTitleLabel';
 
 test('normalizeFormTitleLabel: empty inputs', () => {
   expect(normalizeFormTitleLabel(null)).toBe('');
@@ -19,4 +19,11 @@ test('normalizeFormTitleLabel: string and translate map', () => {
 test('normalizeFormTitleLabel: DisplayName / Name object', () => {
   expect(normalizeFormTitleLabel({ DisplayName: 'Partner', Id: 'x' })).toBe('Partner');
   expect(normalizeFormTitleLabel({ Name: 'Widget', Id: 'x' })).toBe('Widget');
+});
+
+test('pickRowPageTitle: prefers DisplayName then Name/Title', () => {
+  expect(pickRowPageTitle(null)).toBe('');
+  expect(pickRowPageTitle({ DisplayName: '示例记录 10', Name: 'n' })).toBe('示例记录 10');
+  expect(pickRowPageTitle({ DisplayName: 'r1', Title: { zh_CN: '标题' }, Id: 'r1' })).toBe('标题');
+  expect(pickRowPageTitle({ NameChar: '记录-01' })).toBe('记录-01');
 });

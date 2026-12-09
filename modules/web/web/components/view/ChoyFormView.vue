@@ -333,7 +333,11 @@ import {
 } from '@/web/web/navigation/modelRouteIndex';
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
-import { normalizeFormTitleLabel } from '@/web/web/components/view/formTitleLabel';
+import { normalizeFormTitleLabel, pickRowPageTitle } from '@/web/web/components/view/formTitleLabel';
+import {
+  clearOpenRecordPageTitle,
+  peekOpenRecordPageTitle,
+} from '@/web/web/navigation/prepareOpenRecordPage';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
@@ -446,6 +450,11 @@ const props = withDefaults(
     /** Settings presentation chrome; prefer this bag over scattering flat props. */
     settings?: ChoyFormSettingsBag;
     /**
+     * Explicit page chrome title (ActionBar + tip sync). Wins over settings.pageTitle
+     * and titleProp when non-empty.
+     */
+    pageTitle?: string;
+    /**
      * Root model field used as page chrome title (from the form draft).
      * Registered into Browse selection as a companion so it loads even when no
      * field widget binds the same prop.
@@ -465,6 +474,7 @@ const props = withDefaults(
     registerActionTarget: undefined,
     presentation: 'record',
     localStore: null,
+    pageTitle: undefined,
     titleProp: undefined,
     autocomplete: 'off',
   }
@@ -749,32 +759,58 @@ const titleFromProp = computed(() => {
   return normalizeFormTitleLabel(draft?.[key]);
 });
 
-const chromeTitle = computed(() => {
+const chromeRecordId = computed(() =>
+  String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim()
+);
+
+/**
+ * Record-sourced chrome title only (pageTitle / titleProp / draft / open-detail flash).
+ * Excludes hosted route/menu fallback so tip sync does not overwrite a pending tip.
+ */
+const recordChromeTitle = computed(() => {
+  const explicit = String(props.pageTitle || '').trim();
+  if (explicit) return explicit;
   const override = String(props.settings?.pageTitle || '').trim();
   if (override) return override;
   const fromProp = titleFromProp.value;
   if (fromProp) return fromProp;
+  const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
+  const picked = pickRowPageTitle(draft ?? undefined);
+  if (picked) return picked;
+  return peekOpenRecordPageTitle(chromeRecordId.value);
+});
+
+const chromeTitle = computed(() => {
+  const fromRecord = recordChromeTitle.value;
+  if (fromRecord) return fromRecord;
+  // titleProp means a record label is expected — avoid flashing route/menu title.
+  if (String(props.titleProp || '').trim()) return '';
   return String(hostedPageTitle.value || '').trim();
 });
 
-/** Keep the shell tip page crumb aligned with the ActionBar title when present. */
+/** Align tip with record chrome title; never push hosted route/menu fallback into the tip. */
 watch(
   () =>
     ({
-      title: chromeTitle.value,
+      title: recordChromeTitle.value,
       path: route.path,
       embedded: isEmbedded.value,
       settings: isSettingsPresentation.value,
+      fromDraft: !!(titleFromProp.value || pickRowPageTitle(
+        (controller.vm.draft as Record<string, unknown> | null | undefined) ?? undefined
+      )),
+      recordId: chromeRecordId.value,
     }) as const,
-  ({ title, path, embedded, settings }) => {
+  ({ title, path, embedded, settings, fromDraft, recordId }) => {
     if (embedded || settings) return;
     const text = String(title || '').trim();
     if (!text) return;
     try {
-      useBreadcrumbStore().replaceTipPageTitle(text, { path });
+      useBreadcrumbStore().ensureTipPageTitle(text, { path });
     } catch {
       // Pinia / breadcrumb store may be absent in isolated Form mounts.
     }
+    if (fromDraft && recordId) clearOpenRecordPageTitle(recordId);
   }
 );
 

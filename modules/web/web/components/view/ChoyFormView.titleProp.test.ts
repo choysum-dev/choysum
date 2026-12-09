@@ -101,6 +101,18 @@ describe('ChoyFormView titleProp', () => {
     mounted.unmount();
   });
 
+  test('pageTitle prop overrides settings.pageTitle and titleProp', async () => {
+    const { mounted } = mountSettings({
+      pageTitle: 'First-class Title',
+      settings: { pageTitle: 'Settings Bag' },
+      titleProp: 'DisplayName',
+    });
+    await flushPromises();
+    const title = mounted.q('[data-slot=page-title]');
+    expect(title?.textContent?.trim()).toBe('First-class Title');
+    mounted.unmount();
+  });
+
   test('embedded / settings presentation does not require breadcrumb tip sync', async () => {
     // Regression: titleProp watch must not throw when breadcrumb Pinia is unused.
     const { mounted } = mountSettings({ titleProp: 'DisplayName' });

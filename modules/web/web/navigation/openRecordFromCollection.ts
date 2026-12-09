@@ -4,6 +4,7 @@
 import { isNavigationFailure } from 'vue-router';
 import { useRecordSetStore, type RecordSetEntry } from '@/web/web/stores/recordSetStore';
 import type { DetailPathTarget } from './detailPath';
+import { prepareOpenRecordPage } from './prepareOpenRecordPage';
 
 type RouterLike = {
   push: (to: string | Record<string, unknown>) => unknown;
@@ -13,6 +14,12 @@ export type OpenRecordFromCollectionArgs = {
   router: RouterLike;
   to: DetailPathTarget;
   entry: RecordSetEntry;
+  /** Row used for pending tip / title flash (optional; not handed off by default). */
+  record?: Record<string, unknown> | null;
+  /** Explicit tip/ActionBar title; defaults via pickRowPageTitle(record). */
+  pageTitle?: string | null;
+  /** Seed Form beginDisplay handoff (skips Browse). Only for complete records. */
+  handoff?: boolean;
 };
 
 function clearSeededSession(generation: number): void {
@@ -24,10 +31,40 @@ function clearSeededSession(generation: number): void {
   }
 }
 
+function resolveOpenRecordId(args: OpenRecordFromCollectionArgs): string {
+  const fromRecord = String(args.record?.Id ?? args.record?.id ?? '').trim();
+  if (fromRecord) return fromRecord;
+
+  const entry = args.entry;
+  if (entry && typeof entry.index === 'number' && Array.isArray(entry.ids)) {
+    const local = entry.index - (entry.windowStart ?? 0);
+    const fromIds = String(entry.ids[local] ?? '').trim();
+    if (fromIds) return fromIds;
+  }
+
+  const to = args.to;
+  if (to && typeof to === 'object' && to.params) {
+    const fromParams = String(to.params.id ?? to.params.Id ?? '').trim();
+    if (fromParams) return fromParams;
+  }
+
+  return '';
+}
+
 /**
  * Seed the Form pager session and navigate to the detail target.
  */
 export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): void {
+  const recordId = resolveOpenRecordId(args);
+  if (recordId) {
+    prepareOpenRecordPage({
+      recordId,
+      record: args.record,
+      pageTitle: args.pageTitle,
+      handoff: args.handoff,
+    });
+  }
+
   let generation = -1;
   try {
     const store = useRecordSetStore();

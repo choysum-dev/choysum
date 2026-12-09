@@ -22,3 +22,18 @@ export function normalizeFormTitleLabel(raw: unknown): string {
   }
   return String(raw).trim();
 }
+
+/**
+ * Best-effort page title from a list/detail row without binding a specific field API.
+ * Prefers common label fields; skips empty values and id-only DisplayName fallbacks.
+ */
+export function pickRowPageTitle(row: Record<string, unknown> | null | undefined): string {
+  if (!row || typeof row !== 'object') return '';
+  const id = String(row.Id ?? row.id ?? '').trim();
+  for (const key of ['DisplayName', 'Name', 'Title', 'NameChar', 'Username']) {
+    const label = normalizeFormTitleLabel(row[key]);
+    if (!label || (id && label === id)) continue;
+    return label;
+  }
+  return '';
+}

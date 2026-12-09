@@ -51,6 +51,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   const routerGuardInstalled = ref(false);
   /** One-shot mode for the next same-leaf page sync; defaults to push when unset. */
   const pendingPageMode = ref<BreadcrumbPageMode | null>(null);
+  /** One-shot tip label from open-detail (consumed when pushing/replacing a page crumb). */
+  const pendingPageTitle = ref<string | null>(null);
   // Drop any mirrored paths left by a previous Pinia app / test.
   syncBreadcrumbTrailPaths([]);
 
@@ -158,6 +160,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
         applySameLeafPage(route);
       } else {
         consumePendingPageMode();
+        consumePendingPageTitle();
         truncateToMenuRoot();
       }
       return;
@@ -173,8 +176,11 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     }
 
     if (route.path !== leafPath) {
-      const pageTitle = getPageTitle(route);
-      if (pageTitle) pushBreadcrumb(pageTitle, route.path);
+      const pageTitle = resolveTipPageTitle(route);
+      if (isUsableTipTitle(pageTitle)) pushBreadcrumb(pageTitle as TextSource, route.path);
+    } else {
+      // Open-detail title is only for page tips; discard if we landed on the list leaf.
+      consumePendingPageTitle();
     }
   }
 
@@ -192,22 +198,64 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     return mode;
   }
 
+  /** Arm a one-shot tip label for the next page crumb (open-detail). */
+  function setPendingPageTitle(title: string | null | undefined) {
+    const text = String(title ?? '').trim();
+    pendingPageTitle.value = text || null;
+  }
+
+  function consumePendingPageTitle(): string | null {
+    const text = String(pendingPageTitle.value ?? '').trim();
+    pendingPageTitle.value = null;
+    return text || null;
+  }
+
+  function isUsableTipTitle(source: TextSource | null | undefined): boolean {
+    if (source == null) return false;
+    if (isTermReference(source)) return true;
+    return !!String(source || '').trim();
+  }
+
+  /**
+   * Prefer pending open-detail title; else route chrome title.
+   * Record pages without pending defer the tip entirely — defineRoute maps `title`
+   * onto meta.pageTitle, so "explicit" route titles still flash menu/route labels
+   * (e.g. 记录事件 → DisplayName). Form ensureTipPageTitle fills after Browse.
+   */
+  function resolveTipPageTitle(route: any): TextSource | null {
+    const pending = consumePendingPageTitle();
+    if (pending) return pending;
+    if (route?.meta?.pageKind === 'record') {
+      return null;
+    }
+    return getPageTitle(route);
+  }
+
   /**
    * Same menu leaf, deeper than the list path: push a page or replace the tip page.
    */
   function applySameLeafPage(route: any) {
-    // getPageTitle always resolves a TextSource (explicit / heuristics / fallback).
-    const pageTitle = getPageTitle(route);
+    const pageTitle = resolveTipPageTitle(route);
     const mode = consumePendingPageMode();
     const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
+    if (!isUsableTipTitle(pageTitle)) {
+      // Cold record open: keep menu tip until Form ensureTipPageTitle; pager replace
+      // still advances the tip path so the next Form sync matches.
+      if (mode === 'replace' && tip?.kind === 'page') {
+        tip.path = route.path;
+        tip.timestamp = Date.now();
+        applyClickableFlags();
+      }
+      return;
+    }
     if (mode === 'replace' && tip?.kind === 'page') {
       tip.path = route.path;
-      Object.assign(tip, normalizeTitle(pageTitle));
+      Object.assign(tip, normalizeTitle(pageTitle as TextSource));
       tip.timestamp = Date.now();
       applyClickableFlags();
       return;
     }
-    pushBreadcrumb(pageTitle, route.path);
+    pushBreadcrumb(pageTitle as TextSource, route.path);
   }
 
   function normalizeTitle(source: TextSource): Pick<BreadcrumbItem, 'title' | 'titleText'> {
@@ -453,11 +501,24 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     return true;
   }
 
+  /**
+   * Set the tip page label, pushing a page crumb when the trail is still menu-only
+   * (deferred tip after a cold record open).
+   */
+  function ensureTipPageTitle(title: TextSource, opts?: { path?: string }) {
+    const path = String(opts?.path ?? '').trim();
+    if (replaceTipPageTitle(title, opts)) return true;
+    if (!path || !isUsableTipTitle(title)) return false;
+    pushBreadcrumb(title, path);
+    return true;
+  }
+
   function clearBreadcrumb() {
     breadcrumbStack.value = [];
     currentMenuId.value = null;
     currentAppId.value = null;
     pendingPageMode.value = null;
+    pendingPageTitle.value = null;
     syncBreadcrumbTrailPaths([]);
   }
 
@@ -472,9 +533,11 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     resetBreadcrumb,
     pushBreadcrumb,
     setPendingPageMode,
+    setPendingPageTitle,
     navigateToBreadcrumb,
     updateCurrentTitle,
     replaceTipPageTitle,
+    ensureTipPageTitle,
     clearBreadcrumb,
   };
 });

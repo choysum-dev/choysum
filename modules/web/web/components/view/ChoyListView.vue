@@ -349,6 +349,7 @@ import {
   type DetailToProp,
 } from '@/web/web/navigation/modelRouteIndex';
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
+import { prepareOpenRecordPage } from '@/web/web/navigation/prepareOpenRecordPage';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
@@ -1260,6 +1261,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
     } catch {
       // Pinia may be unavailable in unit mounts without an app shell.
     }
+    prepareOpenRecordPage({ recordId: id, record: row });
     void router.push(to as any);
     return;
   }
@@ -1276,7 +1278,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
   }
   // Seed only when the opened id is in the known Search window.
   if (entry && entry.ids.length > 0 && entry.ids.includes(id)) {
-    openRecordFromCollection({ router, to, entry });
+    openRecordFromCollection({ router, to, entry, record: row });
   } else {
     try {
       useRecordSetStore().clear();
@@ -1284,6 +1286,7 @@ function openDetailOrEmitRowClick(payload: RowEventPayload<T>) {
       // Pinia may be unavailable in unit mounts without an app shell.
     }
     // Still open the record when snapshot is unavailable (no pager session).
+    prepareOpenRecordPage({ recordId: id, record: row });
     void router.push(to as any);
   }
 }
