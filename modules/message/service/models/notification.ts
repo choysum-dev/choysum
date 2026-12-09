@@ -49,6 +49,10 @@ async function resolveDiscussionsSubtypeId(): Promise<string | null> {
   return id || null;
 }
 
+/**
+ * V1 discussion fan-out: empty SubtypeId means "all posts"; otherwise the
+ * follower must be subscribed to the seeded discussions subtype.
+ */
 function followerMatchesDiscussions(row: Follower, discussionsId: string | null): boolean {
   const subtypeId = String(row.SubtypeId || '').trim();
   if (!subtypeId) return true;
@@ -134,7 +138,8 @@ export default class Notification extends BaseModel {
   IsRead: boolean;
 
   @Field({
-    type: 'char',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'message.model.Notification.fields' }),
@@ -228,6 +233,7 @@ export default class Notification extends BaseModel {
   /**
    * Creates Notification rows for record followers and best-effort inbox tips.
    * Called from Message.Post after the Message row is authoritative.
+   * Denormalized Model/ResId/AuthorUid/CompanyId are copied from the Message row.
    * Not a gRPC surface (lowercase; in-process only).
    */
   static async fanOutForMessage(created: Partial<Message>): Promise<void> {

@@ -231,6 +231,64 @@ test('message.Message: Post does not notify the author follower', async () => {
   });
 });
 
+test('message.Notification: fan-out denorm fields match source Message', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const companyId = 'cmp_message_denorm__';
+
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+
+    let messageRow: Partial<Message> = {};
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const jsCtx = ensureRequestContext();
+      jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+      delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+      delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+
+      messageRow = await Message.Post(
+        {
+          Model: model,
+          ResId: resId,
+          Body: 'denorm contract',
+          CompanyId: companyId,
+        },
+        ['Id', 'Model', 'ResId', 'AuthorUid', 'CompanyId']
+      );
+      expect(String(messageRow.Id || '')).not.toBe('');
+      expect(String(messageRow.CompanyId || '')).toBe(companyId);
+    });
+
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      const rows = await Notification.Search(
+        {
+          And: [
+            ['UserId', '=', FOLLOWER_USER_ID],
+            ['MessageId', '=', String(messageRow.Id)],
+          ],
+        },
+        {
+          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'CompanyId', 'IsRead'],
+          limit: 2,
+        }
+      );
+      expect(rows).toHaveLength(1);
+      const note = rows[0];
+      expect(String(note.MessageId)).toBe(String(messageRow.Id));
+      expect(String(note.Model)).toBe(String(messageRow.Model));
+      expect(String(note.ResId)).toBe(String(messageRow.ResId));
+      expect(String(note.AuthorUid)).toBe(String(messageRow.AuthorUid));
+      expect(String(note.CompanyId)).toBe(String(messageRow.CompanyId));
+      expect(note.IsRead).toBe(false);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
 test('message.Notification: MarkRead and MarkAllRead update inbox rows', async () => {
   __setMessagePublishTipForTest(() => undefined);
   try {

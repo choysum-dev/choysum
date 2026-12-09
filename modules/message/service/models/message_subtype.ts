@@ -8,7 +8,8 @@ import { _lt } from '../i18n';
 export const MESSAGE_SUBTYPE_DISCUSSIONS = 'discussions';
 
 /**
- * Message subtype for follower subscription granularity (Odoo mail.message.subtype analogue).
+ * Message subtype for follower subscription granularity.
+ * V1 seeds `discussions` only; other subtypes are reserved for later fan-out filters.
  * Table: message_message_subtype.
  */
 @Model('MessageSubtype', {

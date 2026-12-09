@@ -202,6 +202,11 @@ export default class Follower extends PolymorphicRecordModel {
   })
   UserId: string;
 
+  /**
+   * Optional subscription filter. V1 Post fan-out only delivers discussion
+   * notifications: null SubtypeId matches all posts; a set SubtypeId must equal
+   * the seeded `discussions` subtype. Other subtypes are reserved for later.
+   */
   @Field<MessageSubtype>({
     type: 'ManyToOneId',
     relation: { targetModel: 'message.MessageSubtype' },
@@ -212,7 +217,8 @@ export default class Follower extends PolymorphicRecordModel {
   SubtypeId: string | null;
 
   @Field({
-    type: 'char',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'message.model.Follower.fields' }),
