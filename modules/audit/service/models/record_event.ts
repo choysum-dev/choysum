@@ -364,7 +364,8 @@ export default class RecordEvent extends PolymorphicRecordModel {
 
   /**
    * Snapshot of the target business record's display label at append time.
-   * Stored so Form titles / NameSearch keep working after the target is deleted.
+   * Stored compute overrides BaseModel SqlCompute so the column is physical;
+   * AppendMany stashes TargetDisplayName for create-after-create / install_mode.
    */
   @Field({
     type: 'varchar',
@@ -374,7 +375,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
   })
   override DisplayName!: string;
 
-  @Compute<RecordEvent>('DisplayName', { deps: ['Model', 'ResId'] })
+  @Compute<RecordEvent>('DisplayName', { deps: ['Model', 'ResId'], store: true })
   async computeDisplayName() {
     const resId = String(this.ResId ?? '').trim();
     if (!resId) return '';
@@ -469,7 +470,8 @@ export default class RecordEvent extends PolymorphicRecordModel {
     const traceId = correlation.traceId ?? null;
     const targetDisplayName = normalizeOptionalText(req.TargetDisplayName);
     if (targetDisplayName) {
-      // Create-after-create often cannot dial Search the new row; compute reads this hint.
+      // Create-after-create / install TaskWorker often lack dial Search; compute reads this hint.
+      // Stash uses request state when present, else globalThis (same isolate as field tracking).
       stashTargetDisplayNameHint(model, resId, targetDisplayName);
     }
 

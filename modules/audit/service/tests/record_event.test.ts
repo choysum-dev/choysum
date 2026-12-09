@@ -114,6 +114,7 @@ test('audit.RecordEvent: DisplayName is a stored compute column and snapshots ta
     deps: ['Model', 'ResId'],
   });
 
+
   await withAuditScope(async () => {
     const model = 'partner.Partner';
     // Distinct prefix from other tests: uid() truncates to 20 chars and can collide.
@@ -130,7 +131,7 @@ test('audit.RecordEvent: DisplayName is a stored compute column and snapshots ta
     );
     expect(String((labeled as any).DisplayName)).toBe('Acme Partner');
 
-    // Create-after-create path: dial Search may miss; TargetDisplayName hint must win.
+    // Create-after-create path: dial Search may miss; TargetDisplayName must stamp through.
     __setRecordEventTargetDialForTest(
       () =>
         ({

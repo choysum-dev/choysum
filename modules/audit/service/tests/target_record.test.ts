@@ -208,6 +208,25 @@ test('audit target_record: resolveTargetDisplayName prefers stashed hint over di
   });
 });
 
+test('audit target_record: stash hint works without request service state', async () => {
+  await withSeams(async () => {
+    // No withContext / req carrier — install TaskWorker path uses globalThis fallback.
+    stashTargetDisplayNameHint('sandbox.SandboxRecord', 'no-req', '试验场主示例');
+    expect(peekTargetDisplayNameHint('sandbox.SandboxRecord', 'no-req')).toBe('试验场主示例');
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => {
+            throw new Error('dial should not run when global hint is present');
+          },
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'no-req')).toBe('试验场主示例');
+    clearTargetDisplayNameHint('sandbox.SandboxRecord', 'no-req');
+    expect(peekTargetDisplayNameHint('sandbox.SandboxRecord', 'no-req')).toBeNull();
+  });
+});
+
 test('audit target_record: resolveTargetDisplayName returns dial DisplayName', async () => {
   await withSeams(async () => {
     __setRecordEventTargetDialForTest(

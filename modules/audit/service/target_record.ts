@@ -20,6 +20,8 @@ let targetRecordDialOverride: TargetRecordDialFn | undefined;
 
 /** Request-scoped hints from field tracking (create-after-create cannot dial Search). */
 const TARGET_DISPLAY_NAME_HINTS = 'audit.recordEvent.targetDisplayNameHints';
+/** Fallback when no request carrier (install TaskWorker / dual-bundle bare isolate). */
+const TARGET_DISPLAY_NAME_HINTS_GLOBAL = '__choysumAuditTargetDisplayNameHints';
 
 /**
  * Test-only override for RecordEvent target-record read checks.
@@ -73,24 +75,35 @@ function hintKey(model: string, resId: string): string {
   return `${model}\0${resId}`;
 }
 
+function getHintMap(): Map<string, string> {
+  const state = getOrInitReqServiceState(getCurrentReq());
+  if (state) {
+    let map = state[TARGET_DISPLAY_NAME_HINTS];
+    if (!(map instanceof Map)) {
+      map = new Map<string, string>();
+      state[TARGET_DISPLAY_NAME_HINTS] = map;
+    }
+    return map as Map<string, string>;
+  }
+  const g = globalThis as Record<string, unknown>;
+  let map = g[TARGET_DISPLAY_NAME_HINTS_GLOBAL];
+  if (!(map instanceof Map)) {
+    map = new Map<string, string>();
+    g[TARGET_DISPLAY_NAME_HINTS_GLOBAL] = map;
+  }
+  return map as Map<string, string>;
+}
+
 /**
- * Stash a target label for the next RecordEvent DisplayName compute in this request.
+ * Stash a target label for the next RecordEvent DisplayName compute.
+ * Uses request service state when available; otherwise globalThis in this isolate.
  */
 export function stashTargetDisplayNameHint(model: string, resId: string, label: string): void {
   const modelName = String(model ?? '').trim();
   const id = String(resId ?? '').trim();
   const text = String(label ?? '').trim();
   if (!modelName || !id || !text) return;
-  const state = getOrInitReqServiceState(getCurrentReq()) as
-    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
-    | undefined;
-  if (!state) return;
-  let map = state[TARGET_DISPLAY_NAME_HINTS];
-  if (!(map instanceof Map)) {
-    map = new Map<string, string>();
-    state[TARGET_DISPLAY_NAME_HINTS] = map;
-  }
-  map.set(hintKey(modelName, id), text);
+  getHintMap().set(hintKey(modelName, id), text);
 }
 
 /**
@@ -100,12 +113,7 @@ export function peekTargetDisplayNameHint(model: string, resId: string): string 
   const modelName = String(model ?? '').trim();
   const id = String(resId ?? '').trim();
   if (!modelName || !id) return null;
-  const state = getOrInitReqServiceState(getCurrentReq()) as
-    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
-    | undefined;
-  const map = state?.[TARGET_DISPLAY_NAME_HINTS];
-  if (!(map instanceof Map)) return null;
-  const text = String(map.get(hintKey(modelName, id)) ?? '').trim();
+  const text = String(getHintMap().get(hintKey(modelName, id)) ?? '').trim();
   return text || null;
 }
 
@@ -116,12 +124,7 @@ export function clearTargetDisplayNameHint(model: string, resId: string): void {
   const modelName = String(model ?? '').trim();
   const id = String(resId ?? '').trim();
   if (!modelName || !id) return;
-  const state = getOrInitReqServiceState(getCurrentReq()) as
-    | { [TARGET_DISPLAY_NAME_HINTS]?: Map<string, string> }
-    | undefined;
-  const map = state?.[TARGET_DISPLAY_NAME_HINTS];
-  if (!(map instanceof Map)) return;
-  map.delete(hintKey(modelName, id));
+  getHintMap().delete(hintKey(modelName, id));
 }
 
 /**
