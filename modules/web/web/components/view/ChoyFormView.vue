@@ -757,19 +757,17 @@ const chromeTitle = computed(() => {
   return String(hostedPageTitle.value || '').trim();
 });
 
-/** When titleProp is set, sync the shell breadcrumb tip page label after load. */
+/** Keep the shell tip page crumb aligned with the ActionBar title when present. */
 watch(
   () =>
     ({
-      enabled: !!String(props.titleProp ?? '').trim(),
-      settled: formHasSettled.value,
       title: chromeTitle.value,
       path: route.path,
       embedded: isEmbedded.value,
       settings: isSettingsPresentation.value,
     }) as const,
-  ({ enabled, settled, title, path, embedded, settings }) => {
-    if (!enabled || !settled || embedded || settings) return;
+  ({ title, path, embedded, settings }) => {
+    if (embedded || settings) return;
     const text = String(title || '').trim();
     if (!text) return;
     try {

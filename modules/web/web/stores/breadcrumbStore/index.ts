@@ -437,9 +437,9 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   }
 
   /**
-   * After a record Form loads, replace the tip page crumb label (e.g. DisplayName)
-   * without touching menu/app/folder crumbs. No-op when tip is not a page segment
-   * or when path is provided and does not match the tip.
+   * Replace the tip page crumb label (e.g. Form chrome title) without touching
+   * menu/app/folder crumbs. No-op when tip is not a page segment or when path is
+   * provided and does not match the tip.
    */
   function replaceTipPageTitle(title: TextSource, opts?: { path?: string }) {
     const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
