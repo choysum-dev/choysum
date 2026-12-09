@@ -257,3 +257,56 @@ func TestTypeFetchCmd_EnsuresModulesPathIsCreated(t *testing.T) {
 		t.Fatalf("stat modules path: %v", err)
 	}
 }
+
+func TestTypeFetchCmd_MkdirAllFailure(t *testing.T) {
+	work := t.TempDir()
+	blocker := filepath.Join(work, "file-not-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	modulesPath := filepath.Join(blocker, "modules")
+	cfg := newCommandTestConfig(modulesPath)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline"})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "ensure modules path") {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}
+
+
+func TestTypeFetchCmd_CanceledContextDuringCompilerFetch(t *testing.T) {
+	prevFetch := fetchTypeDefinitionContext
+	t.Cleanup(func() { fetchTypeDefinitionContext = prevFetch })
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	fetchReached := false
+	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, _, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		fetchReached = true
+		cancel()
+		<-ctx.Done()
+		return nil, nil, ctx.Err()
+	}
+
+	cmd.SetContext(ctx)
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline"})
+	err := cmd.Execute()
+	if !fetchReached {
+		t.Fatal("expected fetchTypeDefinitionContext to be called")
+	}
+	if err == nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}

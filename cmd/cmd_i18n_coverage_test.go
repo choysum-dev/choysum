@@ -270,3 +270,57 @@ func findI18nSub(t *testing.T, root *cobra.Command, name string) *cobra.Command 
 	t.Fatalf("missing i18n subcommand %q", name)
 	return nil
 }
+
+func TestI18nSyncStatusNilScopeAndEmptyModulesPath(t *testing.T) {
+	if err := execI18n(t, nil, "sync", "--lang", "zh_CN", "demo"); err == nil || !strings.Contains(err.Error(), "scope is not initialized") {
+		t.Fatalf("sync nil scope = %v", err)
+	}
+	if err := execI18n(t, nil, "status", "--lang", "zh_CN", "demo"); err == nil || !strings.Contains(err.Error(), "scope is not initialized") {
+		t.Fatalf("status nil scope = %v", err)
+	}
+
+	emptyCfg := newCommandTestConfig(t.TempDir())
+	emptyCfg.ModulesPath = ""
+	env := &commandTestScope{cfg: emptyCfg}
+	if err := execI18n(t, env, "sync", "--lang", "zh_CN", "demo"); err == nil || !strings.Contains(err.Error(), "modules path is empty") {
+		t.Fatalf("sync empty modules = %v", err)
+	}
+	if err := execI18n(t, env, "status", "--lang", "zh_CN", "demo"); err == nil || !strings.Contains(err.Error(), "modules path is empty") {
+		t.Fatalf("status empty modules = %v", err)
+	}
+}
+
+func TestI18nExtractModuleFailure(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	modulesPath := t.TempDir()
+	mod := filepath.Join(modulesPath, "demo")
+	if err := os.MkdirAll(filepath.Join(mod, "web"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(mod, "package.json"), []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(modulesPath, "tsconfig.json"), []byte(`{"compilerOptions":{"paths":{}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Unreadable source file forces ExtractModule to fail while scanning.
+	src := filepath.Join(mod, "web", "Broken.ts")
+	if err := os.WriteFile(src, []byte("export const x = _t('hi')\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(src, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(src, 0o644) })
+	if _, err := os.ReadFile(src); err == nil {
+		t.Skip("filesystem ignores file permission bits")
+	}
+	env := &commandTestScope{cfg: newCommandTestConfig(modulesPath)}
+	err := execI18n(t, env, "extract", "demo")
+	if err == nil || !strings.Contains(err.Error(), "i18n extract demo") {
+		t.Fatalf("extract fail = %v", err)
+	}
+}
+
