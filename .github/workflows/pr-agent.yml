@@ -20,14 +20,64 @@ permissions:
 
 jobs:
   pr_agent_job:
-    if: ${{ github.event.sender.type != 'Bot' }}
+    # Skip bots. Coverage skip uses exact label membership (not substring join).
+    # Agents must apply label "coverage" at PR create; a live re-check below
+    # covers labels attached after the webhook snapshot.
+    if: |
+      github.event.sender.type != 'Bot' &&
+      (
+        (
+          github.event_name == 'pull_request' &&
+          !contains(github.event.pull_request.labels.*.name, 'coverage')
+        ) ||
+        (
+          github.event_name == 'issue_comment' &&
+          github.event.issue.pull_request &&
+          !contains(github.event.issue.labels.*.name, 'coverage')
+        )
+      )
     runs-on: ubuntu-latest
     name: Run PR Agent
     # Bound wall time for the shared concurrency group; abandon slow runs.
     timeout-minutes: 10
     steps:
+      - name: Skip when live coverage label is present
+        id: coverage_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_PR_URL: ${{ github.event.issue.pull_request.url }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            num="${PR_NUMBER}"
+          elif [ -n "${ISSUE_PR_URL}" ]; then
+            num="${ISSUE_NUMBER}"
+          else
+            # Keep consistent with the job-level issue_comment gate.
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "Not a pull request comment; leaving skip=false (job if should have filtered this)"
+            exit 0
+          fi
+          # Exact match against current labels (not the event payload snapshot).
+          # Fail open on API errors so transient outages do not disable review.
+          if ! labels="$(gh api "repos/${REPOSITORY}/issues/${num}/labels" \
+            --jq 'any(.[]; .name == "coverage")')"; then
+            echo "::warning::Failed to query live labels for #${num}; proceeding with PR-Agent"
+            labels=false
+          fi
+          if [ "$labels" = "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping PR-Agent: live label coverage is present on #${num}"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: PR Agent action step
         id: pragent
+        if: steps.coverage_gate.outputs.skip != 'true'
         uses: the-pr-agent/pr-agent@v0.51.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

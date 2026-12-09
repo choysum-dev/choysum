@@ -11,3 +11,10 @@ ignore:
   # vendor/ui tree (codecov.yml); CodeRabbit may still narrow to **/*.vue.
   # Module-agnostic for choy_ui → web cutover.
   - modules/*/web/components/vendor/ui
+
+github:
+  # Skip coverage-wave / tests-only PRs (same label as CodeRabbit / PR-Agent).
+  # Keep Sourcery's default `sourcery-ignore` when overriding ignore_labels.
+  ignore_labels:
+    - coverage
+    - sourcery-ignore

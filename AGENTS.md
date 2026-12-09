@@ -14,6 +14,15 @@ On-demand procedures and repository policies live under [`.agents/skills/`](.age
 Optional maintainer long-form (principles / review / hardcut / related) may exist under
 gitignored `.dev/docs/…` — see [`module-dev` → `references/service-api.md`](.agents/skills/module-dev/references/service-api.md)’s local-only table; skip on clean clones.
 
+### Coverage-wave PRs (label `coverage`)
+
+Codecov / Go coverage serial PRs (typically `test/cov-*`, tests-only) **must** carry
+the GitHub label `coverage` **when the PR is created** (`gh pr create --label coverage`).
+That label skips CodeRabbit, Sourcery, and PR-Agent (see `.coderabbit.yaml`,
+`.sourcery.yaml`, `.github/workflows/pr-agent.yml`). Do not use this label on
+product/fix PRs. After merge, remove the PR worktree and local/remote branch
+(see post-merge worktree cleanup).
+
 ## Cloud and local agent setup
 
 Choysum is a single product: a Go binary (`choysum`) that embeds a QuickJS
