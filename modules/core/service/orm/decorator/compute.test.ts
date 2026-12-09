@@ -298,7 +298,7 @@ test('@Compute store:true on DisplayName restores column and drops inherited Sql
 
   const meta = MetadataStorage.instance.getModelMetadata(StoredDisplayNameModel as any);
   const dn = meta.fields.get('DisplayName') as any;
-  expect(dn?.column).toBeDefined();
+  expect(dn?.column).toMatchObject({ size: 255 });
   expect(meta.computeHandlers?.get('DisplayName')).toMatchObject({
     field: 'DisplayName',
     store: true,
@@ -309,13 +309,16 @@ test('@Compute store:true on DisplayName restores column and drops inherited Sql
   resetModelMetadata(StoredDisplayNameModel as any);
 });
 
-test('@Compute store:true overrides same-field SqlCompute declared on the subclass', () => {
+test('@Compute store:true overrides same-field SqlCompute and restores declared column options', () => {
   class LocalSqlThenComputeModel extends BaseModel {
     @Field({ type: 'varchar', size: 64 } as any)
     Code!: string;
 
     @Field({ type: 'varchar', size: 255 } as any)
     Label!: string;
+
+    @Field({ type: 'decimal', precision: 12, scale: 2 } as any)
+    Amount!: number;
 
     @SqlCompute<LocalSqlThenComputeModel>('Label')
     sqlLabel() {
@@ -326,12 +329,25 @@ test('@Compute store:true overrides same-field SqlCompute declared on the subcla
     computeLabel() {
       return `computed:${String(this.Code || '')}`;
     }
+
+    @SqlCompute<LocalSqlThenComputeModel>('Amount')
+    sqlAmount() {
+      return this.$sql.field('Amount');
+    }
+
+    @Compute<LocalSqlThenComputeModel>('Amount', { deps: ['Code'] })
+    computeAmount() {
+      return 1.239;
+    }
   }
 
   const meta = MetadataStorage.instance.getModelMetadata(LocalSqlThenComputeModel as any);
-  expect(meta.fields.get('Label')?.column).toBeDefined();
+  expect(meta.fields.get('Label')?.column).toMatchObject({ size: 255 });
+  expect(meta.fields.get('Amount')?.column).toMatchObject({ precision: 12, scale: 2 });
   expect(meta.computeHandlers?.get('Label')?.store).toBe(true);
+  expect(meta.computeHandlers?.get('Amount')?.store).toBe(true);
   expect(meta.sqlComputeHandlers?.has('Label')).toBe(false);
+  expect(meta.sqlComputeHandlers?.has('Amount')).toBe(false);
 
   resetModelMetadata(LocalSqlThenComputeModel as any);
 });

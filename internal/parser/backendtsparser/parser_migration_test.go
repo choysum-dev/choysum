@@ -528,16 +528,19 @@ export default class ConflictModel extends BaseModel {
 	}
 	seen := false
 	for _, d := range spec.Diagnostics {
-		if d.Code == "CONFLICT_COMPUTE_SQLCOMPUTE" && d.Severity == "error" {
+		if d.Code == "COMPUTE_OVERRIDES_SQLCOMPUTE" && d.Severity == "info" {
 			seen = true
 			break
 		}
 	}
 	if !seen {
-		t.Fatalf("expected CONFLICT_COMPUTE_SQLCOMPUTE diagnostic, got %+v", spec.Diagnostics)
+		t.Fatalf("expected COMPUTE_OVERRIDES_SQLCOMPUTE diagnostic, got %+v", spec.Diagnostics)
 	}
-	if spec.Resolved.Store.Value != false || spec.Resolved.Store.Source != "@SqlCompute" {
-		t.Fatalf("expected SqlCompute store resolution to win conflict, got %+v", spec.Resolved.Store)
+	if spec.Resolved.Store.Value != true || spec.Resolved.Store.Source != "@Compute" {
+		t.Fatalf("expected stored @Compute to win conflict, got %+v", spec.Resolved.Store)
+	}
+	if !spec.Migration.ShouldCreateColumn || spec.Migration.ReasonCode != "COMPUTE_STORE_TRUE" {
+		t.Fatalf("expected physical COMPUTE_STORE_TRUE migration, got %+v", spec.Migration)
 	}
 }
 

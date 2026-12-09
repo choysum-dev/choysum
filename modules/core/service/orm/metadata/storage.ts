@@ -3,6 +3,7 @@
 
 import type { FieldMetadata, ModelCtor } from './field';
 import { ModelMetadata, ComputeHandlerMeta, SqlComputeHandlerMeta, SearchHandlerMeta, InverseHandlerMeta } from './model';
+import { ensurePhysicalColumn } from './ensure_physical_column';
 import BaseModel from '../model/model';
 import type { ConstraintMeta, EffectiveConstraintMeta } from './constraint';
 import type { OnchangeHandlerMeta, EffectiveOnchangeMeta } from './model';
@@ -563,8 +564,8 @@ export class MetadataStorage {
       if (!fieldName || handler?.store === false) return;
       mergedSqlComputeHandlers.delete(fieldName);
       const fieldMeta = mergedFields.get(fieldName);
-      if (fieldMeta && fieldMeta.column == null) {
-        mergedFields.set(fieldName, { ...fieldMeta, column: {} });
+      if (fieldMeta) {
+        mergedFields.set(fieldName, ensurePhysicalColumn(fieldMeta));
       }
     });
     mergedSqlComputeHandlers.forEach((_handler, fieldKey) => {

@@ -720,7 +720,11 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 
 	storeValue := true
 	storeSource := "default"
-	if spec.Behavior.SqlCompute != nil {
+	// Stored @Compute overrides same-field @SqlCompute (matches TS runtime merge).
+	if spec.Behavior.Compute != nil && spec.Behavior.Compute.Store {
+		storeValue = true
+		storeSource = "@Compute"
+	} else if spec.Behavior.SqlCompute != nil {
 		storeValue = false
 		storeSource = "@SqlCompute"
 	} else if spec.Behavior.Compute != nil {
@@ -760,6 +764,11 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 	}
 
 	switch {
+	case spec.Behavior.Compute != nil && spec.Behavior.Compute.Store:
+		// Persisted @Compute wins over same-field @SqlCompute for schema.
+		spec.Migration.StorageKind = "physical"
+		spec.Migration.ShouldCreateColumn = true
+		spec.Migration.ReasonCode = "COMPUTE_STORE_TRUE"
 	case spec.Behavior.SqlCompute != nil:
 		spec.Migration.StorageKind = "virtualSql"
 		spec.Migration.ShouldCreateColumn = false
@@ -780,17 +789,20 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 		spec.Migration.ShouldCreateColumn = false
 		spec.Migration.ReasonCode = "COMPUTE_STORE_FALSE"
 		spec.Migration.ResolvedColumnType = ""
-	case spec.Behavior.Compute != nil && spec.Behavior.Compute.Store:
-		spec.Migration.StorageKind = "physical"
-		spec.Migration.ShouldCreateColumn = true
-		spec.Migration.ReasonCode = "COMPUTE_STORE_TRUE"
 	}
 
-	if spec.Behavior.Compute != nil && spec.Behavior.SqlCompute != nil {
+	if spec.Behavior.Compute != nil && spec.Behavior.Compute.Store && spec.Behavior.SqlCompute != nil {
+		// Runtime drops SqlCompute when store:true Compute is present; keep a soft notice only.
+		spec.Diagnostics = append(spec.Diagnostics, meta.FieldDiagnostic{
+			Code:     "COMPUTE_OVERRIDES_SQLCOMPUTE",
+			Severity: "info",
+			Message:  "stored @Compute overrides same-field @SqlCompute (SqlCompute ignored for storage)",
+		})
+	} else if spec.Behavior.Compute != nil && spec.Behavior.SqlCompute != nil {
 		spec.Diagnostics = append(spec.Diagnostics, meta.FieldDiagnostic{
 			Code:     "CONFLICT_COMPUTE_SQLCOMPUTE",
 			Severity: "error",
-			Message:  "same field cannot declare both @Compute and @SqlCompute",
+			Message:  "same field cannot declare both virtual @Compute(store:false) and @SqlCompute",
 		})
 	}
 	if spec.Behavior.SqlCompute != nil && spec.Structural.Related != nil && spec.Structural.Related.Store {

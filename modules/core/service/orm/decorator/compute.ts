@@ -4,6 +4,7 @@
 import type BaseModel from '../model/model';
 import { MetadataStorage } from '../metadata/storage';
 import type { ComputeDep, ModelCtor } from '../metadata/field';
+import { ensurePhysicalColumn } from '../metadata/ensure_physical_column';
 
 /**
  * Property keys whose values are arrays of BaseModel (OneToMany / ManyToMany style).
@@ -108,12 +109,7 @@ export function Compute<TModel extends BaseModel>(
     } else {
       // Persisted compute needs a physical column and overrides any SqlCompute on the same field.
       if (existing) {
-        if (existing.column == null) {
-          fields.set(fieldName, {
-            ...existing,
-            column: {},
-          });
-        }
+        fields.set(fieldName, ensurePhysicalColumn(existing));
       }
       sqlComputeHandlers.delete(fieldName);
     }
