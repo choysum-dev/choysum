@@ -765,7 +765,7 @@ test('field rule helper uses process cache and fallback key parts when request c
 
     try {
       const { deps } = createDeps({
-        meta: { fullModelName: '', modelName: '', name: '' },
+        meta: { fullModelName: 'demo.Model', modelName: 'Model', name: 'Model', application: 'demo' },
         userId: '',
         normalizeCompanyIds: () => [],
       });
@@ -779,6 +779,58 @@ test('field rule helper uses process cache and fallback key parts when request c
       (globalThis as any).__CHOYSUM_RUNTIME_ENV__ = envBackup;
     }
   });
+});
+
+test('field rule helper skips GetFieldRuleSpec for short model names and composes app.model', async () => {
+  const originalEnv = (globalThis as any).__CHOYSUM_RUNTIME_ENV__;
+  const original = AuthUserService.GetFieldRuleSpec;
+  const calls: string[] = [];
+  try {
+    (globalThis as any).__CHOYSUM_RUNTIME_ENV__ = { CHOYSUM_GRPC_FIELD_RULE_ENABLED: true };
+    (AuthUserService as any).GetFieldRuleSpec = async (model: string) => {
+      calls.push(model);
+      return { denyReadFields: [], denyWriteFields: [] };
+    };
+
+    const shortFields = new Map([
+      ['Id', {}],
+      ['Name', {}],
+      ['Amount', {}],
+      ['CreatedAt', {}],
+      ['UpdatedAt', {}],
+      ['DeletedAt', {}],
+      ['DisplayName', {}],
+    ]);
+    const short = createDeps({
+      meta: {
+        fullModelName: '',
+        modelName: 'SandboxRecord',
+        name: 'SandboxRecord',
+        application: '',
+        fields: shortFields,
+      },
+    });
+    const skipped = await getRepositoryFieldRuleSpec(short.deps);
+    expect(skipped.reason).toBe('invalid_model_full_name');
+    expect(skipped.denyReadFields).toEqual(['Amount', 'Name']);
+    expect(skipped.denyWriteFields).toEqual(['Amount', 'Name']);
+    expect(calls).toEqual([]);
+
+    const composed = createDeps({
+      meta: {
+        fullModelName: '',
+        modelName: 'SandboxRecord',
+        name: 'SandboxRecord',
+        application: 'sandbox',
+        fields: shortFields,
+      },
+    });
+    await getRepositoryFieldRuleSpec(composed.deps);
+    expect(calls).toEqual(['sandbox.SandboxRecord']);
+  } finally {
+    (AuthUserService as any).GetFieldRuleSpec = original;
+    (globalThis as any).__CHOYSUM_RUNTIME_ENV__ = originalEnv;
+  }
 });
 
 test('field rule helper fetches spec for meta models instead of app-wide bypass', async () => {
@@ -845,7 +897,7 @@ test('field rule helper write violation metadata falls back when request and mod
       try {
         let message = '';
         const { deps } = createDeps({
-          meta: { fullModelName: '', modelName: '', name: '' },
+          meta: { fullModelName: 'demo.Model', modelName: 'Model', name: 'Model', application: 'demo' },
         });
         try {
           await assertRepositoryFieldRuleWriteAllowed({ ...deps, payload: { Name: 'x' } });

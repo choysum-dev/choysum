@@ -21,12 +21,18 @@ export class RepositoryFactory {
    * @returns Repository instance.
    */
   static getRepository<T extends BaseModel>(modelClass: ModelCtor<T>): Repository {
-    if (!this.repositoryMap.has(modelClass)) {
-      const meta = MetadataStorage.instance.getModelMetadata(modelClass);
-      const repository = new Repository(meta);
+    // Re-read merged metadata so late @Model application/fullModelName wins over an
+    // early-cached repository snapshot (dual-bundle / circular import can construct first).
+    // Custom setRepository stubs (plain objects in tests) are left untouched.
+    const meta = MetadataStorage.instance.getModelMetadata(modelClass);
+    let repository = this.repositoryMap.get(modelClass);
+    if (!repository) {
+      repository = new Repository(meta);
       this.repositoryMap.set(modelClass, repository);
+    } else if (repository instanceof Repository) {
+      repository.replaceMetadata(meta);
     }
-    return this.repositoryMap.get(modelClass)!;
+    return repository;
   }
 
   /**

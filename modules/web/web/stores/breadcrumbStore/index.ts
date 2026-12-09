@@ -53,6 +53,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   const pendingPageMode = ref<BreadcrumbPageMode | null>(null);
   /** One-shot tip label from open-detail (consumed when pushing/replacing a page crumb). */
   const pendingPageTitle = ref<string | null>(null);
+  /** Captured during guard install; store actions cannot reliably re-inject useRouter(). */
+  let boundRouter: ReturnType<typeof useRouter> | null = null;
   // Drop any mirrored paths left by a previous Pinia app / test.
   syncBreadcrumbTrailPaths([]);
 
@@ -64,6 +66,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
 
     try {
       const router = useRouter();
+      boundRouter = router;
 
       router.afterEach(async (to, from) => {
         await nextTick();
@@ -517,13 +520,45 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   /**
    * Set the tip page label, pushing a page crumb when the trail is still menu-only
    * (deferred tip after a cold record open).
+   * When the tip is already a page but path lagged (Form sync before afterEach
+   * applySameLeafPage on pager/sibling nav), update in place — do not deepen the trail.
+   * Only rewrite when opts.path matches the live route and shares the same menu leaf
+   * parent (pager sibling). Related-record opens under a different leaf still push.
    */
   function ensureTipPageTitle(title: TextSource, opts?: { path?: string }) {
     const path = String(opts?.path ?? '').trim();
     if (replaceTipPageTitle(title, opts)) return true;
     if (!path || !isUsableTipTitle(title)) return false;
+    const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
+    if (tip?.kind === 'page') {
+      const currentPath = String(boundRouter?.currentRoute.value?.path || '').trim();
+      // No bound router / stale Form sync: do not rewrite a tip for another route.
+      if (!currentPath || currentPath !== path) return false;
+      if (sameMenuLeafParent(tip.path, path)) {
+        tip.path = path;
+        Object.assign(tip, normalizeTitle(title));
+        tip.timestamp = Date.now();
+        applyClickableFlags();
+        return true;
+      }
+      // Different leaf (e.g. related-record push): deepen the trail.
+      pushBreadcrumb(title, path);
+      return true;
+    }
     pushBreadcrumb(title, path);
     return true;
+  }
+
+  /** True when both paths share the same parent segment (list leaf), e.g. pager siblings. */
+  function sameMenuLeafParent(a: string, b: string): boolean {
+    const parentOf = (p: string) => {
+      const trimmed = String(p || '').replace(/\/+$/, '');
+      const idx = trimmed.lastIndexOf('/');
+      return idx > 0 ? trimmed.slice(0, idx) : '';
+    };
+    const pa = parentOf(a);
+    const pb = parentOf(b);
+    return !!pa && pa === pb;
   }
 
   function clearBreadcrumb() {

@@ -267,11 +267,6 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr ""
 
-#: service/models/sandbox_record.ts:203
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Same selection options as State; Form hosts ChoyStatusbarField in #statusbar-status."
-msgstr ""
-
 #: service/models/sandbox_record.ts:312
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Same-app ManyToMany bound with the Tags widget in Form."

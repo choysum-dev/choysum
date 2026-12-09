@@ -137,7 +137,18 @@ export class Repository {
   private includeDeleted = false; // Skip the default DeletedAt is null filter for reads and updates.
   private onlyDeletedMode = false; // Only query soft-deleted rows, where DeletedAt is not null.
 
-  constructor(private meta: ModelMetadata) {
+  private meta: ModelMetadata;
+
+  constructor(meta: ModelMetadata) {
+    this.meta = meta;
+    this.table = meta.tableName();
+  }
+
+  /**
+   * Refresh metadata when @Model registration completes after the repository was first cached.
+   */
+  replaceMetadata(meta: ModelMetadata): void {
+    this.meta = meta;
     this.table = meta.tableName();
   }
 

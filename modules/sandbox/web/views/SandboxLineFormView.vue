@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode, showHeader }"
+    title-prop="Name"
     v-on="$attrs"
   >
     <ChoySection :title="_t('Line')">

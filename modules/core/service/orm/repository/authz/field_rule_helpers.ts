@@ -12,9 +12,26 @@ import type { SelectionNode } from '../projection';
 import type { RepositoryPermissionDeniedFn } from './types';
 import { getRuntimeEnvFlag } from '@/core/utils/env';
 import { formatAuthzParseFailureDetail, parseFieldRuleSpecFromUnknown } from '@/core/service/api/authz_helpers';
+import { parseModelFullName } from '@/core/service/utils/model_parsing';
 import { asObjectRecord } from '../../../../utils/object';
 import type { ObjectRecord } from '../../../../utils/types';
 import { _t } from '@/core/service/i18n_binder';
+
+/**
+ * Resolve "<app>.<Model>" for GetFieldRuleSpec.
+ * Prefer fullModelName; otherwise compose application + modelName when the snapshot is incomplete.
+ */
+function resolveFieldRuleModelFullName(meta: Pick<ModelMetadata, 'fullModelName' | 'application' | 'modelName' | 'name'>): string {
+  const full = String(meta.fullModelName || '').trim();
+  if (parseModelFullName(full)) return full;
+  const app = String(meta.application || '').trim();
+  const name = String(meta.modelName || meta.name || '').trim();
+  if (app && name) {
+    const composed = `${app}.${name}`;
+    if (parseModelFullName(composed)) return composed;
+  }
+  return full || name || 'Unknown';
+}
 
 export type RepositoryFieldRuleSpec = {
   denyReadFields: string[];
@@ -110,7 +127,7 @@ function getRepositoryFieldRuleCache(): Map<string, RepositoryFieldRuleSpec> {
 }
 
 function buildRepositoryFieldRuleCacheKey(params: Pick<RepositoryFieldRuleDeps, 'meta' | 'userId' | 'normalizeCompanyIds'>): string {
-  const model = (params.meta.fullModelName || params.meta.modelName || params.meta.name || 'Unknown') as string;
+  const model = resolveFieldRuleModelFullName(params.meta);
   const userId = String(params.userId || '').trim();
   const companyIds = params.normalizeCompanyIds().slice().sort().join(',');
   const req = getRepositoryCurrentReq();
@@ -139,7 +156,14 @@ export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const model = (params.meta.fullModelName || params.meta.modelName || params.meta.name || 'Unknown') as string;
+  const model = resolveFieldRuleModelFullName(params.meta);
+  // Auth requires "<app>.<Model>"; short names cannot evaluate rules — fail closed
+  // (deny non-system fields) instead of caching an empty allow-all spec.
+  if (!parseModelFullName(model)) {
+    const spec = buildFailClosedFieldRuleSpec(params.meta, 'invalid_model_full_name');
+    cache.set(key, spec);
+    return spec;
+  }
   let result: unknown;
   try {
     result = await params.withRecordRuleBypass(async () => params.withFieldRuleBypass(async () => AuthUserService.GetFieldRuleSpec(model)));
@@ -199,7 +223,7 @@ export async function assertRepositoryFieldRuleWriteAllowed(params: RepositoryFi
   if (!deniedFields.length) return;
 
   const method = typeof req?.method === 'string' ? req.method : '';
-  const model = (params.meta.fullModelName || params.meta.modelName || params.meta.name || 'Unknown') as string;
+  const model = resolveFieldRuleModelFullName(params.meta);
   const metadata: Record<string, string> = {
     model,
     access: 'write',

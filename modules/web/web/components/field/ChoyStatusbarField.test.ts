@@ -68,7 +68,18 @@ const lastBaseProps: { current: Record<string, unknown> | null } = { current: nu
 function installFieldBaseStub(slot: 'edit' | 'display' | 'both' = 'edit') {
   stubSfc(ChoyFieldBase as any, {
     name: 'ChoyFieldBase',
-    props: ['binding', 'readonly', 'renderMode', 'rules', 'formItemProps', 'toView', 'fromView', 'label'],
+    props: [
+      'binding',
+      'readonly',
+      'renderMode',
+      'rules',
+      'formItemProps',
+      'toView',
+      'fromView',
+      'label',
+      'hideLabel',
+      'hideHelp',
+    ],
     setup(p: any, { slots }: any) {
       lastBaseProps.current = p;
       if (typeof p.toView === 'function') {
@@ -399,6 +410,39 @@ describe('ChoyStatusbarField mount wiring', () => {
     await flushPromises();
     expect(optionValues(selMount).map((o) => o.value)).toEqual(['done', 'draft']);
     selMount.unmount();
+  });
+
+  test('defaults hideLabel and hideHelp so meta.help cannot leave a lone tip', async () => {
+    const store = makeStore({
+      ...staticMeta,
+      help: 'Implementation note that must not appear on the ribbon',
+    });
+    const { binding } = makeBinding({
+      meta: { ...staticMeta, help: 'Implementation note that must not appear on the ribbon' },
+      store,
+    });
+    const m = mountStatusbar({}, binding);
+    await flushPromises();
+    expect(lastBaseProps.current?.hideLabel).toBe(true);
+    expect(lastBaseProps.current?.hideHelp).toBe(true);
+    // Default ribbon chrome: name comes from meta.string via aria-label, not a missing label id.
+    expect(statusbarRoot(m)?.getAttribute('aria-label')).toBe('State');
+    expect(statusbarRoot(m)?.getAttribute('aria-labelledby')).toBeFalsy();
+    m.unmount();
+    restoreSfc(ChoyFieldBase as any);
+
+    const optIn = mountStatusbar({ hideLabel: false, hideHelp: false }, binding);
+    await flushPromises();
+    expect(lastBaseProps.current?.hideLabel).toBe(false);
+    expect(lastBaseProps.current?.hideHelp).toBe(false);
+    optIn.unmount();
+    restoreSfc(ChoyFieldBase as any);
+
+    // Table mode must keep column titles even when hideLabel defaults true.
+    const tableMount = mountStatusbar({ renderMode: 'table' }, binding);
+    await flushPromises();
+    expect(lastBaseProps.current?.hideLabel).toBe(false);
+    tableMount.unmount();
   });
 
   test('ensures FieldsGet on mount and merges formItemProps class', async () => {

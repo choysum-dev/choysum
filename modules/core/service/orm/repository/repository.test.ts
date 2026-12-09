@@ -3671,3 +3671,44 @@ test('repository assertCompanyWriteAccessForIds and assertRecordRuleTargetsAllow
   await repository.assertRecordRuleTargetsAllowed('write', ['r1']);
   expect(calls.record).toEqual([{ op: 'write', ids: ['r1'] }]);
 });
+
+test('repository replaceMetadata refreshes table and factory leaves plain stubs alone', () => {
+  const { RepositoryFactory } = require('./repository_factory') as typeof import('./repository_factory');
+  const { MetadataStorage } = require('../metadata/storage') as typeof import('../metadata/storage');
+
+  const modelClass = class RepoMetaRefreshModel {};
+  const earlyMeta = {
+    fullModelName: '',
+    application: '',
+    modelName: 'RepoMetaRefreshModel',
+    type: modelClass,
+    tableName: () => 'early_table',
+    softDelete: true,
+    fields: new Map(),
+  } as any;
+  const lateMeta = {
+    ...earlyMeta,
+    fullModelName: 'demo.RepoMetaRefreshModel',
+    application: 'demo',
+    tableName: () => 'late_table',
+  } as any;
+
+  const originalGet = MetadataStorage.instance.getModelMetadata.bind(MetadataStorage.instance);
+  try {
+    (MetadataStorage.instance as any).getModelMetadata = () => earlyMeta;
+    const first = RepositoryFactory.getRepository(modelClass as any) as any;
+    expect(first.table).toBe('early_table');
+
+    (MetadataStorage.instance as any).getModelMetadata = () => lateMeta;
+    const second = RepositoryFactory.getRepository(modelClass as any) as any;
+    expect(second).toBe(first);
+    expect(second.table).toBe('late_table');
+
+    const stub = { kind: 'plain-stub' } as any;
+    RepositoryFactory.setRepository(modelClass as any, stub);
+    (MetadataStorage.instance as any).getModelMetadata = () => lateMeta;
+    expect(RepositoryFactory.getRepository(modelClass as any)).toBe(stub);
+  } finally {
+    (MetadataStorage.instance as any).getModelMetadata = originalGet;
+  }
+});
