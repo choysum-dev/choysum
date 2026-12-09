@@ -46,10 +46,11 @@ function setOpenRecordPageTitleFlash(recordId: string, title: string): void {
 /**
  * One-shot prep before navigating to a record Form: pending tip crumb + optional title flash.
  * Full-row handoff is opt-in — partial collection rows must not skip Browse.
+ * Returns the tip/title text that was armed (empty when nothing was prepared).
  */
-export function prepareOpenRecordPage(args: PrepareOpenRecordPageArgs): void {
+export function prepareOpenRecordPage(args: PrepareOpenRecordPageArgs): string {
   const id = String(args.recordId ?? '').trim();
-  if (!id) return;
+  if (!id) return '';
 
   const title =
     String(args.pageTitle ?? '').trim() || pickRowPageTitle(args.record ?? undefined);
@@ -65,4 +66,16 @@ export function prepareOpenRecordPage(args: PrepareOpenRecordPageArgs): void {
   if (args.handoff && args.record && typeof args.record === 'object') {
     handoffCache.set(id, args.record);
   }
+  return title || '';
+}
+
+/** Clear flash only when it still matches the title this open armed. */
+export function clearOpenRecordPageTitleIf(
+  recordId: string | null | undefined,
+  preparedTitle: string | null | undefined
+): void {
+  const text = String(preparedTitle ?? '').trim();
+  if (!text) return;
+  if (peekOpenRecordPageTitle(recordId) !== text) return;
+  clearOpenRecordPageTitle(recordId);
 }

@@ -310,6 +310,49 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   await Promise.resolve();
   await Promise.resolve();
   expect(useRecordSetStore().active?.ids).toEqual(['new']);
+
+  // Failed open A must not clear B's newer tip / same-record title flash.
+  setActivePinia(createPinia());
+  let rejectA: (err: Error) => void = () => undefined;
+  const pushA = new Promise((_, reject) => {
+    rejectA = reject as (err: Error) => void;
+  });
+  openRecordFromCollection({
+    router: { push: () => pushA },
+    to: '/base/countries/x',
+    entry: {
+      key: 'prep-a',
+      model: 'base.Country',
+      condition: {},
+      total: 1,
+      index: 0,
+      ids: ['x'],
+      windowStart: 0,
+    },
+    record: { Id: 'x', DisplayName: 'Title A' },
+  });
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: '/base/countries/x',
+    entry: {
+      key: 'prep-b',
+      model: 'base.Country',
+      condition: {},
+      total: 1,
+      index: 0,
+      ids: ['x'],
+      windowStart: 0,
+    },
+    record: { Id: 'x', DisplayName: 'Title B' },
+  });
+  expect(peekOpenRecordPageTitle('x')).toBe('Title B');
+  expect(useBreadcrumbStore().peekPendingPageTitle()).toBe('Title B');
+  rejectA(new Error('aborted'));
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(peekOpenRecordPageTitle('x')).toBe('Title B');
+  expect(useBreadcrumbStore().peekPendingPageTitle()).toBe('Title B');
+  clearOpenRecordPageTitle('x');
 });
 
 test('snapshotFromListStore pageIds override ignores group-only result.rows', () => {

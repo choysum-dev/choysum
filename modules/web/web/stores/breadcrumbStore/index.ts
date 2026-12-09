@@ -204,6 +204,19 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     pendingPageTitle.value = text || null;
   }
 
+  /** Clear pending tip only when it still matches the title this open armed. */
+  function clearPendingPageTitleIf(title: string | null | undefined) {
+    const want = String(title ?? '').trim();
+    if (!want) return;
+    if (String(pendingPageTitle.value ?? '').trim() !== want) return;
+    pendingPageTitle.value = null;
+  }
+
+  function peekPendingPageTitle(): string | null {
+    const text = String(pendingPageTitle.value ?? '').trim();
+    return text || null;
+  }
+
   function consumePendingPageTitle(): string | null {
     const text = String(pendingPageTitle.value ?? '').trim();
     pendingPageTitle.value = null;
@@ -534,6 +547,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     pushBreadcrumb,
     setPendingPageMode,
     setPendingPageTitle,
+    clearPendingPageTitleIf,
+    peekPendingPageTitle,
     navigateToBreadcrumb,
     updateCurrentTitle,
     replaceTipPageTitle,

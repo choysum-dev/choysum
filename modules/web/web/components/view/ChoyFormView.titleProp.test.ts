@@ -192,6 +192,53 @@ describe('ChoyFormView titleProp', () => {
     clearFieldsByStore(store.storeId);
   });
 
+  test('chrome title keeps explicit pageTitle even when equal to recordId', async () => {
+    const store = titledStore();
+    const { router } = createFeStubRouter({
+      route: {
+        name: 'RecordDetail',
+        path: '/records/r1',
+        fullPath: '/records/r1',
+        params: { id: 'r1' },
+        query: {},
+        meta: { pageTitle: 'Record Event' },
+      },
+    });
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            ChoyPage as any,
+            { store },
+            {
+              default: () =>
+                h(ChoyFormView as any, {
+                  store,
+                  presentation: 'settings',
+                  draft: { Id: 'r1', DisplayName: 'r1', Name: 'Alt' },
+                  pageTitle: 'r1',
+                  titleProp: 'DisplayName',
+                  recordId: 'r1',
+                  resolveRecordIdFromRoute: false,
+                  showHeader: true,
+                  showActions: false,
+                  showMessages: false,
+                  embedded: true,
+                }),
+            }
+          );
+      },
+    });
+    const mounted = mountApp(Host, {
+      plugins: [createPinia(), router as any, NoopLoading],
+      stubs: { Breadcrumb: true },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('r1');
+    mounted.unmount();
+    clearFieldsByStore(store.storeId);
+  });
+
   test('tip sync uses explicit pageTitle immediately on non-embedded mounts', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);

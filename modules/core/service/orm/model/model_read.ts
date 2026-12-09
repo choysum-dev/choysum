@@ -106,6 +106,90 @@ export class ReadOperations {
     return new Set(fields.map(field => String(field || '').trim()).filter(Boolean));
   }
 
+  /**
+   * Expand a caller's field selection with physical deps of requested virtual @Compute fields
+   * so injectVirtualForRead can evaluate handlers (e.g. DisplayName → Model/ResId).
+   * Returns the search selection plus the dep names that were added (for post-inject strip).
+   */
+  private static expandFieldsForVirtualCompute<T extends BaseModel>(
+    ModelCtor: ModelCtor<T>,
+    fields?: FieldSelection<T>
+  ): { fields: FieldSelection<T> | undefined; added: string[] } {
+    if (!Array.isArray(fields) || fields.length === 0) {
+      return { fields, added: [] };
+    }
+    if ((fields as readonly unknown[]).includes('*')) {
+      return { fields, added: [] };
+    }
+
+    const meta = getModelRuntimeMetadata(ModelCtor);
+    const virtual = meta.computeGraph?.virtualComputeFields;
+    const parsedDeps = meta.computeGraph?.parsedDeps;
+    if (!virtual?.size || !parsedDeps) {
+      return { fields, added: [] };
+    }
+
+    const have = new Set<string>();
+    for (const entry of fields) {
+      if (typeof entry === 'string') {
+        const name = String(entry || '').trim();
+        if (name) have.add(name);
+        continue;
+      }
+      if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        for (const key of Object.keys(entry as object)) {
+          const name = String(key || '').trim();
+          if (name) have.add(name);
+        }
+      }
+    }
+
+    const physical = new Set<string>();
+    const visiting = new Set<string>();
+    const collectPhysicalDeps = (field: string) => {
+      if (visiting.has(field)) return;
+      visiting.add(field);
+      const deps = parsedDeps.get(field) || [];
+      for (const dep of deps) {
+        if (dep.kind === 'scalar') {
+          if (virtual.has(dep.field)) {
+            collectPhysicalDeps(dep.field);
+          } else {
+            physical.add(dep.field);
+          }
+        } else if (dep.kind === 'path') {
+          physical.add(dep.root);
+        } else if (dep.kind === 'collection' || dep.kind === 'collectionPath') {
+          physical.add(dep.collection);
+        }
+      }
+    };
+
+    for (const entry of fields) {
+      if (typeof entry !== 'string') continue;
+      const name = String(entry || '').trim();
+      if (name && virtual.has(name)) collectPhysicalDeps(name);
+    }
+
+    const added: string[] = [];
+    for (const name of physical) {
+      if (!have.has(name)) added.push(name);
+    }
+    if (!added.length) return { fields, added: [] };
+    return { fields: ([...fields, ...added] as FieldSelection<T>), added };
+  }
+
+  /** Drop only search-expanded compute deps so the caller's projection stays intact. */
+  private static stripExpandedComputeDeps(rows: ObjectRecord[], added: string[]): void {
+    if (!added.length || !rows.length) return;
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue;
+      for (const key of added) {
+        delete row[key];
+      }
+    }
+  }
+
   private static isAttachmentFieldType(type: unknown): boolean {
     const normalized = String(type || '')
       .trim()
@@ -311,7 +395,8 @@ export class ReadOperations {
     softDeleteOptions?: SoftDeleteOptions
   ): Promise<ObjectRecord> {
     const repository = ReadOperations.resolveRepository(ModelCtor, softDeleteOptions);
-    const searchOptions: SearchOptions<T> = fields ? { fields } : {};
+    const expanded = ReadOperations.expandFieldsForVirtualCompute(ModelCtor, fields);
+    const searchOptions: SearchOptions<T> = expanded.fields ? { fields: expanded.fields } : {};
     const results = await repository.search(['Id', '=', id], searchOptions);
 
     if (!results.length) {
@@ -327,6 +412,7 @@ export class ReadOperations {
     const typedResults = results as ObjectRecord[];
     await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
     await ReadOperations.injectVirtualComputeForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
+    ReadOperations.stripExpandedComputeDeps(typedResults, expanded.added);
     return typedResults[0]!;
   }
 
@@ -342,9 +428,13 @@ export class ReadOperations {
       options?.relationConditionSource
     ) as QueryCondition<T> | [];
     const repository = ReadOperations.resolveRepository(ModelCtor, options);
-    const rows = (await repository.search(merged as QueryCondition<T>, options)) as ObjectRecord[];
+    const expanded = ReadOperations.expandFieldsForVirtualCompute(ModelCtor, options?.fields);
+    const searchOptions =
+      expanded.added.length > 0 ? ({ ...(options || {}), fields: expanded.fields } as SearchOptions<T>) : options;
+    const rows = (await repository.search(merged as QueryCondition<T>, searchOptions)) as ObjectRecord[];
     await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
     await ReadOperations.injectVirtualComputeForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
+    ReadOperations.stripExpandedComputeDeps(rows, expanded.added);
     return rows;
   }
 

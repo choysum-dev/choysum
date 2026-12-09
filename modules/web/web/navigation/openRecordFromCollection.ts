@@ -6,7 +6,7 @@ import { useRecordSetStore, type RecordSetEntry } from '@/web/web/stores/recordS
 import type { DetailPathTarget } from './detailPath';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import {
-  clearOpenRecordPageTitle,
+  clearOpenRecordPageTitleIf,
   prepareOpenRecordPage,
 } from './prepareOpenRecordPage';
 
@@ -35,11 +35,16 @@ function clearSeededSession(generation: number): void {
   }
 }
 
-/** Drop one-shot tip/title flash when navigation does not land on the record page. */
-function clearOpenRecordPrep(recordId: string): void {
-  clearOpenRecordPageTitle(recordId);
+/**
+ * Drop tip/title flash for this open only.
+ * A newer open may have already replaced pending tip / same-id flash — leave those alone.
+ */
+function clearOpenRecordPrep(recordId: string, preparedTitle: string): void {
+  const text = String(preparedTitle || '').trim();
+  if (!text) return;
+  clearOpenRecordPageTitleIf(recordId, text);
   try {
-    useBreadcrumbStore().setPendingPageTitle(null);
+    useBreadcrumbStore().clearPendingPageTitleIf(text);
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
   }
@@ -70,8 +75,9 @@ function resolveOpenRecordId(args: OpenRecordFromCollectionArgs): string {
  */
 export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): void {
   const recordId = resolveOpenRecordId(args);
+  let preparedTitle = '';
   if (recordId) {
-    prepareOpenRecordPage({
+    preparedTitle = prepareOpenRecordPage({
       recordId,
       record: args.record,
       pageTitle: args.pageTitle,
@@ -98,7 +104,7 @@ export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): vo
         : args.router.push(to as Record<string, unknown>);
   } catch {
     if (generation >= 0) clearSeededSession(generation);
-    if (recordId) clearOpenRecordPrep(recordId);
+    if (recordId) clearOpenRecordPrep(recordId, preparedTitle);
     return;
   }
   // Aborted / failed navigations must not leave a seeded pager session or tip flash behind.
@@ -107,12 +113,12 @@ export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): vo
     result => {
       if (isNavigationFailure(result)) {
         if (generation >= 0) clearSeededSession(generation);
-        if (recordId) clearOpenRecordPrep(recordId);
+        if (recordId) clearOpenRecordPrep(recordId, preparedTitle);
       }
     },
     () => {
       if (generation >= 0) clearSeededSession(generation);
-      if (recordId) clearOpenRecordPrep(recordId);
+      if (recordId) clearOpenRecordPrep(recordId, preparedTitle);
     }
   );
 }

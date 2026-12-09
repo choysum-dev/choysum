@@ -781,9 +781,16 @@ const recordChromeTitle = computed(() => {
 });
 
 const chromeTitle = computed(() => {
+  // Explicit overrides win even when they equal the record id (do not hosted-fallback).
+  const explicit = String(props.pageTitle || '').trim();
+  if (explicit) return explicit;
+  const settingsTitle = String(props.settings?.pageTitle || '').trim();
+  if (settingsTitle) return settingsTitle;
+
+  // Derived labels only (titleProp / draft / open-detail flash).
   const fromRecord = recordChromeTitle.value;
   if (fromRecord) {
-    // Id-only titleProp labels (DisplayName/ResId fallback) use the hosted route title.
+    // Id-only derived labels use the hosted route title.
     const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
     const resId = String(draft?.ResId ?? '').trim();
     const rowId = String(draft?.Id ?? chromeRecordId.value).trim();
