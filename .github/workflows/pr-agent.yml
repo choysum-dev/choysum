@@ -45,12 +45,17 @@ jobs:
         id: coverage_gate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_PR_URL: ${{ github.event.issue.pull_request.url }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            num="${{ github.event.pull_request.number }}"
-          elif [ -n "${{ github.event.issue.pull_request.url }}" ]; then
-            num="${{ github.event.issue.number }}"
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            num="${PR_NUMBER}"
+          elif [ -n "${ISSUE_PR_URL}" ]; then
+            num="${ISSUE_NUMBER}"
           else
             # Keep consistent with the job-level issue_comment gate.
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -59,7 +64,7 @@ jobs:
           fi
           # Exact match against current labels (not the event payload snapshot).
           # Fail open on API errors so transient outages do not disable review.
-          if ! labels="$(gh api "repos/${{ github.repository }}/issues/${num}/labels" \
+          if ! labels="$(gh api "repos/${REPOSITORY}/issues/${num}/labels" \
             --jq 'any(.[]; .name == "coverage")')"; then
             echo "::warning::Failed to query live labels for #${num}; proceeding with PR-Agent"
             labels=false
