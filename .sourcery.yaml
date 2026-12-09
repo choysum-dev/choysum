@@ -14,6 +14,7 @@ ignore:
 
 github:
   # Skip coverage-wave / tests-only PRs (same label as CodeRabbit / PR-Agent).
+  # Keep Sourcery's default `sourcery-ignore` when overriding ignore_labels.
   ignore_labels:
     - coverage
     - sourcery-ignore
