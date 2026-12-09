@@ -787,7 +787,12 @@ const chromeTitle = computed(() => {
     const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
     const resId = String(draft?.ResId ?? '').trim();
     const rowId = String(draft?.Id ?? chromeRecordId.value).trim();
-    if ((resId && fromRecord === resId) || (rowId && fromRecord === rowId)) {
+    const recordId = chromeRecordId.value;
+    if (
+      (resId && fromRecord === resId) ||
+      (rowId && fromRecord === rowId) ||
+      (recordId && fromRecord === recordId)
+    ) {
       const hosted = String(hostedPageTitle.value || '').trim();
       if (hosted) return hosted;
     }

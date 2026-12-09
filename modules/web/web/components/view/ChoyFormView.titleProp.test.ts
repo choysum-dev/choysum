@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
-import type { App } from 'vue';
+import { defineComponent, h, type App } from 'vue';
 import * as VueRouter from 'vue-router';
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import ChoyPage from '@/web/web/components/layout/ChoyPage.vue';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { createUiModelStore } from '@/web/web/stores/uiModelStore';
 import {
@@ -142,6 +143,53 @@ describe('ChoyFormView titleProp', () => {
 
     mounted.unmount();
     clearFieldsByStore(storeId);
+  });
+
+  test('chrome title uses hosted route title when titleProp value is id-only', async () => {
+    const store = titledStore();
+    const { router } = createFeStubRouter({
+      route: {
+        name: 'RecordDetail',
+        path: '/records/r1',
+        fullPath: '/records/r1',
+        params: { id: 'r1' },
+        query: {},
+        meta: { pageTitle: 'Record Event' },
+      },
+    });
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            ChoyPage as any,
+            { store },
+            {
+              default: () =>
+                h(ChoyFormView as any, {
+                  store,
+                  presentation: 'settings',
+                  draft: { Id: 'r1', DisplayName: 'r1', Name: 'Alt' },
+                  titleProp: 'DisplayName',
+                  recordId: 'r1',
+                  resolveRecordIdFromRoute: false,
+                  showHeader: true,
+                  showActions: false,
+                  showMessages: false,
+                  embedded: true,
+                }),
+            }
+          );
+      },
+    });
+    const mounted = mountApp(Host, {
+      plugins: [createPinia(), router as any, NoopLoading],
+      stubs: { Breadcrumb: true },
+    });
+    await flushPromises();
+    // DisplayName === recordId → hosted route title, not the raw id.
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('Record Event');
+    mounted.unmount();
+    clearFieldsByStore(store.storeId);
   });
 
   test('tip sync uses explicit pageTitle immediately on non-embedded mounts', async () => {

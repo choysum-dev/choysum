@@ -26,6 +26,7 @@ test('normalizeFormTitleLabel: falls back to first scalar map value', () => {
   expect(normalizeFormTitleLabel({ nested: { zh_CN: 'skip' }, custom: '  Fallback  ' })).toBe(
     'Fallback'
   );
+  expect(normalizeFormTitleLabel({ a: null, b: 'ok' })).toBe('ok');
   expect(normalizeFormTitleLabel({ nested: { zh_CN: 'skip' }, blank: '  ' })).toBe('');
   expect(normalizeFormTitleLabel({})).toBe('');
 });
