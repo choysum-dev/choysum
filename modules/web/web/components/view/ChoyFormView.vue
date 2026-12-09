@@ -790,8 +790,12 @@ const chromeTitle = computed(() => {
     }
     return fromRecord;
   }
-  // titleProp means a record label is expected — avoid flashing route/menu title.
-  if (String(props.titleProp || '').trim()) return '';
+  // titleProp means a record label is expected — avoid flashing route/menu title
+  // on existing records. Create/new has no record id yet: keep hosted "New …".
+  if (String(props.titleProp || '').trim()) {
+    if (!chromeRecordId.value) return String(hostedPageTitle.value || '').trim();
+    return '';
+  }
   return String(hostedPageTitle.value || '').trim();
 });
 

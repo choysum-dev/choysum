@@ -436,6 +436,13 @@ describe('ChoyStatusbarField mount wiring', () => {
     expect(lastBaseProps.current?.hideLabel).toBe(false);
     expect(lastBaseProps.current?.hideHelp).toBe(false);
     optIn.unmount();
+    restoreSfc(ChoyFieldBase as any);
+
+    // Table mode must keep column titles even when hideLabel defaults true.
+    const tableMount = mountStatusbar({ renderMode: 'table' }, binding);
+    await flushPromises();
+    expect(lastBaseProps.current?.hideLabel).toBe(false);
+    tableMount.unmount();
   });
 
   test('ensures FieldsGet on mount and merges formItemProps class', async () => {

@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     class="choy-statusbar-field mb-0"
     :binding="binding"
     :label="label"
-    :hide-label="hideLabel"
+    :hide-label="effectiveHideLabel"
     :hide-help="hideHelp"
     :rules="mergedRules"
     :formItemProps="mergedFormItemProps"
@@ -38,8 +38,8 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="choy-statusbar"
         :data-clickable="isInteractive ? 'true' : undefined"
         :id="inputId || undefined"
-        :aria-labelledby="hideLabel ? undefined : labelId || undefined"
-        :aria-label="hideLabel ? ribbonAccessibleName || undefined : undefined"
+        :aria-labelledby="effectiveHideLabel ? undefined : labelId || undefined"
+        :aria-label="effectiveHideLabel ? ribbonAccessibleName || undefined : undefined"
         :aria-describedby="describedBy || undefined"
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-disabled="!isInteractive || pending || undefined"
@@ -72,8 +72,8 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="choy-statusbar"
         :data-clickable="isInteractive ? 'true' : undefined"
         :id="inputId || undefined"
-        :aria-labelledby="hideLabel ? undefined : labelId || undefined"
-        :aria-label="hideLabel ? ribbonAccessibleName || undefined : undefined"
+        :aria-labelledby="effectiveHideLabel ? undefined : labelId || undefined"
+        :aria-label="effectiveHideLabel ? ribbonAccessibleName || undefined : undefined"
         :aria-disabled="!isInteractive || pending || undefined"
       >
         <button
@@ -110,7 +110,8 @@ import ChoyFieldBase, { type FieldStateExpr, type FormItemProps } from './ChoyFi
 import { useField } from '@/web/web/composables/useField';
 import type { UseField } from '@/web/web/composables/useField';
 import type { NarrowAggProp, NonNumericAggFns } from '@/web/web/composables/useField';
-import { createTranslate } from '@/web/web/i18n';
+import { createTranslate, getGlobalComposer } from '@/web/web/i18n';
+import { resolveFieldLabel } from '@/web/web/composables/resolveFieldLabel';
 import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 import {
   applyStatusbarSelect,
@@ -235,16 +236,27 @@ const metaOptions = computed<StatusbarMetaOption[]>(() => {
   });
 });
 
-/** Accessible name when hideLabel (default): prefer prop label, else FieldsGet/meta string. */
+/**
+ * Table columns need a header title; identity-ribbon chrome (inline/form) hides labels.
+ * Default hideLabel stays true for the header statusbar use case.
+ */
+const effectiveHideLabel = computed(() => (props.renderMode === 'table' ? false : props.hideLabel));
+
+/** Accessible name when label chrome is hidden: shared resolver (stringText / FieldsGet). */
 const ribbonAccessibleName = computed(() => {
-  const explicit = String(props.label || '').trim();
-  if (explicit) return explicit;
   const leaf = leafKey.value;
   const store = modelStore.value;
   const fromStore = leaf && store?.getFieldMeta ? store.getFieldMeta(leaf) : undefined;
   const meta = fromStore || binding.meta;
-  const s = (meta as { string?: unknown } | undefined)?.string;
-  return s == null ? '' : String(s).trim();
+  // Default label '' means "no override" for a11y — do not block meta resolution.
+  const explicit = String(props.label || '').trim();
+  return resolveFieldLabel({
+    label: explicit ? explicit : undefined,
+    prop: binding.prop,
+    meta: meta as { string?: string; stringText?: { src?: string } } | undefined,
+    fieldsGetTranslatedString: store?.getFieldsGetTranslatedString?.(leaf),
+    composer: getGlobalComposer(),
+  });
 });
 
 const metaReadonly = computed(() => {

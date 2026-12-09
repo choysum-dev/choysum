@@ -730,6 +730,21 @@ describe('breadcrumbStore L1+L2 trail', () => {
     expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/base/currencies/cold-2');
     expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
 
+    // Related-record open under a different leaf must push, not overwrite the tip.
+    await router.push({
+      path: '/auth/users/u-rel',
+      meta: { pageKind: 'record', pageTitle: 'User' },
+    });
+    await flushPromises();
+    // Seed a source-record page tip while the live route is already the destination.
+    store.pushBreadcrumb('示例记录 11', '/base/currencies/cold-2');
+    const beforeRelated = store.breadcrumbStack.length;
+    expect(store.ensureTipPageTitle('Alice', { path: '/auth/users/u-rel' })).toBe(true);
+    expect(store.breadcrumbStack.length).toBe(beforeRelated + 1);
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/auth/users/u-rel');
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('Alice');
+    expect(store.breadcrumbStack.some((i) => i.path === '/base/currencies/cold-2')).toBe(true);
+
     // Returning to the list leaf discards a leftover pending title.
     store.setPendingPageTitle('Should Discard');
     await router.push({ path: '/base/currencies', meta: {} });
