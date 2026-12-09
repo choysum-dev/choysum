@@ -15,6 +15,8 @@ type BootstrapRecord = {
     RoleId?: RoleRef;
     MetaServiceId?: ServiceRef;
     MetaModelId?: { modelRef?: string };
+    MetaApplicationId?: unknown;
+    LogicalModelName?: string | null;
     Condition?: { And?: unknown[] };
     PermRead?: boolean;
   };
@@ -41,29 +43,43 @@ function baseUserRmaByService(): Map<string, BootstrapRecord[]> {
   return map;
 }
 
+/**
+ * True when a deny lacks an exact serviceRef and could blanket Message allows
+ * (global deny, message.Message model/logical deny).
+ */
+function isBroaderDeny(row: BootstrapRecord): boolean {
+  if (row.values.Mode !== 'deny') return false;
+  if (String(row.values.MetaServiceId?.serviceRef || '').trim()) return false;
+  const modelRef = String(row.values.MetaModelId?.modelRef || '').trim();
+  const logical = String(row.values.LogicalModelName || '').trim();
+  if (modelRef === 'message.Message' || logical === 'message.Message') return true;
+  // Global deny: no service/model/logical/app scope.
+  return !modelRef && !logical && row.values.MetaApplicationId == null;
+}
+
+/** Bare Message RPCs denied for base_user; clients use Post + SearchByRecord only. */
 const BARE_MESSAGE_DENY = [
   'message.Message/Search',
   'message.Message/Browse',
   'message.Message/BrowseMany',
   'message.Message/Count',
   'message.Message/NameSearch',
+  'message.Message/NameCreate',
   'message.Message/ReadGroup',
   'message.Message/ReadGroupCount',
   'message.Message/Create',
   'message.Message/CreateMany',
   'message.Message/Copy',
+  'message.Message/Update',
+  'message.Message/UpdateById',
+  'message.Message/Delete',
+  'message.Message/DeleteById',
+  'message.Message/DefaultGet',
+  'message.Message/FieldsGet',
+  'message.Message/Onchange',
 ] as const;
 
 const MESSAGE_CLIENT_ALLOW = ['message.Message/SearchByRecord', 'message.Message/Post'] as const;
-
-function isBroaderDeny(row: BootstrapRecord): boolean {
-  if (row.values.Mode !== 'deny') return false;
-  const service = String(row.values.MetaServiceId?.serviceRef || '').trim();
-  if (service) return false;
-  const modelRef = String(row.values.MetaModelId?.modelRef || '').trim();
-  // Global deny (all scopes null) or model-scoped Message deny would block allow paths.
-  return !modelRef || modelRef === 'message.Message';
-}
 
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
   const byService = baseUserRmaByService();
