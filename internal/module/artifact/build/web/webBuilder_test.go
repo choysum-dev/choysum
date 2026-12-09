@@ -1587,6 +1587,10 @@ func findRepoRootFromWD() (string, error) {
 	cur := wd
 	for {
 		if _, err := os.Stat(filepath.Join(cur, "go.mod")); err == nil {
+			// Resolve symlinks so paths match parser/esbuild results (macOS /tmp → /private/tmp).
+			if resolved, err := filepath.EvalSymlinks(cur); err == nil {
+				return resolved, nil
+			}
 			return cur, nil
 		}
 		parent := filepath.Dir(cur)
