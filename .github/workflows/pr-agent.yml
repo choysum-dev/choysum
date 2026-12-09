@@ -20,18 +20,20 @@ permissions:
 
 jobs:
   pr_agent_job:
-    # Skip bots and coverage-wave PRs (label "coverage"; agents must apply at create).
+    # Skip bots. Coverage skip uses exact label membership (not substring join).
+    # Agents must apply label "coverage" at PR create; a live re-check below
+    # covers labels attached after the webhook snapshot.
     if: |
       github.event.sender.type != 'Bot' &&
       (
         (
           github.event_name == 'pull_request' &&
-          !contains(join(github.event.pull_request.labels.*.name, ','), 'coverage')
+          !contains(github.event.pull_request.labels.*.name, 'coverage')
         ) ||
         (
           github.event_name == 'issue_comment' &&
           github.event.issue.pull_request &&
-          !contains(join(github.event.issue.labels.*.name, ','), 'coverage')
+          !contains(github.event.issue.labels.*.name, 'coverage')
         )
       )
     runs-on: ubuntu-latest
@@ -39,8 +41,28 @@ jobs:
     # Bound wall time for the shared concurrency group; abandon slow runs.
     timeout-minutes: 10
     steps:
+      - name: Skip when live coverage label is present
+        id: coverage_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            num="${{ github.event.pull_request.number }}"
+          else
+            num="${{ github.event.issue.number }}"
+          fi
+          # Exact match against current labels (not the event payload snapshot).
+          if gh api "repos/${{ github.repository }}/issues/${num}/labels" \
+            --jq 'any(.[]; .name == "coverage")' | grep -qx true; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipping PR-Agent: live label coverage is present on #${num}"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: PR Agent action step
         id: pragent
+        if: steps.coverage_gate.outputs.skip != 'true'
         uses: the-pr-agent/pr-agent@v0.51.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
