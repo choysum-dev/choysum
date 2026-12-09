@@ -707,6 +707,18 @@ describe('breadcrumbStore L1+L2 trail', () => {
     expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu', 'page']);
     expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 10');
 
+    // Pager replace on a deferred record tip advances path only (keeps prior label).
+    store.setPendingPageMode('replace');
+    await router.push({
+      path: '/base/currencies/cold-2',
+      meta: { pageKind: 'record', pageTitle: 'Record Event' },
+    });
+    await flushPromises();
+    const replacedTip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(replacedTip?.kind).toBe('page');
+    expect(replacedTip?.title).toBe('示例记录 10');
+    expect(replacedTip?.path).toBe('/base/currencies/cold-2');
+
     // Returning to the list leaf discards a leftover pending title.
     store.setPendingPageTitle('Should Discard');
     await router.push({ path: '/base/currencies', meta: {} });

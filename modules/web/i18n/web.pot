@@ -102,28 +102,28 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:300
+#: web/components/chatter/ChoyChatter.vue:310
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s changed from %s to %s"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:305
+#: web/components/chatter/ChoyChatter.vue:315
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "%s minutes ago"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:302
+#: web/components/chatter/ChoyChatter.vue:312
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Action: %s"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:80
-#: web/components/view/ChoyFormView.vue:82
+#: web/components/chatter/ChoyChatter.vue:82
+#: web/components/view/ChoyFormView.vue:89
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Activity"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:303
+#: web/components/chatter/ChoyChatter.vue:313
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Field"
 msgstr ""
@@ -152,32 +152,32 @@ msgctxt "web/components/chatter/ChoyChatter"
 msgid "No activity yet"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:298
+#: web/components/chatter/ChoyChatter.vue:308
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record created"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:299
+#: web/components/chatter/ChoyChatter.vue:309
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Record removed"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:306
+#: web/components/chatter/ChoyChatter.vue:316
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show %s more fields"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:307
+#: web/components/chatter/ChoyChatter.vue:317
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "Show fewer fields"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:315
+#: web/components/chatter/ChoyChatter.vue:325
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "System"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:304
+#: web/components/chatter/ChoyChatter.vue:314
 msgctxt "web/components/chatter/ChoyChatter"
 msgid "just now"
 msgstr ""
@@ -1990,12 +1990,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:81
+#: web/components/view/ChoyFormView.vue:88
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:584
+#: web/components/view/ChoyFormView.vue:699
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -2046,8 +2046,8 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:575
-#: web/components/view/ChoyFormView.vue:582
+#: web/components/view/ChoyFormView.vue:690
+#: web/components/view/ChoyFormView.vue:697
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2058,8 +2058,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:575
-#: web/components/view/ChoyFormView.vue:582
+#: web/components/view/ChoyFormView.vue:690
+#: web/components/view/ChoyFormView.vue:697
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -2101,7 +2101,7 @@ msgctxt "web/components/view/KanbanView"
 msgid "Move to lane"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:329
+#: web/components/view/ChoyKanbanView.vue:330
 msgctxt "web/components/view/KanbanView"
 msgid "New"
 msgstr ""
@@ -2148,18 +2148,18 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:406
+#: web/components/view/ChoyListView.vue:407
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:2
-#: web/components/view/ChoyListView.vue:765
+#: web/components/view/ChoyListView.vue:766
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:472
+#: web/components/view/ChoyListView.vue:473
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
@@ -2169,7 +2169,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:472
+#: web/components/view/ChoyListView.vue:473
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr ""
@@ -2223,11 +2223,6 @@ msgstr ""
 #: web/components/view/ChoySearchView.vue:69
 msgctxt "web/components/view/SearchView"
 msgid "Search..."
-msgstr ""
-
-#: web/components/view/ChoyViewBase.vue:13
-msgctxt "web/components/view/ViewBase"
-msgid "Actions"
 msgstr ""
 
 #: web/components/view/ChoyViewBase.vue:109

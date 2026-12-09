@@ -46,7 +46,7 @@ describe('ChoyFormView titleProp', () => {
     setActivePinia(createPinia());
   });
 
-  function mountSettings(props: Record<string, unknown> = {}) {
+  function mountSettings(props: Record<string, unknown> = {}, opts?: { reactiveProps?: boolean }) {
     const store = titledStore();
     const { router } = createFeStubRouter({
       route: { path: '/settings/demo', params: {}, query: {}, meta: { pageTitle: 'Route Title' } },
@@ -64,6 +64,7 @@ describe('ChoyFormView titleProp', () => {
         embedded: true,
         ...props,
       },
+      reactiveProps: opts?.reactiveProps,
       plugins: [createPinia(), router as any, NoopLoading],
       stubs: { Breadcrumb: true },
     });
@@ -119,5 +120,67 @@ describe('ChoyFormView titleProp', () => {
     await flushPromises();
     expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('From Draft');
     mounted.unmount();
+  });
+
+  test('titleProp watch re-registers companion path and skips no-op trim twins', async () => {
+    const { mounted, store } = mountSettings({}, { reactiveProps: true });
+    await flushPromises();
+    const storeId = store.storeId;
+    expect(exportFieldSelection(storeId)).toContain('DisplayName');
+
+    mounted.props.titleProp = 'Name';
+    await flushPromises();
+    expect(exportFieldSelection(storeId)).toContain('Name');
+    expect(exportFieldSelection(storeId)).not.toContain('DisplayName');
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('Alt');
+
+    // Same trimmed key must early-return without unregistering the live companion.
+    mounted.props.titleProp = 'Name ';
+    await flushPromises();
+    expect(exportFieldSelection(storeId)).toContain('Name');
+
+    mounted.unmount();
+    clearFieldsByStore(storeId);
+  });
+
+  test('titleProp prefers localStore then controller draft outside settings', async () => {
+    const local = createUiModelStore({
+      fields: [
+        { name: 'DisplayName', label: 'Display Name', type: 'varchar' },
+        { name: 'Name', label: 'Name', type: 'varchar' },
+      ],
+      initialValues: { DisplayName: 'Local Label', Name: 'Local Name' },
+    });
+    const { mounted: localMounted } = mountSettings({
+      localStore: local,
+      draft: { DisplayName: 'Draft Label' },
+    });
+    await flushPromises();
+    expect(localMounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('Local Label');
+    localMounted.unmount();
+
+    const store = titledStore();
+    const { router } = createFeStubRouter({
+      route: { path: '/records/r1', params: { id: 'r1' }, query: {}, meta: {} },
+    });
+    const mounted = mountApp(ChoyFormView as any, {
+      props: {
+        store,
+        titleProp: 'DisplayName',
+        viewMode: 'create',
+        embedded: true,
+        showHeader: true,
+        showActions: false,
+        showMessages: false,
+        resolveRecordIdFromRoute: false,
+        initialValues: { Id: 'r1', DisplayName: 'Controller Draft', Name: 'Alt' },
+      },
+      plugins: [createPinia(), router as any, NoopLoading],
+      stubs: { Breadcrumb: true },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('Controller Draft');
+    mounted.unmount();
+    clearFieldsByStore(store.storeId);
   });
 });

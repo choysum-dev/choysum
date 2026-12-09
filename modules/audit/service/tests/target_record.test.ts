@@ -4,6 +4,7 @@
 import {
   __setRecordEventTargetAuthForTest,
   __setRecordEventTargetDialForTest,
+  __setTargetDenyReadFieldsForTest,
   assertTargetRecordReadable,
   normalizeTargetLabel,
   pickTargetLabel,
@@ -18,6 +19,7 @@ import { AuditErrCode, isAuditError } from '../error';
 function resetSeams(): void {
   __setRecordEventTargetAuthForTest(undefined);
   __setRecordEventTargetDialForTest(undefined);
+  __setTargetDenyReadFieldsForTest(undefined);
 }
 
 async function withSeams<T>(fn: () => Promise<T>): Promise<T> {
@@ -254,6 +256,29 @@ test('audit target_record: resolveTargetDisplayName prefers Title when DisplayNa
         }) as any
     );
     expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('O2M 虚拟化手测');
+  });
+});
+
+test('audit target_record: resolveTargetDisplayName skips deny-read Title', async () => {
+  await withSeams(async () => {
+    __setTargetDenyReadFieldsForTest(['Title']);
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [
+            {
+              Id: 'r1',
+              DisplayName: 'r1',
+              Title: { zh_CN: 'Secret Title', en_US: 'Secret Title' },
+              NameChar: 'Visible Name',
+            },
+          ],
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('Visible Name');
+
+    __setTargetDenyReadFieldsForTest(['Title', 'NameChar', 'Name', 'DisplayName']);
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBeNull();
   });
 });
 

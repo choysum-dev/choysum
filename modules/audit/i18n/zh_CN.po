@@ -21,10 +21,10 @@ msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/record_event.ts:374
+#: service/models/record_event.ts:375
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Display Name"
-msgstr ""
+msgstr "显示名称"
 
 #: service/models/record_event.ts:301
 msgctxt "audit.model.RecordEvent.fields"

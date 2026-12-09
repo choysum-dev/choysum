@@ -21,9 +21,17 @@ test('normalizeFormTitleLabel: DisplayName / Name object', () => {
   expect(normalizeFormTitleLabel({ Name: 'Widget', Id: 'x' })).toBe('Widget');
 });
 
+test('normalizeFormTitleLabel: falls back to first scalar map value', () => {
+  expect(normalizeFormTitleLabel({ Id: 'x', custom: '  Fallback  ' })).toBe('Fallback');
+  expect(normalizeFormTitleLabel({ nested: { zh_CN: 'skip' }, blank: '  ' })).toBe('');
+  expect(normalizeFormTitleLabel({})).toBe('');
+});
+
 test('pickRowPageTitle: prefers DisplayName then Name/Title', () => {
   expect(pickRowPageTitle(null)).toBe('');
   expect(pickRowPageTitle({ DisplayName: '示例记录 10', Name: 'n' })).toBe('示例记录 10');
   expect(pickRowPageTitle({ DisplayName: 'r1', Title: { zh_CN: '标题' }, Id: 'r1' })).toBe('标题');
   expect(pickRowPageTitle({ NameChar: '记录-01' })).toBe('记录-01');
+  expect(pickRowPageTitle({ Id: 'only-id', DisplayName: 'only-id' })).toBe('');
+  expect(pickRowPageTitle({ Username: 'alice' })).toBe('alice');
 });

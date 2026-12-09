@@ -133,6 +133,42 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   expect(peekOpenRecordPageTitle('b')).toBe('Belgium');
   clearOpenRecordPageTitle('b');
 
+  // Resolve id from named-route params when record/entry ids are unavailable.
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: { name: 'CountryDetail', params: { id: 'from-params' } },
+    entry: {
+      key: 'k-params',
+      model: 'base.Country',
+      condition: {},
+      total: 0,
+      index: 0,
+      ids: [],
+      windowStart: 0,
+    },
+    pageTitle: 'From Params',
+  });
+  expect(peekOpenRecordPageTitle('from-params')).toBe('From Params');
+  clearOpenRecordPageTitle('from-params');
+
+  // No resolvable id skips prepareOpenRecordPage but still navigates.
+  const beforeLen = pushed.length;
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: '/base/countries/orphan-path',
+    entry: {
+      key: 'k-empty',
+      model: 'base.Country',
+      condition: {},
+      total: 0,
+      index: 0,
+      ids: [],
+      windowStart: 0,
+    },
+  });
+  expect(pushed.length).toBe(beforeLen + 1);
+  expect(peekOpenRecordPageTitle('')).toBe('');
+
   // Without Pinia, seed is skipped but navigation still proceeds.
   const { setActivePinia: setPinia } = await import('pinia');
   setPinia(undefined as any);

@@ -27,7 +27,7 @@ msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/record_event.ts:374
+#: service/models/record_event.ts:375
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Display Name"
 msgstr ""

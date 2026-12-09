@@ -4,6 +4,7 @@
 import {
   assertRecordReadable,
   dial as defaultDial,
+  getModelRepository,
   pickRecordDisplayLabel,
   type RecordProbeDialFn,
 } from '@/core/service/orm/model';
@@ -17,6 +18,8 @@ export type TargetRecordDialFn = RecordProbeDialFn;
 
 let targetRecordAuthOverride: TargetRecordAuthFn | null | undefined;
 let targetRecordDialOverride: TargetRecordDialFn | undefined;
+/** Test-only deny-read field names for label candidates (undefined = live repo). */
+let targetDenyReadFieldsOverride: string[] | undefined;
 
 /** Request-scoped hints from field tracking (create-after-create cannot dial Search). */
 const TARGET_DISPLAY_NAME_HINTS = 'audit.recordEvent.targetDisplayNameHints';
@@ -36,6 +39,43 @@ export function __setRecordEventTargetAuthForTest(fn: TargetRecordAuthFn | null 
  */
 export function __setRecordEventTargetDialForTest(fn: TargetRecordDialFn | undefined): void {
   targetRecordDialOverride = fn;
+}
+
+/**
+ * Test-only deny-read field names applied before picking a target label.
+ * undefined = resolve via the target model repository.
+ */
+export function __setTargetDenyReadFieldsForTest(fields: string[] | undefined): void {
+  targetDenyReadFieldsOverride = fields;
+}
+
+/**
+ * Drop deny-read label candidates so sudo/nested Search cannot leak them through DisplayName.
+ */
+async function stripDenyReadLabelFields(
+  modelName: string,
+  row: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  let deny: string[] = [];
+  if (targetDenyReadFieldsOverride !== undefined) {
+    deny = targetDenyReadFieldsOverride;
+  } else {
+    const ctor = getModelCtorFromGlobalPool(modelName);
+    if (!ctor) return row;
+    try {
+      const spec = await getModelRepository(ctor as any).getDenyReadFields();
+      deny = Array.isArray(spec?.denyReadFields) ? spec.denyReadFields.map(String) : [];
+    } catch {
+      return row;
+    }
+  }
+  if (!deny.length) return row;
+  const out: Record<string, unknown> = { ...row };
+  for (const name of deny) {
+    const key = String(name || '').trim();
+    if (key && key in out) delete out[key];
+  }
+  return out;
 }
 
 function permissionDenied(message: string) {
@@ -178,7 +218,11 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
       limit: 1,
     });
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    return pickRecordDisplayLabel(rows[0] as Record<string, unknown>, id);
+    const filtered = await stripDenyReadLabelFields(
+      modelName,
+      rows[0] as Record<string, unknown>
+    );
+    return pickRecordDisplayLabel(filtered, id);
   } catch {
     return null;
   }
