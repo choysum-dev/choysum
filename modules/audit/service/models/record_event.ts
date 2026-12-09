@@ -363,9 +363,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
   TraceId: string | null;
 
   /**
-   * Snapshot of the target business record's display label at append time.
-   * Stored compute overrides BaseModel SqlCompute so the column is physical;
-   * AppendMany stashes TargetDisplayName for create-after-create / install_mode.
+   * Live display label for the target business record (Model/ResId), resolved in
+   * the current request language. Virtual compute overrides BaseModel SqlCompute;
+   * AppendMany may stash TargetDisplayName for create-after-create / install_mode
+   * so the Append response still has a label when dial Search cannot see the row yet.
    */
   @Field({
     type: 'varchar',
@@ -375,7 +376,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
   })
   override DisplayName!: string;
 
-  @Compute<RecordEvent>('DisplayName', { deps: ['Model', 'ResId'], store: true })
+  @Compute<RecordEvent>('DisplayName', { deps: ['Model', 'ResId'], store: false })
   async computeDisplayName() {
     const resId = String(this.ResId ?? '').trim();
     if (!resId) return '';
@@ -495,11 +496,19 @@ export default class RecordEvent extends PolymorphicRecordModel {
       });
 
       const returnFields: FieldSelection<RecordEvent> = fields ?? [...DEFAULT_APPEND_FIELDS];
+      // DisplayName is virtual and depends on Model/ResId — keep deps in the Create return Search.
       const createFields: FieldSelection<RecordEvent> =
         returnFields.length === 0
           ? ['*']
           : (Array.from(
-              new Set<string>([...returnFields.map(String), 'Id', 'CreatedAt', 'DisplayName'])
+              new Set<string>([
+                ...returnFields.map(String),
+                'Id',
+                'CreatedAt',
+                'DisplayName',
+                'Model',
+                'ResId',
+              ])
             ) as FieldSelection<RecordEvent>);
       const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
         hint: 'audit.RecordEvent.AppendMany',

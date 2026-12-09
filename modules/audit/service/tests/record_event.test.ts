@@ -103,14 +103,14 @@ test('audit.RecordEvent: assertRecordEventType accepts closed set and pairing', 
   expect(() => assertRecordEventType({ Type: 'action', Action: 'x'.repeat(65) })).toThrow(/64 characters/);
 });
 
-test('audit.RecordEvent: DisplayName is a stored compute column and snapshots target label', async () => {
+test('audit.RecordEvent: DisplayName is a virtual compute that resolves the target label', async () => {
   const meta = MetadataStorage.instance.getModelMetadata(RecordEvent as any) as any;
   const dn = meta.fields?.get?.('DisplayName');
-  expect(dn?.column).toBeDefined();
+  expect(dn?.column).toBeUndefined();
   expect(meta.sqlComputeHandlers?.has('DisplayName')).toBe(false);
   expect(meta.computeHandlers?.get('DisplayName')).toMatchObject({
     field: 'DisplayName',
-    store: true,
+    store: false,
     deps: ['Model', 'ResId'],
   });
 

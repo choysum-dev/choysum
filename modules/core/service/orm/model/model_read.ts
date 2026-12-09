@@ -288,11 +288,11 @@ export class ReadOperations {
     }
   }
 
-  private static injectVirtualComputeForRead<T extends BaseModel>(
+  private static async injectVirtualComputeForRead<T extends BaseModel>(
     ModelCtor: ModelCtor<T>,
     rows: ObjectRecord[],
     fields?: FieldSelection<BaseModel>
-  ): void {
+  ): Promise<void> {
     if (!rows.length) return;
     const meta = getModelRuntimeMetadata(ModelCtor);
     const requested = ReadOperations.normalizeRequestedReadFields(fields);
@@ -300,7 +300,7 @@ export class ReadOperations {
       if (!row || typeof row !== 'object') continue;
       // related.store=false first so @Compute handlers can read injected related leaves if needed.
       ComputeEngine.injectRelatedForRead(meta, row, requested);
-      ComputeEngine.injectVirtualForRead(meta, row, requested);
+      await ComputeEngine.injectVirtualForRead(meta, row, requested);
     }
   }
 
@@ -326,7 +326,7 @@ export class ReadOperations {
     }
     const typedResults = results as ObjectRecord[];
     await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
-    ReadOperations.injectVirtualComputeForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
+    await ReadOperations.injectVirtualComputeForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
     return typedResults[0]!;
   }
 
@@ -344,7 +344,7 @@ export class ReadOperations {
     const repository = ReadOperations.resolveRepository(ModelCtor, options);
     const rows = (await repository.search(merged as QueryCondition<T>, options)) as ObjectRecord[];
     await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
-    ReadOperations.injectVirtualComputeForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
+    await ReadOperations.injectVirtualComputeForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
     return rows;
   }
 

@@ -98,6 +98,9 @@ export function Compute<TModel extends BaseModel>(
     }
 
     const sqlComputeHandlers = new Map(prev.sqlComputeHandlers || []);
+    // @Compute always overrides same-field @SqlCompute. injectVirtualForRead skips fields that
+    // still have a sqlCompute handler, so leaving SqlCompute would mute JS compute on read.
+    sqlComputeHandlers.delete(fieldName);
 
     if (options?.store === false) {
       if (existing && existing.column != null) {
@@ -106,12 +109,9 @@ export function Compute<TModel extends BaseModel>(
           column: undefined,
         });
       }
-    } else {
-      // Persisted compute needs a physical column and overrides any SqlCompute on the same field.
-      if (existing) {
-        fields.set(fieldName, ensurePhysicalColumn(existing));
-      }
-      sqlComputeHandlers.delete(fieldName);
+    } else if (existing) {
+      // Persisted compute needs a physical column.
+      fields.set(fieldName, ensurePhysicalColumn(existing));
     }
 
     computeHandlers.set(fieldName, {

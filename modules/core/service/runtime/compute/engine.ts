@@ -80,13 +80,6 @@ function quantizeByMeta(metaField: unknown, entity: UnknownRecord, value: unknow
   }
 }
 
-function ensureSyncBridgeResult(value: unknown, label: string): unknown {
-  if (isPromiseLike(value)) {
-    throw new Error(`${label} returned a Promise in a sync execution path`);
-  }
-  return value;
-}
-
 type RuntimeComputeExecution = {
   store: boolean;
   execute: (modelInstance: BaseModel) => unknown;
@@ -219,8 +212,13 @@ export class ComputeEngine {
 
   /**
    * Injects virtual compute-field values into a read result.
+   * Awaits async @Compute handlers (e.g. dial-backed DisplayName).
    */
-  static injectVirtualForRead(meta: ModelMetadata, entity: UnknownRecord, requestedFields?: Iterable<string>): void {
+  static async injectVirtualForRead(
+    meta: ModelMetadata,
+    entity: UnknownRecord,
+    requestedFields?: Iterable<string>
+  ): Promise<void> {
     const g = meta.computeGraph;
     const virtualFields = g?.virtualComputeFields;
     if (!g || !virtualFields || virtualFields.size === 0) return;
@@ -269,8 +267,10 @@ export class ComputeEngine {
       const runtimeCompute = resolveRuntimeComputeExecution(meta, field);
       if (!runtimeCompute || runtimeCompute.store !== false) continue;
 
-      let newVal = runtimeCompute.execute(wrapped);
-      newVal = ensureSyncBridgeResult(newVal, `@Compute(${field})`);
+      let newVal: unknown = runtimeCompute.execute(wrapped);
+      if (isPromiseLike(newVal)) {
+        newVal = await newVal;
+      }
 
       const currentFieldValue = entity[field];
       if (newVal === undefined && currentFieldValue !== undefined) {

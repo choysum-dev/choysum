@@ -309,6 +309,33 @@ test('@Compute store:true on DisplayName restores column and drops inherited Sql
   resetModelMetadata(StoredDisplayNameModel as any);
 });
 
+test('@Compute store:false on DisplayName clears column and drops inherited SqlCompute', () => {
+  class VirtualDisplayNameModel extends BaseModel {
+    @Field({ type: 'varchar', size: 120 } as any)
+    Model!: string;
+
+    @Field({ type: 'varchar', size: 255 } as any)
+    override DisplayName!: string;
+
+    @Compute<VirtualDisplayNameModel>('DisplayName', { deps: ['Model'], store: false })
+    computeDisplayName() {
+      return String(this.Model || '').trim() || 'fallback';
+    }
+  }
+
+  const meta = MetadataStorage.instance.getModelMetadata(VirtualDisplayNameModel as any);
+  const dn = meta.fields.get('DisplayName') as any;
+  expect(dn?.column).toBeUndefined();
+  expect(meta.computeHandlers?.get('DisplayName')).toMatchObject({
+    field: 'DisplayName',
+    store: false,
+    deps: ['Model'],
+  });
+  expect(meta.sqlComputeHandlers?.has('DisplayName')).toBe(false);
+
+  resetModelMetadata(VirtualDisplayNameModel as any);
+});
+
 test('@Compute store:true overrides same-field SqlCompute and restores declared column options', () => {
   class LocalSqlThenComputeModel extends BaseModel {
     @Field({ type: 'varchar', size: 64 } as any)
