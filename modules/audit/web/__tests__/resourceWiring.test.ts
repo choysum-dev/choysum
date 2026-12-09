@@ -38,13 +38,14 @@ test('audit resource wiring: Settings menu lists Record Events for sys.admin', (
   expect(getResourceDeclarationFromMeta(auditSettingsAppMenu.meta as any)?.defaultRoles).toEqual([
     'sys.admin',
   ]);
-  expect(auditSettingsAppMenu.children?.some(child => child.path === '/audit/record-events')).toBe(
-    true,
+  const paths = (auditSettingsAppMenu.children || []).map(child => child.path);
+  expect(paths).toEqual([
+    '/web/app-settings/audit',
+    '/web/terminology/audit',
+    '/audit/record-events',
+  ]);
+  const sequences = (auditSettingsAppMenu.children || []).map(child =>
+    getResourceDeclarationFromMeta(child.meta as any)?.sequence
   );
-  expect(auditSettingsAppMenu.children?.some(child => child.path === '/web/app-settings/audit')).toBe(
-    true,
-  );
-  expect(auditSettingsAppMenu.children?.some(child => child.path === '/web/terminology/audit')).toBe(
-    true,
-  );
+  expect(sequences).toEqual([10, 20, 30]);
 });

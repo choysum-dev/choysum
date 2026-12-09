@@ -5,7 +5,7 @@ import RecordEvent, { assertRecordEventType, __setRecordEventCorrelationReqReade
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withUnlinkAppendAfterDelete } from '@/core/service/orm/model/field_tracking';
 import { AuditErrCode, isAuditError } from '../error';
-import { __setRecordEventTargetAuthForTest } from '../target_record';
+import { __setRecordEventTargetAuthForTest, __setRecordEventTargetDialForTest } from '../target_record';
 import {
   TOPIC_AUDIT_RECORD_EVENT_APPENDED,
   AUDIT_RECORD_EVENT_TIP_SOURCE,
@@ -67,11 +67,13 @@ function resetRequestContext(): void {
 async function withAuditScope<T>(fn: () => Promise<T>): Promise<T> {
   resetRequestContext();
   __setRecordEventTargetAuthForTest(async () => undefined);
+  __setRecordEventTargetDialForTest(undefined);
   __setAuditPublishTipForTest(undefined);
   try {
     return await fn();
   } finally {
     __setRecordEventTargetAuthForTest(undefined);
+    __setRecordEventTargetDialForTest(undefined);
     __setRecordEventCorrelationReqReaderForTest(undefined);
     __setAuditPublishTipForTest(undefined);
   }
@@ -99,6 +101,47 @@ test('audit.RecordEvent: assertRecordEventType accepts closed set and pairing', 
   expect(() => assertRecordEventType({ Type: 'action' })).toThrow(/Action is required/);
   expect(() => assertRecordEventType({ Type: 'create', FieldName: 'Name' })).toThrow(/must be empty/);
   expect(() => assertRecordEventType({ Type: 'action', Action: 'x'.repeat(65) })).toThrow(/64 characters/);
+});
+
+test('audit.RecordEvent: DisplayName is a stored compute column and snapshots target label', async () => {
+  const meta = MetadataStorage.instance.getModelMetadata(RecordEvent as any) as any;
+  const dn = meta.fields?.get?.('DisplayName');
+  expect(dn?.column).toBeDefined();
+  expect(meta.sqlComputeHandlers?.has('DisplayName')).toBe(false);
+  expect(meta.computeHandlers?.get('DisplayName')).toMatchObject({
+    field: 'DisplayName',
+    store: true,
+    deps: ['Model', 'ResId'],
+  });
+
+  await withAuditScope(async () => {
+    const model = 'partner.Partner';
+    // Distinct prefix from other tests: uid() truncates to 20 chars and can collide.
+    const resId = uid('dn');
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [{ Id: resId, DisplayName: 'Acme Partner' }],
+        }) as any
+    );
+    const labeled = await RecordEvent.Append(
+      { Model: model, ResId: resId, Type: 'create' },
+      ['Id', 'DisplayName', 'ResId'] as any
+    );
+    expect(String((labeled as any).DisplayName)).toBe('Acme Partner');
+
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [],
+        }) as any
+    );
+    const missing = await RecordEvent.Append(
+      { Model: model, ResId: resId, Type: 'update', FieldName: 'Name' },
+      ['Id', 'DisplayName', 'ResId'] as any
+    );
+    expect(String((missing as any).DisplayName)).toBe(resId);
+  });
 });
 
 test('audit.RecordEvent: Append create/update and SearchByRecord ordered by CreatedAt', async () => {

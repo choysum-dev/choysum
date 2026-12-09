@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import { Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
 import { getCurrentReq, getUserId } from '@/core/service/api/context';
 import { getActiveCompanyId } from '@/core/service/runtime/context';
 import type { Insertable, Updateable } from '@/core/service/api/input';
@@ -11,7 +11,7 @@ import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query
 import { AuditErrCode, newAuditError } from '../error';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
-import { assertTargetRecordReadable } from '../target_record';
+import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
 import { publishRecordEventAppendedTip } from '../tips';
 import {
   isCreateAppendAfterCreate,
@@ -213,6 +213,7 @@ function prepareCreatePayload(payload: Record<string, unknown>): void {
 
 const DEFAULT_APPEND_FIELDS = [
   'Id',
+  'DisplayName',
   'Model',
   'ResId',
   'Type',
@@ -351,6 +352,28 @@ export default class RecordEvent extends PolymorphicRecordModel {
     string: _lt('Trace Id', { scope: 'audit.model.RecordEvent.fields' }),
   })
   TraceId: string | null;
+
+  /**
+   * Snapshot of the target business record's display label at append time.
+   * Stored so Form titles / NameSearch keep working after the target is deleted.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    copy: false,
+    string: _lt('Display Name', { scope: 'audit.model.RecordEvent.fields' }),
+  })
+  override DisplayName!: string;
+
+  @Compute<RecordEvent>('DisplayName', { deps: ['Model', 'ResId'] })
+  async computeDisplayName() {
+    const resId = String(this.ResId ?? '').trim();
+    if (!resId) return '';
+    const model = String(this.Model ?? '').trim();
+    if (!model) return resId;
+    const label = await resolveTargetDisplayName(model, resId);
+    return label || resId;
+  }
 
   /**
    * Appends one RecordEvent row (Unary). Delegates to AppendMany.

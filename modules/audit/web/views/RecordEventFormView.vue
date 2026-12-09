@@ -7,9 +7,10 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId, viewMode, createTo: props.createTo }"
     view-mode="display"
+    :settings="formSettings"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Record Event')">
+    <ChoySection :title="_t('Event')">
       <ChoyGrid>
         <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" />
@@ -23,10 +24,10 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyCol>
           <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" />
         </ChoyCol>
-        <ChoyCol>
+        <ChoyCol v-if="showFieldName">
           <ChoyVarcharField :store="store" prop="FieldName" />
         </ChoyCol>
-        <ChoyCol>
+        <ChoyCol v-if="showAction">
           <ChoyVarcharField :store="store" prop="Action" />
         </ChoyCol>
         <ChoyCol>
@@ -35,6 +36,22 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="CompanyId" />
         </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
+
+    <ChoySection :title="_t('Change')">
+      <ChoyGrid>
+        <ChoyCol :span="12">
+          <ChoyJsonField :store="store" prop="OldValue" />
+        </ChoyCol>
+        <ChoyCol :span="12">
+          <ChoyJsonField :store="store" prop="NewValue" />
+        </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
+
+    <ChoySection :title="_t('Correlation')">
+      <ChoyGrid>
         <ChoyCol>
           <ChoyCharField :store="store" prop="ChangeSetId" />
         </ChoyCol>
@@ -43,12 +60,6 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyCol>
         <ChoyCol>
           <ChoyVarcharField :store="store" prop="TraceId" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyJsonField :store="store" prop="OldValue" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyJsonField :store="store" prop="NewValue" />
         </ChoyCol>
       </ChoyGrid>
     </ChoySection>
@@ -80,6 +91,7 @@ import {
 defineOptions({ name: 'RecordEventFormView', inheritAttrs: true });
 const { _t } = createTranslate('audit', { scope: 'web/views/RecordEventFormView' });
 const systemActorLabel = computed(() => _t('System'));
+const fallbackTitle = computed(() => _t('Record Event'));
 
 const props = defineProps<{
   store?: ModelStore<RecordEvent>;
@@ -90,4 +102,17 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'RecordEventFormView');
 const { recordId, viewMode } = props;
+
+const eventType = computed(() =>
+  String((store as { state?: { current?: { Type?: unknown } } }).state?.current?.Type ?? '').trim(),
+);
+const showFieldName = computed(() => eventType.value === 'update');
+const showAction = computed(() => eventType.value === 'action');
+
+const formSettings = computed(() => {
+  const dn = String(
+    (store as { state?: { current?: { DisplayName?: unknown } } }).state?.current?.DisplayName ?? '',
+  ).trim();
+  return { pageTitle: dn || fallbackTitle.value };
+});
 </script>

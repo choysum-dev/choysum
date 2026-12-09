@@ -5,6 +5,7 @@ import {
   __setRecordEventTargetAuthForTest,
   __setRecordEventTargetDialForTest,
   assertTargetRecordReadable,
+  resolveTargetDisplayName,
 } from '../target_record';
 import { AuditErrCode, isAuditError } from '../error';
 
@@ -170,5 +171,53 @@ test('audit target_record: falls back to live dial when dial override is unset',
       err = e;
     }
     expect((err as any).code).toBe(AuditErrCode.PERMISSION_DENIED);
+  });
+});
+
+test('audit target_record: resolveTargetDisplayName returns dial DisplayName', async () => {
+  await withSeams(async () => {
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [{ Id: 'r1', DisplayName: 'Acme Widget' }],
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBe('Acme Widget');
+  });
+});
+
+test('audit target_record: resolveTargetDisplayName returns null on miss / blank / dial failure', async () => {
+  await withSeams(async () => {
+    expect(await resolveTargetDisplayName('', 'r1')).toBeNull();
+    expect(await resolveTargetDisplayName('base.UoM', '  ')).toBeNull();
+
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [{ Id: 'r1', DisplayName: '  ' }],
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBeNull();
+
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [],
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBeNull();
+
+    __setRecordEventTargetDialForTest(() => null as any);
+    expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBeNull();
+
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => {
+            throw new Error('boom');
+          },
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBeNull();
   });
 });

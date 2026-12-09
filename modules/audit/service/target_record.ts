@@ -3,6 +3,7 @@
 
 import {
   assertRecordReadable,
+  dial as defaultDial,
   type RecordProbeDialFn,
 } from '@/core/service/orm/model';
 import { AuditErrCode, GrpcCode, newAuditError } from './error';
@@ -52,5 +53,31 @@ export async function assertTargetRecordReadable(model: string, resId: string, d
     });
   } catch {
     throw permissionDenied(deniedMessage);
+  }
+}
+
+type DisplayNameSearchable = {
+  Search?: (condition: unknown, options?: unknown) => Promise<unknown>;
+};
+
+/**
+ * Best-effort DisplayName for the business record identified by Model/ResId.
+ * Returns null when the target cannot be read or has no label (caller falls back to ResId).
+ */
+export async function resolveTargetDisplayName(model: string, resId: string): Promise<string | null> {
+  const modelName = String(model ?? '').trim();
+  const id = String(resId ?? '').trim();
+  if (!modelName || !id) return null;
+
+  try {
+    const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
+    const svc = dialFn<DisplayNameSearchable | null | undefined>(modelName);
+    if (!svc || typeof svc.Search !== 'function') return null;
+    const rows = await svc.Search(['Id', '=', id], { fields: ['Id', 'DisplayName'], limit: 1 });
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const label = String((rows[0] as { DisplayName?: unknown })?.DisplayName ?? '').trim();
+    return label || null;
+  } catch {
+    return null;
   }
 }
