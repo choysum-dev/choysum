@@ -470,6 +470,11 @@ test('message.Notification: fan-out skips typed followers when discussions subty
     });
 
     __setDiscussionsSubtypeIdForTest(null);
+    const warnings: string[] = [];
+    const origWarn = console.warn;
+    console.warn = ((...args: unknown[]) => {
+      warnings.push(args.map(String).join(' '));
+    }) as typeof console.warn;
     try {
       await withMessageScope(AUTHOR_USER_ID, async () => {
         await Message.Post({ Model: model, ResId: resId, Body: 'no discussions seed' }, ['Body']);
@@ -481,7 +486,9 @@ test('message.Notification: fan-out skips typed followers when discussions subty
       await withMessageScope(openId, async () => {
         expect(await Notification.SearchInbox()).toHaveLength(1);
       });
+      expect(warnings.some(msg => msg.includes('discussions subtype missing'))).toBe(true);
     } finally {
+      console.warn = origWarn;
       __setDiscussionsSubtypeIdForTest(undefined);
     }
   } finally {

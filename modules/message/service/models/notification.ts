@@ -261,6 +261,15 @@ export default class Notification extends BaseModel {
       { hint: 'message.Notification.fanOut.searchFollowers' }
     );
     const discussionsId = await resolveDiscussionsSubtypeId();
+    if (
+      discussionsId == null &&
+      followers.some(row => String((row as Follower).SubtypeId || '').trim() !== '')
+    ) {
+      // Fail-closed for typed followers; surface the missing bootstrap seed.
+      console.warn(
+        'message.Notification.fanOut: discussions subtype missing; skipping typed followers'
+      );
+    }
     const recipientIds = new Set<string>();
     for (const row of followers) {
       const uid = String((row as Follower).UserId || '').trim();
