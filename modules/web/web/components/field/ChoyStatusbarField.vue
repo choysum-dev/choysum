@@ -111,7 +111,7 @@ import { useField } from '@/web/web/composables/useField';
 import type { UseField } from '@/web/web/composables/useField';
 import type { NarrowAggProp, NonNumericAggFns } from '@/web/web/composables/useField';
 import { createTranslate, getGlobalComposer } from '@/web/web/i18n';
-import { resolveFieldLabel } from '@/web/web/composables/resolveFieldLabel';
+import { resolveFieldLabel, type FieldLabelMeta } from '@/web/web/composables/resolveFieldLabel';
 import { FIELD_PRESENTATION_FIELDS_GET_ATTRS } from '@/web/web/stores/fieldsGet';
 import {
   applyStatusbarSelect,
@@ -253,7 +253,7 @@ const ribbonAccessibleName = computed(() => {
   return resolveFieldLabel({
     label: explicit ? explicit : undefined,
     prop: binding.prop,
-    meta: meta as { string?: string; stringText?: { src?: string } } | undefined,
+    meta: meta as FieldLabelMeta | undefined,
     fieldsGetTranslatedString: store?.getFieldsGetTranslatedString?.(leaf),
     composer: getGlobalComposer(),
   });
