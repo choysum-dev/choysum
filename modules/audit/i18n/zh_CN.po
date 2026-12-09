@@ -1,77 +1,82 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/record_event.ts:298
+#: service/models/record_event.ts:308
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Action"
 msgstr "动作"
 
-#: service/models/record_event.ts:328
+#: service/models/record_event.ts:338
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr "操作者"
 
-#: service/models/record_event.ts:319
+#: service/models/record_event.ts:329
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Change Set"
 msgstr "变更集"
 
-#: service/models/record_event.ts:337
+#: service/models/record_event.ts:347
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/record_event.ts:291
+#: service/models/record_event.ts:374
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/record_event.ts:301
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Field Name"
 msgstr "字段名"
 
-#: service/models/record_event.ts:259
+#: service/models/record_event.ts:269
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/record_event.ts:310
+#: service/models/record_event.ts:320
 msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr "新值"
 
-#: service/models/record_event.ts:304
+#: service/models/record_event.ts:314
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr "旧值"
 
-#: service/models/record_event.ts:269
+#: service/models/record_event.ts:279
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/record_event.ts:344
+#: service/models/record_event.ts:354
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr "请求 ID"
 
-#: service/models/record_event.ts:351
+#: service/models/record_event.ts:361
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr "追踪 ID"
 
-#: service/models/record_event.ts:284
+#: service/models/record_event.ts:294
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Type"
 msgstr "类型"
 
-#: web/menu/menus.ts:25
+#: web/menu/menus.ts:19
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:19
+#: web/menu/menus.ts:31
 msgctxt "web/menu/menus"
 msgid "Record Events"
 msgstr "记录事件"
 
-#: web/menu/menus.ts:31
+#: web/menu/menus.ts:25
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -101,12 +106,22 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
+#: web/views/RecordEventFormView.vue:32
+msgctxt "web/views/RecordEventFormView"
+msgid "Change"
+msgstr "变更"
+
+#: web/views/RecordEventFormView.vue:43
+msgctxt "web/views/RecordEventFormView"
+msgid "Correlation"
+msgstr "关联"
+
 #: web/views/RecordEventFormView.vue:3
 msgctxt "web/views/RecordEventFormView"
-msgid "Record Event"
-msgstr "记录事件"
+msgid "Event"
+msgstr "事件"
 
-#: web/views/RecordEventFormView.vue:24
+#: web/views/RecordEventFormView.vue:25
 msgctxt "web/views/RecordEventFormView"
 msgid "System"
 msgstr "系统"
@@ -116,7 +131,11 @@ msgctxt "web/views/RecordEventListView"
 msgid "Open Record Event"
 msgstr "打开记录事件"
 
-#: web/views/RecordEventListView.vue:22
+#: web/views/RecordEventListView.vue:24
 msgctxt "web/views/RecordEventListView"
 msgid "System"
 msgstr "系统"
+
+#~ msgctxt "web/views/RecordEventFormView"
+#~ msgid "Record Event"
+#~ msgstr "记录事件"
