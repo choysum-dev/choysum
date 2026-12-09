@@ -16,6 +16,9 @@ reviews:
     enabled: true
     base_branches:
       - ".*"
+    # Skip coverage-wave / tests-only PRs (agents must apply this label at create).
+    labels:
+      - "!coverage"
 
   # Vendored L2 SFCs only (shadcn-vue hand-adapted). Hand-written helpers
   # (useToast.ts, index.ts) stay in review. Module-agnostic for web cutover.
