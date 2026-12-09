@@ -244,11 +244,7 @@ test('message.Notification: fan-out denorm fields match source Message', async (
 
     let messageRow: Partial<Message> = {};
     await withMessageScope(AUTHOR_USER_ID, async () => {
-      const jsCtx = ensureRequestContext();
-      jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
-      delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
-      delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
-
+      // CompanyId is stamped from the Post payload (relation metadata only; no DB FK).
       messageRow = await Message.Post(
         {
           Model: model,
@@ -438,6 +434,80 @@ test('message.Notification: fan-out skips followers subscribed to a non-discussi
     await withMessageScope(typedId, async () => {
       expect(await Notification.SearchInbox()).toHaveLength(1);
     });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Notification: fan-out skips typed followers when discussions subtype is missing', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const typedId = 'usr_msg_nosubtype____';
+    const openId = 'usr_msg_open_________';
+    const renamedName = `tmp_disc_${uid('st')}`;
+
+    let discussionsId = '';
+    let originalName = MESSAGE_SUBTYPE_DISCUSSIONS;
+    let otherSubtypeId = '';
+
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const discussions = await MessageSubtype.Search(['InternalName', '=', MESSAGE_SUBTYPE_DISCUSSIONS], {
+        fields: ['Id', 'InternalName'],
+        limit: 1,
+      });
+      if (discussions.length === 0) {
+        const created = await MessageSubtype.Create(
+          {
+            InternalName: MESSAGE_SUBTYPE_DISCUSSIONS,
+            Name: 'Discussions',
+            Description: null,
+          } as any,
+          ['Id', 'InternalName'] as any
+        );
+        discussionsId = String((created as any).Id);
+      } else {
+        discussionsId = String((discussions[0] as any).Id);
+        originalName = String((discussions[0] as any).InternalName || MESSAGE_SUBTYPE_DISCUSSIONS);
+      }
+
+      const other = await MessageSubtype.Create(
+        {
+          InternalName: `other_${uid('st')}`,
+          Name: 'Other missing-discussions',
+          Description: null,
+        } as any,
+        ['Id'] as any
+      );
+      otherSubtypeId = String((other as any).Id);
+
+      await MessageSubtype.UpdateById(discussionsId, { InternalName: renamedName } as any, ['Id'] as any);
+    });
+
+    try {
+      await withMessageScope(typedId, async () => {
+        await Follower.Follow({ Model: model, ResId: resId, SubtypeId: otherSubtypeId });
+      });
+      await withMessageScope(openId, async () => {
+        await Follower.Follow({ Model: model, ResId: resId });
+      });
+
+      await withMessageScope(AUTHOR_USER_ID, async () => {
+        await Message.Post({ Model: model, ResId: resId, Body: 'no discussions seed' }, ['Body']);
+      });
+
+      await withMessageScope(typedId, async () => {
+        expect(await Notification.SearchInbox()).toHaveLength(0);
+      });
+      await withMessageScope(openId, async () => {
+        expect(await Notification.SearchInbox()).toHaveLength(1);
+      });
+    } finally {
+      await withMessageScope(AUTHOR_USER_ID, async () => {
+        await MessageSubtype.UpdateById(discussionsId, { InternalName: originalName } as any, ['Id'] as any);
+      });
+    }
   } finally {
     __setMessagePublishTipForTest(undefined);
   }

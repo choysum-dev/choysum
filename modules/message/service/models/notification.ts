@@ -51,12 +51,13 @@ async function resolveDiscussionsSubtypeId(): Promise<string | null> {
 
 /**
  * V1 discussion fan-out: empty SubtypeId means "all posts"; otherwise the
- * follower must be subscribed to the seeded discussions subtype.
+ * follower must be subscribed to the seeded discussions subtype. If that
+ * subtype cannot be resolved, typed followers are not notified.
  */
 function followerMatchesDiscussions(row: Follower, discussionsId: string | null): boolean {
   const subtypeId = String(row.SubtypeId || '').trim();
   if (!subtypeId) return true;
-  if (!discussionsId) return true;
+  if (!discussionsId) return false;
   return subtypeId === discussionsId;
 }
 
