@@ -531,10 +531,12 @@ describe('breadcrumbStore L1+L2 trail', () => {
     expect(store.breadcrumbStack[0]?.title).toBe('Solo Updated');
     store.pushBreadcrumb('Record Event', '/solo/rec-1');
     expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/other' })).toBe(false);
-    expect(store.breadcrumbStack.at(-1)?.title).toBe('Record Event');
+    const tipBefore = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(tipBefore?.title).toBe('Record Event');
     expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/rec-1' })).toBe(true);
-    expect(store.breadcrumbStack.at(-1)?.title).toBe('示例记录 10');
-    expect(store.breadcrumbStack.at(-1)?.kind).toBe('page');
+    const tipAfter = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(tipAfter?.title).toBe('示例记录 10');
+    expect(tipAfter?.kind).toBe('page');
     expect(store.navigateToBreadcrumb(-1)).toBeNull();
     expect(store.navigateToBreadcrumb(99)).toBeNull();
     store.pushBreadcrumb('Child', '/solo/child');
