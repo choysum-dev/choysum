@@ -22,6 +22,7 @@ type BootstrapRecord = {
 
 const records = (bootstrap as { records: BootstrapRecord[] }).records;
 
+/** True when the bootstrap row targets auth.role_base_user. */
 function isBaseUserRole(row: BootstrapRecord): boolean {
   return String(row.values.RoleId?.ref || '').trim() === BASE_USER_ROLE_REF;
 }
@@ -45,6 +46,9 @@ const BARE_MESSAGE_READ_DENY = [
   'message.Message/Browse',
   'message.Message/BrowseMany',
   'message.Message/Count',
+  'message.Message/NameSearch',
+  'message.Message/ReadGroup',
+  'message.Message/ReadGroupCount',
 ] as const;
 
 const MESSAGE_CLIENT_ALLOW = ['message.Message/SearchByRecord', 'message.Message/Post'] as const;
