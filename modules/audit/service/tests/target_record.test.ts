@@ -277,6 +277,23 @@ test('audit target_record: resolveTargetDisplayName skips deny-read Title', asyn
     );
     expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('Visible Name');
 
+    // Deny-read Name source also drops DisplayName (may be derived from Name).
+    __setTargetDenyReadFieldsForTest(['Name']);
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [
+            {
+              Id: 'r1',
+              DisplayName: 'Secret Name',
+              Name: 'Secret Name',
+              NameChar: 'Visible Name',
+            },
+          ],
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('Visible Name');
+
     __setTargetDenyReadFieldsForTest(['Title', 'NameChar', 'Name', 'DisplayName']);
     expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBeNull();
   });

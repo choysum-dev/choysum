@@ -3,11 +3,16 @@
 
 import { normalizeRecordDisplayLabel, pickRecordDisplayLabel } from './record_display_label';
 
-test('normalizeRecordDisplayLabel unwraps translate maps and strings', () => {
+test('normalizeRecordDisplayLabel unwraps translate maps and strings', async () => {
   expect(normalizeRecordDisplayLabel(null)).toBe('');
   expect(normalizeRecordDisplayLabel('  Hello  ')).toBe('Hello');
   expect(normalizeRecordDisplayLabel({ zh_CN: '中文', en_US: 'EN' })).toBe('中文');
   expect(normalizeRecordDisplayLabel({ en_US: 'EN only' })).toBe('EN only');
+
+  const { withContext } = await import('@/core/service/runtime/context');
+  await withContext({ lang: 'en_US' }, async () => {
+    expect(normalizeRecordDisplayLabel({ zh_CN: '中文', en_US: 'EN' })).toBe('EN');
+  });
 });
 
 test('pickRecordDisplayLabel skips id-only DisplayName then uses Title/NameChar', () => {

@@ -4,7 +4,11 @@
 import { isNavigationFailure } from 'vue-router';
 import { useRecordSetStore, type RecordSetEntry } from '@/web/web/stores/recordSetStore';
 import type { DetailPathTarget } from './detailPath';
-import { prepareOpenRecordPage } from './prepareOpenRecordPage';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
+import {
+  clearOpenRecordPageTitle,
+  prepareOpenRecordPage,
+} from './prepareOpenRecordPage';
 
 type RouterLike = {
   push: (to: string | Record<string, unknown>) => unknown;
@@ -26,6 +30,16 @@ function clearSeededSession(generation: number): void {
   try {
     const rs = useRecordSetStore();
     if (rs.active && rs.seedGeneration === generation) rs.clear();
+  } catch {
+    // Pinia may be unavailable in unit mounts without an app shell.
+  }
+}
+
+/** Drop one-shot tip/title flash when navigation does not land on the record page. */
+function clearOpenRecordPrep(recordId: string): void {
+  clearOpenRecordPageTitle(recordId);
+  try {
+    useBreadcrumbStore().setPendingPageTitle(null);
   } catch {
     // Pinia may be unavailable in unit mounts without an app shell.
   }
@@ -84,16 +98,21 @@ export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): vo
         : args.router.push(to as Record<string, unknown>);
   } catch {
     if (generation >= 0) clearSeededSession(generation);
+    if (recordId) clearOpenRecordPrep(recordId);
     return;
   }
-  // Aborted / failed navigations must not leave a seeded pager session behind.
+  // Aborted / failed navigations must not leave a seeded pager session or tip flash behind.
   // Vue Router resolves guard aborts as NavigationFailure (fulfilled, not rejected).
   Promise.resolve(push).then(
     result => {
-      if (generation >= 0 && isNavigationFailure(result)) clearSeededSession(generation);
+      if (isNavigationFailure(result)) {
+        if (generation >= 0) clearSeededSession(generation);
+        if (recordId) clearOpenRecordPrep(recordId);
+      }
     },
     () => {
       if (generation >= 0) clearSeededSession(generation);
+      if (recordId) clearOpenRecordPrep(recordId);
     }
   );
 }

@@ -470,13 +470,18 @@ export default class RecordEvent extends PolymorphicRecordModel {
     const requestId = correlation.requestId ?? null;
     const traceId = correlation.traceId ?? null;
     const targetDisplayName = normalizeOptionalText(req.TargetDisplayName);
-    if (targetDisplayName) {
-      // Create-after-create / install TaskWorker often lack dial Search; compute reads this hint.
-      // Stash uses request state when present, else globalThis (same isolate as field tracking).
-      stashTargetDisplayNameHint(model, resId, targetDisplayName);
-    }
 
     try {
+      // Resolve the label outside sudo so deny-read strip sees the caller's field rules.
+      // Create-after-create / install may only have TargetDisplayName (dial cannot see the row yet).
+      let hint = targetDisplayName;
+      if (!hint) {
+        hint = normalizeOptionalText(await resolveTargetDisplayName(model, resId));
+      }
+      if (hint) {
+        stashTargetDisplayNameHint(model, resId, hint);
+      }
+
       const createValues = events.map(item => {
         const type = String(item.Type).trim();
         return {

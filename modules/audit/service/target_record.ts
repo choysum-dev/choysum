@@ -49,6 +49,9 @@ export function __setTargetDenyReadFieldsForTest(fields: string[] | undefined): 
   targetDenyReadFieldsOverride = fields;
 }
 
+/** Label fields that may encode a deny-read source into DisplayName. */
+const LABEL_SOURCE_FIELDS = ['Name', 'Title', 'NameChar', 'Username'] as const;
+
 /**
  * Drop deny-read label candidates so sudo/nested Search cannot leak them through DisplayName.
  */
@@ -61,19 +64,27 @@ async function stripDenyReadLabelFields(
     deny = targetDenyReadFieldsOverride;
   } else {
     const ctor = getModelCtorFromGlobalPool(modelName);
+    // No ctor: keep dial row (selection may already be pruned); cannot evaluate deny list.
     if (!ctor) return row;
     try {
       const spec = await getModelRepository(ctor as any).getDenyReadFields();
       deny = Array.isArray(spec?.denyReadFields) ? spec.denyReadFields.map(String) : [];
     } catch {
+      // Spec lookup failed (e.g. auth unavailable in isolated tests). Keep the dial
+      // row: non-sudo Search already prunes deny-read fields; Append pre-resolves
+      // outside sudo so this path is mainly Browse/list.
       return row;
     }
   }
   if (!deny.length) return row;
+  const denySet = new Set(deny.map(name => String(name || '').trim()).filter(Boolean));
   const out: Record<string, unknown> = { ...row };
-  for (const name of deny) {
-    const key = String(name || '').trim();
-    if (key && key in out) delete out[key];
+  for (const key of denySet) {
+    if (key in out) delete out[key];
+  }
+  // DisplayName may be derived from a deny-read Name/Title/… — drop it too.
+  if (LABEL_SOURCE_FIELDS.some(name => denySet.has(name))) {
+    delete out.DisplayName;
   }
   return out;
 }

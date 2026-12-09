@@ -806,6 +806,7 @@ const chromeTitle = computed(() => {
 /**
  * Align tip with the resolved ActionBar title. immediate covers explicit pageTitle
  * before draft load; titleProp keeps tip blank until a real label arrives.
+ * Only record/detail chrome (recordId or explicit pageTitle) may push a tip.
  */
 watch(
   () =>
@@ -818,20 +819,30 @@ watch(
         (controller.vm.draft as Record<string, unknown> | null | undefined) ?? undefined
       )),
       recordId: chromeRecordId.value,
+      explicitTitle: !!(String(props.pageTitle || '').trim() || String(props.settings?.pageTitle || '').trim()),
+      draftReady: !!(controller.vm.draft as Record<string, unknown> | null | undefined),
     }) as const,
-  ({ title, path, embedded, settings, fromDraft, recordId }) => {
+  ({ title, path, embedded, settings, fromDraft, recordId, explicitTitle, draftReady }) => {
     if (embedded || settings) return;
+    if (!recordId && !explicitTitle) return;
     const text = String(title || '').trim();
-    if (!text) return;
-    try {
-      useBreadcrumbStore().ensureTipPageTitle(text, { path });
-    } catch {
-      // Pinia / breadcrumb store may be absent in isolated Form mounts.
+    if (text) {
+      try {
+        useBreadcrumbStore().ensureTipPageTitle(text, { path });
+      } catch {
+        // Pinia / breadcrumb store may be absent in isolated Form mounts.
+      }
     }
-    if (fromDraft && recordId) clearOpenRecordPageTitle(recordId);
+    // Drop the open-detail flash once draft settled (with or without a usable label).
+    if (recordId && (fromDraft || draftReady)) clearOpenRecordPageTitle(recordId);
   },
   { immediate: true }
 );
+
+onBeforeUnmount(() => {
+  const id = chromeRecordId.value;
+  if (id) clearOpenRecordPageTitle(id);
+});
 
 // Guard the current submit channel from being captured by deeper nested FormView instances.
 // Deeper nesting should re-provide its own registration entry from the nearest container.

@@ -1,15 +1,37 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { getActivePinia } from 'pinia';
+import { useI18nStore } from '@/web/web/stores/i18nStore';
+
+function translateLangPreference(): string[] {
+  const preferred: string[] = [];
+  try {
+    if (getActivePinia()) {
+      const lang = String(useI18nStore().lang || '')
+        .trim()
+        .replace(/-/g, '_');
+      if (lang) preferred.push(lang);
+    }
+  } catch {
+    // Pinia / i18n may be unavailable in isolated unit mounts.
+  }
+  for (const key of ['zh_CN', 'en_US']) {
+    if (!preferred.includes(key)) preferred.push(key);
+  }
+  return preferred;
+}
+
 /**
  * Normalize a form chrome title value from a draft field.
  * Accepts plain strings, translate lang maps, and { DisplayName | Name } objects.
+ * Prefers the active UI language when the value is a lang map.
  */
 export function normalizeFormTitleLabel(raw: unknown): string {
   if (raw == null) return '';
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     const map = raw as Record<string, unknown>;
-    for (const key of ['DisplayName', 'Name', 'zh_CN', 'en_US']) {
+    for (const key of ['DisplayName', 'Name', ...translateLangPreference()]) {
       const hit = String(map[key] ?? '').trim();
       if (hit) return hit;
     }
