@@ -707,25 +707,28 @@ describe('breadcrumbStore L1+L2 trail', () => {
     expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu', 'page']);
     expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 10');
 
-    // Form tip sync may land before afterEach advances tip.path (pager sibling).
-    // Path mismatch must update in place — not push another page crumb.
-    const crumbCountBeforeSync = store.breadcrumbStack.length;
-    expect(store.ensureTipPageTitle('示例记录 11', { path: '/base/currencies/cold-2' })).toBe(true);
-    expect(store.breadcrumbStack.length).toBe(crumbCountBeforeSync);
-    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/base/currencies/cold-2');
-    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
-
-    // Pager replace on a deferred record tip advances path only (keeps prior label).
+    // Form tip sync may land before afterEach advances tip.path (pager sibling):
+    // live route is already cold-2 while tip.path still lags on cold-1.
     store.setPendingPageMode('replace');
     await router.push({
       path: '/base/currencies/cold-2',
       meta: { pageKind: 'record', pageTitle: 'Record Event' },
     });
     await flushPromises();
-    const replacedTip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
-    expect(replacedTip?.kind).toBe('page');
-    expect(replacedTip?.title).toBe('示例记录 11');
-    expect(replacedTip?.path).toBe('/base/currencies/cold-2');
+    const laggedTip = store.breadcrumbStack[store.breadcrumbStack.length - 1];
+    expect(laggedTip?.kind).toBe('page');
+    // Simulate path lag: afterEach has not yet rewritten tip.path (or Form won the race).
+    laggedTip!.path = '/base/currencies/cold-1';
+    const crumbCountBeforeSync = store.breadcrumbStack.length;
+    expect(store.ensureTipPageTitle('示例记录 11', { path: '/base/currencies/cold-2' })).toBe(true);
+    expect(store.breadcrumbStack.length).toBe(crumbCountBeforeSync);
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/base/currencies/cold-2');
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
+
+    // Stale Form sync for a previous record must not clobber the live tip.
+    expect(store.ensureTipPageTitle('示例记录 10', { path: '/base/currencies/cold-1' })).toBe(false);
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.path).toBe('/base/currencies/cold-2');
+    expect(store.breadcrumbStack[store.breadcrumbStack.length - 1]?.title).toBe('示例记录 11');
 
     // Returning to the list leaf discards a leftover pending title.
     store.setPendingPageTitle('Should Discard');

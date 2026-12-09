@@ -53,6 +53,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
   const pendingPageMode = ref<BreadcrumbPageMode | null>(null);
   /** One-shot tip label from open-detail (consumed when pushing/replacing a page crumb). */
   const pendingPageTitle = ref<string | null>(null);
+  /** Captured during guard install; store actions cannot reliably re-inject useRouter(). */
+  let boundRouter: ReturnType<typeof useRouter> | null = null;
   // Drop any mirrored paths left by a previous Pinia app / test.
   syncBreadcrumbTrailPaths([]);
 
@@ -64,6 +66,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
 
     try {
       const router = useRouter();
+      boundRouter = router;
 
       router.afterEach(async (to, from) => {
         await nextTick();
@@ -519,6 +522,8 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
    * (deferred tip after a cold record open).
    * When the tip is already a page but path lagged (Form sync before afterEach
    * applySameLeafPage on pager/sibling nav), update in place — do not deepen the trail.
+   * Only rewrite when opts.path matches the live route so a stale Form sync cannot
+   * clobber a tip after the user navigated away.
    */
   function ensureTipPageTitle(title: TextSource, opts?: { path?: string }) {
     const path = String(opts?.path ?? '').trim();
@@ -526,6 +531,9 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     if (!path || !isUsableTipTitle(title)) return false;
     const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
     if (tip?.kind === 'page') {
+      const currentPath = String(boundRouter?.currentRoute.value?.path || '').trim();
+      // No bound router: skip rewrite (cannot prove the sync matches the live route).
+      if (!currentPath || currentPath !== path) return false;
       tip.path = path;
       Object.assign(tip, normalizeTitle(title));
       tip.timestamp = Date.now();

@@ -38,7 +38,8 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="choy-statusbar"
         :data-clickable="isInteractive ? 'true' : undefined"
         :id="inputId || undefined"
-        :aria-labelledby="labelId || undefined"
+        :aria-labelledby="hideLabel ? undefined : labelId || undefined"
+        :aria-label="hideLabel ? ribbonAccessibleName || undefined : undefined"
         :aria-describedby="describedBy || undefined"
         :aria-invalid="invalid ? 'true' : undefined"
         :aria-disabled="!isInteractive || pending || undefined"
@@ -71,7 +72,8 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="choy-statusbar"
         :data-clickable="isInteractive ? 'true' : undefined"
         :id="inputId || undefined"
-        :aria-labelledby="labelId || undefined"
+        :aria-labelledby="hideLabel ? undefined : labelId || undefined"
+        :aria-label="hideLabel ? ribbonAccessibleName || undefined : undefined"
         :aria-disabled="!isInteractive || pending || undefined"
       >
         <button
@@ -231,6 +233,18 @@ const metaOptions = computed<StatusbarMetaOption[]>(() => {
     const label = item.label == null ? value : String(item.label);
     return { value, label };
   });
+});
+
+/** Accessible name when hideLabel (default): prefer prop label, else FieldsGet/meta string. */
+const ribbonAccessibleName = computed(() => {
+  const explicit = String(props.label || '').trim();
+  if (explicit) return explicit;
+  const leaf = leafKey.value;
+  const store = modelStore.value;
+  const fromStore = leaf && store?.getFieldMeta ? store.getFieldMeta(leaf) : undefined;
+  const meta = fromStore || binding.meta;
+  const s = (meta as { string?: unknown } | undefined)?.string;
+  return s == null ? '' : String(s).trim();
 });
 
 const metaReadonly = computed(() => {

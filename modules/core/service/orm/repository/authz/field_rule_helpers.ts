@@ -157,9 +157,10 @@ export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps
   if (cached) return cached;
 
   const model = resolveFieldRuleModelFullName(params.meta);
-  // Auth requires "<app>.<Model>"; short names only spam SmartRouter and cannot evaluate rules.
+  // Auth requires "<app>.<Model>"; short names cannot evaluate rules — fail closed
+  // (deny non-system fields) instead of caching an empty allow-all spec.
   if (!parseModelFullName(model)) {
-    const spec = { denyReadFields: [], denyWriteFields: [], reason: 'invalid_model_full_name' };
+    const spec = buildFailClosedFieldRuleSpec(params.meta, 'invalid_model_full_name');
     cache.set(key, spec);
     return spec;
   }

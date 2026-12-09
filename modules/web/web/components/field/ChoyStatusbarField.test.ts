@@ -425,6 +425,9 @@ describe('ChoyStatusbarField mount wiring', () => {
     await flushPromises();
     expect(lastBaseProps.current?.hideLabel).toBe(true);
     expect(lastBaseProps.current?.hideHelp).toBe(true);
+    // Default ribbon chrome: name comes from meta.string via aria-label, not a missing label id.
+    expect(statusbarRoot(m)?.getAttribute('aria-label')).toBe('State');
+    expect(statusbarRoot(m)?.getAttribute('aria-labelledby')).toBeFalsy();
     m.unmount();
     restoreSfc(ChoyFieldBase as any);
 
