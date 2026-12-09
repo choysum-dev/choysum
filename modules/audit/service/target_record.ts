@@ -60,6 +60,45 @@ type DisplayNameSearchable = {
   Search?: (condition: unknown, options?: unknown) => Promise<unknown>;
 };
 
+const TARGET_LABEL_FIELDS = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar', 'Username'] as const;
+
+/**
+ * Normalize a candidate label from Search/Browse.
+ * Accepts plain strings and translate lang maps (`{ zh_CN, en_US, ... }`).
+ */
+export function normalizeTargetLabel(raw: unknown): string {
+  if (raw == null) return '';
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const map = raw as Record<string, unknown>;
+    for (const key of ['zh_CN', 'en_US']) {
+      const hit = String(map[key] ?? '').trim();
+      if (hit) return hit;
+    }
+    for (const value of Object.values(map)) {
+      const hit = String(value ?? '').trim();
+      if (hit) return hit;
+    }
+    return '';
+  }
+  return String(raw).trim();
+}
+
+/**
+ * Pick a human label the same way ChoyReferenceField does for polymorphic targets:
+ * prefer DisplayName when it is not just the id, then Name / Title / NameChar / Username.
+ */
+export function pickTargetLabel(row: Record<string, unknown> | null | undefined, id: string): string | null {
+  const rid = String(id ?? '').trim();
+  if (!row || !rid) return null;
+  const candidates = [row.DisplayName, row.Name, row.Title, row.NameChar, row.Username];
+  for (const raw of candidates) {
+    const label = normalizeTargetLabel(raw);
+    if (!label || label === rid) continue;
+    return label;
+  }
+  return null;
+}
+
 /**
  * Best-effort DisplayName for the business record identified by Model/ResId.
  * Returns null when the target cannot be read or has no label (caller falls back to ResId).
@@ -73,10 +112,12 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
     const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
     const svc = dialFn<DisplayNameSearchable | null | undefined>(modelName);
     if (!svc || typeof svc.Search !== 'function') return null;
-    const rows = await svc.Search(['Id', '=', id], { fields: ['Id', 'DisplayName'], limit: 1 });
+    const rows = await svc.Search(['Id', '=', id], {
+      fields: [...TARGET_LABEL_FIELDS],
+      limit: 1,
+    });
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    const label = String((rows[0] as { DisplayName?: unknown })?.DisplayName ?? '').trim();
-    return label || null;
+    return pickTargetLabel(rows[0] as Record<string, unknown>, id);
   } catch {
     return null;
   }

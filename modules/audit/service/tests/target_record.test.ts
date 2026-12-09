@@ -5,6 +5,8 @@ import {
   __setRecordEventTargetAuthForTest,
   __setRecordEventTargetDialForTest,
   assertTargetRecordReadable,
+  normalizeTargetLabel,
+  pickTargetLabel,
   resolveTargetDisplayName,
 } from '../target_record';
 import { AuditErrCode, isAuditError } from '../error';
@@ -174,6 +176,16 @@ test('audit target_record: falls back to live dial when dial override is unset',
   });
 });
 
+test('audit target_record: normalizeTargetLabel / pickTargetLabel skip id-only DisplayName', () => {
+  expect(normalizeTargetLabel(null)).toBe('');
+  expect(normalizeTargetLabel({ zh_CN: '中文名', en_US: 'EN' })).toBe('中文名');
+  expect(normalizeTargetLabel({ en_US: 'EN only' })).toBe('EN only');
+  expect(pickTargetLabel({ DisplayName: 'r1', Title: 'Human Title' }, 'r1')).toBe('Human Title');
+  expect(pickTargetLabel({ DisplayName: 'r1', NameChar: 'Virt Lines' }, 'r1')).toBe('Virt Lines');
+  expect(pickTargetLabel({ DisplayName: 'r1' }, 'r1')).toBeNull();
+  expect(pickTargetLabel({ DisplayName: 'Nice' }, 'r1')).toBe('Nice');
+});
+
 test('audit target_record: resolveTargetDisplayName returns dial DisplayName', async () => {
   await withSeams(async () => {
     __setRecordEventTargetDialForTest(
@@ -186,6 +198,28 @@ test('audit target_record: resolveTargetDisplayName returns dial DisplayName', a
   });
 });
 
+test('audit target_record: resolveTargetDisplayName prefers Title when DisplayName is Id', async () => {
+  await withSeams(async () => {
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async (_cond: unknown, opts: any) => {
+            expect(opts?.fields).toContain('Title');
+            expect(opts?.fields).toContain('NameChar');
+            return [
+              {
+                Id: 'r1',
+                DisplayName: 'r1',
+                Title: { zh_CN: 'O2M 虚拟化手测', en_US: 'O2M Virtualize Hand Test' },
+              },
+            ];
+          },
+        }) as any
+    );
+    expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('O2M 虚拟化手测');
+  });
+});
+
 test('audit target_record: resolveTargetDisplayName returns null on miss / blank / dial failure', async () => {
   await withSeams(async () => {
     expect(await resolveTargetDisplayName('', 'r1')).toBeNull();
@@ -194,7 +228,7 @@ test('audit target_record: resolveTargetDisplayName returns null on miss / blank
     __setRecordEventTargetDialForTest(
       () =>
         ({
-          Search: async () => [{ Id: 'r1', DisplayName: '  ' }],
+          Search: async () => [{ Id: 'r1', DisplayName: 'r1' }],
         }) as any
     );
     expect(await resolveTargetDisplayName('base.UoM', 'r1')).toBeNull();

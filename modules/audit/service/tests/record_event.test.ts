@@ -130,6 +130,25 @@ test('audit.RecordEvent: DisplayName is a stored compute column and snapshots ta
     );
     expect(String((labeled as any).DisplayName)).toBe('Acme Partner');
 
+    // Sandbox-like: DisplayName SqlCompute falls back to Id; Title holds the human label.
+    __setRecordEventTargetDialForTest(
+      () =>
+        ({
+          Search: async () => [
+            {
+              Id: resId,
+              DisplayName: resId,
+              Title: { zh_CN: 'O2M 虚拟化手测', en_US: 'O2M Virtualize Hand Test' },
+            },
+          ],
+        }) as any
+    );
+    const fromTitle = await RecordEvent.Append(
+      { Model: model, ResId: resId, Type: 'update', FieldName: 'Title' },
+      ['Id', 'DisplayName', 'ResId'] as any
+    );
+    expect(String((fromTitle as any).DisplayName)).toBe('O2M 虚拟化手测');
+
     __setRecordEventTargetDialForTest(
       () =>
         ({

@@ -67,8 +67,9 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
+import { useRoute } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RecordEvent from '@/audit/service/models/record_event';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
@@ -100,19 +101,48 @@ const props = defineProps<{
   createTo?: string | RouteLocationRaw | false;
 }>();
 
+const route = useRoute();
 const store = resolvePageStore(props.store, 'RecordEventFormView');
 const { recordId, viewMode } = props;
 
-const eventType = computed(() =>
-  String((store as { state?: { current?: { Type?: unknown } } }).state?.current?.Type ?? '').trim(),
+/**
+ * ModelStore has no form draft. Browse the row for page title + Type-gated fields.
+ * Prefer a human DisplayName snapshot; ignore values that are only ResId.
+ */
+const pageTitle = ref(fallbackTitle.value);
+const eventType = ref('');
+let titleLoadSeq = 0;
+
+watch(
+  () => [props.recordId, route.params.id] as const,
+  async ([propId, routeId]) => {
+    const id = String(propId || routeId || '').trim();
+    const seq = ++titleLoadSeq;
+    if (!id) {
+      pageTitle.value = fallbackTitle.value;
+      eventType.value = '';
+      return;
+    }
+    try {
+      const row = (await (store as any).Browse?.(id, ['DisplayName', 'ResId', 'Type'])) as
+        | { DisplayName?: unknown; ResId?: unknown; Type?: unknown }
+        | null
+        | undefined;
+      if (seq !== titleLoadSeq) return;
+      const dn = String(row?.DisplayName ?? '').trim();
+      const resId = String(row?.ResId ?? '').trim();
+      pageTitle.value = dn && dn !== resId ? dn : fallbackTitle.value;
+      eventType.value = String(row?.Type ?? '').trim();
+    } catch {
+      if (seq !== titleLoadSeq) return;
+      pageTitle.value = fallbackTitle.value;
+      eventType.value = '';
+    }
+  },
+  { immediate: true },
 );
+
 const showFieldName = computed(() => eventType.value === 'update');
 const showAction = computed(() => eventType.value === 'action');
-
-const formSettings = computed(() => {
-  const dn = String(
-    (store as { state?: { current?: { DisplayName?: unknown } } }).state?.current?.DisplayName ?? '',
-  ).trim();
-  return { pageTitle: dn || fallbackTitle.value };
-});
+const formSettings = computed(() => ({ pageTitle: pageTitle.value }));
 </script>
