@@ -8,6 +8,7 @@ import {
   normalizeTargetLabel,
   pickTargetLabel,
   resolveTargetDisplayName,
+  resolveTargetLabelFields,
 } from '../target_record';
 import { AuditErrCode, isAuditError } from '../error';
 
@@ -203,21 +204,22 @@ test('audit target_record: resolveTargetDisplayName prefers Title when DisplayNa
     __setRecordEventTargetDialForTest(
       () =>
         ({
-          Search: async (_cond: unknown, opts: any) => {
-            expect(opts?.fields).toContain('Title');
-            expect(opts?.fields).toContain('NameChar');
-            return [
-              {
-                Id: 'r1',
-                DisplayName: 'r1',
-                Title: { zh_CN: 'O2M 虚拟化手测', en_US: 'O2M Virtualize Hand Test' },
-              },
-            ];
-          },
+          Search: async () => [
+            {
+              Id: 'r1',
+              DisplayName: 'r1',
+              Title: { zh_CN: 'O2M 虚拟化手测', en_US: 'O2M Virtualize Hand Test' },
+            },
+          ],
         }) as any
     );
     expect(await resolveTargetDisplayName('sandbox.SandboxRecord', 'r1')).toBe('O2M 虚拟化手测');
   });
+});
+
+test('audit target_record: resolveTargetLabelFields falls back when model ctor is missing', () => {
+  expect(resolveTargetLabelFields('')).toEqual(['Id', 'DisplayName']);
+  expect(resolveTargetLabelFields('audit.MissingModelZzz')).toEqual(['Id', 'DisplayName']);
 });
 
 test('audit target_record: resolveTargetDisplayName returns null on miss / blank / dial failure', async () => {

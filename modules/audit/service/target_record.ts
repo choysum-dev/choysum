@@ -6,6 +6,8 @@ import {
   dial as defaultDial,
   type RecordProbeDialFn,
 } from '@/core/service/orm/model';
+import { getModelCtorFromGlobalPool } from '@/core/service/orm/model/model_ctor_lookup';
+import { MetadataStorage } from '@/core/service/api/metadata';
 import { AuditErrCode, GrpcCode, newAuditError } from './error';
 
 export type TargetRecordAuthFn = (model: string, resId: string) => Promise<void>;
@@ -63,6 +65,31 @@ type DisplayNameSearchable = {
 const TARGET_LABEL_FIELDS = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar', 'Username'] as const;
 
 /**
+ * Selection for target Search: only fields that exist on the model.
+ * Unknown selection keys throw in the ORM; Partner has no Title/NameChar.
+ */
+export function resolveTargetLabelFields(modelName: string): string[] {
+  const fallback = ['Id', 'DisplayName'];
+  const ctor = getModelCtorFromGlobalPool(String(modelName || '').trim());
+  if (!ctor) return fallback;
+  try {
+    const meta = MetadataStorage.instance.getModelMetadata(ctor as any) as {
+      fields?: Map<string, unknown>;
+    };
+    const fields = meta?.fields;
+    if (!(fields instanceof Map)) return fallback;
+    const selected: string[] = ['Id'];
+    for (const name of TARGET_LABEL_FIELDS) {
+      if (name === 'Id') continue;
+      if (fields.has(name)) selected.push(name);
+    }
+    return selected.length > 1 ? selected : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * Normalize a candidate label from Search/Browse.
  * Accepts plain strings and translate lang maps (`{ zh_CN, en_US, ... }`).
  */
@@ -113,7 +140,7 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
     const svc = dialFn<DisplayNameSearchable | null | undefined>(modelName);
     if (!svc || typeof svc.Search !== 'function') return null;
     const rows = await svc.Search(['Id', '=', id], {
-      fields: [...TARGET_LABEL_FIELDS],
+      fields: resolveTargetLabelFields(modelName),
       limit: 1,
     });
     if (!Array.isArray(rows) || rows.length === 0) return null;
