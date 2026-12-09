@@ -100,4 +100,12 @@ describe('ChoyFormView titleProp', () => {
     expect(title?.textContent?.trim()).toBe('Explicit Override');
     mounted.unmount();
   });
+
+  test('embedded / settings presentation does not require breadcrumb tip sync', async () => {
+    // Regression: titleProp watch must not throw when breadcrumb Pinia is unused.
+    const { mounted } = mountSettings({ titleProp: 'DisplayName' });
+    await flushPromises();
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('From Draft');
+    mounted.unmount();
+  });
 });

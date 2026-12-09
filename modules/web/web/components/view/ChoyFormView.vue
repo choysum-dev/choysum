@@ -334,6 +334,7 @@ import {
 import { getDraftField, setDraftField } from '@/web/web/composables/listRowEdit';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import { normalizeFormTitleLabel } from '@/web/web/components/view/formTitleLabel';
+import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 
 import { provideOnchange } from '@/web/web/composables/useOnchange';
 import type { ViewMode } from '@/web/web/components/view/viewScopeKeys';
@@ -755,6 +756,29 @@ const chromeTitle = computed(() => {
   if (fromProp) return fromProp;
   return String(hostedPageTitle.value || '').trim();
 });
+
+/** When titleProp is set, sync the shell breadcrumb tip page label after load. */
+watch(
+  () =>
+    ({
+      enabled: !!String(props.titleProp ?? '').trim(),
+      settled: formHasSettled.value,
+      title: chromeTitle.value,
+      path: route.path,
+      embedded: isEmbedded.value,
+      settings: isSettingsPresentation.value,
+    }) as const,
+  ({ enabled, settled, title, path, embedded, settings }) => {
+    if (!enabled || !settled || embedded || settings) return;
+    const text = String(title || '').trim();
+    if (!text) return;
+    try {
+      useBreadcrumbStore().replaceTipPageTitle(text, { path });
+    } catch {
+      // Pinia / breadcrumb store may be absent in isolated Form mounts.
+    }
+  }
+);
 
 // Guard the current submit channel from being captured by deeper nested FormView instances.
 // Deeper nesting should re-provide its own registration entry from the nearest container.

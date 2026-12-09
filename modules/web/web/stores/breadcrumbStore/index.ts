@@ -436,6 +436,23 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     }
   }
 
+  /**
+   * After a record Form loads, replace the tip page crumb label (e.g. DisplayName)
+   * without touching menu/app/folder crumbs. No-op when tip is not a page segment
+   * or when path is provided and does not match the tip.
+   */
+  function replaceTipPageTitle(title: TextSource, opts?: { path?: string }) {
+    const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
+    if (!tip || tip.kind !== 'page') return false;
+    const wantPath = String(opts?.path ?? '').trim();
+    if (wantPath && tip.path !== wantPath) return false;
+    const next = normalizeTitle(title);
+    if (!String(next.title || '').trim() && !next.titleText) return false;
+    Object.assign(tip, next);
+    tip.timestamp = Date.now();
+    return true;
+  }
+
   function clearBreadcrumb() {
     breadcrumbStack.value = [];
     currentMenuId.value = null;
@@ -457,6 +474,7 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     setPendingPageMode,
     navigateToBreadcrumb,
     updateCurrentTitle,
+    replaceTipPageTitle,
     clearBreadcrumb,
   };
 });

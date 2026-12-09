@@ -526,6 +526,15 @@ describe('breadcrumbStore L1+L2 trail', () => {
     store.resetBreadcrumb('solo', 'Solo', '/solo');
     store.updateCurrentTitle('Solo Updated');
     expect(store.breadcrumbStack[0]?.title).toBe('Solo Updated');
+    // Menu tip is not a page segment — Form titleProp sync must no-op.
+    expect(store.replaceTipPageTitle('Ignored Label')).toBe(false);
+    expect(store.breadcrumbStack[0]?.title).toBe('Solo Updated');
+    store.pushBreadcrumb('Record Event', '/solo/rec-1');
+    expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/other' })).toBe(false);
+    expect(store.breadcrumbStack.at(-1)?.title).toBe('Record Event');
+    expect(store.replaceTipPageTitle('示例记录 10', { path: '/solo/rec-1' })).toBe(true);
+    expect(store.breadcrumbStack.at(-1)?.title).toBe('示例记录 10');
+    expect(store.breadcrumbStack.at(-1)?.kind).toBe('page');
     expect(store.navigateToBreadcrumb(-1)).toBeNull();
     expect(store.navigateToBreadcrumb(99)).toBeNull();
     store.pushBreadcrumb('Child', '/solo/child');
