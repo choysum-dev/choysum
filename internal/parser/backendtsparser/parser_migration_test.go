@@ -528,6 +528,62 @@ export default class ConflictModel extends BaseModel {
 	}
 	seen := false
 	for _, d := range spec.Diagnostics {
+		if d.Code == "COMPUTE_OVERRIDES_SQLCOMPUTE" && d.Severity == "info" {
+			seen = true
+			break
+		}
+	}
+	if !seen {
+		t.Fatalf("expected COMPUTE_OVERRIDES_SQLCOMPUTE diagnostic, got %+v", spec.Diagnostics)
+	}
+	if spec.Resolved.Store.Value != true || spec.Resolved.Store.Source != "@Compute" {
+		t.Fatalf("expected stored @Compute to win conflict, got %+v", spec.Resolved.Store)
+	}
+	if !spec.Migration.ShouldCreateColumn || spec.Migration.ReasonCode != "COMPUTE_STORE_TRUE" {
+		t.Fatalf("expected physical COMPUTE_STORE_TRUE migration, got %+v", spec.Migration)
+	}
+}
+
+func TestTsParser_ParseModelEmitsConflictWhenVirtualComputeAndSqlCompute(t *testing.T) {
+	runtimeScope := newBackendParserTestScope()
+	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}
+	p := NewTsParser(runtimeScope, module)
+
+	path := "/virtual/modules/test/service/conflict_virtual.ts"
+	content := `import { Model, Field, Compute, SqlCompute } from '../../core/service';
+import BaseModel from './base';
+
+@Model('ConflictVirtualModel')
+export default class ConflictVirtualModel extends BaseModel {
+	@Field({ type: 'varchar', size: 64 })
+  public Label: string
+
+  @Compute<ConflictVirtualModel>('Label', { deps: ['Label'], store: false })
+  computeLabel() {
+    return this.Label
+  }
+
+  @SqlCompute<ConflictVirtualModel>('Label')
+  sqlLabel() {
+    return this.$sql.field(ConflictVirtualModel, 'Label')
+  }
+}
+`
+
+	r, err := p.Parse(map[string]string{}, path, content)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	fieldByName := map[string]*meta.Field{}
+	for _, field := range r.Model.Fields {
+		fieldByName[field.Name] = field
+	}
+	spec, err := fieldByName["Label"].GetResolvedSpec()
+	if err != nil {
+		t.Fatalf("parse Label resolved spec failed: %v", err)
+	}
+	seen := false
+	for _, d := range spec.Diagnostics {
 		if d.Code == "CONFLICT_COMPUTE_SQLCOMPUTE" && d.Severity == "error" {
 			seen = true
 			break
@@ -535,9 +591,6 @@ export default class ConflictModel extends BaseModel {
 	}
 	if !seen {
 		t.Fatalf("expected CONFLICT_COMPUTE_SQLCOMPUTE diagnostic, got %+v", spec.Diagnostics)
-	}
-	if spec.Resolved.Store.Value != false || spec.Resolved.Store.Source != "@SqlCompute" {
-		t.Fatalf("expected SqlCompute store resolution to win conflict, got %+v", spec.Resolved.Store)
 	}
 }
 

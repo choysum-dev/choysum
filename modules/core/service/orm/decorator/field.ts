@@ -742,7 +742,8 @@ export function Field(
     }
 
     // Auto-fill column metadata for scalar fields without explicit storage options.
-    const autoColumnScalar = !isRelation && scalarTypes.has(type) && !normalizedColumn && name !== 'DisplayName';
+    // Virtual vs stored is decided by compute/SqlCompute metadata below — not by field name.
+    const autoColumnScalar = !isRelation && scalarTypes.has(type) && !normalizedColumn;
     const autoColumnManyToOne = type === 'ManyToOne' && !normalizedColumn;
 
     const meta: FieldMetadata = { name, type };

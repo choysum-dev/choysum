@@ -49,18 +49,7 @@ function collectGraphBehaviorSpecs(meta: ModelMetadata): Map<string, GraphBehavi
     });
   });
 
-  // Handler path: @Compute handlers override field-level fallback metadata.
-  meta.computeHandlers?.forEach((handler, fieldKey) => {
-    const field = normalizeFieldName(handler?.field, fieldKey);
-    if (!field) return;
-    out.set(field, {
-      deps: normalizeDeps(handler?.deps),
-      store: handler?.store !== false,
-      kind: 'compute',
-    });
-  });
-
-  // New runtime path: @SqlCompute handlers are always virtual fields.
+  // @SqlCompute handlers are virtual; apply before @Compute so store:true JS compute can override.
   meta.sqlComputeHandlers?.forEach((handler, fieldKey) => {
     const field = normalizeFieldName(handler?.field, fieldKey);
     if (!field) return;
@@ -68,6 +57,17 @@ function collectGraphBehaviorSpecs(meta: ModelMetadata): Map<string, GraphBehavi
       deps: normalizeDeps(handler?.deps),
       store: false,
       kind: 'sql',
+    });
+  });
+
+  // Handler path: @Compute handlers override field-level fallback and same-field SqlCompute.
+  meta.computeHandlers?.forEach((handler, fieldKey) => {
+    const field = normalizeFieldName(handler?.field, fieldKey);
+    if (!field) return;
+    out.set(field, {
+      deps: normalizeDeps(handler?.deps),
+      store: handler?.store !== false,
+      kind: 'compute',
     });
   });
 

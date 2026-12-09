@@ -891,6 +891,55 @@ test('metadata storage clearCacheForClassAndSubclasses handles deep inheritance'
   expect(merged.fields.has('C')).toBe(true);
 });
 
+test('metadata storage finalize restores column options when stored Compute drops SqlCompute', () => {
+  const storage = MetadataStorage.instance as any;
+
+  class StorageHintsParent extends BaseModel {}
+  class StorageHintsChild extends StorageHintsParent {}
+  resetModelMetadata(StorageHintsParent as any);
+  resetModelMetadata(StorageHintsChild as any);
+
+  storage.setModelMetadata(
+    StorageHintsParent as any,
+    {
+      fields: new Map([
+        [
+          'Amount',
+          {
+            type: 'decimal',
+            // SqlCompute already cleared the physical column.
+            storageHints: { precision: 12, scale: 2 },
+          },
+        ],
+      ]),
+      sqlComputeHandlers: new Map([
+        ['Amount', { field: 'Amount', method: 'sqlAmountParent', deps: [] }],
+      ]),
+    } as any
+  );
+  storage.setModelMetadata(
+    StorageHintsChild as any,
+    {
+      fields: new Map(),
+      computeHandlers: new Map([
+        [
+          'Amount',
+          {
+            field: 'Amount',
+            method: 'computeAmountChild',
+            deps: ['Id'],
+            store: true,
+          },
+        ],
+      ]),
+    } as any
+  );
+
+  const merged = storage.getModelMetadata(StorageHintsChild as any) as any;
+  expect(merged.sqlComputeHandlers?.has('Amount')).toBe(false);
+  expect(merged.fields.get('Amount')?.column).toEqual({ precision: 12, scale: 2 });
+});
+
 test('metadata storage getEffectiveConstraints/getEffectiveOnchange use instance method when available', () => {
   const storage = MetadataStorage.instance as any;
 

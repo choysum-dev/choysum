@@ -163,6 +163,9 @@ func applyResolvedFieldContract(metadata *FieldMetadata, field *meta.Field) {
 
 	computedKind := ""
 	switch {
+	case resolved.Behavior.Compute != nil && resolved.Behavior.Compute.Store:
+		// Stored @Compute wins over same-field @SqlCompute (matches TS + field resolver).
+		computedKind = "runtime"
 	case resolved.Behavior.SqlCompute != nil:
 		computedKind = "sql"
 	case resolved.Behavior.Compute != nil:

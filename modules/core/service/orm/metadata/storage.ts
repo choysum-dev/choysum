@@ -3,6 +3,7 @@
 
 import type { FieldMetadata, ModelCtor } from './field';
 import { ModelMetadata, ComputeHandlerMeta, SqlComputeHandlerMeta, SearchHandlerMeta, InverseHandlerMeta } from './model';
+import { ensurePhysicalColumn } from './ensure_physical_column';
 import BaseModel from '../model/model';
 import type { ConstraintMeta, EffectiveConstraintMeta } from './constraint';
 import type { OnchangeHandlerMeta, EffectiveOnchangeMeta } from './model';
@@ -555,6 +556,26 @@ export class MetadataStorage {
       // Continue walking up the prototype chain.
       currentPrototype = Object.getPrototypeOf(currentPrototype);
     }
+
+    // Persisted @Compute wins over inherited @SqlCompute: drop SQL handler and ensure a column.
+    // Remaining SqlCompute fields stay virtual (no physical column), even if a subclass @Field auto-columned.
+    mergedComputeHandlers.forEach((handler, fieldKey) => {
+      const fieldName = String(handler?.field || fieldKey || '').trim();
+      if (!fieldName || handler?.store === false) return;
+      mergedSqlComputeHandlers.delete(fieldName);
+      const fieldMeta = mergedFields.get(fieldName);
+      if (fieldMeta) {
+        mergedFields.set(fieldName, ensurePhysicalColumn(fieldMeta));
+      }
+    });
+    mergedSqlComputeHandlers.forEach((_handler, fieldKey) => {
+      const fieldName = String(fieldKey || '').trim();
+      if (!fieldName) return;
+      const fieldMeta = mergedFields.get(fieldName);
+      if (fieldMeta && fieldMeta.column != null) {
+        mergedFields.set(fieldName, { ...fieldMeta, column: undefined });
+      }
+    });
 
     // Cache the merged result.
     const result: ModelMetadata = {

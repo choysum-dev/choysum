@@ -791,7 +791,8 @@ test('buildComputeGraph collects dependencies from compute/sql handler metadata'
   expect(graph?.virtualComputeFields?.has('VirtualName')).toBe(true);
   expect(graph?.virtualComputeFields?.has('DisplayName')).toBe(true);
   expect(graph?.persistedComputeFields?.has('DisplayName')).toBe(false);
-  expect(graph?.fastReverseDeps.get('Name')).toEqual(['VirtualName', 'DisplayName']);
+  // SqlCompute is collected before @Compute; Name reverse-deps follow that registration order.
+  expect(graph?.fastReverseDeps.get('Name')).toEqual(['DisplayName', 'VirtualName']);
 });
 
 test('buildComputeGraph rejects persisted scalar dependency on virtual compute field (direct branch)', () => {
