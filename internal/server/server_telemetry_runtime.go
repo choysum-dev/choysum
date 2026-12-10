@@ -11,9 +11,11 @@ import (
 	"google.golang.org/grpc"
 )
 
+var newServerTelemetry = otelmw.NewTelemetry
+
 func (s *GRPCWebServer) ensureTelemetry(serverOpts *[]grpc.ServerOption) {
 	if s.telemetry == nil {
-		if tm, err := otelmw.NewTelemetry("choysum", true); err != nil {
+		if tm, err := newServerTelemetry("choysum", true); err != nil {
 			s.runtimeScope.Logger().Warn("opentelemetry initialization failed", "reason", "tracing_disabled", "error", err)
 		} else {
 			s.telemetry = tm

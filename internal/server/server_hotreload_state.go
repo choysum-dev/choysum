@@ -20,6 +20,8 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var newFSNotifyWatcher = fsnotify.NewWatcher
+
 const defaultHotreloadQueueSize = 32
 
 type watchTargetHandler func(moduleName string, file string) error
@@ -304,7 +306,7 @@ func (h *hotreloadState) ensureWatcher() error {
 	if h.watcher != nil {
 		return nil
 	}
-	watcher, err := fsnotify.NewWatcher()
+	watcher, err := newFSNotifyWatcher()
 	if err != nil {
 		return err
 	}

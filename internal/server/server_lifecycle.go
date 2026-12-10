@@ -13,6 +13,8 @@ import (
 	"google.golang.org/grpc"
 )
 
+var startServerHotreloadLifecycle = func(s *GRPCWebServer) error { return s.startHotreloadLifecycle() }
+
 func (s *GRPCWebServer) accessLogConfig() (accesslog.Options, *slog.Logger) {
 	opts := accesslog.Options{SlowMs: 1000}
 	var logger *slog.Logger
@@ -33,7 +35,7 @@ func (s *GRPCWebServer) accessLogConfig() (accesslog.Options, *slog.Logger) {
 }
 
 func (s *GRPCWebServer) serve() error {
-	if err := s.startHotreloadLifecycle(); err != nil {
+	if err := startServerHotreloadLifecycle(s); err != nil {
 		return xfmt.Errorf("failed to start hotreload lifecycle: %v", err)
 	}
 	defer s.stopHotreloadLifecycle()

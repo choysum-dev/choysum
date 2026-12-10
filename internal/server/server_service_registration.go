@@ -7,6 +7,10 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var applyRegistrationWatchPlansForStartup = func(s *GRPCWebServer, plans []registrationWatchPlan) error {
+	return s.applyRegistrationWatchPlans(plans)
+}
+
 func (s *GRPCWebServer) hasGrpcMethod(fullMethod string) bool {
 	return s.registration.hasGrpcMethod(fullMethod)
 }
@@ -27,7 +31,7 @@ func (s *GRPCWebServer) registerApplicationServices() (registrationBatchResult, 
 	}
 
 	registration := batch.commit()
-	if err := s.applyRegistrationWatchPlans(watchPlans); err != nil {
+	if err := applyRegistrationWatchPlansForStartup(s, watchPlans); err != nil {
 		return registrationBatchResult{}, err
 	}
 	return registration, nil

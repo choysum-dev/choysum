@@ -11,6 +11,10 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var hotreloadRemoveWatchFn = func(h *hotreloadState, path string) error {
+	return h.removeWatch(path)
+}
+
 func (s *GRPCWebServer) applyRegistrationWatchPlans(plans []registrationWatchPlan) error {
 	if s == nil {
 		return xfmt.Errorf("applyRegistrationWatchPlans called on nil receiver")
@@ -211,7 +215,7 @@ func (s *GRPCWebServer) clearWatchRegistrations() error {
 	}
 	watchList := s.hotreload.watchList()
 	for _, watchPath := range watchList {
-		if err := s.hotreload.removeWatch(watchPath); err != nil {
+		if err := hotreloadRemoveWatchFn(&s.hotreload, watchPath); err != nil {
 			return xfmt.Errorf("Failed to remove watch: %w", err)
 		}
 	}

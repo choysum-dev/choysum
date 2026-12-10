@@ -16,6 +16,8 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var dedupeInitScriptsForStartup = jsengine.DedupeInitScripts
+
 type modeRuntimeStartupSummary struct {
 	Mode                      runplan.RunMode
 	RegisteredServiceCount    int
@@ -48,8 +50,12 @@ func (s *GRPCWebServer) startModeRuntime(reload bool) (modeRuntimeStartupSummary
 	return s.startApplicationModeRuntime(reload)
 }
 
+var prepareBootstrapModeStartupFn = func(s *GRPCWebServer) (bootstrapModeStartupResult, error) {
+	return s.prepareBootstrapModeStartup()
+}
+
 func (s *GRPCWebServer) startBootstrapModeRuntime() (modeRuntimeStartupSummary, error) {
-	result, err := s.prepareBootstrapModeStartup()
+	result, err := prepareBootstrapModeStartupFn(s)
 	if err != nil {
 		return result.summary(), err
 	}
@@ -80,7 +86,7 @@ func (s *GRPCWebServer) prepareApplicationModeStartup(reload bool) (applicationM
 		return result, err
 	}
 	result.Registration = registration
-	result.InitScripts, err = jsengine.DedupeInitScripts(registration.InitScripts)
+	result.InitScripts, err = dedupeInitScriptsForStartup(registration.InitScripts)
 	if err != nil {
 		return result, err
 	}
