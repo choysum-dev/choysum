@@ -947,6 +947,35 @@ test('message.Notification: MarkRead/SearchInbox/FanOut cover remaining branches
         (Notification as any).Update = origUpdate;
       }
 
+      // Concurrent clear of the selected batch: Update returns [] then Search finds remaining.
+      let concurrentSearch = 0;
+      (Notification as any).Search = async () => {
+        concurrentSearch += 1;
+        if (concurrentSearch === 1) return [{ Id: 'n_race_batch_________' }];
+        if (concurrentSearch === 2) return [{ Id: 'n_race_remain________' }];
+        return [];
+      };
+      (Notification as any).Update = async () => {
+        if (concurrentSearch === 1) return [];
+        return [{ Id: 'n_race_remain________' }];
+      };
+      try {
+        expect(await Notification.MarkAllRead()).toBe(1);
+      } finally {
+        (Notification as any).Search = origSearch;
+        (Notification as any).Update = origUpdate;
+      }
+
+      // Empty Update that keeps resurfacing the same ids stops via previousKey.
+      (Notification as any).Search = async () => [{ Id: 'n_empty_update_______' }];
+      (Notification as any).Update = async () => [];
+      try {
+        expect(await Notification.MarkAllRead()).toBe(0);
+      } finally {
+        (Notification as any).Search = origSearch;
+        (Notification as any).Update = origUpdate;
+      }
+
       let searchSeq = 0;
       (Notification as any).Search = async () => [{ Id: `n_cap_${searchSeq++}_________`.slice(0, 20) }];
       (Notification as any).Update = async (_cond: unknown, _vals: unknown, _fields?: unknown) => [

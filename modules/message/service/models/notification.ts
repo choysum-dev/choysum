@@ -251,7 +251,8 @@ export default class Notification extends BaseModel {
         ['Id']
       );
       const batchUpdated = batch.length;
-      if (batchUpdated === 0) return updated;
+      // Concurrent MarkRead may clear this batch; keep searching for remaining unread.
+      if (batchUpdated === 0) continue;
       updated += batchUpdated;
     }
     return updated;
