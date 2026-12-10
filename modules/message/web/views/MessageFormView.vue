@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="Body"
     :action-ids="{
       create: messageActions.create,
       edit: messageActions.edit,

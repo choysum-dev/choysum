@@ -147,6 +147,17 @@ domain detail). Exemplars: `modules/audit/web/views/RecordEventFormView.vue`
 
 - Prefer relation field components (`ChoyReferenceField`,
   `ChoyManyToOneIdField`) over hand-rolled links.
+- Set **`title-prop`** on `ChoyFormView` to a root model field used as the page
+  chrome title (ActionBar / breadcrumb tip). The kit registers it as a Browse
+  companion so the label loads even when no widget binds that prop.
+  - Prefer a short human label: `Name`, `DisplayName`, `Title`, `BodyPreview`.
+  - For content rows without a name field, use the primary text (`Body`).
+  - Avoid raw id-ish M2O keys (`UserId`, `ResId`) — id-only values fall back to
+    the route/menu title. Use a varchar like `Model` only when nothing better
+    exists (e.g. Follower).
+  - Exemplars: audit `RecordEventFormView` (`DisplayName`), sandbox
+    `Sandbox*FormView` (`Name` / `Title`), message Forms (`Name` / `Body` /
+    `BodyPreview` / `Model`).
 - Read-only browsers may fix `view-mode="display"` (audit RecordEvent). Writable
   admin Forms keep create/edit/delete actions.
 - Platform contract rows (e.g. a seeded subtype): lock delete and critical
