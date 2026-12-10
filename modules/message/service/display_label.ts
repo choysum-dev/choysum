@@ -1,12 +1,31 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { pickRecordDisplayLabel } from '@/core/service/orm/model';
+import { normalizeRefId } from '@/core/service/utils/normalization';
+
 /** Chrome / NameSearch label length for Message.DisplayName. */
 export const MESSAGE_DISPLAY_NAME_MAX = 80;
 
+/**
+ * Coerce a chrome-label candidate to a plain string.
+ * ManyToOne browse may leave relation objects on the entity; never String(object).
+ */
+export function asPlainLabel(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'object') {
+    if (Array.isArray(value)) return '';
+    const row = value as Record<string, unknown>;
+    const id = normalizeRefId(row) || '';
+    return pickRecordDisplayLabel(row, id) || '';
+  }
+  const text = String(value).trim();
+  return text === '[object Object]' ? '' : text;
+}
+
 /** Collapses whitespace and truncates body text for chrome titles. */
 export function truncateMessageBodyLabel(body: unknown, maxLen = MESSAGE_DISPLAY_NAME_MAX): string {
-  const text = body == null ? '' : String(body).replace(/\s+/g, ' ').trim();
+  const text = asPlainLabel(body).replace(/\s+/g, ' ').trim();
   if (!text) return '';
   const limit = maxLen < 2 ? MESSAGE_DISPLAY_NAME_MAX : maxLen;
   if (text.length <= limit) return text;
@@ -16,20 +35,20 @@ export function truncateMessageBodyLabel(body: unknown, maxLen = MESSAGE_DISPLAY
 /** Message chrome label: `type · truncated body` (omits empty parts). */
 export function buildMessageDisplayName(type: unknown, body: unknown): string {
   const preview = truncateMessageBodyLabel(body);
-  const kind = String(type ?? '').trim();
+  const kind = asPlainLabel(type);
   if (kind && preview) return `${kind} · ${preview}`;
   return preview || kind || '';
 }
 
 /** Notification chrome label from denormalized BodyPreview. */
 export function buildNotificationDisplayName(bodyPreview: unknown): string {
-  return String(bodyPreview ?? '').trim();
+  return asPlainLabel(bodyPreview);
 }
 
 /** Follower chrome label: `user · target` (omits empty parts). */
 export function buildFollowerDisplayName(userLabel: unknown, targetLabel: unknown): string {
-  const user = String(userLabel ?? '').trim();
-  const target = String(targetLabel ?? '').trim();
+  const user = asPlainLabel(userLabel);
+  const target = asPlainLabel(targetLabel);
   if (user && target) return `${user} · ${target}`;
   return user || target || '';
 }

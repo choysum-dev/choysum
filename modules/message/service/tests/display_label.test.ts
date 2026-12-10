@@ -3,6 +3,7 @@
 
 import {
   MESSAGE_DISPLAY_NAME_MAX,
+  asPlainLabel,
   buildFollowerDisplayName,
   buildMessageDisplayName,
   buildNotificationDisplayName,
@@ -98,6 +99,12 @@ test('message display_label helpers truncate and compose chrome titles', () => {
   expect(buildFollowerDisplayName('Alice', 'Acme')).toBe('Alice · Acme');
   expect(buildFollowerDisplayName('Alice', '')).toBe('Alice');
   expect(buildFollowerDisplayName('', 'Acme')).toBe('Acme');
+
+  // Relation-shaped values must not become "[object Object]".
+  expect(asPlainLabel({ Id: 'u1', DisplayName: 'admin' })).toBe('admin');
+  expect(asPlainLabel({ Id: 'u1', Name: 'admin' })).toBe('admin');
+  expect(buildFollowerDisplayName({ Id: 'u1', DisplayName: 'admin' }, 'Acme')).toBe('admin · Acme');
+  expect(buildFollowerDisplayName({ Id: 'u1' }, { Id: 'r1', Name: 'Target' })).toBe('Target');
 });
 
 test('message target_record: resolveTargetDisplayName uses dial Search labels', async () => {
@@ -178,6 +185,30 @@ test('message.Follower: Browse DisplayName composes user · target labels', asyn
       ['Id', 'DisplayName'] as any
     );
     expect(String((created as any).DisplayName)).toBe('Author User · Target Partner');
+  } finally {
+    __setMessageTargetRecordDialForTest(undefined);
+  }
+});
+
+test('message.Follower: DisplayName tolerates expanded UserId relation objects', async () => {
+  resetRequestContext(AUTHOR_USER_ID);
+  __setMessageTargetRecordDialForTest(((model: string) => {
+    if (model === 'partner.Partner') {
+      return {
+        Search: async () => [{ Id: 'res_follower_obj___', Name: 'O2M target' }],
+      };
+    }
+    // User dial unused when UserId is already an expanded row.
+    return { Search: async () => [] };
+  }) as any);
+  try {
+    const label = await (Follower.prototype as any).computeDisplayName.call({
+      UserId: { Id: AUTHOR_USER_ID, DisplayName: 'admin' },
+      Model: 'partner.Partner',
+      ResId: 'res_follower_obj___',
+    });
+    expect(label).toBe('admin · O2M target');
+    expect(String(label).includes('[object Object]')).toBe(false);
   } finally {
     __setMessageTargetRecordDialForTest(undefined);
   }

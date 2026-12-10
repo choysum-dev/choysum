@@ -5,9 +5,10 @@ import { Compute, Field, Model } from '@/core/service';
 import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { Updateable } from '@/core/service/api/input';
-import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
+import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
+import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
-import { buildFollowerDisplayName } from '../display_label';
+import { asPlainLabel, buildFollowerDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
@@ -240,11 +241,29 @@ export default class Follower extends PolymorphicRecordModel {
 
   @Compute<Follower>('DisplayName', { deps: ['UserId', 'Model', 'ResId'], store: false })
   async computeDisplayName() {
-    const userId = String(this.UserId ?? '').trim();
-    const model = String(this.Model ?? '').trim();
-    const resId = String(this.ResId ?? '').trim();
-    const userLabel = (userId && (await resolveTargetDisplayName('auth.User', userId))) || userId;
-    const targetLabel = (model && resId && (await resolveTargetDisplayName(model, resId))) || resId || model;
+    // Browse may inject ManyToOne/Reference as row objects; never String(object).
+    const userId = normalizeRefId(this.UserId) || '';
+    const model = asPlainLabel(this.Model);
+    const resId = normalizeRefId(this.ResId) || asPlainLabel(this.ResId);
+
+    let userLabel = '';
+    if (this.UserId && typeof this.UserId === 'object' && !Array.isArray(this.UserId)) {
+      userLabel = pickRecordDisplayLabel(this.UserId as Record<string, unknown>, userId) || '';
+    }
+    if (!userLabel && userId) {
+      userLabel = (await resolveTargetDisplayName('auth.User', userId)) || '';
+    }
+    userLabel = userLabel || userId;
+
+    let targetLabel = '';
+    if (this.ResId && typeof this.ResId === 'object' && !Array.isArray(this.ResId)) {
+      targetLabel = pickRecordDisplayLabel(this.ResId as Record<string, unknown>, resId) || '';
+    }
+    if (!targetLabel && model && resId) {
+      targetLabel = (await resolveTargetDisplayName(model, resId)) || '';
+    }
+    targetLabel = targetLabel || resId || model;
+
     return buildFollowerDisplayName(userLabel, targetLabel);
   }
 
