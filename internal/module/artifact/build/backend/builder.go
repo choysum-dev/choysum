@@ -279,11 +279,17 @@ func (b *ModuleBuilder) entryPointImports() []string {
 	if b.module != nil {
 		modulePath = b.module.Path
 	}
-	if result := b.runtimeScope.Session().
+	var findErr error
+	if entryPointImportsFindInstalledFn != nil {
+		installModules, findErr = entryPointImportsFindInstalledFn(b.runtimeScope.Session().DB)
+	} else if result := b.runtimeScope.Session().
 		Where("status = ?", meta.Installed).
 		Order("id DESC").
 		Find(&installModules); result.Error != nil {
-		b.runtimeScope.Logger().Error("backend entrypoint import modules lookup failed", "module_path", modulePath, "error", result.Error)
+		findErr = result.Error
+	}
+	if findErr != nil {
+		b.runtimeScope.Logger().Error("backend entrypoint import modules lookup failed", "module_path", modulePath, "error", findErr)
 		return imports
 	}
 
@@ -342,7 +348,7 @@ func (b *ModuleBuilder) getNewExtends(model *meta.Model) (*meta.Model, error) {
 	if application != "" {
 		q.Application = application
 	}
-	extendsDecls, err := modmeta.ListDeclarations(b.runtimeScope.Session().DB, q)
+	extendsDecls, err := modmetaListDeclarationsFn(b.runtimeScope.Session().DB, q)
 	if err != nil {
 		return nil, xfmt.Errorf("error getting last models: %w", err)
 	}
@@ -734,9 +740,6 @@ func (b *ModuleBuilder) checkInheritanceChain(models []*meta.Model, pathModelMap
 			start = m.Path
 			break
 		}
-	}
-	if start == "" {
-		return nil
 	}
 	queue := []string{start}
 	visited[start] = true

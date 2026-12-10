@@ -106,7 +106,7 @@ func TestBuild_EmptyEntryAndEsbuildHooks(t *testing.T) {
 	builder := &ModuleBuilder{
 		runtimeScope: testRuntimeScope,
 		module:       mod,
-		buildPlugin: failPlugin,
+		buildPlugin:  failPlugin,
 	}
 	got, err := builder.build(&module.BuildResult{Module: mod})
 	if err != nil || got == nil {
@@ -173,5 +173,3 @@ func TestBuild_PublishDistHooks(t *testing.T) {
 		}
 	})
 }
-
-

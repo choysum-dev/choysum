@@ -9,15 +9,20 @@ import (
 	"path/filepath"
 
 	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/evanw/esbuild/pkg/api"
+	"gorm.io/gorm"
 )
 
 var (
-	apiBuildFn                = api.Build
-	stagingWriteFileAtomicFn  = staging.WriteFileAtomic
-	osMkdirAllFn              = os.MkdirAll
-	jsonMarshalBackendEnvFn   = json.Marshal
-	filepathAbsFn             = filepath.Abs
+	apiBuildFn                       = api.Build
+	stagingWriteFileAtomicFn         = staging.WriteFileAtomic
+	osMkdirAllFn                     = os.MkdirAll
+	jsonMarshalBackendEnvFn          = json.Marshal
+	filepathAbsFn                    = filepath.Abs
+	entryPointImportsFindInstalledFn func(*gorm.DB) ([]*meta.Module, error)
+	modmetaListDeclarationsFn        = modmeta.ListDeclarations
 )
 
 func init() {
@@ -30,4 +35,6 @@ func resetBackendCoverageHookDefaults() {
 	osMkdirAllFn = os.MkdirAll
 	jsonMarshalBackendEnvFn = json.Marshal
 	filepathAbsFn = filepath.Abs
+	entryPointImportsFindInstalledFn = nil
+	modmetaListDeclarationsFn = modmeta.ListDeclarations
 }
