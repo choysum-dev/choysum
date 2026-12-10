@@ -30,6 +30,10 @@ var (
 	reTemplateTCall = regexp.MustCompile("(_t)\\s*\\(\\s*('(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|\\x60(?:[^\\x60\\\\]|\\\\.)*\\x60|[^\\s),]+)\\s*(?:,|\\))")
 )
 
+var templateRegexSubmatchIndicesFn = func(re *regexp.Regexp, s string) [][]int {
+	return re.FindAllStringSubmatchIndex(s, -1)
+}
+
 // CollectTemplateRegex extracts literal `_t` calls from Vue template HTML text.
 // Standalone extraction uses the component path; CollectVue may supply a bound default scope.
 func CollectTemplateRegex(opts CollectOptions, templateHTML string) ([]TermOccurrence, []ExtractIssue) {
@@ -75,7 +79,7 @@ func collectTemplateRegex(opts CollectOptions, templateHTML string, boundScope s
 	}
 
 	collectTCalls := func(fragment string, baseOffset int) {
-		for _, m := range reTemplateTCall.FindAllStringSubmatchIndex(fragment, -1) {
+		for _, m := range templateRegexSubmatchIndicesFn(reTemplateTCall, fragment) {
 			if len(m) < 6 {
 				continue
 			}
@@ -84,7 +88,7 @@ func collectTemplateRegex(opts CollectOptions, templateHTML string, boundScope s
 		}
 	}
 
-	for _, m := range reTemplateMustache.FindAllStringSubmatchIndex(templateHTML, -1) {
+	for _, m := range templateRegexSubmatchIndicesFn(reTemplateMustache, templateHTML) {
 		// groups: 0 full, 1 inner expression
 		if len(m) < 4 {
 			continue
@@ -94,7 +98,7 @@ func collectTemplateRegex(opts CollectOptions, templateHTML string, boundScope s
 	}
 
 	for _, re := range []*regexp.Regexp{reTemplateAttrDouble, reTemplateAttrSingle} {
-		for _, m := range re.FindAllStringSubmatchIndex(templateHTML, -1) {
+		for _, m := range templateRegexSubmatchIndicesFn(re, templateHTML) {
 			// groups: 0 full, 1 attr value
 			if len(m) < 4 {
 				continue

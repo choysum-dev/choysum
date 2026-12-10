@@ -14,6 +14,48 @@ import (
 	"github.com/choysum-dev/choysum/internal/parser/tsgoctx"
 )
 
+var asCallExpressionFn = func(node *tsast.Node) *tsast.CallExpression {
+	if node == nil {
+		return nil
+	}
+	return node.AsCallExpression()
+}
+
+var bindingPatternElementsNodesFn = func(pattern *tsast.BindingPattern) []*tsast.Node {
+	if pattern == nil || pattern.Elements == nil {
+		return nil
+	}
+	return pattern.Elements.Nodes
+}
+
+var objectLiteralPropertyNodesFn = func(obj *tsast.ObjectLiteralExpression) []*tsast.Node {
+	if obj == nil || obj.Properties == nil {
+		return nil
+	}
+	return obj.Properties.Nodes
+}
+
+var asObjectLiteralExpressionFn = func(node *tsast.Node) *tsast.ObjectLiteralExpression {
+	if node == nil || node.Kind != tsast.KindObjectLiteralExpression {
+		return nil
+	}
+	return node.AsObjectLiteralExpression()
+}
+
+var asPropertyAssignmentFn = func(prop *tsast.Node) *tsast.PropertyAssignment {
+	if prop == nil || prop.Kind != tsast.KindPropertyAssignment {
+		return nil
+	}
+	return prop.AsPropertyAssignment()
+}
+
+var collectScriptParseFn = func(pathAlias map[string]string, fakePath, content string, forceTS bool) (*tsgoctx.ParseCtx, error) {
+	if forceTS {
+		return tsgoctx.ParseWithKind(pathAlias, fakePath, content, tscore.ScriptKindTS, true)
+	}
+	return tsgoctx.Parse(pathAlias, fakePath, content)
+}
+
 // CollectOptions configures AST collection for one source file.
 type CollectOptions struct {
 	// ModuleName is the owning module (CLI / CollectModule sets this).
@@ -41,13 +83,7 @@ func collectScript(opts CollectOptions, content string) ([]TermOccurrence, []Ext
 
 	// Vue script content is TypeScript even when RelPath ends in .vue.
 	forceTS := strings.EqualFold(filepath.Ext(fakePath), ".vue")
-	var ctx *tsgoctx.ParseCtx
-	var err error
-	if forceTS {
-		ctx, err = tsgoctx.ParseWithKind(opts.PathAlias, fakePath, content, tscore.ScriptKindTS, true)
-	} else {
-		ctx, err = tsgoctx.Parse(opts.PathAlias, fakePath, content)
-	}
+	ctx, err := collectScriptParseFn(opts.PathAlias, fakePath, content, forceTS)
 	if err != nil {
 		return nil, []ExtractIssue{{
 			Severity:   IssueSeverityWarn,
@@ -172,7 +208,7 @@ func (c *scriptCollector) handleVariableDeclaration(node *tsast.Node) {
 }
 
 func (c *scriptCollector) tryRegisterCreateTranslate(call *tsast.Node, nameNode *tsast.Node) bool {
-	callExpr := call.AsCallExpression()
+	callExpr := asCallExpressionFn(call)
 	if callExpr == nil {
 		return false
 	}
@@ -225,10 +261,11 @@ func registerTranslateBindings(
 		return
 	case tsast.KindObjectBindingPattern:
 		pattern := nameNode.AsBindingPattern()
-		if pattern == nil || pattern.Elements == nil || pattern.Elements.Nodes == nil {
+		elements := bindingPatternElementsNodesFn(pattern)
+		if len(elements) == 0 {
 			return
 		}
-		for _, el := range pattern.Elements.Nodes {
+		for _, el := range elements {
 			if el == nil || el.Kind != tsast.KindBindingElement {
 				continue
 			}
@@ -258,7 +295,7 @@ func registerTranslateBindings(
 }
 
 func (c *scriptCollector) handleCall(node *tsast.Node, pendingLocation string) {
-	callExpr := node.AsCallExpression()
+	callExpr := asCallExpressionFn(node)
 	if callExpr == nil {
 		c.walkChildren(node, pendingLocation)
 		return
@@ -429,8 +466,9 @@ func (c *scriptCollector) collectModelActionsTerms(node *tsast.Node, callExpr *t
 	if options == nil || options.Kind != tsast.KindObjectLiteralExpression {
 		return
 	}
-	obj := options.AsObjectLiteralExpression()
-	if obj == nil || obj.Properties == nil || obj.Properties.Nodes == nil {
+	obj := asObjectLiteralExpressionFn(options)
+	props := objectLiteralPropertyNodesFn(obj)
+	if len(props) == 0 {
 		return
 	}
 
@@ -443,11 +481,11 @@ func (c *scriptCollector) collectModelActionsTerms(node *tsast.Node, callExpr *t
 	}{}
 	excludes := map[string]bool{}
 
-	for _, prop := range obj.Properties.Nodes {
+	for _, prop := range props {
 		if prop == nil || prop.Kind != tsast.KindPropertyAssignment {
 			continue
 		}
-		pa := prop.AsPropertyAssignment()
+		pa := asPropertyAssignmentFn(prop)
 		if pa == nil || pa.Name() == nil {
 			continue
 		}
@@ -464,15 +502,16 @@ func (c *scriptCollector) collectModelActionsTerms(node *tsast.Node, callExpr *t
 			if init == nil || init.Kind != tsast.KindObjectLiteralExpression {
 				continue
 			}
-			titlesObj := init.AsObjectLiteralExpression()
-			if titlesObj == nil || titlesObj.Properties == nil || titlesObj.Properties.Nodes == nil {
+			titlesObj := asObjectLiteralExpressionFn(init)
+			titleProps := objectLiteralPropertyNodesFn(titlesObj)
+			if len(titleProps) == 0 {
 				continue
 			}
-			for _, titleProp := range titlesObj.Properties.Nodes {
+			for _, titleProp := range titleProps {
 				if titleProp == nil || titleProp.Kind != tsast.KindPropertyAssignment {
 					continue
 				}
-				tpa := titleProp.AsPropertyAssignment()
+				tpa := asPropertyAssignmentFn(titleProp)
 				if tpa == nil || tpa.Name() == nil {
 					continue
 				}
@@ -491,7 +530,7 @@ func (c *scriptCollector) collectModelActionsTerms(node *tsast.Node, callExpr *t
 				continue
 			}
 			arr := init.AsArrayLiteralExpression()
-			if arr == nil || arr.Elements == nil || arr.Elements.Nodes == nil {
+			if arr == nil || arr.Elements == nil {
 				continue
 			}
 			for _, el := range arr.Elements.Nodes {
@@ -547,7 +586,7 @@ func (c *scriptCollector) translateCallLiteral(node *tsast.Node) (src string, sc
 	if node == nil || node.Kind != tsast.KindCallExpression {
 		return "", "", false
 	}
-	callExpr := node.AsCallExpression()
+	callExpr := asCallExpressionFn(node)
 	if callExpr == nil || !c.isTranslateCallee(callExpr.Expression) {
 		return "", "", false
 	}
@@ -580,18 +619,19 @@ func parseReferenceScope(ctx *tsgoctx.ParseCtx, node *tsast.Node) (string, bool)
 	if node == nil || node.Kind != tsast.KindObjectLiteralExpression {
 		return "", false
 	}
-	obj := node.AsObjectLiteralExpression()
-	if obj == nil || obj.Properties == nil || obj.Properties.Nodes == nil {
+	obj := asObjectLiteralExpressionFn(node)
+	props := objectLiteralPropertyNodesFn(obj)
+	if len(props) == 0 {
 		return "", false
 	}
 	scope := ""
 	path := ""
 	location := ""
-	for _, prop := range obj.Properties.Nodes {
+	for _, prop := range props {
 		if prop == nil || prop.Kind != tsast.KindPropertyAssignment {
 			continue
 		}
-		pa := prop.AsPropertyAssignment()
+		pa := asPropertyAssignmentFn(prop)
 		if pa == nil || pa.Name() == nil {
 			continue
 		}
@@ -626,15 +666,16 @@ func parseTranslateOptions(ctx *tsgoctx.ParseCtx, node *tsast.Node) (scope strin
 	if node == nil || node.Kind != tsast.KindObjectLiteralExpression {
 		return "", kind
 	}
-	obj := node.AsObjectLiteralExpression()
-	if obj == nil || obj.Properties == nil || obj.Properties.Nodes == nil {
+	obj := asObjectLiteralExpressionFn(node)
+	props := objectLiteralPropertyNodesFn(obj)
+	if len(props) == 0 {
 		return "", kind
 	}
-	for _, prop := range obj.Properties.Nodes {
+	for _, prop := range props {
 		if prop == nil || prop.Kind != tsast.KindPropertyAssignment {
 			continue
 		}
-		pa := prop.AsPropertyAssignment()
+		pa := asPropertyAssignmentFn(prop)
 		if pa == nil || pa.Name() == nil {
 			continue
 		}
@@ -666,15 +707,16 @@ func parseCreateTranslateOptions(ctx *tsgoctx.ParseCtx, node *tsast.Node) (scope
 	if node == nil || node.Kind != tsast.KindObjectLiteralExpression {
 		return ""
 	}
-	obj := node.AsObjectLiteralExpression()
-	if obj == nil || obj.Properties == nil || obj.Properties.Nodes == nil {
+	obj := asObjectLiteralExpressionFn(node)
+	props := objectLiteralPropertyNodesFn(obj)
+	if len(props) == 0 {
 		return ""
 	}
-	for _, prop := range obj.Properties.Nodes {
+	for _, prop := range props {
 		if prop == nil || prop.Kind != tsast.KindPropertyAssignment {
 			continue
 		}
-		pa := prop.AsPropertyAssignment()
+		pa := asPropertyAssignmentFn(prop)
 		if pa == nil || pa.Name() == nil {
 			continue
 		}
