@@ -126,7 +126,7 @@ func TestStableTopoSortApps_IgnoresUnknownDeps(t *testing.T) {
 	t.Parallel()
 	apps := []string{"a", "b"}
 	deps := map[string]map[string]bool{
-		"a":     {"ghost": true},
+		"a": {"ghost": true},
 		"ghost": {"a": true},
 	}
 	got, cyclic := stableTopoSortApps(apps, deps)
