@@ -13,6 +13,8 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var materializeInjectForDecideFn = materializeInject
+
 // InjectAppModels runs Decide + Materialize for every Spec and returns Effects
 // for the caller to apply (virtual sources / entry imports).
 func InjectAppModels(sess *Session, prebuildResults []*parser.ParserResult) (Effects, error) {
@@ -48,7 +50,7 @@ func DecideAndInjectOne(sess *Session, modelName string, prebuildResults []*pars
 		return out, err
 	}
 	sess.SetPlan(spec.ModelName, plan)
-	fx, err := materializeInject(sess, spec, plan)
+	fx, err := materializeInjectForDecideFn(sess, spec, plan)
 	if err != nil {
 		sess.releaseScheduleFor(spec)
 		return out, xfmt.Errorf("error injecting %s: %w", spec.ModelName, err)
