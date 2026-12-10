@@ -160,6 +160,8 @@ func collectSourceBareImportSpecifiers(content string, fileName string) []string
 	return out
 }
 
+var isBarePackageImportSpecifierFn = isBarePackageImportSpecifier
+
 func isBarePackageImportSpecifier(spec string) bool {
 	spec = strings.TrimSpace(spec)
 	if spec == "" || strings.Contains(spec, "..") {
@@ -214,7 +216,7 @@ func shouldSkipTypeFetchSubpathSpecifier(spec string) bool {
 // "@scope/pkg/sub" → ("@scope/pkg","sub"). Bare roots return subpath "".
 func splitBarePackageSpecifier(specifier string) (rootPkg string, subpath string, ok bool) {
 	specifier = strings.TrimSpace(specifier)
-	if specifier == "" || !isBarePackageImportSpecifier(specifier) {
+	if specifier == "" || !isBarePackageImportSpecifierFn(specifier) {
 		return "", "", false
 	}
 	if strings.HasPrefix(specifier, "@") {

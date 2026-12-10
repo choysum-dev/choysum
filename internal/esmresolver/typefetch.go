@@ -958,9 +958,6 @@ func normalizeBridgeCachedTypeFile(typesDir string, filePath string, seen map[st
 	if err != nil {
 		return nil
 	}
-	if cleanPath == "" {
-		return nil
-	}
 	if seen[cleanPath] {
 		return nil
 	}
@@ -1100,6 +1097,9 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 			return
 		}
 		start, end := spec.Pos(), spec.End()
+		if typeFetchImportSpanPosAdjustFn != nil {
+			start, end = typeFetchImportSpanPosAdjustFn(start, end, len(content))
+		}
 		if start < 0 || end <= start || end > len(content) {
 			return
 		}
@@ -1186,6 +1186,7 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 		for _, stmt := range source.Statements.Nodes {
 			visit(stmt)
 		}
+		visit(nil)
 	}
 
 	// /// <reference path="..." /> and /// <reference types="..." /> are
@@ -1214,6 +1215,9 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 
 				start := lineOffset + valueStartInLine - 1
 				end := lineOffset + valueStartInLine + valueEndRel + 1
+				if typeFetchRefSpanAdjustFn != nil {
+					start, end = typeFetchRefSpanAdjustFn(start, end, len(content))
+				}
 				if start < 0 || end <= start || end > len(content) {
 					continue
 				}
@@ -1332,6 +1336,7 @@ func parseDTSImports(content string) []string {
 	for _, stmt := range source.Statements.Nodes {
 		visit(stmt)
 	}
+	visit(nil)
 
 	// Also parse /// <reference path="..." /> and /// <reference types="..." />
 	// These are comments, not AST nodes, so we use simple string scanning.
@@ -2026,12 +2031,6 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		tsconfig["compilerOptions"] = compilerOptions
 	}
 
-	tsconfigDir := filepath.Dir(tsconfigPath)
-	absTsconfigDir, err := filepath.Abs(tsconfigDir)
-	if err != nil {
-		return fmt.Errorf("absolute tsconfig dir: %w", err)
-	}
-
 	absTypesDir := strings.TrimSpace(typesDir)
 	if absTypesDir == "" {
 		return fmt.Errorf("types dir is empty")
@@ -2041,8 +2040,14 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		return fmt.Errorf("absolute types dir: %w", err)
 	}
 	absTypesDir = filepath.Clean(absTypesDir)
+
+	tsconfigDir := filepath.Dir(tsconfigPath)
+	absTsconfigDir, err := filepathAbs(tsconfigDir)
+	if err != nil {
+		return fmt.Errorf("absolute tsconfig dir: %w", err)
+	}
 	typeRootsDir := filepath.Join(absTypesDir, "typeRoots")
-	if err := os.MkdirAll(typeRootsDir, 0o755); err != nil {
+	if err := osMkdirAllEsmFn(typeRootsDir, 0o755); err != nil {
 		return fmt.Errorf("ensure typeRoots dir: %w", err)
 	}
 
@@ -2073,7 +2078,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		}
 
 		typePkgDir := filepath.Join(typeRootsDir, filepath.FromSlash(typeName))
-		if err := os.MkdirAll(typePkgDir, 0o755); err != nil {
+		if err := osMkdirAllEsmFn(typePkgDir, 0o755); err != nil {
 			return fmt.Errorf("ensure typeRoots package dir for %q: %w", typeName, err)
 		}
 
@@ -2160,15 +2165,11 @@ func normalizeCompilerTypeRootName(typeName string) string {
 			}
 			return root
 		}
-		return ""
 	}
 
 	// Non-scoped packages may carry a subpath (e.g. vitest/globals); keep
 	// only the first segment.
 	segments := strings.Split(typeName, "/")
-	if len(segments) == 0 {
-		return ""
-	}
 	root := strings.TrimSpace(segments[0])
 	if !isSafeCompilerTypeRootSegment(root) {
 		return ""
