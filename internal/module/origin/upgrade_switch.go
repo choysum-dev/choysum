@@ -20,6 +20,22 @@ type UpgradeSwitchSnapshot struct {
 	lockStore       *LockStore
 	hadBinding      bool
 	previousBinding Binding
+	testRollbackErr error
+	testCommitErr   error
+}
+
+// UpgradeSwitchSnapshotForTest constructs a snapshot with rollback/commit paths set (coverage tests).
+func UpgradeSwitchSnapshotForTest(modulePath, backupPath string, hadModuleDir bool) *UpgradeSwitchSnapshot {
+	return &UpgradeSwitchSnapshot{
+		modulePath:   modulePath,
+		backupPath:   backupPath,
+		hadModuleDir: hadModuleDir,
+	}
+}
+
+// UpgradeSwitchSnapshotWithTestErrors pins forced Rollback/Commit errors for lifecycle coverage tests.
+func UpgradeSwitchSnapshotWithTestErrors(rollbackErr, commitErr error) *UpgradeSwitchSnapshot {
+	return &UpgradeSwitchSnapshot{testRollbackErr: rollbackErr, testCommitErr: commitErr}
 }
 
 func PrepareUpgradeSwitch(ctx context.Context, coordinator Service, workspaceRoot string, modulesPath string, tmpPath string, defaultChoysumPath string, parsed ParsedInput, moduleName string, opid string) (*UpgradeSwitchSnapshot, error) {
@@ -105,6 +121,9 @@ func (s *UpgradeSwitchSnapshot) Rollback() error {
 	if s == nil {
 		return nil
 	}
+	if s.testRollbackErr != nil {
+		return s.testRollbackErr
+	}
 
 	var errs []error
 	if modulePath := strings.TrimSpace(s.modulePath); modulePath != "" {
@@ -147,6 +166,9 @@ func (s *UpgradeSwitchSnapshot) Rollback() error {
 func (s *UpgradeSwitchSnapshot) Commit() error {
 	if s == nil {
 		return nil
+	}
+	if s.testCommitErr != nil {
+		return s.testCommitErr
 	}
 	backupPath := strings.TrimSpace(s.backupPath)
 	if backupPath == "" {

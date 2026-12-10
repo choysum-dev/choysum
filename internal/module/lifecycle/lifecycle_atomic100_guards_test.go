@@ -6,6 +6,7 @@ package lifecycle
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -108,6 +109,34 @@ func TestResolveInstallModuleFromOriginPrefetchedMissing(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "not prefetched") {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+func TestLifecycleAtomic100CoverageGuard(t *testing.T) {
+	if os.Getenv("LIFECYCLE_ASSERT_ATOMIC100") != "1" {
+		t.Skip("set LIFECYCLE_ASSERT_ATOMIC100=1 after generating a coverprofile")
+	}
+	profile := strings.TrimSpace(os.Getenv("LIFECYCLE_COVER_PROFILE"))
+	if profile == "" {
+		t.Fatal("LIFECYCLE_COVER_PROFILE required with LIFECYCLE_ASSERT_ATOMIC100=1")
+	}
+	data, err := os.ReadFile(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prefix = "github.com/choysum-dev/choysum/internal/module/lifecycle/"
+	misses := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, prefix) {
+			parts := strings.Fields(line)
+			if len(parts) >= 3 && parts[2] == "0" {
+				misses++
+			}
+		}
+	}
+	if misses > 0 {
+		t.Fatalf("module/lifecycle 尚有 %d 个零命中语句块，未达 100%% atomic", misses)
+	}
+	t.Log("module/lifecycle atomic 覆盖率：100%")
 }
 
 func TestModuleManagerPeekLoadRequireMeta(t *testing.T) {

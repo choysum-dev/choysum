@@ -78,7 +78,7 @@ func (m *ModuleManager) generateAppToDirs(ctx context.Context, appName string, m
 		return err
 	}
 
-	gen := modulegenerator.NewGrpcGenerator(m.runtimeScope, &mod)
+	gen := newGrpcGeneratorForAppFn(m.runtimeScope, &mod)
 	genToTargets, ok := gen.(module.GeneratorToTargets)
 	if !ok {
 		return xfmt.Errorf("generator does not support GenerateToTargetsCtx")
@@ -149,6 +149,26 @@ var newCodegenModuleBuilderFn = func(runtimeScope scope.Scope, compilerExecutor 
 	)
 }
 
+// newGrpcGeneratorForAppFn builds the app codegen generator; tests may return non-GeneratorToTargets values.
+var newGrpcGeneratorForAppFn = func(runtimeScope scope.Scope, mod *meta.Module) any {
+	return modulegenerator.NewGrpcGenerator(runtimeScope, mod)
+}
+
+// newBackendModuleBuilderForAppFn builds the per-app backend bundler; tests may omit BundleToDirCtx.
+var newBackendModuleBuilderForAppFn = func(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
+	return internalbackendbuilder.NewModuleBuilder(runtimeScope, compilerExecutor, mod, entry, internalbackendbuilder.WithPublishDist(true))
+}
+
+// newWebModuleBuilderFn builds the global web bundler; tests may omit BuildToDirCtx.
+var newWebModuleBuilderFn = func(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
+	return internalwebmodulebuilder.NewWebBuilder(runtimeScope, compilerExecutor, mod, entry)
+}
+
+// prepareUpgradeOriginSwitchFn wraps registry/local origin switch prep; tests may inject failures.
+var prepareUpgradeOriginSwitchFn = func(m *ModuleManager, ctx context.Context, parsed moduleorigin.ParsedInput, moduleName, opid string) (*moduleorigin.UpgradeSwitchSnapshot, error) {
+	return m.prepareUpgradeOriginSwitch(ctx, parsed, moduleName, opid)
+}
+
 func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string, distAppDir string) error {
 	select {
 	case <-ctx.Done():
@@ -189,7 +209,7 @@ func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string
 
 	// Use the last installed module as representative for build metadata.
 	rep := &mods[len(mods)-1]
-	builder := internalbackendbuilder.NewModuleBuilder(m.runtimeScope, m.compilerExecutor, rep, entryFilePath, internalbackendbuilder.WithPublishDist(true))
+	builder := newBackendModuleBuilderForAppFn(m.runtimeScope, m.compilerExecutor, rep, entryFilePath)
 	ptrs := make([]*meta.Module, 0, len(mods))
 	for i := range mods {
 		ptrs = append(ptrs, &mods[i])
@@ -248,7 +268,7 @@ func (m *ModuleManager) buildGlobalWebToDir(ctx context.Context, distWebDir stri
 	}
 	webMod.WebEntryPoint = entry
 
-	b := internalwebmodulebuilder.NewWebBuilder(m.runtimeScope, m.compilerExecutor, webMod, entry)
+	b := newWebModuleBuilderFn(m.runtimeScope, m.compilerExecutor, webMod, entry)
 	bToDir, ok := b.(module.BuilderToDir)
 	if !ok {
 		return xfmt.Errorf("web builder does not support BuildToDirCtx")
@@ -415,17 +435,14 @@ func (m *ModuleManager) bootstrapMetaTables(txScope scope.Scope) error {
 		logger.Debug("meta base table bootstrap started", "entity_count", len(m.entities))
 	}
 
-	const (
-		metaBootstrapHeartbeatThreshold = 5 * time.Second
-		metaBootstrapHeartbeatInterval  = 5 * time.Second
-	)
+	heartbeatThreshold, heartbeatInterval := metaBootstrapHeartbeatConfig()
 	stopHeartbeat := func() {}
 	if logger != nil {
 		stopCh := make(chan struct{})
 		doneCh := make(chan struct{})
 		go func() {
 			defer close(doneCh)
-			ticker := time.NewTicker(metaBootstrapHeartbeatInterval)
+			ticker := time.NewTicker(heartbeatInterval)
 			defer ticker.Stop()
 			lastHeartbeatAt := startedAt
 			for {
@@ -434,7 +451,7 @@ func (m *ModuleManager) bootstrapMetaTables(txScope scope.Scope) error {
 					return
 				case now := <-ticker.C:
 					elapsed := now.Sub(startedAt)
-					if elapsed >= metaBootstrapHeartbeatThreshold && now.Sub(lastHeartbeatAt) >= metaBootstrapHeartbeatInterval {
+					if elapsed >= heartbeatThreshold && now.Sub(lastHeartbeatAt) >= heartbeatInterval {
 						logger.Info("meta base table bootstrap heartbeat", "elapsed_ms", elapsed.Milliseconds())
 						lastHeartbeatAt = now
 					}
@@ -843,6 +860,27 @@ func setModuleOpStageHeartbeatConfig(threshold, interval time.Duration) (prevThr
 	prevThreshold, prevInterval = moduleOpStageHeartbeatThreshold, moduleOpStageHeartbeatInterval
 	moduleOpStageHeartbeatThreshold = threshold
 	moduleOpStageHeartbeatInterval = interval
+	return prevThreshold, prevInterval
+}
+
+var (
+	metaBootstrapHeartbeatMu        sync.RWMutex
+	metaBootstrapHeartbeatThreshold = 5 * time.Second
+	metaBootstrapHeartbeatInterval  = 5 * time.Second
+)
+
+func metaBootstrapHeartbeatConfig() (threshold, interval time.Duration) {
+	metaBootstrapHeartbeatMu.RLock()
+	defer metaBootstrapHeartbeatMu.RUnlock()
+	return metaBootstrapHeartbeatThreshold, metaBootstrapHeartbeatInterval
+}
+
+func setMetaBootstrapHeartbeatConfig(threshold, interval time.Duration) (prevThreshold, prevInterval time.Duration) {
+	metaBootstrapHeartbeatMu.Lock()
+	defer metaBootstrapHeartbeatMu.Unlock()
+	prevThreshold, prevInterval = metaBootstrapHeartbeatThreshold, metaBootstrapHeartbeatInterval
+	metaBootstrapHeartbeatThreshold = threshold
+	metaBootstrapHeartbeatInterval = interval
 	return prevThreshold, prevInterval
 }
 
@@ -1917,7 +1955,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		resetSemanticMetricsForOp()
 		defer logSemanticMetricsSummary(m.runtimeScope.Logger(), opid)
 
-		originSwitch, err := m.prepareUpgradeOriginSwitch(ctx, parsed, moduleName, opid)
+		originSwitch, err := prepareUpgradeOriginSwitchFn(m, ctx, parsed, moduleName, opid)
 		if err != nil {
 			return err
 		}
@@ -2252,9 +2290,9 @@ func (m *ModuleManager) upgradeWithCtx(module *meta.Module, ctx *opContext) erro
 
 func NewModuleManager(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, opts ...Option) *ModuleManager {
 	m := &ModuleManager{
-		runtimeScope:                  runtimeScope,
-		runtimeOptions:                runtimeOptionsFromScope(runtimeScope),
-		compilerExecutor:              compilerExecutor,
+		runtimeScope:     runtimeScope,
+		runtimeOptions:   runtimeOptionsFromScope(runtimeScope),
+		compilerExecutor: compilerExecutor,
 		lockerFactory: func(runtimeScope scope.Scope) statepkg.Locker {
 			return lease.New(runtimeScope)
 		},
