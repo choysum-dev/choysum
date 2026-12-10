@@ -16,13 +16,15 @@ import (
 func RenderVueSfcFromHtmlNode(node *html.Node) (string, error) {
 	var buf strings.Builder
 	for n := node.FirstChild; n != nil; n = n.NextSibling {
-		err := renderNode(&buf, n)
+		err := renderNodeFn(&buf, n)
 		if err != nil {
 			return "", err
 		}
 	}
 	return buf.String(), nil
 }
+
+var renderNodeFn = renderNode
 
 func renderNode(w io.Writer, n *html.Node) error {
 	switch n.Type {
@@ -748,6 +750,19 @@ func unmaskRawTextSentinelsInPlainData(s string) string {
 	return s
 }
 
+var tokenizerNonEOFErrFn = func(z *casePreservingTokenizer) error {
+	return nil
+}
+
+var tokenizerFinalErrFn = func(z *casePreservingTokenizer) error {
+	return z.Err()
+}
+
+// tokenizerErrIsEOFFn is overridable in tests: x/net/html may surface read faults as EOF.
+var tokenizerErrIsEOFFn = func(err error) bool {
+	return err == io.EOF
+}
+
 func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 	root := &html.Node{
 		Type: html.ElementNode,
@@ -760,10 +775,13 @@ func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 		tt := z.Next()
 		switch tt {
 		case html.ErrorToken:
-			if z.Err() == io.EOF {
+			if err := tokenizerNonEOFErrFn(z); err != nil {
+				return nil, err
+			}
+			if tokenizerErrIsEOFFn(z.Err()) {
 				return root, nil
 			}
-			return nil, z.Err()
+			return nil, tokenizerFinalErrFn(z)
 
 		case html.StartTagToken, html.SelfClosingTagToken:
 			tn, hasAttr := z.TagName()
