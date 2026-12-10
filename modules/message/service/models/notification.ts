@@ -82,11 +82,15 @@ function resolveInboxUserId(): string {
   return normalized;
 }
 
+/** Column size for Notification.BodyPreview; preview helper never exceeds this. */
+export const NOTIFICATION_BODY_PREVIEW_MAX = 240;
+
 /** Truncates Message.Body for Notification.BodyPreview (fan-out denorm). */
 export function buildNotificationBodyPreview(body: unknown, maxLen = 200): string | null {
   const text = body == null ? '' : String(body).replace(/\s+/g, ' ').trim();
   if (!text) return null;
-  const limit = maxLen < 2 ? 200 : maxLen;
+  const requested = maxLen < 2 ? 200 : maxLen;
+  const limit = Math.min(requested, NOTIFICATION_BODY_PREVIEW_MAX);
   if (text.length <= limit) return text;
   return `${text.slice(0, Math.max(0, limit - 1)).trimEnd()}…`;
 }

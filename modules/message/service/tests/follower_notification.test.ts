@@ -8,6 +8,7 @@ import Message, {
 } from '../models/message';
 import Follower, { __setMessageFollowTargetAuthForTest, __setMessageFollowDialForTest } from '../models/follower';
 import Notification, {
+  NOTIFICATION_BODY_PREVIEW_MAX,
   buildNotificationBodyPreview,
   __setDiscussionsSubtypeIdForTest,
   __setNotificationMarkAllReadBatchSizeForTest,
@@ -305,6 +306,11 @@ test('message.Notification: buildNotificationBodyPreview truncates and collapses
   expect(preview!.endsWith('…')).toBe(true);
   // maxLen < 2 falls back to the default limit instead of returning only "…".
   expect(buildNotificationBodyPreview('abcdef', 1)).toBe('abcdef');
+  // Exported helper never exceeds the BodyPreview column size.
+  const huge = 'y'.repeat(NOTIFICATION_BODY_PREVIEW_MAX + 50);
+  const clamped = buildNotificationBodyPreview(huge, NOTIFICATION_BODY_PREVIEW_MAX + 100);
+  expect(clamped!.length).toBe(NOTIFICATION_BODY_PREVIEW_MAX);
+  expect(clamped!.endsWith('…')).toBe(true);
 });
 
 test('message.Follower: SearchByRecord returns all followers for a record', async () => {
