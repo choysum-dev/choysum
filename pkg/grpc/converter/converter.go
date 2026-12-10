@@ -20,6 +20,26 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+var (
+	protojsonMarshal = func(opts protojson.MarshalOptions, msg protoreflect.ProtoMessage) ([]byte, error) {
+		return opts.Marshal(msg)
+	}
+	jsonUnmarshal = json.Unmarshal
+	// extractProtoValueHook is swapped in tests to cover extract error continue paths.
+	extractProtoValueHook func(protoreflect.ProtoMessage) (interface{}, error)
+	// messageHasField is swapped in tests to cover empty map/list presence branches.
+	messageHasField = func(msg protoreflect.Message, fd protoreflect.FieldDescriptor) bool {
+		return msg.Has(fd)
+	}
+)
+
+func callExtractProtoValue(msg protoreflect.ProtoMessage) (interface{}, error) {
+	if extractProtoValueHook != nil {
+		return extractProtoValueHook(msg)
+	}
+	return extractProtoValue(msg)
+}
+
 // MessageToMap converts a dynamicpb.Message to a map[string]interface{}
 // This is a helper wrapper around MessageToAny that asserts the result is a map.
 func MessageToMap(msg protoreflect.Message) (map[string]interface{}, error) {
@@ -53,14 +73,14 @@ func MessageToAny(msg protoreflect.Message) (interface{}, error) {
 		EmitUnpopulated: false,
 	}
 
-	jsonBytes, err := marshaler.Marshal(dynMsg)
+	jsonBytes, err := protojsonMarshal(marshaler, dynMsg)
 	if err != nil {
 		return nil, xfmt.Errorf("marshal message to JSON failed: %w", err)
 	}
 
 	// Parse as generic interface{}
 	var result interface{}
-	if err := json.Unmarshal(jsonBytes, &result); err != nil {
+	if err := jsonUnmarshal(jsonBytes, &result); err != nil {
 		return nil, xfmt.Errorf("unmarshal JSON to interface failed: %w", err)
 	}
 
@@ -153,7 +173,7 @@ func extractProtoStruct(msg protoreflect.ProtoMessage) (interface{}, error) {
 	fields := msg.ProtoReflect().Descriptor().Fields()
 	fieldsField := fields.ByName("fields")
 
-	if fieldsField == nil || !msg.ProtoReflect().Has(fieldsField) {
+	if fieldsField == nil || !messageHasField(msg.ProtoReflect(), fieldsField) {
 		return result, nil
 	}
 
@@ -164,7 +184,7 @@ func extractProtoStruct(msg protoreflect.ProtoMessage) (interface{}, error) {
 
 	fieldsMap.Range(func(key protoreflect.MapKey, value protoreflect.Value) bool {
 		valueMsg := value.Message().Interface()
-		extractedValue, err := extractProtoValue(valueMsg)
+		extractedValue, err := callExtractProtoValue(valueMsg)
 		if err != nil {
 			return true // continue
 		}
@@ -182,7 +202,7 @@ func extractProtoList(msg protoreflect.ProtoMessage) (interface{}, error) {
 	fields := msg.ProtoReflect().Descriptor().Fields()
 	valuesField := fields.ByName("values")
 
-	if valuesField == nil || !msg.ProtoReflect().Has(valuesField) {
+	if valuesField == nil || !messageHasField(msg.ProtoReflect(), valuesField) {
 		return result, nil
 	}
 
@@ -193,7 +213,7 @@ func extractProtoList(msg protoreflect.ProtoMessage) (interface{}, error) {
 
 	for i := 0; i < valuesList.Len(); i++ {
 		valueMsg := valuesList.Get(i).Message().Interface()
-		extractedValue, err := extractProtoValue(valueMsg)
+		extractedValue, err := callExtractProtoValue(valueMsg)
 		if err != nil {
 			continue
 		}
@@ -237,13 +257,13 @@ func messageToAnyGeneric(msg protoreflect.ProtoMessage) (interface{}, error) {
 		UseProtoNames:   true,
 		EmitUnpopulated: false,
 	}
-	jsonBytes, err := marshaler.Marshal(msg)
+	jsonBytes, err := protojsonMarshal(marshaler, msg)
 	if err != nil {
 		return nil, err
 	}
 
 	var result interface{}
-	if err := json.Unmarshal(jsonBytes, &result); err != nil {
+	if err := jsonUnmarshal(jsonBytes, &result); err != nil {
 		return nil, err
 	}
 
