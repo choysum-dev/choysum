@@ -677,4 +677,3 @@ func TestPersistWrapsUiResourcePersistAndDefaultRoleErrors(t *testing.T) {
 		t.Fatalf("default roles wrap err = %v", err)
 	}
 }
-

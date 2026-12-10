@@ -548,14 +548,14 @@ func (b *WebModuleBuilder) updateComponent(buildResult *module.BuildResult, path
 	result.ScriptNode = scriptNode
 
 	// update template node
-	templateNode, err := b.getTemplateNode(result, extendsResult)
+	templateNode, err := webGetTemplateNodeFn(b, result, extendsResult)
 	if err != nil {
 		return xfmt.Errorf("Error getting template node: %w", err)
 	}
 	result.TemplateNode = templateNode
 
 	// update style nodes
-	styleNodes, err := b.getStyleNodes(result, extendsResult)
+	styleNodes, err := webGetStyleNodesFn(b, result, extendsResult)
 	if err != nil {
 		return xfmt.Errorf("Error getting style nodes: %w", err)
 	}
@@ -885,7 +885,7 @@ func (b *WebModuleBuilder) getScriptNode(result *parser.ParserResult, extendsRes
 	var extendsTemplateImportComponents map[string]*parser.Import
 	if xpathPropertyNode != nil {
 		var err error
-		extendsTemplateImportComponents, err = b.getTemplateImportComponents(extendsResult)
+		extendsTemplateImportComponents, err = webGetTemplateImportComponentsFn(b, extendsResult)
 		if err != nil {
 			return nil, xfmt.Errorf("Error getting template imports: %w", err)
 		}
@@ -999,7 +999,7 @@ func (b *WebModuleBuilder) getScriptNode(result *parser.ParserResult, extendsRes
 	if xpathPropertyNode != nil {
 		// Add new import statements
 		var err error
-		scriptContent, err = b.appendNewImports(scriptContent, extendsTemplateImportComponents, result.Imports)
+		scriptContent, err = webAppendNewImportsFn(b, scriptContent, extendsTemplateImportComponents, result.Imports)
 		if err != nil {
 			return nil, err
 		}
@@ -1610,7 +1610,13 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 		r.ParentPath = ""
 	}
 
-	if len(uiResources) > 0 {
+	persistable := make([]*meta.UiResource, 0, len(uiResources))
+	for _, r := range uiResources {
+		if r != nil {
+			persistable = append(persistable, r)
+		}
+	}
+	if len(persistable) > 0 {
 		if result := b.runtimeScope.Session().
 			Clauses(clause.OnConflict{
 				Columns: []clause.Column{{Name: "name"}},
@@ -1630,7 +1636,7 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 					"updated_at",
 				}),
 			}).
-			Create(&uiResources); result.Error != nil {
+			Create(&persistable); result.Error != nil {
 			return result.Error
 		}
 	}
@@ -1728,7 +1734,7 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 		parentNameByName[name] = parentName
 	}
 
-	parentPathByName, err := buildUiResourceParentPathByName(menuIDByName, parentNameByName)
+	parentPathByName, err := buildUiResourceParentPathByNameFn(menuIDByName, parentNameByName)
 	if err != nil {
 		return err
 	}
@@ -1976,8 +1982,11 @@ func deleteMenuRoutesForRouteIDs(sess *scope.Session, routeIDs []string) error {
 	return nil
 }
 
-// Overridable in tests to force the replaceUiResourceRelations error path.
-var deleteMenuRoutesForRouteIDsFn = deleteMenuRoutesForRouteIDs
+// Overridable in tests to force relation/path edge cases during coverage runs.
+var (
+	buildUiResourceParentPathByNameFn = buildUiResourceParentPathByName
+	deleteMenuRoutesForRouteIDsFn     = deleteMenuRoutesForRouteIDs
+)
 
 func (b *WebModuleBuilder) replaceUiResourceRelations(moduleResourceIDs []string, menuRoutes []uiResourceMenuRouteRef, routeActions []uiResourceRouteActionRef) error {
 	if err := b.deleteUiResourceRelationsByIDs(moduleResourceIDs); err != nil {

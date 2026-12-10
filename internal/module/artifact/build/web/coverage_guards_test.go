@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/internal/parser"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"golang.org/x/net/html"
 )
@@ -20,12 +21,16 @@ import (
 func restoreWebCoverageHooks(t *testing.T) {
 	t.Helper()
 	orig := struct {
-		mkdirTemp    func(string, string) (string, error)
-		readFile     func(string) ([]byte, error)
-		stat         func(string) (os.FileInfo, error)
-		rel          func(string, string) (string, error)
-		jsonMarshal  func(any) ([]byte, error)
-		renderVueSfc func(*html.Node) (string, error)
+		mkdirTemp       func(string, string) (string, error)
+		readFile        func(string) ([]byte, error)
+		stat            func(string) (os.FileInfo, error)
+		rel             func(string, string) (string, error)
+		jsonMarshal     func(any) ([]byte, error)
+		renderVueSfc    func(*html.Node) (string, error)
+		templateImports func(b *WebModuleBuilder, extendsResult *parser.ParserResult) (map[string]*parser.Import, error)
+		appendImports   func(b *WebModuleBuilder, scriptContent string, extendsImports map[string]*parser.Import, currentImports map[string]*parser.Import) (string, error)
+		templateNode    func(b *WebModuleBuilder, result *parser.ParserResult, extendsResult *parser.ParserResult) (*html.Node, error)
+		styleNodes      func(b *WebModuleBuilder, result *parser.ParserResult, extendsResult *parser.ParserResult) ([]*html.Node, error)
 	}{
 		webOsMkdirTempFn,
 		webOsReadFileFn,
@@ -33,6 +38,10 @@ func restoreWebCoverageHooks(t *testing.T) {
 		webFilepathRelFn,
 		webJSONMarshalFn,
 		webRenderVueSfcFromHtmlNodeFn,
+		webGetTemplateImportComponentsFn,
+		webAppendNewImportsFn,
+		webGetTemplateNodeFn,
+		webGetStyleNodesFn,
 	}
 	t.Cleanup(func() {
 		webOsMkdirTempFn = orig.mkdirTemp
@@ -41,6 +50,10 @@ func restoreWebCoverageHooks(t *testing.T) {
 		webFilepathRelFn = orig.rel
 		webJSONMarshalFn = orig.jsonMarshal
 		webRenderVueSfcFromHtmlNodeFn = orig.renderVueSfc
+		webGetTemplateImportComponentsFn = orig.templateImports
+		webAppendNewImportsFn = orig.appendImports
+		webGetTemplateNodeFn = orig.templateNode
+		webGetStyleNodesFn = orig.styleNodes
 	})
 }
 
