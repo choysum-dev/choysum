@@ -142,7 +142,7 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 						}
 						runtimeOptionsValidated = true
 					}
-					registryBacked, bindErr := clicompat.HasRegistryOriginBinding(env, runtimeOptions.DefaultChoysumPath, parsed.LocalName)
+					registryBacked, bindErr := hasRegistryOriginBinding(env, runtimeOptions.DefaultChoysumPath, parsed.LocalName)
 					if bindErr != nil {
 						exitUpgradeError(currentInput, bindErr)
 					}
@@ -217,6 +217,7 @@ type upgradePlanItem struct {
 
 // Overridable for tests (schema-plan path calls this instead of os.Exit directly).
 var upgradeExit = os.Exit
+var hasRegistryOriginBinding = clicompat.HasRegistryOriginBinding
 
 // Overridable ParseInput for schema-plan name resolution tests.
 var parseModuleInput = internalorigin.ParseInput

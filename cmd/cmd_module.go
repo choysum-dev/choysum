@@ -472,9 +472,8 @@ func loadRemoteModuleInfo(cmd *cobra.Command, runtimeScope scope.Scope, runtimeO
 	return item, nil
 }
 
-func resolveModuleCatalogIndexURL(runtimeOptions cliruntime.Options) (string, error) {
-	return cliruntime.ResolveModuleCatalogIndexURL(runtimeOptions)
-}
+// Tests may override catalog index URL resolution after Options.Validate.
+var resolveModuleCatalogIndexURL = cliruntime.ResolveModuleCatalogIndexURL
 
 func contextFromCommand(cmd *cobra.Command) context.Context {
 	if cmd == nil || cmd.Context() == nil {
