@@ -403,7 +403,7 @@ func (b *WebModuleBuilder) build(ctx context.Context, prebuildResult *module.Bui
 		}
 
 		if publish {
-			if _, err := os.Stat(indexHtml); err != nil {
+			if _, err := webOsStatFn(indexHtml); err != nil {
 				return xfmt.Errorf("index.html not generated: %w", err)
 			}
 		}
@@ -427,7 +427,7 @@ func (b *WebModuleBuilder) build(ctx context.Context, prebuildResult *module.Bui
 			}
 		}
 	} else {
-		tmpDir, err := os.MkdirTemp("", "choysum-web-build-*")
+		tmpDir, err := webOsMkdirTempFn("", "choysum-web-build-*")
 		if err != nil {
 			return nil, xfmt.Errorf("create temp web build dir: %w", err)
 		}
@@ -2535,7 +2535,7 @@ func (b *WebModuleBuilder) buildOptions(prebuild bool, extraEsbOpts ...esbplugin
 		Write:      true,
 	}
 
-	jsonFrontendEnv, err := json.Marshal(runtimeOptions.frontendEnv)
+	jsonFrontendEnv, err := webJSONMarshalFn(runtimeOptions.frontendEnv)
 	if err != nil {
 		jsonFrontendEnv = []byte("{}")
 		b.runtimeScope.Logger().Warn("frontend env marshal failed", "error", err)
@@ -2666,7 +2666,7 @@ func (b *WebModuleBuilder) appendExactPinsFromPackageJSON(opts []esmresolver.Opt
 	} else if kitErr == nil && b.runtimeScope != nil && b.runtimeScope.Logger() != nil {
 		// Parsed successfully (or missing file → nil,nil) but no exact vue.
 		// Only warn when package.json is present so missing kit dirs stay quiet.
-		if _, statErr := os.Stat(filepath.Join(vueSource, "package.json")); statErr == nil {
+		if _, statErr := webOsStatFn(filepath.Join(vueSource, "package.json")); statErr == nil {
 			b.runtimeScope.Logger().Warn("no exact vue pin in package.json; using fallback", "module", vueSource, "fallback", vueVer)
 		}
 	}
@@ -2747,7 +2747,7 @@ func (b *WebModuleBuilder) entryPointImports() []string {
 		// - If relative (manifest style like "./web/index.ts"): join with module name
 		var importPath string
 		if filepath.IsAbs(ep) {
-			rel, err := filepath.Rel(runtimeOptions.modulesPath, ep)
+			rel, err := webFilepathRelFn(runtimeOptions.modulesPath, ep)
 			if err == nil {
 				importPath = "@/" + filepath.ToSlash(rel)
 			} else {
@@ -2778,7 +2778,7 @@ func (b *WebModuleBuilder) entryPointImports() []string {
 			continue
 		}
 		workspaceStorePath := filepath.Join(workspaceWebDir, "stores", "index.ts")
-		if _, err := os.Stat(workspaceStorePath); err != nil {
+		if _, err := webOsStatFn(workspaceStorePath); err != nil {
 			continue
 		}
 

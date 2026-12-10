@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package webmodulebuilder
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/pkg/meta"
+)
+
+func restoreWebCoverageHooks(t *testing.T) {
+	t.Helper()
+	orig := struct {
+		mkdirTemp   func(string, string) (string, error)
+		stat        func(string) (os.FileInfo, error)
+		rel         func(string, string) (string, error)
+		jsonMarshal func(any) ([]byte, error)
+	}{
+		webOsMkdirTempFn,
+		webOsStatFn,
+		webFilepathRelFn,
+		webJSONMarshalFn,
+	}
+	t.Cleanup(func() {
+		webOsMkdirTempFn = orig.mkdirTemp
+		webOsStatFn = orig.stat
+		webFilepathRelFn = orig.rel
+		webJSONMarshalFn = orig.jsonMarshal
+	})
+}
+
+func TestBuildNonPublishMkdirTempFailure(t *testing.T) {
+	restoreWebCoverageHooks(t)
+	webOsMkdirTempFn = func(string, string) (string, error) {
+		return "", errors.New("mkdir temp failed")
+	}
+
+	ts := newTestScopeWithDB(t).(*testScope)
+	moduleRef, entryPoint := setupBuildPipelineTestFiles(t, ts, "export const answer = 42\n")
+	b := &WebModuleBuilder{
+		runtimeScope: ts,
+		module:       moduleRef,
+		entryPoint:   entryPoint,
+		buildPlugin:  &buildTestPlugin{},
+	}
+	_, err := b.build(context.Background(), &module.BuildResult{Module: moduleRef})
+	if err == nil || !strings.Contains(err.Error(), "mkdir temp failed") {
+		t.Fatalf("build err = %v", err)
+	}
+}
+
+func TestEntryPointImportsModuleLookupError(t *testing.T) {
+	restoreWebCoverageHooks(t)
+	ts := newTestScopeWithDB(t).(*testScope)
+	sqlDB, err := ts.db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	b := &WebModuleBuilder{
+		runtimeScope: ts,
+		module:       &meta.Module{Name: "web", Path: filepath.Join(ts.cfg.ModulesPath, "web")},
+	}
+	if got := b.entryPointImports(); len(got) != 0 {
+		t.Fatalf("expected empty imports on lookup error, got %#v", got)
+	}
+}
+
+func TestEntryPointImportsAbsoluteEntryRelFailureUsesRawPath(t *testing.T) {
+	restoreWebCoverageHooks(t)
+	webFilepathRelFn = func(string, string) (string, error) {
+		return "", errors.New("rel failed")
+	}
+	ts := newTestScopeWithDB(t).(*testScope)
+	if err := ts.db.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	modulesDir := ts.cfg.ModulesPath
+	absEntry := filepath.Join(modulesDir, "partner", "web", "main.ts")
+	if err := ts.db.Create(&meta.Module{Name: "partner", Status: meta.Installed, WebEntryPoint: absEntry}).Error; err != nil {
+		t.Fatal(err)
+	}
+	b := &WebModuleBuilder{
+		runtimeScope: ts,
+		module:       &meta.Module{Name: "web", Path: filepath.Join(modulesDir, "web")},
+	}
+	imports := b.entryPointImports()
+	found := false
+	want := filepath.ToSlash(filepath.Clean(strings.TrimSuffix(absEntry, ".ts")))
+	for _, imp := range imports {
+		if imp == want {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("imports = %#v, want %q", imports, want)
+	}
+}
+
+func TestBuildOptionsMarshalHook(t *testing.T) {
+	restoreWebCoverageHooks(t)
+	webJSONMarshalFn = func(any) ([]byte, error) {
+		return nil, errors.New("marshal failed")
+	}
+	ts := newTestScopeWithDB(t).(*testScope)
+	b := &WebModuleBuilder{
+		runtimeScope:   ts,
+		module:         &meta.Module{Name: "web", Path: t.TempDir()},
+		entryPoint:     filepath.Join(t.TempDir(), "entry.ts"),
+		prebuildPlugin: &buildTestPlugin{},
+		buildPlugin:    &buildTestPlugin{},
+		runtimeOptions: runtimeOptions{
+			modulesPath:        ts.cfg.ModulesPath,
+			distPath:           ts.cfg.DistPath,
+			defaultChoysumPath: t.TempDir(),
+			frontendEnv:        map[string]any{"ok": true},
+		},
+	}
+	if opts := b.buildOptions(false); opts == nil || opts.Define["import.meta.env"] != "{}" {
+		t.Fatalf("marshal fallback = %#v", opts)
+	}
+	_ = json.Marshal
+}
