@@ -140,7 +140,7 @@ describe('ChoyCommentsTimeline mount', () => {
       props: {
         hasMoreOlder: true,
         loadingMore: true,
-        loadMoreLabel: 'Load earlier activity',
+        loadMoreLabel: 'Load earlier comments',
         loadingMoreLabel: 'Loading...',
         entries: [
           {
@@ -165,7 +165,7 @@ describe('ChoyCommentsTimeline mount', () => {
       props: {
         hasMoreOlder: true,
         loadingMore: false,
-        loadMoreLabel: 'Load earlier activity',
+        loadMoreLabel: 'Load earlier comments',
         entries: [
           {
             kind: 'message',
@@ -181,7 +181,7 @@ describe('ChoyCommentsTimeline mount', () => {
     await flushPromises();
     const idleBtn = idle.q('[data-anchor="choy.comments.timeline.load-more"]') as HTMLButtonElement | null;
     expect(idleBtn).not.toBeNull();
-    expect(idleBtn?.textContent || '').toContain('Load earlier activity');
+    expect(idleBtn?.textContent || '').toContain('Load earlier comments');
     idleBtn!.click();
     await flushPromises();
     idle.unmount();

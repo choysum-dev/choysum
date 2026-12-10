@@ -44,7 +44,7 @@ SPDX-License-Identifier: Apache-2.0
           :disabled="loadingMore"
           @click="emit('loadMore')"
         >
-          {{ loadingMore ? (loadingMoreLabel || 'Loading...') : (loadMoreLabel || 'Load earlier activity') }}
+          {{ loadingMore ? (loadingMoreLabel || 'Loading...') : (loadMoreLabel || 'Load earlier comments') }}
         </button>
       </div>
       <MessageScrollerProvider
