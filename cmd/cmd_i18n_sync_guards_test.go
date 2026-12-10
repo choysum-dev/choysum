@@ -109,3 +109,23 @@ func TestNewI18nExtractCmd_RequiresScopeInRunE(t *testing.T) {
 		t.Fatalf("nil scope = %v", err)
 	}
 }
+
+func TestI18nSyncCmd_MissingPotFails(t *testing.T) {
+	modulesPath := t.TempDir()
+	mod := filepath.Join(modulesPath, "demo")
+	if err := os.MkdirAll(filepath.Join(mod, "i18n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(mod, "package.json"), []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := newCommandTestConfig(modulesPath)
+	cmd := newI18nSyncCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	cmd.SilenceErrors = true
+	cmd.SilenceUsage = true
+	cmd.SetArgs([]string{"--lang", "zh_CN", "demo"})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "i18n sync demo") {
+		t.Fatalf("err = %v", err)
+	}
+}
