@@ -363,6 +363,8 @@ func (s *ApplicationService) staticFileHandler(webPath string, stripPrefix strin
 	})
 }
 
+var serviceSafeStaticPathAbs = filepath.Abs
+
 func safeStaticPath(webPath string, requestPath string, stripPrefix string) (string, bool) {
 	if !strings.HasPrefix(requestPath, stripPrefix) {
 		return "", false
@@ -372,13 +374,13 @@ func safeStaticPath(webPath string, requestPath string, stripPrefix string) (str
 	relPath = strings.TrimLeft(relPath, "/")
 	relPath = filepath.Clean(relPath)
 
-	baseAbsPath, err := filepath.Abs(webPath)
+	baseAbsPath, err := serviceSafeStaticPathAbs(webPath)
 	if err != nil {
 		return "", false
 	}
 
 	candidatePath := filepath.Join(baseAbsPath, relPath)
-	candidateAbsPath, err := filepath.Abs(candidatePath)
+	candidateAbsPath, err := serviceSafeStaticPathAbs(candidatePath)
 	if err != nil {
 		return "", false
 	}
