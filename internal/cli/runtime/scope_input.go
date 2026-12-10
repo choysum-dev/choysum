@@ -10,6 +10,10 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 )
 
+var scopeInputConfigSnapshot = func(cfg *config.Config) *snapshot.ConfigSnapshot {
+	return snapshot.New(cfg)
+}
+
 type ScopeInputConfigOptions struct {
 	ModulesPath                          string
 	DistPath                             string
@@ -158,7 +162,7 @@ func cloneScopeInputAuthConfig(authCfg *config.AuthConfig) *config.AuthConfig {
 	if authCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Auth: authCfg})
+	snap := scopeInputConfigSnapshot(&config.Config{Auth: authCfg})
 	if snap == nil {
 		return nil
 	}
@@ -169,7 +173,7 @@ func cloneScopeInputServerConfig(serverCfg *config.ServerConfig) *config.ServerC
 	if serverCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Server: serverCfg})
+	snap := scopeInputConfigSnapshot(&config.Config{Server: serverCfg})
 	if snap == nil {
 		return nil
 	}
@@ -180,7 +184,7 @@ func cloneScopeInputTaskConfig(taskCfg *config.TaskConfig) *config.TaskConfig {
 	if taskCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Task: taskCfg})
+	snap := scopeInputConfigSnapshot(&config.Config{Task: taskCfg})
 	if snap == nil {
 		return nil
 	}
@@ -188,7 +192,7 @@ func cloneScopeInputTaskConfig(taskCfg *config.TaskConfig) *config.TaskConfig {
 }
 
 func cloneScopeInputFrontendEnv(frontendEnv map[string]any) map[string]any {
-	snap := snapshot.New(&config.Config{FrontendEnv: frontendEnv})
+	snap := scopeInputConfigSnapshot(&config.Config{FrontendEnv: frontendEnv})
 	if snap == nil {
 		return nil
 	}
@@ -196,7 +200,7 @@ func cloneScopeInputFrontendEnv(frontendEnv map[string]any) map[string]any {
 }
 
 func cloneScopeInputBackendEnv(backendEnv map[string]any) map[string]any {
-	snap := snapshot.New(&config.Config{BackendEnv: backendEnv})
+	snap := scopeInputConfigSnapshot(&config.Config{BackendEnv: backendEnv})
 	if snap == nil {
 		return nil
 	}
