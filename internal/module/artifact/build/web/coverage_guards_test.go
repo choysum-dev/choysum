@@ -14,26 +14,33 @@ import (
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/pkg/meta"
+	"golang.org/x/net/html"
 )
 
 func restoreWebCoverageHooks(t *testing.T) {
 	t.Helper()
 	orig := struct {
-		mkdirTemp   func(string, string) (string, error)
-		stat        func(string) (os.FileInfo, error)
-		rel         func(string, string) (string, error)
-		jsonMarshal func(any) ([]byte, error)
+		mkdirTemp    func(string, string) (string, error)
+		readFile     func(string) ([]byte, error)
+		stat         func(string) (os.FileInfo, error)
+		rel          func(string, string) (string, error)
+		jsonMarshal  func(any) ([]byte, error)
+		renderVueSfc func(*html.Node) (string, error)
 	}{
 		webOsMkdirTempFn,
+		webOsReadFileFn,
 		webOsStatFn,
 		webFilepathRelFn,
 		webJSONMarshalFn,
+		webRenderVueSfcFromHtmlNodeFn,
 	}
 	t.Cleanup(func() {
 		webOsMkdirTempFn = orig.mkdirTemp
+		webOsReadFileFn = orig.readFile
 		webOsStatFn = orig.stat
 		webFilepathRelFn = orig.rel
 		webJSONMarshalFn = orig.jsonMarshal
+		webRenderVueSfcFromHtmlNodeFn = orig.renderVueSfc
 	})
 }
 

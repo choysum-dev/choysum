@@ -7,11 +7,15 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/choysum-dev/choysum/internal/parser/vueparser/vuesfchtmlparser"
 )
 
 var (
-	webOsMkdirTempFn = os.MkdirTemp
-	webOsStatFn      = os.Stat
-	webFilepathRelFn = filepath.Rel
-	webJSONMarshalFn = json.Marshal
+	webOsMkdirTempFn              = os.MkdirTemp
+	webOsReadFileFn               = os.ReadFile
+	webOsStatFn                   = os.Stat
+	webFilepathRelFn              = filepath.Rel
+	webJSONMarshalFn              = json.Marshal
+	webRenderVueSfcFromHtmlNodeFn = vuesfchtmlparser.RenderVueSfcFromHtmlNode
 )

@@ -492,7 +492,7 @@ func (b *WebModuleBuilder) updateComponent(buildResult *module.BuildResult, path
 
 	// try to load component if not found
 	if result == nil {
-		byteContent, err := os.ReadFile(extends)
+		byteContent, err := webOsReadFileFn(extends)
 		if err != nil {
 			return xfmt.Errorf("Error reading file: %w", err)
 		}
@@ -1395,7 +1395,7 @@ func (b *WebModuleBuilder) renderComponent(result *parser.ParserResult) (string,
 		}
 	}
 
-	sfcContent, err := vuesfchtmlparser.RenderVueSfcFromHtmlNode(doc)
+	sfcContent, err := webRenderVueSfcFromHtmlNodeFn(doc)
 	if err != nil {
 		return "", xfmt.Errorf("Error rendering vue sfc from html node: %w", err)
 	}
