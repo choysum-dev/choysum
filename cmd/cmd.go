@@ -21,6 +21,13 @@ import (
 
 const lightweightScopeAnnotation = "lightweightScope"
 
+// Tests may override scope construction entry points.
+var (
+	commandNewScopeInputConfigOptions = cliruntime.NewScopeInputConfigOptions
+	commandNewScopeWithoutDB          = cliruntime.NewScopeWithoutDB
+	commandNewScope                   = scope.NewScope
+)
+
 // Command owns the root Cobra command and the lazily initialized runtime scope used by subcommands.
 type Command struct {
 	rootCmd        *cobra.Command
@@ -121,7 +128,7 @@ func newCommandRuntimeScope(ctx context.Context, cfgPath string, lightweight boo
 		return nil, cliruntime.Options{}, xfmt.Errorf("error reading config file %s: %w", cfgPath, err)
 	}
 
-	cfgOptions := cliruntime.NewScopeInputConfigOptions(snapshot.New(cfg))
+	cfgOptions := commandNewScopeInputConfigOptions(snapshot.New(cfg))
 	if cfgOptions == nil {
 		return nil, cliruntime.Options{}, xfmt.Errorf("failed to parse config options")
 	}
@@ -140,9 +147,9 @@ func newCommandRuntimeScope(ctx context.Context, cfgPath string, lightweight boo
 
 	var runtimeScope scope.Scope
 	if lightweight {
-		runtimeScope = cliruntime.NewScopeWithoutDB(ctx, input, l)
+		runtimeScope = commandNewScopeWithoutDB(ctx, input, l)
 	} else {
-		runtimeScope = scope.NewScope(ctx, input, l)
+		runtimeScope = commandNewScope(ctx, input, l)
 	}
 	if runtimeScope == nil {
 		return nil, cliruntime.Options{}, xfmt.Errorf("failed to initialize scope")

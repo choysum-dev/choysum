@@ -32,6 +32,10 @@ const (
 var runServerFactory = defaultserver.NewServer
 var runExit = os.Exit
 var runRuntimeScopeFactory = cliruntime.NewScopeForRun
+var runFilepathAbs = filepath.Abs
+var runNewScopeInputConfigOptions = cliruntime.NewScopeInputConfigOptions
+var runResolveStartupOptions = resolveRunStartupOptions
+var runPrepareDatabase = cliruntime.PrepareRunDatabase
 
 func newRunCmd() *cobra.Command {
 	var accessLog bool
@@ -53,11 +57,11 @@ func newRunCmd() *cobra.Command {
 			if runErr := validateRunConfig(&loadedConfig.scopeInput); runErr != nil {
 				runErr.exit()
 			}
-			if runErr := resolveRunStartupOptions(&loadedConfig.scopeInput); runErr != nil {
+			if runErr := runResolveStartupOptions(&loadedConfig.scopeInput); runErr != nil {
 				runErr.exit()
 			}
 			dbOptions := loadedConfig.scopeInput.DBOptions()
-			if dbErr := cliruntime.PrepareRunDatabase(dbOptions); dbErr != nil {
+			if dbErr := runPrepareDatabase(dbOptions); dbErr != nil {
 				(&runError{exitCode: dbErr.ExitCode, errMsg: dbErr.ErrMsg, reason: dbErr.Reason, next: dbErr.Next}).exit()
 			}
 
@@ -207,7 +211,7 @@ func resolveRunConfigPath(cmd *cobra.Command) (string, *runError) {
 	}
 
 	if !filepath.IsAbs(cfgPath) {
-		absPath, err := filepath.Abs(cfgPath)
+		absPath, err := runFilepathAbs(cfgPath)
 		if err != nil {
 			return "", &runError{
 				exitCode: 3,
@@ -352,7 +356,7 @@ func loadRunConfig(cfgPath string) (runLoadedConfig, *runError) {
 			next:     next,
 		}
 	}
-	cfgOptions := cliruntime.NewScopeInputConfigOptions(snapshot.New(cfg))
+	cfgOptions := runNewScopeInputConfigOptions(snapshot.New(cfg))
 	if cfgOptions == nil {
 		return runLoadedConfig{}, &runError{
 			exitCode: 3,
