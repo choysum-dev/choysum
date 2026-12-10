@@ -10,6 +10,7 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/gorm"
 )
 
 func defaultTransactionFromTest(t *testing.T, tx scope.Transaction) *defaultTransaction {
@@ -42,6 +43,32 @@ func TestTransactorDoGuards(t *testing.T) {
 		return nil
 	}); err != nil || !called {
 		t.Fatalf("nil call context RequiresNew = (%v,%v)", err, called)
+	}
+}
+
+func TestTransactorRunFreshBeginGuards(t *testing.T) {
+	t.Parallel()
+	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
+	transactor := runtimeScope.Transactor().(*defaultTransactor)
+
+	prev := beginGormSession
+	t.Cleanup(func() { beginGormSession = prev })
+
+	beginGormSession = func(*gorm.DB, context.Context) *gorm.DB { return nil }
+	err := transactor.runFresh(context.Background(), func(scope.Scope, scope.Transaction) error { return nil })
+	if !errors.Is(err, scope.ErrSessionUnavailable) {
+		t.Fatalf("nil begin db = %v", err)
+	}
+
+	beginErr := errors.New("begin failed")
+	beginGormSession = func(db *gorm.DB, ctx context.Context) *gorm.DB {
+		tx := db.WithContext(ctx)
+		tx.Error = beginErr
+		return tx
+	}
+	err = transactor.runFresh(context.Background(), func(scope.Scope, scope.Transaction) error { return nil })
+	if !errors.Is(err, beginErr) {
+		t.Fatalf("begin error = %v, want %v", err, beginErr)
 	}
 }
 
@@ -205,6 +232,7 @@ func TestTransactorNestedRollbackCauseWithoutHandlerError(t *testing.T) {
 
 type stubParentTransaction struct {
 	inner         *defaultTransaction
+	savepointErr  error
 	rollbackToErr error
 }
 
@@ -223,6 +251,9 @@ func (s *stubParentTransaction) Session() *scope.Session {
 }
 
 func (s *stubParentTransaction) Savepoint(name string) error {
+	if s.savepointErr != nil {
+		return s.savepointErr
+	}
 	if s.inner == nil {
 		return scope.ErrSessionUnavailable
 	}
@@ -244,6 +275,78 @@ func (s *stubParentTransaction) ReleaseSavepoint(name string) error {
 		return scope.ErrSessionUnavailable
 	}
 	return s.inner.ReleaseSavepoint(name)
+}
+
+func TestTransactorRunNestedSavepointFailure(t *testing.T) {
+	t.Parallel()
+	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
+	savepointErr := errors.New("savepoint failed")
+	err := runtimeScope.Transactor().Required(context.Background(), func(txScope scope.Scope, tx scope.Transaction) error {
+		parent := &stubParentTransaction{inner: defaultTransactionFromTest(t, tx), savepointErr: savepointErr}
+		return txScope.Transactor().(*defaultTransactor).runNested(tx.Context(), parent, scope.TransactionOptions{}, func(scope.Scope, scope.Transaction) error {
+			t.Fatal("handler must not run when savepoint fails")
+			return nil
+		})
+	})
+	if !errors.Is(err, savepointErr) {
+		t.Fatalf("runNested savepoint error = %v", err)
+	}
+}
+
+func TestTransactorRunNestedUsesParentContextWhenCallContextNil(t *testing.T) {
+	t.Parallel()
+	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
+	if err := runtimeScope.Session().AutoMigrate(&runRecord{}); err != nil {
+		t.Fatalf("AutoMigrate: %v", err)
+	}
+
+	txCtx := context.WithValue(context.Background(), "nested-ctx", "parent")
+	err := runtimeScope.Transactor().Required(context.Background(), func(txScope scope.Scope, tx scope.Transaction) error {
+		txWithCtx := defaultTransactionFromTest(t, tx)
+		txWithCtx.ctx = txCtx
+		var nestedScopeCtx context.Context
+		innerErr := txScope.Transactor().(*defaultTransactor).runNested(nil, txWithCtx, scope.TransactionOptions{SavepointName: "nil_ctx_sp"}, func(nestedScope scope.Scope, _ scope.Transaction) error {
+			nestedScopeCtx = nestedScope.Context()
+			return nil
+		})
+		if innerErr != nil {
+			return innerErr
+		}
+		if nestedScopeCtx == nil {
+			t.Fatal("expected nested scope context")
+		}
+		if _, ok := scope.TransactionFromContext(nestedScopeCtx); !ok {
+			t.Fatal("expected nested transaction bound to scope context")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Required: %v", err)
+	}
+}
+
+func TestTransactorRunNestedJoinsRollbackCauseErrors(t *testing.T) {
+	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
+	if err := runtimeScope.Session().AutoMigrate(&runRecord{}); err != nil {
+		t.Fatalf("AutoMigrate: %v", err)
+	}
+
+	cause := errors.New("nested rollback cause")
+	rollbackErr := errors.New("rollback to savepoint failed")
+	err := runtimeScope.Transactor().Required(context.Background(), func(txScope scope.Scope, tx scope.Transaction) error {
+		parent := &stubParentTransaction{inner: defaultTransactionFromTest(t, tx), rollbackToErr: rollbackErr}
+		joined := txScope.Transactor().(*defaultTransactor).runNested(tx.Context(), parent, scope.TransactionOptions{SavepointName: "cause_sp"}, func(_ scope.Scope, nestedTx scope.Transaction) error {
+			defaultTransactionFromTest(t, nestedTx).markRollback(cause)
+			return nil
+		})
+		if !errors.Is(joined, cause) || !errors.Is(joined, rollbackErr) {
+			t.Fatalf("runNested joined rollback cause = %v", joined)
+		}
+		return joined
+	})
+	if !errors.Is(err, cause) || !errors.Is(err, rollbackErr) {
+		t.Fatalf("Required joined rollback cause = %v", err)
+	}
 }
 
 func TestTransactorRunNestedJoinsRollbackErrors(t *testing.T) {
