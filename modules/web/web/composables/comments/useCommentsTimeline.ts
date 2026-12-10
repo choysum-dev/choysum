@@ -33,7 +33,7 @@ const RECORD_EVENT_FIELDS = [
 ] as const;
 
 /** Newest-window page size for Comments SearchByRecord. */
-export const CHATTER_PAGE_SIZE = 40;
+export const COMMENTS_PAGE_SIZE = 40;
 
 export type UseCommentsTimelineDeps = {
   getMessageStore?: typeof getMessageStore;
@@ -127,7 +127,7 @@ export function useCommentsTimeline(
   resId: Ref<string | undefined>,
   deps?: UseCommentsTimelineDeps
 ) {
-  const pageSize = Math.max(1, Math.floor(deps?.pageSize ?? CHATTER_PAGE_SIZE));
+  const pageSize = Math.max(1, Math.floor(deps?.pageSize ?? COMMENTS_PAGE_SIZE));
   const entries = ref<CommentsTimelineEntry[]>([]);
   const loading = ref(false);
   const loadingMore = ref(false);
