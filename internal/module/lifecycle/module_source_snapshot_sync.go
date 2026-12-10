@@ -400,11 +400,7 @@ func withModuleIndexWriteRetry(ctx context.Context, runtimeScope scope.Scope, se
 		}
 		return nil
 	}
-
-	if lastErr != nil {
-		return lastErr
-	}
-	return nil
+	return lastErr
 }
 
 func isSQLiteLockError(err error) bool {

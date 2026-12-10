@@ -169,6 +169,15 @@ var prepareUpgradeOriginSwitchFn = func(m *ModuleManager, ctx context.Context, p
 	return m.prepareUpgradeOriginSwitch(ctx, parsed, moduleName, opid)
 }
 
+// writeSeededAppEntryFn writes per-app backend staging entries; tests may inject failures.
+var writeSeededAppEntryFn = writeSeededBundlesEntry
+
+// migrateBaseModuleHook overrides core catalog migration; tests may inject failures.
+var migrateBaseModuleHook func(*ModuleManager) error
+
+// syncModuleSourceSnapshotAfterInstallHook overrides post-meta-install index sync; tests may inject failures.
+var syncModuleSourceSnapshotAfterInstallHook func(*ModuleManager, context.Context, *slog.Logger, []string) error
+
 func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string, distAppDir string) error {
 	select {
 	case <-ctx.Done():
@@ -202,7 +211,7 @@ func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string
 	seeded := buildSeededModuleImports(ptrsForSeed, runtimeOpts.modulesPath)
 	// Ensure-only apps (web) have no persisted ServiceEntryPoint; still emit
 	// dispatcher + stub so BundleInjectAppModels can attach TranslationTerm.
-	entryFilePath, err := writeSeededBundlesEntry(distAppDir, "__choysum_app_entry.ts", seeded)
+	entryFilePath, err := writeSeededAppEntryFn(distAppDir, "__choysum_app_entry.ts", seeded)
 	if err != nil {
 		return xfmt.Errorf("write app entry: %w", err)
 	}
@@ -669,6 +678,9 @@ func releaseLeaseWithContextFallback(runtimeScope scope.Scope, locker statepkg.L
 // migrateBaseModule applies CatalogEntities DDL. Call from install/upgrade of
 // core (and ensureMetaTables cold/bootstrap paths), not from Plan Load/Peek.
 func (m *ModuleManager) migrateBaseModule() error {
+	if migrateBaseModuleHook != nil {
+		return migrateBaseModuleHook(m)
+	}
 	started := time.Now()
 	m.runtimeScope.Logger().Debug("base module entity migration started")
 	if m.runtimeScope == nil || m.runtimeScope.Session() == nil || m.runtimeScope.Session().DB == nil {
@@ -1327,6 +1339,9 @@ func containsModuleName(moduleNames []string, target string) bool {
 }
 
 func (m *ModuleManager) syncModuleSourceSnapshotAfterInstall(ctx context.Context, logger *slog.Logger, moduleNames []string) error {
+	if syncModuleSourceSnapshotAfterInstallHook != nil {
+		return syncModuleSourceSnapshotAfterInstallHook(m, ctx, logger, moduleNames)
+	}
 	if !containsModuleName(moduleNames, "meta") {
 		return nil
 	}
