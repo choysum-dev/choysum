@@ -39,8 +39,8 @@ func TestNormalizeModuleSpecPath(t *testing.T) {
 func TestFindDefaultImportIdentifierByModulePath_MoreGuards(t *testing.T) {
 	t.Parallel()
 	imports := map[string]*parser.Import{
-		"   ":    {ModuleSpecPath: "/virtual/parent", ReferenceIdent: "default"},
-		"Named":  {ModuleSpecPath: "/virtual/parent.ts", ReferenceIdent: "Named"},
+		"   ": {ModuleSpecPath: "/virtual/parent", ReferenceIdent: "default"},
+		"Named": {ModuleSpecPath: "/virtual/parent.ts", ReferenceIdent: "Named"},
 		"Parent": {ModuleSpecPath: "/virtual/parent", ReferenceIdent: "default"},
 		"nil":    nil,
 	}
