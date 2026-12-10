@@ -116,9 +116,7 @@ import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCa
 import {
   formatNotificationMeta,
   formatNotificationTitle,
-  markNotificationReadBestEffort,
-  openNotificationRecord,
-  tryResolveVueRouter,
+  handleNotificationItemClick,
 } from './choyNotificationBellHelpers';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -224,15 +222,8 @@ function handleVisibleChange(open: boolean) {
   }
 }
 
-async function handleItemClick(row: NotificationRow) {
-  if (row.Id == null || String(row.Id).trim() === '') return;
-  // Resolve router lazily so navigation works even if setup ran before the plugin.
-  const { router, route } = tryResolveVueRouter();
-  // Navigate first; mark-read (+ inbox refresh) must not delay opening the record.
-  openNotificationRecord({ row, router, route });
-  if (row.IsRead !== true) {
-    void markNotificationReadBestEffort(markRead, String(row.Id));
-  }
+function handleItemClick(row: NotificationRow): void {
+  handleNotificationItemClick({ row, markRead });
 }
 
 function titleFor(row: NotificationRow): string {

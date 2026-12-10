@@ -45,6 +45,28 @@ export async function markNotificationReadBestEffort(
   }
 }
 
+/**
+ * Bell item click: open the record first, then fire-and-forget mark-read.
+ * Returns whether a navigation attempt was made (router + model/resId present).
+ */
+export function handleNotificationItemClick(args: {
+  row: NotificationRow;
+  markRead: (id: string) => Promise<unknown>;
+  resolveRouter?: typeof tryResolveVueRouter;
+}): boolean {
+  const { row, markRead, resolveRouter = tryResolveVueRouter } = args;
+  if (row.Id == null || String(row.Id).trim() === '') return false;
+  const { router, route } = resolveRouter();
+  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
+  const resId = row.ResId != null ? String(row.ResId).trim() : '';
+  const canNavigate = !!(router && model && resId);
+  openNotificationRecord({ row, router, route });
+  if (row.IsRead !== true) {
+    void markNotificationReadBestEffort(markRead, String(row.Id));
+  }
+  return canNavigate;
+}
+
 /** Title: BodyPreview when present, else model/resId fallback, else generic. */
 export function formatNotificationTitle(
   row: NotificationRow,

@@ -303,6 +303,8 @@ test('message.Notification: buildNotificationBodyPreview truncates and collapses
   expect(preview!.startsWith('HEAD')).toBe(true);
   expect(preview!.includes('TAIL')).toBe(false);
   expect(preview!.endsWith('…')).toBe(true);
+  // maxLen < 2 falls back to the default limit instead of returning only "…".
+  expect(buildNotificationBodyPreview('abcdef', 1)).toBe('abcdef');
 });
 
 test('message.Follower: SearchByRecord returns all followers for a record', async () => {

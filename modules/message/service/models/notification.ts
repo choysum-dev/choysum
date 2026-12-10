@@ -86,8 +86,9 @@ function resolveInboxUserId(): string {
 export function buildNotificationBodyPreview(body: unknown, maxLen = 200): string | null {
   const text = body == null ? '' : String(body).replace(/\s+/g, ' ').trim();
   if (!text) return null;
-  if (text.length <= maxLen) return text;
-  return `${text.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+  const limit = maxLen < 2 ? 200 : maxLen;
+  if (text.length <= limit) return text;
+  return `${text.slice(0, Math.max(0, limit - 1)).trimEnd()}…`;
 }
 
 /**

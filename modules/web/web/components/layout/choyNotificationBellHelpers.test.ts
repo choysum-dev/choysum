@@ -9,6 +9,7 @@ import {
 import {
   formatNotificationMeta,
   formatNotificationTitle,
+  handleNotificationItemClick,
   markNotificationReadBestEffort,
   openNotificationRecord,
   tryResolveVueRouter,
@@ -145,4 +146,56 @@ describe('choyNotificationBellHelpers', () => {
     }, 'n2');
     expect(called).toBe(true);
   });
+
+  test('handleNotificationItemClick opens then marks unread and skips blank ids', async () => {
+    const pushes: unknown[] = [];
+    const routes = [
+      {
+        path: '/partner/partners/:id',
+        name: 'PartnerDetail',
+        meta: { model: 'partner.Partner', pageKind: 'record' },
+        children: [],
+        components: {},
+        instances: {},
+      } as any,
+    ];
+    rebuildModelRouteIndex(routes);
+    const marked: string[] = [];
+    const ok = handleNotificationItemClick({
+      row: {
+        Id: 'n1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        IsRead: false,
+      },
+      markRead: async id => {
+        marked.push(id);
+      },
+      resolveRouter: () => ({
+        router: {
+          push: (to: unknown) => {
+            pushes.push(to);
+          },
+          getRoutes: () => routes,
+        } as any,
+        route: { meta: {}, params: {} },
+      }),
+    });
+    expect(ok).toBe(true);
+    expect(pushes).toEqual(['/partner/partners/p1']);
+    await flushPromisesSoft();
+    expect(marked).toEqual(['n1']);
+
+    expect(
+      handleNotificationItemClick({
+        row: { IsRead: false } as any,
+        markRead: async () => undefined,
+      })
+    ).toBe(false);
+  });
 });
+
+async function flushPromisesSoft(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
