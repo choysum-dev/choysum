@@ -12,7 +12,11 @@ import {
 import Message from '../models/message';
 import Notification from '../models/notification';
 import Follower from '../models/follower';
-import { resolveTargetDisplayName, __setMessageTargetRecordDialForTest } from '../target_record';
+import {
+  resolveTargetDisplayName,
+  resolveTargetLabelFields,
+  __setMessageTargetRecordDialForTest,
+} from '../target_record';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -105,6 +109,41 @@ test('message display_label helpers truncate and compose chrome titles', () => {
   expect(asPlainLabel({ Id: 'u1', Name: 'admin' })).toBe('admin');
   expect(buildFollowerDisplayName({ Id: 'u1', DisplayName: 'admin' }, 'Acme')).toBe('admin · Acme');
   expect(buildFollowerDisplayName({ Id: 'u1' }, { Id: 'r1', Name: 'Target' })).toBe('Target');
+});
+
+test('message target_record: resolveTargetLabelFields falls back to Id-only without ctor', () => {
+  expect(resolveTargetLabelFields('')).toEqual(['Id']);
+  expect(resolveTargetLabelFields('message.DoesNotExistModelXYZ')).toEqual(['Id']);
+  // Known models include DisplayName and/or Name from metadata when available.
+  const partnerFields = resolveTargetLabelFields('partner.Partner');
+  expect(partnerFields[0]).toBe('Id');
+  expect(partnerFields.includes('Id')).toBe(true);
+});
+
+test('message.Follower: ResId without Id does not dial using a display label', async () => {
+  resetRequestContext(AUTHOR_USER_ID);
+  let dialedIds: string[] = [];
+  __setMessageTargetRecordDialForTest(((model: string) => {
+    return {
+      Search: async (condition: any) => {
+        dialedIds.push(String(condition?.[2] ?? ''));
+        return [];
+      },
+    };
+  }) as any);
+  try {
+    const label = await (Follower.prototype as any).computeDisplayName.call({
+      UserId: { Id: AUTHOR_USER_ID, DisplayName: 'admin' },
+      Model: 'partner.Partner',
+      // Expanded-looking object with a Name but no Id — must not dial with "O2M target".
+      ResId: { Name: 'O2M target' },
+    });
+    expect(dialedIds.some(id => id === 'O2M target')).toBe(false);
+    expect(String(label).includes('[object Object]')).toBe(false);
+    expect(label).toBe('admin · partner.Partner');
+  } finally {
+    __setMessageTargetRecordDialForTest(undefined);
+  }
 });
 
 test('message target_record: resolveTargetDisplayName uses dial Search labels', async () => {

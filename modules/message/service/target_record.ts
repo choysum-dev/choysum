@@ -28,23 +28,25 @@ const TARGET_LABEL_FIELDS = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar', '
  * Unknown selection keys throw in the ORM.
  */
 export function resolveTargetLabelFields(modelName: string): string[] {
-  const fallback = ['Id', 'DisplayName'];
+  // Id-only when metadata is unavailable — requesting DisplayName on models that
+  // lack the field throws in ORM selection.
+  const idOnly = ['Id'];
   const ctor = getModelCtorFromGlobalPool(String(modelName || '').trim());
-  if (!ctor) return fallback;
+  if (!ctor) return idOnly;
   try {
     const meta = MetadataStorage.instance.getModelMetadata(ctor as any) as {
       fields?: Map<string, unknown>;
     };
     const fields = meta?.fields;
-    if (!(fields instanceof Map)) return fallback;
+    if (!(fields instanceof Map)) return idOnly;
     const selected: string[] = ['Id'];
     for (const name of TARGET_LABEL_FIELDS) {
       if (name === 'Id') continue;
       if (fields.has(name)) selected.push(name);
     }
-    return selected.length > 1 ? selected : fallback;
+    return selected;
   } catch {
-    return fallback;
+    return idOnly;
   }
 }
 

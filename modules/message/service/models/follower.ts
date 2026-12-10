@@ -244,7 +244,8 @@ export default class Follower extends PolymorphicRecordModel {
     // Browse may inject ManyToOne/Reference as row objects; never String(object).
     const userId = normalizeRefId(this.UserId) || '';
     const model = asPlainLabel(this.Model);
-    const resId = normalizeRefId(this.ResId) || asPlainLabel(this.ResId);
+    // ResId must stay an id; never use a display label as the dial key.
+    const resId = normalizeRefId(this.ResId) || '';
 
     let userLabel = '';
     if (this.UserId && typeof this.UserId === 'object' && !Array.isArray(this.UserId)) {
