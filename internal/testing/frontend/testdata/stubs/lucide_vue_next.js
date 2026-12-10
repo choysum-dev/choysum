@@ -78,6 +78,7 @@ export const ListOrdered = icon('ListOrdered');
 export const Loader2 = icon('Loader2');
 export const LogOut = icon('LogOut');
 export const Menu = icon('Menu');
+export const MessageSquare = icon('MessageSquare');
 export const Minus = icon('Minus');
 export const Monitor = icon('Monitor');
 export const Moon = icon('Moon');
