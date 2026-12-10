@@ -165,6 +165,7 @@ msgstr "加载中..."
 msgctxt "web/components/comments/ChoyComments"
 msgid "No comments yet"
 msgstr "暂无评论"
+
 #: web/components/comments/ChoyComments.vue:308
 msgctxt "web/components/comments/ChoyComments"
 msgid "Record created"
@@ -1610,11 +1611,6 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Mark all read"
 msgstr "全部标为已读"
 
-#: web/components/layout/ChoyNotificationBell.vue:139
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "New notification"
-msgstr "新通知"
-
 #: web/components/layout/ChoyNotificationBell.vue:32
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "No notifications"
@@ -1624,11 +1620,6 @@ msgstr "暂无通知"
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
 msgstr "通知"
-
-#: web/components/layout/ChoyNotificationBell.vue:137
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Update on %s (%s)"
-msgstr "%s (%s) 有更新"
 
 #: web/components/layout/ChoyPageIoMenu.vue:147
 msgctxt "web/components/layout/ChoyPageIoMenu"
@@ -4146,6 +4137,14 @@ msgstr "用户"
 #~ msgctxt "web/components/layout/ChoyConnectivityPill"
 #~ msgid "Retry"
 #~ msgstr "重试"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "New notification"
+#~ msgstr "新通知"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Update on %s (%s)"
+#~ msgstr "%s (%s) 有更新"
 
 #~ msgctxt "web/components/layout/ChoyShellLocaleMenu"
 #~ msgid "Languages"

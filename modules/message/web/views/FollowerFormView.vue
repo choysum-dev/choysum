@@ -16,10 +16,7 @@ SPDX-License-Identifier: Apache-2.0
   >
     <ChoySection :title="_t('Related Record')">
       <ChoyGrid>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="Model" :rules="requiredRules" />
-        </ChoyCol>
-        <ChoyCol>
+        <ChoyCol :span="12">
           <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" :rules="requiredRules" />
         </ChoyCol>
       </ChoyGrid>
@@ -34,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyManyToOneIdField :store="store" prop="SubtypeId" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="CompanyId" />
+          <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
         </ChoyCol>
       </ChoyGrid>
     </ChoySection>
@@ -54,7 +51,6 @@ import {
   ChoyManyToOneIdField,
   ChoyReferenceField,
   ChoySection,
-  ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
 import { followerActions } from './follower_actions';

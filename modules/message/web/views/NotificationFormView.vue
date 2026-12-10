@@ -26,23 +26,20 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyBooleanField :store="store" prop="IsRead" />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="AuthorUid" />
+          <ChoyManyToOneIdField :store="store" prop="AuthorUid" readonly />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="CompanyId" />
+          <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
         </ChoyCol>
         <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" />
+          <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" readonly />
         </ChoyCol>
       </ChoyGrid>
     </ChoySection>
 
     <ChoySection :title="_t('Related Record')">
       <ChoyGrid>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="Model" :rules="requiredRules" />
-        </ChoyCol>
-        <ChoyCol>
+        <ChoyCol :span="12">
           <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" :rules="requiredRules" />
         </ChoyCol>
       </ChoyGrid>

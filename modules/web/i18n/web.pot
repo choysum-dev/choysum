@@ -1662,11 +1662,6 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Mark all read"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:139
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "New notification"
-msgstr ""
-
 #: web/components/layout/ChoyNotificationBell.vue:32
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "No notifications"
@@ -1676,11 +1671,6 @@ msgstr ""
 #: web/components/layout/ChoyNotificationBell.vue:23
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
-msgstr ""
-
-#: web/components/layout/ChoyNotificationBell.vue:137
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Update on %s (%s)"
 msgstr ""
 
 #: web/components/layout/ChoyPageIoMenu.vue:147

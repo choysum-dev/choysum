@@ -22,8 +22,8 @@ SPDX-License-Identifier: Apache-2.0
             :store="store"
             prop="InternalName"
             :rules="requiredRules"
-            :readonly="isDiscussionsSeed"
-            :help="isDiscussionsSeed ? discussionsInternalNameHelp : undefined"
+            :readonly="lockDiscussionsSeed"
+            :help="lockDiscussionsSeed ? discussionsInternalNameHelp : undefined"
           />
         </ChoyCol>
         <ChoyCol>
@@ -72,37 +72,59 @@ const { recordId, viewMode } = props;
 const route = useRoute();
 const { canAction } = usePermission();
 
+/** Existing-record browse of InternalName: pending until known (fail closed for seed locks). */
+const seedLookup = ref<'pending' | 'ready'>('pending');
 const loadedInternalName = ref('');
+let browseSeq = 0;
+
+const existingRecordId = computed(() => {
+  const id = String(props.recordId || route.params.id || '').trim();
+  if (!id || id === 'new') return '';
+  return id;
+});
 
 async function refreshInternalName() {
-  const id = String(props.recordId || route.params.id || '').trim();
-  if (!id || id === 'new') {
+  const id = existingRecordId.value;
+  const seq = ++browseSeq;
+  if (!id) {
+    // Create / copy drafts: unlock InternalName so a copied discussions row can get a new key.
+    seedLookup.value = 'ready';
     loadedInternalName.value = '';
     return;
   }
+  seedLookup.value = 'pending';
+  loadedInternalName.value = '';
   try {
     const row = (await store.Browse(id, ['Id', 'InternalName'])) as Partial<MessageSubtype> | null;
+    if (seq !== browseSeq) return;
     loadedInternalName.value = String(row?.InternalName || '').trim();
+    seedLookup.value = 'ready';
   } catch {
+    if (seq !== browseSeq) return;
+    // Fail closed: keep pending so Delete / InternalName stay locked until classification succeeds.
+    seedLookup.value = 'pending';
     loadedInternalName.value = '';
   }
 }
 
 watch(
-  () => [props.recordId, route.params.id] as const,
+  () => [props.recordId, route.params.id, props.viewMode] as const,
   () => {
     void refreshInternalName();
   },
   { immediate: true },
 );
 
-const isDiscussionsSeed = computed(
-  () => loadedInternalName.value === DISCUSSIONS_INTERNAL_NAME,
-);
+/** Lock InternalName + Delete while lookup is pending, or when the row is the discussions seed. */
+const lockDiscussionsSeed = computed(() => {
+  if (!existingRecordId.value) return false;
+  if (seedLookup.value !== 'ready') return true;
+  return loadedInternalName.value === DISCUSSIONS_INTERNAL_NAME;
+});
 
 function canSubtypeFormAction(actionId: string | undefined): boolean {
   if (!canAction(actionId)) return false;
-  if (actionId === messageSubtypeActions.delete && isDiscussionsSeed.value) return false;
+  if (actionId === messageSubtypeActions.delete && lockDiscussionsSeed.value) return false;
   return true;
 }
 </script>
