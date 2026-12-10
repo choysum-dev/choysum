@@ -23,7 +23,17 @@ import DropdownMenuTrigger from '../vendor/ui/dropdown-menu/DropdownMenuTrigger.
 import NotificationBell from './ChoyNotificationBell.vue';
 
 describe('NotificationBell', () => {
-  const rows = ref<Array<{ Id?: string; Model?: string; ResId?: string; IsRead?: boolean; CreatedAt?: string }>>([]);
+  const rows = ref<
+    Array<{
+      Id?: string;
+      Model?: string;
+      ResId?: string;
+      AuthorUid?: string;
+      BodyPreview?: string;
+      IsRead?: boolean;
+      CreatedAt?: string;
+    }>
+  >([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
   const unreadCount = ref(0);
@@ -224,13 +234,22 @@ describe('NotificationBell', () => {
     mounted.unmount();
 
     rows.value = [
-      { Id: 'n1', Model: 'partner.Partner', ResId: 'p1', IsRead: false, CreatedAt: '2024-01-01T12:00:00.000Z' },
+      {
+        Id: 'n1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        AuthorUid: 'usr_author_________',
+        BodyPreview: 'Hello from comments',
+        IsRead: false,
+        CreatedAt: '2024-01-01T12:00:00.000Z',
+      },
       { Id: 'n2', IsRead: true, CreatedAt: '2024-01-02T12:00:00.000Z' },
     ];
     unreadCount.value = 1;
     mounted = mountBell();
     await flushPromises();
-    expect(mounted.text()).toContain('Update on partner.Partner (p1)');
+    expect(mounted.text()).toContain('Hello from comments');
+    expect(mounted.text()).toContain('usr_author_________');
     expect(mounted.text()).toContain('New notification');
     expect(mounted.text()).toContain('Mark all read');
     mounted.unmount();
@@ -314,6 +333,20 @@ describe('NotificationBell', () => {
     useAuthStore().tokens = null;
     await flushPromises();
     expect(deactivate.calls.length).toBe(0);
+  });
+
+  test('navigates even when markRead fails', async () => {
+    rows.value = [{ Id: 'n_fail', Model: 'partner.Partner', ResId: 'p1', IsRead: false }];
+    unreadCount.value = 1;
+    markRead.mockImplementation(async () => {
+      throw new Error('mark failed');
+    });
+    const mounted = mountBell();
+    await flushPromises();
+    mounted.click('[data-test="notification-item"]');
+    await flushPromises();
+    expect(markRead.calls.length).toBe(1);
+    mounted.unmount();
   });
 
   test('ignores notification clicks without an id', async () => {

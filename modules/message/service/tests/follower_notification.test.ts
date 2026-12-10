@@ -8,6 +8,8 @@ import Message, {
 } from '../models/message';
 import Follower, { __setMessageFollowTargetAuthForTest, __setMessageFollowDialForTest } from '../models/follower';
 import Notification, {
+  NOTIFICATION_BODY_PREVIEW_MAX,
+  buildNotificationBodyPreview,
   __setDiscussionsSubtypeIdForTest,
   __setNotificationMarkAllReadBatchSizeForTest,
   __setNotificationMarkAllReadMaxIterationsForTest,
@@ -239,6 +241,7 @@ test('message.Notification: fan-out denorm fields match source Message', async (
     const model = 'partner.Partner';
     const resId = uid('res');
     const companyId = 'cmp_message_denorm__';
+    const body = 'denorm contract';
 
     await withMessageScope(FOLLOWER_USER_ID, async () => {
       await Follower.Follow({ Model: model, ResId: resId });
@@ -246,15 +249,18 @@ test('message.Notification: fan-out denorm fields match source Message', async (
 
     let messageRow: Partial<Message> = {};
     await withMessageScope(AUTHOR_USER_ID, async () => {
-      // CompanyId is stamped from the Post payload (relation metadata only; no DB FK).
+      // CompanyId is stamped from the session active company (not the Post payload).
+      const jsCtx = ensureRequestContext();
+      jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+      delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+      delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
       messageRow = await Message.Post(
         {
           Model: model,
           ResId: resId,
-          Body: 'denorm contract',
-          CompanyId: companyId,
+          Body: body,
         },
-        ['Id', 'Model', 'ResId', 'AuthorUid', 'CompanyId']
+        ['Id', 'Model', 'ResId', 'AuthorUid', 'CompanyId', 'Body']
       );
       expect(String(messageRow.Id || '')).not.toBe('');
       expect(String(messageRow.CompanyId || '')).toBe(companyId);
@@ -269,7 +275,7 @@ test('message.Notification: fan-out denorm fields match source Message', async (
           ],
         },
         {
-          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'CompanyId', 'IsRead'],
+          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'BodyPreview', 'CompanyId', 'IsRead'],
           limit: 2,
         }
       );
@@ -279,12 +285,52 @@ test('message.Notification: fan-out denorm fields match source Message', async (
       expect(String(note.Model)).toBe(String(messageRow.Model));
       expect(String(note.ResId)).toBe(String(messageRow.ResId));
       expect(String(note.AuthorUid)).toBe(String(messageRow.AuthorUid));
+      expect(String(note.BodyPreview || '')).toBe(body);
       expect(String(note.CompanyId)).toBe(String(messageRow.CompanyId));
       expect(note.IsRead).toBe(false);
     });
   } finally {
     __setMessagePublishTipForTest(undefined);
   }
+});
+
+test('message.Notification: buildNotificationBodyPreview truncates and collapses whitespace', () => {
+  expect(buildNotificationBodyPreview(null)).toBeNull();
+  expect(buildNotificationBodyPreview('   ')).toBeNull();
+  expect(buildNotificationBodyPreview('hello\n\nworld')).toBe('hello world');
+  const long = `${'HEAD'.padEnd(180, 'a')}${'TAIL'.padStart(70, 'z')}`;
+  const preview = buildNotificationBodyPreview(long, 200);
+  expect(preview).toBe(`${'HEAD'.padEnd(180, 'a')}${'z'.repeat(19)}…`);
+  expect(preview!.startsWith('HEAD')).toBe(true);
+  expect(preview!.includes('TAIL')).toBe(false);
+  expect(preview!.endsWith('…')).toBe(true);
+  // maxLen < 2 falls back to the default limit instead of returning only "…".
+  expect(buildNotificationBodyPreview('abcdef', 1)).toBe('abcdef');
+  // Exported helper never exceeds the BodyPreview column size.
+  const huge = 'y'.repeat(NOTIFICATION_BODY_PREVIEW_MAX + 50);
+  const clamped = buildNotificationBodyPreview(huge, NOTIFICATION_BODY_PREVIEW_MAX + 100);
+  expect(clamped!.length).toBe(NOTIFICATION_BODY_PREVIEW_MAX);
+  expect(clamped!.endsWith('…')).toBe(true);
+});
+
+test('message.Follower: SearchByRecord returns all followers for a record', async () => {
+  const model = 'partner.Partner';
+  const resId = uid('res');
+  const otherId = 'usr_msg_other_______';
+
+  await withMessageScope(AUTHOR_USER_ID, async () => {
+    await Follower.Follow({ Model: model, ResId: resId });
+  });
+  await withMessageScope(FOLLOWER_USER_ID, async () => {
+    await Follower.Follow({ Model: model, ResId: resId });
+  });
+  await withMessageScope(otherId, async () => {
+    const rows = await Follower.SearchByRecord(model, resId, ['UserId']);
+    expect(rows).toHaveLength(2);
+    const users = new Set(rows.map(r => String(r.UserId || '')));
+    expect(users.has(AUTHOR_USER_ID)).toBe(true);
+    expect(users.has(FOLLOWER_USER_ID)).toBe(true);
+  });
 });
 
 test('message.Notification: MarkRead and MarkAllRead update inbox rows', async () => {
@@ -545,7 +591,6 @@ test('message.Follower: Follow uses live target Search and session user/company'
       Model: 'partner.Partner',
       ResId: uid('res'),
       Body: 'own thread',
-      CompanyId: companyId,
     });
     const messageId = String((created as any).Id);
     __setMessageFollowTargetAuthForTest(undefined);
@@ -860,7 +905,6 @@ test('message.Notification: MarkRead/SearchInbox/FanOut cover remaining branches
         Model: model,
         ResId: resId,
         Body: 'company empty',
-        CompanyId: '',
       });
       await Message.Post({ Model: model, ResId: resId, Body: 'second for limit' });
     });

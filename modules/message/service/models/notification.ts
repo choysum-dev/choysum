@@ -82,6 +82,19 @@ function resolveInboxUserId(): string {
   return normalized;
 }
 
+/** Column size for Notification.BodyPreview; preview helper never exceeds this. */
+export const NOTIFICATION_BODY_PREVIEW_MAX = 240;
+
+/** Truncates Message.Body for Notification.BodyPreview (fan-out denorm). */
+export function buildNotificationBodyPreview(body: unknown, maxLen = 200): string | null {
+  const text = body == null ? '' : String(body).replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  const requested = maxLen < 2 ? 200 : maxLen;
+  const limit = Math.min(requested, NOTIFICATION_BODY_PREVIEW_MAX);
+  if (text.length <= limit) return text;
+  return `${text.slice(0, Math.max(0, limit - 1)).trimEnd()}…`;
+}
+
 /**
  * In-app notification row for one recipient about one Message on a thread.
  * Table: message_notification.
@@ -141,6 +154,14 @@ export default class Notification extends BaseModel {
   })
   AuthorUid: string | null;
 
+  /** Truncated Message.Body snapshot written at fan-out; Bell reads this instead of Message. */
+  @Field({
+    type: 'varchar',
+    size: 240,
+    string: _lt('Body preview', { scope: 'message.model.Notification.fields' }),
+  })
+  BodyPreview: string | null;
+
   @Field({
     type: 'boolean',
     notNull: true,
@@ -171,7 +192,9 @@ export default class Notification extends BaseModel {
     const condition: QueryCondition<Notification> =
       conditionParts.length === 1 ? conditionParts[0] : { And: conditionParts };
     const searchOptions: SearchOptions<Notification> = {
-      fields: options?.fields ?? ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'IsRead', 'CreatedAt'],
+      fields:
+        options?.fields ??
+        ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'BodyPreview', 'IsRead', 'CreatedAt'],
       orderBy: { field: 'CreatedAt', order: 'desc' },
     };
     if (options?.limit != null && options.limit > 0) {
@@ -261,7 +284,7 @@ export default class Notification extends BaseModel {
   /**
    * Creates Notification rows for record followers and best-effort inbox tips.
    * Called from Message.Post after the Message row is authoritative.
-   * Denormalized Model/ResId/AuthorUid/CompanyId are copied from the Message row.
+   * Denormalized Model/ResId/AuthorUid/CompanyId/BodyPreview are copied from the Message row.
    * Not a gRPC surface (lowercase; in-process only).
    */
   static async fanOutForMessage(created: Partial<Message>): Promise<void> {
@@ -270,6 +293,7 @@ export default class Notification extends BaseModel {
     const resId = String(created.ResId || '').trim();
     const authorUid = String(created.AuthorUid || '').trim();
     if (!messageId || !model || !resId) return;
+    const bodyPreview = buildNotificationBodyPreview(created.Body);
 
     const followers = await Follower.sudo(
       () => Follower.SearchByRecord(model, resId, ['UserId', 'SubtypeId']),
@@ -304,10 +328,11 @@ export default class Notification extends BaseModel {
             Model: model,
             ResId: resId,
             AuthorUid: authorUid || null,
+            BodyPreview: bodyPreview,
             CompanyId: companyId,
             IsRead: false,
           })),
-          ['Id', 'UserId']
+          ['Id', 'UserId', 'BodyPreview']
         ),
       { hint: 'message.Notification.fanOut.create' }
     );

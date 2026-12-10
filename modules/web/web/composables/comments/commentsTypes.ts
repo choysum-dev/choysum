@@ -13,7 +13,7 @@ export type {
 } from '@/web/web/components/comments/commentsTypes';
 
 export type NotificationRow = Partial<
-  Pick<Notification, 'MessageId' | 'Model' | 'ResId' | 'AuthorUid' | 'IsRead'>
+  Pick<Notification, 'MessageId' | 'Model' | 'ResId' | 'AuthorUid' | 'BodyPreview' | 'IsRead'>
 > & {
   Id?: string | null;
   CreatedAt?: Date | string | number | null;

@@ -73,9 +73,9 @@ SPDX-License-Identifier: Apache-2.0
           >
             <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
               <ItemContent>
-                <ItemTitle>{{ formatNotificationTitle(row) }}</ItemTitle>
+                <ItemTitle>{{ titleFor(row) }}</ItemTitle>
                 <ItemDescription>
-                  {{ formatUtcIso(row.CreatedAt, 'YYYY-MM-DD HH:mm') || '' }}
+                  {{ metaFor(row) }}
                 </ItemDescription>
               </ItemContent>
             </Item>
@@ -113,7 +113,11 @@ import {
   type NotificationRow
 } from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
-import { formatUtcIso } from '@/web/web/utils/datetime';
+import {
+  formatNotificationMeta,
+  formatNotificationTitle,
+  handleNotificationItemClick,
+} from './choyNotificationBellHelpers';
 import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'ChoyNotificationBell', inheritAttrs: false });
@@ -218,20 +222,16 @@ function handleVisibleChange(open: boolean) {
   }
 }
 
-function formatNotificationTitle(row: NotificationRow): string {
-  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
-  const resId = row.ResId != null ? String(row.ResId).trim() : '';
-  if (model && resId) {
-    return _t('Update on %s (%s)', model, resId);
-  }
-  return _t('New notification');
+function handleItemClick(row: NotificationRow): void {
+  handleNotificationItemClick({ row, markRead });
 }
 
-async function handleItemClick(row: NotificationRow) {
-  if (row.Id == null || String(row.Id).trim() === '') return;
-  if (row.IsRead !== true) {
-    await markRead(String(row.Id));
-  }
+function titleFor(row: NotificationRow): string {
+  return formatNotificationTitle(row, _t);
+}
+
+function metaFor(row: NotificationRow): string {
+  return formatNotificationMeta(row);
 }
 </script>
 
