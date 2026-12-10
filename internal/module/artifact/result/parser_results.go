@@ -10,6 +10,10 @@ import (
 var (
 	parserResultsByBuildResult sync.Map
 	buildResultFinalizers      sync.Map
+	parserResultsFinalizer     = func(v *BuildResult) {
+		parserResultsByBuildResult.Delete(v)
+		buildResultFinalizers.Delete(v)
+	}
 )
 
 func WithParserResults(result *BuildResult, parserResults []*parser.ParserResult) *BuildResult {
@@ -24,10 +28,7 @@ func WithParserResults(result *BuildResult, parserResults []*parser.ParserResult
 	}
 
 	if _, loaded := buildResultFinalizers.LoadOrStore(result, struct{}{}); !loaded {
-		runtime.SetFinalizer(result, func(v *BuildResult) {
-			parserResultsByBuildResult.Delete(v)
-			buildResultFinalizers.Delete(v)
-		})
+		runtime.SetFinalizer(result, parserResultsFinalizer)
 	}
 
 	return result
