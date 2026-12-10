@@ -5,6 +5,7 @@ package generator
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -16,8 +17,14 @@ var (
 	filepathRelFn               = filepath.Rel
 	osMkdirAllFn                = os.MkdirAll
 	osWriteFileFn               = os.WriteFile
+	osReadFileFn                = os.ReadFile
 	jsonMarshalIndentTSConfigFn = func(v any) ([]byte, error) {
 		return json.MarshalIndent(v, "", "  ")
 	}
 	stagingWriteFileAtomicFn = staging.WriteFileAtomic
+	stagingWithStagingDirFn  = staging.WithStagingDir
+	readProtoAssetFn         = func(name string) ([]byte, error) { return protoFS.ReadFile(name) }
+	protoFSWalkDirFn         = func(root string, fn fs.WalkDirFunc) error { return fs.WalkDir(protoFS, root, fn) }
+	filepathWalkDirFn        = filepath.WalkDir
+	jsonMarshalFn            = json.Marshal
 )

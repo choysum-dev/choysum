@@ -1,0 +1,8 @@
+github.com/choysum-dev/choysum/internal/module/artifact/generate/protobuf.go:88.5,89.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/protobuf.go:251.5,252.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/protobuf.go:254.5,255.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/protobuf.go:312.4,313.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/serviceclient.go:86.4,87.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/serviceclient.go:188.4,189.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/serviceclient.go:192.4,193.1
+github.com/choysum-dev/choysum/internal/module/artifact/generate/serviceclient.go:200.4,201.1

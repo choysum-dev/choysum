@@ -9,7 +9,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -18,7 +17,6 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/esbplugins"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/ettle/strcase"
@@ -392,7 +390,7 @@ func stripSelectionLabelTextJSON(raw string) string {
 		}
 		out = append(out, clean)
 	}
-	encoded, err := json.Marshal(out)
+	encoded, err := jsonMarshalFn(out)
 	if err != nil {
 		return raw
 	}
@@ -528,7 +526,7 @@ func (g *webApiStoreGenerator) generate(ctx context.Context, app *meta.Applicati
 	outDir, _ := filepath.Abs(filepath.Join(modulesWebDir, "stores"))
 
 	writeTo := func(dir string) error {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := osMkdirAllFn(dir, 0o755); err != nil {
 			return err
 		}
 		// Generate a standalone store file for each model.
@@ -573,7 +571,7 @@ func (g *webApiStoreGenerator) generate(ctx context.Context, app *meta.Applicati
 
 			// Write the file.
 			storeFileStage := filepath.Join(dir, strcase.ToSnake(model.Name)+".ts")
-			if err := os.WriteFile(storeFileStage, buf.Bytes(), 0644); err != nil {
+			if err := osWriteFileFn(storeFileStage, buf.Bytes(), 0644); err != nil {
 				return err
 			}
 			OutPaths = append(OutPaths, filepath.Join(outDir, strcase.ToSnake(model.Name)+".ts"))
@@ -591,7 +589,7 @@ func (g *webApiStoreGenerator) generate(ctx context.Context, app *meta.Applicati
 		}
 
 		indexStage := filepath.Join(dir, "index.ts")
-		if err := os.WriteFile(indexStage, indexBuf.Bytes(), 0644); err != nil {
+		if err := osWriteFileFn(indexStage, indexBuf.Bytes(), 0644); err != nil {
 			return err
 		}
 		OutPaths = append(OutPaths, filepath.Join(outDir, "index.ts"))
@@ -603,7 +601,7 @@ func (g *webApiStoreGenerator) generate(ctx context.Context, app *meta.Applicati
 			return nil, err
 		}
 	} else {
-		if err := staging.WithStagingDir(ctx, outDir, func(stagingDir string) error {
+		if err := stagingWithStagingDirFn(ctx, outDir, func(stagingDir string) error {
 			return writeTo(stagingDir)
 		}); err != nil {
 			return nil, err

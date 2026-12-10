@@ -115,9 +115,6 @@ func selectSameNameModelsInPrimaryExtensionChain(models []*meta.Model) []*meta.M
 
 	neighbors := make(map[string][]string, len(byPath))
 	for _, m := range byPath {
-		if m == nil || m.Path == "" {
-			continue
-		}
 		if parent := strings.TrimSpace(m.Extends); parent != "" {
 			if _, ok := byPath[parent]; ok {
 				neighbors[m.Path] = append(neighbors[m.Path], parent)
@@ -148,9 +145,6 @@ func selectSameNameModelsInPrimaryExtensionChain(models []*meta.Model) []*meta.M
 			continue
 		}
 		if m.Path == "" {
-			if m == anchor {
-				out = append(out, m)
-			}
 			continue
 		}
 		if connected[m.Path] {
