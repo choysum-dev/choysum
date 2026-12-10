@@ -12,7 +12,28 @@ import { MessageErrCode, newMessageError } from '../error';
 import { asPlainLabel, buildChannelDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import { resolveTargetDisplayName } from '../target_record';
+import {
+  createChannel as lifecycleCreateChannel,
+  getOrCreateChat as lifecycleGetOrCreateChat,
+  inviteToChannel as lifecycleInvite,
+  joinChannel as lifecycleJoin,
+  kickFromChannel as lifecycleKick,
+  leaveChannel as lifecycleLeave,
+  type ChannelLifecycleIdReq,
+  type CreateChannelReq,
+  type GetOrCreateChatReq,
+  type InviteToChannelReq,
+  type KickFromChannelReq,
+} from '../_channel_lifecycle';
 import ChannelMember from './channel_member';
+
+export type {
+  ChannelLifecycleIdReq,
+  CreateChannelReq,
+  GetOrCreateChatReq,
+  InviteToChannelReq,
+  KickFromChannelReq,
+} from '../_channel_lifecycle';
 
 /** V1 Channel.ChannelType values (aligned with Odoo discuss.channel.channel_type). */
 export const CHANNEL_TYPES = ['chat', 'channel', 'group'] as const;
@@ -403,5 +424,53 @@ export default class Channel extends BaseModel {
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
     rejectImmutableChannelFields(values as Record<string, unknown>);
     return await super.UpdateById<C, F>(id, values, returnFields, options);
+  }
+
+  /**
+   * Get or create a private chat with PeerUserId (both members + Follow).
+   */
+  public static async GetOrCreateChat(
+    req: GetOrCreateChatReq,
+    fields?: FieldSelection<Channel>
+  ): Promise<Channel> {
+    return await lifecycleGetOrCreateChat(req, fields);
+  }
+
+  /**
+   * Create a channel or group; caller becomes first member and Follows.
+   */
+  public static async CreateChannel(
+    req: CreateChannelReq,
+    fields?: FieldSelection<Channel>
+  ): Promise<Channel> {
+    return await lifecycleCreateChannel(req, fields);
+  }
+
+  /**
+   * Join a ChannelType=channel (self member + Follow).
+   */
+  public static async Join(req: ChannelLifecycleIdReq, fields?: FieldSelection<Channel>): Promise<Channel> {
+    return await lifecycleJoin(req, fields);
+  }
+
+  /**
+   * Leave the channel (remove own membership + Unfollow).
+   */
+  public static async Leave(req: ChannelLifecycleIdReq): Promise<number> {
+    return await lifecycleLeave(req);
+  }
+
+  /**
+   * Invite users into a channel/group (caller must be a member).
+   */
+  public static async Invite(req: InviteToChannelReq, fields?: FieldSelection<Channel>): Promise<Channel> {
+    return await lifecycleInvite(req, fields);
+  }
+
+  /**
+   * Kick a user from a channel/group (caller must be a member).
+   */
+  public static async Kick(req: KickFromChannelReq): Promise<number> {
+    return await lifecycleKick(req);
   }
 }
