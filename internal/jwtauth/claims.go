@@ -70,7 +70,7 @@ func (c *Claims) ToIdentity() *Identity {
 
 // FromToken parses Claims from a JWT token.
 func FromToken(tokenString string, keyFunc jwt.Keyfunc) (*Claims, error) {
-	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, keyFunc)
+	token, err := jwtParseWithClaimsFn(tokenString, &Claims{}, keyFunc)
 
 	// Handle parsing errors.
 	if err != nil {

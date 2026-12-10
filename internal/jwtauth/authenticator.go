@@ -182,14 +182,14 @@ func (a *JwtAuthenticator) CreateTokens(ctx context.Context, userID string, meta
 
 	// Sign the access token.
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodRS256, accessClaims)
-	accessTokenString, err := accessToken.SignedString(privateKey)
+	accessTokenString, err := jwtTokenSignedStringFn(accessToken, privateKey)
 	if err != nil {
 		return nil, autherrors.WrapAuthError(err, autherrors.ErrTokenSigningFailed, "failed to sign access token")
 	}
 
 	// Sign the refresh token.
 	refreshToken := jwt.NewWithClaims(jwt.SigningMethodRS256, refreshClaims)
-	refreshTokenString, err := refreshToken.SignedString(privateKey)
+	refreshTokenString, err := jwtTokenSignedStringFn(refreshToken, privateKey)
 	if err != nil {
 		return nil, autherrors.WrapAuthError(err, autherrors.ErrTokenSigningFailed, "failed to sign refresh token")
 	}
