@@ -22,6 +22,11 @@ export {
   assertChatPairKeyFormat,
   buildChatPairKey,
   CHANNEL_TYPES,
+  type ChannelLifecycleIdReq,
   type ChannelTypeLiteral,
+  type CreateChannelReq,
+  type GetOrCreateChatReq,
+  type InviteToChannelReq,
+  type KickFromChannelReq,
 } from './channel';
 export { default as ChannelMember } from './channel_member';

@@ -1,0 +1,297 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import Channel from '../models/channel';
+import ChannelMember from '../models/channel_member';
+import Follower from '../models/follower';
+import { MessageErrCode, isMessageError } from '../error';
+import { withUser } from '@/core/service/api/context';
+
+const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
+const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
+const USER_A = 'usr_life_a___________';
+const USER_B = 'usr_life_b___________';
+const USER_C = 'usr_life_c___________';
+
+function ensureRequestContext(): any {
+  const root: any = (globalThis as any).$choysum ?? {};
+  if (!root.request) root.request = {};
+  if (!root.request.context) root.request.context = {};
+  const jsCtx = root.request.context;
+  if (!jsCtx.ctx) jsCtx.ctx = {};
+  if (!jsCtx.req) jsCtx.req = {};
+  if (!jsCtx.identity) jsCtx.identity = {};
+  (globalThis as any).$choysum = root;
+  return jsCtx;
+}
+
+const RECORD_RULES = [
+  'message.Channel:read',
+  'message.Channel:write',
+  'message.Channel:create',
+  'message.Channel:delete',
+  'Channel:read',
+  'Channel:write',
+  'Channel:create',
+  'Channel:delete',
+  'message.ChannelMember:read',
+  'message.ChannelMember:write',
+  'message.ChannelMember:create',
+  'message.ChannelMember:delete',
+  'ChannelMember:read',
+  'ChannelMember:write',
+  'ChannelMember:create',
+  'ChannelMember:delete',
+  'message.Follower:read',
+  'message.Follower:write',
+  'message.Follower:create',
+  'message.Follower:delete',
+  'Follower:read',
+  'Follower:write',
+  'Follower:create',
+  'Follower:delete',
+];
+
+function resetRequestContext(userId: string): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx = {};
+  jsCtx.req = {
+    depth: 0,
+    companyMode: 'skip',
+    fieldRuleMode: 'skip',
+    recordRuleMode: 'allowlist',
+    recordRuleAllow: RECORD_RULES,
+  };
+  jsCtx.identity = { userId };
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
+
+async function memberUserIds(channelId: string): Promise<string[]> {
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId]] },
+    { fields: ['UserId'], limit: 20 }
+  );
+  return rows.map(r => String((r as ChannelMember).UserId || '').trim()).filter(Boolean).sort();
+}
+
+async function followerUserIds(channelId: string): Promise<string[]> {
+  const rows = await Follower.Search(
+    {
+      And: [
+        ['Model', '=', 'message.Channel'],
+        ['ResId', '=', channelId],
+      ],
+    },
+    { fields: ['UserId'], limit: 20 }
+  );
+  return rows.map(r => String((r as Follower).UserId || '').trim()).filter(Boolean).sort();
+}
+
+test('message.Channel.GetOrCreateChat: creates shared chat and is idempotent', async () => {
+  resetRequestContext(USER_A);
+  const first = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id', 'ChannelType', 'ChatPairKey'] as any);
+  expect(String((first as any).ChannelType)).toBe('chat');
+  expect(String((first as any).ChatPairKey).includes(USER_A)).toBe(true);
+  const channelId = String((first as any).Id);
+
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+
+  const again = await withUser(USER_B, () =>
+    Channel.GetOrCreateChat({ PeerUserId: USER_A }, ['Id', 'ChatPairKey'] as any)
+  );
+  expect(String((again as any).Id)).toBe(channelId);
+});
+
+test('message.Channel.GetOrCreateChat: rejects self peer', async () => {
+  resetRequestContext(USER_A);
+  let err: unknown;
+  try {
+    await Channel.GetOrCreateChat({ PeerUserId: USER_A } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel.CreateChannel: channel/group + invite/kick/leave gates', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel(
+    { Name: 'Ops', ChannelType: 'channel', MemberUserIds: [USER_B] },
+    ['Id', 'ChannelType', 'Name'] as any
+  );
+  const channelId = String((channel as any).Id);
+  expect(String((channel as any).ChannelType)).toBe('channel');
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+
+  await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B, USER_C].sort());
+
+  await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+
+  await withUser(USER_B, () => Channel.Leave({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A]);
+
+  const group = await Channel.CreateChannel({ Name: 'Private', ChannelType: 'group' }, ['Id'] as any);
+  const groupId = String((group as any).Id);
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Join({ ChannelId: groupId }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+
+  await Channel.Invite({ ChannelId: groupId, UserIds: [USER_B, USER_C] });
+  expect(await memberUserIds(groupId)).toEqual([USER_A, USER_B, USER_C].sort());
+});
+
+test('message.Channel lifecycle: chat forbids Join/Invite/Kick', async () => {
+  resetRequestContext(USER_A);
+  const chat = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id'] as any);
+  const channelId = String((chat as any).Id);
+
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+
+  err = undefined;
+  try {
+    await Channel.Invite({ ChannelId: channelId, UserIds: [USER_C] });
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+
+  err = undefined;
+  try {
+    await Channel.Kick({ ChannelId: channelId, UserId: USER_B });
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+});
+
+test('message.Channel.CreateChannel: rejects chat type', async () => {
+  resetRequestContext(USER_A);
+  let err: unknown;
+  try {
+    await Channel.CreateChannel({ Name: 'x', ChannelType: 'chat' as any });
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel Invite/Kick: non-member is PERMISSION_DENIED', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel({ Name: 'Guarded', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Invite({ ChannelId: channelId, UserIds: [USER_B] }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+
+  err = undefined;
+  try {
+    await withUser(USER_C, () => Channel.Kick({ ChannelId: channelId, UserId: USER_A }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+});
+
+test('message.Channel Join: company-scoped channel requires matching active company', async () => {
+  resetRequestContext(USER_A);
+  const companyA = 'cmp_life_a___________';
+  const companyB = 'cmp_life_b___________';
+  const jsCtx = ensureRequestContext();
+  const setActiveCompany = (companyId: string) => {
+    jsCtx.ctx = { ...(jsCtx.ctx || {}), activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  };
+  setActiveCompany(companyA);
+  jsCtx.req.companyMode = 'skip';
+
+  const channel = await Channel.CreateChannel({ Name: 'ScopedOps', ChannelType: 'channel' }, [
+    'Id',
+    'CompanyId',
+  ] as any);
+  const channelId = String((channel as any).Id);
+  expect(String((channel as any).CompanyId || '')).toBe(companyA);
+
+  setActiveCompany(companyB);
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+
+  setActiveCompany(companyA);
+  await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+});
+
+test('message.Channel Leave then Join restores soft-deleted membership + follower', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel(
+    { Name: 'RestoreMe', ChannelType: 'channel', MemberUserIds: [USER_B] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+
+  await withUser(USER_B, () => Channel.Leave({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A]);
+  expect(await followerUserIds(channelId)).toEqual([USER_A]);
+
+  await withUser(USER_B, () => Channel.Join({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+});
+
+test('message.Channel Kick of non-member is a no-op (does not unfollow strangers)', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel({ Name: 'KickNoop', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+
+  // USER_C follows the channel without membership (stray subscription).
+  await Follower.sudo(
+    () =>
+      Follower.Create(
+        {
+          Model: 'message.Channel',
+          ResId: channelId,
+          UserId: USER_C,
+          SubtypeId: null,
+          CompanyId: null,
+        } as any,
+        ['Id'] as any
+      ),
+    { hint: 'test.strayFollower' }
+  );
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+
+  const kicked = await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
+  expect(kicked).toBe(0);
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+});

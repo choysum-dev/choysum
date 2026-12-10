@@ -1,0 +1,658 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
+import type { FieldSelection } from '@/core/service/api/selection';
+import type { QueryCondition } from '@/core/service/api/query';
+import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
+import { GrpcCode, MessageErrCode, newMessageError } from './error';
+import Channel, { assertChannelType, buildChatPairKey, type ChannelTypeLiteral } from './models/channel';
+import ChannelMember from './models/channel_member';
+import Follower from './models/follower';
+
+export const CHANNEL_HOST_MODEL = 'message.Channel';
+
+export const DEFAULT_CHANNEL_LIFECYCLE_FIELDS = [
+  'Id',
+  'Name',
+  'ChannelType',
+  'Description',
+  'Active',
+  'ChatPairKey',
+  'CompanyId',
+  'DisplayName',
+] as const satisfies FieldSelection<Channel>;
+
+export type GetOrCreateChatReq = {
+  PeerUserId: string;
+};
+
+export type CreateChannelReq = {
+  Name: string;
+  ChannelType: 'channel' | 'group';
+  Description?: string | null;
+  MemberUserIds?: string[] | null;
+};
+
+export type ChannelLifecycleIdReq = {
+  ChannelId: string;
+};
+
+export type InviteToChannelReq = {
+  ChannelId: string;
+  UserIds: string[];
+};
+
+export type KickFromChannelReq = {
+  ChannelId: string;
+  UserId: string;
+};
+
+function requireSessionUserId(verb: string): string {
+  const userId = normalizeLooseOptionalText(getUserId());
+  if (!userId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: `${verb} requires a user identity`,
+    });
+  }
+  return userId;
+}
+
+function sessionCompanyId(): string | null {
+  return normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
+}
+
+function channelCompanyId(row: { CompanyId?: unknown }): string | null {
+  return normalizeLooseOptionalText(row.CompanyId) ?? null;
+}
+
+function isDeletedRow(row: { DeletedAt?: Date | string | number | null }): boolean {
+  const deletedAt = row.DeletedAt;
+  if (deletedAt == null || deletedAt === '') return false;
+  if (deletedAt instanceof Date) return !Number.isNaN(deletedAt.getTime());
+  return true;
+}
+
+function isUniqueConstraintError(err: unknown): boolean {
+  const msg =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : String(err);
+  return /unique constraint|unique index|duplicate key|duplicate entry|UNIQUE constraint failed/i.test(msg);
+}
+
+function chatPairCondition(pairKey: string, companyId: string | null): QueryCondition<Channel> {
+  if (companyId == null || companyId === '') {
+    return { And: [['ChatPairKey', '=', pairKey], ['CompanyId', 'is', null]] } as QueryCondition<Channel>;
+  }
+  return { And: [['ChatPairKey', '=', pairKey], ['CompanyId', '=', companyId]] } as QueryCondition<Channel>;
+}
+
+async function loadChannelRow(channelId: string): Promise<Channel> {
+  const rows = await Channel.sudo(
+    () =>
+      Channel.Search({ And: [['Id', '=', channelId]] }, {
+        fields: ['Id', 'Name', 'ChannelType', 'CompanyId', 'ChatPairKey', 'Active', 'DeletedAt'],
+        limit: 1,
+        withDeleted: true,
+      }),
+    { hint: 'message.Channel.lifecycle.load' }
+  );
+  if (rows.length === 0 || isDeletedRow(rows[0] as Channel & { DeletedAt?: unknown })) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel not found',
+    });
+  }
+  return rows[0] as Channel;
+}
+
+/**
+ * Company-scoped channels are only joinable when the session active company matches.
+ * Null-company channels stay globally joinable (membership still gates browse).
+ */
+function assertJoinCompanyAllowed(channel: Channel): void {
+  const required = channelCompanyId(channel);
+  if (required == null) return;
+  const active = sessionCompanyId();
+  if (active !== required) {
+    throw newMessageError({
+      code: MessageErrCode.PERMISSION_DENIED,
+      message: 'Join requires the channel company as the active company',
+    }).withGrpcCode(GrpcCode.PermissionDenied);
+  }
+}
+
+async function assertCallerIsMember(channelId: string, userId: string): Promise<void> {
+  const rows = await withPermissionGraphBypass(async () =>
+    ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+          { fields: ['Id'], limit: 1 }
+        ),
+      { hint: 'message.Channel.lifecycle.assertMember' }
+    )
+  );
+  if (rows.length === 0) {
+    throw newMessageError({
+      code: MessageErrCode.PERMISSION_DENIED,
+      message: 'Caller is not a member of this Channel',
+    }).withGrpcCode(GrpcCode.PermissionDenied);
+  }
+}
+
+/**
+ * Upserts a Channel follower whose CompanyId matches the channel (not the actor session).
+ * Uses companyMode=skip so invite/kick work across the remover's enabled companies.
+ */
+async function followAsUser(userId: string, channelId: string, companyId: string | null): Promise<void> {
+  await withPermissionGraphBypass(async () => {
+    await Follower.sudo(
+      async () => {
+        const existing = await Follower.Search(
+          {
+            And: [
+              ['Model', '=', CHANNEL_HOST_MODEL],
+              ['ResId', '=', channelId],
+              ['UserId', '=', userId],
+            ],
+          },
+          { fields: ['Id', 'CompanyId', 'DeletedAt'], limit: 20, withDeleted: true }
+        );
+        if (existing.length > 0) {
+          for (const row of existing) {
+            const id = String((row as Follower).Id || '').trim();
+            if (!id) continue;
+            const deleted = isDeletedRow(row as Follower & { DeletedAt?: unknown });
+            const currentCompany = channelCompanyId(row as Follower);
+            if (!deleted && currentCompany === companyId) continue;
+            const values: Record<string, unknown> = { CompanyId: companyId };
+            if (deleted) values.DeletedAt = null;
+            await Follower.UpdateById(
+              id,
+              values as never,
+              ['Id'] as never,
+              deleted ? { withDeleted: true } : undefined
+            );
+          }
+          return;
+        }
+
+        try {
+          await Follower.Create(
+            {
+              Model: CHANNEL_HOST_MODEL,
+              ResId: channelId,
+              UserId: userId,
+              SubtypeId: null,
+              CompanyId: companyId,
+            } as never,
+            ['Id'] as never
+          );
+        } catch (err) {
+          if (!isUniqueConstraintError(err)) throw err;
+          const raced = await Follower.Search(
+            {
+              And: [
+                ['Model', '=', CHANNEL_HOST_MODEL],
+                ['ResId', '=', channelId],
+                ['UserId', '=', userId],
+              ],
+            },
+            { fields: ['Id', 'CompanyId', 'DeletedAt'], limit: 20, withDeleted: true }
+          );
+          if (raced.length === 0) throw err;
+          for (const row of raced) {
+            const id = String((row as Follower).Id || '').trim();
+            if (!id) continue;
+            const deleted = isDeletedRow(row as Follower & { DeletedAt?: unknown });
+            const values: Record<string, unknown> = { CompanyId: companyId };
+            if (deleted) values.DeletedAt = null;
+            await Follower.UpdateById(
+              id,
+              values as never,
+              ['Id'] as never,
+              deleted ? { withDeleted: true } : undefined
+            );
+          }
+        }
+      },
+      { hint: 'message.Channel.lifecycle.follow' }
+    );
+  });
+}
+
+async function unfollowAsUser(userId: string, channelId: string): Promise<void> {
+  await withPermissionGraphBypass(async () => {
+    await Follower.sudo(
+      async () => {
+        const rows = await Follower.Search(
+          {
+            And: [
+              ['Model', '=', CHANNEL_HOST_MODEL],
+              ['ResId', '=', channelId],
+              ['UserId', '=', userId],
+            ],
+          },
+          { fields: ['Id'], limit: 100 }
+        );
+        for (const row of rows) {
+          const id = String((row as Follower).Id || '').trim();
+          if (!id) continue;
+          await Follower.DeleteById(id);
+        }
+      },
+      { hint: 'message.Channel.lifecycle.unfollow' }
+    );
+  });
+}
+
+/**
+ * Ensures a ChannelMember row exists for (channel, user), restoring soft-deleted rows.
+ * Then Follows as that user with the channel's CompanyId.
+ */
+export async function ensureMemberAndFollow(
+  channelId: string,
+  userId: string,
+  companyId?: string | null
+): Promise<void> {
+  const resolvedCompanyId =
+    companyId !== undefined ? companyId : channelCompanyId(await loadChannelRow(channelId));
+
+  await withPermissionGraphBypass(async () => {
+    const existing = await ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+          { fields: ['Id', 'DeletedAt'], limit: 1, withDeleted: true }
+        ),
+      { hint: 'message.Channel.lifecycle.findMember' }
+    );
+    if (existing.length > 0) {
+      const row = existing[0] as ChannelMember & { DeletedAt?: unknown };
+      const id = String(row.Id || '').trim();
+      if (id && isDeletedRow(row)) {
+        await ChannelMember.sudo(
+          () =>
+            ChannelMember.UpdateById(
+              id,
+              { DeletedAt: null } as never,
+              ['Id'] as never,
+              { withDeleted: true }
+            ),
+          { hint: 'message.Channel.lifecycle.restoreMember' }
+        );
+      }
+    } else {
+      try {
+        await ChannelMember.sudo(
+          () => ChannelMember.Create({ ChannelId: channelId, UserId: userId } as never, ['Id'] as never),
+          { hint: 'message.Channel.lifecycle.createMember' }
+        );
+      } catch (err) {
+        if (!isUniqueConstraintError(err)) throw err;
+        const raced = await ChannelMember.sudo(
+          () =>
+            ChannelMember.Search(
+              { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+              { fields: ['Id', 'DeletedAt'], limit: 1, withDeleted: true }
+            ),
+          { hint: 'message.Channel.lifecycle.createMemberRace' }
+        );
+        if (raced.length === 0) throw err;
+        const row = raced[0] as ChannelMember & { DeletedAt?: unknown };
+        const id = String(row.Id || '').trim();
+        if (id && isDeletedRow(row)) {
+          await ChannelMember.sudo(
+            () =>
+              ChannelMember.UpdateById(
+                id,
+                { DeletedAt: null } as never,
+                ['Id'] as never,
+                { withDeleted: true }
+              ),
+            { hint: 'message.Channel.lifecycle.createMemberRaceRestore' }
+          );
+        }
+      }
+    }
+  });
+
+  await followAsUser(userId, channelId, resolvedCompanyId);
+}
+
+async function removeMemberAndUnfollow(channelId: string, userId: string): Promise<boolean> {
+  const removed = await withPermissionGraphBypass(async () => {
+    const rows = await ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+          { fields: ['Id'], limit: 10 }
+        ),
+      { hint: 'message.Channel.lifecycle.findMemberForRemove' }
+    );
+    let count = 0;
+    for (const row of rows) {
+      const id = String((row as ChannelMember).Id || '').trim();
+      if (!id) continue;
+      await ChannelMember.sudo(() => ChannelMember.DeleteById(id), {
+        hint: 'message.Channel.lifecycle.deleteMember',
+      });
+      count += 1;
+    }
+    return count;
+  });
+  if (removed === 0) return false;
+  await unfollowAsUser(userId, channelId);
+  return true;
+}
+
+async function returnChannel<F extends FieldSelection<Channel>>(
+  channelId: string,
+  fields?: F
+): Promise<Channel> {
+  const selection = (fields ?? [...DEFAULT_CHANNEL_LIFECYCLE_FIELDS]) as FieldSelection<Channel>;
+  const rows = await Channel.sudo(
+    () => Channel.Search({ And: [['Id', '=', channelId]] }, { fields: selection, limit: 1 }),
+    { hint: 'message.Channel.lifecycle.return' }
+  );
+  if (rows.length === 0) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel not found after lifecycle write',
+    });
+  }
+  return rows[0] as Channel;
+}
+
+function normalizeUserIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    const id = normalizeLooseOptionalText(item) ?? '';
+    if (id) out.push(id);
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * Get or create a private chat for the session user and PeerUserId.
+ */
+export async function getOrCreateChat(
+  req: GetOrCreateChatReq,
+  fields?: FieldSelection<Channel>
+): Promise<Channel> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'GetOrCreateChat requires a payload' });
+  }
+  const selfId = requireSessionUserId('GetOrCreateChat');
+  const peerId = normalizeLooseOptionalText(req.PeerUserId) ?? '';
+  if (!peerId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat requires PeerUserId',
+    });
+  }
+  if (peerId === selfId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat PeerUserId must be a different user',
+    });
+  }
+
+  const pairKey = buildChatPairKey(selfId, peerId);
+  const companyId = sessionCompanyId();
+  const existing = await Channel.sudo(
+    () =>
+      Channel.Search(chatPairCondition(pairKey, companyId), {
+        fields: ['Id', 'ChannelType', 'DeletedAt', 'Active', 'CompanyId'],
+        limit: 1,
+        withDeleted: true,
+      }),
+    { hint: 'message.Channel.GetOrCreateChat.find' }
+  );
+
+  let channelId = '';
+  if (existing.length > 0) {
+    const row = existing[0] as Channel & { DeletedAt?: unknown };
+    channelId = String(row.Id || '').trim();
+    if (channelId && isDeletedRow(row)) {
+      await Channel.sudo(
+        () =>
+          Channel.UpdateById(
+            channelId,
+            { DeletedAt: null, Active: true } as never,
+            ['Id'] as never,
+            { withDeleted: true }
+          ),
+        { hint: 'message.Channel.GetOrCreateChat.restore' }
+      );
+    }
+  } else {
+    try {
+      const created = await Channel.sudo(
+        () =>
+          Channel.withSavepoint(
+            () =>
+              Channel.Create(
+                {
+                  Name: `chat:${pairKey}`,
+                  ChannelType: 'chat',
+                  ChatPairKey: pairKey,
+                  CompanyId: companyId,
+                  Active: true,
+                } as never,
+                ['Id'] as never
+              ),
+            'message_channel_get_or_create_chat'
+          ),
+        { hint: 'message.Channel.GetOrCreateChat.create' }
+      );
+      channelId = String((created as Channel).Id || '').trim();
+    } catch (err) {
+      // Unique race: another request created the same pair; re-load after savepoint rollback.
+      const raced = await Channel.sudo(
+        () =>
+          Channel.Search(chatPairCondition(pairKey, companyId), {
+            fields: ['Id', 'DeletedAt', 'CompanyId'],
+            limit: 1,
+            withDeleted: true,
+          }),
+        { hint: 'message.Channel.GetOrCreateChat.race' }
+      );
+      if (raced.length === 0) throw err;
+      const row = raced[0] as Channel & { DeletedAt?: unknown };
+      channelId = String(row.Id || '').trim();
+      if (channelId && isDeletedRow(row)) {
+        await Channel.sudo(
+          () =>
+            Channel.UpdateById(
+              channelId,
+              { DeletedAt: null, Active: true } as never,
+              ['Id'] as never,
+              { withDeleted: true }
+            ),
+          { hint: 'message.Channel.GetOrCreateChat.raceRestore' }
+        );
+      }
+    }
+  }
+  if (!channelId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat failed to resolve Channel id',
+    });
+  }
+
+  await ensureMemberAndFollow(channelId, selfId, companyId);
+  await ensureMemberAndFollow(channelId, peerId, companyId);
+  return await returnChannel(channelId, fields);
+}
+
+/**
+ * Create a channel or group with the caller as first member.
+ */
+export async function createChannel(
+  req: CreateChannelReq,
+  fields?: FieldSelection<Channel>
+): Promise<Channel> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'CreateChannel requires a payload' });
+  }
+  const selfId = requireSessionUserId('CreateChannel');
+  const channelType = assertChannelType(req.ChannelType);
+  if (channelType === 'chat') {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'CreateChannel ChannelType must be channel|group; use GetOrCreateChat for chat',
+    });
+  }
+  const name = String(req.Name ?? '').trim();
+  if (!name) {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'CreateChannel requires Name' });
+  }
+
+  const companyId = sessionCompanyId();
+  const created = await Channel.sudo(
+    () =>
+      Channel.Create(
+        {
+          Name: name,
+          ChannelType: channelType,
+          Description: req.Description == null || req.Description === '' ? null : String(req.Description),
+          CompanyId: companyId,
+          Active: true,
+        } as never,
+        ['Id'] as never
+      ),
+    { hint: 'message.Channel.CreateChannel.create' }
+  );
+  const channelId = String((created as Channel).Id || '').trim();
+  if (!channelId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'CreateChannel failed to create Channel',
+    });
+  }
+
+  await ensureMemberAndFollow(channelId, selfId, companyId);
+  for (const uid of normalizeUserIds(req.MemberUserIds)) {
+    if (uid === selfId) continue;
+    await ensureMemberAndFollow(channelId, uid, companyId);
+  }
+  return await returnChannel(channelId, fields);
+}
+
+/**
+ * Self-join a public channel (ChannelType=channel only).
+ */
+export async function joinChannel(req: ChannelLifecycleIdReq, fields?: FieldSelection<Channel>): Promise<Channel> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Join requires a payload' });
+  }
+  const selfId = requireSessionUserId('Join');
+  const channelId = normalizeLooseOptionalText(req.ChannelId) ?? '';
+  if (!channelId) {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Join requires ChannelId' });
+  }
+  const channel = await loadChannelRow(channelId);
+  const channelType = String(channel.ChannelType || '').trim() as ChannelTypeLiteral;
+  if (channelType !== 'channel') {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Join is only allowed for ChannelType=channel',
+    });
+  }
+  assertJoinCompanyAllowed(channel);
+  await ensureMemberAndFollow(channelId, selfId, channelCompanyId(channel));
+  return await returnChannel(channelId, fields);
+}
+
+/**
+ * Leave a channel (all types that allow leave; chat included).
+ */
+export async function leaveChannel(req: ChannelLifecycleIdReq): Promise<number> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Leave requires a payload' });
+  }
+  const selfId = requireSessionUserId('Leave');
+  const channelId = normalizeLooseOptionalText(req.ChannelId) ?? '';
+  if (!channelId) {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Leave requires ChannelId' });
+  }
+  await loadChannelRow(channelId);
+  const removed = await removeMemberAndUnfollow(channelId, selfId);
+  return removed ? 1 : 0;
+}
+
+/**
+ * Invite users into a channel or group (caller must already be a member).
+ */
+export async function inviteToChannel(req: InviteToChannelReq, fields?: FieldSelection<Channel>): Promise<Channel> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Invite requires a payload' });
+  }
+  const selfId = requireSessionUserId('Invite');
+  const channelId = normalizeLooseOptionalText(req.ChannelId) ?? '';
+  if (!channelId) {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Invite requires ChannelId' });
+  }
+  const userIds = normalizeUserIds(req.UserIds);
+  if (userIds.length === 0) {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Invite requires UserIds' });
+  }
+  const channel = await loadChannelRow(channelId);
+  const channelType = String(channel.ChannelType || '').trim();
+  if (channelType === 'chat') {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Invite is not allowed for ChannelType=chat',
+    });
+  }
+  await assertCallerIsMember(channelId, selfId);
+  const companyId = channelCompanyId(channel);
+  for (const uid of userIds) {
+    await ensureMemberAndFollow(channelId, uid, companyId);
+  }
+  return await returnChannel(channelId, fields);
+}
+
+/**
+ * Kick a user from a channel or group (caller must already be a member).
+ */
+export async function kickFromChannel(req: KickFromChannelReq): Promise<number> {
+  if (!req || typeof req !== 'object') {
+    throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Kick requires a payload' });
+  }
+  const selfId = requireSessionUserId('Kick');
+  const channelId = normalizeLooseOptionalText(req.ChannelId) ?? '';
+  const targetId = normalizeLooseOptionalText(req.UserId) ?? '';
+  if (!channelId || !targetId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Kick requires ChannelId and UserId',
+    });
+  }
+  if (targetId === selfId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Kick cannot target the caller; use Leave',
+    });
+  }
+  const channel = await loadChannelRow(channelId);
+  const channelType = String(channel.ChannelType || '').trim();
+  if (channelType === 'chat') {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Kick is not allowed for ChannelType=chat',
+    });
+  }
+  await assertCallerIsMember(channelId, selfId);
+  const removed = await removeMemberAndUnfollow(channelId, targetId);
+  return removed ? 1 : 0;
+}

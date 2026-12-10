@@ -302,7 +302,15 @@ export default class ChannelMember extends BaseModel {
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
     const payload = { ...(values as Record<string, unknown>) };
     const existing = await ChannelMember.sudo(
-      () => ChannelMember.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'ChannelId'], limit: 1 }),
+      () =>
+        ChannelMember.Search(
+          { And: [['Id', '=', id]] },
+          {
+            fields: ['Id', 'ChannelId'],
+            limit: 1,
+            ...(options?.withDeleted ? { withDeleted: true } : {}),
+          }
+        ),
       { hint: 'message.ChannelMember.updateLoad' }
     );
     if (existing.length === 0) {
