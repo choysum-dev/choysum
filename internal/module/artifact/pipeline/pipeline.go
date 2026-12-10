@@ -7,7 +7,6 @@ import (
 	"context"
 	"io/fs"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -161,29 +160,29 @@ func summarizeInfoNames(values []string) (int, []string) {
 }
 
 func mirrorDir(srcDir string, dstDir string) error {
-	return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, err error) error {
+	return filepathWalkDirFn(srcDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(srcDir, path)
+		rel, err := filepathRelFn(srcDir, path)
 		if err != nil {
 			return err
 		}
 		if rel == "." {
-			return os.MkdirAll(dstDir, 0o755)
+			return osMkdirAllFn(dstDir, 0o755)
 		}
 		target := filepath.Join(dstDir, rel)
 		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
+			return osMkdirAllFn(target, 0o755)
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := osMkdirAllFn(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := osReadFileFn(path)
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(target, data, 0o644)
+		return osWriteFileFn(target, data, 0o644)
 	})
 }
 
@@ -236,15 +235,6 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			return
 		}
 		cb.OnProgress(event)
-	}
-
-	checkCtx := func() error {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		default:
-			return nil
-		}
 	}
 
 	modulesCount, infoModules := summarizeInfoNames(plan.ModuleOrder)
@@ -307,7 +297,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		// application "web" still needs proto/service/web-client staging for
 		// TranslationTerm (EnsureServiceEntry). Global SPA build remains a
 		// separate stage writing dist/web.
-		if err := checkCtx(); err != nil {
+		if err := pipelineCheckContextFn(ctx); err != nil {
 			return err
 		}
 		if cb.AppTargets == nil {
@@ -369,7 +359,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			return err
 		}
 		if runtimeProtoStage != nil {
-			if err := mirrorDir(protoStage.StagingDir, runtimeProtoStage.StagingDir); err != nil {
+			if err := mirrorDirFn(protoStage.StagingDir, runtimeProtoStage.StagingDir); err != nil {
 				_ = protoStage.Abort()
 				_ = webStage.Abort()
 				_ = serviceStage.Abort()
@@ -436,7 +426,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 
 	runAppStage := func() error {
 		stageCtx := ctx
-		if err := checkCtx(); err != nil {
+		if err := pipelineCheckContextFn(ctx); err != nil {
 			return err
 		}
 
@@ -567,7 +557,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		// Phase 1: prepare + build/generate into staging dirs (no commits).
 		appIndex := 0
 		for _, app := range apps {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				return err
 			}
 			app = strings.TrimSpace(app)
@@ -692,7 +682,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 				return err
 			}
 			if runtimeProtoStage != nil {
-				if err := mirrorDir(protoStage.StagingDir, runtimeProtoStage.StagingDir); err != nil {
+				if err := mirrorDirFn(protoStage.StagingDir, runtimeProtoStage.StagingDir); err != nil {
 					for i := len(stages) - 1; i >= 0; i-- {
 						abortStages(stages[i])
 					}
@@ -717,7 +707,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		// Phase 2: commit all apps after all succeeded.
 		// Commit dist first (runtime-critical), then bundles (if any), then modules.
 		for _, s := range stages {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				for i := len(stages) - 1; i >= 0; i-- {
 					abortStages(stages[i])
 				}
@@ -800,7 +790,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			logStep(slog.LevelDebug, "pipeline bundles committed", "duration", time.Since(bundlesCommitStarted))
 		}
 		for _, s := range stages {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				for i := len(stages) - 1; i >= 0; i-- {
 					abortStages(stages[i])
 				}
@@ -963,7 +953,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		generated := map[string]bool{}
 		totalModules := len(plan.ModuleOrder)
 		for index, name := range plan.ModuleOrder {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				rollbackPendingModuleGen()
 				return err
 			}
@@ -1058,7 +1048,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		moduleStageStarted := logModuleStageStarted()
 		totalModules := len(plan.ModuleOrder)
 		for index, name := range plan.ModuleOrder {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				return err
 			}
 			var mod *meta.Module
@@ -1107,7 +1097,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			ensureStarted := time.Now()
 			emitProgress(ProgressEvent{Stage: ProgressStageModuleInstallStarted, Module: "ensure", Total: len(plan.EnsureOrder)})
 			for index, name := range plan.EnsureOrder {
-				if err := checkCtx(); err != nil {
+				if err := pipelineCheckContextFn(ctx); err != nil {
 					return err
 				}
 				mod, err := cb.ResolveInstallModuleFromOrigin(ctx, name)
@@ -1138,7 +1128,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		moduleStageStarted := logModuleStageStarted()
 		totalModules := len(plan.ModuleOrder)
 		for index, name := range plan.ModuleOrder {
-			if err := checkCtx(); err != nil {
+			if err := pipelineCheckContextFn(ctx); err != nil {
 				return err
 			}
 			var mod *meta.Module
