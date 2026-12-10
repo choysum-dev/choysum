@@ -38,6 +38,9 @@ var (
 		return term.IsTerminal(int(file.Fd()))
 	}
 	consoleWorkingDirectory = os.Getwd
+
+	shortenConsoleSourcePathForFrame              = shortenConsoleSourcePath
+	shortenAbsoluteConsoleTraceLocationForWrapped = shortenAbsoluteConsoleTraceLocation
 )
 
 func unwrapTerminalWriter(w io.Writer) io.Writer {
@@ -258,7 +261,7 @@ func (h *consoleHandler) consoleSource(pc uintptr) string {
 	if frame.File == "" || frame.Line <= 0 {
 		return ""
 	}
-	path := shortenConsoleSourcePath(frame.File, h.workingDir)
+	path := shortenConsoleSourcePathForFrame(frame.File, h.workingDir)
 	if path == "" {
 		return ""
 	}
@@ -309,7 +312,7 @@ func consoleLevelColor(level slog.Level) string {
 
 func formatConsoleValue(value slog.Value) string {
 	value = value.Resolve()
-	switch value.Kind() {
+	switch formatConsoleValueKind(value) {
 	case slog.KindString:
 		return quoteConsoleString(value.String())
 	case slog.KindInt64:
@@ -329,7 +332,7 @@ func formatConsoleValue(value slog.Value) string {
 	case slog.KindGroup:
 		return "{}"
 	default:
-		return quoteConsoleString(value.String())
+		return formatConsoleValueForUnrecognizedKind(value)
 	}
 }
 
@@ -433,7 +436,7 @@ func shortenWrappedConsoleTraceLocation(location, workingDir string) (string, bo
 	if !strings.HasPrefix(inner, "/") {
 		return "", false
 	}
-	shortened := shortenAbsoluteConsoleTraceLocation(inner, workingDir)
+	shortened := shortenAbsoluteConsoleTraceLocationForWrapped(inner, workingDir)
 	if shortened == "" {
 		shortened = inner
 	}
@@ -450,12 +453,21 @@ func shortenAbsoluteConsoleTraceLocation(location, workingDir string) string {
 		pathPart = location[:index]
 		suffix = location[index:]
 	}
-	shortened := shortenConsoleSourcePath(pathPart, workingDir)
+	shortened := shortenConsoleSourcePathForFrame(pathPart, workingDir)
 	if shortened == "" {
 		shortened = pathPart
 	}
 	return shortened + suffix
 }
+
+var (
+	formatConsoleValueKind = func(value slog.Value) slog.Kind {
+		return value.Kind()
+	}
+	formatConsoleValueForUnrecognizedKind = func(value slog.Value) string {
+		return quoteConsoleString(value.String())
+	}
+)
 
 func formatConsoleReflect(value reflect.Value) string {
 	value = unwrapConsoleValue(value)
