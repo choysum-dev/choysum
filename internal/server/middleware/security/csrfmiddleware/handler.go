@@ -13,6 +13,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
+// Test seam (overridden in unit tests).
+var csrfRandRead = rand.Read
+
 // CSRFHandler applies CSRF protection.
 type CSRFHandler struct {
 	runtimeScope  scope.Scope
@@ -198,7 +201,7 @@ func (h *CSRFHandler) sendCSRFError(w http.ResponseWriter, r *http.Request, mess
 func (h *CSRFHandler) generateToken() (string, error) {
 	// Use 32 random bytes (256 bits).
 	b := make([]byte, 32)
-	_, err := rand.Read(b)
+	_, err := csrfRandRead(b)
 	if err != nil {
 		return "", err
 	}
