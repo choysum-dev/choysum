@@ -758,6 +758,11 @@ var tokenizerFinalErrFn = func(z *casePreservingTokenizer) error {
 	return z.Err()
 }
 
+// tokenizerErrIsEOFFn is overridable in tests: x/net/html may surface read faults as EOF.
+var tokenizerErrIsEOFFn = func(err error) bool {
+	return err == io.EOF
+}
+
 func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 	root := &html.Node{
 		Type: html.ElementNode,
@@ -773,7 +778,7 @@ func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 			if err := tokenizerNonEOFErrFn(z); err != nil {
 				return nil, err
 			}
-			if z.Err() == io.EOF {
+			if tokenizerErrIsEOFFn(z.Err()) {
 				return root, nil
 			}
 			return nil, tokenizerFinalErrFn(z)

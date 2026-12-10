@@ -146,3 +146,23 @@ func TestApplyAfterLinksMiddleNodesAndParseHTMLTokenizerError(t *testing.T) {
 		t.Fatalf("tokenizer err = %v", err)
 	}
 }
+
+func TestParseWithCaseSensitiveFinalTokenizerError(t *testing.T) {
+	prevEOF := tokenizerErrIsEOFFn
+	prevFinal := tokenizerFinalErrFn
+	t.Cleanup(func() {
+		tokenizerErrIsEOFFn = prevEOF
+		tokenizerFinalErrFn = prevFinal
+	})
+	tokenizerErrIsEOFFn = func(error) bool { return false }
+	tokenizerFinalErrFn = func(z *casePreservingTokenizer) error {
+		if z.Err() == nil {
+			return errors.New("tokenizer final nil")
+		}
+		return z.Err()
+	}
+	_, err := parseWithCaseSensitive(strings.NewReader(""))
+	if err != io.EOF {
+		t.Fatalf("final tokenizer err = %v", err)
+	}
+}
