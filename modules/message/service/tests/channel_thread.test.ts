@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { withUser } from '@/core/service/api/context';
+import { MessageErrCode, isMessageError, newMessageError, GrpcCode } from '../error';
+import { __setMessageTargetRecordAuthForTest } from '../target_record';
+import Channel from '../models/channel';
+import ChannelMember from '../models/channel_member';
+import Follower from '../models/follower';
+import Message, {
+  MESSAGE_POST_TIP_SOURCE,
+  TOPIC_MESSAGE_NOTIFICATION_USER,
+  TOPIC_MESSAGE_THREAD_CHANGED,
+  __setMessagePublishTipForTest,
+} from '../models/message';
+import Notification from '../models/notification';
+
+const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
+const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
+const USER_A = 'usr_thr_a____________';
+const USER_B = 'usr_thr_b____________';
+const USER_C = 'usr_thr_c____________';
+const USER_FAN_A = 'usr_thr_fa___________';
+const USER_FAN_B = 'usr_thr_fb___________';
+const USER_SCOPE_A = 'usr_thr_sa___________';
+const USER_SCOPE_B = 'usr_thr_sb___________';
+const CHANNEL_HOST = 'message.Channel';
+
+function ensureRequestContext(): any {
+  const root: any = (globalThis as any).$choysum ?? {};
+  if (!root.request) root.request = {};
+  if (!root.request.context) root.request.context = {};
+  const jsCtx = root.request.context;
+  if (!jsCtx.ctx) jsCtx.ctx = {};
+  if (!jsCtx.req) jsCtx.req = {};
+  if (!jsCtx.identity) jsCtx.identity = {};
+  (globalThis as any).$choysum = root;
+  return jsCtx;
+}
+
+const RECORD_RULES = [
+  'message.Channel:read',
+  'message.Channel:write',
+  'message.Channel:create',
+  'message.Channel:delete',
+  'Channel:read',
+  'Channel:write',
+  'Channel:create',
+  'Channel:delete',
+  'message.ChannelMember:read',
+  'message.ChannelMember:write',
+  'message.ChannelMember:create',
+  'message.ChannelMember:delete',
+  'ChannelMember:read',
+  'ChannelMember:write',
+  'ChannelMember:create',
+  'ChannelMember:delete',
+  'message.Message:read',
+  'message.Message:write',
+  'message.Message:create',
+  'message.Message:delete',
+  'Message:read',
+  'Message:write',
+  'Message:create',
+  'Message:delete',
+  'message.Follower:read',
+  'message.Follower:write',
+  'message.Follower:create',
+  'message.Follower:delete',
+  'Follower:read',
+  'Follower:write',
+  'Follower:create',
+  'Follower:delete',
+  'message.Notification:read',
+  'message.Notification:write',
+  'message.Notification:create',
+  'message.Notification:delete',
+  'Notification:read',
+  'Notification:write',
+  'Notification:create',
+  'Notification:delete',
+  'message.MessageSubtype:read',
+  'message.MessageSubtype:write',
+  'message.MessageSubtype:create',
+  'message.MessageSubtype:delete',
+  'MessageSubtype:read',
+  'MessageSubtype:write',
+  'MessageSubtype:create',
+  'MessageSubtype:delete',
+];
+
+function resetRequestContext(userId: string): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx = {};
+  jsCtx.req = {
+    depth: 0,
+    companyMode: 'skip',
+    fieldRuleMode: 'skip',
+    recordRuleMode: 'allowlist',
+    recordRuleAllow: RECORD_RULES,
+  };
+  jsCtx.identity = { userId };
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
+
+function clearTestHooks(): void {
+  __setMessageTargetRecordAuthForTest(undefined);
+  __setMessagePublishTipForTest(undefined);
+}
+
+/** Probe Channel readability via membership (mirrors production assertTargetRecordReadable). */
+async function installChannelMembershipAuth(): Promise<void> {
+  __setMessageTargetRecordAuthForTest(async (model, resId) => {
+    if (String(model || '').trim() !== CHANNEL_HOST) {
+      throw newMessageError({
+        code: MessageErrCode.PERMISSION_DENIED,
+        message: 'Message is not allowed for this record',
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
+    const userId = String((ensureRequestContext().identity as { userId?: string })?.userId || '').trim();
+    if (!userId) {
+      throw newMessageError({
+        code: MessageErrCode.PERMISSION_DENIED,
+        message: 'Message is not allowed for this record',
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
+    const rows = await ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', resId], ['UserId', '=', userId]] },
+          { fields: ['Id'], limit: 1 }
+        ),
+      { hint: 'test.channelThread.membershipAuth' }
+    );
+    if (rows.length === 0) {
+      throw newMessageError({
+        code: MessageErrCode.PERMISSION_DENIED,
+        message: 'Message is not allowed for this record',
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
+  });
+}
+
+async function withChannelThreadScope<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  resetRequestContext(userId);
+  await installChannelMembershipAuth();
+  try {
+    return await fn();
+  } finally {
+    // Keep publish-tip hook intact for multi-scope fan-out tests; only clear auth override.
+    __setMessageTargetRecordAuthForTest(undefined);
+  }
+}
+
+test('message.Channel thread: member Post + SearchByRecord; non-member denied', async () => {
+  try {
+    resetRequestContext(USER_A);
+    const chat = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id'] as any);
+    const channelId = String((chat as any).Id);
+
+    await withChannelThreadScope(USER_A, async () => {
+      const first = await Message.Post({
+        Model: CHANNEL_HOST,
+        ResId: channelId,
+        Body: 'hello peer',
+        Type: 'comment',
+      });
+      expect(String((first as any).Body)).toBe('hello peer');
+      expect(String((first as any).ResId)).toBe(channelId);
+
+      await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'second' });
+      const rows = await Message.SearchByRecord(CHANNEL_HOST, channelId, ['Id', 'Body', 'CreatedAt']);
+      expect(rows.length).toBeGreaterThanOrEqual(2);
+      // SearchByRecord orders by CreatedAt ascending (message contract).
+      const bodies = rows.map(r => String(r.Body));
+      expect(bodies.includes('hello peer')).toBe(true);
+      expect(bodies.includes('second')).toBe(true);
+      const helloAt = new Date(rows.find(r => String(r.Body) === 'hello peer')!.CreatedAt as any).getTime();
+      const secondAt = new Date(rows.find(r => String(r.Body) === 'second')!.CreatedAt as any).getTime();
+      expect(helloAt).toBeLessThanOrEqual(secondAt);
+    });
+
+    await withChannelThreadScope(USER_B, async () => {
+      const rows = await Message.SearchByRecord(CHANNEL_HOST, channelId, ['Id', 'Body']);
+      const bodies = rows.map(r => String(r.Body));
+      expect(bodies.includes('hello peer')).toBe(true);
+      expect(bodies.includes('second')).toBe(true);
+    });
+
+    await withChannelThreadScope(USER_C, async () => {
+      let postErr: unknown;
+      try {
+        await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'intruder' });
+      } catch (e) {
+        postErr = e;
+      }
+      expect(isMessageError(postErr)).toBe(true);
+      expect((postErr as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+
+      let searchErr: unknown;
+      try {
+        await Message.SearchByRecord(CHANNEL_HOST, channelId, ['Id']);
+      } catch (e) {
+        searchErr = e;
+      }
+      expect(isMessageError(searchErr)).toBe(true);
+      expect((searchErr as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+    });
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
+test('message.Channel thread: Post fans out Notification + thread tip to peer follower', async () => {
+  const published: any[] = [];
+  __setMessagePublishTipForTest(event => {
+    published.push(event);
+  });
+
+  try {
+    // Fresh channel (not shared GetOrCreateChat pair) so inbox/follower state is isolated.
+    resetRequestContext(USER_FAN_A);
+    const channel = await Channel.CreateChannel(
+      { Name: 'FanoutThread', ChannelType: 'group', MemberUserIds: [USER_FAN_B] },
+      ['Id'] as any
+    );
+    const channelId = String((channel as any).Id);
+
+    const follows = await Follower.Search(
+      {
+        And: [
+          ['Model', '=', CHANNEL_HOST],
+          ['ResId', '=', channelId],
+        ],
+      },
+      { fields: ['UserId'], limit: 10 }
+    );
+    const followUsers = follows.map(r => String((r as Follower).UserId || '')).filter(Boolean);
+    expect(followUsers.includes(USER_FAN_A)).toBe(true);
+    expect(followUsers.includes(USER_FAN_B)).toBe(true);
+
+    let messageId = '';
+    published.length = 0;
+    await withChannelThreadScope(USER_FAN_A, async () => {
+      const created = await Message.Post({
+        Model: CHANNEL_HOST,
+        ResId: channelId,
+        Body: 'ping from A',
+      });
+      messageId = String((created as any).Id);
+      const authorInbox = await Notification.SearchInbox({ unreadOnly: true });
+      const selfHits = authorInbox.filter(row => String(row.MessageId) === messageId);
+      expect(selfHits).toHaveLength(0);
+    });
+
+    await withChannelThreadScope(USER_FAN_B, async () => {
+      const inbox = await Notification.SearchInbox({ unreadOnly: true });
+      const hits = inbox.filter(
+        row =>
+          String(row.MessageId) === messageId &&
+          String(row.Model) === CHANNEL_HOST &&
+          String(row.ResId) === channelId
+      );
+      expect(hits).toHaveLength(1);
+      expect(String(hits[0].AuthorUid)).toBe(USER_FAN_A);
+      expect(hits[0].IsRead).toBe(false);
+    });
+
+    const threadTips = published.filter(item => item.topic === TOPIC_MESSAGE_THREAD_CHANGED);
+    const inboxTips = published.filter(item => item.topic === TOPIC_MESSAGE_NOTIFICATION_USER);
+    const notifiedUserIds = inboxTips.map(item => String(item.payload?.userId || '')).filter(Boolean).sort();
+    expect(threadTips).toHaveLength(1);
+    expect(threadTips[0].source).toBe(MESSAGE_POST_TIP_SOURCE);
+    expect(threadTips[0].payload).toEqual({
+      model: CHANNEL_HOST,
+      resId: channelId,
+      messageId,
+    });
+    expect(notifiedUserIds).toEqual([USER_FAN_B]);
+    expect(inboxTips).toHaveLength(1);
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
+test('message.Channel thread: ChannelMember.UpdateById sets LastSeenMessageId for a Post', async () => {
+  // LastSeen is a client-driven cursor (chat-design §5.1), not auto-advanced by Message.Post.
+  try {
+    resetRequestContext(USER_A);
+    const channel = await Channel.CreateChannel({ Name: 'SeenThread', ChannelType: 'group' }, ['Id'] as any);
+    const channelId = String((channel as any).Id);
+
+    await withChannelThreadScope(USER_A, async () => {
+      const created = await Message.Post({
+        Model: CHANNEL_HOST,
+        ResId: channelId,
+        Body: 'mark me seen',
+      });
+      const messageId = String((created as any).Id);
+
+      const members = await ChannelMember.Search(
+        { And: [['ChannelId', '=', channelId], ['UserId', '=', USER_A]] },
+        { fields: ['Id', 'LastSeenMessageId'], limit: 1 }
+      );
+      expect(members).toHaveLength(1);
+      const memberId = String((members[0] as ChannelMember).Id);
+      expect(
+        (members[0] as any).LastSeenMessageId == null || String((members[0] as any).LastSeenMessageId) === ''
+      ).toBe(true);
+
+      await ChannelMember.UpdateById(
+        memberId,
+        { LastSeenMessageId: messageId } as any,
+        ['Id', 'LastSeenMessageId'] as any
+      );
+
+      const reread = await ChannelMember.Search(
+        { And: [['Id', '=', memberId]] },
+        { fields: ['Id', 'LastSeenMessageId'], limit: 1 }
+      );
+      expect(reread).toHaveLength(1);
+      expect(String((reread[0] as any).LastSeenMessageId)).toBe(messageId);
+    });
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
+test('message.Channel Search membership scope hides non-member under recordRuleMode=apply', async () => {
+  try {
+    resetRequestContext(USER_SCOPE_A);
+    const channel = await Channel.CreateChannel(
+      { Name: 'ScopeThread', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
+      ['Id'] as any
+    );
+    const channelId = String((channel as any).Id);
+
+    const jsCtx = ensureRequestContext();
+    jsCtx.req.recordRuleMode = 'apply';
+    jsCtx.identity = { userId: USER_C };
+    const asStranger = await Channel.Search({ And: [['Id', '=', channelId]] } as any, {
+      fields: ['Id'],
+      limit: 1,
+    } as any);
+    expect(asStranger).toHaveLength(0);
+
+    // Live target probe: keep apply mode and run Post as stranger.
+    __setMessageTargetRecordAuthForTest(undefined);
+    let denied: unknown;
+    try {
+      await withUser(USER_C, async () => {
+        // withUser only overrides userId; reaffirm apply mode inside the callback.
+        ensureRequestContext().req.recordRuleMode = 'apply';
+        await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'nope' });
+      });
+    } catch (e) {
+      denied = e;
+    }
+    expect(isMessageError(denied)).toBe(true);
+    expect((denied as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
