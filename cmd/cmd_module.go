@@ -25,6 +25,16 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Tests may override module JSON encoding and coordinator construction.
+var (
+	moduleJSONMarshal           = json.Marshal
+	moduleJSONMarshalIndent     = json.MarshalIndent
+	moduleCoordinatorForCommand = newCoordinatorForCommand
+	moduleCoordinatorPeek       = (*internalorigin.Coordinator).Peek
+	moduleCoordinatorFetch      = (*internalorigin.Coordinator).Fetch
+	moduleCoordinatorPurge      = (*internalorigin.Coordinator).Purge
+)
+
 func newModuleCmd(envGetter func() scope.Scope, runtimeOptionsGetter func() cliruntime.Options) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "module",
@@ -173,17 +183,17 @@ func newModuleInfoCmd(envGetter func() scope.Scope, runtimeOptionsGetter func() 
 }
 
 func runModuleInfoLocal(cmd *cobra.Command, envGetter func() scope.Scope, input string) error {
-	coordinator, ctx, err := newCoordinatorForCommand(envGetter, cmd)
+	coordinator, ctx, err := moduleCoordinatorForCommand(envGetter, cmd)
 	if err != nil {
 		return err
 	}
 
-	module, err := coordinator.Peek(ctx, strings.TrimSpace(input))
+	module, err := moduleCoordinatorPeek(coordinator, ctx, strings.TrimSpace(input))
 	if err != nil {
 		return err
 	}
 	payloadMap := map[string]any{}
-	payloadRaw, err := json.Marshal(module)
+	payloadRaw, err := moduleJSONMarshal(module)
 	if err != nil {
 		return xfmt.Errorf("marshal module info: %w", err)
 	}
@@ -201,7 +211,7 @@ func runModuleInfoLocal(cmd *cobra.Command, envGetter func() scope.Scope, input 
 		}
 	}
 
-	payload, err := json.MarshalIndent(payloadMap, "", "  ")
+	payload, err := moduleJSONMarshalIndent(payloadMap, "", "  ")
 	if err != nil {
 		return xfmt.Errorf("marshal module info: %w", err)
 	}
@@ -248,15 +258,15 @@ func runModuleInfoRemote(cmd *cobra.Command, runtimeScope scope.Scope, runtimeOp
 					clioutput.PrintWarning(clicompat.CompatFilterSkippedWarning())
 				}
 
-				coordinator, ctx, err := newCoordinatorForCommand(func() scope.Scope { return runtimeScope }, cmd)
+				coordinator, ctx, err := moduleCoordinatorForCommand(func() scope.Scope { return runtimeScope }, cmd)
 				if err != nil {
 					return err
 				}
-				module, err := coordinator.Peek(ctx, parsed.CanonicalRef())
+				module, err := moduleCoordinatorPeek(coordinator, ctx, parsed.CanonicalRef())
 				if err != nil {
 					return err
 				}
-				payload, err := json.MarshalIndent(module, "", "  ")
+				payload, err := moduleJSONMarshalIndent(module, "", "  ")
 				if err != nil {
 					return xfmt.Errorf("marshal module info: %w", err)
 				}
@@ -299,7 +309,7 @@ func runModuleInfoRemote(cmd *cobra.Command, runtimeScope scope.Scope, runtimeOp
 		itemForOutput = filtered
 	}
 
-	payload, err := json.MarshalIndent(itemForOutput, "", "  ")
+	payload, err := moduleJSONMarshalIndent(itemForOutput, "", "  ")
 	if err != nil {
 		return xfmt.Errorf("marshal remote module info: %w", err)
 	}
@@ -547,12 +557,12 @@ func newModuleFetchCmd(envGetter func() scope.Scope) *cobra.Command {
 			lightweightScopeAnnotation: "true",
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			coordinator, ctx, err := newCoordinatorForCommand(envGetter, cmd)
+			coordinator, ctx, err := moduleCoordinatorForCommand(envGetter, cmd)
 			if err != nil {
 				return err
 			}
 
-			module, err := coordinator.Fetch(ctx, strings.TrimSpace(args[0]))
+			module, err := moduleCoordinatorFetch(coordinator, ctx, strings.TrimSpace(args[0]))
 			if err != nil {
 				return err
 			}
@@ -576,7 +586,7 @@ func newModulePurgeCmd(envGetter func() scope.Scope) *cobra.Command {
 				return err
 			}
 
-			coordinator, ctx, err := newCoordinatorForCommand(envGetter, cmd)
+			coordinator, ctx, err := moduleCoordinatorForCommand(envGetter, cmd)
 			if err != nil {
 				return err
 			}
@@ -588,7 +598,7 @@ func newModulePurgeCmd(envGetter func() scope.Scope) *cobra.Command {
 			if err := ensurePurgeModuleNotInstalled(env, moduleName); err != nil {
 				return err
 			}
-			if err := coordinator.Purge(ctx, moduleName); err != nil {
+			if err := moduleCoordinatorPurge(coordinator, ctx, moduleName); err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Purged module %s\n", moduleName)
