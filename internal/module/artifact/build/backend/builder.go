@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -21,7 +20,6 @@ import (
 	"github.com/choysum-dev/choysum/internal/module/artifact/build/injectappmodel"
 	modulegenerator "github.com/choysum-dev/choysum/internal/module/artifact/generate"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/parser"
 	"github.com/choysum-dev/choysum/internal/parser/backendtsparser"
@@ -157,7 +155,7 @@ func (b *ModuleBuilder) buildOptions(prebuild bool) *api.BuildOptions {
 		backendEnv["CHOYSUM_TASK_DEFAULT_MAX_ATTEMPTS"] = runtimeOptions.taskDefaultMaxAttempt
 	}
 
-	jsonBackendEnv, err := json.Marshal(backendEnv)
+	jsonBackendEnv, err := jsonMarshalBackendEnvFn(backendEnv)
 	if err != nil {
 		jsonBackendEnv = []byte("{}")
 		b.runtimeScope.Logger().Warn("backend env marshal failed", "error", err)
@@ -313,7 +311,7 @@ func (b *ModuleBuilder) entryPointImports() []string {
 		}
 
 		importPath := workspaceServiceEntry
-		if absPath, err := filepath.Abs(importPath); err == nil {
+		if absPath, err := filepathAbsFn(importPath); err == nil {
 			importPath = absPath
 		}
 		importPath = filepath.ToSlash(filepath.Clean(importPath))
@@ -587,6 +585,24 @@ func (b *ModuleBuilder) updateModelExtends(parseResult *parser.ParserResult, ext
 	return nil
 }
 
+func formatEsbuildErrors(errors []api.Message) error {
+	var err error
+	for _, v := range errors {
+		if err == nil {
+			if v.Location != nil {
+				err = xfmt.Errorf("%s:%d:%d %s, `%s`", v.Location.File, v.Location.Line, v.Location.Column, v.Text, v.Location.LineText)
+			} else if v.Text == "" {
+				err = xfmt.Errorf("Unknown error")
+			} else {
+				err = xfmt.Errorf("%s", v.Text)
+			}
+		} else {
+			err = xfmt.Errorf("%s : %w", v.Text, err)
+		}
+	}
+	return err
+}
+
 func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 	if b.entryPoint == "" {
 		parserResults := []*parser.ParserResult{}
@@ -605,23 +621,9 @@ func (b *ModuleBuilder) prebuild() (*module.BuildResult, error) {
 	if bp := asBackendPlugin(b.prebuildPlugin); bp != nil {
 		bp.ResetOnLoadPass()
 	}
-	result := api.Build(*buildOpts)
+	result := apiBuildFn(*buildOpts)
 	if len(result.Errors) > 0 {
-		var err error
-		for _, v := range result.Errors {
-			if err == nil {
-				if v.Location != nil {
-					err = xfmt.Errorf("%s:%d:%d %s, `%s`", v.Location.File, v.Location.Line, v.Location.Column, v.Text, v.Location.LineText)
-				} else if v.Text == "" {
-					err = xfmt.Errorf("Unknown error")
-				} else {
-					err = xfmt.Errorf("%s", v.Text)
-				}
-			} else {
-				err = xfmt.Errorf("%s : %w", v.Text, err)
-			}
-		}
-		return nil, err
+		return nil, formatEsbuildErrors(result.Errors)
 	}
 
 	parserResults, err := b.prebuildPlugin.GetParserResults()
@@ -649,24 +651,10 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 	if bp := asBackendPlugin(b.buildPlugin); bp != nil {
 		bp.ResetOnLoadPass()
 	}
-	result := api.Build(*buildOpts)
+	result := apiBuildFn(*buildOpts)
 
 	if len(result.Errors) > 0 {
-		var err error
-		for _, v := range result.Errors {
-			if err == nil {
-				if v.Location != nil {
-					err = xfmt.Errorf("%s:%d:%d %s, `%s`", v.Location.File, v.Location.Line, v.Location.Column, v.Text, v.Location.LineText)
-				} else if v.Text == "" {
-					err = xfmt.Errorf("Unknown error")
-				} else {
-					err = xfmt.Errorf("%s", v.Text)
-				}
-			} else {
-				err = xfmt.Errorf("%s : %w", v.Text, err)
-			}
-		}
-		return nil, err
+		return nil, formatEsbuildErrors(result.Errors)
 	}
 
 	parserResults, err := b.buildPlugin.GetParserResults()
@@ -681,7 +669,7 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 			if out.Path == "" {
 				continue
 			}
-			if err := staging.WriteFileAtomic(out.Path, out.Contents, 0o644); err != nil {
+			if err := stagingWriteFileAtomicFn(out.Path, out.Contents, 0o644); err != nil {
 				return nil, xfmt.Errorf("publish build output %s: %w", out.Path, err)
 			}
 		}
@@ -691,7 +679,7 @@ func (b *ModuleBuilder) build(prebuildResult *module.BuildResult) (*module.Build
 		if b.distAppDirOverride != "" {
 			distDir = b.distAppDirOverride
 		}
-		_ = os.MkdirAll(distDir, 0o755)
+		_ = osMkdirAllFn(distDir, 0o755)
 	}
 
 	return module.WithParserResults(&module.BuildResult{
