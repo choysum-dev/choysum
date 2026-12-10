@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
-import { getUserId } from '@/core/service/api/context';
+import { getCurrentReq, getUserId } from '@/core/service/api/context';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
+import { getRecordRuleBypassDepth } from '@/core/service/orm/repository/authz';
 import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
@@ -21,6 +22,7 @@ export type ChannelTypeLiteral = (typeof CHANNEL_TYPES)[number];
 /**
  * Builds the stable unordered pair key for a private chat.
  * DB uniqueness is on (CompanyId, ChatPairKey); lifecycle RPCs stamp this field.
+ * Null CompanyId uniqueness is also enforced in application layer (SQL NULL ≠ NULL).
  */
 export function buildChatPairKey(userIdA: string, userIdB: string): string {
   const a = String(userIdA || '').trim();
@@ -38,6 +40,27 @@ export function buildChatPairKey(userIdA: string, userIdB: string): string {
     });
   }
   return a < b ? `${a}:${b}` : `${b}:${a}`;
+}
+
+/**
+ * Validates and canonicalizes a ChatPairKey (`uidA:uidB`, unordered).
+ */
+export function assertChatPairKeyFormat(raw: unknown): string {
+  const text = String(raw ?? '').trim();
+  if (!text) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChatPairKey must be a non-empty uidA:uidB pair',
+    });
+  }
+  const parts = text.split(':');
+  if (parts.length !== 2) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChatPairKey must be exactly two user ids separated by :',
+    });
+  }
+  return buildChatPairKey(parts[0], parts[1]);
 }
 
 /**
@@ -71,12 +94,11 @@ function prepareChannelCreatePayload(payload: Record<string, unknown>): void {
   if (payload.Active == null) payload.Active = true;
 
   const channelType = payload.ChannelType as ChannelTypeLiteral;
-  const pairKey = normalizeLooseOptionalText(payload.ChatPairKey) ?? null;
+  const pairKeyRaw = normalizeLooseOptionalText(payload.ChatPairKey) ?? null;
   if (channelType === 'chat') {
-    // ChatPairKey may be stamped by GetOrCreateChat; leave null until then.
-    payload.ChatPairKey = pairKey;
+    payload.ChatPairKey = pairKeyRaw ? assertChatPairKeyFormat(pairKeyRaw) : null;
   } else {
-    if (pairKey) {
+    if (pairKeyRaw) {
       throw newMessageError({
         code: MessageErrCode.INVALID_ARGUMENT,
         message: 'ChatPairKey is only allowed when ChannelType=chat',
@@ -86,18 +108,75 @@ function prepareChannelCreatePayload(payload: Record<string, unknown>): void {
   }
 }
 
-function rejectChannelTypeMutation(values: Record<string, unknown>): void {
-  if (!Object.prototype.hasOwnProperty.call(values, 'ChannelType')) return;
-  throw newMessageError({
-    code: MessageErrCode.INVALID_ARGUMENT,
-    message: 'Channel.ChannelType cannot be changed after create',
-  });
+function rejectImmutableChannelFields(values: Record<string, unknown>): void {
+  if (Object.prototype.hasOwnProperty.call(values, 'ChannelType')) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel.ChannelType cannot be changed after create',
+    });
+  }
+  if (Object.prototype.hasOwnProperty.call(values, 'ChatPairKey')) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel.ChatPairKey cannot be changed after create',
+    });
+  }
+}
+
+/** True when reads should be limited to channels the session user belongs to. */
+function shouldScopeChannelReadsToMembership(): boolean {
+  if (getRecordRuleBypassDepth() > 0) return false;
+  const req = getCurrentReq() as { recordRuleMode?: unknown } | null | undefined;
+  const mode = String(req?.recordRuleMode ?? '').trim().toLowerCase();
+  // Unit tests use allowlist/skip; production applies membership scope.
+  if (mode === 'allowlist' || mode === 'skip' || mode === 'bypass') return false;
+  return true;
+}
+
+function withMembershipScope(condition: QueryCondition<Channel> | undefined, channelIds: string[]): QueryCondition<Channel> {
+  const membership: QueryCondition<Channel> = ['Id', 'in', channelIds] as QueryCondition<Channel>;
+  if (condition == null) return membership;
+  return { And: [condition, membership] } as QueryCondition<Channel>;
+}
+
+async function loadMemberChannelIds(userId: string): Promise<string[]> {
+  const rows = await ChannelMember.sudo(
+    () =>
+      ChannelMember.Search({ And: [['UserId', '=', userId]] }, { fields: ['ChannelId'], limit: 10_000 }),
+    { hint: 'message.Channel.membershipScope' }
+  );
+  const ids: string[] = [];
+  for (const row of rows) {
+    const id = normalizeRefId((row as ChannelMember).ChannelId) || String((row as ChannelMember).ChannelId || '').trim();
+    if (id) ids.push(id);
+  }
+  return [...new Set(ids)];
+}
+
+async function assertChatPairKeyAvailable(pairKey: string, companyId: string | null): Promise<void> {
+  const condition =
+    companyId == null || companyId === ''
+      ? ({ And: [['ChatPairKey', '=', pairKey], ['CompanyId', 'is', null]] } as QueryCondition<Channel>)
+      : ({ And: [['ChatPairKey', '=', pairKey], ['CompanyId', '=', companyId]] } as QueryCondition<Channel>);
+  const existing = await Channel.sudo(
+    () => Channel.Search(condition, { fields: ['Id'], limit: 1, withDeleted: true }),
+    { hint: 'message.Channel.chatPairKeyUnique' }
+  );
+  if (existing.length > 0) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChatPairKey already exists for this company scope',
+    });
+  }
 }
 
 /**
  * Chat / channel / group thread host.
  * Messages use polymorphic (Model='message.Channel', ResId=Channel.Id).
  * Table: message_channel.
+ *
+ * Membership list is owned by ChannelMember.Search (no O2M Members projection),
+ * so nested relation reads cannot bypass ChannelMember record rules.
  */
 @Model('Channel', {
   application: 'message',
@@ -111,7 +190,6 @@ export default class Channel extends BaseModel {
     size: 255,
     notNull: true,
     index: true,
-    // channel-type name uniqueness is enforced in application layer (CompanyId may be null).
     string: _lt('Name', { scope: 'message.model.Channel.fields' }),
   })
   Name: string;
@@ -168,13 +246,6 @@ export default class Channel extends BaseModel {
   })
   CompanyId: string | null;
 
-  @Field({
-    type: 'OneToMany',
-    relation: { targetModel: () => ChannelMember, inverseField: 'ChannelId' },
-    string: _lt('Members', { scope: 'message.model.Channel.fields' }),
-  })
-  Members?: ChannelMember[];
-
   /**
    * Chrome label: chat → peer user (best-effort); otherwise Name.
    */
@@ -196,37 +267,76 @@ export default class Channel extends BaseModel {
 
     const selfId = normalizeRefId((this as { Id?: unknown }).Id) || '';
     const sessionUser = normalizeLooseOptionalText(getUserId());
+    // Without a session user, do not guess a peer (avoids labeling the channel as "self").
+    if (!selfId || !sessionUser) {
+      return buildChannelDisplayName(channelType, name, null);
+    }
 
     let peerLabel = '';
-    if (selfId) {
-      try {
-        const members = await ChannelMember.Search(
-          { And: [['ChannelId', '=', selfId]] },
-          { fields: ['Id', 'UserId'], limit: 8 }
-        );
-        for (const row of members) {
-          const userId = normalizeRefId((row as ChannelMember).UserId) || '';
-          if (!userId) continue;
-          if (sessionUser && userId === sessionUser) continue;
-          if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
-            peerLabel =
-              pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) ||
-              '';
-          }
-          if (!peerLabel) {
-            peerLabel = (await resolveTargetDisplayName('auth.User', userId)) || userId;
-          }
-          if (peerLabel) break;
+    try {
+      const members = await ChannelMember.sudo(
+        () =>
+          ChannelMember.Search({ And: [['ChannelId', '=', selfId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
+        { hint: 'message.Channel.computeDisplayName.members' }
+      );
+      for (const row of members) {
+        const userId = normalizeRefId((row as ChannelMember).UserId) || '';
+        if (!userId || userId === sessionUser) continue;
+        if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
+          peerLabel =
+            pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
         }
-      } catch {
-        // Best-effort; fall back to Name.
+        if (!peerLabel) {
+          // Prefer Name fallback over leaking a raw user id as the chrome label.
+          peerLabel = (await resolveTargetDisplayName('auth.User', userId)) || '';
+        }
+        if (peerLabel) break;
       }
+    } catch {
+      // Best-effort; fall back to Name.
     }
     return buildChannelDisplayName(channelType, name, peerLabel);
   }
 
   /**
-   * Create stamps ChannelType / Name and rejects ChatPairKey on non-chat rows.
+   * Membership-scoped Search for interactive callers (Browse/BrowseMany share this path).
+   */
+  static override async Search<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    condition?: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions & { fields?: F; limit?: number; offset?: number; orderBy?: unknown }
+  ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
+    if (!shouldScopeChannelReadsToMembership()) {
+      return await super.Search<C, F>(condition as never, options as never);
+    }
+    const userId = normalizeLooseOptionalText(getUserId());
+    if (!userId) return [];
+    const channelIds = await loadMemberChannelIds(userId);
+    if (channelIds.length === 0) return [];
+    const scoped = withMembershipScope(condition as QueryCondition<Channel> | undefined, channelIds);
+    return await super.Search<C, F>(scoped as never, options as never);
+  }
+
+  /** Membership-scoped Count (aligned with Search). */
+  static override async Count<C extends ModelCtor>(
+    this: C,
+    condition?: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions
+  ): Promise<number> {
+    if (!shouldScopeChannelReadsToMembership()) {
+      return await super.Count<C>(condition as never, options);
+    }
+    const userId = normalizeLooseOptionalText(getUserId());
+    if (!userId) return 0;
+    const channelIds = await loadMemberChannelIds(userId);
+    if (channelIds.length === 0) return 0;
+    const scoped = withMembershipScope(condition as QueryCondition<Channel> | undefined, channelIds);
+    return await super.Count<C>(scoped as never, options);
+  }
+
+  /**
+   * Create stamps ChannelType / Name, validates ChatPairKey, and enforces pair uniqueness
+   * including null-company chats (SQL UNIQUE treats NULL CompanyId as distinct).
    */
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -235,6 +345,11 @@ export default class Channel extends BaseModel {
   ): Promise<RowOrProjected<RowOf<C>, F>> {
     const payload = { ...value };
     prepareChannelCreatePayload(payload as Record<string, unknown>);
+    const pairKey = normalizeLooseOptionalText((payload as { ChatPairKey?: unknown }).ChatPairKey) ?? null;
+    if (pairKey) {
+      const companyId = normalizeLooseOptionalText((payload as { CompanyId?: unknown }).CompanyId) ?? null;
+      await assertChatPairKeyAvailable(pairKey, companyId);
+    }
     return await super.Create<C, F>(payload, returnFields);
   }
 
@@ -246,15 +361,21 @@ export default class Channel extends BaseModel {
     values: Partial<Insertable<RowOf<C>>>[],
     returnFields?: F
   ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
-    const rows = (values || []).map(row => {
-      const payload = { ...row };
-      prepareChannelCreatePayload(payload as Record<string, unknown>);
-      return payload;
-    });
-    return await super.CreateMany<C, F>(rows, returnFields);
+    const created: Array<RowOrProjected<RowOf<C>, F>> = [];
+    for (const row of values || []) {
+      const payload = { ...(row as Record<string, unknown>) };
+      prepareChannelCreatePayload(payload);
+      const pairKey = normalizeLooseOptionalText(payload.ChatPairKey) ?? null;
+      if (pairKey) {
+        const companyId = normalizeLooseOptionalText(payload.CompanyId) ?? null;
+        await assertChatPairKeyAvailable(pairKey, companyId);
+      }
+      created.push(await super.Create<C, F>(payload as Partial<Insertable<RowOf<C>>>, returnFields));
+    }
+    return created;
   }
 
-  /** Blocks ChannelType mutation after create. */
+  /** Blocks ChannelType / ChatPairKey mutation after create. */
   static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     condition: QueryCondition<RowOf<C>>,
@@ -262,11 +383,11 @@ export default class Channel extends BaseModel {
     returnFields?: F,
     options?: SoftDeleteOptions
   ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
-    rejectChannelTypeMutation(values as Record<string, unknown>);
+    rejectImmutableChannelFields(values as Record<string, unknown>);
     return await super.Update<C, F>(condition, values, returnFields, options);
   }
 
-  /** Blocks ChannelType mutation after create. */
+  /** Blocks ChannelType / ChatPairKey mutation after create. */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     id: string,
@@ -274,7 +395,7 @@ export default class Channel extends BaseModel {
     returnFields?: F,
     options?: SoftDeleteOptions
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
-    rejectChannelTypeMutation(values as Record<string, unknown>);
+    rejectImmutableChannelFields(values as Record<string, unknown>);
     return await super.UpdateById<C, F>(id, values, returnFields, options);
   }
 }

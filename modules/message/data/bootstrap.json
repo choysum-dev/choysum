@@ -1566,7 +1566,7 @@
         },
         "PermRead": true,
         "PermWrite": false,
-        "PermCreate": true,
+        "PermCreate": false,
         "PermDelete": false
       }
     },
@@ -1612,7 +1612,13 @@
           "modelRef": "message.ChannelMember"
         },
         "Condition": {
-          "And": []
+          "And": [
+            [
+              "UserId",
+              "=",
+              "$userId"
+            ]
+          ]
         },
         "PermRead": false,
         "PermWrite": false,
@@ -1646,6 +1652,28 @@
         "PermWrite": true,
         "PermCreate": false,
         "PermDelete": true
+      }
+    },
+    {
+      "name": "rrr_base_user_message_channel_create",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "message.Channel"
+        },
+        "Condition": {
+          "And": []
+        },
+        "PermRead": false,
+        "PermWrite": false,
+        "PermCreate": true,
+        "PermDelete": false
       }
     }
   ]

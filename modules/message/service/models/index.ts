@@ -16,5 +16,12 @@ export {
 export { default as Follower, type FollowRecordReq, type UnfollowRecordReq } from './follower';
 export { default as Notification, type SearchInboxOptions } from './notification';
 export { default as MessageSubtype, MESSAGE_SUBTYPE_DISCUSSIONS } from './message_subtype';
-export { default as Channel, assertChannelType, buildChatPairKey, CHANNEL_TYPES, type ChannelTypeLiteral } from './channel';
+export {
+  default as Channel,
+  assertChannelType,
+  assertChatPairKeyFormat,
+  buildChatPairKey,
+  CHANNEL_TYPES,
+  type ChannelTypeLiteral,
+} from './channel';
 export { default as ChannelMember } from './channel_member';

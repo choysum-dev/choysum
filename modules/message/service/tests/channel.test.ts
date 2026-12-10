@@ -1,8 +1,14 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import Channel, { assertChannelType, buildChatPairKey, CHANNEL_TYPES } from '../models/channel';
+import Channel, {
+  assertChannelType,
+  assertChatPairKeyFormat,
+  buildChatPairKey,
+  CHANNEL_TYPES,
+} from '../models/channel';
 import ChannelMember from '../models/channel_member';
+import Message from '../models/message';
 import { MessageErrCode, isMessageError } from '../error';
 import { buildChannelDisplayName, buildChannelMemberDisplayName } from '../display_label';
 import { __setMessageTargetRecordDialForTest } from '../target_record';
@@ -51,6 +57,14 @@ const CHANNEL_RECORD_RULES = [
   'ChannelMember:write',
   'ChannelMember:create',
   'ChannelMember:delete',
+  'message.Message:read',
+  'message.Message:write',
+  'message.Message:create',
+  'message.Message:delete',
+  'Message:read',
+  'Message:write',
+  'Message:create',
+  'Message:delete',
 ];
 
 function resetRequestContext(userId: string): void {
@@ -70,6 +84,13 @@ function resetRequestContext(userId: string): void {
   delete (jsCtx as any)[FR_CACHE_KEY];
 }
 
+function expectUniqueOrInvalid(err: unknown): void {
+  const msg = err instanceof Error ? err.message : String(err);
+  const isDomain = isMessageError(err) && (err as any).code === MessageErrCode.INVALID_ARGUMENT;
+  const isUnique = /unique constraint|unique index|duplicate key|UNIQUE constraint failed/i.test(msg);
+  expect(isDomain || isUnique).toBe(true);
+}
+
 test('message channel helpers: ChannelType and ChatPairKey', () => {
   expect(CHANNEL_TYPES).toEqual(['chat', 'channel', 'group']);
   expect(assertChannelType('chat')).toBe('chat');
@@ -79,6 +100,8 @@ test('message channel helpers: ChannelType and ChatPairKey', () => {
 
   expect(buildChatPairKey(USER_B, USER_A)).toBe(`${USER_A}:${USER_B}`);
   expect(buildChatPairKey(USER_A, USER_B)).toBe(`${USER_A}:${USER_B}`);
+  expect(assertChatPairKeyFormat(`${USER_B}:${USER_A}`)).toBe(`${USER_A}:${USER_B}`);
+  expect(() => assertChatPairKeyFormat('only-one')).toThrow();
   expect(() => buildChatPairKey(USER_A, USER_A)).toThrow();
   expect(() => buildChatPairKey('', USER_B)).toThrow();
 
@@ -113,7 +136,7 @@ test('message.Channel: Create rejects invalid ChannelType and ChatPairKey on non
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
-test('message.Channel: ChannelType is immutable after create', async () => {
+test('message.Channel: ChannelType and ChatPairKey are immutable after create', async () => {
   resetRequestContext(USER_A);
   const created = await Channel.Create(
     { Name: 'immutable', ChannelType: 'group' } as any,
@@ -128,11 +151,21 @@ test('message.Channel: ChannelType is immutable after create', async () => {
   }
   expect(isMessageError(err)).toBe(true);
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  err = undefined;
+  try {
+    await Channel.UpdateById(id, { ChatPairKey: buildChatPairKey(USER_A, USER_B) } as any, ['Id'] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
   const browsed = await Channel.Browse(id, ['Id', 'ChannelType']);
   expect(String((browsed as any).ChannelType)).toBe('group');
 });
 
-test('message.Channel: ChatPairKey unique with CompanyId for chat', async () => {
+test('message.Channel: ChatPairKey unique with CompanyId and with null company', async () => {
   resetRequestContext(USER_A);
   const companyId = uid('co');
   const pair = buildChatPairKey(USER_A, USER_B);
@@ -153,7 +186,7 @@ test('message.Channel: ChatPairKey unique with CompanyId for chat', async () => 
       {
         Name: 'chat-ab-2',
         ChannelType: 'chat',
-        ChatPairKey: pair,
+        ChatPairKey: `${USER_B}:${USER_A}`,
         CompanyId: companyId,
       } as any,
       ['Id'] as any
@@ -161,15 +194,29 @@ test('message.Channel: ChatPairKey unique with CompanyId for chat', async () => 
   } catch (e) {
     err = e;
   }
-  expect(err).toBeTruthy();
+  expectUniqueOrInvalid(err);
+
+  const nullPair = buildChatPairKey(USER_A, USER_C);
+  await Channel.Create(
+    { Name: 'chat-ac-null', ChannelType: 'chat', ChatPairKey: nullPair, CompanyId: null } as any,
+    ['Id'] as any
+  );
+  err = undefined;
+  try {
+    await Channel.Create(
+      { Name: 'chat-ac-null-2', ChannelType: 'chat', ChatPairKey: nullPair, CompanyId: null } as any,
+      ['Id'] as any
+    );
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
 test('message.ChannelMember: chat allows at most two members', async () => {
   resetRequestContext(USER_A);
-  const chat = await Channel.Create(
-    { Name: 'dm', ChannelType: 'chat' } as any,
-    ['Id', 'ChannelType'] as any
-  );
+  const chat = await Channel.Create({ Name: 'dm', ChannelType: 'chat' } as any, ['Id', 'ChannelType'] as any);
   const channelId = String((chat as any).Id);
   await ChannelMember.Create({ ChannelId: channelId, UserId: USER_A } as any, ['Id'] as any);
   await ChannelMember.Create({ ChannelId: channelId, UserId: USER_B } as any, ['Id'] as any);
@@ -186,10 +233,7 @@ test('message.ChannelMember: chat allows at most two members', async () => {
 
 test('message.ChannelMember: ChannelId+UserId is unique', async () => {
   resetRequestContext(USER_A);
-  const channel = await Channel.Create(
-    { Name: 'uniq-mem', ChannelType: 'group' } as any,
-    ['Id'] as any
-  );
+  const channel = await Channel.Create({ Name: 'uniq-mem', ChannelType: 'group' } as any, ['Id'] as any);
   const channelId = String((channel as any).Id);
   await ChannelMember.Create({ ChannelId: channelId, UserId: USER_A } as any, ['Id'] as any);
   let err: unknown;
@@ -198,7 +242,69 @@ test('message.ChannelMember: ChannelId+UserId is unique', async () => {
   } catch (e) {
     err = e;
   }
-  expect(err).toBeTruthy();
+  expectUniqueOrInvalid(err);
+});
+
+test('message.ChannelMember: rejects ChannelId/UserId mutation on UpdateById', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.Create({ Name: 'no-move', ChannelType: 'group' } as any, ['Id'] as any);
+  const other = await Channel.Create({ Name: 'other', ChannelType: 'group' } as any, ['Id'] as any);
+  const member = await ChannelMember.Create(
+    { ChannelId: String((channel as any).Id), UserId: USER_A } as any,
+    ['Id'] as any
+  );
+  let err: unknown;
+  try {
+    await ChannelMember.UpdateById(String((member as any).Id), {
+      ChannelId: String((other as any).Id),
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  err = undefined;
+  try {
+    await ChannelMember.UpdateById(String((member as any).Id), { UserId: USER_B } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.ChannelMember: LastSeenMessageId must belong to the channel', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.Create({ Name: 'seen', ChannelType: 'group' } as any, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+  const member = await ChannelMember.Create({ ChannelId: channelId, UserId: USER_A } as any, ['Id'] as any);
+  const onChannel = await Message.Create(
+    { Type: 'comment', Body: 'hi', Model: 'message.Channel', ResId: channelId } as any,
+    ['Id'] as any
+  );
+  const other = await Message.Create(
+    { Type: 'comment', Body: 'other', Model: 'partner.Partner', ResId: uid('res') } as any,
+    ['Id'] as any
+  );
+
+  const ok = await ChannelMember.UpdateById(
+    String((member as any).Id),
+    { LastSeenMessageId: String((onChannel as any).Id) } as any,
+    ['Id', 'LastSeenMessageId'] as any
+  );
+  expect(String((ok as any).LastSeenMessageId)).toBe(String((onChannel as any).Id));
+
+  let err: unknown;
+  try {
+    await ChannelMember.UpdateById(String((member as any).Id), {
+      LastSeenMessageId: String((other as any).Id),
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
 test('message.Channel: DisplayName for channel/group uses Name; chat prefers peer', async () => {
@@ -237,34 +343,69 @@ test('message.Channel: DisplayName for channel/group uses Name; chat prefers pee
   }
 });
 
+test('message.Channel: CreateMany and Search membership scope empty without members', async () => {
+  resetRequestContext(USER_A);
+  const rows = await Channel.CreateMany(
+    [
+      { Name: 'g1', ChannelType: 'group' },
+      { Name: 'g2', ChannelType: 'group' },
+    ] as any,
+    ['Id', 'Name'] as any
+  );
+  expect(rows).toHaveLength(2);
+
+  // Force membership scoping (non-allowlist) with no memberships → empty Search/Count.
+  const jsCtx = ensureRequestContext();
+  jsCtx.req.recordRuleMode = 'apply';
+  jsCtx.req.recordRuleAllow = CHANNEL_RECORD_RULES;
+  const found = await Channel.Search({ And: [['Name', '=', 'g1']] } as any, { fields: ['Id'], limit: 10 } as any);
+  expect(found).toHaveLength(0);
+  expect(await Channel.Count({ And: [['Name', '=', 'g1']] } as any)).toBe(0);
+});
+
+test('message.ChannelMember: Update rejects identity and bulk LastSeen', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.Create({ Name: 'upd', ChannelType: 'group' } as any, ['Id'] as any);
+  const member = await ChannelMember.Create(
+    { ChannelId: String((channel as any).Id), UserId: USER_A } as any,
+    ['Id'] as any
+  );
+  let err: unknown;
+  try {
+    await ChannelMember.Update({ And: [['Id', '=', String((member as any).Id)]] } as any, {
+      UserId: USER_B,
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+
+  err = undefined;
+  try {
+    await ChannelMember.Update({ And: [['Id', '=', String((member as any).Id)]] } as any, {
+      LastSeenMessageId: uid('msg'),
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
 test('message.ChannelMember: DisplayName composes user · channel without [object Object]', async () => {
   resetRequestContext(USER_A);
+  const channel = await Channel.Create({ Name: 'Room', ChannelType: 'group' } as any, ['Id', 'Name'] as any);
+  const channelId = String((channel as any).Id);
   __setMessageTargetRecordDialForTest(((model: string) => {
     if (model === 'auth.User') {
       return { Search: async () => [{ Id: USER_A, DisplayName: 'Author' }] };
     }
     if (model === 'message.Channel') {
-      return { Search: async () => [{ Id: 'ignored', Name: 'Room' }] };
+      return { Search: async () => [{ Id: channelId, Name: 'Room', DisplayName: 'Room' }] };
     }
     return { Search: async () => [] };
   }) as any);
   try {
-    const channel = await Channel.Create(
-      { Name: 'Room', ChannelType: 'group' } as any,
-      ['Id', 'Name'] as any
-    );
-    const channelId = String((channel as any).Id);
-    // Point dial Channel id at the created row.
-    __setMessageTargetRecordDialForTest(((model: string) => {
-      if (model === 'auth.User') {
-        return { Search: async () => [{ Id: USER_A, DisplayName: 'Author' }] };
-      }
-      if (model === 'message.Channel') {
-        return { Search: async () => [{ Id: channelId, Name: 'Room', DisplayName: 'Room' }] };
-      }
-      return { Search: async () => [] };
-    }) as any);
-
     const member = await ChannelMember.Create(
       { ChannelId: channelId, UserId: USER_A } as any,
       ['Id', 'DisplayName'] as any

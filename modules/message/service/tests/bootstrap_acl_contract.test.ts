@@ -20,6 +20,9 @@ type BootstrapRecord = {
     LogicalModelName?: string | null;
     Condition?: { And?: unknown[] };
     PermRead?: boolean;
+    PermWrite?: boolean;
+    PermCreate?: boolean;
+    PermDelete?: boolean;
   };
 };
 
@@ -233,4 +236,16 @@ test('message bootstrap ChannelMember read RR is self UserId for base_user', () 
   expect(memberRead?.values.MetaModelId?.modelRef).toBe('message.ChannelMember');
   expect(memberRead?.values.PermRead).toBe(true);
   expect(memberRead?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
+});
+
+test('message bootstrap Channel read RR has no PermCreate; member create is self-only', () => {
+  const channelRead = records.find(r => r.name === 'rrr_base_user_message_channel_read' && isBaseUserRole(r));
+  expect(channelRead?.values.PermRead).toBe(true);
+  expect(channelRead?.values.PermCreate).toBe(false);
+
+  const memberCreate = records.find(
+    r => r.name === 'rrr_base_user_message_channel_member_create' && isBaseUserRole(r)
+  );
+  expect(memberCreate?.values.PermCreate).toBe(true);
+  expect(memberCreate?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
 });

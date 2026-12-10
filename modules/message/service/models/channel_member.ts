@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
-import type { Insertable } from '@/core/service/api/input';
-import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
+import type { Insertable, Updateable } from '@/core/service/api/input';
+import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
+import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
@@ -11,13 +12,16 @@ import { asPlainLabel, buildChannelMemberDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import { resolveTargetDisplayName } from '../target_record';
 import Channel from './channel';
+import Message from './message';
 
 const CHAT_MEMBER_LIMIT = 2;
 
-async function assertChatMemberCapacity(channelId: string): Promise<void> {
-  const channels = await Channel.Search(
-    { And: [['Id', '=', channelId]] },
-    { fields: ['Id', 'ChannelType'], limit: 1 }
+type ChannelRow = { Id?: string; ChannelType?: string; CompanyId?: string | null };
+
+async function loadChannelForMember(channelId: string): Promise<ChannelRow> {
+  const channels = await Channel.sudo(
+    () => Channel.Search({ And: [['Id', '=', channelId]] }, { fields: ['Id', 'ChannelType', 'CompanyId'], limit: 1 }),
+    { hint: 'message.ChannelMember.loadChannel' }
   );
   if (channels.length === 0) {
     throw newMessageError({
@@ -25,16 +29,45 @@ async function assertChatMemberCapacity(channelId: string): Promise<void> {
       message: 'ChannelMember requires an existing Channel',
     });
   }
-  const channelType = String((channels[0] as Channel).ChannelType || '').trim();
-  if (channelType !== 'chat') return;
+  return channels[0] as ChannelRow;
+}
 
-  const count = await ChannelMember.Count({ And: [['ChannelId', '=', channelId]] });
+async function countMembersForChannel(channelId: string): Promise<number> {
+  return await ChannelMember.sudo(
+    () => ChannelMember.Count({ And: [['ChannelId', '=', channelId]] }),
+    { hint: 'message.ChannelMember.capacityCount' }
+  );
+}
+
+async function assertChatMemberCapacity(channelId: string, channelType: string): Promise<void> {
+  if (String(channelType || '').trim() !== 'chat') return;
+  const count = await countMembersForChannel(channelId);
   if (count >= CHAT_MEMBER_LIMIT) {
     throw newMessageError({
       code: MessageErrCode.INVALID_ARGUMENT,
       message: 'ChannelType=chat allows at most two members',
     });
   }
+}
+
+/**
+ * After insert, re-check capacity under sudo and compensate if a race exceeded the limit.
+ */
+async function enforceChatCapacityAfterInsert(channelId: string, channelType: string, memberId: string): Promise<void> {
+  if (String(channelType || '').trim() !== 'chat') return;
+  const count = await countMembersForChannel(channelId);
+  if (count <= CHAT_MEMBER_LIMIT) return;
+  try {
+    await ChannelMember.sudo(() => ChannelMember.DeleteById(memberId), {
+      hint: 'message.ChannelMember.capacityCompensate',
+    });
+  } catch {
+    // Best-effort compensate; still surface capacity error.
+  }
+  throw newMessageError({
+    code: MessageErrCode.INVALID_ARGUMENT,
+    message: 'ChannelType=chat allows at most two members',
+  });
 }
 
 function prepareMemberCreatePayload(payload: Record<string, unknown>): void {
@@ -55,6 +88,56 @@ function prepareMemberCreatePayload(payload: Record<string, unknown>): void {
   payload.ChannelId = channelId;
   payload.UserId = userId;
   if (payload.Folded == null) payload.Folded = false;
+}
+
+function rejectIdentityMutation(values: Record<string, unknown>): void {
+  if (Object.prototype.hasOwnProperty.call(values, 'ChannelId')) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChannelMember.ChannelId cannot be changed after create',
+    });
+  }
+  if (Object.prototype.hasOwnProperty.call(values, 'UserId')) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChannelMember.UserId cannot be changed after create',
+    });
+  }
+}
+
+async function assertLastSeenBelongsToChannel(channelId: string, messageId: string): Promise<void> {
+  const rows = await Message.sudo(
+    () =>
+      Message.Search(
+        {
+          And: [
+            ['Id', '=', messageId],
+            ['Model', '=', 'message.Channel'],
+            ['ResId', '=', channelId],
+          ],
+        },
+        { fields: ['Id'], limit: 1 }
+      ),
+    { hint: 'message.ChannelMember.lastSeenBelongs' }
+  );
+  if (rows.length === 0) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'LastSeenMessageId must reference a Message on this Channel',
+    });
+  }
+}
+
+async function prepareMemberUpdatePayload(channelId: string, values: Record<string, unknown>): Promise<void> {
+  rejectIdentityMutation(values);
+  if (!Object.prototype.hasOwnProperty.call(values, 'LastSeenMessageId')) return;
+  const messageId = normalizeRefId(values.LastSeenMessageId) || String(values.LastSeenMessageId ?? '').trim();
+  if (!messageId) {
+    values.LastSeenMessageId = null;
+    return;
+  }
+  values.LastSeenMessageId = messageId;
+  await assertLastSeenBelongsToChannel(channelId, messageId);
 }
 
 /**
@@ -163,21 +246,32 @@ export default class ChannelMember extends BaseModel {
   }
 
   /**
-   * Create enforces chat member capacity (at most two) before insert.
+   * Create enforces chat capacity (sudo count + post-insert compensate) and stamps CompanyId from Channel.
    */
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     value: Partial<Insertable<RowOf<C>>>,
     returnFields?: F
   ): Promise<RowOrProjected<RowOf<C>, F>> {
-    const payload = { ...value };
-    prepareMemberCreatePayload(payload as Record<string, unknown>);
-    await assertChatMemberCapacity(String((payload as { ChannelId: string }).ChannelId));
-    return await super.Create<C, F>(payload, returnFields);
+    const payload = { ...value } as Record<string, unknown>;
+    prepareMemberCreatePayload(payload);
+    const channelId = String(payload.ChannelId);
+    const channel = await loadChannelForMember(channelId);
+    await assertChatMemberCapacity(channelId, String(channel.ChannelType || ''));
+    // Keep membership company aligned with the channel (ignore forged payload CompanyId).
+    payload.CompanyId = channel.CompanyId == null || channel.CompanyId === '' ? null : String(channel.CompanyId);
+
+    const created = await super.Create<C, F>(payload as Partial<Insertable<RowOf<C>>>, returnFields);
+    const memberId = String((created as { Id?: unknown }).Id || '').trim();
+    if (memberId) {
+      await enforceChatCapacityAfterInsert(channelId, String(channel.ChannelType || ''), memberId);
+    }
+    return created;
   }
 
   /**
-   * CreateMany enforces chat member capacity per row (sequential Creates).
+   * CreateMany applies the same Create path per row (capacity + company stamp).
+   * Client CreateMany is RMA-denied; lifecycle should prefer explicit Create calls.
    */
   static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -186,11 +280,60 @@ export default class ChannelMember extends BaseModel {
   ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
     const created: Array<RowOrProjected<RowOf<C>, F>> = [];
     for (const row of values || []) {
-      const payload = { ...(row as Record<string, unknown>) };
-      prepareMemberCreatePayload(payload);
-      await assertChatMemberCapacity(String(payload.ChannelId));
-      created.push(await super.Create<C, F>(payload as Partial<Insertable<RowOf<C>>>, returnFields));
+      // Route through Create so capacity + company stamp + post-insert checks apply.
+      const one = await (ChannelMember as unknown as {
+        Create: (
+          value: Partial<Insertable<RowOf<C>>>,
+          fields?: F
+        ) => Promise<RowOrProjected<RowOf<C>, F>>;
+      }).Create(row, returnFields);
+      created.push(one);
     }
     return created;
+  }
+
+  /** Rejects ChannelId/UserId mutation; validates LastSeenMessageId belongs to this channel. */
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions
+  ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    const payload = { ...(values as Record<string, unknown>) };
+    const existing = await ChannelMember.sudo(
+      () => ChannelMember.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'ChannelId'], limit: 1 }),
+      { hint: 'message.ChannelMember.updateLoad' }
+    );
+    if (existing.length === 0) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'ChannelMember not found',
+      });
+    }
+    const channelId =
+      normalizeRefId((existing[0] as ChannelMember).ChannelId) ||
+      String((existing[0] as ChannelMember).ChannelId || '').trim();
+    await prepareMemberUpdatePayload(channelId, payload);
+    return await super.UpdateById<C, F>(id, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
+  }
+
+  /** Rejects ChannelId/UserId mutation on bulk Update; LastSeen validation requires UpdateById. */
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions
+  ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
+    const payload = { ...(values as Record<string, unknown>) };
+    rejectIdentityMutation(payload);
+    if (Object.prototype.hasOwnProperty.call(payload, 'LastSeenMessageId')) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'LastSeenMessageId must be updated via UpdateById',
+      });
+    }
+    return await super.Update<C, F>(condition, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
   }
 }
