@@ -22,6 +22,11 @@ var (
 	deleteWhereFn                         = func(db *gorm.DB, value interface{}, query interface{}, args ...interface{}) error {
 		return db.Where(query, args...).Delete(value).Error
 	}
+	loadEffectiveModelsForKeyFn = func(tx *gorm.DB, key LogicalKey) ([]pkgmeta.Model, error) {
+		var existing []pkgmeta.Model
+		err := tx.Where("application = ? AND name = ?", key.Application, key.Name).Find(&existing).Error
+		return existing, err
+	}
 )
 
 // LogicalKey identifies one effective catalog row (application + name).
@@ -133,8 +138,8 @@ func recomputeEffectiveTx(tx *gorm.DB, key LogicalKey) error {
 		return fmt.Errorf("load meta_raw_model for %s/%s: %w", key.Application, key.Name, err)
 	}
 
-	var existing []pkgmeta.Model
-	if err := tx.Where("application = ? AND name = ?", key.Application, key.Name).Find(&existing).Error; err != nil {
+	existing, err := loadEffectiveModelsForKeyFn(tx, key)
+	if err != nil {
 		return fmt.Errorf("load effective meta_model for %s/%s: %w", key.Application, key.Name, err)
 	}
 
