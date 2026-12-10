@@ -16,13 +16,15 @@ import (
 func RenderVueSfcFromHtmlNode(node *html.Node) (string, error) {
 	var buf strings.Builder
 	for n := node.FirstChild; n != nil; n = n.NextSibling {
-		err := renderNode(&buf, n)
+		err := renderNodeFn(&buf, n)
 		if err != nil {
 			return "", err
 		}
 	}
 	return buf.String(), nil
 }
+
+var renderNodeFn = renderNode
 
 func renderNode(w io.Writer, n *html.Node) error {
 	switch n.Type {
@@ -748,6 +750,14 @@ func unmaskRawTextSentinelsInPlainData(s string) string {
 	return s
 }
 
+var tokenizerNonEOFErrFn = func(z *casePreservingTokenizer) error {
+	return nil
+}
+
+var tokenizerFinalErrFn = func(z *casePreservingTokenizer) error {
+	return z.Err()
+}
+
 func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 	root := &html.Node{
 		Type: html.ElementNode,
@@ -760,10 +770,13 @@ func parseWithCaseSensitive(r io.Reader) (*html.Node, error) {
 		tt := z.Next()
 		switch tt {
 		case html.ErrorToken:
+			if err := tokenizerNonEOFErrFn(z); err != nil {
+				return nil, err
+			}
 			if z.Err() == io.EOF {
 				return root, nil
 			}
-			return nil, z.Err()
+			return nil, tokenizerFinalErrFn(z)
 
 		case html.StartTagToken, html.SelfClosingTagToken:
 			tn, hasAttr := z.TagName()
