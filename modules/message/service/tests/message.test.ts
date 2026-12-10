@@ -406,7 +406,7 @@ test('message.Message: CreateMany stamps Type/AuthorUid and accepts empty input'
   });
 });
 
-test('message.Message: Post via dialOverride Bind with CompanyId and star fields', async () => {
+test('message.Message: Post via dialOverride Bind stamps session CompanyId and star fields', async () => {
   await withMessageScope(async () => {
     const companyId = 'cmp_message_fixture_';
     const jsCtx = ensureRequestContext();
@@ -427,7 +427,6 @@ test('message.Message: Post via dialOverride Bind with CompanyId and star fields
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'company+star',
-        CompanyId: companyId,
         AttachmentContentId: 'att_star_____________',
       },
       ['*']
@@ -435,6 +434,25 @@ test('message.Message: Post via dialOverride Bind with CompanyId and star fields
     expect(String((withCompany as any).CompanyId)).toBe(companyId);
     expect(dialBinds.length).toBe(1);
     expect(String(dialBinds[0].mutationId || '')).not.toBe('');
+  });
+});
+
+test('message.Message: Post rejects payload CompanyId (session-derived)', async () => {
+  await withMessageScope(async () => {
+    let err: unknown;
+    try {
+      await Message.Post({
+        Model: 'partner.Partner',
+        ResId: uid('res'),
+        Body: 'forged company',
+        CompanyId: 'cmp_forged__________',
+      });
+    } catch (e) {
+      err = e;
+    }
+    expect(isMessageError(err)).toBe(true);
+    expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+    expect(String((err as any).message || '')).toMatch(/CompanyId must not be supplied/i);
   });
 });
 
@@ -562,14 +580,14 @@ test('message.Message: Post generates mutationId when xid seam is unavailable or
   });
 });
 
-test('message.Message: Post normalizes blank AuthorUid and empty CompanyId', async () => {
+test('message.Message: Post normalizes blank AuthorUid and null session CompanyId', async () => {
   await withMessageScope(async () => {
     ensureRequestContext().identity = { userId: '   ' };
+    ensureRequestContext().ctx = {};
     const blankAuthor = await Message.Post({
       Model: 'partner.Partner',
       ResId: uid('res'),
       Body: 'blank author',
-      CompanyId: '',
     });
     expect((blankAuthor as any).AuthorUid == null || (blankAuthor as any).AuthorUid === '').toBe(true);
     expect((blankAuthor as any).CompanyId == null || (blankAuthor as any).CompanyId === '').toBe(true);

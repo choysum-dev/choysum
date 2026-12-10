@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field, Model, type ModelCtor, type RowOf } from '@/core/service';
-import { getUserId } from '@/core/service/api/context';
+import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
 import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
 import { projectToSelection } from '@/core/service/api/selection';
 import { dial } from '@/core/service/orm/model/model_pool';
 import type { ModelConstructor } from '@/core/rpc/types';
+import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
 import { MessageErrCode, newMessageError, wrapMessageError } from '../error';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
@@ -34,6 +35,10 @@ export type PostMessageReq = {
   ResId: string;
   Body: string;
   Type?: string | null;
+  /**
+   * Must not be supplied: CompanyId is taken from the session active company
+   * (`getActiveCompanyId`), same as Follower.Follow.
+   */
   CompanyId?: string | null;
   /** Optional document.AttachmentContent id to bind after create. */
   AttachmentContentId?: string | null;
@@ -140,7 +145,7 @@ function newMutationId(): string {
 }
 
 /**
- * Widen Create selection so tip/fan-out can read Model/ResId/CreatedAt/AuthorUid/CompanyId.
+ * Widen Create selection so tip/fan-out can read Model/ResId/Body/CreatedAt/AuthorUid/CompanyId.
  * Id is always present on Create results even when omitted from the selection.
  */
 function ensureTipFields(fields: FieldSelection<Message>): FieldSelection<Message> {
@@ -149,7 +154,7 @@ function ensureTipFields(fields: FieldSelection<Message>): FieldSelection<Messag
     return ['*'];
   }
   let next = fields;
-  for (const field of ['Model', 'ResId', 'CreatedAt', 'AuthorUid', 'CompanyId'] as const) {
+  for (const field of ['Model', 'ResId', 'Body', 'CreatedAt', 'AuthorUid', 'CompanyId'] as const) {
     if (!next.includes(field)) {
       next = [field, ...next];
     }
@@ -303,7 +308,13 @@ export default class Message extends PolymorphicRecordModel {
     await assertTargetRecordReadable(model, resId, 'Message is not allowed for this record');
 
     const type = assertMessageType(req.Type == null || req.Type === '' ? 'comment' : String(req.Type));
-    const companyId = req.CompanyId == null || req.CompanyId === '' ? null : String(req.CompanyId);
+    if (Object.prototype.hasOwnProperty.call(req, 'CompanyId')) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'Post CompanyId is derived from the session; CompanyId must not be supplied',
+      });
+    }
+    const companyId = normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
     const returnFields: FieldSelection<Message> = fields ?? [...DEFAULT_POST_FIELDS];
     const attachmentObjectId = String(req.AttachmentContentId || '').trim();
 

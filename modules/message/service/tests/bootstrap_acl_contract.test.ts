@@ -53,6 +53,24 @@ function isBroaderDeny(row: BootstrapRecord): boolean {
   return !String(row.values.MetaServiceId?.serviceRef || '').trim();
 }
 
+function assertAllowDeny(
+  byService: Map<string, BootstrapRecord[]>,
+  allow: readonly string[],
+  deny: readonly string[]
+): void {
+  for (const service of allow) {
+    const rows = byService.get(service) || [];
+    expect(rows.some(r => r.values.Mode === 'allow')).toBe(true);
+    // Deny-wins: an allow coexisting with deny would still block the client path.
+    expect(rows.every(r => r.values.Mode !== 'deny')).toBe(true);
+  }
+  for (const service of deny) {
+    const rows = byService.get(service) || [];
+    expect(rows.some(r => r.values.Mode === 'deny')).toBe(true);
+    expect(rows.every(r => r.values.Mode !== 'allow')).toBe(true);
+  }
+}
+
 /** Bare Message data RPCs denied for base_user; clients use Post + SearchByRecord. */
 const BARE_MESSAGE_DENY = [
   'message.Message/Search',
@@ -74,23 +92,60 @@ const BARE_MESSAGE_DENY = [
 
 const MESSAGE_CLIENT_ALLOW = ['message.Message/SearchByRecord', 'message.Message/Post'] as const;
 
+const BARE_FOLLOWER_DENY = [
+  'message.Follower/Search',
+  'message.Follower/Browse',
+  'message.Follower/BrowseMany',
+  'message.Follower/Count',
+  'message.Follower/NameSearch',
+  'message.Follower/NameCreate',
+  'message.Follower/ReadGroup',
+  'message.Follower/ReadGroupCount',
+  'message.Follower/Create',
+  'message.Follower/CreateMany',
+  'message.Follower/Copy',
+  'message.Follower/Update',
+  'message.Follower/UpdateById',
+  'message.Follower/Delete',
+  'message.Follower/DeleteById',
+] as const;
+
+const FOLLOWER_CLIENT_ALLOW = [
+  'message.Follower/Follow',
+  'message.Follower/Unfollow',
+  'message.Follower/SearchByRecord',
+] as const;
+
+const BARE_NOTIFICATION_DENY = [
+  'message.Notification/Search',
+  'message.Notification/Browse',
+  'message.Notification/BrowseMany',
+  'message.Notification/Count',
+  'message.Notification/NameSearch',
+  'message.Notification/NameCreate',
+  'message.Notification/ReadGroup',
+  'message.Notification/ReadGroupCount',
+  'message.Notification/Create',
+  'message.Notification/CreateMany',
+  'message.Notification/Copy',
+  'message.Notification/Update',
+  'message.Notification/UpdateById',
+  'message.Notification/Delete',
+  'message.Notification/DeleteById',
+] as const;
+
+const NOTIFICATION_CLIENT_ALLOW = [
+  'message.Notification/SearchInbox',
+  'message.Notification/MarkRead',
+  'message.Notification/MarkAllRead',
+] as const;
+
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
   const byService = baseUserRmaByService();
   const baseUserRma = records.filter(r => r.model === 'RoleMethodAccess' && isBaseUserRole(r));
 
-  for (const service of MESSAGE_CLIENT_ALLOW) {
-    const rows = byService.get(service) || [];
-    expect(rows.some(r => r.values.Mode === 'allow')).toBe(true);
-    // Deny-wins: an allow coexisting with deny would still block the client path.
-    expect(rows.every(r => r.values.Mode !== 'deny')).toBe(true);
-  }
+  assertAllowDeny(byService, MESSAGE_CLIENT_ALLOW, BARE_MESSAGE_DENY);
   expect(baseUserRma.some(isBroaderDeny)).toBe(false);
-
-  for (const service of BARE_MESSAGE_DENY) {
-    const rows = byService.get(service) || [];
-    expect(rows.some(r => r.values.Mode === 'deny')).toBe(true);
-    expect(rows.every(r => r.values.Mode !== 'allow')).toBe(true);
-  }
 });
 
 test('message bootstrap Message read RR stays empty And grant for base_user (probe + RMA gate clients)', () => {
@@ -101,4 +156,24 @@ test('message bootstrap Message read RR stays empty And grant for base_user (pro
   expect(messageRead?.values.MetaModelId?.modelRef).toBe('message.Message');
   expect(messageRead?.values.PermRead).toBe(true);
   expect(messageRead?.values.Condition).toEqual({ And: [] });
+});
+
+test('message bootstrap allows Follower client RPCs and denies bare Follower RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), FOLLOWER_CLIENT_ALLOW, BARE_FOLLOWER_DENY);
+});
+
+test('message bootstrap Follower read RR stays empty And grant for base_user (SearchByRecord count)', () => {
+  const followerRead = records.find(
+    r => r.name === 'rrr_base_user_message_follower_rc' && isBaseUserRole(r)
+  );
+  expect(followerRead).toBeTruthy();
+  expect(followerRead?.model).toBe('RoleRecordRule');
+  expect(followerRead?.values.Kind).toBe('grant');
+  expect(followerRead?.values.MetaModelId?.modelRef).toBe('message.Follower');
+  expect(followerRead?.values.PermRead).toBe(true);
+  expect(followerRead?.values.Condition).toEqual({ And: [] });
+});
+
+test('message bootstrap allows Notification inbox RPCs and denies bare Notification RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), NOTIFICATION_CLIENT_ALLOW, BARE_NOTIFICATION_DENY);
 });

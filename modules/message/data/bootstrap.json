@@ -61,6 +61,261 @@
       }
     },
     {
+      "name": "rma_base_user_message_follower_search_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Search"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_browse_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Browse"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_browse_many_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/BrowseMany"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_count_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Count"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_name_search_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/NameSearch"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_namecreate_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/NameCreate"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_read_group_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/ReadGroup"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_read_group_count_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/ReadGroupCount"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_create_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Create"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_create_many_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/CreateMany"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_copy_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Copy"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_update_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Update"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_updatebyid_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/UpdateById"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_delete_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/Delete"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_follower_deletebyid_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Follower/DeleteById"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
       "name": "rma_base_user_message_post",
       "application": "auth",
       "model": "RoleMethodAccess",
@@ -401,6 +656,261 @@
       }
     },
     {
+      "name": "rma_base_user_message_notification_search_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Search"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_browse_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Browse"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_browse_many_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/BrowseMany"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_count_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Count"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_name_search_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/NameSearch"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_namecreate_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/NameCreate"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_read_group_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/ReadGroup"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_read_group_count_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/ReadGroupCount"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_create_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Create"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_create_many_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/CreateMany"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_copy_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Copy"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_update_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Update"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_updatebyid_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/UpdateById"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_delete_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/Delete"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_notification_deletebyid_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Notification/DeleteById"
+        },
+        "Mode": "deny",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
       "name": "rrr_base_user_message_follower_rc",
       "application": "auth",
       "model": "RoleRecordRule",
@@ -414,13 +924,7 @@
           "modelRef": "message.Follower"
         },
         "Condition": {
-          "And": [
-            [
-              "UserId",
-              "=",
-              "$userId"
-            ]
-          ]
+          "And": []
         },
         "PermRead": true,
         "PermWrite": false,

@@ -75,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
               <ItemContent>
                 <ItemTitle>{{ formatNotificationTitle(row) }}</ItemTitle>
                 <ItemDescription>
-                  {{ formatUtcIso(row.CreatedAt, 'YYYY-MM-DD HH:mm') || '' }}
+                  {{ formatNotificationMeta(row) }}
                 </ItemDescription>
               </ItemContent>
             </Item>
@@ -89,6 +89,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { Bell } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Badge from '../vendor/ui/badge/Badge.vue';
 import Button from '../vendor/ui/button/Button.vue';
 import DropdownMenu from '../vendor/ui/dropdown-menu/DropdownMenu.vue';
@@ -113,6 +114,11 @@ import {
   type NotificationRow
 } from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
+import {
+  resolveModelDetailTarget,
+  syncModelRouteIndexFromRouter,
+} from '@/web/web/navigation/modelRouteIndex';
+import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { formatUtcIso } from '@/web/web/utils/datetime';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -120,6 +126,14 @@ defineOptions({ name: 'ChoyNotificationBell', inheritAttrs: false });
 
 const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyNotificationBell' });
 const caps = useReactiveCollaborationCaps();
+let router: ReturnType<typeof useRouter> | undefined;
+let route: ReturnType<typeof useRoute> | undefined;
+try {
+  router = useRouter();
+  route = useRoute();
+} catch {
+  // Unit mounts may omit vue-router; openNotificationRecord becomes a no-op.
+}
 
 const props = defineProps<{
   class?: ClassValue;
@@ -219,6 +233,8 @@ function handleVisibleChange(open: boolean) {
 }
 
 function formatNotificationTitle(row: NotificationRow): string {
+  const preview = row.BodyPreview != null ? String(row.BodyPreview).trim() : '';
+  if (preview) return preview;
   const model = typeof row.Model === 'string' ? row.Model.trim() : '';
   const resId = row.ResId != null ? String(row.ResId).trim() : '';
   if (model && resId) {
@@ -227,11 +243,36 @@ function formatNotificationTitle(row: NotificationRow): string {
   return _t('New notification');
 }
 
+function formatNotificationMeta(row: NotificationRow): string {
+  const author = row.AuthorUid != null ? String(row.AuthorUid).trim() : '';
+  const when = formatUtcIso(row.CreatedAt, 'YYYY-MM-DD HH:mm') || '';
+  if (author && when) return `${author} · ${when}`;
+  return author || when;
+}
+
+function openNotificationRecord(row: NotificationRow): void {
+  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
+  const resId = row.ResId != null ? String(row.ResId).trim() : '';
+  if (!model || !resId || !router) return;
+  try {
+    syncModelRouteIndexFromRouter(router);
+    const to = resolveModelDetailTarget(model, { Id: resId }, {
+      meta: route?.meta,
+      routeParams: route?.params as Record<string, unknown> | undefined,
+    });
+    if (to == null) return;
+    openRelatedRecord({ router, to: to as string | Record<string, unknown> });
+  } catch {
+    // Navigation is best-effort; markRead still applies.
+  }
+}
+
 async function handleItemClick(row: NotificationRow) {
   if (row.Id == null || String(row.Id).trim() === '') return;
   if (row.IsRead !== true) {
     await markRead(String(row.Id));
   }
+  openNotificationRecord(row);
 }
 </script>
 

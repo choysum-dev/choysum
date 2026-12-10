@@ -9,7 +9,16 @@ import type { NotificationRow } from '@/web/web/composables/comments/commentsTyp
 
 export type { NotificationRow } from '@/web/web/composables/comments/commentsTypes';
 
-const INBOX_FIELDS = ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'IsRead', 'CreatedAt'] as const;
+const INBOX_FIELDS = [
+  'Id',
+  'MessageId',
+  'Model',
+  'ResId',
+  'AuthorUid',
+  'BodyPreview',
+  'IsRead',
+  'CreatedAt',
+] as const;
 const POLL_FALLBACK_MS = 30_000;
 
 export type UseNotificationsDeps = {
