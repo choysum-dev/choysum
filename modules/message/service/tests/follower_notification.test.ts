@@ -937,25 +937,27 @@ test('message.Notification: MarkRead/SearchInbox/FanOut cover remaining branches
         (Notification as any).Search = origSearch;
       }
 
-      const origUpdate = Notification.UpdateById;
+      const origUpdate = Notification.Update;
       (Notification as any).Search = async () => [{ Id: 'n_stuck_unread______' }];
-      (Notification as any).UpdateById = async () => ({ Id: 'n_stuck_unread______', IsRead: true });
+      (Notification as any).Update = async () => [{ Id: 'n_stuck_unread______' }];
       try {
         expect(await Notification.MarkAllRead()).toBe(1);
       } finally {
         (Notification as any).Search = origSearch;
-        (Notification as any).UpdateById = origUpdate;
+        (Notification as any).Update = origUpdate;
       }
 
       let searchSeq = 0;
       (Notification as any).Search = async () => [{ Id: `n_cap_${searchSeq++}_________`.slice(0, 20) }];
-      (Notification as any).UpdateById = async (id: string) => ({ Id: id, IsRead: true });
+      (Notification as any).Update = async (_cond: unknown, _vals: unknown, _fields?: unknown) => [
+        { Id: `n_cap_${searchSeq - 1}_________`.slice(0, 20) },
+      ];
       __setNotificationMarkAllReadMaxIterationsForTest(1);
       try {
         expect(await Notification.MarkAllRead()).toBe(1);
       } finally {
         (Notification as any).Search = origSearch;
-        (Notification as any).UpdateById = origUpdate;
+        (Notification as any).Update = origUpdate;
         __setNotificationMarkAllReadMaxIterationsForTest(undefined);
       }
 
