@@ -97,6 +97,21 @@ func TestCallExecuteJobMappingAndResponseGuards(t *testing.T) {
 		t.Fatalf("timeout error = %v", err)
 	}
 
+	okConn := serveGuardWorker(t, runtimeScope, func(_ context.Context, _ *dynamicpb.Message, resp *dynamicpb.Message) error {
+		setWorkerStatus(resp, 1)
+		return nil
+	})
+
+	conn = serveGuardWorker(t, runtimeScope, func(context.Context, *dynamicpb.Message, *dynamicpb.Message) error {
+		return status.Error(codes.Internal, "boom")
+	})
+	d.dialer = func(context.Context, string) (*grpc.ClientConn, error) { return conn, nil }
+	if _, err := d.callExecuteJob(context.Background(), &Job{
+		TargetApp: "auth", FullMethod: "auth.User/Login", SchedulerUserId: "u", TriggeredByUserId: "u",
+	}, "token"); err == nil || status.Code(err) != codes.Internal {
+		t.Fatalf("internal invoke error = %v", err)
+	}
+
 	conn = serveGuardWorker(t, runtimeScope, func(context.Context, *dynamicpb.Message, *dynamicpb.Message) error {
 		return status.Error(codes.Unauthenticated, "bad token")
 	})
@@ -119,10 +134,18 @@ func TestCallExecuteJobMappingAndResponseGuards(t *testing.T) {
 		t.Fatalf("unavailable error = %v", err)
 	}
 
-	okConn := serveGuardWorker(t, runtimeScope, func(_ context.Context, _ *dynamicpb.Message, resp *dynamicpb.Message) error {
-		setWorkerStatus(resp, 1)
-		return nil
-	})
+	originalInvoke := invokeExecuteJobRPC
+	t.Cleanup(func() { invokeExecuteJobRPC = originalInvoke })
+	invokeExecuteJobRPC = func(context.Context, *grpc.ClientConn, string, *dynamicpb.Message, *dynamicpb.Message) error {
+		return context.DeadlineExceeded
+	}
+	d.dialer = func(context.Context, string) (*grpc.ClientConn, error) { return okConn, nil }
+	if _, err := d.callExecuteJob(context.Background(), &Job{
+		TargetApp: "auth", FullMethod: "auth.User/Login", SchedulerUserId: "u", TriggeredByUserId: "u",
+	}, "token"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("context deadline error = %v", err)
+	}
+	invokeExecuteJobRPC = originalInvoke
 	d.dialer = func(context.Context, string) (*grpc.ClientConn, error) { return okConn, nil }
 
 	hookResp := mapExecuteJobResponse
@@ -176,6 +199,26 @@ func TestCallExecuteJobMappingAndResponseGuards(t *testing.T) {
 	}, "token")
 	if err != nil || resp.RetryAfterMs != 9 {
 		t.Fatalf("string retry resp = %#v err=%v", resp, err)
+	}
+
+	mapExecuteJobResponse = func(protoreflect.Message) (map[string]interface{}, error) {
+		return map[string]interface{}{"status": "EXECUTE_JOB_STATUS_SUCCEEDED", "retry_after_ms": int64(5)}, nil
+	}
+	resp, err = d.callExecuteJob(context.Background(), &Job{
+		TargetApp: "auth", FullMethod: "auth.User/Login", SchedulerUserId: "u", TriggeredByUserId: "u",
+	}, "token")
+	if err != nil || resp.RetryAfterMs != 5 {
+		t.Fatalf("int64 retry resp = %#v err=%v", resp, err)
+	}
+
+	mapExecuteJobResponse = func(protoreflect.Message) (map[string]interface{}, error) {
+		return map[string]interface{}{"status": "EXECUTE_JOB_STATUS_SUCCEEDED", "retry_after_ms": "not-a-number"}, nil
+	}
+	resp, err = d.callExecuteJob(context.Background(), &Job{
+		TargetApp: "auth", FullMethod: "auth.User/Login", SchedulerUserId: "u", TriggeredByUserId: "u",
+	}, "token")
+	if err != nil || resp.RetryAfterMs != 0 {
+		t.Fatalf("invalid string retry resp = %#v err=%v", resp, err)
 	}
 	mapExecuteJobResponse = hookResp
 

@@ -148,3 +148,57 @@ func TestGarbageCollectorPurgeGuards(t *testing.T) {
 		t.Fatalf("rows = %d, want the blocked delete to keep the fresh row", n)
 	}
 }
+
+func TestGarbageCollectorPurgeDeleteErrorPaths(t *testing.T) {
+	db := openGCGuardDB(t)
+	if err := db.Exec(`CREATE TABLE purge_err (
+		id text primary key,
+		status text,
+		finished_at datetime,
+		full_method text
+	)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().UTC().Add(-72 * time.Hour)
+	for _, row := range []struct{ id, status string }{
+		{"old-succeeded", "succeeded"},
+		{"old-failed", "failed"},
+	} {
+		if err := db.Exec(
+			`INSERT INTO purge_err (id, status, finished_at, full_method) VALUES (?, ?, ?, ?)`,
+			row.id, row.status, old, "auth.User/Login",
+		).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Exec(`CREATE TRIGGER purge_err_block_delete BEFORE DELETE ON purge_err BEGIN SELECT RAISE(ABORT, 'blocked'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	gc := &GarbageCollector{batch: 10}
+	cutoff := time.Now().UTC().Add(-24 * time.Hour)
+	gc.purgeByStatus(db, "purge_err", "id", "succeeded", &cutoff, 10)
+	gc.purgeByStatusWithMethod(db, "purge_err", "id", "full_method", "auth.User/Login", "failed", &cutoff, 10)
+
+	var n int64
+	if err := db.Table("purge_err").Count(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("rows = %d, want purge errors to leave both aged rows", n)
+	}
+}
+
+func TestGarbageCollectorPurgePluckErrorSwallowed(t *testing.T) {
+	db := openGCGuardDB(t)
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.Close()
+
+	gc := &GarbageCollector{batch: 10}
+	cutoff := time.Now().UTC().Add(-24 * time.Hour)
+	gc.purgeByStatus(db, "missing", "id", "succeeded", &cutoff, 10)
+	gc.purgeByStatusWithMethod(db, "missing", "id", "full_method", "auth.User/Login", "failed", &cutoff, 10)
+}

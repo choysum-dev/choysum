@@ -22,6 +22,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	taskcontract "github.com/choysum-dev/choysum/pkg/task"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -48,6 +49,10 @@ var dispatcherAvailableSlots = func(d *Dispatcher) int {
 var mapExecuteJobRequest = converter.MapToMessage
 
 var mapExecuteJobResponse = converter.MessageToMap
+
+var invokeExecuteJobRPC = func(ctx context.Context, conn *grpc.ClientConn, fullMethod string, reqMsg, respMsg *dynamicpb.Message) error {
+	return conn.Invoke(ctx, fullMethod, reqMsg, respMsg)
+}
 
 type Dispatcher struct {
 	runtimeScope scope.Scope
@@ -858,7 +863,7 @@ func (d *Dispatcher) callExecuteJob(ctx context.Context, job *Job, token string)
 	fullMethod := "/" + job.TargetApp + ".TaskWorker/ExecuteJob"
 	respMsg := dynamicpb.NewMessage(respDesc)
 	start := time.Now()
-	if err := conn.Invoke(ctx, fullMethod, reqMsg, respMsg); err != nil {
+	if err := invokeExecuteJobRPC(ctx, conn, fullMethod, reqMsg, respMsg); err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
