@@ -871,9 +871,6 @@ func localCachedTypeSpecifierPackage(specifier string) (string, bool) {
 		}
 	}
 	pkg = strings.TrimSpace(pkg)
-	if pkg == "" {
-		return "", false
-	}
 
 	return pkg, true
 }
@@ -923,9 +920,6 @@ func rewriteLocalCachedBridgeSpecifiers(content string) string {
 		if bridged == "" {
 			continue
 		}
-		if span.start < 0 || span.end > len(out) || span.start >= span.end {
-			continue
-		}
 		quote := span.quote
 		if quote == 0 {
 			quote = '"'
@@ -969,7 +963,7 @@ func normalizeBridgeCachedTypeFile(typesDir string, filePath string, seen map[st
 		unlock := lockBridgeNormalizeFile(cleanPath)
 		defer unlock()
 
-		contentBytes, err := os.ReadFile(cleanPath)
+		contentBytes, err := osReadFileEsmFn(cleanPath)
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil
@@ -1070,9 +1064,6 @@ func rewriteTypeImportSpecifiers(content, cacheFile, typesDir string, imports []
 	for _, span := range spans {
 		rel, ok := rewriteMap[span.value]
 		if !ok {
-			continue
-		}
-		if span.start < 0 || span.end > len(out) || span.start >= span.end {
 			continue
 		}
 		quote := span.quote
@@ -1869,7 +1860,7 @@ func UpdateTsconfigPaths(tsconfigPath string, results []TypeFetchResult) error {
 	if err := ensureModulesTsconfig(tsconfigPath); err != nil {
 		return fmt.Errorf("ensure tsconfig: %w", err)
 	}
-	if err := reconcileModulesTsconfigStock(tsconfigPath); err != nil {
+	if err := reconcileModulesTsconfigStockFn(tsconfigPath); err != nil {
 		return fmt.Errorf("reconcile tsconfig stock: %w", err)
 	}
 

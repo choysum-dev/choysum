@@ -41,8 +41,9 @@ var (
 	isLocalFilesystemPathFn              = defaultIsLocalFilesystemPath
 	filepathVolumeNameFn                 = filepath.VolumeName
 	// typeFetchImportSpanPosAdjustFn may rewrite span bounds in TS import/reference scans (tests).
-	typeFetchImportSpanPosAdjustFn func(start, end, contentLen int) (int, int)
-	typeFetchRefSpanAdjustFn       func(start, end, contentLen int) (int, int)
+	typeFetchImportSpanPosAdjustFn  func(start, end, contentLen int) (int, int)
+	typeFetchRefSpanAdjustFn        func(start, end, contentLen int) (int, int)
+	reconcileModulesTsconfigStockFn = reconcileModulesTsconfigStock
 )
 
 func defaultIsLocalFilesystemPath(path string) bool {
@@ -100,4 +101,5 @@ func resetEsmresolverCoverageHookDefaults() {
 	filepathVolumeNameFn = filepath.VolumeName
 	typeFetchImportSpanPosAdjustFn = nil
 	typeFetchRefSpanAdjustFn = nil
+	reconcileModulesTsconfigStockFn = reconcileModulesTsconfigStock
 }
