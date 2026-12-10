@@ -4,6 +4,8 @@
 import {
   MESSAGE_DISPLAY_NAME_MAX,
   asPlainLabel,
+  buildChannelDisplayName,
+  buildChannelMemberDisplayName,
   buildFollowerDisplayName,
   buildMessageDisplayName,
   buildNotificationDisplayName,
@@ -104,11 +106,16 @@ test('message display_label helpers truncate and compose chrome titles', () => {
   expect(buildFollowerDisplayName('Alice', '')).toBe('Alice');
   expect(buildFollowerDisplayName('', 'Acme')).toBe('Acme');
 
+  expect(buildChannelDisplayName('channel', 'General', null)).toBe('General');
+  expect(buildChannelDisplayName('chat', 'placeholder', 'Peer')).toBe('Peer');
+  expect(buildChannelMemberDisplayName('Alice', 'General')).toBe('Alice · General');
+
   // Relation-shaped values must not become "[object Object]".
   expect(asPlainLabel({ Id: 'u1', DisplayName: 'admin' })).toBe('admin');
   expect(asPlainLabel({ Id: 'u1', Name: 'admin' })).toBe('admin');
   expect(buildFollowerDisplayName({ Id: 'u1', DisplayName: 'admin' }, 'Acme')).toBe('admin · Acme');
   expect(buildFollowerDisplayName({ Id: 'u1' }, { Id: 'r1', Name: 'Target' })).toBe('Target');
+  expect(buildChannelDisplayName('chat', { Id: 'c1' }, { Id: 'u1', DisplayName: 'Peer' })).toBe('Peer');
 });
 
 test('message target_record: resolveTargetLabelFields falls back to Id-only without ctor', () => {

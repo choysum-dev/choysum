@@ -52,3 +52,22 @@ export function buildFollowerDisplayName(userLabel: unknown, targetLabel: unknow
   if (user && target) return `${user} · ${target}`;
   return user || target || '';
 }
+
+/**
+ * Channel chrome label: chat prefers peer user label; otherwise Name.
+ * Never String(object) — callers must pass plain labels.
+ */
+export function buildChannelDisplayName(channelType: unknown, name: unknown, peerLabel: unknown): string {
+  const type = asPlainLabel(channelType);
+  const peer = asPlainLabel(peerLabel);
+  if (type === 'chat' && peer) return peer;
+  return asPlainLabel(name) || peer || type || '';
+}
+
+/** ChannelMember chrome label: `user · channel` (omits empty parts). */
+export function buildChannelMemberDisplayName(userLabel: unknown, channelLabel: unknown): string {
+  const user = asPlainLabel(userLabel);
+  const channel = asPlainLabel(channelLabel);
+  if (user && channel) return `${user} · ${channel}`;
+  return user || channel || '';
+}

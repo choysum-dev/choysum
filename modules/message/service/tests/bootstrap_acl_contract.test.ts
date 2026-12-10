@@ -140,6 +140,45 @@ const NOTIFICATION_CLIENT_ALLOW = [
   'message.Notification/MarkAllRead',
 ] as const;
 
+const BARE_CHANNEL_DENY = [
+  'message.Channel/Search',
+  'message.Channel/Count',
+  'message.Channel/NameSearch',
+  'message.Channel/NameCreate',
+  'message.Channel/ReadGroup',
+  'message.Channel/ReadGroupCount',
+  'message.Channel/Create',
+  'message.Channel/CreateMany',
+  'message.Channel/Copy',
+  'message.Channel/Update',
+  'message.Channel/UpdateById',
+  'message.Channel/Delete',
+  'message.Channel/DeleteById',
+] as const;
+
+const CHANNEL_CLIENT_ALLOW = ['message.Channel/Browse', 'message.Channel/BrowseMany'] as const;
+
+const BARE_CHANNEL_MEMBER_DENY = [
+  'message.ChannelMember/Browse',
+  'message.ChannelMember/BrowseMany',
+  'message.ChannelMember/Count',
+  'message.ChannelMember/NameSearch',
+  'message.ChannelMember/NameCreate',
+  'message.ChannelMember/ReadGroup',
+  'message.ChannelMember/ReadGroupCount',
+  'message.ChannelMember/Create',
+  'message.ChannelMember/CreateMany',
+  'message.ChannelMember/Copy',
+  'message.ChannelMember/Update',
+  'message.ChannelMember/Delete',
+  'message.ChannelMember/DeleteById',
+] as const;
+
+const CHANNEL_MEMBER_CLIENT_ALLOW = [
+  'message.ChannelMember/Search',
+  'message.ChannelMember/UpdateById',
+] as const;
+
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
   const byService = baseUserRmaByService();
   const baseUserRma = records.filter(r => r.model === 'RoleMethodAccess' && isBaseUserRole(r));
@@ -176,4 +215,22 @@ test('message bootstrap Follower read RR stays empty And grant for base_user (Se
 
 test('message bootstrap allows Notification inbox RPCs and denies bare Notification RPCs for base_user', () => {
   assertAllowDeny(baseUserRmaByService(), NOTIFICATION_CLIENT_ALLOW, BARE_NOTIFICATION_DENY);
+});
+
+test('message bootstrap allows Channel Browse and denies bare Channel RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), CHANNEL_CLIENT_ALLOW, BARE_CHANNEL_DENY);
+});
+
+test('message bootstrap allows ChannelMember Search/UpdateById and denies bare ChannelMember RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), CHANNEL_MEMBER_CLIENT_ALLOW, BARE_CHANNEL_MEMBER_DENY);
+});
+
+test('message bootstrap ChannelMember read RR is self UserId for base_user', () => {
+  const memberRead = records.find(
+    r => r.name === 'rrr_base_user_message_channel_member_read' && isBaseUserRole(r)
+  );
+  expect(memberRead).toBeTruthy();
+  expect(memberRead?.values.MetaModelId?.modelRef).toBe('message.ChannelMember');
+  expect(memberRead?.values.PermRead).toBe(true);
+  expect(memberRead?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
 });
