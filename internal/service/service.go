@@ -185,7 +185,7 @@ func (s *ApplicationService) parseProtoFiles(protoFiles []string) ([]*grpc.Servi
 	importRoot := s.protoImportPaths[0]
 	protoFileNames := make([]string, 0, len(protoFiles))
 	for _, file := range protoFiles {
-		rel, err := filepath.Rel(importRoot, file)
+		rel, err := serviceProtoRelPath(importRoot, file)
 		if err != nil {
 			continue
 		}
@@ -279,7 +279,7 @@ func (s *ApplicationService) ServiceDescs() ([]*grpc.ServiceDesc, error) {
 		if len(protoFiles) > 0 && len(s.protoImportPaths) > 0 {
 			importRoot := s.protoImportPaths[0]
 			for _, file := range protoFiles {
-				rel, err := filepath.Rel(importRoot, file)
+				rel, err := serviceRegisterProtoRelPath(importRoot, file)
 				if err != nil {
 					continue
 				}
@@ -287,7 +287,7 @@ func (s *ApplicationService) ServiceDescs() ([]*grpc.ServiceDesc, error) {
 				if rel == "." || strings.HasPrefix(rel, "..") {
 					continue
 				}
-				content, err := os.ReadFile(file)
+				content, err := serviceReadProtoContent(file)
 				if err != nil {
 					continue
 				}
@@ -365,6 +365,16 @@ func (s *ApplicationService) staticFileHandler(webPath string, stripPrefix strin
 
 var serviceSafeStaticPathAbs = filepath.Abs
 
+var serviceSafeStaticPathRel = filepath.Rel
+
+var serviceProtoRelPath = filepath.Rel
+
+var serviceRegisterProtoRelPath = filepath.Rel
+
+var serviceReadProtoContent = os.ReadFile
+
+var newApplicationServiceRuntimeOptionsFromScope = runtimeOptionsFromScope
+
 func safeStaticPath(webPath string, requestPath string, stripPrefix string) (string, bool) {
 	if !strings.HasPrefix(requestPath, stripPrefix) {
 		return "", false
@@ -385,7 +395,7 @@ func safeStaticPath(webPath string, requestPath string, stripPrefix string) (str
 		return "", false
 	}
 
-	relToBase, err := filepath.Rel(baseAbsPath, candidateAbsPath)
+	relToBase, err := serviceSafeStaticPathRel(baseAbsPath, candidateAbsPath)
 	if err != nil {
 		return "", false
 	}
@@ -509,7 +519,7 @@ func NewApplicationService(runtimeScope scope.Scope, name string, jsExecutor jse
 		runtimeScope:   runtimeScope,
 		name:           name,
 		jsExecutor:     jsExecutor,
-		runtimeOptions: runtimeOptionsFromScope(runtimeScope),
+		runtimeOptions: newApplicationServiceRuntimeOptionsFromScope(runtimeScope),
 	}
 
 	for _, opt := range opts {

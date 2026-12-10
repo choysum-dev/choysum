@@ -334,9 +334,6 @@ func (r invocationRuntime) buildJsContext(ctx context.Context) map[string]interf
 		}
 	}
 	getAllowed := func(id string) bool {
-		if id == "" {
-			return false
-		}
 		for _, item := range allowedCompanyIDs {
 			if item == id {
 				return true
