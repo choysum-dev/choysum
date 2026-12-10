@@ -11,6 +11,9 @@ import (
 	"strings"
 )
 
+// Tests may override JSON marshal for SetResolvedSpec failure paths.
+var fieldResolvedSpecMarshal = json.Marshal
+
 type ResolvedValue[T any] struct {
 	Value  T      `json:"value"`
 	Source string `json:"source,omitempty"`
@@ -245,7 +248,7 @@ func (field *Field) SetResolvedSpec(spec *FieldResolvedSpec) error {
 		field.ResolvedSpec = ""
 		return nil
 	}
-	b, err := json.Marshal(spec)
+	b, err := fieldResolvedSpecMarshal(spec)
 	if err != nil {
 		return err
 	}
