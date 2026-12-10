@@ -126,7 +126,6 @@ defineOptions({ name: 'ChoyNotificationBell', inheritAttrs: false });
 
 const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyNotificationBell' });
 const caps = useReactiveCollaborationCaps();
-const { router, route } = tryResolveVueRouter();
 
 const props = defineProps<{
   class?: ClassValue;
@@ -227,10 +226,13 @@ function handleVisibleChange(open: boolean) {
 
 async function handleItemClick(row: NotificationRow) {
   if (row.Id == null || String(row.Id).trim() === '') return;
-  if (row.IsRead !== true) {
-    await markNotificationReadBestEffort(markRead, String(row.Id));
-  }
+  // Resolve router lazily so navigation works even if setup ran before the plugin.
+  const { router, route } = tryResolveVueRouter();
+  // Navigate first; mark-read (+ inbox refresh) must not delay opening the record.
   openNotificationRecord({ row, router, route });
+  if (row.IsRead !== true) {
+    void markNotificationReadBestEffort(markRead, String(row.Id));
+  }
 }
 
 function titleFor(row: NotificationRow): string {

@@ -287,8 +287,8 @@ export default class Notification extends BaseModel {
     const model = String(created.Model || '').trim();
     const resId = String(created.ResId || '').trim();
     const authorUid = String(created.AuthorUid || '').trim();
-    const bodyPreview = buildNotificationBodyPreview(created.Body);
     if (!messageId || !model || !resId) return;
+    const bodyPreview = buildNotificationBodyPreview(created.Body);
 
     const followers = await Follower.sudo(
       () => Follower.SearchByRecord(model, resId, ['UserId', 'SubtypeId']),

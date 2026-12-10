@@ -305,16 +305,16 @@ export default class Message extends PolymorphicRecordModel {
     if (!body.trim()) {
       throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Post requires a non-empty Body' });
     }
-    await assertTargetRecordReadable(model, resId, 'Message is not allowed for this record');
-
-    const type = assertMessageType(req.Type == null || req.Type === '' ? 'comment' : String(req.Type));
-    // Ignore null/blank CompanyId for back-compat; reject non-empty forged values.
+    // Ignore null/blank CompanyId for back-compat; reject non-empty forged values before target probe.
     if (req.CompanyId != null && String(req.CompanyId).trim() !== '') {
       throw newMessageError({
         code: MessageErrCode.INVALID_ARGUMENT,
         message: 'Post CompanyId is derived from the session; CompanyId must not be supplied',
       });
     }
+    await assertTargetRecordReadable(model, resId, 'Message is not allowed for this record');
+
+    const type = assertMessageType(req.Type == null || req.Type === '' ? 'comment' : String(req.Type));
     const companyId = normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
     const returnFields: FieldSelection<Message> = fields ?? [...DEFAULT_POST_FIELDS];
     const attachmentObjectId = String(req.AttachmentContentId || '').trim();
