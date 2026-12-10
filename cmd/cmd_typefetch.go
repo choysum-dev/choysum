@@ -34,6 +34,7 @@ var (
 	ideToolingTypePackages          = esmresolver.IDEToolingTypePackages
 	updateTsconfigPaths             = esmresolver.UpdateTsconfigPaths
 	ensureTsconfigCompilerTypeRoots = esmresolver.EnsureTsconfigCompilerTypeRoots
+	typeFetchReadDir             = os.ReadDir
 )
 
 func newTypeFetchCmd(envGetter func() scope.Scope) *cobra.Command {
@@ -119,7 +120,7 @@ When <app> is specified, fetches types for that module only.`,
 			var appNames []string
 			if all || len(args) == 0 {
 				// Scan all modules.
-				entries, err := os.ReadDir(modulesPath)
+				entries, err := typeFetchReadDir(modulesPath)
 				if err != nil {
 					return xfmt.Errorf("type-fetch: read modules dir: %w", err)
 				}
