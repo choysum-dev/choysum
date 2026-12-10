@@ -172,6 +172,20 @@ var prepareUpgradeOriginSwitchFn = func(m *ModuleManager, ctx context.Context, p
 // writeSeededAppEntryFn writes per-app backend staging entries; tests may inject failures.
 var writeSeededAppEntryFn = writeSeededBundlesEntry
 
+// stagingCleanupCrashArtifactsFn wraps crash-artifact cleanup; tests may inject failures.
+var stagingCleanupCrashArtifactsFn = staging.CleanupCrashArtifacts
+
+// scriptsNewRunnerFn builds evolution script runners for module finalizing; tests may inject failures.
+var scriptsNewRunnerFn = scripts.NewRunner
+
+// scriptsRunPhaseFn runs a finalizing script phase; tests may inject failures.
+var scriptsRunPhaseFn = func(runner *scripts.Runner, ctx context.Context, opts scripts.RunOptions) error {
+	if runner == nil {
+		return nil
+	}
+	return runner.RunPhase(ctx, opts)
+}
+
 // migrateBaseModuleHook overrides core catalog migration; tests may inject failures.
 var migrateBaseModuleHook func(*ModuleManager) error
 
@@ -1426,7 +1440,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
@@ -1738,9 +1752,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(name)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
+			if runner := scriptsNewRunnerFn(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
+				if err := scriptsRunPhaseFn(runner, m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return err
 				}
@@ -1808,7 +1822,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
@@ -2001,7 +2015,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		if err != nil {
 			return rollbackUpgradeOrigin(err)
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
@@ -2156,9 +2170,9 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(moduleName)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
+			if runner := scriptsNewRunnerFn(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
+				if err := scriptsRunPhaseFn(runner, m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return rollbackUpgradeOrigin(err)
 				}

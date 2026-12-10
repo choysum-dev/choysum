@@ -423,7 +423,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepTerminology)
 	}
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
+	if err := importModuleTerminologyFn(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
 		return nil, err
 	}
 	m.logUpgradeStep(target.Name, moduleStepTerminology, terminologyStarted, "from_version", fromVersion, "to_version", target.Version)
