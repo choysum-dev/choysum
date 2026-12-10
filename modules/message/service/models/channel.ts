@@ -9,9 +9,9 @@ import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query
 import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
-import { asPlainLabel, buildChannelDisplayName } from '../display_label';
+import { asPlainLabel, buildChannelDisplayName, peerIdFromChatPairKey } from '../display_label';
 import { _lt } from '../i18n';
-import { resolveTargetDisplayName } from '../target_record';
+import { resolveAuthUserLabel, resolveTargetDisplayName } from '../target_record';
 import {
   createChannel as lifecycleCreateChannel,
   getOrCreateChat as lifecycleGetOrCreateChat,
@@ -284,7 +284,7 @@ export default class Channel extends BaseModel {
   })
   override DisplayName!: string;
 
-  @Compute<Channel>('DisplayName', { deps: ['Name', 'ChannelType'], store: false })
+  @Compute<Channel>('DisplayName', { deps: ['Name', 'ChannelType', 'ChatPairKey'], store: false })
   async computeDisplayName() {
     const channelType = asPlainLabel(this.ChannelType);
     const name = asPlainLabel(this.Name);
@@ -292,35 +292,43 @@ export default class Channel extends BaseModel {
       return buildChannelDisplayName(channelType, name, null);
     }
 
-    const selfId = normalizeRefId((this as { Id?: unknown }).Id) || '';
+    const channelId = normalizeRefId((this as { Id?: unknown }).Id) || '';
     const sessionUser = normalizeLooseOptionalText(getUserId());
     // Without a session user, do not guess a peer (avoids labeling the channel as "self").
-    if (!selfId || !sessionUser) {
+    if (!channelId || !sessionUser) {
       return buildChannelDisplayName(channelType, name, null);
     }
 
     let peerLabel = '';
     try {
+      const peerTokens: string[] = [];
+      const fromPair = peerIdFromChatPairKey(this.ChatPairKey, sessionUser);
+      if (fromPair && fromPair !== sessionUser) peerTokens.push(fromPair);
+
       const members = await ChannelMember.sudo(
         () =>
-          ChannelMember.Search({ And: [['ChannelId', '=', selfId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
+          ChannelMember.Search({ And: [['ChannelId', '=', channelId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
         { hint: 'message.Channel.computeDisplayName.members' }
       );
       for (const row of members) {
         const userId = normalizeRefId((row as ChannelMember).UserId) || '';
         if (!userId || userId === sessionUser) continue;
+        if (!peerTokens.includes(userId)) peerTokens.push(userId);
         if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
           peerLabel =
             pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
+          if (peerLabel) break;
         }
-        if (!peerLabel) {
-          // Prefer Name fallback over leaking a raw user id as the chrome label.
-          peerLabel = (await resolveTargetDisplayName('auth.User', userId)) || '';
+      }
+
+      if (!peerLabel) {
+        for (const token of peerTokens) {
+          peerLabel = (await resolveAuthUserLabel(token)) || '';
+          if (peerLabel) break;
         }
-        if (peerLabel) break;
       }
     } catch {
-      // Best-effort; fall back to Name.
+      // Best-effort; fall back to a humanized Name.
     }
     return buildChannelDisplayName(channelType, name, peerLabel);
   }

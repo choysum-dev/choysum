@@ -36,6 +36,17 @@ new HISTORY entry describing what was re-copied vs re-patched.
 
 ## Entries (newest first)
 
+### 2026-12-10 — Sheet supports non-modal docked panels
+
+- **What:** `Sheet` accepts `modal` (default `true`, passed to Reka `DialogRoot`);
+  `SheetContent` accepts `showOverlay` (default `true`) so product hosts can omit
+  the dimming layer.
+- **Why product-layer override was insufficient:** Chat / similar shell panels need
+  the page behind to stay usable; overlay + modal focus trap are baked into the
+  kit Sheet primitives, not overridable from `class` alone without forking markup.
+- **Do not regress:** Keep defaults `modal=true` / `showOverlay=true` so existing
+  Sheets stay modal; only opt-in hosts (e.g. Chat panel) flip them off.
+
 ### 2026-11-29 — DropdownMenuContent provides ChoyAction `menu-item` as
 
 - **What:** `dropdown-menu/DropdownMenuContent.vue` `provide(ChoyActionAsKey,

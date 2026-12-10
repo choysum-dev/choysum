@@ -315,6 +315,7 @@ test('message.Channel: DisplayName for channel/group uses Name; chat prefers pee
         Search: async (condition: any) => {
           const id = String(condition?.[2] ?? '');
           if (id === USER_B) return [{ Id: USER_B, DisplayName: 'Peer User' }];
+          if (id === 'peerlogin') return [{ Id: USER_B, DisplayName: 'Peer Login', Username: 'peerlogin' }];
           return [{ Id: id, DisplayName: id }];
         },
       };
@@ -338,6 +339,25 @@ test('message.Channel: DisplayName for channel/group uses Name; chat prefers pee
     const browsed = await Channel.Browse(chatId, ['Id', 'DisplayName', 'ChannelType', 'Name']);
     expect(String((browsed as any).DisplayName)).toBe('Peer User');
     expect(String((browsed as any).DisplayName).includes('[object Object]')).toBe(false);
+
+    // Legacy Name `chat:login:id` must not leak into Message ResId chrome when peer is missing.
+    const legacy = await Channel.Create(
+      {
+        Name: 'chat:admin:dcd10snhsa6cq8d9rvm0',
+        ChannelType: 'chat',
+        ChatPairKey: `${USER_A}:${USER_B}`,
+      } as any,
+      ['Id', 'DisplayName', 'Name'] as any
+    );
+    const legacyBrowsed = await Channel.Browse(String((legacy as any).Id), [
+      'Id',
+      'DisplayName',
+      'Name',
+      'ChatPairKey',
+      'ChannelType',
+    ]);
+    expect(String((legacyBrowsed as any).DisplayName)).toBe('Peer User');
+    expect(String((legacyBrowsed as any).Name)).toBe('chat:admin:dcd10snhsa6cq8d9rvm0');
   } finally {
     __setMessageTargetRecordDialForTest(undefined);
   }

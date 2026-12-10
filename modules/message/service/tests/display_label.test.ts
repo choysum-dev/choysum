@@ -9,12 +9,15 @@ import {
   buildFollowerDisplayName,
   buildMessageDisplayName,
   buildNotificationDisplayName,
+  humanizeChatChannelName,
+  peerIdFromChatPairKey,
   truncateMessageBodyLabel,
 } from '../display_label';
 import Message from '../models/message';
 import Notification from '../models/notification';
 import Follower from '../models/follower';
 import {
+  resolveAuthUserLabel,
   resolveTargetDisplayName,
   resolveTargetLabelFields,
   __setMessageTargetRecordDialForTest,
@@ -108,6 +111,14 @@ test('message display_label helpers truncate and compose chrome titles', () => {
 
   expect(buildChannelDisplayName('channel', 'General', null)).toBe('General');
   expect(buildChannelDisplayName('chat', 'placeholder', 'Peer')).toBe('Peer');
+  expect(buildChannelDisplayName('chat', 'chat:admin:dcd10snhsa6cq8d9rvm0', null)).toBe('admin');
+  expect(buildChannelDisplayName('chat', 'chat:dcd10aaaaaaaa:dcd10bbbbbbbb', null)).toBe(
+    'Direct message'
+  );
+  expect(peerIdFromChatPairKey('u1:u2', 'u1')).toBe('u2');
+  expect(peerIdFromChatPairKey('u1:u2', 'u2')).toBe('u1');
+  expect(peerIdFromChatPairKey('u1:u2', 'u3')).toBe('');
+  expect(humanizeChatChannelName('chat:bob:dcd10snhsa6cq8d9rvm0')).toBe('bob');
   expect(buildChannelMemberDisplayName('Alice', 'General')).toBe('Alice · General');
 
   // Relation-shaped values must not become "[object Object]".
@@ -166,6 +177,34 @@ test('message target_record: resolveTargetDisplayName uses dial Search labels', 
     expect(await resolveTargetDisplayName('partner.Partner', 'r1')).toBe('Acme Partner');
     expect(await resolveTargetDisplayName('', 'r1')).toBeNull();
     expect(await resolveTargetDisplayName('partner.Partner', '')).toBeNull();
+  } finally {
+    __setMessageTargetRecordDialForTest(undefined);
+  }
+});
+
+test('message target_record: resolveAuthUserLabel falls back to Username', async () => {
+  __setMessageTargetRecordDialForTest(((model: string) => {
+    if (model === 'auth.User') {
+      return {
+        Search: async (condition: any) => {
+          const field = String(condition?.[0] ?? '');
+          const value = String(condition?.[2] ?? '');
+          if (field === 'Id' && value === 'u_peer____________') {
+            return [{ Id: 'u_peer____________', DisplayName: 'By Id' }];
+          }
+          if (field === 'Username' && value === 'admin') {
+            return [{ Id: 'u_admin___________', DisplayName: 'Admin User', Username: 'admin' }];
+          }
+          return [];
+        },
+      };
+    }
+    return { Search: async () => [] };
+  }) as any);
+  try {
+    expect(await resolveAuthUserLabel('u_peer____________')).toBe('By Id');
+    expect(await resolveAuthUserLabel('admin')).toBe('Admin User');
+    expect(await resolveAuthUserLabel('missing')).toBeNull();
   } finally {
     __setMessageTargetRecordDialForTest(undefined);
   }

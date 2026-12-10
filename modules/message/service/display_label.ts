@@ -53,14 +53,54 @@ export function buildFollowerDisplayName(userLabel: unknown, targetLabel: unknow
   return user || target || '';
 }
 
+/** True when a token looks like an opaque record id, not a login name. */
+function looksLikeRecordId(value: string): boolean {
+  return /^d[a-z0-9]{10,}$/i.test(value) || /^[0-9a-f-]{20,}$/i.test(value);
+}
+
 /**
- * Channel chrome label: chat prefers peer user label; otherwise Name.
+ * Peer user id from chat pair key `uidA:uidB` (unordered) given the signed-in user.
+ * Empty when self is unknown or not in the pair.
+ */
+export function peerIdFromChatPairKey(pairKey: unknown, selfUserId: unknown): string {
+  const self = String(selfUserId ?? '').trim();
+  if (!self) return '';
+  const parts = String(pairKey ?? '')
+    .split(':')
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (parts.length !== 2) return '';
+  if (parts[0] === self) return parts[1] || '';
+  if (parts[1] === self) return parts[0] || '';
+  return '';
+}
+
+/**
+ * Soften internal `chat:${ChatPairKey}` Names for chrome when the peer label is unknown.
+ * Prefer a login fragment over opaque ids; never surface the raw `chat:…` key.
+ */
+export function humanizeChatChannelName(name: unknown): string {
+  const raw = asPlainLabel(name);
+  if (!raw) return '';
+  if (!/^chat:/i.test(raw)) return raw;
+  const parts = raw.split(':').map(part => part.trim()).filter(Boolean);
+  // chat:<login-or-id>:<id> — prefer a human login token when present.
+  const candidate = parts.length >= 2 ? parts[1] : '';
+  if (candidate && !looksLikeRecordId(candidate) && candidate.toLowerCase() !== 'chat') {
+    return candidate;
+  }
+  return 'Direct message';
+}
+
+/**
+ * Channel chrome label: chat prefers peer user label; otherwise a humanized Name.
  * Never String(object) — callers must pass plain labels.
  */
 export function buildChannelDisplayName(channelType: unknown, name: unknown, peerLabel: unknown): string {
   const type = asPlainLabel(channelType);
   const peer = asPlainLabel(peerLabel);
   if (type === 'chat' && peer) return peer;
+  if (type === 'chat') return humanizeChatChannelName(name) || 'Direct message';
   return asPlainLabel(name) || peer || type || '';
 }
 

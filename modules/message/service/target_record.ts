@@ -75,6 +75,32 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
 }
 
 /**
+ * Label for an auth.User token that may be either Id or Username (legacy chat pairs).
+ * Prefer Id lookup; fall back to exact Username match.
+ */
+export async function resolveAuthUserLabel(token: unknown): Promise<string | null> {
+  const raw = String(token ?? '').trim();
+  if (!raw) return null;
+  const byId = await resolveTargetDisplayName('auth.User', raw);
+  if (byId) return byId;
+
+  try {
+    const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
+    const svc = dialFn<DisplayNameSearchable | null | undefined>('auth.User');
+    if (!svc || typeof svc.Search !== 'function') return null;
+    const rows = await svc.Search(['Username', '=', raw], {
+      fields: resolveTargetLabelFields('auth.User'),
+      limit: 1,
+    });
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const id = String((rows[0] as { Id?: unknown }).Id ?? '').trim() || raw;
+    return pickRecordDisplayLabel(rows[0] as Record<string, unknown>, id);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Test-only override for target-record read checks.
  * undefined = live dial Search; null = force deny; function = stub.
  */

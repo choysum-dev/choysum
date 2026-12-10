@@ -17,6 +17,7 @@ export type ChatChannelRow = {
   Name?: string | null;
   DisplayName?: string | null;
   ChannelType?: string | null;
+  ChatPairKey?: string | null;
   CompanyId?: string | null;
 };
 
@@ -36,6 +37,16 @@ export type ChatMessageRow = {
   Type?: string | null;
   Model?: string | null;
   ResId?: string | null;
+};
+
+export type ChatUserRow = {
+  Id?: string | null;
+  Username?: string | null;
+  FullName?: string | null;
+  FirstName?: string | null;
+  LastName?: string | null;
+  /** Computed chrome label when present; not used as a Search filter field. */
+  DisplayName?: string | null;
 };
 
 type ChannelStoreLike = {
@@ -66,6 +77,14 @@ type MessageStoreLike = {
   ) => Promise<ChatMessageRow[]>;
 };
 
+type UserStoreLike = {
+  BrowseMany: (ids: string[], fields: readonly string[]) => Promise<ChatUserRow[]>;
+  Search: (
+    condition: unknown,
+    options?: { fields?: readonly string[]; limit?: number; orderBy?: unknown }
+  ) => Promise<ChatUserRow[]>;
+};
+
 function createStore(modelName: string, deps?: ChatStoreDeps) {
   const create = deps?.createModelStore ?? defaultCreateModelStore;
   return create(modelName);
@@ -83,11 +102,16 @@ export function getChatMessageStore(deps?: ChatStoreDeps): MessageStoreLike {
   return createStore('message.Message', deps) as unknown as MessageStoreLike;
 }
 
+export function getChatUserStore(deps?: ChatStoreDeps): UserStoreLike {
+  return createStore('auth.User', deps) as unknown as UserStoreLike;
+}
+
 export const GetChatChannelStoreKey: InjectionKey<typeof getChatChannelStore> = Symbol('GetChatChannelStore');
 export const GetChatChannelMemberStoreKey: InjectionKey<typeof getChatChannelMemberStore> = Symbol(
   'GetChatChannelMemberStore'
 );
 export const GetChatMessageStoreKey: InjectionKey<typeof getChatMessageStore> = Symbol('GetChatMessageStore');
+export const GetChatUserStoreKey: InjectionKey<typeof getChatUserStore> = Symbol('GetChatUserStore');
 
 export function resolveChatChannelStore(deps?: ChatStoreDeps): ChannelStoreLike {
   return (inject(GetChatChannelStoreKey, null) ?? getChatChannelStore)(deps);
@@ -99,4 +123,8 @@ export function resolveChatChannelMemberStore(deps?: ChatStoreDeps): ChannelMemb
 
 export function resolveChatMessageStore(deps?: ChatStoreDeps): MessageStoreLike {
   return (inject(GetChatMessageStoreKey, null) ?? getChatMessageStore)(deps);
+}
+
+export function resolveChatUserStore(deps?: ChatStoreDeps): UserStoreLike {
+  return (inject(GetChatUserStoreKey, null) ?? getChatUserStore)(deps);
 }

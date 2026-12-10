@@ -10,6 +10,8 @@ import '../views/message_actions';
 import '../views/notification_actions';
 import '../views/follower_actions';
 import '../views/message_subtype_actions';
+import '../views/channel_actions';
+import '../views/channel_member_actions';
 
 const { _lt } = createTranslate('message', { scope: 'web/route/routes' });
 
@@ -205,9 +207,110 @@ export const messageSubtypeRoutes: RouteRecordRaw[] = [
   }),
 ];
 
+export const messageChannelRoutes: RouteRecordRaw[] = [
+  defineRoute('message.route.channel_list', {
+    sequence: 130,
+    title: _lt('Channels'),
+    path: 'message/channels',
+    name: 'ChannelList',
+    component: () => import('../pages/ChannelList.vue'),
+    actions: [
+      'message.action.channel_create',
+      'message.action.channel_edit',
+      'message.action.channel_delete',
+      'message.action.channel_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'message.Channel', viewKind: 'list' },
+  }),
+  defineRoute('message.route.channel_detail', {
+    sequence: 140,
+    title: _lt('Channel'),
+    path: 'message/channels/:id',
+    name: 'ChannelDetail',
+    component: () => import('../pages/Channel.vue'),
+    actions: [
+      'message.action.channel_create',
+      'message.action.channel_edit',
+      'message.action.channel_delete',
+      'message.action.channel_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'message.Channel' },
+  }),
+  defineRoute('message.route.channel_create', {
+    sequence: 150,
+    title: _lt('Create Channel'),
+    path: 'message/channels/new',
+    name: 'ChannelCreate',
+    component: () => import('../pages/Channel.vue'),
+    actions: [
+      'message.action.channel_create',
+      'message.action.channel_edit',
+      'message.action.channel_delete',
+      'message.action.channel_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'message.Channel' },
+  }),
+];
+
+export const messageChannelMemberRoutes: RouteRecordRaw[] = [
+  defineRoute('message.route.channel_member_list', {
+    sequence: 160,
+    title: _lt('Channel Members'),
+    path: 'message/channel-members',
+    name: 'ChannelMemberList',
+    component: () => import('../pages/ChannelMemberList.vue'),
+    actions: [
+      'message.action.channel_member_create',
+      'message.action.channel_member_edit',
+      'message.action.channel_member_delete',
+      'message.action.channel_member_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'message.ChannelMember',
+      viewKind: 'list',
+    },
+  }),
+  defineRoute('message.route.channel_member_detail', {
+    sequence: 170,
+    title: _lt('Channel Member'),
+    path: 'message/channel-members/:id',
+    name: 'ChannelMemberDetail',
+    component: () => import('../pages/ChannelMember.vue'),
+    actions: [
+      'message.action.channel_member_create',
+      'message.action.channel_member_edit',
+      'message.action.channel_member_delete',
+      'message.action.channel_member_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'message.ChannelMember' },
+  }),
+  defineRoute('message.route.channel_member_create', {
+    sequence: 180,
+    title: _lt('Create Channel Member'),
+    path: 'message/channel-members/new',
+    name: 'ChannelMemberCreate',
+    component: () => import('../pages/ChannelMember.vue'),
+    actions: [
+      'message.action.channel_member_create',
+      'message.action.channel_member_edit',
+      'message.action.channel_member_delete',
+      'message.action.channel_member_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'message.ChannelMember' },
+  }),
+];
+
 export const messageCatalogRoutes: RouteRecordRaw[] = [
   defineRoute('message.route.app_setting_list', {
-    sequence: 130,
+    sequence: 190,
     title: _lt('Parameters'),
     path: 'web/app-settings/message',
     name: 'AppSettingList_message',
@@ -223,7 +326,7 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
     },
   }),
   defineRoute('message.route.terminology_list', {
-    sequence: 140,
+    sequence: 200,
     title: _lt('Translations'),
     path: 'web/terminology/message',
     name: 'TranslationTermList_message',
@@ -246,5 +349,7 @@ export const messageRoutes: RouteRecordRaw[] = [
   ...messageNotificationRoutes,
   ...messageFollowerRoutes,
   ...messageSubtypeRoutes,
+  ...messageChannelRoutes,
+  ...messageChannelMemberRoutes,
   ...messageCatalogRoutes,
 ];

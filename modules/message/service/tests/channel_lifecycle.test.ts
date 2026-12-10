@@ -118,6 +118,19 @@ test('message.Channel.GetOrCreateChat: rejects self peer', async () => {
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
+test('message.Channel.GetOrCreateChat: rejects unresolved short PeerUserId (not an opaque id)', async () => {
+  resetRequestContext(USER_A);
+  let err: unknown;
+  try {
+    // Short login-shaped tokens must resolve via auth.User; unknown logins must not become pair halves.
+    await Channel.GetOrCreateChat({ PeerUserId: 'no_such_login' } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
 test('message.Channel.CreateChannel: channel/group + invite/kick/leave gates', async () => {
   resetRequestContext(USER_A);
   const channel = await Channel.CreateChannel(

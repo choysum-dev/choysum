@@ -5,6 +5,7 @@ import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { QueryCondition } from '@/core/service/api/query';
+import { dial } from '@/core/service/orm/model/model_pool';
 import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
 import { GrpcCode, MessageErrCode, newMessageError } from './error';
 import Channel, { assertChannelType, buildChatPairKey, type ChannelTypeLiteral } from './models/channel';
@@ -380,6 +381,46 @@ function normalizeUserIds(raw: unknown): string[] {
   return [...new Set(out)];
 }
 
+type AuthUserLookup = {
+  Search?: (condition: unknown, options?: unknown) => Promise<Array<{ Id?: unknown }>>;
+};
+
+/** Choysum user ids are fixed-width opaque tokens; logins like `admin` are shorter. */
+function looksLikeOpaqueUserId(token: string): boolean {
+  return token.length >= 16 && /^[a-z0-9_]+$/i.test(token);
+}
+
+/**
+ * Resolve PeerUserId to a real auth.User Id (accepts Id or Username).
+ * When auth.User is unavailable (unit fixtures), opaque id-shaped tokens pass through;
+ * short login tokens must resolve via Username or are rejected.
+ */
+async function resolveAuthUserId(raw: string): Promise<string> {
+  const token = normalizeLooseOptionalText(raw) ?? '';
+  if (!token) return '';
+  const lookup = async (condition: unknown): Promise<string> => {
+    try {
+      const rows = await Channel.sudo(
+        async () => {
+          const svc = dial('auth.User') as AuthUserLookup;
+          if (!svc || typeof svc.Search !== 'function') return [];
+          return await svc.Search(condition, { fields: ['Id'], limit: 1 });
+        },
+        { hint: 'message.Channel.GetOrCreateChat.resolvePeer' }
+      );
+      if (!Array.isArray(rows) || rows.length === 0) return '';
+      return normalizeLooseOptionalText(rows[0]?.Id) ?? '';
+    } catch {
+      return '';
+    }
+  };
+  const byId = await lookup(['Id', '=', token]);
+  if (byId) return byId;
+  const byUsername = await lookup(['Username', '=', token]);
+  if (byUsername) return byUsername;
+  return looksLikeOpaqueUserId(token) ? token : '';
+}
+
 /**
  * Get or create a private chat for the session user and PeerUserId.
  */
@@ -391,11 +432,18 @@ export async function getOrCreateChat(
     throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'GetOrCreateChat requires a payload' });
   }
   const selfId = requireSessionUserId('GetOrCreateChat');
-  const peerId = normalizeLooseOptionalText(req.PeerUserId) ?? '';
-  if (!peerId) {
+  const peerRaw = normalizeLooseOptionalText(req.PeerUserId) ?? '';
+  if (!peerRaw) {
     throw newMessageError({
       code: MessageErrCode.INVALID_ARGUMENT,
       message: 'GetOrCreateChat requires PeerUserId',
+    });
+  }
+  const peerId = await resolveAuthUserId(peerRaw);
+  if (!peerId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat PeerUserId must be an existing user',
     });
   }
   if (peerId === selfId) {
