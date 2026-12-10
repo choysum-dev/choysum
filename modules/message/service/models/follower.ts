@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field, Model } from '@/core/service';
+import { Compute, Field, Model } from '@/core/service';
 import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { Updateable } from '@/core/service/api/input';
 import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
 import { MessageErrCode, newMessageError } from '../error';
+import { buildFollowerDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
-import { assertTargetRecordReadable } from '../target_record';
+import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
 import type MessageSubtype from './message_subtype';
 
 export {
@@ -225,6 +226,27 @@ export default class Follower extends PolymorphicRecordModel {
     string: _lt('Company', { scope: 'message.model.Follower.fields' }),
   })
   CompanyId: string | null;
+
+  /**
+   * Chrome / NameSearch label: follower user · target record (best-effort dial).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    copy: false,
+    string: _lt('Display Name', { scope: 'message.model.Follower.fields' }),
+  })
+  override DisplayName!: string;
+
+  @Compute<Follower>('DisplayName', { deps: ['UserId', 'Model', 'ResId'], store: false })
+  async computeDisplayName() {
+    const userId = String(this.UserId ?? '').trim();
+    const model = String(this.Model ?? '').trim();
+    const resId = String(this.ResId ?? '').trim();
+    const userLabel = (userId && (await resolveTargetDisplayName('auth.User', userId))) || userId;
+    const targetLabel = (model && resId && (await resolveTargetDisplayName(model, resId))) || resId || model;
+    return buildFollowerDisplayName(userLabel, targetLabel);
+  }
 
   /**
    * Subscribe the session user to one business record thread.

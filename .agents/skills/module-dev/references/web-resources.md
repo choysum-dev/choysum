@@ -150,14 +150,17 @@ domain detail). Exemplars: `modules/audit/web/views/RecordEventFormView.vue`
 - Set **`title-prop`** on `ChoyFormView` to a root model field used as the page
   chrome title (ActionBar / breadcrumb tip). The kit registers it as a Browse
   companion so the label loads even when no widget binds that prop.
-  - Prefer a short human label: `Name`, `DisplayName`, `Title`, `BodyPreview`.
-  - For content rows without a name field, use the primary text (`Body`).
-  - Avoid raw id-ish M2O keys (`UserId`, `ResId`) — id-only values fall back to
-    the route/menu title. Use a varchar like `Model` only when nothing better
-    exists (e.g. Follower).
-  - Exemplars: audit `RecordEventFormView` (`DisplayName`), sandbox
-    `Sandbox*FormView` (`Name` / `Title`), message Forms (`Name` / `Body` /
-    `BodyPreview` / `Model`).
+  - Prefer **`DisplayName`** when the model overrides it with `@Compute` (or
+    inherits a useful SqlCompute from `Name` / `Username`).
+  - Also fine: short stored labels (`Name`, `Title`) when they already are the
+    record identity.
+  - Avoid binding long text (`Body`), denorm-only columns, or id-ish M2O keys
+    (`UserId`, `ResId`) — id-only values fall back to the route/menu title.
+  - When no short label exists, add a virtual `DisplayName` compute (truncate /
+    compose) rather than pointing `title-prop` at raw Body/Model.
+  - Exemplars: audit `RecordEventFormView` (`DisplayName` from target), sandbox
+    `Sandbox*FormView` (`Name` / `Title`), message Forms (`DisplayName`: subtype
+    inherits Name; Message/Notification/Follower override compute).
 - Read-only browsers may fix `view-mode="display"` (audit RecordEvent). Writable
   admin Forms keep create/edit/delete actions.
 - Platform contract rows (e.g. a seeded subtype): lock delete and critical

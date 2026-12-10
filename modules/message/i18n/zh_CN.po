@@ -1,117 +1,132 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/follower.ts:225
+#: service/models/follower.ts:226
 msgctxt "message.model.Follower.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/follower.ts:179
+#: service/models/follower.ts:237
+msgctxt "message.model.Follower.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/follower.ts:180
 msgctxt "message.model.Follower.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/follower.ts:190
+#: service/models/follower.ts:191
 msgctxt "message.model.Follower.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/follower.ts:216
+#: service/models/follower.ts:217
 msgctxt "message.model.Follower.fields"
 msgid "Subtype"
 msgstr "子类型"
 
-#: service/models/follower.ts:201
+#: service/models/follower.ts:202
 msgctxt "message.model.Follower.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/message.ts:283
+#: service/models/message.ts:284
 msgctxt "message.model.Message.fields"
 msgid "Attachment"
 msgstr "附件"
 
-#: service/models/message.ts:264
+#: service/models/message.ts:265
 msgctxt "message.model.Message.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/message.ts:236
+#: service/models/message.ts:237
 msgctxt "message.model.Message.fields"
 msgid "Body"
 msgstr "正文"
 
-#: service/models/message.ts:273
+#: service/models/message.ts:274
 msgctxt "message.model.Message.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/message.ts:245
+#: service/models/message.ts:295
+msgctxt "message.model.Message.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/message.ts:246
 msgctxt "message.model.Message.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/message.ts:255
+#: service/models/message.ts:256
 msgctxt "message.model.Message.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/message.ts:229
+#: service/models/message.ts:230
 msgctxt "message.model.Message.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/message_subtype.ts:41
+#: service/models/message_subtype.ts:56
 msgctxt "message.model.MessageSubtype.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/message_subtype.ts:27
+#: service/models/message_subtype.ts:42
 msgctxt "message.model.MessageSubtype.fields"
 msgid "Internal Name"
 msgstr "内部名称"
 
-#: service/models/message_subtype.ts:35
+#: service/models/message_subtype.ts:50
 msgctxt "message.model.MessageSubtype.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/notification.ts:153
+#: service/models/notification.ts:154
 msgctxt "message.model.Notification.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/notification.ts:161
+#: service/models/notification.ts:162
 msgctxt "message.model.Notification.fields"
 msgid "Body preview"
 msgstr "正文预览"
 
-#: service/models/notification.ts:179
+#: service/models/notification.ts:180
 msgctxt "message.model.Notification.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/notification.ts:125
+#: service/models/notification.ts:191
+msgctxt "message.model.Notification.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/notification.ts:126
 msgctxt "message.model.Notification.fields"
 msgid "Message"
 msgstr "消息"
 
-#: service/models/notification.ts:134
+#: service/models/notification.ts:135
 msgctxt "message.model.Notification.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/notification.ts:170
+#: service/models/notification.ts:171
 msgctxt "message.model.Notification.fields"
 msgid "Read"
 msgstr "已读"
 
-#: service/models/notification.ts:144
+#: service/models/notification.ts:145
 msgctxt "message.model.Notification.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/notification.ts:115
+#: service/models/notification.ts:116
 msgctxt "message.model.Notification.fields"
 msgid "User"
 msgstr "用户"
@@ -266,17 +281,17 @@ msgctxt "web/views/FollowerFormView"
 msgid "Related Record"
 msgstr "关联记录"
 
-#: web/views/FollowerFormView.vue:21
+#: web/views/FollowerFormView.vue:20
 msgctxt "web/views/FollowerFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/FollowerFormView.vue:19
+#: web/views/FollowerFormView.vue:16
 msgctxt "web/views/FollowerFormView"
 msgid "Subscription"
 msgstr "订阅"
 
-#: web/views/MessageFormView.vue:36
+#: web/views/MessageFormView.vue:33
 msgctxt "web/views/MessageFormView"
 msgid "Body"
 msgstr "正文"
@@ -311,7 +326,7 @@ msgctxt "web/views/MessageFormView"
 msgid "Related Record"
 msgstr "关联记录"
 
-#: web/views/MessageFormView.vue:24
+#: web/views/MessageFormView.vue:23
 msgctxt "web/views/MessageFormView"
 msgid "Required"
 msgstr "必填"
@@ -336,12 +351,12 @@ msgctxt "web/views/MessageSubtypeFormView"
 msgid "Edit Subtype"
 msgstr "编辑子类型"
 
-#: web/views/MessageSubtypeFormView.vue:24
+#: web/views/MessageSubtypeFormView.vue:26
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Platform seed subtype; Internal Name cannot be changed."
 msgstr "平台种子子类型；内部名称不可修改。"
 
-#: web/views/MessageSubtypeFormView.vue:23
+#: web/views/MessageSubtypeFormView.vue:25
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Required"
 msgstr "必填"
@@ -376,7 +391,7 @@ msgctxt "web/views/NotificationFormView"
 msgid "Notification"
 msgstr "通知"
 
-#: web/views/NotificationFormView.vue:42
+#: web/views/NotificationFormView.vue:39
 msgctxt "web/views/NotificationFormView"
 msgid "Preview"
 msgstr "预览"
@@ -390,4 +405,3 @@ msgstr "关联记录"
 msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr "必填"
-
