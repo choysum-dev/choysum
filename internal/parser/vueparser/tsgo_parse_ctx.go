@@ -13,12 +13,20 @@ import (
 // tsParseCtx is a package-local alias of the shared TS parse context.
 type tsParseCtx = tsgoctx.ParseCtx
 
-func parseTSGoCtx(pathAlias map[string]string, path string, content string) (*tsParseCtx, error) {
+var parseTSGoCtxForVueParserFn = func(pathAlias map[string]string, path string, content string) (*tsParseCtx, error) {
 	return tsgoctx.Parse(pathAlias, path, content)
 }
 
-func parseTSGoCtxWithKind(pathAlias map[string]string, path string, content string, forcedScriptKind tscore.ScriptKind, useForcedScriptKind bool) (*tsParseCtx, error) {
+var parseTSGoCtxWithKindForVueParserFn = func(pathAlias map[string]string, path string, content string, forcedScriptKind tscore.ScriptKind, useForcedScriptKind bool) (*tsParseCtx, error) {
 	return tsgoctx.ParseWithKind(pathAlias, path, content, forcedScriptKind, useForcedScriptKind)
+}
+
+func parseTSGoCtx(pathAlias map[string]string, path string, content string) (*tsParseCtx, error) {
+	return parseTSGoCtxForVueParserFn(pathAlias, path, content)
+}
+
+func parseTSGoCtxWithKind(pathAlias map[string]string, path string, content string, forcedScriptKind tscore.ScriptKind, useForcedScriptKind bool) (*tsParseCtx, error) {
+	return parseTSGoCtxWithKindForVueParserFn(pathAlias, path, content, forcedScriptKind, useForcedScriptKind)
 }
 
 func mergeImports(dst map[string]*parser.Import, src map[string]*parser.Import) {
