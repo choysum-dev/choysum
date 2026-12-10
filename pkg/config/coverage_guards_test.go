@@ -115,6 +115,7 @@ func TestNewConfigRejectsInvalidOwnerMap(t *testing.T) {
 }
 
 func TestDefaultConfigPathAbsFailure(t *testing.T) {
+	lockProcessWorkingDir(t)
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.yaml")
 	if err := os.WriteFile(cfgPath, []byte("default_choysum_path: ./.choysum\n"), 0o644); err != nil {

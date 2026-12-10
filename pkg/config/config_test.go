@@ -518,6 +518,7 @@ func TestNewConfigRejectsRootTmpPath(t *testing.T) {
 }
 
 func TestDefaultConfigPrefersLocalModulesDirectory(t *testing.T) {
+	lockProcessWorkingDir(t)
 	origWD, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("getwd: %v", err)
@@ -554,6 +555,7 @@ func TestDefaultConfigPrefersLocalModulesDirectory(t *testing.T) {
 }
 
 func TestDefaultConfigUsesEmptyModulesWhenLocalDirMissing(t *testing.T) {
+	lockProcessWorkingDir(t)
 	origWD, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("getwd: %v", err)
@@ -928,6 +930,7 @@ bootstrap_module_install_timeout_seconds: -5
 }
 
 func TestDefaultConfigPathUsesLocalAndFallsBackWhenMissing(t *testing.T) {
+	lockProcessWorkingDir(t)
 	origWD, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("getwd: %v", err)
@@ -1197,6 +1200,7 @@ func TestDefaultSQLiteDSNEmptyRoot(t *testing.T) {
 }
 
 func TestIsRootPathAndNormalizePathRelativeToConfig(t *testing.T) {
+	lockProcessWorkingDir(t)
 	if isRootPath("") || isRootPath("   ") || isRootPath(".") {
 		t.Fatal("empty/dot paths must not be treated as root")
 	}
