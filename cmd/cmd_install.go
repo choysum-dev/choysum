@@ -24,6 +24,9 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Tests may override process exit from install failure paths.
+var installExit = os.Exit
+
 func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 	var withDemo bool
 	var noWeb bool
@@ -37,18 +40,18 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			env := envGetter()
 			if env == nil {
 				clioutput.PrintError("scope is not initialized")
-				os.Exit(1)
+				installExit(1)
 			}
 			if len(args) == 0 {
 				clioutput.PrintError("Please specify the module name")
-				os.Exit(1)
+				installExit(1)
 			}
 		},
 		Run: func(cmd *cobra.Command, args []string) {
 			env := envGetter()
 			if env == nil {
 				clioutput.PrintError("scope is not initialized")
-				os.Exit(1)
+				installExit(1)
 			}
 			runtimeVersion := ""
 			if cmd != nil && cmd.Root() != nil {
@@ -57,12 +60,12 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			resolvedCompat, err := clicompat.ResolveCLICompatVersion(cliCompatVersion, runtimeVersion, strings.TrimSpace(os.Getenv(clicompat.CLICompatVersionEnv)))
 			if err != nil {
 				env.Logger().Error("module compatibility version resolution failed", "error", err)
-				os.Exit(1)
+				installExit(1)
 			}
 			setupPlan, setupErr := setupFlags.prepare(cmd, env)
 			if setupErr != nil {
 				env.Logger().Error("module install failed", "error", setupErr)
-				os.Exit(1)
+				installExit(1)
 			}
 			runtimeOptions := cliruntime.OptionsFromScope(env)
 			ensureInstallModulesTsconfig(env, runtimeOptions.ModulesPath)
@@ -75,7 +78,7 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			profile, profileErr := plan.ParseWebShellProfile(webShellProfile)
 			if profileErr != nil {
 				env.Logger().Error("module install failed", "error", profileErr)
-				os.Exit(1)
+				installExit(1)
 			}
 
 			// Create a transaction-bound module manager for each module install.
@@ -86,27 +89,27 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 				parsed, err := internalorigin.ParseInput(strings.TrimSpace(input))
 				if err != nil {
 					env.Logger().Error("module input invalid", "input", input, "error", err)
-					os.Exit(1)
+					installExit(1)
 				}
 				if parsed.Kind == internalorigin.InputKindRegistry && strings.EqualFold(strings.TrimSpace(parsed.Version), "latest") {
 					if strings.TrimSpace(resolvedCompat.Version) == "" {
 						err = xfmt.Errorf("ERR_CLI_COMPAT_VERSION_UNRESOLVED: Cannot resolve a CLI compatibility version in development mode. Provide '--cli-compat-version' or set 'CHOYSUM_CLI_COMPAT_VERSION'.")
 						env.Logger().Error("module install failed", "input", input, "error", err)
-						os.Exit(1)
+						installExit(1)
 					}
 					if err := runtimeOptions.Validate(); err != nil {
 						env.Logger().Error("module install failed", "input", input, "error", err)
-						os.Exit(1)
+						installExit(1)
 					}
 					indexURL, indexErr := resolveModuleCatalogIndexURL(runtimeOptions)
 					if indexErr != nil {
 						env.Logger().Error("module install failed", "input", input, "error", indexErr)
-						os.Exit(1)
+						installExit(1)
 					}
 					compatibleVersion, compatErr := clicompat.ResolveCompatibleRegistryLatestVersion(ctx, env, indexURL, parsed.ModuleName, resolvedCompat.Version)
 					if compatErr != nil {
 						env.Logger().Error("module install failed", "input", input, "error", compatErr)
-						os.Exit(1)
+						installExit(1)
 					}
 					parsed.Version = compatibleVersion
 				}
@@ -149,7 +152,7 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 					attrs = append(attrs, clioutput.ModuleCommandFailureAttrs("install")...)
 					attrs = append(attrs, clioutput.ModuleInstallFailureAttrs(input, moduleName)...)
 					env.Logger().Error("module install failed", attrs...)
-					os.Exit(1)
+					installExit(1)
 				}
 			}
 
