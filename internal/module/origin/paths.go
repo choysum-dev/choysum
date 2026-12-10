@@ -4,7 +4,6 @@
 package origin
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -15,18 +14,18 @@ import (
 func WorkspaceRoot(runtimeScope scope.Scope) string {
 	runtimeOpts := runtimeOptionsFromScope(runtimeScope)
 	if configPath := strings.TrimSpace(runtimeOpts.configPath); configPath != "" {
-		if absConfigPath, err := filepath.Abs(configPath); err == nil && strings.TrimSpace(absConfigPath) != "" {
+		if absConfigPath, err := filepathAbsFn(configPath); err == nil && strings.TrimSpace(absConfigPath) != "" {
 			configPath = absConfigPath
 		}
 		return filepath.Dir(configPath)
 	}
 	if modulesPath := strings.TrimSpace(runtimeOpts.modulesPath); modulesPath != "" {
-		if absModulesPath, err := filepath.Abs(modulesPath); err == nil && strings.TrimSpace(absModulesPath) != "" {
+		if absModulesPath, err := filepathAbsFn(modulesPath); err == nil && strings.TrimSpace(absModulesPath) != "" {
 			modulesPath = absModulesPath
 		}
 		return filepath.Dir(modulesPath)
 	}
-	if cwd, err := os.Getwd(); err == nil {
+	if cwd, err := osGetwdFn(); err == nil {
 		return cwd
 	}
 	return "."

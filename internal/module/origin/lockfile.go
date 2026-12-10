@@ -188,14 +188,14 @@ func writeWorkspaceModulesLock(path string, lock *WorkspaceModulesLock) error {
 	if lock.Modules == nil {
 		lock.Modules = map[string]Binding{}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := osMkdirAllFn(filepath.Dir(path), 0o755); err != nil {
 		return xfmt.Errorf("create modules lock dir failed: %w", err)
 	}
-	payload, err := json.MarshalIndent(lock, "", "  ")
+	payload, err := jsonMarshalIndentLockFn(lock)
 	if err != nil {
 		return xfmt.Errorf("encode modules lock file failed: %w", err)
 	}
-	tmpFile, err := os.CreateTemp(filepath.Dir(path), "modules.lock.*.tmp")
+	tmpFile, err := osCreateTempFn(filepath.Dir(path), "modules.lock.*.tmp")
 	if err != nil {
 		return xfmt.Errorf("create modules lock temp file failed: %w", err)
 	}
@@ -209,7 +209,7 @@ func writeWorkspaceModulesLock(path string, lock *WorkspaceModulesLock) error {
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("close modules lock temp file failed: %w", err)
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
+	if err := osRenameFn(tmpPath, path); err != nil {
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("replace modules lock file failed: %w", err)
 	}

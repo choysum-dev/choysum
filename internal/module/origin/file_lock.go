@@ -56,7 +56,7 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 	if err != nil {
 		return nil, xfmt.Errorf("resolve workspace .choysum dir failed: %w", err)
 	}
-	if err := os.MkdirAll(choysumDir, 0o755); err != nil {
+	if err := osMkdirAllFn(choysumDir, 0o755); err != nil {
 		return nil, xfmt.Errorf("create workspace .choysum dir failed: %w", err)
 	}
 
@@ -120,11 +120,11 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 }
 
 func writeLeaseFileExclusive(path string, lease ModulesLockLease) error {
-	payload, err := json.Marshal(lease)
+	payload, err := jsonMarshalLeaseFn(lease)
 	if err != nil {
 		return xfmt.Errorf("encode lease metadata failed: %w", err)
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := osOpenFileFn(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		if os.IsExist(err) {
 			return os.ErrExist
