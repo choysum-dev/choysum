@@ -297,10 +297,11 @@ test('message.Notification: buildNotificationBodyPreview truncates and collapses
   expect(buildNotificationBodyPreview(null)).toBeNull();
   expect(buildNotificationBodyPreview('   ')).toBeNull();
   expect(buildNotificationBodyPreview('hello\n\nworld')).toBe('hello world');
-  const long = 'x'.repeat(250);
+  const long = `${'HEAD'.padEnd(180, 'a')}${'TAIL'.padStart(70, 'z')}`;
   const preview = buildNotificationBodyPreview(long, 200);
-  expect(preview).not.toBeNull();
-  expect(preview!.length).toBe(200);
+  expect(preview).toBe(`${'HEAD'.padEnd(180, 'a')}${'z'.repeat(19)}…`);
+  expect(preview!.startsWith('HEAD')).toBe(true);
+  expect(preview!.includes('TAIL')).toBe(false);
   expect(preview!.endsWith('…')).toBe(true);
 });
 

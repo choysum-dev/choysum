@@ -308,7 +308,8 @@ export default class Message extends PolymorphicRecordModel {
     await assertTargetRecordReadable(model, resId, 'Message is not allowed for this record');
 
     const type = assertMessageType(req.Type == null || req.Type === '' ? 'comment' : String(req.Type));
-    if (Object.prototype.hasOwnProperty.call(req, 'CompanyId')) {
+    // Ignore null/blank CompanyId for back-compat; reject non-empty forged values.
+    if (req.CompanyId != null && String(req.CompanyId).trim() !== '') {
       throw newMessageError({
         code: MessageErrCode.INVALID_ARGUMENT,
         message: 'Post CompanyId is derived from the session; CompanyId must not be supplied',

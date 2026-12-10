@@ -152,7 +152,7 @@ export default class Notification extends BaseModel {
   /** Truncated Message.Body snapshot written at fan-out; Bell reads this instead of Message. */
   @Field({
     type: 'varchar',
-    size: 200,
+    size: 240,
     string: _lt('Body preview', { scope: 'message.model.Notification.fields' }),
   })
   BodyPreview: string | null;

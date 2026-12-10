@@ -73,9 +73,9 @@ SPDX-License-Identifier: Apache-2.0
           >
             <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
               <ItemContent>
-                <ItemTitle>{{ formatNotificationTitle(row) }}</ItemTitle>
+                <ItemTitle>{{ titleFor(row) }}</ItemTitle>
                 <ItemDescription>
-                  {{ formatNotificationMeta(row) }}
+                  {{ metaFor(row) }}
                 </ItemDescription>
               </ItemContent>
             </Item>
@@ -115,11 +115,10 @@ import {
 } from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import {
-  resolveModelDetailTarget,
-  syncModelRouteIndexFromRouter,
-} from '@/web/web/navigation/modelRouteIndex';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
-import { formatUtcIso } from '@/web/web/utils/datetime';
+  formatNotificationMeta,
+  formatNotificationTitle,
+  openNotificationRecord,
+} from './choyNotificationBellHelpers';
 import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'ChoyNotificationBell', inheritAttrs: false });
@@ -232,47 +231,24 @@ function handleVisibleChange(open: boolean) {
   }
 }
 
-function formatNotificationTitle(row: NotificationRow): string {
-  const preview = row.BodyPreview != null ? String(row.BodyPreview).trim() : '';
-  if (preview) return preview;
-  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
-  const resId = row.ResId != null ? String(row.ResId).trim() : '';
-  if (model && resId) {
-    return _t('Update on %s (%s)', model, resId);
-  }
-  return _t('New notification');
-}
-
-function formatNotificationMeta(row: NotificationRow): string {
-  const author = row.AuthorUid != null ? String(row.AuthorUid).trim() : '';
-  const when = formatUtcIso(row.CreatedAt, 'YYYY-MM-DD HH:mm') || '';
-  if (author && when) return `${author} · ${when}`;
-  return author || when;
-}
-
-function openNotificationRecord(row: NotificationRow): void {
-  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
-  const resId = row.ResId != null ? String(row.ResId).trim() : '';
-  if (!model || !resId || !router) return;
-  try {
-    syncModelRouteIndexFromRouter(router);
-    const to = resolveModelDetailTarget(model, { Id: resId }, {
-      meta: route?.meta,
-      routeParams: route?.params as Record<string, unknown> | undefined,
-    });
-    if (to == null) return;
-    openRelatedRecord({ router, to: to as string | Record<string, unknown> });
-  } catch {
-    // Navigation is best-effort; markRead still applies.
-  }
-}
-
 async function handleItemClick(row: NotificationRow) {
   if (row.Id == null || String(row.Id).trim() === '') return;
   if (row.IsRead !== true) {
-    await markRead(String(row.Id));
+    try {
+      await markRead(String(row.Id));
+    } catch {
+      // Mark-read is best-effort; still navigate.
+    }
   }
-  openNotificationRecord(row);
+  openNotificationRecord({ row, router, route });
+}
+
+function titleFor(row: NotificationRow): string {
+  return formatNotificationTitle(row, _t);
+}
+
+function metaFor(row: NotificationRow): string {
+  return formatNotificationMeta(row);
 }
 </script>
 

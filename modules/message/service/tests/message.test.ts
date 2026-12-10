@@ -437,8 +437,23 @@ test('message.Message: Post via dialOverride Bind stamps session CompanyId and s
   });
 });
 
-test('message.Message: Post rejects payload CompanyId (session-derived)', async () => {
+test('message.Message: Post rejects non-empty payload CompanyId (session-derived)', async () => {
   await withMessageScope(async () => {
+    const companyId = 'cmp_session_________';
+    const jsCtx = ensureRequestContext();
+    jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+
+    // null/blank CompanyId remain ignored for back-compat.
+    const ignored = await Message.Post({
+      Model: 'partner.Partner',
+      ResId: uid('res'),
+      Body: 'blank company ignored',
+      CompanyId: null,
+    });
+    expect(String((ignored as any).CompanyId)).toBe(companyId);
+
     let err: unknown;
     try {
       await Message.Post({

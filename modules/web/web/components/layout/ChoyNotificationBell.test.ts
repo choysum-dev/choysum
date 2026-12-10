@@ -335,6 +335,20 @@ describe('NotificationBell', () => {
     expect(deactivate.calls.length).toBe(0);
   });
 
+  test('navigates even when markRead fails', async () => {
+    rows.value = [{ Id: 'n_fail', Model: 'partner.Partner', ResId: 'p1', IsRead: false }];
+    unreadCount.value = 1;
+    markRead.mockImplementation(async () => {
+      throw new Error('mark failed');
+    });
+    const mounted = mountBell();
+    await flushPromises();
+    mounted.click('[data-test="notification-item"]');
+    await flushPromises();
+    expect(markRead.calls.length).toBe(1);
+    mounted.unmount();
+  });
+
   test('ignores notification clicks without an id', async () => {
     rows.value = [{ IsRead: false } as any];
     unreadCount.value = 1;

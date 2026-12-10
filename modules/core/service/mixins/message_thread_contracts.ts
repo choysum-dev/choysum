@@ -11,7 +11,7 @@ export type MessageThreadPostReq = {
   ResId: string;
   Body: string;
   Type?: string | null;
-  CompanyId?: string | null;
+  /** CompanyId comes from the session; do not supply on Post. */
   AttachmentContentId?: string | null;
   AttachmentMutationId?: string | null;
 };
