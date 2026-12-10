@@ -11,6 +11,16 @@ import (
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
+func TestRecordPlanAffectedAppNilGuard(t *testing.T) {
+	t.Parallel()
+	apps := map[string]bool{}
+	needs := false
+	recordPlanAffectedApp(apps, &needs, nil)
+	if len(apps) != 0 || needs {
+		t.Fatalf("apps=%v needs=%v", apps, needs)
+	}
+}
+
 func TestBuildPlanInstallPeeksNilDependencyModule(t *testing.T) {
 	root := &meta.Module{Name: "auth", ApplicationStr: "auth", DependsStr: []byte(`["ghost"]`)}
 	plan, err := BuildPlan(context.Background(), OpInstall, root, fakeResolver{
@@ -105,6 +115,35 @@ func TestReverseTopoByDependentsEdgeBranches(t *testing.T) {
 	}
 	if len(apps) == 0 {
 		t.Fatal("expected addApp calls")
+	}
+
+	shared := &meta.Module{Name: "shared", ApplicationStr: "shared"}
+	order, err = reverseTopoByDependents(&meta.Module{Name: "root"}, fakeResolver{
+		load: func(name string) (*meta.Module, error) {
+			switch name {
+			case "root":
+				return &meta.Module{
+					Name: "root", ApplicationStr: "root",
+					Dependents: []*meta.Module{{Name: "branch-a"}, {Name: "branch-b"}},
+				}, nil
+			case "branch-a", "branch-b":
+				return &meta.Module{Name: name, Dependents: []*meta.Module{shared, shared}}, nil
+			case "shared":
+				return shared, nil
+			default:
+				return nil, nil
+			}
+		},
+	}, func(*meta.Module) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(order) < 3 {
+		t.Fatalf("shared dependent order = %#v", order)
+	}
+
+	if order, err := reverseTopoByDependents(&meta.Module{Name: ""}, fakeResolver{}, func(*meta.Module) {}); err != nil || len(order) != 0 {
+		t.Fatalf("blank root order = %#v err=%v", order, err)
 	}
 }
 
