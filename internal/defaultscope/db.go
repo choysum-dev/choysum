@@ -25,6 +25,8 @@ import (
 	"gorm.io/gorm/schema"
 )
 
+var mysqlOpen = mysql.Open
+
 func sqlTraceEnabled(ctx context.Context, logger *slog.Logger) bool {
 	if logger == nil {
 		return false
@@ -68,7 +70,7 @@ func newDb(ctx context.Context, dbOpts scope.DatabaseRuntimeOptions, logger *slo
 	// here we don't support sqlserver, cause it's not supported json type
 	switch dialect {
 	case "mysql":
-		gormDB, err = gorm.Open(mysql.Open(dsn), gormConfig)
+		gormDB, err = gorm.Open(mysqlOpen(dsn), gormConfig)
 	case "postgres":
 		gormDB, err = gorm.Open(openPostgres(dsn), gormConfig)
 	case "sqlite":
