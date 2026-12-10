@@ -13,6 +13,8 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
+var newGzipWriterLevel = gzip.NewWriterLevel
+
 type gzipResponseWriter struct {
 	io.Writer
 	http.ResponseWriter
@@ -67,7 +69,7 @@ func (h *GzipHandler) Handler(next http.Handler) http.Handler {
 		}
 
 		// Create the gzip writer.
-		gz, err := gzip.NewWriterLevel(w, gzip.DefaultCompression)
+		gz, err := newGzipWriterLevel(w, gzip.DefaultCompression)
 		if err != nil {
 			h.runtimeScope.Logger().Error("gzip writer creation failed", "error", err)
 			next.ServeHTTP(w, r)
