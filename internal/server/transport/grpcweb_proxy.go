@@ -22,6 +22,13 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// Test seams (overridden in unit tests).
+var (
+	grpcWebExit               = os.Exit
+	grpcWebNewClient          = grpc.NewClient
+	grpcWebClientTLSFromFile  = credentials.NewClientTLSFromFile
+)
+
 type GRPCWebProxyOptions struct {
 	Registry       registry.Registry
 	Address        string
@@ -33,15 +40,8 @@ type GRPCWebProxyOptions struct {
 	MaxSendMsgSize int
 }
 
-func NewGRPCWebProxy(opts GRPCWebProxyOptions) *grpcweb.WrappedGrpcServer {
-	logger := opts.Logger
-	if logger == nil {
-		logger = slog.Default()
-	}
-
-	grpc.EnableTracing = true
-
-	director := func(ctx context.Context, fullMethodName string) (context.Context, grpc.ClientConnInterface, error) {
+func buildGRPCWebDirector(opts GRPCWebProxyOptions, logger *slog.Logger) func(context.Context, string) (context.Context, grpc.ClientConnInterface, error) {
+	return func(ctx context.Context, fullMethodName string) (context.Context, grpc.ClientConnInterface, error) {
 		if strings.Contains(fullMethodName, ".TaskWorker/") {
 			return nil, nil, status.Error(codes.Unimplemented, "TaskWorker is not available via gRPC-Web")
 		}
@@ -55,10 +55,11 @@ func NewGRPCWebProxy(opts GRPCWebProxyOptions) *grpcweb.WrappedGrpcServer {
 		var backendCreds credentials.TransportCredentials
 		var tlsErr error
 		if opts.EnableTLS {
-			backendCreds, tlsErr = credentials.NewClientTLSFromFile(opts.TLSCaFile, opts.TLSServerName)
+			backendCreds, tlsErr = grpcWebClientTLSFromFile(opts.TLSCaFile, opts.TLSServerName)
 			if tlsErr != nil {
 				logger.Error("grpc-web proxy tls credentials creation failed", "error", tlsErr)
-				os.Exit(1)
+				grpcWebExit(1)
+				return nil, nil, status.Error(codes.Unavailable, "grpc-web tls init failed")
 			}
 		} else {
 			backendCreds = insecure.NewCredentials()
@@ -69,25 +70,37 @@ func NewGRPCWebProxy(opts GRPCWebProxyOptions) *grpcweb.WrappedGrpcServer {
 		if opts.Registry != nil {
 			target := strings.Split(fullMethodName, "/")[1]
 			target = fmt.Sprintf("%s:///%s", opts.Registry.Scheme(), target)
-			backendClientConn, dialErr = grpc.NewClient(target,
+			backendClientConn, dialErr = grpcWebNewClient(target,
 				grpc.WithTransportCredentials(backendCreds),
 				grpc.WithDefaultServiceConfig(`{"loadBalancingPolicy": "round_robin"}`),
 				grpc.WithResolvers(opts.Registry.Resolver()),
 				grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 			)
 		} else {
-			backendClientConn, dialErr = grpc.NewClient(opts.Address,
+			backendClientConn, dialErr = grpcWebNewClient(opts.Address,
 				grpc.WithTransportCredentials(backendCreds),
 				grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 			)
 		}
 		if dialErr != nil {
 			logger.Error("grpc-web proxy backend dial failed", "error", dialErr)
-			os.Exit(1)
+			grpcWebExit(1)
+			return nil, nil, status.Error(codes.Unavailable, "grpc-web backend dial failed")
 		}
 
 		return outCtx, backendClientConn, nil
 	}
+}
+
+func NewGRPCWebProxy(opts GRPCWebProxyOptions) *grpcweb.WrappedGrpcServer {
+	logger := opts.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+
+	grpc.EnableTracing = true
+
+	director := buildGRPCWebDirector(opts, logger)
 
 	grpcServer := grpc.NewServer(
 		grpc.UnknownServiceHandler(proxy.TransparentHandler(director)),
