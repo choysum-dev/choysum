@@ -7,7 +7,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
+
+	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
+	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
+	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
 )
 
 // esmTempFile is the minimal temp-writer surface used by atomic write paths.
@@ -30,7 +35,16 @@ var (
 	httpNewRequestWithContextTypeFetchFn = http.NewRequestWithContext
 	typeFetchRetryNormalizeAttemptsFn    = defaultTypeFetchRetryNormalizeAttempts
 	resolverUpstreamInternalPathPartsFn  = defaultResolverUpstreamInternalPathParts
+	typeFetchParseSourceFileFn           = defaultTypeFetchParseSourceFile
+	ambientModuleFileFindIndexFn         = defaultAmbientModuleFileFindIndex
+	typeModuleAugmentationSubmatchFn     = defaultTypeModuleAugmentationSubmatch
+	isLocalFilesystemPathFn              = defaultIsLocalFilesystemPath
+	filepathVolumeNameFn                 = filepath.VolumeName
 )
+
+func defaultIsLocalFilesystemPath(path string) bool {
+	return isLocalFilesystemPath(path)
+}
 
 func defaultResolverUpstreamInternalPathParts(path string) []string {
 	return strings.SplitN(strings.TrimPrefix(path, "/"), "/", 2)
@@ -45,6 +59,18 @@ func defaultTypeFetchRetryNormalizeAttempts(attempts int) int {
 
 func defaultOsCreateTempEsm(dir, pattern string) (esmTempFile, error) {
 	return os.CreateTemp(dir, pattern)
+}
+
+func defaultTypeFetchParseSourceFile(opts tsast.SourceFileParseOptions, content string, scriptKind tscore.ScriptKind) *tsast.SourceFile {
+	return tsparser.ParseSourceFile(opts, content, scriptKind)
+}
+
+func defaultAmbientModuleFileFindIndex(content string) []int {
+	return ambientModuleFilePattern.FindStringSubmatchIndex(content)
+}
+
+func defaultTypeModuleAugmentationSubmatch(match string) []string {
+	return typeModuleAugmentationURLPattern.FindStringSubmatch(match)
 }
 
 func init() {
@@ -64,4 +90,9 @@ func resetEsmresolverCoverageHookDefaults() {
 	httpNewRequestWithContextTypeFetchFn = http.NewRequestWithContext
 	typeFetchRetryNormalizeAttemptsFn = defaultTypeFetchRetryNormalizeAttempts
 	resolverUpstreamInternalPathPartsFn = defaultResolverUpstreamInternalPathParts
+	typeFetchParseSourceFileFn = defaultTypeFetchParseSourceFile
+	ambientModuleFileFindIndexFn = defaultAmbientModuleFileFindIndex
+	typeModuleAugmentationSubmatchFn = defaultTypeModuleAugmentationSubmatch
+	isLocalFilesystemPathFn = defaultIsLocalFilesystemPath
+	filepathVolumeNameFn = filepath.VolumeName
 }

@@ -836,7 +836,7 @@ func (r *Resolver) resolveInNamespace(args api.OnResolveArgs) (api.OnResolveResu
 
 	// Absolute local filesystem paths (e.g. /Users/..., /home/...) should not
 	// go through the ESM namespace. Let esbuild resolve them normally.
-	if isLocalFilesystemPath(args.Path) {
+	if isLocalFilesystemPathFn(args.Path) {
 		return api.OnResolveResult{}, nil
 	}
 
@@ -873,7 +873,7 @@ func (r *Resolver) resolveInNamespace(args api.OnResolveArgs) (api.OnResolveResu
 	resolvedURL := resolved.String()
 
 	// If the resolved URL is a local filesystem path, don't put it in namespace.
-	if isLocalFilesystemPath(resolvedURL) {
+	if isLocalFilesystemPathFn(resolvedURL) {
 		return api.OnResolveResult{}, nil
 	}
 
@@ -953,7 +953,7 @@ func trimCSSWrapperSuffix(rawURL string) string {
 // isLocalFilesystemPath reports whether path looks like an absolute local
 // filesystem path rather than a remote ESM URL or upstream-internal path.
 func isLocalFilesystemPath(path string) bool {
-	if filepath.VolumeName(path) != "" {
+	if filepathVolumeNameFn(path) != "" {
 		return true
 	}
 	if len(path) >= 3 {

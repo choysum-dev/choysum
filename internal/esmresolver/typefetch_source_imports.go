@@ -11,7 +11,6 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
-	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
 )
 
 type typeFetchDependencyTarget struct {
@@ -94,7 +93,7 @@ func collectSourceBareImportSpecifiers(content string, fileName string) []string
 		fileName = "/virtual/" + filepath.ToSlash(base)
 	}
 	scriptKind := tscore.GetScriptKindFromFileName(fileName)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{
 		FileName: fileName,
 	}, content, scriptKind)
 	if source == nil || source.Statements == nil {

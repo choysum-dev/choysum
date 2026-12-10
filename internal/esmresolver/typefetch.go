@@ -23,7 +23,6 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
-	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
 	logutil "github.com/choysum-dev/choysum/internal/logger"
 )
 
@@ -802,7 +801,7 @@ func rewriteTypeModuleAugmentationSpecifiers(content string) string {
 	}
 
 	return typeModuleAugmentationURLPattern.ReplaceAllStringFunc(content, func(match string) string {
-		sub := typeModuleAugmentationURLPattern.FindStringSubmatch(match)
+		sub := typeModuleAugmentationSubmatchFn(match)
 		if len(sub) != 4 {
 			return match
 		}
@@ -1043,7 +1042,7 @@ func rewriteTypeImportSpecifiers(content, cacheFile, typesDir string, imports []
 		}
 
 		localPath := typeCachePathForURL(typesDir, imp.ResolvedURL)
-		rel, err := filepath.Rel(filepath.Dir(cacheFile), localPath)
+		rel, err := filepathRel(filepath.Dir(cacheFile), localPath)
 		if err != nil {
 			continue
 		}
@@ -1147,7 +1146,7 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 
 	fname := "/virtual/type.d.ts"
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{FileName: fname}, content, scriptKind)
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{FileName: fname}, content, scriptKind)
 	if source != nil && source.Statements != nil {
 		var visit func(node *tsast.Node)
 		visit = func(node *tsast.Node) {
@@ -1259,7 +1258,7 @@ func parseDTSImports(content string) []string {
 	// Use an absolute virtual path so the parser accepts it.
 	fname := "/virtual/type.d.ts"
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{
 		FileName: fname,
 	}, content, scriptKind)
 
@@ -1780,7 +1779,7 @@ func downloadTypeContent(ctx context.Context, client *http.Client, rawURL string
 		reqCtx, cancel := context.WithTimeout(ctx, typeFetchRequestTimeout)
 		defer cancel()
 
-		req, reqErr := http.NewRequestWithContext(reqCtx, http.MethodGet, rawURL, nil)
+		req, reqErr := httpNewRequestWithContextTypeFetchFn(reqCtx, http.MethodGet, rawURL, nil)
 		if reqErr != nil {
 			return fmt.Errorf("create download request for %s: %w", rawURL, reqErr)
 		}
@@ -2065,7 +2064,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		if !strings.HasPrefix(cachedPath, absTypesDir+string(os.PathSeparator)) {
 			continue
 		}
-		relToTypesDir, err := filepath.Rel(absTypesDir, cachedPath)
+		relToTypesDir, err := filepathRel(absTypesDir, cachedPath)
 		if err != nil || strings.HasPrefix(relToTypesDir, ".."+string(filepath.Separator)) || relToTypesDir == ".." || filepath.IsAbs(relToTypesDir) {
 			continue
 		}
@@ -2078,7 +2077,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 			return fmt.Errorf("ensure typeRoots package dir for %q: %w", typeName, err)
 		}
 
-		relCachedPath, err := filepath.Rel(typePkgDir, cachedPath)
+		relCachedPath, err := filepathRel(typePkgDir, cachedPath)
 		if err != nil {
 			return fmt.Errorf("relative cached path for %q: %w", typeName, err)
 		}
@@ -2094,7 +2093,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 	}
 
 	typeRoots, _ := compilerOptions["typeRoots"].([]interface{})
-	relTypeRootsDir, err := filepath.Rel(absTsconfigDir, typeRootsDir)
+	relTypeRootsDir, err := filepathRel(absTsconfigDir, typeRootsDir)
 	if err != nil {
 		return fmt.Errorf("relative typeRoots dir: %w", err)
 	}
