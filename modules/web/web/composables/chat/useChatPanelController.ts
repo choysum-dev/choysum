@@ -13,7 +13,13 @@ import {
   type ChatStoreDeps,
   type ChatUserRow,
 } from './chatStores';
-import { humanizeSessionLabel, peerIdFromChatPairKey } from './chatPanelLabels';
+import {
+  chatUserLabel,
+  humanizeSessionLabel,
+  peerIdFromChatPairKey,
+  previewChatBody,
+} from './chatPanelLabels';
+import { toLikePattern } from '@/web/web/query/utils/condition/like';
 
 export const CHANNEL_HOST = 'message.Channel';
 
@@ -22,6 +28,8 @@ const CHANNEL_FIELDS = ['Id', 'Name', 'DisplayName', 'ChannelType', 'ChatPairKey
 const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const;
 /** auth.User columns safe for Browse/Search (no synthetic Name; DisplayName is computed). */
 const USER_FIELDS = ['Id', 'Username', 'FullName', 'FirstName', 'LastName', 'DisplayName'] as const;
+const SESSION_MESSAGE_LIMIT = 80;
+const SUGGESTED_PEER_LIMIT = 8;
 
 export type ChatSessionItem = {
   memberId: string;
@@ -30,6 +38,10 @@ export type ChatSessionItem = {
   channelType: string;
   peerUserId: string;
   lastSeenMessageId: string;
+  lastMessageId: string;
+  lastMessagePreview: string;
+  lastMessageAt: string | number | Date | null;
+  lastMessageOwn: boolean;
   unread: boolean;
 };
 
@@ -37,22 +49,19 @@ export type ChatPeerCandidate = {
   id: string;
   label: string;
   username: string;
+  /** True when a chat session with this peer already exists. */
+  existingChat: boolean;
 };
 
 function asId(value: unknown): string {
   return String(value ?? '').trim();
 }
 
-function userLabel(row: ChatUserRow | undefined, fallback = ''): string {
-  if (!row) return fallback;
-  return (
-    asId(row.DisplayName) ||
-    asId(row.FullName) ||
-    [asId(row.FirstName), asId(row.LastName)].filter(Boolean).join(' ') ||
-    asId(row.Username) ||
-    asId(row.Id) ||
-    fallback
-  );
+function messageTimeMs(value: unknown): number {
+  if (value == null || value === '') return 0;
+  const date = value instanceof Date ? value : new Date(String(value));
+  const ms = date.getTime();
+  return Number.isNaN(ms) ? 0 : ms;
 }
 
 function fallbackChannelLabel(channel: ChatChannelRow | undefined, member: ChatMemberRow): string {
@@ -64,6 +73,41 @@ function fallbackChannelLabel(channel: ChatChannelRow | undefined, member: ChatM
       ? asId(channel?.Name) || asId(channel?.DisplayName) || asId(member.DisplayName) || asId(member.ChannelId)
       : asId(channel?.DisplayName) || asId(channel?.Name) || asId(member.DisplayName) || asId(member.ChannelId);
   return humanizeSessionLabel(raw, channelType);
+}
+
+function mapPeerRows(
+  rows: ChatUserRow[],
+  self: string,
+  existingPeerIds: Set<string>
+): ChatPeerCandidate[] {
+  return (Array.isArray(rows) ? rows : [])
+    .map(row => {
+      const id = asId(row.Id);
+      return {
+        id,
+        username: asId(row.Username),
+        label: chatUserLabel(row, id),
+        existingChat: existingPeerIds.has(id),
+      } satisfies ChatPeerCandidate;
+    })
+    .filter(row => row.id && (!self || row.id !== self))
+    .sort((a, b) => {
+      if (a.existingChat !== b.existingChat) return a.existingChat ? -1 : 1;
+      return a.label.localeCompare(b.label);
+    });
+}
+
+function isUnreadLatest(opts: {
+  lastMessageId: string;
+  lastSeenMessageId: string;
+  authorUid: string;
+  self: string;
+}): boolean {
+  const { lastMessageId, lastSeenMessageId, authorUid, self } = opts;
+  if (!lastMessageId) return false;
+  if (lastSeenMessageId && lastSeenMessageId === lastMessageId) return false;
+  if (self && authorUid && authorUid === self) return false;
+  return true;
 }
 
 export type UseChatPanelControllerOptions = {
@@ -90,12 +134,18 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const error = ref('');
   const peerQuery = ref('');
   const peerCandidates = ref<ChatPeerCandidate[]>([]);
+  /** True when Search hits only the signed-in user (filtered out of candidates). */
+  const peerHitSelfOnly = ref(false);
   const searchingPeers = ref(false);
   const showOpenChat = ref(false);
   const panelView = ref<'messages' | 'assistant'>('messages');
 
   const selectedSession = computed(() =>
     sessions.value.find(item => item.channelId === selectedChannelId.value) ?? null
+  );
+
+  const unreadSessionCount = computed(
+    () => sessions.value.reduce((n, item) => n + (item.unread ? 1 : 0), 0)
   );
 
   function selfId(): string {
@@ -108,6 +158,33 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const userStore = getChatUserStore(options.deps);
     const users = await userStore.BrowseMany(unique, [...USER_FIELDS]);
     return new Map(users.map(row => [asId(row.Id), row]));
+  }
+
+  async function loadLatestMessagesByChannel(
+    channelIds: string[]
+  ): Promise<Map<string, ChatMessageRow>> {
+    const unique = [...new Set(channelIds.map(asId).filter(Boolean))];
+    const out = new Map<string, ChatMessageRow>();
+    if (unique.length === 0) return out;
+    const messageStore = getChatMessageStore(options.deps);
+    await Promise.all(
+      unique.map(async channelId => {
+        try {
+          const rows = await messageStore.SearchByRecord(
+            CHANNEL_HOST,
+            channelId,
+            [...MESSAGE_FIELDS],
+            { limit: SESSION_MESSAGE_LIMIT }
+          );
+          const list = Array.isArray(rows) ? rows : [];
+          if (list.length === 0) return;
+          out.set(channelId, list[list.length - 1]!);
+        } catch {
+          // Preview/unread are best-effort; list still renders without them.
+        }
+      })
+    );
+    return out;
   }
 
   async function resolvePeerLabels(
@@ -165,7 +242,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (!peerUserId || peerUserId === self) continue;
       out.set(channelId, {
         peerUserId,
-        label: userLabel(usersById.get(peerUserId), peerUserId),
+        label: chatUserLabel(usersById.get(peerUserId), peerUserId),
       });
     }
     return out;
@@ -204,8 +281,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           : [];
       const byId = new Map(channels.map(row => [asId(row.Id), row]));
       const peerLabels = await resolvePeerLabels(channels, membersRaw, self);
+      const latestByChannel = await loadLatestMessagesByChannel(channelIds);
 
-      sessions.value = members
+      const nextSessions = members
         .map(member => {
           const channelId = asId(member.ChannelId);
           const channel = byId.get(channelId);
@@ -221,17 +299,38 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
               label = fallbackChannelLabel(channel, member);
             }
           }
+          const lastSeenMessageId = asId(member.LastSeenMessageId);
+          const latest = latestByChannel.get(channelId);
+          const lastMessageId = asId(latest?.Id);
+          const authorUid = asId(latest?.AuthorUid);
+          const lastMessageOwn = !!(self && authorUid && authorUid === self);
           return {
             memberId: asId(member.Id),
             channelId,
             label,
             channelType,
             peerUserId: peer?.peerUserId && peer.peerUserId !== self ? peer.peerUserId : '',
-            lastSeenMessageId: asId(member.LastSeenMessageId),
-            unread: false,
+            lastSeenMessageId,
+            lastMessageId,
+            lastMessagePreview: previewChatBody(latest?.Body),
+            lastMessageAt: latest?.CreatedAt ?? null,
+            lastMessageOwn,
+            unread: isUnreadLatest({
+              lastMessageId,
+              lastSeenMessageId,
+              authorUid,
+              self,
+            }),
           } satisfies ChatSessionItem;
         })
         .filter(item => item.memberId && item.channelId);
+
+      nextSessions.sort((a, b) => {
+        const delta = messageTimeMs(b.lastMessageAt) - messageTimeMs(a.lastMessageAt);
+        if (delta !== 0) return delta;
+        return a.label.localeCompare(b.label);
+      });
+      sessions.value = nextSessions;
 
       if (
         selectedChannelId.value &&
@@ -285,10 +384,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       const usersById = await loadUsersById(authorIds);
       const next: Record<string, string> = {};
       for (const id of authorIds) {
-        next[id] = userLabel(usersById.get(id), id);
+        next[id] = chatUserLabel(usersById.get(id), id);
         const user = usersById.get(id);
         const username = asId(user?.Username);
-        if (username) next[username] = userLabel(user, username);
+        if (username) next[username] = chatUserLabel(user, username);
       }
       authorLabels.value = next;
       await markSeenLatest();
@@ -308,11 +407,27 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const messageId = asId(latest?.Id);
     if (!messageId) return;
     const session = sessions.value.find(item => item.memberId === memberId);
-    if (session && session.lastSeenMessageId === messageId) return;
+    const authorUid = asId(latest?.AuthorUid);
+    const self = selfId();
+    if (session && session.lastSeenMessageId === messageId) {
+      session.unread = false;
+      session.lastMessageId = messageId;
+      session.lastMessagePreview = previewChatBody(latest?.Body);
+      session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
+      session.lastMessageOwn = !!(self && authorUid && authorUid === self);
+      return;
+    }
     try {
       const memberStore = getChatChannelMemberStore(options.deps);
       await memberStore.UpdateById(memberId, { LastSeenMessageId: messageId }, ['Id', 'LastSeenMessageId']);
-      if (session) session.lastSeenMessageId = messageId;
+      if (session) {
+        session.lastSeenMessageId = messageId;
+        session.lastMessageId = messageId;
+        session.lastMessagePreview = previewChatBody(latest?.Body);
+        session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
+        session.lastMessageOwn = !!(self && authorUid && authorUid === self);
+        session.unread = false;
+      }
     } catch {
       // Best-effort cursor; posting/reading still works.
     }
@@ -341,11 +456,44 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
+  function existingPeerIds(): Set<string> {
+    return new Set(
+      sessions.value.map(item => asId(item.peerUserId)).filter(Boolean)
+    );
+  }
+
+  async function loadSuggestedPeers(): Promise<void> {
+    peerQuery.value = '';
+    peerHitSelfOnly.value = false;
+    searchingPeers.value = true;
+    error.value = '';
+    try {
+      const userStore = getChatUserStore(options.deps);
+      const self = selfId();
+      const rows = await userStore.Search(null, {
+        fields: [...USER_FIELDS],
+        limit: SUGGESTED_PEER_LIMIT,
+        orderBy: { field: 'Username', order: 'asc' },
+      });
+      peerCandidates.value = mapPeerRows(
+        Array.isArray(rows) ? rows : [],
+        self,
+        existingPeerIds()
+      );
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      peerCandidates.value = [];
+    } finally {
+      searchingPeers.value = false;
+    }
+  }
+
   async function searchPeers(query: string): Promise<void> {
     const q = String(query || '').trim();
     peerQuery.value = q;
+    peerHitSelfOnly.value = false;
     if (q.length < 1) {
-      peerCandidates.value = [];
+      await loadSuggestedPeers();
       return;
     }
     searchingPeers.value = true;
@@ -353,31 +501,30 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     try {
       const userStore = getChatUserStore(options.deps);
       const self = selfId();
+      // ilike needs SQL wildcards; bare "a" is exact-match only.
+      const pattern = toLikePattern(q);
       // Filter only on persisted auth.User columns — DisplayName/Name are not SQL-searchable here.
       const rows = await userStore.Search(
         {
           Or: [
-            ['Username', 'ilike', q],
-            ['FullName', 'ilike', q],
-            ['FirstName', 'ilike', q],
-            ['LastName', 'ilike', q],
+            ['Username', 'ilike', pattern],
+            ['FullName', 'ilike', pattern],
+            ['FirstName', 'ilike', pattern],
+            ['LastName', 'ilike', pattern],
           ],
         },
         { fields: [...USER_FIELDS], limit: 12, orderBy: { field: 'Username', order: 'asc' } }
       );
-      peerCandidates.value = (Array.isArray(rows) ? rows : [])
-        .map(row => {
-          const id = asId(row.Id);
-          return {
-            id,
-            username: asId(row.Username),
-            label: userLabel(row, id),
-          } satisfies ChatPeerCandidate;
-        })
-        .filter(row => row.id && (!self || row.id !== self));
+      const existing = existingPeerIds();
+      const mapped = mapPeerRows(Array.isArray(rows) ? rows : [], self, existing);
+      peerCandidates.value = mapped;
+      const rawIds = (Array.isArray(rows) ? rows : []).map(row => asId(row.Id)).filter(Boolean);
+      peerHitSelfOnly.value =
+        mapped.length === 0 && rawIds.some(id => self && id === self);
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
       peerCandidates.value = [];
+      peerHitSelfOnly.value = false;
     } finally {
       searchingPeers.value = false;
     }
@@ -415,10 +562,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (next) {
       panelView.value = 'messages';
       await refreshSessions();
+      // Resume the last open thread when the panel is reopened.
       if (selectedChannelId.value) await refreshThread();
     } else {
       showOpenChat.value = false;
+      peerQuery.value = '';
       peerCandidates.value = [];
+      peerHitSelfOnly.value = false;
+      // Keep selectedChannelId so the next open continues the same conversation.
     }
   }
 
@@ -429,6 +580,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     selectedChannelId,
     selectedMemberId,
     selectedSession,
+    unreadSessionCount,
     loadingSessions,
     loadingThread,
     posting,
@@ -436,6 +588,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error,
     peerQuery,
     peerCandidates,
+    peerHitSelfOnly,
     searchingPeers,
     showOpenChat,
     panelView,
@@ -445,6 +598,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     refreshThread,
     postBody,
     searchPeers,
+    loadSuggestedPeers,
     openChatWithPeer,
     onPanelOpenChange,
   };

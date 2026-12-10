@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { firstGrapheme } from '@/web/web/components/layout/appRailGlyph';
+
 /** True when a token looks like an opaque record id, not a login name. */
 function looksLikeRecordId(value: string): boolean {
   return /^d[a-z0-9]{10,}$/i.test(value) || /^[0-9a-f-]{20,}$/i.test(value);
@@ -27,15 +29,21 @@ export function humanizeSessionLabel(label: unknown, channelType: unknown): stri
   return raw;
 }
 
-/** Avatar fallback initials from a display label (1–2 chars). */
+/**
+ * Avatar fallback initials — aligned with AuthSidebarUserMenu:
+ * two ASCII words → two letters; otherwise first grapheme only.
+ */
 export function initialsFromLabel(label: unknown): string {
   const text = String(label ?? '').trim();
   if (!text) return '?';
-  const words = text.split(/[\s·:_/.-]+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase();
+  const parts = text.split(/\s+/).filter(Boolean);
+  const isAscii = (part: string) => /^[\x00-\x7F]+$/.test(part);
+  if (parts.length >= 2 && isAscii(parts[0] || '') && isAscii(parts[1] || '')) {
+    const a = firstGrapheme(parts[0] || '');
+    const b = firstGrapheme(parts[1] || '');
+    return `${a}${b}`.toUpperCase() || firstGrapheme(text);
   }
-  return text.slice(0, 2).toUpperCase();
+  return firstGrapheme(text);
 }
 
 /** Whether a message row was authored by the signed-in user. */
@@ -74,10 +82,149 @@ export function peerIdFromChatPairKey(pairKey: unknown, selfUserId: unknown): st
   return '';
 }
 
+function asDate(value: unknown): Date | null {
+  if (value == null || value === '') return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** Short wall-clock label for message rows (local timezone). */
 export function formatChatMessageTime(value: unknown): string {
-  if (value == null || value === '') return '';
-  const date = value instanceof Date ? value : new Date(String(value));
-  if (Number.isNaN(date.getTime())) return '';
+  const date = asDate(value);
+  if (!date) return '';
   return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Session-list timestamp: clock for today, short date otherwise. */
+export function formatChatSessionTime(value: unknown, now = new Date()): string {
+  const date = asDate(value);
+  if (!date) return '';
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  if (sameDay) {
+    return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** One-line preview for the session list (whitespace collapsed). */
+export function previewChatBody(body: unknown, maxLen = 72): string {
+  const text = String(body ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '';
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+}
+
+/**
+ * Human label for auth.User rows in chat chrome.
+ * Prefer FullName / name parts over DisplayName when DisplayName merely mirrors Username.
+ */
+export function chatUserLabel(
+  row:
+    | {
+        DisplayName?: unknown;
+        FullName?: unknown;
+        FirstName?: unknown;
+        LastName?: unknown;
+        Username?: unknown;
+        Id?: unknown;
+      }
+    | undefined,
+  fallback = ''
+): string {
+  if (!row) return fallback;
+  const full =
+    String(row.FullName ?? '').trim() ||
+    [String(row.FirstName ?? '').trim(), String(row.LastName ?? '').trim()].filter(Boolean).join(' ');
+  const username = String(row.Username ?? '').trim();
+  const display = String(row.DisplayName ?? '').trim();
+  if (full) return full;
+  if (display && display.toLowerCase() !== username.toLowerCase()) return display;
+  return username || String(row.Id ?? '').trim() || fallback;
+}
+
+/** Show @username under the primary label only when it adds information. */
+export function shouldShowPeerUsername(label: unknown, username: unknown): boolean {
+  const name = String(label ?? '').trim();
+  const login = String(username ?? '').trim();
+  if (!login) return false;
+  if (!name) return true;
+  return name.toLowerCase() !== login.toLowerCase();
+}
+
+/** Calendar-day key for grouping thread messages (local timezone). */
+export function chatDayKey(value: unknown): string {
+  const date = asDate(value);
+  if (!date) return '';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Classify a message day relative to `now` for separator copy. */
+export function classifyChatDay(
+  value: unknown,
+  now = new Date()
+): 'today' | 'yesterday' | 'other' {
+  const date = asDate(value);
+  if (!date) return 'other';
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startMsg = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round((startToday.getTime() - startMsg.getTime()) / 86_400_000);
+  if (diffDays === 0) return 'today';
+  if (diffDays === 1) return 'yesterday';
+  return 'other';
+}
+
+/** Locale date heading when the day is neither today nor yesterday. */
+export function formatChatDayOther(value: unknown): string {
+  const date = asDate(value);
+  if (!date) return '';
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/**
+ * Session-list preview line. When the latest message is own, callers pass a
+ * translated "You: …" / "我：…" prefix via `ownPrefix`.
+ */
+export function formatSessionPreview(
+  preview: unknown,
+  opts?: { lastMessageOwn?: boolean; ownPrefix?: string }
+): string {
+  const text = String(preview ?? '').trim();
+  if (!text) return '';
+  if (opts?.lastMessageOwn && opts.ownPrefix) {
+    return `${opts.ownPrefix}${text}`;
+  }
+  return text;
+}
+
+export type ChatTimelineDay = { kind: 'day'; key: string; at: string | number | Date };
+export type ChatTimelineMessage<T> = { kind: 'message'; row: T };
+export type ChatTimelineItem<T> = ChatTimelineDay | ChatTimelineMessage<T>;
+
+/** Insert day separators ahead of the first message of each local calendar day. */
+export function buildChatTimeline<T extends { Id?: unknown; CreatedAt?: unknown }>(
+  rows: T[]
+): ChatTimelineItem<T>[] {
+  const out: ChatTimelineItem<T>[] = [];
+  let prevKey = '';
+  for (const row of rows) {
+    const key = chatDayKey(row.CreatedAt);
+    if (key && key !== prevKey) {
+      out.push({ kind: 'day', key, at: row.CreatedAt as string | number | Date });
+      prevKey = key;
+    }
+    out.push({ kind: 'message', row });
+  }
+  return out;
 }
