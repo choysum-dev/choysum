@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -308,5 +309,272 @@ func TestTypeFetchCmd_CanceledContextDuringCompilerFetch(t *testing.T) {
 	}
 	if err == nil || !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}
+
+func TestTypeFetchCmd_EnsureTsconfigFailure(t *testing.T) {
+	prev := updateTsconfigPaths
+	t.Cleanup(func() { updateTsconfigPaths = prev })
+	updateTsconfigPaths = func(string, []esmresolver.TypeFetchResult) error {
+		return errors.New("tsconfig blocked")
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline"})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "ensure modules tsconfig") {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}
+
+func TestTypeFetchCmd_FinalTsconfigUpdateWarnings(t *testing.T) {
+	prevUpdate := updateTsconfigPaths
+	prevEnsure := ensureTsconfigCompilerTypeRoots
+	prevFetch := fetchTypeDefinitionContext
+	prevPkgs := ideToolingTypePackages
+	t.Cleanup(func() {
+		updateTsconfigPaths = prevUpdate
+		ensureTsconfigCompilerTypeRoots = prevEnsure
+		fetchTypeDefinitionContext = prevFetch
+		ideToolingTypePackages = prevPkgs
+	})
+
+	call := 0
+	updateTsconfigPaths = func(path string, results []esmresolver.TypeFetchResult) error {
+		call++
+		if call == 1 {
+			return prevUpdate(path, results)
+		}
+		return errors.New("final paths failed")
+	}
+	ensureTsconfigCompilerTypeRoots = func(string, string, []esmresolver.CompilerTypeRootLink) error {
+		return errors.New("typeRoots failed")
+	}
+	ideToolingTypePackages = func() []string { return []string{"tool-pkg"} }
+	fetchTypeDefinitionContext = func(_ context.Context, _ *http.Client, _, _, pkg, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		return &esmresolver.TypeFetchResult{
+			Package:    pkg,
+			Version:    "1.0.0",
+			FromCache:  false,
+			CachedPath: filepath.Join("cache", pkg+".d.ts"),
+		}, []esmresolver.TypeFetchResult{{
+			Package:    pkg + "-dep",
+			Version:    "1.0.0",
+			FromCache:  true,
+			CachedPath: filepath.Join("cache", pkg+"-dep.d.ts"),
+		}}, nil
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	if err := os.WriteFile(filepath.Join(modulesPath, "tsconfig.json"), []byte(`{"compilerOptions":{"types":["node"]}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	text := out.String()
+	if !strings.Contains(text, "Warning: failed to update tsconfig paths") {
+		t.Fatalf("missing paths warning in %q", text)
+	}
+	if !strings.Contains(text, "Warning: failed to update tsconfig typeRoots bridges") {
+		t.Fatalf("missing typeRoots warning in %q", text)
+	}
+}
+
+func TestTypeFetchCmd_SingleAppFetchFailureIsFatal(t *testing.T) {
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "bad", `{"dependencies":`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"bad", "--offline"})
+	if err := cmd.Flags().Set("with-depends", "false"); err != nil {
+		t.Fatal(err)
+	}
+	err := cmd.Execute()
+	if err == nil {
+		t.Fatalf("expected fatal error, out=%q", out.String())
+	}
+}
+
+func TestTypeFetchCmd_ValidateDependsCompletenessError(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "root", `{"choysum":{"depends":["blocked"]}}`)
+	writeCommandPackage(t, modulesPath, "other", `{}`)
+	blocked := filepath.Join(modulesPath, "blocked")
+	if err := os.Mkdir(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(blocked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+	if _, err := os.Stat(filepath.Join(blocked, "package.json")); err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"--all", "--offline"})
+	err := cmd.Execute()
+	if err == nil {
+		t.Skip("filesystem ignores directory permission bits")
+	}
+	if !strings.Contains(err.Error(), "validate module depends completeness") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestTypeFetchCmd_CancelDuringToolingLoop(t *testing.T) {
+	prevFetch := fetchTypeDefinitionContext
+	prevPkgs := ideToolingTypePackages
+	t.Cleanup(func() {
+		fetchTypeDefinitionContext = prevFetch
+		ideToolingTypePackages = prevPkgs
+	})
+	ideToolingTypePackages = func() []string { return []string{"tool-a", "tool-b"} }
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	n := 0
+	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, pkg, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		if strings.HasPrefix(pkg, "tool-") {
+			n++
+			if n == 1 {
+				cancel()
+				<-ctx.Done()
+				return nil, nil, ctx.Err()
+			}
+		}
+		return &esmresolver.TypeFetchResult{Package: pkg, Version: "1.0.0", FromCache: true, CachedPath: "c"}, nil, nil
+	}
+
+	cmd.SetContext(ctx)
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline", "--with-depends=false"})
+	err := cmd.Execute()
+	if err == nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}
+
+func TestTypeFetchCmd_NilContextUsesBackground(t *testing.T) {
+	prevFetch := fetchTypeDefinitionContext
+	prevPkgs := ideToolingTypePackages
+	t.Cleanup(func() {
+		fetchTypeDefinitionContext = prevFetch
+		ideToolingTypePackages = prevPkgs
+	})
+	ideToolingTypePackages = func() []string { return nil }
+	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, pkg, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		if ctx == nil {
+			t.Fatal("expected non-nil context")
+		}
+		return &esmresolver.TypeFetchResult{Package: pkg, Version: "1.0.0", FromCache: true, CachedPath: "c"}, nil, nil
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	// Leave context unset so cmd.Context() is nil.
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline", "--with-depends=false"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+}
+
+func TestTypeFetchCmd_CompilerTargetsReadErrorSurfaced(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	prev := updateTsconfigPaths
+	t.Cleanup(func() { updateTsconfigPaths = prev })
+	updateTsconfigPaths = func(path string, results []esmresolver.TypeFetchResult) error {
+		if err := prev(path, results); err != nil {
+			return err
+		}
+		if err := os.Chmod(path, 0); err != nil {
+			return err
+		}
+		return nil
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"app", "--offline", "--with-depends=false"})
+	err := cmd.Execute()
+	tsconfig := filepath.Join(modulesPath, "tsconfig.json")
+	t.Cleanup(func() { _ = os.Chmod(tsconfig, 0o644) })
+	if err == nil || !strings.Contains(err.Error(), "read modules tsconfig") {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}
+
+func TestTypeFetchCmd_RunENilContextUsesBackground(t *testing.T) {
+	prevFetch := fetchTypeDefinitionContext
+	prevPkgs := ideToolingTypePackages
+	t.Cleanup(func() {
+		fetchTypeDefinitionContext = prevFetch
+		ideToolingTypePackages = prevPkgs
+	})
+	ideToolingTypePackages = func() []string { return nil }
+	fetchTypeDefinitionContext = func(ctx context.Context, _ *http.Client, _, _, pkg, _ string) (*esmresolver.TypeFetchResult, []esmresolver.TypeFetchResult, error) {
+		if ctx == nil {
+			t.Fatal("nil context")
+		}
+		return &esmresolver.TypeFetchResult{Package: pkg, Version: "1.0.0", FromCache: true, CachedPath: "c"}, nil, nil
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	writeCommandPackage(t, modulesPath, "app", `{}`)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	if err := cmd.Flags().Set("offline", "true"); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Flags().Set("with-depends", "false"); err != nil {
+		t.Fatal(err)
+	}
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	if err := cmd.RunE(cmd, []string{"app"}); err != nil {
+		t.Fatalf("RunE: %v", err)
 	}
 }

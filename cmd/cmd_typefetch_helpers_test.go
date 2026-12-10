@@ -501,3 +501,39 @@ func TestValidateTypeFetchDependsCompleteness_StatErrorOnDep(t *testing.T) {
 	}
 }
 
+
+func TestResolveTypeFetchCompilerTypeTargets_ReadPermissionError(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission bits do not constrain root")
+	}
+	modulesPath := t.TempDir()
+	tsconfigPath := filepath.Join(modulesPath, "tsconfig.json")
+	if err := os.WriteFile(tsconfigPath, []byte(`{"compilerOptions":{"types":["node"]}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(tsconfigPath, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(tsconfigPath, 0o644) })
+	if _, err := os.ReadFile(tsconfigPath); err == nil {
+		t.Skip("filesystem ignores file permission bits")
+	}
+	_, err := resolveTypeFetchCompilerTypeTargets(tsconfigPath, modulesPath)
+	if err == nil || !strings.Contains(err.Error(), "read modules tsconfig") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestResolveTypeFetchDependsClosure_InvalidDepPath(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeCommandPackage(t, root, "root", `{"choysum":{"depends":["../outside"]}}`)
+	_, _, err := resolveTypeFetchDependsClosure(root, "root")
+	if err == nil {
+		t.Fatal("expected depends path error")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "outside") && !strings.Contains(msg, "invalid module path") && !strings.Contains(msg, "resolve depends module") {
+		t.Fatalf("err = %v", err)
+	}
+}
