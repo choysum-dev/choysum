@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
-import { getCurrentReq, getUserId } from '@/core/service/api/context';
+import { getCurrentReq, getOrInitReqServiceState, getUserId } from '@/core/service/api/context';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
-import { getRecordRuleBypassDepth } from '@/core/service/orm/repository/authz';
 import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
@@ -123,9 +122,16 @@ function rejectImmutableChannelFields(values: Record<string, unknown>): void {
   }
 }
 
+/** RecordRule bypass depth from request service state (Model.sudo / elevate). */
+function recordRuleBypassDepth(): number {
+  const state = getOrInitReqServiceState(getCurrentReq()) as { recordRuleBypassDepth?: unknown } | null | undefined;
+  const value = state?.recordRuleBypassDepth;
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
 /** True when reads should be limited to channels the session user belongs to. */
 function shouldScopeChannelReadsToMembership(): boolean {
-  if (getRecordRuleBypassDepth() > 0) return false;
+  if (recordRuleBypassDepth() > 0) return false;
   const req = getCurrentReq() as { recordRuleMode?: unknown } | null | undefined;
   const mode = String(req?.recordRuleMode ?? '').trim().toLowerCase();
   // Unit tests use allowlist/skip; production applies membership scope.
