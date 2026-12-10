@@ -3,7 +3,7 @@
 
 import { BaseModel, Field, Model } from '@/core/service';
 import { getUserId } from '@/core/service/api/context';
-import type { Insertable } from '@/core/service/api/input';
+import type { Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
 import { MessageErrCode, newMessageError } from '../error';
@@ -195,18 +195,25 @@ export default class Notification extends BaseModel {
         And: [
           ['UserId', '=', userId],
           ['Id', 'in', ids],
+          ['IsRead', '=', false],
         ],
       },
-      { fields: ['Id', 'IsRead'], limit: ids.length }
+      { fields: ['Id'], limit: ids.length }
     );
-    let updated = 0;
-    for (const row of rows) {
-      const id = String((row as Notification).Id || '').trim();
-      if (!id || (row as Notification).IsRead === true) continue;
-      await this.UpdateById(id, { IsRead: true } as Partial<Insertable<Notification>>, ['Id', 'IsRead']);
-      updated += 1;
-    }
-    return updated;
+    const unreadIds = rows.map(row => String((row as Notification).Id || '').trim()).filter(Boolean);
+    if (unreadIds.length === 0) return 0;
+    const updated = await this.Update(
+      {
+        And: [
+          ['UserId', '=', userId],
+          ['Id', 'in', unreadIds],
+          ['IsRead', '=', false],
+        ],
+      },
+      { IsRead: true } as Partial<Updateable<Notification>>,
+      ['Id']
+    );
+    return updated.length;
   }
 
   /**
@@ -227,18 +234,26 @@ export default class Notification extends BaseModel {
         { fields: ['Id'], limit: markAllReadBatchSize }
       );
       if (rows.length === 0) return updated;
-      const key = rows.map(row => String((row as Notification).Id || '').trim()).join('\0');
+      const ids = rows.map(row => String((row as Notification).Id || '').trim()).filter(Boolean);
+      if (ids.length === 0) return updated;
+      const key = ids.join('\0');
       if (key === previousKey) return updated;
       previousKey = key;
-      let batchUpdated = 0;
-      for (const row of rows) {
-        const id = String((row as Notification).Id || '').trim();
-        if (!id) continue;
-        await this.UpdateById(id, { IsRead: true } as Partial<Insertable<Notification>>, ['Id', 'IsRead']);
-        updated += 1;
-        batchUpdated += 1;
-      }
-      if (batchUpdated === 0) return updated;
+      const batch = await this.Update(
+        {
+          And: [
+            ['UserId', '=', userId],
+            ['Id', 'in', ids],
+            ['IsRead', '=', false],
+          ],
+        },
+        { IsRead: true } as Partial<Updateable<Notification>>,
+        ['Id']
+      );
+      const batchUpdated = batch.length;
+      // Concurrent MarkRead may clear this batch; keep searching for remaining unread.
+      if (batchUpdated === 0) continue;
+      updated += batchUpdated;
     }
     return updated;
   }
