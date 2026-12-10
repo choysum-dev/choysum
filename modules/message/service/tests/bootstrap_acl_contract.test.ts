@@ -159,7 +159,16 @@ const BARE_CHANNEL_DENY = [
   'message.Channel/DeleteById',
 ] as const;
 
-const CHANNEL_CLIENT_ALLOW = ['message.Channel/Browse', 'message.Channel/BrowseMany'] as const;
+const CHANNEL_CLIENT_ALLOW = [
+  'message.Channel/Browse',
+  'message.Channel/BrowseMany',
+  'message.Channel/GetOrCreateChat',
+  'message.Channel/CreateChannel',
+  'message.Channel/Join',
+  'message.Channel/Leave',
+  'message.Channel/Invite',
+  'message.Channel/Kick',
+] as const;
 
 const BARE_CHANNEL_MEMBER_DENY = [
   'message.ChannelMember/Browse',

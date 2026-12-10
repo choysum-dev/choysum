@@ -1675,6 +1675,108 @@
         "PermCreate": true,
         "PermDelete": false
       }
+    },
+    {
+      "name": "rma_base_user_message_channel_get_or_create_chat",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/GetOrCreateChat"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_channel_create_channel",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/CreateChannel"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_channel_join",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/Join"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_channel_leave",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/Leave"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_channel_invite",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/Invite"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
+      "name": "rma_base_user_message_channel_kick",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/Kick"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
     }
   ]
 }
