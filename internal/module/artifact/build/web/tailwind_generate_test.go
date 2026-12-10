@@ -590,7 +590,7 @@ func TestScanChoyKitTailwindCandidatesFiltersAndEdges(t *testing.T) {
 	// PascalCase Search*.vue must match the case-insensitive "search" kit prefix.
 	write("components/view/search/SearchFilterGroup.vue", `<div class="kit-search-filter-util"></div>`)
 	write("components/field/plain.ts", `export const c = "border"`)
-	write("components/chatter/chatterHelpers.ts", `export const c = "shadow"`)
+	write("components/comments/commentsHelpers.ts", `export const c = "shadow"`)
 	write("other/Ignore.vue", `<div class="opacity-0"></div>`)
 
 	write("components/field/ChoyVarcharField.test.ts", `export const c = "test-only-util"`)

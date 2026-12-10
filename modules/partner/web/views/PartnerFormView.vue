@@ -206,7 +206,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <template v-if="props.recordId" #footer>
-      <ChoyChatter
+      <ChoyComments
         :key="props.recordId"
         bind-store
         model="partner.Partner"
@@ -233,7 +233,7 @@ import {
   ChoyBooleanField,
   ChoyAction,
   ChoyCard,
-  ChoyChatter,
+  ChoyComments,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormView,

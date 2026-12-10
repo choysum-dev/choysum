@@ -339,12 +339,12 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
 
-    <template v-if="chatterResId" #footer>
-      <ChoyChatter
-        :key="chatterResId"
+    <template v-if="commentsResId" #footer>
+      <ChoyComments
+        :key="commentsResId"
         bind-store
         model="sandbox.SandboxRecord"
-        :res-id="chatterResId"
+        :res-id="commentsResId"
       />
     </template>
   </ChoyFormView>
@@ -372,7 +372,7 @@ import {
   ChoyBigintField,
   ChoyBinaryField,
   ChoyBooleanField,
-  ChoyChatter,
+  ChoyComments,
   ChoyCharField,
   ChoyCol,
   ChoyDateField,
@@ -440,7 +440,7 @@ const store = resolvePageStore(props.store, 'SandboxRecordFormView');
 const { recordId, initialValues, viewMode } = props;
 const { canAction } = usePermission();
 const route = useRoute();
-const chatterResId = computed(() => String(recordId || route.params.id || '').trim());
+const commentsResId = computed(() => String(recordId || route.params.id || '').trim());
 
 const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));
 

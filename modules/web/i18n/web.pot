@@ -102,128 +102,127 @@ msgctxt "web.model.UserFilter.fields"
 msgid "User"
 msgstr ""
 
-#: web/components/chatter/ChoyChatter.vue:310
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "%s changed from %s to %s"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:315
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "%s minutes ago"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:312
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Action: %s"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:82
-#: web/components/view/ChoyFormView.vue:89
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Activity"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:313
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Field"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:16
-#: web/components/chatter/ChoyChatter.vue:28
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Load earlier activity"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:16
-#: web/components/chatter/ChoyChatter.vue:28
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Loading activity..."
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:16
-#: web/components/chatter/ChoyChatter.vue:28
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Loading..."
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:16
-#: web/components/chatter/ChoyChatter.vue:28
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "No activity yet"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:308
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Record created"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:309
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Record removed"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:316
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Show %s more fields"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:317
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "Show fewer fields"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:325
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "System"
-msgstr ""
-
-#: web/components/chatter/ChoyChatter.vue:314
-msgctxt "web/components/chatter/ChoyChatter"
-msgid "just now"
-msgstr ""
-
-#: web/components/chatter/ChoyChatterComposer.vue:53
-msgctxt "web/components/chatter/ChoyChatterComposer"
+#: web/components/comments/ChoyCommentComposer.vue:53
+msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "Ctrl+Enter to post"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:45
-msgctxt "web/components/chatter/ChoyChatterComposer"
+#: web/components/comments/ChoyCommentComposer.vue:45
+msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "Post"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:46
-msgctxt "web/components/chatter/ChoyChatterComposer"
+#: web/components/comments/ChoyCommentComposer.vue:46
+msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "Posting…"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:44
-msgctxt "web/components/chatter/ChoyChatterComposer"
+#: web/components/comments/ChoyCommentComposer.vue:44
+msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "Write a comment..."
 msgstr ""
 
-#: web/components/chatter/ChoyChatterComposer.vue:53
-msgctxt "web/components/chatter/ChoyChatterComposer"
+#: web/components/comments/ChoyCommentComposer.vue:53
+msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "⌘+Enter to post"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:48
-msgctxt "web/components/chatter/ChoyChatterFollowerBar"
+#: web/components/comments/ChoyComments.vue:310
+msgctxt "web/components/comments/ChoyComments"
+msgid "%s changed from %s to %s"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:315
+msgctxt "web/components/comments/ChoyComments"
+msgid "%s minutes ago"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:312
+msgctxt "web/components/comments/ChoyComments"
+msgid "Action: %s"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:82
+msgctxt "web/components/comments/ChoyComments"
+msgid "Comments"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:313
+msgctxt "web/components/comments/ChoyComments"
+msgid "Field"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:16
+#: web/components/comments/ChoyComments.vue:28
+msgctxt "web/components/comments/ChoyComments"
+msgid "Load earlier comments"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:16
+#: web/components/comments/ChoyComments.vue:28
+msgctxt "web/components/comments/ChoyComments"
+msgid "Loading comments..."
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:16
+#: web/components/comments/ChoyComments.vue:28
+msgctxt "web/components/comments/ChoyComments"
+msgid "Loading..."
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:16
+#: web/components/comments/ChoyComments.vue:28
+msgctxt "web/components/comments/ChoyComments"
+msgid "No comments yet"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:308
+msgctxt "web/components/comments/ChoyComments"
+msgid "Record created"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:309
+msgctxt "web/components/comments/ChoyComments"
+msgid "Record removed"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:316
+msgctxt "web/components/comments/ChoyComments"
+msgid "Show %s more fields"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:317
+msgctxt "web/components/comments/ChoyComments"
+msgid "Show fewer fields"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:325
+msgctxt "web/components/comments/ChoyComments"
+msgid "System"
+msgstr ""
+
+#: web/components/comments/ChoyComments.vue:314
+msgctxt "web/components/comments/ChoyComments"
+msgid "just now"
+msgstr ""
+
+#: web/components/comments/ChoyCommentsFollowerBar.vue:48
+msgctxt "web/components/comments/ChoyCommentsFollowerBar"
 msgid "%d follower"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:48
-msgctxt "web/components/chatter/ChoyChatterFollowerBar"
+#: web/components/comments/ChoyCommentsFollowerBar.vue:48
+msgctxt "web/components/comments/ChoyCommentsFollowerBar"
 msgid "%d followers"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:40
-msgctxt "web/components/chatter/ChoyChatterFollowerBar"
+#: web/components/comments/ChoyCommentsFollowerBar.vue:40
+msgctxt "web/components/comments/ChoyCommentsFollowerBar"
 msgid "Follow"
 msgstr ""
 
-#: web/components/chatter/ChoyChatterFollowerBar.vue:41
-msgctxt "web/components/chatter/ChoyChatterFollowerBar"
+#: web/components/comments/ChoyCommentsFollowerBar.vue:41
+msgctxt "web/components/comments/ChoyCommentsFollowerBar"
 msgid "Unfollow"
 msgstr ""
 
@@ -1260,12 +1259,12 @@ msgctxt "web/components/field/ChoySelectionField"
 msgid "Value must be a string"
 msgstr ""
 
-#: web/components/field/ChoyStatusbarField.vue:259
+#: web/components/field/ChoyStatusbarField.vue:296
 msgctxt "web/components/field/ChoyStatusbarField"
 msgid "Invalid option value: %s"
 msgstr ""
 
-#: web/components/field/ChoyStatusbarField.vue:258
+#: web/components/field/ChoyStatusbarField.vue:295
 msgctxt "web/components/field/ChoyStatusbarField"
 msgid "Value must be a string"
 msgstr ""
@@ -1990,12 +1989,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:88
+#: web/components/view/ChoyFormView.vue:84
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:699
+#: web/components/view/ChoyFormView.vue:735
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -2046,8 +2045,8 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:690
-#: web/components/view/ChoyFormView.vue:697
+#: web/components/view/ChoyFormView.vue:726
+#: web/components/view/ChoyFormView.vue:733
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2058,8 +2057,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:690
-#: web/components/view/ChoyFormView.vue:697
+#: web/components/view/ChoyFormView.vue:726
+#: web/components/view/ChoyFormView.vue:733
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""

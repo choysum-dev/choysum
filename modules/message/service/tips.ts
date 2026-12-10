@@ -3,7 +3,7 @@
 
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 
-/** Frozen tip topic for Form / Chatter thread refresh (matches pkg/bus). */
+/** Frozen tip topic for Form / Comments thread refresh (matches pkg/bus). */
 export const TOPIC_MESSAGE_THREAD_CHANGED = 'message.thread.changed';
 
 /** Frozen tip topic for one user's inbox refresh (matches pkg/bus). */

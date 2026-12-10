@@ -353,34 +353,34 @@ export type {
   ChoyOneToManyWidget,
 } from './components/field/choyRelationFieldTypes';
 
-export { default as ChoyChatter } from './components/chatter/ChoyChatter.vue';
-export { default as ChoyChatterComposer } from './components/chatter/ChoyChatterComposer.vue';
-export { default as ChoyChatterTimeline } from './components/chatter/ChoyChatterTimeline.vue';
-export { default as ChoyChatterFollowerBar } from './components/chatter/ChoyChatterFollowerBar.vue';
-export { default as ChoyChatterMessageItem } from './components/chatter/ChoyChatterMessageItem.vue';
-export { default as ChoyChatterRecordEventItem } from './components/chatter/ChoyChatterRecordEventItem.vue';
+export { default as ChoyComments } from './components/comments/ChoyComments.vue';
+export { default as ChoyCommentComposer } from './components/comments/ChoyCommentComposer.vue';
+export { default as ChoyCommentsTimeline } from './components/comments/ChoyCommentsTimeline.vue';
+export { default as ChoyCommentsFollowerBar } from './components/comments/ChoyCommentsFollowerBar.vue';
+export { default as ChoyCommentItem } from './components/comments/ChoyCommentItem.vue';
+export { default as ChoyCommentsEventItem } from './components/comments/ChoyCommentsEventItem.vue';
 export {
   formatChoyRelativeTime,
   formatChoyUtcIso,
   formatRecordEventSummary,
   formatTrackedDisplay,
   listRecordEventChanges,
-  resolveChoyChatterAuthorLabel,
-} from './components/chatter/chatterHelpers';
+  resolveChoyCommentsAuthorLabel,
+} from './components/comments/commentsHelpers';
 export {
-  compareChatterTimelineEntries,
+  compareCommentsTimelineEntries,
   foldRecordEventChangeSets,
-  mergeChatterTimeline,
-  parseChatterTimestamp,
-} from './components/chatter/mergeChatterTimeline';
+  mergeCommentsTimeline,
+  parseCommentsTimestamp,
+} from './components/comments/mergeCommentsTimeline';
 export type {
-  ChatterRecordEventChange,
-  ChatterRecordEventEntry,
-  ChatterRecordEventRow,
-  ChatterMessageEntry,
-  ChatterMessageRow,
-  ChatterTimelineEntry,
-} from './components/chatter/chatterTypes';
+  CommentsRecordEventChange,
+  CommentsRecordEventEntry,
+  CommentsRecordEventRow,
+  CommentMessageEntry,
+  CommentMessageRow,
+  CommentsTimelineEntry,
+} from './components/comments/commentsTypes';
 export { ChoyMessage, useChoyMessage } from './composables/useChoyMessage';
 export type { ChoyMessageLevel, ChoyMessageOptions } from './composables/useChoyMessage';
 export {

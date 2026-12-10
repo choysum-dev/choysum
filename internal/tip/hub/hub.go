@@ -70,7 +70,7 @@ func New(events bus.EventBus, opts ...Option) *Hub {
 }
 
 // SubscribeThread streams tips for one (model, res_id) thread.
-// It fans in message.thread.changed and audit.record_event.appended so Chatter
+// It fans in message.thread.changed and audit.record_event.appended so Comments
 // refreshes on both new comments and record-event history.
 func (h *Hub) SubscribeThread(req *tippb.SubscribeThreadReq, stream grpc.ServerStreamingServer[tippb.Tip]) error {
 	identity, err := requireIdentity(stream.Context())

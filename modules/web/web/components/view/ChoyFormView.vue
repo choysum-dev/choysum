@@ -279,7 +279,7 @@ SPDX-License-Identifier: Apache-2.0
     </form>
 
     <!--
-      Paper-outside collaboration (ChoyChatter, future strips) uses #footer →
+      Paper-outside collaboration (ChoyComments, future strips) uses #footer →
       view-footer. Keep fields / notebook / O2M in default only.
     -->
     <template v-if="slots.footer" #footer>
@@ -482,7 +482,7 @@ const hasSettingsDirty = computed(
 // =============================
 // Section 4: View layout notes
 // =============================
-// The shell fills the workspace. Sheet fields and #footer (e.g. Chatter) share
+// The shell fills the workspace. Sheet fields and #footer (e.g. Comments) share
 // one page scroller under a fixed Action Bar.
 
 // =============================
@@ -526,7 +526,7 @@ defineSlots<{
   /** Extra items inside the title ⋮ menu. */
   'title-menu'(): any;
   /**
-   * Paper-outside region (view-footer). Put ChoyChatter and similar strips here,
+   * Paper-outside region (view-footer). Put ChoyComments and similar strips here,
    * not in default.
    */
   footer(): any;

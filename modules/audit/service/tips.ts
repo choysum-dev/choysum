@@ -3,7 +3,7 @@
 
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 
-/** Frozen tip topic for Form / Chatter record-event refresh (matches pkg/bus). */
+/** Frozen tip topic for Form / Comments record-event refresh (matches pkg/bus). */
 export const TOPIC_AUDIT_RECORD_EVENT_APPENDED = 'audit.record_event.appended';
 
 /** Tip source stamped on RecordEvent.Append publishes. */

@@ -127,7 +127,7 @@ html {
   margin-inline-start: 1rem;
 }
 
-/* Chatter / Bubble kit [button]:text-left */
+/* Comments / Bubble kit [button]:text-left */
 [data-slot='bubble-content'] button,
 [data-slot='bubble-content'] a {
   text-align: start;

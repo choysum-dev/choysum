@@ -8,7 +8,7 @@ import BaseModel from '../orm/model/model';
 import type { ModelCtor, RowOf } from '../orm/model/types';
 import { normalizeLimit } from '../utils/normalization';
 
-/** Hard cap for SearchByRecord limit (Chatter default page is smaller). */
+/** Hard cap for SearchByRecord limit (Comments default page is smaller). */
 export const SEARCH_BY_RECORD_MAX_LIMIT = 200;
 
 /** Keyset cursor: rows strictly older than this (CreatedAt, Id) pair. */

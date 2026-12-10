@@ -7,13 +7,13 @@ package bus
 // hybrid poll remains the multi-instance reliability path.
 const TopicDispatchWakeup = "task.dispatch.wakeup"
 
-// TopicMessageThreadChanged notifies a Form Chatter thread that messages changed.
+// TopicMessageThreadChanged notifies a Form Comments thread that messages changed.
 const TopicMessageThreadChanged = "message.thread.changed"
 
-// TopicMessageNotificationUser notifies one user's inbox that notifications changed.
+// TopicMessageNotificationUser notifies one user's Notifications Bell that rows changed.
 const TopicMessageNotificationUser = "message.notification.user"
 
-// TopicAuditRecordEventAppended notifies a Form Chatter thread that record-event
+// TopicAuditRecordEventAppended notifies a Form Comments thread that record-event
 // history was appended for a business record (best-effort; Unary remains authoritative).
 const TopicAuditRecordEventAppended = "audit.record_event.appended"
 

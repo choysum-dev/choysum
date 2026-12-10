@@ -421,7 +421,7 @@ const minimalConsoleScript = `(function () {
     }
     return origToLocaleString ? origToLocaleString.call(this, locales, options) : String(this);
   };
-  // BootstrapTimers only injects setTimeout/clearTimeout; chatter tips need setInterval.
+  // BootstrapTimers only injects setTimeout/clearTimeout; comments tips need setInterval.
   if (typeof g.setInterval !== "function") {
     g.setInterval = function (fn, ms) {
       var st = g.setTimeout;

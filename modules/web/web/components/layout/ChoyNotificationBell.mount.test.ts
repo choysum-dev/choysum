@@ -15,7 +15,7 @@ describe('ChoyNotificationBell mount', () => {
       provide: { [CollaborationCapsKey]: capsAll },
     });
     await flushPromises();
-    const inbox = wrapper.q('[data-testid="inbox-engine"]');
+    const inbox = wrapper.q('[data-testid="notification-bell-engine"]');
     expect(inbox).not.toBeNull();
     expect(String(inbox?.getAttribute('class') || '').includes('ms-2')).toBe(true);
     expect(wrapper.q('[data-anchor="choy.notification-bell"]')).toBeNull();
@@ -28,7 +28,7 @@ describe('ChoyNotificationBell mount', () => {
       provide: { [CollaborationCapsKey]: capsNoMessage },
     });
     await flushPromises();
-    expect(wrapper.q('[data-testid="inbox-engine"]')).toBeNull();
+    expect(wrapper.q('[data-testid="notification-bell-engine"]')).toBeNull();
     expect(wrapper.q('[data-anchor="choy.notification-bell"]')).toBeNull();
     wrapper.unmount();
   });
@@ -38,7 +38,7 @@ describe('ChoyNotificationBell mount', () => {
       props: { count: 3, label: 'Alerts' },
     });
     await flushPromises();
-    expect(wrapper.q('[data-testid="inbox-engine"]')).toBeNull();
+    expect(wrapper.q('[data-testid="notification-bell-engine"]')).toBeNull();
     expect(wrapper.q('[data-anchor="choy.notification-bell"]')).not.toBeNull();
     expect(wrapper.text().includes('3')).toBe(true);
     const btn = wrapper.q('button') as HTMLButtonElement | null;
