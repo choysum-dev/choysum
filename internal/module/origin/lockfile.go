@@ -158,7 +158,7 @@ func (s *LockStore) DeleteBinding(workspaceRoot, moduleName string) error {
 }
 
 func readWorkspaceModulesLock(path string) (*WorkspaceModulesLock, error) {
-	data, err := os.ReadFile(path)
+	data, err := osReadFileFn(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return newWorkspaceModulesLock(), nil

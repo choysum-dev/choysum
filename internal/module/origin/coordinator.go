@@ -117,12 +117,12 @@ func (c *Coordinator) peekLocalModule(moduleName string) (*meta.Module, error) {
 		return nil, xfmt.Errorf("stat local module package.json failed: %w", err)
 	}
 
-	raw, err := os.ReadFile(packageJSONPath)
+	raw, err := osReadFileFn(packageJSONPath)
 	if err != nil {
 		return nil, xfmt.Errorf("read package.json: %w", err)
 	}
 
-	result, err := contract.ParsePackageJSONToModule(raw, moduleDir, nil)
+	result, err := parsePackageJSONToModuleFn(raw, moduleDir, nil)
 	if err != nil {
 		return nil, xfmt.Errorf("parse package.json: %w", err)
 	}
@@ -274,7 +274,7 @@ func (c *Coordinator) Peek(ctx context.Context, input string) (*meta.Module, err
 	if c == nil || c.runtimeScope == nil {
 		return nil, xfmt.Errorf("origin coordinator env is nil")
 	}
-	parsed, err := ParseInput(input)
+	parsed, err := parseInputFn(input)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +313,7 @@ func (c *Coordinator) Fetch(ctx context.Context, input string) (*meta.Module, er
 	if c == nil || c.runtimeScope == nil {
 		return nil, xfmt.Errorf("origin coordinator env is nil")
 	}
-	parsed, err := ParseInput(input)
+	parsed, err := parseInputFn(input)
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +352,7 @@ func (c *Coordinator) Purge(ctx context.Context, moduleName string) error {
 	if c == nil || c.runtimeScope == nil {
 		return xfmt.Errorf("origin coordinator env is nil")
 	}
-	parsed, err := ParseInput(moduleName)
+	parsed, err := parseInputFn(moduleName)
 	if err != nil {
 		return err
 	}

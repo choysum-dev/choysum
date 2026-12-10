@@ -27,7 +27,6 @@ import (
 	cfg "github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	cp "github.com/otiai10/copy"
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
@@ -83,7 +82,7 @@ func normalizeModuleNameVersion(moduleName, version string) (string, string, err
 }
 
 func (p *SourceRegistryProvider) httpGet(ctx context.Context, requestURL string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
+	req, err := httpNewRequestWithContextFn(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +298,7 @@ func normalizePackageAuthor(raw []byte) ([]byte, error) {
 			delete(payload, "author")
 		}
 	}
-	normalized, err := json.Marshal(payload)
+	normalized, err := jsonMarshalNormalizedAuthorFn(payload)
 	if err != nil {
 		return nil, xfmt.Errorf("encode normalized package.json: %w", err)
 	}
@@ -796,7 +795,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 		)
 	}
 
-	tmpDir, err := os.MkdirTemp(os.TempDir(), "choysum-source-fetch-")
+	tmpDir, err := osMkdirTempFn(os.TempDir(), "choysum-source-fetch-")
 	if err != nil {
 		return nil, xfmt.Errorf("create temp dir failed: %w", err)
 	}
@@ -858,14 +857,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 		return nil, xfmt.Errorf("stat module target path failed: %w", err)
 	}
 
-	if err := cp.Copy(moduleSourcePath, moduleTargetPath, cp.Options{
-		Skip: func(srcinfo os.FileInfo, src, dest string) (bool, error) {
-			if srcinfo.IsDir() && srcinfo.Name() == ".git" {
-				return true, nil
-			}
-			return false, nil
-		},
-	}); err != nil {
+	if err := copyModuleSourceFn(moduleSourcePath, moduleTargetPath); err != nil {
 		return nil, xfmt.Errorf("copy module to modules failed: %w", err)
 	}
 

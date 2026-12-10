@@ -61,7 +61,7 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 	}
 
 	now := time.Now().UTC()
-	hostname, _ := os.Hostname()
+	hostname, _ := osHostnameFn()
 	lease := ModulesLockLease{
 		Owner:         strings.TrimSpace(hostname),
 		PID:           os.Getpid(),

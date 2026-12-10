@@ -449,7 +449,7 @@ func (c *Catalog) fetchJSON(ctx context.Context, requestURL string) ([]byte, err
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
+	req, err := httpNewRequestWithContextFn(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return nil, xfmt.Errorf("build request failed: %w", err)
 	}

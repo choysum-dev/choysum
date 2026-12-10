@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 )
 
 var errOriginCoverage = errors.New("origin coverage guard")
@@ -25,7 +25,7 @@ func restoreOriginCoverageHooks(t *testing.T) {
 	t.Helper()
 	orig := struct {
 		getwd, abs, stat, mkdir, open, rename, remove, create func()
-		marshalLease, marshalLock func()
+		marshalLease, marshalLock                             func()
 	}{}
 	// store originals
 	gwd, abs, stat, mkdir, open, rename, remove, create := osGetwdFn, filepathAbsFn, osStatFn, osMkdirAllFn, osOpenFileFn, osRenameFn, osRemoveAllFn, osCreateTempFn

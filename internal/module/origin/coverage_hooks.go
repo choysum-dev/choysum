@@ -7,19 +7,25 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/choysum-dev/choysum/internal/module/origin/contract"
 )
 
 var (
-	osGetwdFn              = os.Getwd
-	filepathAbsFn          = filepath.Abs
-	osStatFn               = os.Stat
-	osMkdirAllFn           = os.MkdirAll
-	osOpenFileFn           = os.OpenFile
-	osRenameFn             = os.Rename
-	osRemoveAllFn          = os.RemoveAll
-	osCreateTempFn         = os.CreateTemp
-	jsonMarshalLeaseFn     = func(lease ModulesLockLease) ([]byte, error) { return json.Marshal(lease) }
-	jsonMarshalIndentLockFn = func(lock *WorkspaceModulesLock) ([]byte, error) {
+	osGetwdFn                  = os.Getwd
+	filepathAbsFn              = filepath.Abs
+	osStatFn                   = os.Stat
+	osMkdirAllFn               = os.MkdirAll
+	osOpenFileFn               = os.OpenFile
+	osRenameFn                 = os.Rename
+	osRemoveAllFn              = os.RemoveAll
+	osCreateTempFn             = os.CreateTemp
+	osReadFileFn               = os.ReadFile
+	osHostnameFn               = os.Hostname
+	parseInputFn               = ParseInput
+	parsePackageJSONToModuleFn = contract.ParsePackageJSONToModule
+	jsonMarshalLeaseFn         = func(lease ModulesLockLease) ([]byte, error) { return json.Marshal(lease) }
+	jsonMarshalIndentLockFn    = func(lock *WorkspaceModulesLock) ([]byte, error) {
 		return json.MarshalIndent(lock, "", "  ")
 	}
 )
