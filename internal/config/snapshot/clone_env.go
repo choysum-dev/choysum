@@ -20,11 +20,15 @@ func cloneAnyValue(value any) any {
 	if value == nil {
 		return nil
 	}
-	cloned := cloneAnyReflectValue(reflect.ValueOf(value))
+	cloned := cloneAnyReflectValueForAny(value)
 	if !cloned.IsValid() {
 		return nil
 	}
 	return cloned.Interface()
+}
+
+var cloneAnyReflectValueForAny = func(value any) reflect.Value {
+	return cloneAnyReflectValue(reflect.ValueOf(value))
 }
 
 func cloneAnyReflectValue(value reflect.Value) reflect.Value {
