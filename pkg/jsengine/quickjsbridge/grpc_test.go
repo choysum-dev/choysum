@@ -8,6 +8,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/oerrors"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
@@ -226,6 +227,18 @@ func TestAttachChoysumErrorInfoEdgeCases(t *testing.T) {
 	engine.Ctx.Globals().Set("__idErr", withID)
 	if got := evalString(t, engine, `JSON.stringify(__idErr)`); !strings.Contains(got, `"errorId":`) {
 		t.Fatalf("expected errorId, got %s", got)
+	}
+
+	// Status detail that is not *oerrors.ErrorInfo is skipped (continue branch).
+	stOther, err := status.New(codes.Internal, "other").WithDetails(&errdetails.RequestInfo{RequestId: "rid"})
+	if err != nil {
+		t.Fatalf("WithDetails: %v", err)
+	}
+	other := engine.Ctx.Object()
+	attachChoysumErrorInfo(engine.Ctx, other, stOther.Err())
+	engine.Ctx.Globals().Set("__otherDetail", other)
+	if got := evalString(t, engine, `JSON.stringify(__otherDetail)`); got != "{}" {
+		t.Fatalf("non-ErrorInfo detail = %s", got)
 	}
 }
 
