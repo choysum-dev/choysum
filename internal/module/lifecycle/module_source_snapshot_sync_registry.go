@@ -24,6 +24,9 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+// fetchCatalogIndexFn loads the registry index; tests may inject documents without HTTP.
+var fetchCatalogIndexFn = fetchCatalogIndex
+
 // catalogIndexDocument mirrors the static index.json structure served by index.choysum.dev.
 type catalogIndexDocument struct {
 	Modules map[string]catalogIndexModule `json:"modules"`
@@ -120,7 +123,7 @@ func SyncRegistryModuleSourceSnapshot(ctx context.Context, runtimeScope scope.Sc
 	}()
 
 	indexURL := resolveRegistryIndexURL(runtimeScope)
-	index, err := fetchCatalogIndex(ctx, indexURL)
+	index, err := fetchCatalogIndexFn(ctx, indexURL)
 	if err != nil {
 		return stats, err
 	}

@@ -25,6 +25,12 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+// parsePackageJSONToModuleFn parses package.json payloads; tests may inject outcomes.
+var parsePackageJSONToModuleFn = contract.ParsePackageJSONToModule
+
+// withModuleIndexWriteRetryMaxAttemptsFn overrides sqlite retry count (tests only).
+var withModuleIndexWriteRetryMaxAttemptsFn func() int
+
 type ModuleSourceSnapshotSyncStats struct {
 	Total   int
 	Success int
@@ -211,7 +217,7 @@ func readPackageJSON(path string) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	result, err := contract.ParsePackageJSONToModule(data, filepath.Dir(path), nil)
+	result, err := parsePackageJSONToModuleFn(data, filepath.Dir(path), nil)
 	if err != nil {
 		return data, "", err
 	}
@@ -370,7 +376,9 @@ func withModuleIndexWriteRetry(ctx context.Context, runtimeScope scope.Scope, se
 	dialect := strings.ToLower(strings.TrimSpace(session.DB.Dialector.Name()))
 	maxRetries := 1
 	baseSleep := 150 * time.Millisecond
-	if dialect == "sqlite" || dialect == "sqlite3" {
+	if withModuleIndexWriteRetryMaxAttemptsFn != nil {
+		maxRetries = withModuleIndexWriteRetryMaxAttemptsFn()
+	} else if dialect == "sqlite" || dialect == "sqlite3" {
 		maxRetries = 8
 	}
 

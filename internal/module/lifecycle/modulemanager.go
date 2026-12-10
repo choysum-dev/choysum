@@ -192,6 +192,26 @@ var migrateBaseModuleHook func(*ModuleManager) error
 // syncModuleSourceSnapshotAfterInstallHook overrides post-meta-install index sync; tests may inject failures.
 var syncModuleSourceSnapshotAfterInstallHook func(*ModuleManager, context.Context, *slog.Logger, []string) error
 
+// installDeclaredDependencyLoadFn overrides dependency Load during install idempotency checks (tests only).
+var installDeclaredDependencyLoadFn func(*ModuleManager, string) (*meta.Module, error)
+
+// parseModuleUpgradeInputFn parses upgrade CLI input; tests may inject outcomes.
+var parseModuleUpgradeInputFn = moduleorigin.ParseInput
+
+// moduleManagerLoadForUninstallFn loads the target module for Uninstall; tests may inject rows.
+var moduleManagerLoadForUninstallFn = func(m *ModuleManager, name string) (*meta.Module, error) {
+	return m.Load(name)
+}
+
+// bindOpStepSpinnerFn wires op step callbacks to spinner stages; tests may inject no-op wiring.
+var bindOpStepSpinnerFn = bindOpStepSpinner
+
+// installPlanningSpinnerProbeFn runs during install planning progress (tests only).
+var installPlanningSpinnerProbeFn func(setMessage func(string))
+
+// installOnInstallProgressAfterFn runs at the end of install pipeline progress callbacks (tests only).
+var installOnInstallProgressAfterFn func()
+
 func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string, distAppDir string) error {
 	select {
 	case <-ctx.Done():
@@ -947,6 +967,31 @@ type installSpinnerStateHolder struct {
 	data installSpinnerStateData
 }
 
+func appendInstallOperationHeartbeatAttrs(attrs []any, state installSpinnerStateData, planningStepLabel func(string) string) []any {
+	if stageLabel := installHeartbeatStageLabel(state.heartbeatStage); stageLabel != "" {
+		attrs = append(attrs, "stage_label", stageLabel)
+	}
+	if state.planningStep != "" {
+		attrs = append(attrs, "planning_step", planningStepLabel(state.planningStep))
+	}
+	if state.resolvedModules > 0 {
+		attrs = append(attrs, "resolved_modules", state.resolvedModules)
+	}
+	if state.resolvedDeps > 0 {
+		attrs = append(attrs, "resolved_dependencies", state.resolvedDeps)
+	}
+	if state.currentModule != "" {
+		attrs = append(attrs, "current_module", state.currentModule)
+	}
+	if state.currentIndex > 0 {
+		attrs = append(attrs, "current_index", state.currentIndex)
+	}
+	if state.totalModules > 0 {
+		attrs = append(attrs, "total_modules", state.totalModules)
+	}
+	return attrs
+}
+
 // mergeUniqueModuleNames concatenates name lists in order, skipping blanks/duplicates.
 func mergeUniqueModuleNames(parts ...[]string) []string {
 	seen := map[string]struct{}{}
@@ -1414,7 +1459,14 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 						continue
 					}
 					seen[dep] = true
-					depMod, err := m.Load(dep)
+					loadDep := installDeclaredDependencyLoadFn
+					var depMod *meta.Module
+					var err error
+					if loadDep != nil {
+						depMod, err = loadDep(m, dep)
+					} else {
+						depMod, err = m.Load(dep)
+					}
 					if err != nil {
 						return err
 					}
@@ -1447,10 +1499,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			return err
 		}
 		logger := moduleOpLogger(m.runtimeScope.Logger(), opid, plan.OpInstall, rootModule.Name)
-		rootModuleName := strings.TrimSpace(rootModule.Name)
-		if rootModuleName == "" {
-			rootModuleName = "unknown"
-		}
+		rootModuleName := moduleName
 		userLogger := moduleUserLogger(m.runtimeScope.Logger(), rootModuleName)
 		moduleInstallProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		isInteractiveTTY := moduleInstallProgressLine != nil && moduleInstallProgressLine.IsTTY()
@@ -1515,27 +1564,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 								"stage", state.heartbeatStage,
 								"elapsed_ms", now.Sub(state.stageStartedAt).Milliseconds(),
 							}
-							if stageLabel := installHeartbeatStageLabel(state.heartbeatStage); stageLabel != "" {
-								attrs = append(attrs, "stage_label", stageLabel)
-							}
-							if state.planningStep != "" {
-								attrs = append(attrs, "planning_step", planningStepLabel(state.planningStep))
-							}
-							if state.resolvedModules > 0 {
-								attrs = append(attrs, "resolved_modules", state.resolvedModules)
-							}
-							if state.resolvedDeps > 0 {
-								attrs = append(attrs, "resolved_dependencies", state.resolvedDeps)
-							}
-							if state.currentModule != "" {
-								attrs = append(attrs, "current_module", state.currentModule)
-							}
-							if state.currentIndex > 0 {
-								attrs = append(attrs, "current_index", state.currentIndex)
-							}
-							if state.totalModules > 0 {
-								attrs = append(attrs, "total_modules", state.totalModules)
-							}
+							attrs = appendInstallOperationHeartbeatAttrs(attrs, state, planningStepLabel)
 							logger.Info("module operation stage heartbeat", attrs...)
 						}
 					}
@@ -1574,7 +1603,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			installSpinnerState.mu.Unlock()
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			installSpinnerState.mu.Lock()
 			installSpinnerState.data = installSpinnerStateData{}
@@ -1615,6 +1644,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			}
 			installSpinnerState.mu.Unlock()
 			setSpinnerMessage(planningSpinnerMessage(progress))
+			if installPlanningSpinnerProbeFn != nil {
+				installPlanningSpinnerProbeFn(setSpinnerMessage)
+			}
 		})
 		opPlan, err := buildModuleOperationPlan(planningCtx, plan.OpInstall, rootModule, m, planBuildOptionsFromContext(ctx)...)
 		clearSpinnerState()
@@ -1665,6 +1697,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 				switch progress.Stage {
 				case pipeline.ModuleInstallProgressStageStarted, pipeline.ModuleInstallProgressStageFailed:
 					setSpinnerStage("installing.modules", message)
+					if installOnInstallProgressAfterFn != nil {
+						installOnInstallProgressAfterFn()
+					}
 					return
 				case pipeline.ModuleInstallProgressStageCompleted:
 					clearSpinnerState()
@@ -1800,7 +1835,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 	if name == "" {
 		return xfmt.Errorf("module name is empty")
 	}
-	mod, err := m.Load(name)
+	mod, err := moduleManagerLoadForUninstallFn(m, name)
 	if err != nil {
 		return err
 	}
@@ -1830,7 +1865,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 		}
 		rootModuleName := strings.TrimSpace(mod.Name)
 		if rootModuleName == "" {
-			rootModuleName = "unknown"
+			rootModuleName = name
 		}
 		moduleProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		spinnerTicker := logutil.ProgressTickerFromContext(stageCtx)
@@ -1850,7 +1885,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 			}
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			spinnerTicker.Clear()
 		}
@@ -1952,7 +1987,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		return xfmt.Errorf("module name is empty")
 	}
 
-	parsed, err := moduleorigin.ParseInput(input)
+	parsed, err := parseModuleUpgradeInputFn(input)
 	if err != nil {
 		return xfmt.Errorf("error parsing module input %s: %w", input, err)
 	}
@@ -2021,10 +2056,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		}, opid); err != nil {
 			return rollbackUpgradeOrigin(err)
 		}
-		rootModuleName := strings.TrimSpace(mod.Name)
-		if rootModuleName == "" {
-			rootModuleName = "unknown"
-		}
+		rootModuleName := moduleName
 		moduleProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		spinnerTicker := logutil.ProgressTickerFromContext(stageCtx)
 		ownsSpinnerTicker := false
@@ -2043,7 +2075,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 			}
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			spinnerTicker.Clear()
 		}
