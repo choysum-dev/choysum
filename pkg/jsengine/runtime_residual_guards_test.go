@@ -27,10 +27,9 @@ func TestRuntimePluginProviderOptionsAndMergeResiduals(t *testing.T) {
 		t.Fatalf("ReplaceRuntimePlugins = %#v", replaced)
 	}
 
-	// Non-provider plugin hits Options() path inside BuildRuntimePluginOptionsWithProvider.
-	legacy := NewRuntimePlugin("legacy", func(scope.Scope, auth.Authenticator) []JsEngineOption {
-		return []JsEngineOption{func(JsEngine) error { return nil }}
-	})
+	// A plugin that only implements RuntimePlugin (not OptionsWithProvider)
+	// hits the Options() fallback inside BuildRuntimePluginOptionsWithProvider.
+	legacy := legacyOnlyPlugin{name: "legacy"}
 	opts := BuildRuntimePluginOptionsWithProvider(nil, nil, nil, legacy)
 	if len(opts) != 1 {
 		t.Fatalf("BuildRuntimePluginOptionsWithProvider = %d", len(opts))
@@ -40,4 +39,11 @@ func TestRuntimePluginProviderOptionsAndMergeResiduals(t *testing.T) {
 	if len(merged) != 2 {
 		t.Fatalf("MergeRuntimePlugins = %#v", merged)
 	}
+}
+
+type legacyOnlyPlugin struct{ name string }
+
+func (p legacyOnlyPlugin) Name() string { return p.name }
+func (p legacyOnlyPlugin) Options(scope.Scope, auth.Authenticator) []JsEngineOption {
+	return []JsEngineOption{func(JsEngine) error { return nil }}
 }
