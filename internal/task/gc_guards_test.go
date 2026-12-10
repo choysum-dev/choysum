@@ -44,6 +44,19 @@ func TestGarbageCollectorNilGuards(t *testing.T) {
 	}
 }
 
+func TestGarbageCollectorCollectOnceSkipsNilRetention(t *testing.T) {
+	original := garbageCollectorRetentionConfig
+	t.Cleanup(func() { garbageCollectorRetentionConfig = original })
+	garbageCollectorRetentionConfig = func(*GarbageCollector) *config.TaskRetentionConfig { return nil }
+
+	runtimeScope := &gcTestScope{
+		ctx:    context.Background(),
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		cfg:    &config.Config{Task: config.NewDefaultTaskConfig()},
+	}
+	NewGarbageCollector(runtimeScope).collectOnce()
+}
+
 func TestGarbageCollectorCollectOnceSkipsNilDB(t *testing.T) {
 	runtimeScope := &gcTestScope{
 		ctx:    context.Background(),
@@ -126,6 +139,7 @@ func TestGarbageCollectorPurgeGuards(t *testing.T) {
 		t.Fatalf("create trigger: %v", err)
 	}
 	gc.purgeByStatus(db, "kept", "id", "succeeded", &cutoff, 10)
+	gc.purgeByStatusWithMethod(db, "kept", "id", "full_method", "auth.User/Login", "failed", &cutoff, 10)
 	var n int64
 	if err := db.Table("kept").Count(&n).Error; err != nil {
 		t.Fatalf("count: %v", err)

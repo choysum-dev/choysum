@@ -12,9 +12,11 @@ import (
 
 // EncodeTranslatedScheduleName stores a schedule display name as a data-i18n
 // lang map JSON document (base language en_US).
+var marshalScheduleNameJSON = json.Marshal
+
 func EncodeTranslatedScheduleName(name string) string {
 	name = strings.TrimSpace(name)
-	raw, err := json.Marshal(map[string]string{"en_US": name})
+	raw, err := marshalScheduleNameJSON(map[string]string{"en_US": name})
 	if err != nil {
 		return `{"en_US":""}`
 	}

@@ -29,6 +29,26 @@ import (
 	"gorm.io/gorm"
 )
 
+var dispatcherRawAvailableSlots = func(d *Dispatcher) int {
+	return cap(d.sema) - len(d.sema)
+}
+
+var dispatcherPollStoppedAfterReady = func(d *Dispatcher) bool {
+	return d.isStopped()
+}
+
+var dispatcherAvailableSlots = func(d *Dispatcher) int {
+	available := dispatcherRawAvailableSlots(d)
+	if available < 0 {
+		available = 0
+	}
+	return available
+}
+
+var mapExecuteJobRequest = converter.MapToMessage
+
+var mapExecuteJobResponse = converter.MessageToMap
+
 type Dispatcher struct {
 	runtimeScope scope.Scope
 	runtimeOpts  runtimeOptions
@@ -213,11 +233,7 @@ func (d *Dispatcher) pollOnce(source string) {
 	}
 	now := time.Now().UTC()
 
-	available := cap(d.sema) - len(d.sema)
-	if available < 0 {
-		available = 0
-	}
-	batchSize := available
+	batchSize := dispatcherAvailableSlots(d)
 	pollLimit := d.fetchBatchSize()
 	if pollLimit <= 0 {
 		pollLimit = cap(d.sema) * 4
@@ -232,7 +248,7 @@ func (d *Dispatcher) pollOnce(source string) {
 		}
 		return
 	}
-	if d.isStopped() {
+	if dispatcherPollStoppedAfterReady(d) {
 		return
 	}
 	jobs := make([]Job, 0, len(queueJobs))
@@ -813,7 +829,7 @@ func (d *Dispatcher) callExecuteJob(ctx context.Context, job *Job, token string)
 	}
 
 	reqMsg := dynamicpb.NewMessage(reqDesc)
-	if err := converter.MapToMessage(request, reqMsg); err != nil {
+	if err := mapExecuteJobRequest(request, reqMsg); err != nil {
 		return nil, err
 	}
 
@@ -863,7 +879,7 @@ func (d *Dispatcher) callExecuteJob(ctx context.Context, job *Job, token string)
 		"latency_ms":  latency.Milliseconds(),
 	})
 
-	outMap, err := converter.MessageToMap(respMsg)
+	outMap, err := mapExecuteJobResponse(respMsg)
 	if err != nil {
 		return nil, err
 	}
