@@ -17,6 +17,8 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
+var jsonMarshalLocatorJSON = json.Marshal
+
 type storedContentDriver struct {
 	client        *minio.Client
 	defaultBucket string
@@ -50,7 +52,7 @@ func (d *storedContentDriver) Put(ctx context.Context, input pkgstorage.PutPaylo
 		return pkgstorage.PayloadMutation{}, err
 	}
 
-	locatorJSON, err := json.Marshal(objectLocator{Bucket: d.defaultBucket, Key: key})
+	locatorJSON, err := jsonMarshalLocatorJSON(objectLocator{Bucket: d.defaultBucket, Key: key})
 	if err != nil {
 		return pkgstorage.PayloadMutation{}, fmt.Errorf("marshal s3 locator json: %w", err)
 	}
