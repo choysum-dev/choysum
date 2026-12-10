@@ -128,6 +128,7 @@ func TestMergeRuntimePluginOverridesCompatibilityKeepsMixedInputBehavior(t *test
 			makePlugin(RuntimePluginScriptVueSFC, "base-vuesfc"),
 			makePlugin(RuntimePluginGRPC, "base-grpc"),
 		},
+		nil,
 		makePlugin(RuntimePluginConsole, "override-console"),
 		makePlugin(RuntimePluginScriptVueSFC, "override-vuesfc"),
 		makePlugin("custom:analytics", "extra-custom"),

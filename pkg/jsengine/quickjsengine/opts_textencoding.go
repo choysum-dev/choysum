@@ -110,8 +110,16 @@ const textEncodingPolyfillGoBridgeScript = `(function () {
 	};
 })();`
 
+var typedArrayViewProperty = func(v *quickjs.Value, key string) *quickjs.Value {
+	return v.Get(key)
+}
+
+var evalTextEncodingScript = func(ctx *quickjs.Context, script, fileName string) *quickjs.Value {
+	return ctx.Eval(script, quickjs.EvalFileName(fileName))
+}
+
 func installTextEncodingPolyfill(ctx *quickjs.Context, script string, fileName string) error {
-	ret := ctx.Eval(script, quickjs.EvalFileName(fileName))
+	ret := evalTextEncodingScript(ctx, script, fileName)
 	if ret == nil {
 		return fmt.Errorf("failed to install text-encoding polyfill: eval returned nil")
 	}
@@ -175,7 +183,7 @@ func toDecodeBytes(v *quickjs.Value) ([]byte, error) {
 		return v.ToByteArray(uint(v.ByteLen()))
 	}
 	if v.IsTypedArray() {
-		buffer := v.Get("buffer")
+		buffer := typedArrayViewProperty(v, "buffer")
 		if buffer == nil {
 			return nil, fmt.Errorf("typed array buffer is not an ArrayBuffer")
 		}
@@ -187,12 +195,12 @@ func toDecodeBytes(v *quickjs.Value) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		byteOffset := v.Get("byteOffset")
+		byteOffset := typedArrayViewProperty(v, "byteOffset")
 		if byteOffset == nil {
 			return nil, fmt.Errorf("typed array bounds are invalid")
 		}
 		defer byteOffset.Free()
-		byteLength := v.Get("byteLength")
+		byteLength := typedArrayViewProperty(v, "byteLength")
 		if byteLength == nil {
 			return nil, fmt.Errorf("typed array bounds are invalid")
 		}

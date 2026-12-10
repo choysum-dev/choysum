@@ -71,6 +71,8 @@ func (p quickJSErrorPayload) empty() bool {
 	return p.Domain == "" && p.Code == "" && p.ErrorId == "" && p.Message == "" && len(p.Metadata) == 0 && p.GrpcCode == 0
 }
 
+var marshalErrorMetadataValue = json.Marshal
+
 func errorInfoFromQuickJS(qjsErr *quickjs.Error) *oerrors.ErrorInfo {
 	if qjsErr == nil {
 		return nil
@@ -105,7 +107,7 @@ func errorInfoFromQuickJS(qjsErr *quickjs.Error) *oerrors.ErrorInfo {
 			metadata[k] = s
 			continue
 		}
-		if b, err := json.Marshal(v); err == nil {
+		if b, err := marshalErrorMetadataValue(v); err == nil {
 			metadata[k] = string(b)
 			continue
 		}

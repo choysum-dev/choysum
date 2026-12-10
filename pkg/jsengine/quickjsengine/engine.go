@@ -62,25 +62,40 @@ func (e *QuickjsEngine) SwapExecContext(ctx context.Context) (restore func()) {
 	return func() { e.setExecContext(prev) }
 }
 
+var lookupExecContext = func(e *QuickjsEngine) context.Context {
+	return e.getExecContext()
+}
+
+var marshalRequestValue = func(ctx *quickjs.Context, req *jsengine.JsRequest) (*quickjs.Value, error) {
+	return ctx.Marshal(req)
+}
+
+var unmarshalResponseValue = func(ctx *quickjs.Context, val *quickjs.Value, res *jsengine.JsResponse) error {
+	return ctx.Unmarshal(val, res)
+}
+
+func interruptRequested(execCtx context.Context) int {
+	if execCtx == nil {
+		return 0
+	}
+	select {
+	case <-execCtx.Done():
+		return 1
+	default:
+	}
+	if deadline, ok := execCtx.Deadline(); ok {
+		if time.Now().After(deadline) {
+			return 1
+		}
+	}
+	return 0
+}
+
 func (e *QuickjsEngine) installInterruptHandler() {
 	// Use a single interrupt handler to enforce both cancellation and per-exec deadlines.
 	// This avoids Runtime.SetExecuteTimeout(), which would override/disable the interrupt handler.
 	e.Runtime.SetInterruptHandler(func() int {
-		execCtx := e.getExecContext()
-		if execCtx == nil {
-			return 0
-		}
-		select {
-		case <-execCtx.Done():
-			return 1
-		default:
-		}
-		if deadline, ok := execCtx.Deadline(); ok {
-			if time.Now().After(deadline) {
-				return 1
-			}
-		}
-		return 0
+		return interruptRequested(lookupExecContext(e))
 	})
 }
 
@@ -180,7 +195,7 @@ func (e *QuickjsEngine) Execute(ctx context.Context, req *jsengine.JsRequest) (*
 	}
 
 	// Marshal the request to a JS value
-	jsReq, err := e.Ctx.Marshal(req)
+	jsReq, err := marshalRequestValue(e.Ctx, req)
 	defer jsReq.Free()
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
@@ -205,7 +220,7 @@ func (e *QuickjsEngine) Execute(ctx context.Context, req *jsengine.JsRequest) (*
 
 	// Unmarshal the JS response back to Go
 	res := &jsengine.JsResponse{}
-	if err := e.Ctx.Unmarshal(jsResp, res); err != nil {
+	if err := unmarshalResponseValue(e.Ctx, jsResp, res); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
 	}
 
