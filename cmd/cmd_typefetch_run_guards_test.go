@@ -578,3 +578,23 @@ func TestTypeFetchCmd_RunENilContextUsesBackground(t *testing.T) {
 		t.Fatalf("RunE: %v", err)
 	}
 }
+
+func TestTypeFetchCmd_ReadModulesDirFailure(t *testing.T) {
+	prev := typeFetchReadDir
+	t.Cleanup(func() { typeFetchReadDir = prev })
+	typeFetchReadDir = func(string) ([]os.DirEntry, error) {
+		return nil, errors.New("readdir blocked")
+	}
+
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	cmd := newTypeFetchCmd(func() scope.Scope { return &commandTestScope{cfg: cfg} })
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"--all", "--offline"})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "read modules dir") {
+		t.Fatalf("err = %v out=%q", err, out.String())
+	}
+}

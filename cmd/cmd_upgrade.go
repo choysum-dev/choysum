@@ -63,7 +63,7 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 				attrs = append(attrs, clioutput.ModuleCommandFailureAttrs("upgrade")...)
 				attrs = append(attrs, clioutput.CurrentOrRequestedAttr("input", "inputs", currentInput, args)...)
 				env.Logger().Error("module upgrade failed", attrs...)
-				os.Exit(1)
+				upgradeExit(1)
 			}
 
 			// --schema-plan only needs the installed module name; skip CLI compat and
