@@ -135,11 +135,21 @@ func (t *thread) waitStopped() {
 	<-t.doneCh
 }
 
+func recoverClosePanic() { _ = recover() }
+
+func closeChanSafely[T any](ch chan T) {
+	if ch == nil {
+		return
+	}
+	defer recoverClosePanic()
+	close(ch)
+}
+
 func (t *thread) closeOwnedChannels() {
 	t.closeOnce.Do(func() {
-		close(t.taskQueue)
-		close(t.actionQueue)
-		close(t.doneCh)
+		closeChanSafely(t.taskQueue)
+		closeChanSafely(t.actionQueue)
+		closeChanSafely(t.doneCh)
 	})
 }
 
