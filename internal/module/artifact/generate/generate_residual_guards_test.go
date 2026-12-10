@@ -22,24 +22,21 @@ import (
 
 func restoreGenerateCoverageHooks(t *testing.T) {
 	t.Helper()
-	abs, rel, mkdir, write, read := filepathAbsFn, filepathRelFn, osMkdirAllFn, osWriteFileFn, osReadFileFn
-	marshal, stagingWrite, stagingDir := jsonMarshalIndentTSConfigFn, stagingWriteFileAtomicFn, stagingWithStagingDirFn
-	readAsset, walkAssets := readProtoAssetFn, protoFSWalkDirFn
-	walkDir, jsonMarshal := filepathWalkDirFn, jsonMarshalFn
-	t.Cleanup(func() {
-		filepathAbsFn = abs
-		filepathRelFn = rel
-		osMkdirAllFn = mkdir
-		osWriteFileFn = write
-		osReadFileFn = read
-		jsonMarshalIndentTSConfigFn = marshal
-		stagingWriteFileAtomicFn = stagingWrite
-		stagingWithStagingDirFn = stagingDir
-		readProtoAssetFn = readAsset
-		protoFSWalkDirFn = walkAssets
-		filepathWalkDirFn = walkDir
-		jsonMarshalFn = jsonMarshal
-	})
+	t.Cleanup(resetGenerateCoverageHookDefaults)
+	resetGenerateCoverageHookDefaults()
+}
+
+func TestCoverageHookDefaults(t *testing.T) {
+	resetGenerateCoverageHookDefaults()
+	if _, err := jsonMarshalIndentTSConfigFn(struct{ Name string }{Name: "x"}); err != nil {
+		t.Fatalf("jsonMarshalIndentTSConfigFn() error = %v", err)
+	}
+	if _, err := readProtoAssetFn("assets/google/protobuf/empty.proto"); err != nil {
+		t.Fatalf("readProtoAssetFn() error = %v", err)
+	}
+	if err := protoFSWalkDirFn("assets", func(string, fs.DirEntry, error) error { return nil }); err != nil {
+		t.Fatalf("protoFSWalkDirFn() error = %v", err)
+	}
 }
 
 func TestEnsureWorkspaceGeneratedTSConfig_BuildFailure(t *testing.T) {
@@ -1184,11 +1181,25 @@ func TestProtobufSyncProtoToDist_StagingWalkFailures(t *testing.T) {
 	}
 
 	restoreGenerateCoverageHooks(t)
-	osMkdirAllFn = func(path string, _ os.FileMode) error {
-		if strings.Contains(path, "crm.proto") {
-			return errGenerateCoverage
+	nested := filepath.Join(src, "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "crm.proto"), []byte("syntax = \"proto3\";"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	nestedMkdirCounts := 0
+	osMkdirAllFn = func(path string, perm os.FileMode) error {
+		if err := os.MkdirAll(path, perm); err != nil {
+			return err
 		}
-		return os.MkdirAll(path, 0o755)
+		if filepath.Base(path) == "nested" {
+			nestedMkdirCounts++
+			if nestedMkdirCounts >= 2 {
+				return errGenerateCoverage
+			}
+		}
+		return nil
 	}
 	if err := gen.syncProtoToDist(ctx, src); err == nil {
 		t.Fatal("expected mkdir failure in staging sync")
@@ -1400,5 +1411,107 @@ func TestProtobufGenerate_NilCtxAndStagingDirFailure(t *testing.T) {
 	gen := &protobufGenerator{runtimeScope: runtimeScope, module: &meta.Module{ApplicationStr: "crm"}}
 	if _, err := gen.generate(context.Background(), testApp()); err == nil {
 		t.Fatal("expected staging failure")
+	}
+}
+
+func TestProtobufGenerate_EmbeddedOutPathsRelInWriteAll(t *testing.T) {
+	restoreGenerateCoverageHooks(t)
+	filepathRelFn = func(base, target string) (string, error) {
+		if base != "assets" {
+			return "", errGenerateCoverage
+		}
+		return filepath.Rel(base, target)
+	}
+	pb := &protobufGenerator{
+		runtimeScope:    newGeneratorScope(t),
+		module:          &meta.Module{ApplicationStr: "crm"},
+		modulesProtoDir: t.TempDir(),
+	}
+	if _, err := pb.generate(context.Background(), testApp()); err == nil {
+		t.Fatal("expected rel failure recording embedded OutPaths")
+	}
+}
+
+func TestProtobufSyncProtoToDist_ReadAndParentMkdirFailures(t *testing.T) {
+	runtimeScope := newGeneratorScope(t)
+	src := t.TempDir()
+	nested := filepath.Join(src, "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "crm.proto"), []byte("syntax = \"proto3\";"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gen := &protobufGenerator{runtimeScope: runtimeScope, module: &meta.Module{ApplicationStr: "crm"}, distAppDir: t.TempDir()}
+	ctx := staging.WithTmpRoot(context.Background(), t.TempDir())
+
+	restoreGenerateCoverageHooks(t)
+	osReadFileFn = func(string) ([]byte, error) { return nil, errGenerateCoverage }
+	if err := gen.syncProtoToDist(ctx, src); err == nil {
+		t.Fatal("expected read failure in staging sync walk")
+	}
+
+	restoreGenerateCoverageHooks(t)
+	nestedMkdirCounts := 0
+	osMkdirAllFn = func(path string, perm os.FileMode) error {
+		if err := os.MkdirAll(path, perm); err != nil {
+			return err
+		}
+		if filepath.Base(path) == "nested" {
+			nestedMkdirCounts++
+			if nestedMkdirCounts >= 2 {
+				return errGenerateCoverage
+			}
+		}
+		return nil
+	}
+	if err := gen.syncProtoToDist(ctx, src); err == nil {
+		t.Fatal("expected parent mkdir failure in staging sync walk")
+	}
+}
+
+func TestProtobufSyncProtoToDistDirect_ParentMkdirFailure(t *testing.T) {
+	src := t.TempDir()
+	nested := filepath.Join(src, "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "a.proto"), []byte("syntax = \"proto3\";"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pb := &protobufGenerator{runtimeScope: newGeneratorScope(t), module: &meta.Module{ApplicationStr: "crm"}, distAppDir: t.TempDir()}
+	restoreGenerateCoverageHooks(t)
+	nestedMkdirCounts := 0
+	osMkdirAllFn = func(path string, perm os.FileMode) error {
+		if err := os.MkdirAll(path, perm); err != nil {
+			return err
+		}
+		if filepath.Base(path) == "nested" {
+			nestedMkdirCounts++
+			if nestedMkdirCounts >= 2 {
+				return errGenerateCoverage
+			}
+		}
+		return nil
+	}
+	if err := pb.syncProtoToDistDirect(context.Background(), src); err == nil {
+		t.Fatal("expected parent mkdir failure in direct sync walk")
+	}
+}
+
+func TestServiceClientCollectProto_SkipEmptyRegisterPath(t *testing.T) {
+	restoreGenerateCoverageHooks(t)
+	protoDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(protoDir, "skip.proto"), []byte("syntax = \"proto3\";"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resolveProtoRegisterPathFn = func(string, string) string { return "" }
+	gen := &serviceClientGenerator{runtimeScope: newGeneratorScope(t), module: &meta.Module{ApplicationStr: "crm"}, modulesProtoDir: protoDir}
+	files, err := gen.collectProtoFiles("crm")
+	if err != nil {
+		t.Fatalf("collectProtoFiles() error = %v", err)
+	}
+	if len(files) != 0 {
+		t.Fatalf("expected skipped proto, got %#v", files)
 	}
 }

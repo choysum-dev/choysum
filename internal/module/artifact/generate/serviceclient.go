@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -81,9 +80,6 @@ func (g *serviceClientGenerator) generate(ctx context.Context, app *meta.Applica
 				return "<" + strings.Join(typeParams, ", ") + ">"
 			}
 			return ""
-		},
-		"ToCamel": func(s string) string {
-			return strcase.ToCamel(s)
 		},
 		"ConvertArgs": func(service *meta.Service) string {
 			args := make([]string, 0, len(service.Parameters))
@@ -183,11 +179,11 @@ func (g *serviceClientGenerator) collectProtoFiles(appName string) ([]*protoFile
 		if d.IsDir() || filepath.Ext(path) != ".proto" {
 			return nil
 		}
-		relPath, err := filepath.Rel(protoDir, path)
+		relPath, err := filepathRelFn(protoDir, path)
 		if err != nil {
 			return err
 		}
-		registerPath := resolveProtoRegisterPath(appName, relPath)
+		registerPath := resolveProtoRegisterPathFn(appName, relPath)
 		if registerPath == "" {
 			return nil
 		}
@@ -195,7 +191,7 @@ func (g *serviceClientGenerator) collectProtoFiles(appName string) ([]*protoFile
 		if err != nil {
 			return err
 		}
-		encoded, err := json.Marshal(string(content))
+		encoded, err := jsonMarshalFn(string(content))
 		if err != nil {
 			return err
 		}
