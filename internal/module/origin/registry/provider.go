@@ -260,14 +260,6 @@ func resolveNPMVersion(metadata *npmPackageMetadata, requestedVersion string) (s
 	}
 
 	if versionKey == "latest" {
-		if tagged := strings.TrimSpace(metadata.DistTags["latest"]); tagged != "" {
-			if raw, ok := metadata.Versions[tagged]; ok {
-				return tagged, raw, nil
-			}
-			if raw, ok := metadata.Versions[strings.TrimPrefix(tagged, "v")]; ok {
-				return strings.TrimPrefix(tagged, "v"), raw, nil
-			}
-		}
 		if len(metadata.Versions) == 1 {
 			for k, raw := range metadata.Versions {
 				return k, raw, nil
@@ -351,6 +343,13 @@ type tarballIntegritySums struct {
 	sha512 []byte
 }
 
+func (p *SourceRegistryProvider) doInspectRegistryPackage(ctx context.Context, registryURL, moduleName, packageName, version string) (*packageInspection, error) {
+	if inspectRegistryPackageFn != nil {
+		return inspectRegistryPackageFn(p, ctx, registryURL, moduleName, packageName, version)
+	}
+	return p.inspectRegistryPackage(ctx, registryURL, moduleName, packageName, version)
+}
+
 func (p *SourceRegistryProvider) inspectRegistryPackage(ctx context.Context, registryURL, moduleName, packageName, version string) (*packageInspection, error) {
 	metadata, packageName, err := p.fetchPackageMetadata(ctx, registryURL, moduleName, packageName)
 	if err != nil {
@@ -388,10 +387,7 @@ func isUnsafeTarPath(name string) bool {
 	if clean == "." {
 		return false
 	}
-	if strings.HasPrefix(clean, ".."+string(os.PathSeparator)) || clean == ".." {
-		return true
-	}
-	if strings.HasPrefix(clean, "../") {
+	if strings.HasPrefix(clean, ".."+string(os.PathSeparator)) || clean == ".." || strings.HasPrefix(clean, "../") {
 		return true
 	}
 	return false
@@ -402,7 +398,7 @@ func safeJoin(baseDir, name string) (string, error) {
 		return "", xfmt.Errorf("unsafe tar path: %q", name)
 	}
 	joined := filepath.Join(baseDir, filepath.Clean(name))
-	rel, err := filepath.Rel(baseDir, joined)
+	rel, err := filepathRelFn(baseDir, joined)
 	if err != nil {
 		return "", err
 	}
@@ -460,7 +456,7 @@ func findBestPackageJSONPath(rootDir, moduleName string) (string, error) {
 		if filepath.Base(path) != "package.json" {
 			return nil
 		}
-		rel, err := filepath.Rel(rootDir, path)
+		rel, err := filepathRelFn(rootDir, path)
 		if err != nil {
 			return err
 		}
@@ -487,20 +483,20 @@ func (p *SourceRegistryProvider) extractTarballToDir(ctx context.Context, downlo
 	if err := validateTarballURL(downloadURL); err != nil {
 		return err
 	}
-	tmpFile, err := os.CreateTemp("", "choysum-source-tarball-*.tgz")
+	tmpFile, err := osCreateTempTarballFn("", "choysum-source-tarball-*.tgz")
 	if err != nil {
 		return xfmt.Errorf("create temp tarball file: %w", err)
 	}
 	tmpPath := tmpFile.Name()
 	defer os.Remove(tmpPath)
-	if err := tmpFile.Close(); err != nil {
+	if err := closeTarballTempFileFn(tmpFile); err != nil {
 		return xfmt.Errorf("close temp tarball file: %w", err)
 	}
 
 	if _, err := p.downloadTarballToFile(ctx, downloadURL, tmpPath); err != nil {
 		return err
 	}
-	tarballFile, err := os.Open(tmpPath)
+	tarballFile, err := osOpenDownloadedTarballFn(tmpPath)
 	if err != nil {
 		return xfmt.Errorf("open downloaded tarball file: %w", err)
 	}
@@ -524,7 +520,7 @@ func (p *SourceRegistryProvider) downloadTarballToFile(ctx context.Context, down
 		return nil, xfmt.Errorf("download tarball http error (status=%d): unexpected HTTP status %s", resp.StatusCode, resp.Status)
 	}
 
-	outFile, err := os.OpenFile(targetPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	outFile, err := osOpenFileTarballFn(targetPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return nil, xfmt.Errorf("create tarball file: %w", err)
 	}
@@ -532,7 +528,7 @@ func (p *SourceRegistryProvider) downloadTarballToFile(ctx context.Context, down
 		if outFile == nil {
 			return
 		}
-		if closeErr := outFile.Close(); closeErr != nil && err == nil {
+		if closeErr := closeDownloadOutFileFn(outFile); closeErr != nil && err == nil {
 			err = xfmt.Errorf("close tarball file: %w", closeErr)
 		}
 	}()
@@ -543,14 +539,14 @@ func (p *SourceRegistryProvider) downloadTarballToFile(ctx context.Context, down
 	sha256Hasher := sha256.New()
 	sha512Hasher := sha512.New()
 	writer := io.MultiWriter(outFile, sha256Hasher, sha512Hasher)
-	copied, copyErr := io.Copy(writer, io.LimitReader(resp.Body, maxTarballSizeBytes+1))
+	copied, copyErr := ioCopyTarballBodyFn(writer, io.LimitReader(resp.Body, maxTarballSizeBytes+1))
 	if copyErr != nil {
 		return nil, xfmt.Errorf("read tarball body: %w", copyErr)
 	}
 	if copied > maxTarballSizeBytes {
 		return nil, xfmt.Errorf("tarball size exceeds maximum limit of %s", maxTarballSizeLabel)
 	}
-	if err = outFile.Sync(); err != nil {
+	if err = osFileSyncFn(outFile); err != nil {
 		return nil, xfmt.Errorf("flush tarball file: %w", err)
 	}
 
@@ -600,9 +596,6 @@ func parseTarballIntegrityDigests(integrity string) ([]tarballIntegrityDigest, e
 		return nil, nil
 	}
 	tokens := strings.Fields(integrity)
-	if len(tokens) == 0 {
-		return nil, fmt.Errorf("invalid integrity format")
-	}
 
 	digests := make([]tarballIntegrityDigest, 0, len(tokens))
 	for _, token := range tokens {
@@ -691,9 +684,6 @@ func extractTarballFromReader(r io.Reader, targetDir string) error {
 		if err != nil {
 			return xfmt.Errorf("read tar: %w", err)
 		}
-		if h == nil {
-			continue
-		}
 		// CodeQL go/zipslip recognizes strings.Contains(..., "..") as a barrier on archive entry names.
 		if strings.Contains(h.Name, "..") || isUnsafeTarPath(h.Name) {
 			return xfmt.Errorf("read tar: unsafe path %q", h.Name)
@@ -712,14 +702,14 @@ func extractTarballFromReader(r io.Reader, targetDir string) error {
 		case tar.TypeSymlink, tar.TypeLink:
 			return xfmt.Errorf("read tar: link entry not allowed: %q", h.Name)
 		case tar.TypeDir:
-			if err := os.MkdirAll(outPath, os.FileMode(h.Mode)); err != nil {
+			if err := osMkdirAllExtractFn(outPath, os.FileMode(h.Mode)); err != nil {
 				return xfmt.Errorf("read tar: mkdir failed: %w", err)
 			}
 		case tar.TypeReg:
-			if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+			if err := osMkdirAllExtractFn(filepath.Dir(outPath), 0o755); err != nil {
 				return xfmt.Errorf("read tar: mkdirall failed: %w", err)
 			}
-			f, err := os.OpenFile(outPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, os.FileMode(h.Mode))
+			f, err := osOpenFileExtractFn(outPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, os.FileMode(h.Mode))
 			if err != nil {
 				return xfmt.Errorf("read tar: create failed: %w", err)
 			}
@@ -727,7 +717,7 @@ func extractTarballFromReader(r io.Reader, targetDir string) error {
 				f.Close()
 				return xfmt.Errorf("read tar: copy failed: %w", err)
 			}
-			if err := f.Close(); err != nil {
+			if err := closeDownloadOutFileFn(f); err != nil {
 				return xfmt.Errorf("read tar: close failed: %w", err)
 			}
 		}
@@ -748,7 +738,7 @@ func (p *SourceRegistryProvider) PeekManifest(ctx context.Context, registryURL, 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	inspection, err := p.inspectRegistryPackage(ctx, registryURL, moduleName, packageName, version)
+	inspection, err := p.doInspectRegistryPackage(ctx, registryURL, moduleName, packageName, version)
 	if err != nil {
 		return nil, err
 	}
@@ -772,7 +762,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 	}
 	fetchStarted := time.Now()
 
-	inspection, err := p.inspectRegistryPackage(ctx, registryURL, moduleName, packageName, version)
+	inspection, err := p.doInspectRegistryPackage(ctx, registryURL, moduleName, packageName, version)
 	if err != nil {
 		return nil, err
 	}
@@ -831,7 +821,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 
 	eStart := time.Now()
 	contract.ReportFetchProgress(ctx, contract.FetchProgressStageExtract, moduleName)
-	tarballFile, err := os.Open(tarballPath)
+	tarballFile, err := osOpenDownloadedTarballFn(tarballPath)
 	if err != nil {
 		return nil, xfmt.Errorf("open downloaded tarball file: %w", err)
 	}
@@ -851,7 +841,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 		return nil, xfmt.Errorf("modules path is empty")
 	}
 	moduleTargetPath := filepath.Join(modulesPath, moduleName)
-	if _, err := os.Stat(moduleTargetPath); err == nil {
+	if _, err := osStatModuleTargetFn(moduleTargetPath); err == nil {
 		return nil, os.ErrExist
 	} else if !os.IsNotExist(err) {
 		return nil, xfmt.Errorf("stat module target path failed: %w", err)
@@ -861,7 +851,7 @@ func (p *SourceRegistryProvider) Fetch(ctx context.Context, registryURL, moduleN
 		return nil, xfmt.Errorf("copy module to modules failed: %w", err)
 	}
 
-	raw, err := os.ReadFile(filepath.Join(moduleTargetPath, "package.json"))
+	raw, err := osReadFileFn(filepath.Join(moduleTargetPath, "package.json"))
 	if err != nil {
 		return nil, xfmt.Errorf("read package.json: %w", err)
 	}

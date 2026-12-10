@@ -28,4 +28,8 @@ var (
 	jsonMarshalIndentLockFn    = func(lock *WorkspaceModulesLock) ([]byte, error) {
 		return json.MarshalIndent(lock, "", "  ")
 	}
+	workspaceChoysumDirFn       = workspaceChoysumDir
+	modulesLockAcquireAttempts  = 2
+	writeModulesLockTempBytesFn = func(f *os.File, payload []byte) (int, error) { return f.Write(payload) }
+	closeModulesLockTempFileFn  = func(f *os.File) error { return f.Close() }
 )

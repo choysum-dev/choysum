@@ -38,3 +38,11 @@ func TestIsUnsafeTarPathParentPrefix(t *testing.T) {
 		t.Fatal("expected ../outside to be unsafe")
 	}
 }
+
+func TestResolveNPMVersionLatestSingleVersionFallback(t *testing.T) {
+	raw := json.RawMessage(`{"dist":{"tarball":"https://x/a.tgz"}}`)
+	meta := &npmPackageMetadata{Versions: map[string]json.RawMessage{"1.0.0": raw}}
+	if v, _, err := resolveNPMVersion(meta, "latest"); err != nil || v != "1.0.0" {
+		t.Fatalf("single version latest = %q err=%v", v, err)
+	}
+}

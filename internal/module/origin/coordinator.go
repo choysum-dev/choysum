@@ -366,7 +366,7 @@ func (c *Coordinator) Purge(ctx context.Context, moduleName string) error {
 	}
 
 	moduleDir := filepath.Join(runtimeOptionsFromScope(c.runtimeScope).modulesPath, parsed.LocalName)
-	if err := os.RemoveAll(moduleDir); err != nil {
+	if err := osRemoveAllFn(moduleDir); err != nil {
 		return xfmt.Errorf("purge module %s failed: %w", parsed.LocalName, err)
 	}
 	return nil

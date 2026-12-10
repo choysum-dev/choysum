@@ -48,7 +48,7 @@ func workspaceChoysumDir(workspaceRoot string, defaultChoysumPath string) (strin
 }
 
 func modulesLockFilePath(workspaceRoot string, defaultChoysumPath string) (string, error) {
-	choysumDir, err := workspaceChoysumDir(workspaceRoot, defaultChoysumPath)
+	choysumDir, err := workspaceChoysumDirFn(workspaceRoot, defaultChoysumPath)
 	if err != nil {
 		return "", err
 	}

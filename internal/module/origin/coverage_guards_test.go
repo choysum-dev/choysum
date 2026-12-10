@@ -30,9 +30,19 @@ func restoreOriginCoverageHooks(t *testing.T) {
 	// store originals
 	gwd, abs, stat, mkdir, open, rename, remove, create := osGetwdFn, filepathAbsFn, osStatFn, osMkdirAllFn, osOpenFileFn, osRenameFn, osRemoveAllFn, osCreateTempFn
 	ml, mlock := jsonMarshalLeaseFn, jsonMarshalIndentLockFn
+	choysumDir := workspaceChoysumDirFn
+	readFile := osReadFileFn
+	lockAttempts := modulesLockAcquireAttempts
+	writeTemp := writeModulesLockTempBytesFn
+	closeTemp := closeModulesLockTempFileFn
 	t.Cleanup(func() {
 		osGetwdFn, filepathAbsFn, osStatFn, osMkdirAllFn, osOpenFileFn, osRenameFn, osRemoveAllFn, osCreateTempFn = gwd, abs, stat, mkdir, open, rename, remove, create
 		jsonMarshalLeaseFn, jsonMarshalIndentLockFn = ml, mlock
+		workspaceChoysumDirFn = choysumDir
+		osReadFileFn = readFile
+		modulesLockAcquireAttempts = lockAttempts
+		writeModulesLockTempBytesFn = writeTemp
+		closeModulesLockTempFileFn = closeTemp
 	})
 	_ = orig
 }

@@ -200,12 +200,12 @@ func writeWorkspaceModulesLock(path string, lock *WorkspaceModulesLock) error {
 		return xfmt.Errorf("create modules lock temp file failed: %w", err)
 	}
 	tmpPath := tmpFile.Name()
-	if _, err := tmpFile.Write(payload); err != nil {
-		tmpFile.Close()
+	if _, err := writeModulesLockTempBytesFn(tmpFile, payload); err != nil {
+		_ = closeModulesLockTempFileFn(tmpFile)
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("write modules lock temp file failed: %w", err)
 	}
-	if err := tmpFile.Close(); err != nil {
+	if err := closeModulesLockTempFileFn(tmpFile); err != nil {
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("close modules lock temp file failed: %w", err)
 	}
