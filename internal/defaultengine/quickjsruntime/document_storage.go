@@ -61,7 +61,7 @@ func documentDeleteStoredContentFactory(scopeProvider jsengine.ScopeProvider, en
 
 		execCtx := resolveQuickjsExecContext(engine)
 		runtimeScope := jsengine.ResolveScope(scopeProvider, execCtx)
-		if err := deleteStoredContentFromDocument(execCtx, runtimeScope, req); err != nil {
+		if err := deleteStoredContentFromDocumentFn(execCtx, runtimeScope, req); err != nil {
 			return ctx.ThrowError(err)
 		}
 		return ctx.Null()
@@ -76,6 +76,8 @@ func resolveQuickjsExecContext(engine *quickjsengine.QuickjsEngine) context.Cont
 	}
 	return context.Background()
 }
+
+var deleteStoredContentFromDocumentFn = deleteStoredContentFromDocument
 
 func deleteStoredContentFromDocument(ctx context.Context, runtimeScope scope.Scope, req documentDeleteStoredContentRequest) error {
 	return documentpayload.DeleteStoredContent(ctx, runtimeScope, req.StoredContentID, documentpayload.Options{})

@@ -100,6 +100,47 @@ func TestWithDocumentStorageDeleteStoredContentValidatesPayload(t *testing.T) {
 	if !strings.Contains(missingKey, "storedContentId is required") {
 		t.Fatalf("expected storedContentId validation error, got %q", missingKey)
 	}
+
+	invalidPayload := evalString(t, engine, `(() => {
+		try {
+			$choysum.document.deleteStoredContent(123);
+			return "no-error";
+		} catch (e) {
+			return String(e);
+		}
+	})()`)
+	if !strings.Contains(invalidPayload, "invalid deleteStoredContent payload") {
+		t.Fatalf("expected invalid payload error, got %q", invalidPayload)
+	}
+}
+
+func TestWithDocumentStorageDeleteStoredContentSuccess(t *testing.T) {
+	runtimeScope := newDocumentBridgeTestScope()
+	engine := newTestQuickjsEngine(t, WithDocumentStorage(runtimeScope))
+
+	prev := deleteStoredContentFromDocumentFn
+	deleteStoredContentFromDocumentFn = func(context.Context, scope.Scope, documentDeleteStoredContentRequest) error {
+		return nil
+	}
+	t.Cleanup(func() { deleteStoredContentFromDocumentFn = prev })
+
+	got := evalString(t, engine, `(() => {
+		const before = $choysum.document.deleteStoredContent({ storedContentId: "sc_ok" });
+		return before === null ? "ok" : String(before);
+	})()`)
+	if got != "ok" {
+		t.Fatalf("expected null result, got %q", got)
+	}
+}
+
+func TestResolveQuickjsExecContextUsesBackgroundWhenNil(t *testing.T) {
+	ctx := resolveQuickjsExecContext(nil)
+	if ctx == nil {
+		t.Fatal("expected non-nil context")
+	}
+	if ctx != context.Background() {
+		t.Fatalf("context = %#v, want Background", ctx)
+	}
 }
 
 func TestWithDocumentStorageProviderUsesExecContext(t *testing.T) {
