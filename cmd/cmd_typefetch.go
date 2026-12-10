@@ -40,6 +40,9 @@ var (
 	typeFetchFilepathAbs            = filepath.Abs
 	typeFetchFilepathRel            = filepath.Rel
 	typeFetchModuleWithStats        = (*esmresolver.TypeFetchSession).FetchTypesForModuleWithStats
+	typeFetchSplitNameAndVersion    = splitTypeFetchNameAndVersion
+	typeFetchReadModulePackage      = readTypeFetchModulePackage
+	typeFetchDependsInitialQueue    = func(root string) []string { return []string{root} }
 )
 
 func newTypeFetchCmd(envGetter func() scope.Scope) *cobra.Command {
@@ -520,7 +523,7 @@ func resolveTypeFetchCompilerTypePackage(rawType string) (string, string, bool) 
 		return "", "", false
 	}
 
-	name, version := splitTypeFetchNameAndVersion(typeName)
+	name, version := typeFetchSplitNameAndVersion(typeName)
 	if name == "" {
 		return "", "", false
 	}
@@ -694,7 +697,7 @@ func resolveTypeFetchDependsClosure(modulesPath string, rootModule string) ([]st
 		return nil, nil, xfmt.Errorf("missing module name")
 	}
 
-	queue := []string{rootModule}
+	queue := typeFetchDependsInitialQueue(rootModule)
 	seen := make(map[string]struct{})
 	closure := make([]string, 0)
 	missingSet := make(map[string]struct{})
@@ -714,7 +717,7 @@ func resolveTypeFetchDependsClosure(modulesPath string, rootModule string) ([]st
 		if err != nil {
 			return nil, nil, xfmt.Errorf("%s: %w", moduleName, err)
 		}
-		pkg, err := readTypeFetchModulePackage(pkgPath)
+		pkg, err := typeFetchReadModulePackage(pkgPath)
 		if err != nil {
 			if os.IsNotExist(err) && moduleName != rootModule {
 				missingSet[moduleName] = struct{}{}
