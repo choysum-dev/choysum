@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Compute, Field, Model } from '@/core/service';
 import { getUserId } from '@/core/service/api/context';
 import type { Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
 import { MessageErrCode, newMessageError } from '../error';
+import { buildNotificationDisplayName } from '../display_label';
 import { publishNotificationUserTips } from '../tips';
 import { _lt } from '../i18n';
 import Follower from './follower';
@@ -179,6 +180,22 @@ export default class Notification extends BaseModel {
     string: _lt('Company', { scope: 'message.model.Notification.fields' }),
   })
   CompanyId: string | null;
+
+  /**
+   * Chrome / NameSearch label from BodyPreview (fan-out denorm).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    copy: false,
+    string: _lt('Display Name', { scope: 'message.model.Notification.fields' }),
+  })
+  override DisplayName!: string;
+
+  @Compute<Notification>('DisplayName', { deps: ['BodyPreview'], store: false })
+  computeDisplayName() {
+    return buildNotificationDisplayName(this.BodyPreview);
+  }
 
   /**
    * Lists inbox notifications for the authenticated user (newest first).

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import { Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
 import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
 import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
@@ -10,6 +10,7 @@ import { dial } from '@/core/service/orm/model/model_pool';
 import type { ModelConstructor } from '@/core/rpc/types';
 import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
 import { MessageErrCode, newMessageError, wrapMessageError } from '../error';
+import { buildMessageDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import { publishThreadChangedTip } from '../tips';
@@ -283,6 +284,22 @@ export default class Message extends PolymorphicRecordModel {
     string: _lt('Attachment', { scope: 'message.model.Message.fields' }),
   })
   Attachment: string | null;
+
+  /**
+   * Chrome / NameSearch label: type + truncated Body (not the raw long text).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    copy: false,
+    string: _lt('Display Name', { scope: 'message.model.Message.fields' }),
+  })
+  override DisplayName!: string;
+
+  @Compute<Message>('DisplayName', { deps: ['Type', 'Body'], store: false })
+  computeDisplayName() {
+    return buildMessageDisplayName(this.Type, this.Body);
+  }
 
   /**
    * Creates one collaboration Message (Unary). Stamps AuthorUid from request identity.

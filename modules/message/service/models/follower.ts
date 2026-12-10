@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field, Model } from '@/core/service';
+import { Compute, Field, Model } from '@/core/service';
 import { getActiveCompanyId, getUserId } from '@/core/service/api/context';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { Updateable } from '@/core/service/api/input';
-import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
+import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
+import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
+import { asPlainLabel, buildFollowerDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
-import { assertTargetRecordReadable } from '../target_record';
+import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
 import type MessageSubtype from './message_subtype';
 
 export {
@@ -225,6 +227,46 @@ export default class Follower extends PolymorphicRecordModel {
     string: _lt('Company', { scope: 'message.model.Follower.fields' }),
   })
   CompanyId: string | null;
+
+  /**
+   * Chrome / NameSearch label: follower user · target record (best-effort dial).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    copy: false,
+    string: _lt('Display Name', { scope: 'message.model.Follower.fields' }),
+  })
+  override DisplayName!: string;
+
+  @Compute<Follower>('DisplayName', { deps: ['UserId', 'Model', 'ResId'], store: false })
+  async computeDisplayName() {
+    // Browse may inject ManyToOne/Reference as row objects; never String(object).
+    const userId = normalizeRefId(this.UserId) || '';
+    const model = asPlainLabel(this.Model);
+    // ResId must stay an id; never use a display label as the dial key.
+    const resId = normalizeRefId(this.ResId) || '';
+
+    let userLabel = '';
+    if (this.UserId && typeof this.UserId === 'object' && !Array.isArray(this.UserId)) {
+      userLabel = pickRecordDisplayLabel(this.UserId as Record<string, unknown>, userId) || '';
+    }
+    if (!userLabel && userId) {
+      userLabel = (await resolveTargetDisplayName('auth.User', userId)) || '';
+    }
+    userLabel = userLabel || userId;
+
+    let targetLabel = '';
+    if (this.ResId && typeof this.ResId === 'object' && !Array.isArray(this.ResId)) {
+      targetLabel = pickRecordDisplayLabel(this.ResId as Record<string, unknown>, resId) || '';
+    }
+    if (!targetLabel && model && resId) {
+      targetLabel = (await resolveTargetDisplayName(model, resId)) || '';
+    }
+    targetLabel = targetLabel || resId || model;
+
+    return buildFollowerDisplayName(userLabel, targetLabel);
+  }
 
   /**
    * Subscribe the session user to one business record thread.

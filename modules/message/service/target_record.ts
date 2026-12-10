@@ -3,8 +3,12 @@
 
 import {
   assertRecordReadable,
+  dial as defaultDial,
+  pickRecordDisplayLabel,
   type RecordProbeDialFn,
 } from '@/core/service/orm/model';
+import { getModelCtorFromGlobalPool } from '@/core/service/orm/model/model_ctor_lookup';
+import { MetadataStorage } from '@/core/service/api/metadata';
 import { GrpcCode, MessageErrCode, newMessageError } from './error';
 
 export type TargetRecordAuthFn = (model: string, resId: string) => Promise<void>;
@@ -12,6 +16,63 @@ export type TargetRecordDialFn = RecordProbeDialFn;
 
 let targetRecordAuthOverride: TargetRecordAuthFn | null | undefined;
 let targetRecordDialOverride: TargetRecordDialFn | undefined;
+
+type DisplayNameSearchable = {
+  Search?: (condition: unknown, options?: unknown) => Promise<unknown>;
+};
+
+const TARGET_LABEL_FIELDS = ['Id', 'DisplayName', 'Name', 'Title', 'NameChar', 'Username'] as const;
+
+/**
+ * Selection for target Search: only fields that exist on the model.
+ * Unknown selection keys throw in the ORM.
+ */
+export function resolveTargetLabelFields(modelName: string): string[] {
+  // Id-only when metadata is unavailable — requesting DisplayName on models that
+  // lack the field throws in ORM selection.
+  const idOnly = ['Id'];
+  const ctor = getModelCtorFromGlobalPool(String(modelName || '').trim());
+  if (!ctor) return idOnly;
+  try {
+    const meta = MetadataStorage.instance.getModelMetadata(ctor as any) as {
+      fields?: Map<string, unknown>;
+    };
+    const fields = meta?.fields;
+    if (!(fields instanceof Map)) return idOnly;
+    const selected: string[] = ['Id'];
+    for (const name of TARGET_LABEL_FIELDS) {
+      if (name === 'Id') continue;
+      if (fields.has(name)) selected.push(name);
+    }
+    return selected;
+  } catch {
+    return idOnly;
+  }
+}
+
+/**
+ * Best-effort DisplayName for the business record identified by Model/ResId.
+ * Returns null when the target cannot be read or has no label (caller falls back).
+ */
+export async function resolveTargetDisplayName(model: string, resId: string): Promise<string | null> {
+  const modelName = String(model ?? '').trim();
+  const id = String(resId ?? '').trim();
+  if (!modelName || !id) return null;
+
+  try {
+    const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
+    const svc = dialFn<DisplayNameSearchable | null | undefined>(modelName);
+    if (!svc || typeof svc.Search !== 'function') return null;
+    const rows = await svc.Search(['Id', '=', id], {
+      fields: resolveTargetLabelFields(modelName),
+      limit: 1,
+    });
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    return pickRecordDisplayLabel(rows[0] as Record<string, unknown>, id);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Test-only override for target-record read checks.
