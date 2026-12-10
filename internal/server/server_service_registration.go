@@ -11,6 +11,10 @@ var applyRegistrationWatchPlansForStartup = func(s *GRPCWebServer, plans []regis
 	return s.applyRegistrationWatchPlans(plans)
 }
 
+var registerApplicationServiceBinding = func(s *GRPCWebServer, batch *registrationBatch, binding registrationBinding) error {
+	return s.registerApplicationBinding(batch, binding)
+}
+
 func (s *GRPCWebServer) hasGrpcMethod(fullMethod string) bool {
 	return s.registration.hasGrpcMethod(fullMethod)
 }
@@ -24,7 +28,7 @@ func (s *GRPCWebServer) registerApplicationServices() (registrationBatchResult, 
 		if err != nil {
 			return registrationBatchResult{}, err
 		}
-		if err := s.registerApplicationBinding(batch, svc); err != nil {
+		if err := registerApplicationServiceBinding(s, batch, svc); err != nil {
 			return registrationBatchResult{}, err
 		}
 		watchPlans = append(watchPlans, plan.Watches...)

@@ -642,6 +642,18 @@ func (h *hotreloadState) contentChangedResolved(resolvedPath string) bool {
 	return !ok || hash != prev
 }
 
+var watchFileHashCopy = func(dst io.Writer, src io.Reader) (int64, error) {
+	return io.Copy(dst, src)
+}
+
+var hashWatchFileContent = func(file *os.File) ([]byte, error) {
+	hasher := sha256.New()
+	if _, err := watchFileHashCopy(hasher, file); err != nil {
+		return nil, err
+	}
+	return hasher.Sum(nil), nil
+}
+
 func fileFingerprint(path string) (string, bool) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -654,11 +666,10 @@ func fileFingerprint(path string) (string, bool) {
 		return "", false
 	}
 
-	hasher := sha256.New()
-	if _, err := io.Copy(hasher, file); err != nil {
+	sum, err := hashWatchFileContent(file)
+	if err != nil {
 		return "", false
 	}
-	sum := hasher.Sum(nil)
 	return hex.EncodeToString(sum), true
 }
 
