@@ -19,6 +19,12 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Tests may override i18n status helpers.
+var (
+	i18nStatusReport = i18nstatus.StatusReport
+	i18nFilepathRel  = filepath.Rel
+)
+
 func newI18nCmd(envGetter func() scope.Scope) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "i18n",
@@ -232,7 +238,7 @@ Default fail-on: missing, fuzzy, pot-dirty, no-po. Orphans are reported but do n
 				return xfmt.Errorf("i18n status: load path alias: %w", err)
 			}
 
-			report, err := i18nstatus.StatusReport(i18nstatus.Options{
+			report, err := i18nStatusReport(i18nstatus.Options{
 				ModulesPath:  modulesPath,
 				Modules:      modules,
 				Lang:         lang,
@@ -283,7 +289,7 @@ func resolveI18nModules(modulesPath string, all bool, args []string) ([]string, 
 				return nil, xfmt.Errorf("i18n: invalid module name %q", name)
 			}
 			moduleRoot := filepath.Join(modulesPath, name)
-			rel, err := filepath.Rel(modulesPath, moduleRoot)
+			rel, err := i18nFilepathRel(modulesPath, moduleRoot)
 			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				return nil, xfmt.Errorf("i18n: invalid module name %q", name)
 			}

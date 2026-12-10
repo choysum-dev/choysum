@@ -34,7 +34,12 @@ var (
 	ideToolingTypePackages          = esmresolver.IDEToolingTypePackages
 	updateTsconfigPaths             = esmresolver.UpdateTsconfigPaths
 	ensureTsconfigCompilerTypeRoots = esmresolver.EnsureTsconfigCompilerTypeRoots
-	typeFetchReadDir             = os.ReadDir
+	typeFetchReadDir                = os.ReadDir
+	typeFetchNewProgressLine        = logutil.NewProgressLine
+	typeFetchProgressIsTTY          = func(p *logutil.ProgressLine) bool { return p != nil && p.IsTTY() }
+	typeFetchFilepathAbs            = filepath.Abs
+	typeFetchFilepathRel            = filepath.Rel
+	typeFetchModuleWithStats        = (*esmresolver.TypeFetchSession).FetchTypesForModuleWithStats
 )
 
 func newTypeFetchCmd(envGetter func() scope.Scope) *cobra.Command {
@@ -182,7 +187,7 @@ When <app> is specified, fetches types for that module only.`,
 			}
 
 			var spinnerTicker *logutil.ProgressTicker
-			if progressLine := logutil.NewProgressLine(os.Stderr); progressLine != nil && progressLine.IsTTY() {
+			if progressLine := typeFetchNewProgressLine(os.Stderr); typeFetchProgressIsTTY(progressLine) {
 				spinnerTicker = logutil.NewProgressTicker(progressLine, logutil.ProgressTickerOptions{Interval: 120 * time.Millisecond})
 				defer spinnerTicker.Clear()
 				defer spinnerTicker.Stop()
@@ -301,7 +306,7 @@ When <app> is specified, fetches types for that module only.`,
 				}
 				moduleDir := filepath.Join(modulesPath, appName)
 				setCommandProgress(fmt.Sprintf("[%s] fetching dependency types (%d/%d)", appName, i+1, len(appNames)))
-				results, stats, err := session.FetchTypesForModuleWithStats(ctx, client, upstream, typesDir, moduleDir)
+				results, stats, err := typeFetchModuleWithStats(session, ctx, client, upstream, typesDir, moduleDir)
 				if err != nil {
 					clearCommandProgress()
 					if ctxErr := ctx.Err(); ctxErr != nil {
@@ -666,13 +671,13 @@ func typeFetchModulePackagePath(modulesPath string, moduleName string) (string, 
 		return "", xfmt.Errorf("module name is required")
 	}
 
-	rootAbs, err := filepath.Abs(modulesRoot)
+	rootAbs, err := typeFetchFilepathAbs(modulesRoot)
 	if err != nil {
 		return "", xfmt.Errorf("resolve modules path: %w", err)
 	}
 
 	pkgPath := filepath.Clean(filepath.Join(rootAbs, trimmedModule, "package.json"))
-	rel, err := filepath.Rel(rootAbs, pkgPath)
+	rel, err := typeFetchFilepathRel(rootAbs, pkgPath)
 	if err != nil {
 		return "", xfmt.Errorf("resolve module path %q: %w", moduleName, err)
 	}
