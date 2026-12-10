@@ -282,8 +282,10 @@ func SQLitePathFromDSN(dsn string) (string, error) {
 	return trimmed, nil
 }
 
+var runValidationGOOS = goruntime.GOOS
+
 func HasPathListSeparator(path string) bool {
-	if goruntime.GOOS == "windows" {
+	if runValidationGOOS == "windows" {
 		if strings.Contains(path, ";") {
 			return true
 		}
