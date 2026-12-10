@@ -192,3 +192,106 @@ test('message.Channel.CreateChannel: rejects chat type', async () => {
   expect(isMessageError(err)).toBe(true);
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
+
+test('message.Channel Invite/Kick: non-member is PERMISSION_DENIED', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel({ Name: 'Guarded', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Invite({ ChannelId: channelId, UserIds: [USER_B] }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+
+  err = undefined;
+  try {
+    await withUser(USER_C, () => Channel.Kick({ ChannelId: channelId, UserId: USER_A }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+});
+
+test('message.Channel Join: company-scoped channel requires matching active company', async () => {
+  resetRequestContext(USER_A);
+  const companyA = 'cmp_life_a___________';
+  const companyB = 'cmp_life_b___________';
+  const jsCtx = ensureRequestContext();
+  const setActiveCompany = (companyId: string) => {
+    jsCtx.ctx = { ...(jsCtx.ctx || {}), activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  };
+  setActiveCompany(companyA);
+  jsCtx.req.companyMode = 'skip';
+
+  const channel = await Channel.CreateChannel({ Name: 'ScopedOps', ChannelType: 'channel' }, [
+    'Id',
+    'CompanyId',
+  ] as any);
+  const channelId = String((channel as any).Id);
+  expect(String((channel as any).CompanyId || '')).toBe(companyA);
+
+  setActiveCompany(companyB);
+  let err: unknown;
+  try {
+    await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+
+  setActiveCompany(companyA);
+  await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+});
+
+test('message.Channel Leave then Join restores soft-deleted membership + follower', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel(
+    { Name: 'RestoreMe', ChannelType: 'channel', MemberUserIds: [USER_B] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+
+  await withUser(USER_B, () => Channel.Leave({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A]);
+  expect(await followerUserIds(channelId)).toEqual([USER_A]);
+
+  await withUser(USER_B, () => Channel.Join({ ChannelId: channelId }));
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+});
+
+test('message.Channel Kick of non-member is a no-op (does not unfollow strangers)', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.CreateChannel({ Name: 'KickNoop', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+
+  // USER_C follows the channel without membership (stray subscription).
+  await Follower.sudo(
+    () =>
+      Follower.Create(
+        {
+          Model: 'message.Channel',
+          ResId: channelId,
+          UserId: USER_C,
+          SubtypeId: null,
+          CompanyId: null,
+        } as any,
+        ['Id'] as any
+      ),
+    { hint: 'test.strayFollower' }
+  );
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+
+  const kicked = await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
+  expect(kicked).toBe(0);
+  expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+});
