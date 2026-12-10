@@ -22,13 +22,19 @@ import (
 func restorePipelineHooks(t *testing.T) {
 	t.Helper()
 	orig := struct {
-		walk   func(string, fs.WalkDirFunc) error
-		rel    func(string, string) (string, error)
-		mkdir  func(string, os.FileMode) error
-		read   func(string) ([]byte, error)
-		write  func(string, []byte, os.FileMode) error
-		mirror func(string, string) error
-		check  func(context.Context) error
+		walk          func(string, fs.WalkDirFunc) error
+		rel           func(string, string) (string, error)
+		mkdir         func(string, os.FileMode) error
+		read          func(string) ([]byte, error)
+		write         func(string, []byte, os.FileMode) error
+		mirror        func(string, string) error
+		prepDir       func(context.Context, string) (*staging.DirStaging, error)
+		prepFile      func(context.Context, string) (*staging.FileStaging, error)
+		dirRollback   func(*staging.DirStaging) error
+		fileRollback  func(*staging.FileStaging) error
+		check         func(context.Context) error
+		blankProbe    bool
+		manifestProbe bool
 	}{
 		filepathWalkDirFn,
 		filepathRelFn,
@@ -36,7 +42,13 @@ func restorePipelineHooks(t *testing.T) {
 		osReadFileFn,
 		osWriteFileFn,
 		mirrorDirFn,
+		stagingPrepareDirFn,
+		stagingPrepareFileFn,
+		dirStagingRollbackFn,
+		fileStagingRollbackFn,
 		pipelineCheckContextFn,
+		coverageBlankGenerateModulesForAppProbe,
+		coverageRollbackCommittedAfterManifestProbe,
 	}
 	t.Cleanup(func() {
 		filepathWalkDirFn = orig.walk
@@ -45,7 +57,13 @@ func restorePipelineHooks(t *testing.T) {
 		osReadFileFn = orig.read
 		osWriteFileFn = orig.write
 		mirrorDirFn = orig.mirror
+		stagingPrepareDirFn = orig.prepDir
+		stagingPrepareFileFn = orig.prepFile
+		dirStagingRollbackFn = orig.dirRollback
+		fileStagingRollbackFn = orig.fileRollback
 		pipelineCheckContextFn = orig.check
+		coverageBlankGenerateModulesForAppProbe = orig.blankProbe
+		coverageRollbackCommittedAfterManifestProbe = orig.manifestProbe
 	})
 }
 

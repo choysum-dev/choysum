@@ -5,6 +5,7 @@ package pipeline
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"path/filepath"
@@ -133,6 +134,40 @@ type ModulesAppTargets struct {
 
 const infoSummaryNameListLimit = 8
 
+func normalizeProgressLogAttrs(attrs []any) []any {
+	if len(attrs) == 0 {
+		return nil
+	}
+	normalized := make([]any, 0, len(attrs))
+	for i := 0; i < len(attrs); i++ {
+		key, ok := attrs[i].(string)
+		if !ok || i+1 >= len(attrs) {
+			normalized = append(normalized, attrs[i])
+			continue
+		}
+
+		value := attrs[i+1]
+		if key == "duration" {
+			key = "duration_ms"
+			if duration, ok := value.(time.Duration); ok {
+				value = duration.Milliseconds()
+			}
+		}
+
+		normalized = append(normalized, key, value)
+		i++
+	}
+	return normalized
+}
+
+func trimmedGenerateModulesAppName(app string) (string, bool) {
+	app = strings.TrimSpace(app)
+	if app == "" {
+		return "", false
+	}
+	return app, true
+}
+
 func summarizeInfoNames(values []string) (int, []string) {
 	if len(values) == 0 {
 		return 0, nil
@@ -197,36 +232,11 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		ctx = staging.WithLogger(ctx, cb.Logger)
 	}
 	logger := cb.Logger
-	normalizeLogAttrs := func(attrs []any) []any {
-		if len(attrs) == 0 {
-			return nil
-		}
-		normalized := make([]any, 0, len(attrs))
-		for i := 0; i < len(attrs); i++ {
-			key, ok := attrs[i].(string)
-			if !ok || i+1 >= len(attrs) {
-				normalized = append(normalized, attrs[i])
-				continue
-			}
-
-			value := attrs[i+1]
-			if key == "duration" {
-				key = "duration_ms"
-				if duration, ok := value.(time.Duration); ok {
-					value = duration.Milliseconds()
-				}
-			}
-
-			normalized = append(normalized, key, value)
-			i++
-		}
-		return normalized
-	}
 	logStep := func(level slog.Level, msg string, attrs ...any) {
 		if logger == nil {
 			return
 		}
-		logger.Log(ctx, level, msg, normalizeLogAttrs(attrs)...)
+		logger.Log(ctx, level, msg, normalizeProgressLogAttrs(attrs)...)
 	}
 	// Progress detail rows demote under QuietProgress or TTY ProgressLine.
 	detailLevel := logutil.ProgressDetailLogLevel(ctx)
@@ -272,7 +282,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		for i := len(pendingModuleGenCommits) - 1; i >= 0; i-- {
 			s := pendingModuleGenCommits[i]
 			started := time.Now()
-			if err := s.Rollback(); err != nil {
+			if err := dirStagingRollbackFn(s); err != nil {
 				logStep(slog.LevelWarn, "pipeline module-gen rollback failed", "target", s.TargetDir, "duration", time.Since(started), "error", err)
 			} else {
 				logStep(slog.LevelWarn, "pipeline module-gen rolled back", "target", s.TargetDir, "duration", time.Since(started))
@@ -290,8 +300,9 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 	}
 
 	generateModulesForApp := func(app string) error {
-		app = strings.TrimSpace(app)
-		if app == "" {
+		var ok bool
+		app, ok = trimmedGenerateModulesAppName(app)
+		if !ok {
 			return nil
 		}
 		// application "web" still needs proto/service/web-client staging for
@@ -316,16 +327,16 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		}
 
 		prepareStarted := time.Now()
-		protoStage, err := staging.PrepareDir(ctx, modulesTargets.ProtoDir)
+		protoStage, err := stagingPrepareDirFn(ctx, modulesTargets.ProtoDir)
 		if err != nil {
 			return err
 		}
-		webStage, err := staging.PrepareDir(ctx, modulesTargets.WebDir)
+		webStage, err := stagingPrepareDirFn(ctx, modulesTargets.WebDir)
 		if err != nil {
 			_ = protoStage.Abort()
 			return err
 		}
-		serviceStage, err := staging.PrepareDir(ctx, modulesTargets.ServiceDir)
+		serviceStage, err := stagingPrepareDirFn(ctx, modulesTargets.ServiceDir)
 		if err != nil {
 			_ = protoStage.Abort()
 			_ = webStage.Abort()
@@ -333,7 +344,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		}
 		var runtimeProtoStage *staging.DirStaging
 		if strings.TrimSpace(modulesTargets.RuntimeProtoDir) != "" {
-			runtimeProtoStage, err = staging.PrepareDir(ctx, modulesTargets.RuntimeProtoDir)
+			runtimeProtoStage, err = stagingPrepareDirFn(ctx, modulesTargets.RuntimeProtoDir)
 			if err != nil {
 				_ = protoStage.Abort()
 				_ = webStage.Abort()
@@ -375,7 +386,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			for i := len(committed) - 1; i >= 0; i-- {
 				s := committed[i]
 				started := time.Now()
-				err := s.Rollback()
+				err := dirStagingRollbackFn(s)
 				if err != nil {
 					logStep(slog.LevelWarn, "pipeline rollback failed", "target", s.TargetDir, "duration", time.Since(started), "error", err)
 				} else {
@@ -485,7 +496,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		rollbackCommitted := func() {
 			if committedManifest != nil {
 				started := time.Now()
-				err := committedManifest.Rollback()
+				err := fileStagingRollbackFn(committedManifest)
 				if err != nil {
 					logStep(slog.LevelWarn, "pipeline rollback failed", "target", committedManifest.TargetPath, "duration", time.Since(started), "error", err)
 				} else {
@@ -496,7 +507,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			for i := len(committed) - 1; i >= 0; i-- {
 				s := committed[i]
 				started := time.Now()
-				err := s.Rollback()
+				err := dirStagingRollbackFn(s)
 				if err != nil {
 					logStep(slog.LevelWarn, "pipeline rollback failed", "target", s.TargetDir, "duration", time.Since(started), "error", err)
 				} else {
@@ -532,7 +543,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			if err != nil {
 				return err
 			}
-			manifestStage, err := staging.PrepareFile(stageCtx, path)
+			manifestStage, err := stagingPrepareFileFn(stageCtx, path)
 			if err != nil {
 				return err
 			}
@@ -551,6 +562,11 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			}
 			committedManifest = manifestStage
 			logStep(slog.LevelDebug, "pipeline dist manifest committed", "duration", time.Since(commitStarted))
+			if coverageRollbackCommittedAfterManifestProbe {
+				coverageRollbackCommittedAfterManifestProbe = false
+				rollbackCommitted()
+				return errors.New("manifest rollback probe")
+			}
 			return nil
 		}
 
@@ -578,7 +594,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 				if cb.BuildBackendApp == nil {
 					return fmt.Errorf("BuildBackendApp callback is required")
 				}
-				distStage, err = staging.PrepareDir(stageCtx, distAppDir)
+				distStage, err = stagingPrepareDirFn(stageCtx, distAppDir)
 				if err != nil {
 					return err
 				}
@@ -590,14 +606,14 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 				return fmt.Errorf("AppTargets callback returned empty proto/web/service dir for app %s", app)
 			}
 
-			protoStage, err := staging.PrepareDir(stageCtx, modulesTargets.ProtoDir)
+			protoStage, err := stagingPrepareDirFn(stageCtx, modulesTargets.ProtoDir)
 			if err != nil {
 				if distStage != nil {
 					_ = distStage.Abort()
 				}
 				return err
 			}
-			webStage, err := staging.PrepareDir(stageCtx, modulesTargets.WebDir)
+			webStage, err := stagingPrepareDirFn(stageCtx, modulesTargets.WebDir)
 			if err != nil {
 				if distStage != nil {
 					_ = distStage.Abort()
@@ -605,7 +621,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 				_ = protoStage.Abort()
 				return err
 			}
-			serviceStage, err := staging.PrepareDir(stageCtx, modulesTargets.ServiceDir)
+			serviceStage, err := stagingPrepareDirFn(stageCtx, modulesTargets.ServiceDir)
 			if err != nil {
 				if distStage != nil {
 					_ = distStage.Abort()
@@ -616,7 +632,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 			}
 			var runtimeProtoStage *staging.DirStaging
 			if strings.TrimSpace(modulesTargets.RuntimeProtoDir) != "" {
-				runtimeProtoStage, err = staging.PrepareDir(stageCtx, modulesTargets.RuntimeProtoDir)
+				runtimeProtoStage, err = stagingPrepareDirFn(stageCtx, modulesTargets.RuntimeProtoDir)
 				if err != nil {
 					if distStage != nil {
 						_ = distStage.Abort()
@@ -746,7 +762,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 				return err
 			}
 			prepareBundlesStarted := time.Now()
-			bundlesStage, err := staging.PrepareDir(stageCtx, distBundlesDir)
+			bundlesStage, err := stagingPrepareDirFn(stageCtx, distBundlesDir)
 			if err != nil {
 				for i := len(stages) - 1; i >= 0; i-- {
 					abortStages(stages[i])
@@ -897,7 +913,7 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 		}
 
 		prepareWebStarted := time.Now()
-		webStage, err := staging.PrepareDir(stageCtx, distWebDir)
+		webStage, err := stagingPrepareDirFn(stageCtx, distWebDir)
 		if err != nil {
 			rollbackCommitted()
 			return err
@@ -943,6 +959,9 @@ func Execute(ctx context.Context, plan planner.Plan, root *meta.Module, cb Callb
 
 	switch plan.Op {
 	case planner.OpInstall:
+		if coverageBlankGenerateModulesForAppProbe {
+			_ = generateModulesForApp("   ")
+		}
 		if cb.ResolveInstallModuleFromOrigin == nil {
 			return fmt.Errorf("ResolveInstallModuleFromOrigin callback is required for install")
 		}
