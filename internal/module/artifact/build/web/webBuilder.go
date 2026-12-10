@@ -22,7 +22,6 @@ import (
 	"github.com/choysum-dev/choysum/internal/esbplugins/webprebuildplugin"
 	"github.com/choysum-dev/choysum/internal/esmresolver"
 	logutil "github.com/choysum-dev/choysum/internal/logger"
-	modulegenerator "github.com/choysum-dev/choysum/internal/module/artifact/generate"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/internal/parser"
@@ -320,9 +319,6 @@ func (b *WebModuleBuilder) validate(buildResult *module.BuildResult) error {
 		}
 
 		normalizedPath := normalizeWebBuilderPath(rawPath)
-		if normalizedPath == "" {
-			continue
-		}
 		result.VueComponent.Path = normalizedPath
 		result.VueComponent.Extends = normalizeWebBuilderPath(result.VueComponent.Extends)
 
@@ -518,7 +514,7 @@ func (b *WebModuleBuilder) updateComponent(buildResult *module.BuildResult, path
 	}
 
 	// update extends
-	extendsComponent, err := b.getNewExtends(buildResult, result.VueComponent)
+	extendsComponent, err := webGetNewExtendsFn(b, buildResult, result.VueComponent)
 	if err != nil {
 		return xfmt.Errorf("Error getting new extends component: %w", err)
 	}
@@ -652,10 +648,6 @@ func templateUsesImportAsTag(root *html.Node, importName string) bool {
 
 	var walk func(node *html.Node) bool
 	walk = func(node *html.Node) bool {
-		if node == nil {
-			return false
-		}
-
 		if node.Type == html.ElementNode {
 			normalizedNodeName := normalizeTemplateComponentName(node.Data)
 			if _, ok := targets[normalizedNodeName]; ok {
@@ -685,10 +677,6 @@ func templateUsesImportInDynamicBinding(root *html.Node, importName string) bool
 
 	var walk func(node *html.Node) bool
 	walk = func(node *html.Node) bool {
-		if node == nil {
-			return false
-		}
-
 		if node.Type == html.ElementNode {
 			for _, attr := range node.Attr {
 				key := strings.TrimSpace(attr.Key)
@@ -915,9 +903,6 @@ func (b *WebModuleBuilder) getScriptNode(result *parser.ParserResult, extendsRes
 			}
 
 			canonicalImportStmt := regexp.MustCompile(`from\s*\n\s*`).ReplaceAllString(oldImportStmt, "from ")
-			if canonicalImportStmt == "" {
-				canonicalImportStmt = oldImportStmt
-			}
 
 			quote := "'"
 			if strings.HasPrefix(oldModuleSpec, "\"") {
@@ -1097,10 +1082,8 @@ func (b *WebModuleBuilder) reparseXPathComponentsPropertyNode(scriptContent stri
 		pathAlias = resolvedAlias
 	}
 
-	vueParser := vueparser.NewVueParser(b.runtimeScope, b.module)
 	virtualPath := filepath.Join(runtimeOptions.modulesPath, ".choysum_internal", "xpath_fallback.vue")
-	wrapped := "<template><div/></template>\n<script lang=\"ts\">\n" + scriptContent + "\n</script>\n"
-	reparsed, err := vueParser.Parse(pathAlias, virtualPath, wrapped)
+	reparsed, err := webReparseXPathScriptFn(b, pathAlias, virtualPath, scriptContent)
 	if err != nil {
 		return nil, xfmt.Errorf("reparse script fallback: %w", err)
 	}
@@ -1347,18 +1330,8 @@ func (b *WebModuleBuilder) renderComponent(result *parser.ParserResult) (string,
 
 	// insert ScriptNode and remove RawScriptNode
 	if result.ScriptNode != nil {
-		if result.RawScriptNode != nil {
-			doc.InsertBefore(result.ScriptNode, result.RawScriptNode)
-			doc.RemoveChild(result.RawScriptNode)
-		} else {
-			emptyLine := &html.Node{
-				Type: html.TextNode,
-				Data: "\n\n",
-			}
-			doc.InsertBefore(emptyLine, result.RawScriptSetupNode)
-			doc.InsertBefore(result.ScriptNode, emptyLine)
-
-		}
+		doc.InsertBefore(result.ScriptNode, result.RawScriptNode)
+		doc.RemoveChild(result.RawScriptNode)
 	}
 
 	// insert TemplateNode and remove RawTemplateNode
@@ -1516,9 +1489,6 @@ func (b *WebModuleBuilder) persist(buildResult *module.BuildResult) error {
 			continue
 		}
 		normalizedPath := normalizeWebBuilderPath(result.VueComponent.Path)
-		if normalizedPath == "" {
-			continue
-		}
 		if !webBuilderPathWithinRoot(normalizedPath, mod.Path) {
 			continue
 		}
@@ -1577,9 +1547,6 @@ func (b *WebModuleBuilder) persistModuleComponents(moduleID string, components [
 	rows := make([]*meta.Component, 0, len(orderedPaths))
 	for _, path := range orderedPaths {
 		c := componentByPath[path]
-		if c == nil {
-			continue
-		}
 		c.ModuleId = sql.NullString{String: moduleID, Valid: true}
 		rows = append(rows, c)
 	}
@@ -1676,13 +1643,9 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 		return nil
 	}
 
-	rows := make([]*meta.UiResource, 0)
-	if result := b.runtimeScope.Session().
-		Model(&meta.UiResource{}).
-		Where("module_id = ?", moduleID).
-		Where("name IN ?", names).
-		Find(&rows); result.Error != nil {
-		return result.Error
+	rows, err := findModuleUiResourcesByNamesFn(b, moduleID, names)
+	if err != nil {
+		return err
 	}
 
 	idByName := make(map[string]string, len(rows))
@@ -1789,12 +1752,9 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 		r.ParentPath = parentPath
 	}
 
-	moduleRows := make([]*meta.UiResource, 0)
-	if result := b.runtimeScope.Session().
-		Model(&meta.UiResource{}).
-		Where("module_id = ?", moduleID).
-		Find(&moduleRows); result.Error != nil {
-		return result.Error
+	moduleRows, err := findModuleUiResourcesByModuleFn(b, moduleID)
+	if err != nil {
+		return err
 	}
 	moduleResourceIDs := collectUiResourceIDs(moduleRows)
 	if err := b.replaceUiResourceRelations(moduleResourceIDs, menuRoutes, routeActions); err != nil {
@@ -1888,9 +1848,6 @@ func parentIDFromPath(parentPath string, selfID string) string {
 		if len(parts) >= 2 {
 			return parts[len(parts)-2]
 		}
-		return ""
-	}
-	if last == "" || last == selfID {
 		return ""
 	}
 	return last
@@ -1996,12 +1953,9 @@ func (b *WebModuleBuilder) replaceUiResourceRelations(moduleResourceIDs []string
 		return nil
 	}
 
-	rows := make([]*meta.UiResource, 0)
-	if result := b.runtimeScope.Session().
-		Model(&meta.UiResource{}).
-		Where("id IN ?", moduleResourceIDs).
-		Find(&rows); result.Error != nil {
-		return result.Error
+	rows, err := findUiResourcesByIDsForRelationsFn(b, moduleResourceIDs)
+	if err != nil {
+		return err
 	}
 
 	idByName := make(map[string]string, len(rows))
@@ -2137,13 +2091,9 @@ func (b *WebModuleBuilder) validateUiResourceDependencies(uiResources []*meta.Ui
 		return nil
 	}
 
-	models := make([]*meta.Model, 0)
-	if result := b.runtimeScope.Session().
-		Model(&meta.Model{}).
-		Select("id", "application", "name", "module_id").
-		Where("(module_id IS NULL OR module_id = '')").
-		Find(&models); result.Error != nil {
-		return xfmt.Errorf("query meta models failed: %w", result.Error)
+	models, err := findGlobalMetaModelsForUiDepsFn(b)
+	if err != nil {
+		return xfmt.Errorf("query meta models failed: %w", err)
 	}
 
 	modelIDByKey := make(map[string]string)
@@ -2169,13 +2119,9 @@ func (b *WebModuleBuilder) validateUiResourceDependencies(uiResources []*meta.Ui
 		modelIDs = append(modelIDs, modelIDByKey[mk])
 	}
 
-	services := make([]*meta.Service, 0)
-	if result := b.runtimeScope.Session().
-		Model(&meta.Service{}).
-		Select("model_id", "name").
-		Where("model_id in ?", modelIDs).
-		Find(&services); result.Error != nil {
-		return xfmt.Errorf("query meta services failed: %w", result.Error)
+	services, err := findMetaServicesForUiDepsFn(b, modelIDs)
+	if err != nil {
+		return xfmt.Errorf("query meta services failed: %w", err)
 	}
 
 	modelKeyByID := make(map[string]string)
@@ -2321,11 +2267,7 @@ func (b *WebModuleBuilder) persistUiResourceDefaultRoles(uiResources []*meta.UiR
 			continue
 		}
 		for _, roleCode := range parseJSONStrings(resource.DefaultRoles) {
-			code := strings.TrimSpace(roleCode)
-			if code == "" {
-				continue
-			}
-			roleCodeSet[code] = true
+			roleCodeSet[roleCode] = true
 		}
 	}
 
@@ -2774,15 +2716,13 @@ func (b *WebModuleBuilder) entryPointImports() []string {
 		moduleImports = append(moduleImports, importPath)
 	}
 
-	var installApplications []*meta.Application
-	if result := b.runtimeScope.Session().
-		Order("id DESC").
-		Find(&installApplications); result.Error != nil {
-		b.runtimeScope.Logger().Error("web entrypoint import applications lookup failed", "module_path", b.module.Path, "error", result.Error)
+	installApplications, err := findInstalledApplicationsForEntryImportsFn(b)
+	if err != nil {
+		b.runtimeScope.Logger().Error("web entrypoint import applications lookup failed", "module_path", b.module.Path, "error", err)
 		return moduleImports
 	}
 	for _, app := range installApplications {
-		_, workspaceWebDir, _, err := modulegenerator.WorkspaceGeneratedAPITargets(runtimeOptions.modulesPath, app.Name, runtimeOptions.defaultChoysumPath)
+		_, workspaceWebDir, _, err := webWorkspaceGeneratedAPITargetsFn(runtimeOptions.modulesPath, app.Name, runtimeOptions.defaultChoysumPath)
 		if err != nil {
 			continue
 		}

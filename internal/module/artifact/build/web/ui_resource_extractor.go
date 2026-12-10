@@ -283,9 +283,6 @@ func buildUiResources(module *meta.Module, decls *collectedUiDecls) ([]*meta.UiR
 			continue
 		}
 		norm := normalizeUiPath(r.UiPath)
-		if norm == "" {
-			continue
-		}
 		if !routePathSet[norm] {
 			decl := decls.declByID[r.Name]
 			return nil, warnings, newUiRuleError(

@@ -31,6 +31,15 @@ func restoreWebCoverageHooks(t *testing.T) {
 		appendImports   func(b *WebModuleBuilder, scriptContent string, extendsImports map[string]*parser.Import, currentImports map[string]*parser.Import) (string, error)
 		templateNode    func(b *WebModuleBuilder, result *parser.ParserResult, extendsResult *parser.ParserResult) (*html.Node, error)
 		styleNodes      func(b *WebModuleBuilder, result *parser.ParserResult, extendsResult *parser.ParserResult) ([]*html.Node, error)
+		reparseXPath    func(b *WebModuleBuilder, pathAlias map[string]string, virtualPath, scriptContent string) (*parser.ParserResult, error)
+		workspaceAPI    func(modulesPath, appName, defaultChoysumPath string) (string, string, string, error)
+		findRelations   func(b *WebModuleBuilder, moduleResourceIDs []string) ([]*meta.UiResource, error)
+		findModels      func(b *WebModuleBuilder) ([]*meta.Model, error)
+		findServices    func(b *WebModuleBuilder, modelIDs []string) ([]*meta.Service, error)
+		findByNames     func(b *WebModuleBuilder, moduleID string, names []string) ([]*meta.UiResource, error)
+		findByModule    func(b *WebModuleBuilder, moduleID string) ([]*meta.UiResource, error)
+		getNewExtends   func(b *WebModuleBuilder, buildResult *module.BuildResult, component *meta.Component) (*meta.Component, error)
+		findApps        func(b *WebModuleBuilder) ([]*meta.Application, error)
 	}{
 		webOsMkdirTempFn,
 		webOsReadFileFn,
@@ -42,6 +51,15 @@ func restoreWebCoverageHooks(t *testing.T) {
 		webAppendNewImportsFn,
 		webGetTemplateNodeFn,
 		webGetStyleNodesFn,
+		webReparseXPathScriptFn,
+		webWorkspaceGeneratedAPITargetsFn,
+		findUiResourcesByIDsForRelationsFn,
+		findGlobalMetaModelsForUiDepsFn,
+		findMetaServicesForUiDepsFn,
+		findModuleUiResourcesByNamesFn,
+		findModuleUiResourcesByModuleFn,
+		webGetNewExtendsFn,
+		findInstalledApplicationsForEntryImportsFn,
 	}
 	t.Cleanup(func() {
 		webOsMkdirTempFn = orig.mkdirTemp
@@ -54,6 +72,15 @@ func restoreWebCoverageHooks(t *testing.T) {
 		webAppendNewImportsFn = orig.appendImports
 		webGetTemplateNodeFn = orig.templateNode
 		webGetStyleNodesFn = orig.styleNodes
+		webReparseXPathScriptFn = orig.reparseXPath
+		webWorkspaceGeneratedAPITargetsFn = orig.workspaceAPI
+		findUiResourcesByIDsForRelationsFn = orig.findRelations
+		findGlobalMetaModelsForUiDepsFn = orig.findModels
+		findMetaServicesForUiDepsFn = orig.findServices
+		findModuleUiResourcesByNamesFn = orig.findByNames
+		findModuleUiResourcesByModuleFn = orig.findByModule
+		webGetNewExtendsFn = orig.getNewExtends
+		findInstalledApplicationsForEntryImportsFn = orig.findApps
 	})
 }
 

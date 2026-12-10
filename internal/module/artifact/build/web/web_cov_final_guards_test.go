@@ -540,7 +540,7 @@ func TestReplaceXPathComponentsDefaultSymbolFallback(t *testing.T) {
 	script := "export default { components: { Xpath } }"
 	out, err := b.replaceXPathComponents(script, &parser.PropertyNode{
 		Name: "", ValueText: "", Text: "", Start: -1, End: -1,
-	}, nil, map[string]*parser.Import{})
+	}, map[string]*parser.Import{"Extra": {}}, map[string]*parser.Import{})
 	if err != nil || !strings.Contains(out, "components:") {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
