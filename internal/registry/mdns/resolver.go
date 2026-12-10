@@ -31,7 +31,9 @@ func (r *mdnsResolver) ResolveNow(o resolver.ResolveNowOptions) {
 	r.cc.UpdateState(resolver.State{Addresses: addrs})
 }
 
-func (r *mdnsResolver) Close() {}
+func (r *mdnsResolver) Close() {
+	_ = r
+}
 
 type mdnsBuilder struct {
 	registry registry.Registry
