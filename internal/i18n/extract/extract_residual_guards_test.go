@@ -345,6 +345,158 @@ func TestExtractModuleRelAndWritePotSeams(t *testing.T) {
 	}
 }
 
+func TestASTSeamNilGuardBranches(t *testing.T) {
+	t.Parallel()
+	if bindingPatternElementsNodesFn(nil) != nil {
+		t.Fatal("nil binding pattern")
+	}
+	if bindingPatternElementsNodesFn(&tsast.BindingPattern{}) != nil {
+		t.Fatal("nil binding elements")
+	}
+	if objectLiteralPropertyNodesFn(nil) != nil {
+		t.Fatal("nil object literal")
+	}
+	if asObjectLiteralExpressionFn(&tsast.Node{Kind: tsast.KindIdentifier}) != nil {
+		t.Fatal("non-object literal")
+	}
+	if asPropertyAssignmentFn(&tsast.Node{Kind: tsast.KindIdentifier}) != nil {
+		t.Fatal("non property assignment")
+	}
+	if arrayLiteralExpressionFromNodeFn(nil) != nil {
+		t.Fatal("nil array literal node")
+	}
+}
+
+func TestRegisterTranslateBindingsEmptyObjectPattern(t *testing.T) {
+	t.Parallel()
+	ctx, err := tsgoctx.Parse(nil, "empty.ts", `const {} = createTranslate('m')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nameNode := ctx.Source.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
+	registerTranslateBindings(map[string]bool{}, map[string]bool{}, map[string]string{}, "", ctx, nameNode)
+}
+
+func TestParseOptionsEmptyObjectLiteral(t *testing.T) {
+	t.Parallel()
+	ctx, err := tsgoctx.Parse(nil, "empty-opt.ts", `const o = {}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	obj := ctx.Source.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+	if scope, ok := parseReferenceScope(ctx, obj); ok || scope != "" {
+		t.Fatalf("empty reference scope = %q %v", scope, ok)
+	}
+	if scope, kind := parseTranslateOptions(ctx, obj); scope != "" || kind != KindLiteral {
+		t.Fatalf("empty translate options = %q %q", scope, kind)
+	}
+	if scope := parseCreateTranslateOptions(ctx, obj); scope != "" {
+		t.Fatalf("empty create options = %q", scope)
+	}
+}
+
+func TestOptionWalkSkipsNonPropertyAssignmentProps(t *testing.T) {
+	ctx, err := tsgoctx.Parse(nil, "opts.ts", `const o = { scope: 'a', path: 'p', location: 'l' }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	obj := ctx.Source.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
+	prev := objectLiteralPropertyNodesFn
+	t.Cleanup(func() { objectLiteralPropertyNodesFn = prev })
+	objectLiteralPropertyNodesFn = func(*tsast.ObjectLiteralExpression) []*tsast.Node {
+		return []*tsast.Node{nil, {Kind: tsast.KindShorthandPropertyAssignment}}
+	}
+	parseReferenceScope(ctx, obj)
+	parseTranslateOptions(ctx, obj)
+	parseCreateTranslateOptions(ctx, obj)
+}
+
+func TestCollectModelActionsResidualBranches(t *testing.T) {
+	ctx, err := tsgoctx.Parse(nil, "ma.ts", `defineModelActions('m', {
+  entityTitle: _t('Ent'),
+  titles: {},
+  exclude: ['create'],
+})`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &scriptCollector{
+		opts:                   CollectOptions{ModuleName: "m", RelPath: "ma.ts"},
+		ctx:                    ctx,
+		translateIdents:        map[string]bool{"_t": true},
+		referenceIdents:        map[string]bool{},
+		translateDefaultScopes: map[string]string{},
+	}
+	call := findFirstCallExpr(ctx.Source)
+	c.collectModelActionsTerms(call, asCallExpressionFn(call))
+
+	prevProps := objectLiteralPropertyNodesFn
+	prevPA := asPropertyAssignmentFn
+	prevArr := arrayLiteralExpressionFromNodeFn
+	t.Cleanup(func() {
+		objectLiteralPropertyNodesFn = prevProps
+		asPropertyAssignmentFn = prevPA
+		arrayLiteralExpressionFromNodeFn = prevArr
+	})
+	objectLiteralPropertyNodesFn = func(obj *tsast.ObjectLiteralExpression) []*tsast.Node {
+		return append([]*tsast.Node{nil, {Kind: tsast.KindShorthandPropertyAssignment}}, prevProps(obj)...)
+	}
+	asPropertyAssignmentFn = func(prop *tsast.Node) *tsast.PropertyAssignment {
+		if prop != nil && prop.Kind == tsast.KindPropertyAssignment {
+			if pa := prevPA(prop); pa != nil && pa.Name() != nil {
+				if strings.TrimSpace(ctx.NodeText(pa.Name())) == "entityTitle" {
+					return nil
+				}
+			}
+		}
+		return prevPA(prop)
+	}
+	c.collectModelActionsTerms(call, asCallExpressionFn(call))
+
+	arrayLiteralExpressionFromNodeFn = func(*tsast.Node) *tsast.ArrayLiteralExpression { return nil }
+	c.collectModelActionsTerms(call, asCallExpressionFn(call))
+}
+
+func TestCollectModelActionsTitlePropertyGuards(t *testing.T) {
+	ctx, err := tsgoctx.Parse(nil, "titles.ts", `defineModelActions('m', { entityTitle: _t('E'), titles: { create: _t('Only'), edit: 'plain' } })`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &scriptCollector{
+		opts:                   CollectOptions{ModuleName: "m", RelPath: "titles.ts"},
+		ctx:                    ctx,
+		translateIdents:        map[string]bool{"_t": true},
+		referenceIdents:        map[string]bool{},
+		translateDefaultScopes: map[string]string{},
+	}
+	call := findFirstCallExpr(ctx.Source)
+	prevPA := asPropertyAssignmentFn
+	t.Cleanup(func() { asPropertyAssignmentFn = prevPA })
+	asPropertyAssignmentFn = func(prop *tsast.Node) *tsast.PropertyAssignment {
+		if prop != nil && prop.Kind == tsast.KindPropertyAssignment {
+			if pa := prevPA(prop); pa != nil && pa.Name() != nil {
+				if strings.TrimSpace(ctx.NodeText(pa.Name())) == "create" {
+					return nil
+				}
+			}
+		}
+		return prevPA(prop)
+	}
+	c.collectModelActionsTerms(call, asCallExpressionFn(call))
+}
+
+func TestParseCreateTranslateOptionsSkipsNonStringValues(t *testing.T) {
+	t.Parallel()
+	ctx, err := tsgoctx.Parse(nil, "cto.ts", `const x = createTranslate('m', { scope: 1, path: 'p', location: 'l', other: true })`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	obj := ctx.Source.Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer().AsCallExpression().Arguments.Nodes[1]
+	if scope := parseCreateTranslateOptions(ctx, obj); scope != "p@l" {
+		t.Fatalf("scope = %q", scope)
+	}
+}
+
 func TestCollectScriptBadStringLiteralFromParser(t *testing.T) {
 	t.Parallel()
 	ctx, err := tsgoctx.Parse(nil, "q.ts", `const s = "'";`)

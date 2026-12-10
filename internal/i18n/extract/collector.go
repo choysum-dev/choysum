@@ -49,6 +49,13 @@ var asPropertyAssignmentFn = func(prop *tsast.Node) *tsast.PropertyAssignment {
 	return prop.AsPropertyAssignment()
 }
 
+var arrayLiteralExpressionFromNodeFn = func(node *tsast.Node) *tsast.ArrayLiteralExpression {
+	if node == nil {
+		return nil
+	}
+	return node.AsArrayLiteralExpression()
+}
+
 var collectScriptParseFn = func(pathAlias map[string]string, fakePath, content string, forceTS bool) (*tsgoctx.ParseCtx, error) {
 	if forceTS {
 		return tsgoctx.ParseWithKind(pathAlias, fakePath, content, tscore.ScriptKindTS, true)
@@ -529,7 +536,7 @@ func (c *scriptCollector) collectModelActionsTerms(node *tsast.Node, callExpr *t
 			if init == nil || init.Kind != tsast.KindArrayLiteralExpression {
 				continue
 			}
-			arr := init.AsArrayLiteralExpression()
+			arr := arrayLiteralExpressionFromNodeFn(init)
 			if arr == nil || arr.Elements == nil {
 				continue
 			}
