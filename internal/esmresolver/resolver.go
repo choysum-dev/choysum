@@ -364,7 +364,7 @@ func (r *Resolver) Plugin() api.Plugin {
 		// prefix (e.g. "/pkg@ver/deno/..."). Check this cheap string pattern
 		// before falling back to os.Stat, avoiding a syscall for every
 		// absolute path that does not match the pattern.
-		parts := strings.SplitN(strings.TrimPrefix(path, "/"), "/", 2)
+		parts := resolverUpstreamInternalPathPartsFn(path)
 		if len(parts) == 0 {
 			return false
 		}
@@ -373,7 +373,7 @@ func (r *Resolver) Plugin() api.Plugin {
 			return false
 		}
 		// Exclude paths that exist as local files.
-		if _, err := os.Stat(path); err == nil {
+		if _, err := osStatEsmFn(path); err == nil {
 			return false
 		}
 		return true
@@ -967,7 +967,7 @@ func isLocalFilesystemPath(path string) bool {
 	}
 	first := strings.SplitN(strings.TrimPrefix(path, "/"), "/", 2)[0]
 	// Check if the file exists on disk (with or without extension).
-	if _, err := os.Stat(path); err == nil {
+	if _, err := osStatEsmFn(path); err == nil {
 		return true
 	}
 	// Common UNIX filesystem root directories indicate a local path.
@@ -1160,11 +1160,11 @@ func (r *Resolver) writeCache(cacheFile string, data []byte) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	tmpFile, err := os.CreateTemp(dir, filepath.Base(cacheFile)+"-*.tmp")
+	tmpFile, err := osCreateTempEsmFn(dir, filepath.Base(cacheFile)+"-*.tmp")
 	if err != nil {
 		return err
 	}
-	integrityTmp, err := os.CreateTemp(dir, filepath.Base(cacheFile)+".integrity-*.tmp")
+	integrityTmp, err := osCreateTempEsmFn(dir, filepath.Base(cacheFile)+".integrity-*.tmp")
 	if err != nil {
 		_ = tmpFile.Close()
 		_ = os.Remove(tmpFile.Name())
@@ -1207,13 +1207,13 @@ func (r *Resolver) writeCache(cacheFile string, data []byte) error {
 	}
 	integrityTmp = nil
 
-	if err := os.Rename(tmpPath, cacheFile); err != nil {
+	if err := osRenameEsmFn(tmpPath, cacheFile); err != nil {
 		return err
 	}
 	cleanupCacheTmp = false
 
 	integrityFile := cacheFile + ".integrity"
-	if err := os.Rename(integrityTmpPath, integrityFile); err != nil {
+	if err := osRenameEsmFn(integrityTmpPath, integrityFile); err != nil {
 		_ = os.Remove(cacheFile)
 		return err
 	}

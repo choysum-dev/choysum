@@ -58,17 +58,17 @@ func WriteLockfile(lockfilePath string, lock *EsmLockfile) error {
 	if lock.Packages == nil {
 		lock.Packages = make(map[string]LockEntry)
 	}
-	data, err := json.MarshalIndent(lock, "", "  ")
+	data, err := jsonMarshalIndentLockfileFn(lock, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal esm.lock: %w", err)
 	}
 	data = append(data, '\n')
 
 	dir := filepath.Dir(lockfilePath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := osMkdirAllEsmFn(dir, 0755); err != nil {
 		return fmt.Errorf("create esm.lock directory: %w", err)
 	}
-	tmpFile, err := os.CreateTemp(dir, filepath.Base(lockfilePath)+".tmp-*")
+	tmpFile, err := osCreateTempEsmFn(dir, filepath.Base(lockfilePath)+".tmp-*")
 	if err != nil {
 		return fmt.Errorf("create esm.lock tmp: %w", err)
 	}
@@ -80,11 +80,11 @@ func WriteLockfile(lockfilePath string, lock *EsmLockfile) error {
 			_ = tmpFile.Close()
 		}
 		if cleanup {
-			_ = os.Remove(tmpPath)
+			_ = osRemoveEsmFn(tmpPath)
 		}
 	}()
 
-	if err := tmpFile.Chmod(0644); err != nil {
+	if err := osChmodEsmFn(tmpFile.Name(), 0644); err != nil {
 		return fmt.Errorf("chmod esm.lock tmp: %w", err)
 	}
 	if _, err := tmpFile.Write(data); err != nil {
@@ -105,23 +105,23 @@ func WriteLockfile(lockfilePath string, lock *EsmLockfile) error {
 }
 
 func renameFileWithBackup(tmpPath, destPath string) error {
-	if err := os.Rename(tmpPath, destPath); err == nil {
+	if err := osRenameEsmFn(tmpPath, destPath); err == nil {
 		return nil
 	} else {
 		backupPath, hasBackup, backupErr := moveExistingFileToBackup(destPath)
 		if backupErr != nil {
 			return fmt.Errorf("%w (backup failed: %v)", err, backupErr)
 		}
-		if retryErr := os.Rename(tmpPath, destPath); retryErr != nil {
+		if retryErr := osRenameEsmFn(tmpPath, destPath); retryErr != nil {
 			if hasBackup {
-				if restoreErr := os.Rename(backupPath, destPath); restoreErr != nil {
+				if restoreErr := osRenameEsmFn(backupPath, destPath); restoreErr != nil {
 					return fmt.Errorf("%w (restore backup failed: %v)", retryErr, restoreErr)
 				}
 			}
 			return retryErr
 		}
 		if hasBackup {
-			if err := os.Remove(backupPath); err != nil && !os.IsNotExist(err) {
+			if err := osRemoveEsmFn(backupPath); err != nil && !os.IsNotExist(err) {
 				return fmt.Errorf("cleanup backup file: %w", err)
 			}
 		}
@@ -130,7 +130,7 @@ func renameFileWithBackup(tmpPath, destPath string) error {
 }
 
 func moveExistingFileToBackup(destPath string) (string, bool, error) {
-	info, err := os.Stat(destPath)
+	info, err := osStatEsmFn(destPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", false, nil
@@ -141,19 +141,19 @@ func moveExistingFileToBackup(destPath string) (string, bool, error) {
 		return "", false, fmt.Errorf("destination path is a directory")
 	}
 
-	backupFile, err := os.CreateTemp(filepath.Dir(destPath), filepath.Base(destPath)+".bak-*")
+	backupFile, err := osCreateTempEsmFn(filepath.Dir(destPath), filepath.Base(destPath)+".bak-*")
 	if err != nil {
 		return "", false, err
 	}
 	backupPath := backupFile.Name()
 	if err := backupFile.Close(); err != nil {
-		_ = os.Remove(backupPath)
+		_ = osRemoveEsmFn(backupPath)
 		return "", false, err
 	}
-	if err := os.Remove(backupPath); err != nil && !os.IsNotExist(err) {
+	if err := osRemoveEsmFn(backupPath); err != nil && !os.IsNotExist(err) {
 		return "", false, err
 	}
-	if err := os.Rename(destPath, backupPath); err != nil {
+	if err := osRenameEsmFn(destPath, backupPath); err != nil {
 		if os.IsNotExist(err) {
 			return "", false, nil
 		}
