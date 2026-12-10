@@ -30,8 +30,10 @@ func (*offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
 
 // Tests may override these type-fetch entry points.
 var (
-	fetchTypeDefinitionContext = esmresolver.FetchTypeDefinitionContext
-	ideToolingTypePackages     = esmresolver.IDEToolingTypePackages
+	fetchTypeDefinitionContext      = esmresolver.FetchTypeDefinitionContext
+	ideToolingTypePackages          = esmresolver.IDEToolingTypePackages
+	updateTsconfigPaths             = esmresolver.UpdateTsconfigPaths
+	ensureTsconfigCompilerTypeRoots = esmresolver.EnsureTsconfigCompilerTypeRoots
 )
 
 func newTypeFetchCmd(envGetter func() scope.Scope) *cobra.Command {
@@ -86,7 +88,7 @@ When <app> is specified, fetches types for that module only.`,
 			}
 
 			tsconfigPath := filepath.Join(modulesPath, "tsconfig.json")
-			if err := esmresolver.UpdateTsconfigPaths(tsconfigPath, nil); err != nil {
+			if err := updateTsconfigPaths(tsconfigPath, nil); err != nil {
 				return xfmt.Errorf("type-fetch: ensure modules tsconfig: %w", err)
 			}
 			cmd.Printf("Ensured tsconfig exists: %s\n", tsconfigPath)
@@ -367,14 +369,14 @@ When <app> is specified, fetches types for that module only.`,
 			cmd.Printf("Types directory: %s\n", typesDir)
 
 			// Update tsconfig paths for IDE support.
-			if err := esmresolver.UpdateTsconfigPaths(tsconfigPath, allResults); err != nil {
+			if err := updateTsconfigPaths(tsconfigPath, allResults); err != nil {
 				cmd.Printf("Warning: failed to update tsconfig paths: %v\n", err)
 			} else if len(allResults) > 0 {
 				cmd.Println("Updated tsconfig paths.")
 			} else {
 				cmd.Printf("Ensured tsconfig exists: %s\n", tsconfigPath)
 			}
-			if err := esmresolver.EnsureTsconfigCompilerTypeRoots(tsconfigPath, typesDir, compilerTypeRootLinks); err != nil {
+			if err := ensureTsconfigCompilerTypeRoots(tsconfigPath, typesDir, compilerTypeRootLinks); err != nil {
 				cmd.Printf("Warning: failed to update tsconfig typeRoots bridges: %v\n", err)
 			}
 
