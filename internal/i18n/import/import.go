@@ -123,10 +123,8 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 			return fmt.Errorf("import po: missing transaction session")
 		}
 
-		var existingRows []i18nmodels.TranslationTerm
-		if err := session.Table(tableName).
-			Where("module = ? AND lang = ?", module, lang).
-			Find(&existingRows).Error; err != nil {
+		existingRows, err := listExistingModuleTermsFn(session, tableName, module, lang)
+		if err != nil {
 			return fmt.Errorf("list existing terms: %w", err)
 		}
 		existingByKey := make(map[string]*i18nmodels.TranslationTerm, len(existingRows))
@@ -176,18 +174,18 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 				end = len(toUpdate)
 			}
 			batch := toUpdate[i:end]
-			if err := session.Table(tableName).Save(&batch).Error; err != nil {
+			if err := saveTranslationTermsFn(session, tableName, module, batch); err != nil {
 				return fmt.Errorf("update terms: %w", err)
 			}
 		}
 		if len(toCreate) > 0 {
-			if err := session.Table(tableName).CreateInBatches(toCreate, importBatchSize).Error; err != nil {
+			if err := createTranslationTermsFn(session, tableName, module, toCreate); err != nil {
 				return fmt.Errorf("create terms: %w", err)
 			}
 			stats.Upserted += len(toCreate)
 		}
 
-		langs, purged, err := purgeRetiredS7Terms(session, tableName, module)
+		langs, purged, err := purgeRetiredS7TermsFn(session, tableName, module)
 		if err != nil {
 			return err
 		}
@@ -208,7 +206,7 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 		}
 		affectedLangs[lang] = struct{}{}
 		for affectedLang := range affectedLangs {
-			if err := ts.WarmLanguage(affectedLang); err != nil {
+			if err := warmLanguageAfterImportFn(ts, affectedLang); err != nil {
 				return stats, fmt.Errorf("warm terminology cache for %s: %w", affectedLang, err)
 			}
 		}
@@ -218,6 +216,40 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 
 // Swapped in tests to force migrate failures without closing the DB.
 var migrateTranslationTermTable = i18nmodels.MigrateTranslationTermTable
+
+var listExistingModuleTermsFn = func(session *scope.Session, tableName, module, lang string) ([]i18nmodels.TranslationTerm, error) {
+	var existingRows []i18nmodels.TranslationTerm
+	err := session.Table(tableName).Where("module = ? AND lang = ?", module, lang).Find(&existingRows).Error
+	return existingRows, err
+}
+
+var saveTranslationTermsFn = func(session *scope.Session, tableName string, _ string, batch []i18nmodels.TranslationTerm) error {
+	return session.Table(tableName).Save(&batch).Error
+}
+
+var createTranslationTermsFn = func(session *scope.Session, tableName string, _ string, batch []i18nmodels.TranslationTerm) error {
+	const importBatchSize = 100
+	return session.Table(tableName).CreateInBatches(batch, importBatchSize).Error
+}
+
+var purgeRetiredS7TermsFn = purgeRetiredS7Terms
+
+var warmLanguageAfterImportFn = func(ts *store.TermStore, lang string) error {
+	return ts.WarmLanguage(lang)
+}
+
+var deleteModuleTermsQueryFn = func(session *scope.Session, tableName, module string) error {
+	return session.Table(tableName).Where("module = ?", module).
+		Unscoped().Delete(&i18nmodels.TranslationTerm{}).Error
+}
+
+var poGetDomainForParse = func(poObj *gotext.Po) *gotext.Domain {
+	return poObj.GetDomain()
+}
+
+var poCtxTranslationsFn = func(domain *gotext.Domain) map[string]map[string]*gotext.Translation {
+	return domain.GetCtxTranslations()
+}
 
 // ensureTranslationTermTable AutoMigrates {application}_translation_term so the
 // physical table matches Go TranslationTerm + meta.BaseModel before CreateInBatches.
@@ -229,16 +261,27 @@ func termLookupKey(scopeName, src, kind string) string {
 	return scopeName + "\x00" + src + "\x00" + kind
 }
 
-func purgeRetiredS7Terms(session *scope.Session, tableName, module string) (map[string]struct{}, int, error) {
+var purgeRetiredS7PluckLangsFn = func(session *scope.Session, tableName, module string) ([]string, error) {
 	var langs []string
-	baseQuery := session.Table(tableName).
-		Where("module = ? AND kind IN ?", module, retiredS7Kinds)
-	if err := baseQuery.Session(&gorm.Session{}).Distinct("lang").Pluck("lang", &langs).Error; err != nil {
+	baseQuery := session.Table(tableName).Where("module = ? AND kind IN ?", module, retiredS7Kinds)
+	err := baseQuery.Session(&gorm.Session{}).Distinct("lang").Pluck("lang", &langs).Error
+	return langs, err
+}
+
+var purgeRetiredS7DeleteFn = func(session *scope.Session, tableName, module string) (int64, error) {
+	baseQuery := session.Table(tableName).Where("module = ? AND kind IN ?", module, retiredS7Kinds)
+	result := baseQuery.Session(&gorm.Session{}).Unscoped().Delete(&i18nmodels.TranslationTerm{})
+	return result.RowsAffected, result.Error
+}
+
+func purgeRetiredS7Terms(session *scope.Session, tableName, module string) (map[string]struct{}, int, error) {
+	langs, err := purgeRetiredS7PluckLangsFn(session, tableName, module)
+	if err != nil {
 		return nil, 0, fmt.Errorf("list retired S7 term languages: %w", err)
 	}
-	result := baseQuery.Session(&gorm.Session{}).Unscoped().Delete(&i18nmodels.TranslationTerm{})
-	if result.Error != nil {
-		return nil, 0, fmt.Errorf("purge retired S7 terms: %w", result.Error)
+	rowsAffected, err := purgeRetiredS7DeleteFn(session, tableName, module)
+	if err != nil {
+		return nil, 0, fmt.Errorf("purge retired S7 terms: %w", err)
 	}
 	affected := make(map[string]struct{}, len(langs))
 	for _, affectedLang := range langs {
@@ -247,7 +290,7 @@ func purgeRetiredS7Terms(session *scope.Session, tableName, module string) (map[
 			affected[affectedLang] = struct{}{}
 		}
 	}
-	return affected, int(result.RowsAffected), nil
+	return affected, int(rowsAffected), nil
 }
 
 // parsePoTerms uses gotext Po.Parse for msgstr values and internal po.Parse for Kind
@@ -259,7 +302,7 @@ func parsePoTerms(poText []byte) (terms []poTerm, rejectedNoCtxt int, obsolete i
 
 	poObj := gotext.NewPo()
 	poObj.Parse(poText)
-	domain := poObj.GetDomain()
+	domain := poGetDomainForParse(poObj)
 	if domain == nil {
 		return nil, 0, obsolete
 	}
@@ -271,7 +314,7 @@ func parsePoTerms(poText []byte) (terms []poTerm, rejectedNoCtxt int, obsolete i
 		rejectedNoCtxt++
 	}
 
-	for ctx, byID := range domain.GetCtxTranslations() {
+	for ctx, byID := range poCtxTranslationsFn(domain) {
 		ctx = strings.TrimSpace(ctx)
 		for msgid, tr := range byID {
 			if msgid == "" || tr == nil {
@@ -392,8 +435,7 @@ func DeleteModuleTerms(runtimeScope scope.Scope, reg *store.Registry, applicatio
 	if !runtimeScope.Session().Migrator().HasTable(tableName) {
 		return nil
 	}
-	if err := runtimeScope.Session().Table(tableName).Where("module = ?", module).
-		Unscoped().Delete(&i18nmodels.TranslationTerm{}).Error; err != nil {
+	if err := deleteModuleTermsQueryFn(runtimeScope.Session(), tableName, module); err != nil {
 		return err
 	}
 	if reg != nil {
