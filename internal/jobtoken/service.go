@@ -31,6 +31,8 @@ type accessTokenIssuer interface {
 	CreateAccessTokenWithTTL(ctx context.Context, userID string, metadata map[string]interface{}, ttl time.Duration) (string, int64, error)
 }
 
+var jobTokenServiceMessageToMap = converter.MessageToMap
+
 // NewService creates a job token service bound to the given runtime scope and authenticator.
 func NewService(runtimeScope scope.Scope, authenticator auth.Authenticator) *Service {
 	return &Service{runtimeScope: runtimeScope, authenticator: authenticator}
@@ -90,7 +92,7 @@ func (s *Service) unaryHandler(methodDesc protoreflect.MethodDescriptor) grpc.Un
 			return nil, status.Error(codes.InvalidArgument, "unexpected request type")
 		}
 
-		reqMap, err := converter.MessageToMap(reqMsg)
+		reqMap, err := jobTokenServiceMessageToMap(reqMsg)
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, "failed to parse request")
 		}
