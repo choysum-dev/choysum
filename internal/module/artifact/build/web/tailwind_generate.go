@@ -305,7 +305,7 @@ func isChoyKitTailwindInputPath(webRoot, path string) bool {
 	case strings.HasPrefix(slash, "components/layout/"),
 		strings.HasPrefix(slash, "components/view/"),
 		strings.HasPrefix(slash, "components/field/"),
-		strings.HasPrefix(slash, "components/chatter/"):
+		strings.HasPrefix(slash, "components/comments/"):
 		// Legacy O*.vue cutover filter; a kit .ts helper that merely starts with
 		// "O" must not be dropped from candidate scanning.
 		if strings.HasPrefix(base, "O") && strings.EqualFold(filepath.Ext(base), ".vue") {
@@ -323,7 +323,7 @@ func isChoyKitTailwindInputPath(webRoot, path string) bool {
 			strings.HasPrefix(lowerBase, "html") ||
 			strings.HasPrefix(lowerBase, "json") ||
 			strings.HasPrefix(lowerBase, "properties") ||
-			strings.HasPrefix(lowerBase, "chatter") ||
+			strings.HasPrefix(lowerBase, "comments") ||
 			strings.HasPrefix(lowerBase, "kanban") ||
 			strings.HasPrefix(lowerBase, "pagination") ||
 			strings.HasPrefix(lowerBase, "search")

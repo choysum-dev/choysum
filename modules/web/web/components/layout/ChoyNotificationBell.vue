@@ -32,7 +32,7 @@ SPDX-License-Identifier: Apache-2.0
       {{ unreadCount ? `${unreadCount} unread notifications` : '' }}
     </span>
   </div>
-  <div v-else-if="caps.message" data-testid="inbox-engine" :class="props.class">
+  <div v-else-if="caps.message" data-testid="notification-bell-engine" :class="props.class">
     <DropdownMenu v-if="isAuthenticated" @update:open="handleVisibleChange">
       <DropdownMenuTrigger as-child>
         <button type="button" class="relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-1.5 text-foreground" :aria-label="_t('Notifications')">
@@ -107,11 +107,11 @@ import {
   choyNotificationBadgeText,
   choyNotificationUnreadCount
 } from './choyNotificationBellChrome';
-import { isChoyNotificationInboxMode } from './choyNotificationBellMode';
+import { isChoyNotificationBellLiveMode } from './choyNotificationBellMode';
 import {
-  useInjectedNotificationInbox,
-  type InboxNotificationRow
-} from '@/web/web/composables/chatter/useNotificationInbox';
+  useInjectedNotifications,
+  type NotificationRow
+} from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { formatUtcIso } from '@/web/web/utils/datetime';
 import { createTranslate } from '@/web/web/i18n';
@@ -131,7 +131,7 @@ const emit = defineEmits<{
   click: [];
 }>();
 
-const chromeMode = computed(() => !isChoyNotificationInboxMode(props.count));
+const chromeMode = computed(() => !isChoyNotificationBellLiveMode(props.count));
 const unreadCount = computed(() => choyNotificationUnreadCount(props.count));
 const badgeText = computed(() => choyNotificationBadgeText(unreadCount.value));
 const ariaLabel = computed(() => choyNotificationAriaLabel(props.label, unreadCount.value));
@@ -140,7 +140,7 @@ const isAuthenticated = ref(false);
 let stopAuthSubscribe: (() => void) | undefined;
 let disposed = false;
 
-const inbox = useInjectedNotificationInbox(() => caps.value.message && isAuthenticated.value);
+const inbox = useInjectedNotifications(() => caps.value.message && isAuthenticated.value);
 const { rows, loading, error, unreadCount: inboxUnreadCount, refresh, markRead, markAllRead, activate, deactivate } =
   inbox;
 
@@ -218,7 +218,7 @@ function handleVisibleChange(open: boolean) {
   }
 }
 
-function formatNotificationTitle(row: InboxNotificationRow): string {
+function formatNotificationTitle(row: NotificationRow): string {
   const model = typeof row.Model === 'string' ? row.Model.trim() : '';
   const resId = row.ResId != null ? String(row.ResId).trim() : '';
   if (model && resId) {
@@ -227,7 +227,7 @@ function formatNotificationTitle(row: InboxNotificationRow): string {
   return _t('New notification');
 }
 
-async function handleItemClick(row: InboxNotificationRow) {
+async function handleItemClick(row: NotificationRow) {
   if (row.Id == null || String(row.Id).trim() === '') return;
   if (row.IsRead !== true) {
     await markRead(String(row.Id));

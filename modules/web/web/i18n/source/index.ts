@@ -4,7 +4,7 @@
 import common from './common';
 import layout from './layout';
 import form from './form';
-import chatter from './chatter';
+import comments from './comments';
 
 /**
  * English source locale pack used as the baseline and default locale.
@@ -13,7 +13,7 @@ const sourceMessages = {
   common,
   layout,
   form,
-  chatter,
+  comments,
 };
 
 export default sourceMessages;

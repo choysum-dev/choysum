@@ -144,7 +144,7 @@ async function syncFollowRow(
 }
 
 /**
- * Record follower subscription for Chatter / notification fan-out.
+ * Record follower subscription for Comments / notification fan-out.
  * Table: message_follower.
  */
 @Model('Follower', {

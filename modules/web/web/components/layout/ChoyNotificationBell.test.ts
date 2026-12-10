@@ -5,7 +5,7 @@ import { h, nextTick, provide, reactive, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 import { useAuthStore } from '@/auth/web/stores/auth';
-import { UseNotificationInboxKey } from '@/web/web/composables/chatter/useNotificationInbox';
+import { UseNotificationsKey } from '@/web/web/composables/notifications/useNotifications';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import { ChoyActionAsKey } from '@/web/web/composables/choyActionAs';
 import {
@@ -166,7 +166,7 @@ describe('NotificationBell', () => {
   function inboxProvide(caps: { message: boolean; audit: boolean; document: boolean }) {
     return {
       [CollaborationCapsKey]: caps,
-      [UseNotificationInboxKey]: (enabled: () => boolean) => {
+      [UseNotificationsKey]: (enabled: () => boolean) => {
         void enabled();
         return {
           rows,
@@ -352,24 +352,24 @@ describe('NotificationBell', () => {
     });
     await flushPromises();
     expect(activate.calls.length).toBe(0);
-    expect(mounted.q('[data-testid=inbox-engine]')).toBeNull();
+    expect(mounted.q('[data-testid=notification-bell-engine]')).toBeNull();
 
     caps.message = true;
     await flushPromises();
     expect(activate.calls.length).toBeGreaterThan(0);
-    expect(mounted.q('[data-testid=inbox-engine]')).not.toBeNull();
+    expect(mounted.q('[data-testid=notification-bell-engine]')).not.toBeNull();
 
     const activatesAfterBind = activate.calls.length;
     const deactivatesBeforeUnbind = deactivate.calls.length;
     caps.message = false;
     await flushPromises();
     expect(deactivate.calls.length).toBeGreaterThan(deactivatesBeforeUnbind);
-    expect(mounted.q('[data-testid=inbox-engine]')).toBeNull();
+    expect(mounted.q('[data-testid=notification-bell-engine]')).toBeNull();
 
     caps.message = true;
     await flushPromises();
     expect(activate.calls.length).toBeGreaterThan(activatesAfterBind);
-    expect(mounted.q('[data-testid=inbox-engine]')).not.toBeNull();
+    expect(mounted.q('[data-testid=notification-bell-engine]')).not.toBeNull();
     mounted.unmount();
   });
 

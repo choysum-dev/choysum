@@ -94,7 +94,7 @@ func TestFeUnitPackageAndPathStubMatchers(t *testing.T) {
 		{"@/web/web/components/layout/ChoyPage.vue", "/x/ChoyPage.vue", page, "child", true},
 		{"@/web/web/components/layout/ChoyPage.vue", "/x/ChoyPage.vue", "", "child", true},
 		{"@/web/web/components/layout/ChoyHeader.vue", "/x/ChoyHeader.vue", page, "child", true},
-		{"./ChoyChatterMessageItem.vue", "/repo/modules/web/web/components/chatter/ChoyChatterMessageItem.vue", "/repo/modules/web/web/components/chatter/ChoyChatterMessageItem.test.ts", "", false},
+		{"./ChoyCommentItem.vue", "/repo/modules/web/web/components/comments/ChoyCommentItem.vue", "/repo/modules/web/web/components/comments/ChoyCommentItem.test.ts", "", false},
 		{"@/web/web/components/layout/ChoyHeader.vue", "/x/ChoyHeader.vue", "/other.ts", "", false},
 		{"./ChoyPage.vue", "/repo/modules/web/web/components/layout/ChoyPage.vue", "/repo/modules/web/web/components/layout/ChoyPageIoMenu.test.ts", "", false},
 		{"./PartnerFormView.vue", "/x/PartnerFormView.vue", page, "child", true},

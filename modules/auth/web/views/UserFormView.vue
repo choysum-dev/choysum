@@ -130,7 +130,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <template v-if="props.recordId" #footer>
-      <ChoyChatter
+      <ChoyComments
         :key="props.recordId"
         bind-store
         model="auth.User"
@@ -154,7 +154,7 @@ import type Company from '@/base/service/models/company';
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyChatter, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyImageField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySection, ChoySelectionField, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneIdField, ChoyManyToManyIdsTagsField} from '@/web';
+import { ChoyBooleanField, ChoyComments, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyImageField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySection, ChoySelectionField, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneIdField, ChoyManyToManyIdsTagsField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';

@@ -38,7 +38,7 @@ describe('ChoyFormView #footer', () => {
       slots: {
         default: () => h('div', { 'data-testid': 'form-fields' }, 'fields'),
         footer: () =>
-          h('div', { 'data-anchor': 'choy.chatter', 'data-testid': 'form-chatter' }, 'chatter'),
+          h('div', { 'data-anchor': 'choy.comments', 'data-testid': 'form-comments' }, 'comments'),
       },
     });
     await flushPromises();
@@ -46,13 +46,13 @@ describe('ChoyFormView #footer', () => {
     const footer = mounted.q('[data-slot="view-footer"]') as HTMLElement | null;
     expect(footer).not.toBeNull();
     expect(footer!.className).toContain('mx-[var(--choy-view-sheet-gutter)]');
-    const chatter = mounted.q('[data-testid="form-chatter"]') as HTMLElement | null;
+    const chatter = mounted.q('[data-testid="form-comments"]') as HTMLElement | null;
     expect(chatter).not.toBeNull();
     expect(chatter!.parentElement).toBe(footer);
 
     const sheet = mounted.q('[data-testid="form-sheet"]') as HTMLElement | null;
     expect(sheet).not.toBeNull();
-    expect(sheet!.querySelector('[data-testid="form-chatter"]')).toBeNull();
+    expect(sheet!.querySelector('[data-testid="form-comments"]')).toBeNull();
     expect(mounted.q('[data-testid="form-fields"]')).not.toBeNull();
     expect(sheet!.querySelector('[data-testid="form-fields"]')).not.toBeNull();
 
@@ -86,12 +86,12 @@ describe('ChoyFormView #footer', () => {
       slots: {
         default: () => h('div', { 'data-testid': 'form-fields' }, 'fields'),
         footer: () =>
-          h('div', { 'data-anchor': 'choy.chatter', 'data-testid': 'form-chatter' }, 'chatter'),
+          h('div', { 'data-anchor': 'choy.comments', 'data-testid': 'form-comments' }, 'comments'),
       },
     });
     await flushPromises();
     expect(mounted.q('[data-testid="form-jump-activity"]')).toBeNull();
-    expect(mounted.q('[data-testid="form-chatter"]')).not.toBeNull();
+    expect(mounted.q('[data-testid="form-comments"]')).not.toBeNull();
     mounted.unmount();
   });
 });

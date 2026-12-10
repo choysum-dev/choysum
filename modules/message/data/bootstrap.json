@@ -5,8 +5,8 @@
       "model": "MessageSubtype",
       "values": {
         "InternalName": "discussions",
-        "Name": "Discussions",
-        "Description": "Comments and general discussion on a record"
+        "Name": "Comments",
+        "Description": "Comments on a business record"
       }
     },
     {
