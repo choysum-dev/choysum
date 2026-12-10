@@ -1,0 +1,393 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
+
+#: service/models/follower.ts:225
+msgctxt "message.model.Follower.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/follower.ts:179
+msgctxt "message.model.Follower.fields"
+msgid "Model"
+msgstr "模型"
+
+#: service/models/follower.ts:190
+msgctxt "message.model.Follower.fields"
+msgid "Record"
+msgstr "记录"
+
+#: service/models/follower.ts:216
+msgctxt "message.model.Follower.fields"
+msgid "Subtype"
+msgstr "子类型"
+
+#: service/models/follower.ts:201
+msgctxt "message.model.Follower.fields"
+msgid "User"
+msgstr "用户"
+
+#: service/models/message.ts:283
+msgctxt "message.model.Message.fields"
+msgid "Attachment"
+msgstr "附件"
+
+#: service/models/message.ts:264
+msgctxt "message.model.Message.fields"
+msgid "Author"
+msgstr "作者"
+
+#: service/models/message.ts:236
+msgctxt "message.model.Message.fields"
+msgid "Body"
+msgstr "正文"
+
+#: service/models/message.ts:273
+msgctxt "message.model.Message.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/message.ts:245
+msgctxt "message.model.Message.fields"
+msgid "Model"
+msgstr "模型"
+
+#: service/models/message.ts:255
+msgctxt "message.model.Message.fields"
+msgid "Record"
+msgstr "记录"
+
+#: service/models/message.ts:229
+msgctxt "message.model.Message.fields"
+msgid "Type"
+msgstr "类型"
+
+#: service/models/message_subtype.ts:41
+msgctxt "message.model.MessageSubtype.fields"
+msgid "Description"
+msgstr "描述"
+
+#: service/models/message_subtype.ts:27
+msgctxt "message.model.MessageSubtype.fields"
+msgid "Internal Name"
+msgstr "内部名称"
+
+#: service/models/message_subtype.ts:35
+msgctxt "message.model.MessageSubtype.fields"
+msgid "Name"
+msgstr "名称"
+
+#: service/models/notification.ts:153
+msgctxt "message.model.Notification.fields"
+msgid "Author"
+msgstr "作者"
+
+#: service/models/notification.ts:161
+msgctxt "message.model.Notification.fields"
+msgid "Body preview"
+msgstr "正文预览"
+
+#: service/models/notification.ts:179
+msgctxt "message.model.Notification.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/notification.ts:125
+msgctxt "message.model.Notification.fields"
+msgid "Message"
+msgstr "消息"
+
+#: service/models/notification.ts:134
+msgctxt "message.model.Notification.fields"
+msgid "Model"
+msgstr "模型"
+
+#: service/models/notification.ts:170
+msgctxt "message.model.Notification.fields"
+msgid "Read"
+msgstr "已读"
+
+#: service/models/notification.ts:144
+msgctxt "message.model.Notification.fields"
+msgid "Record"
+msgstr "记录"
+
+#: service/models/notification.ts:115
+msgctxt "message.model.Notification.fields"
+msgid "User"
+msgstr "用户"
+
+#: web/menu/menus.ts:43
+msgctxt "web/menu/menus"
+msgid "Followers"
+msgstr "关注者"
+
+#: web/menu/menus.ts:31
+msgctxt "web/menu/menus"
+msgid "Messages"
+msgstr "消息"
+
+#: web/menu/menus.ts:37
+msgctxt "web/menu/menus"
+msgid "Notifications"
+msgstr "通知"
+
+#: web/menu/menus.ts:19
+msgctxt "web/menu/menus"
+msgid "Parameters"
+msgstr "参数"
+
+#: web/menu/menus.ts:49
+msgctxt "web/menu/menus"
+msgid "Subtypes"
+msgstr "子类型"
+
+#: web/menu/menus.ts:25
+msgctxt "web/menu/menus"
+msgid "Translations"
+msgstr "翻译"
+
+#: web/pages/FollowerList.vue:13
+msgctxt "web/pages/FollowerList"
+msgid "Followers"
+msgstr "关注者"
+
+#: web/pages/MessageList.vue:14
+msgctxt "web/pages/MessageList"
+msgid "Messages"
+msgstr "消息"
+
+#: web/pages/MessageSubtypeList.vue:13
+msgctxt "web/pages/MessageSubtypeList"
+msgid "Subtypes"
+msgstr "子类型"
+
+#: web/pages/NotificationList.vue:14
+msgctxt "web/pages/NotificationList"
+msgid "Notifications"
+msgstr "通知"
+
+#: web/route/routes.ts:145
+msgctxt "web/route/routes"
+msgid "Create Follower"
+msgstr "创建关注者"
+
+#: web/route/routes.ts:49
+msgctxt "web/route/routes"
+msgid "Create Message"
+msgstr "创建消息"
+
+#: web/route/routes.ts:97
+msgctxt "web/route/routes"
+msgid "Create Notification"
+msgstr "创建通知"
+
+#: web/route/routes.ts:193
+msgctxt "web/route/routes"
+msgid "Create Subtype"
+msgstr "创建子类型"
+
+#: web/route/routes.ts:130
+msgctxt "web/route/routes"
+msgid "Follower"
+msgstr "关注者"
+
+#: web/route/routes.ts:115
+msgctxt "web/route/routes"
+msgid "Followers"
+msgstr "关注者"
+
+#: web/route/routes.ts:34
+msgctxt "web/route/routes"
+msgid "Message"
+msgstr "消息"
+
+#: web/route/routes.ts:19
+msgctxt "web/route/routes"
+msgid "Messages"
+msgstr "消息"
+
+#: web/route/routes.ts:82
+msgctxt "web/route/routes"
+msgid "Notification"
+msgstr "通知"
+
+#: web/route/routes.ts:67
+msgctxt "web/route/routes"
+msgid "Notifications"
+msgstr "通知"
+
+#: web/route/routes.ts:211
+msgctxt "web/route/routes"
+msgid "Parameters"
+msgstr "参数"
+
+#: web/route/routes.ts:178
+msgctxt "web/route/routes"
+msgid "Subtype"
+msgstr "子类型"
+
+#: web/route/routes.ts:163
+msgctxt "web/route/routes"
+msgid "Subtypes"
+msgstr "子类型"
+
+#: web/route/routes.ts:227
+msgctxt "web/route/routes"
+msgid "Translations"
+msgstr "翻译"
+
+#: web/views/follower_actions.ts:10
+msgctxt "web/views/FollowerFormView"
+msgid "Copy Follower"
+msgstr "复制关注者"
+
+#: web/views/follower_actions.ts:10
+msgctxt "web/views/FollowerFormView"
+msgid "Create Follower"
+msgstr "创建关注者"
+
+#: web/views/follower_actions.ts:10
+msgctxt "web/views/FollowerFormView"
+msgid "Delete Follower"
+msgstr "删除关注者"
+
+#: web/views/follower_actions.ts:10
+msgctxt "web/views/FollowerFormView"
+msgid "Edit Follower"
+msgstr "编辑关注者"
+
+#: web/views/follower_actions.ts:11
+msgctxt "web/views/FollowerFormView"
+msgid "Follower"
+msgstr "关注者"
+
+#: web/views/FollowerFormView.vue:8
+msgctxt "web/views/FollowerFormView"
+msgid "Related Record"
+msgstr "关联记录"
+
+#: web/views/FollowerFormView.vue:21
+msgctxt "web/views/FollowerFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/FollowerFormView.vue:19
+msgctxt "web/views/FollowerFormView"
+msgid "Subscription"
+msgstr "订阅"
+
+#: web/views/MessageFormView.vue:36
+msgctxt "web/views/MessageFormView"
+msgid "Body"
+msgstr "正文"
+
+#: web/views/message_actions.ts:10
+msgctxt "web/views/MessageFormView"
+msgid "Copy Message"
+msgstr "复制消息"
+
+#: web/views/message_actions.ts:10
+msgctxt "web/views/MessageFormView"
+msgid "Create Message"
+msgstr "创建消息"
+
+#: web/views/message_actions.ts:10
+msgctxt "web/views/MessageFormView"
+msgid "Delete Message"
+msgstr "删除消息"
+
+#: web/views/message_actions.ts:10
+msgctxt "web/views/MessageFormView"
+msgid "Edit Message"
+msgstr "编辑消息"
+
+#: web/views/MessageFormView.vue:8 web/views/message_actions.ts:11
+msgctxt "web/views/MessageFormView"
+msgid "Message"
+msgstr "消息"
+
+#: web/views/MessageFormView.vue:25
+msgctxt "web/views/MessageFormView"
+msgid "Related Record"
+msgstr "关联记录"
+
+#: web/views/MessageFormView.vue:24
+msgctxt "web/views/MessageFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/message_subtype_actions.ts:10
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Copy Subtype"
+msgstr "复制子类型"
+
+#: web/views/message_subtype_actions.ts:10
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Create Subtype"
+msgstr "创建子类型"
+
+#: web/views/message_subtype_actions.ts:10
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Delete Subtype"
+msgstr "删除子类型"
+
+#: web/views/message_subtype_actions.ts:10
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Edit Subtype"
+msgstr "编辑子类型"
+
+#: web/views/MessageSubtypeFormView.vue:24
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Platform seed subtype; Internal Name cannot be changed."
+msgstr "平台种子子类型；内部名称不可修改。"
+
+#: web/views/MessageSubtypeFormView.vue:23
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/MessageSubtypeFormView.vue:8 web/views/message_subtype_actions.ts:11
+msgctxt "web/views/MessageSubtypeFormView"
+msgid "Subtype"
+msgstr "子类型"
+
+#: web/views/notification_actions.ts:10
+msgctxt "web/views/NotificationFormView"
+msgid "Copy Notification"
+msgstr "复制通知"
+
+#: web/views/notification_actions.ts:10
+msgctxt "web/views/NotificationFormView"
+msgid "Create Notification"
+msgstr "创建通知"
+
+#: web/views/notification_actions.ts:10
+msgctxt "web/views/NotificationFormView"
+msgid "Delete Notification"
+msgstr "删除通知"
+
+#: web/views/notification_actions.ts:10
+msgctxt "web/views/NotificationFormView"
+msgid "Edit Notification"
+msgstr "编辑通知"
+
+#: web/views/NotificationFormView.vue:8 web/views/notification_actions.ts:11
+msgctxt "web/views/NotificationFormView"
+msgid "Notification"
+msgstr "通知"
+
+#: web/views/NotificationFormView.vue:42
+msgctxt "web/views/NotificationFormView"
+msgid "Preview"
+msgstr "预览"
+
+#: web/views/NotificationFormView.vue:31
+msgctxt "web/views/NotificationFormView"
+msgid "Related Record"
+msgstr "关联记录"
+
+#: web/views/NotificationFormView.vue:23
+msgctxt "web/views/NotificationFormView"
+msgid "Required"
+msgstr "必填"
+
