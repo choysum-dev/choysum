@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { useRoute, useRouter } from 'vue-router';
 import type { NotificationRow } from '@/web/web/composables/notifications/useNotifications';
 import {
   resolveModelDetailTarget,
@@ -17,6 +18,32 @@ type RouteLike = {
   meta?: unknown;
   params?: Record<string, unknown>;
 };
+
+/**
+ * Resolve vue-router injects when available (product shell); empty when unit mounts omit the plugin.
+ */
+export function tryResolveVueRouter(
+  useRouterFn: typeof useRouter = useRouter,
+  useRouteFn: typeof useRoute = useRoute
+): { router?: RouterLike; route?: RouteLike } {
+  try {
+    return { router: useRouterFn() as RouterLike, route: useRouteFn() as RouteLike };
+  } catch {
+    return {};
+  }
+}
+
+/** Best-effort MarkRead: swallow errors so navigation can still proceed. */
+export async function markNotificationReadBestEffort(
+  markRead: (id: string) => Promise<unknown>,
+  id: string
+): Promise<void> {
+  try {
+    await markRead(id);
+  } catch {
+    // Mark-read is best-effort; callers still navigate.
+  }
+}
 
 /** Title: BodyPreview when present, else model/resId fallback, else generic. */
 export function formatNotificationTitle(

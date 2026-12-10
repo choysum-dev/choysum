@@ -89,7 +89,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { Bell } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import Badge from '../vendor/ui/badge/Badge.vue';
 import Button from '../vendor/ui/button/Button.vue';
 import DropdownMenu from '../vendor/ui/dropdown-menu/DropdownMenu.vue';
@@ -117,7 +116,9 @@ import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCa
 import {
   formatNotificationMeta,
   formatNotificationTitle,
+  markNotificationReadBestEffort,
   openNotificationRecord,
+  tryResolveVueRouter,
 } from './choyNotificationBellHelpers';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -125,14 +126,7 @@ defineOptions({ name: 'ChoyNotificationBell', inheritAttrs: false });
 
 const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyNotificationBell' });
 const caps = useReactiveCollaborationCaps();
-let router: ReturnType<typeof useRouter> | undefined;
-let route: ReturnType<typeof useRoute> | undefined;
-try {
-  router = useRouter();
-  route = useRoute();
-} catch {
-  // Unit mounts may omit vue-router; openNotificationRecord becomes a no-op.
-}
+const { router, route } = tryResolveVueRouter();
 
 const props = defineProps<{
   class?: ClassValue;
@@ -234,11 +228,7 @@ function handleVisibleChange(open: boolean) {
 async function handleItemClick(row: NotificationRow) {
   if (row.Id == null || String(row.Id).trim() === '') return;
   if (row.IsRead !== true) {
-    try {
-      await markRead(String(row.Id));
-    } catch {
-      // Mark-read is best-effort; still navigate.
-    }
+    await markNotificationReadBestEffort(markRead, String(row.Id));
   }
   openNotificationRecord({ row, router, route });
 }

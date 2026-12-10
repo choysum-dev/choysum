@@ -9,7 +9,9 @@ import {
 import {
   formatNotificationMeta,
   formatNotificationTitle,
+  markNotificationReadBestEffort,
   openNotificationRecord,
+  tryResolveVueRouter,
 } from './choyNotificationBellHelpers';
 
 const t = (src: string, ...args: unknown[]) => {
@@ -110,5 +112,37 @@ describe('choyNotificationBellHelpers', () => {
       } as any,
       route: {},
     });
+  });
+
+  test('tryResolveVueRouter returns empty when inject throws', () => {
+    expect(
+      tryResolveVueRouter(
+        (() => {
+          throw new Error('no router');
+        }) as any,
+        (() => {
+          throw new Error('no route');
+        }) as any
+      )
+    ).toEqual({});
+  });
+
+  test('tryResolveVueRouter returns inject results when available', () => {
+    const router = { push: () => undefined };
+    const route = { meta: {}, params: {} };
+    expect(
+      tryResolveVueRouter((() => router) as any, (() => route) as any)
+    ).toEqual({ router, route });
+  });
+
+  test('markNotificationReadBestEffort swallows markRead failures', async () => {
+    await markNotificationReadBestEffort(async () => {
+      throw new Error('mark failed');
+    }, 'n1');
+    let called = false;
+    await markNotificationReadBestEffort(async id => {
+      called = id === 'n2';
+    }, 'n2');
+    expect(called).toBe(true);
   });
 });
