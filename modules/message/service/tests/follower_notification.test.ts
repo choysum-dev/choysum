@@ -1149,7 +1149,13 @@ test('message.Follower: SearchDiscussions marks unread and MarkSeen clears the t
         item => String(item.Model) === model && String(item.ResId) === resId
       );
       expect(unreadHere).toHaveLength(0);
-      expect(await Follower.MarkSeen({ Model: model, ResId: uid('missing'), MessageId: messageId })).toBe(false);
+      let missingErr: unknown;
+      try {
+        await Follower.MarkSeen({ Model: model, ResId: uid('missing'), MessageId: messageId });
+      } catch (e) {
+        missingErr = e;
+      }
+      expect(isMessageError(missingErr)).toBe(true);
     });
   } finally {
     __setMessagePublishTipForTest(undefined);
@@ -1178,6 +1184,61 @@ test('message.Follower: MarkSeen rejects a message from another record', async (
         err = e;
       }
       expect(isMessageError(err)).toBe(true);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Follower: MarkSeen of an older message keeps later notifications unread', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+    let firstId = '';
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const first = await Message.Post({ Model: model, ResId: resId, Body: 'first' });
+      firstId = String((first as any).Id);
+    });
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      expect(await Follower.MarkSeen({ Model: model, ResId: resId, MessageId: firstId })).toBe(true);
+    });
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      await Message.Post({ Model: model, ResId: resId, Body: 'second' });
+    });
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      expect(await Follower.MarkSeen({ Model: model, ResId: resId, MessageId: firstId })).toBe(true);
+      const rows = await Follower.SearchDiscussions();
+      const row = rows.find(item => item.Model === model && item.ResId === resId);
+      expect(row?.Unread).toBe(true);
+      const unreadHere = (await Notification.SearchInbox({ unreadOnly: true })).filter(
+        item => String(item.Model) === model && String(item.ResId) === resId
+      );
+      expect(unreadHere.length).toBeGreaterThan(0);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Follower: SearchDiscussions and MarkAllSeen include follows past the first page', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const ids: string[] = [];
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      for (let i = 0; i < 201; i++) {
+        const resId = uid('pg');
+        ids.push(resId);
+        await Follower.Follow({ Model: model, ResId: resId });
+      }
+      const rows = await Follower.SearchDiscussions();
+      const found = rows.filter(item => item.Model === model && ids.includes(item.ResId));
+      expect(found.length).toBe(201);
+      await Follower.MarkAllSeen();
     });
   } finally {
     __setMessagePublishTipForTest(undefined);

@@ -87,6 +87,8 @@ test('chatSessionTimeLabel: relative today and absolute older days', () => {
   expect(chatSessionTimeLabel('2026-03-10T12:00:00', now)).toEqual({ kind: 'hours', n: 3 });
   expect(chatSessionTimeLabel('2026-03-09T09:05:00', now).kind).toBe('absolute');
   expect(chatSessionTimeLabel('2026-03-10T16:00:00', now).kind).toBe('absolute');
+  const justAfterMidnight = new Date('2026-03-10T00:10:00');
+  expect(chatSessionTimeLabel('2026-03-09T23:50:00', justAfterMidnight).kind).toBe('absolute');
 });
 
 test('previewChatBody: collapses and truncates', () => {

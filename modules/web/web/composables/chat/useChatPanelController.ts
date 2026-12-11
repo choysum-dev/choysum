@@ -239,6 +239,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const panelView = ref<'messages' | 'assistant'>('messages');
   let sessionsRequestId = 0;
   let threadRequestId = 0;
+  let sessionsRefreshError = '';
+  let threadRefreshError = '';
   let peerRequestId = 0;
   let sessionsRefreshInflight = 0;
   let sessionsRefreshWaiters: Array<() => void> = [];
@@ -484,6 +486,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (requestId !== sessionsRequestId) return false;
       sessions.value = rememberLocalSessionState(nextSessions, mutationAtStart);
       sessionsLoaded.value = true;
+      if (background && sessionsRefreshError && error.value === sessionsRefreshError) error.value = '';
+      sessionsRefreshError = '';
 
       const pinnedChannelId = selectedChannelId.value;
       if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
@@ -538,6 +542,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     } catch (err) {
       if (requestId !== sessionsRequestId) return false;
       error.value = err instanceof Error ? err.message : String(err);
+      if (background) sessionsRefreshError = error.value;
       if (!background) {
         sessions.value = [];
         sessionsLoaded.value = false;
@@ -549,6 +554,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   }
 
   function resetSessionCache(): void {
+    sessionsRequestId += 1;
+    threadRequestId += 1;
+    loadingSessions.value = false;
+    loadingThread.value = false;
     sessions.value = [];
     sessionsLoaded.value = false;
     messages.value = [];
@@ -696,10 +705,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       }
       authorLabels.value = next;
       await markSeenLatest(channelId, memberId, messages.value);
+      if (background && threadRefreshError && error.value === threadRefreshError) error.value = '';
+      threadRefreshError = '';
       return true;
     } catch (err) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       error.value = err instanceof Error ? err.message : String(err);
+      if (background) threadRefreshError = error.value;
       if (!background) {
         messages.value = [];
         authorLabels.value = {};

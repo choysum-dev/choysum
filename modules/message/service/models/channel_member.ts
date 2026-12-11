@@ -351,10 +351,18 @@ export default class ChannelMember extends BaseModel {
         message: 'MarkAllSeen requires a user identity',
       });
     }
-    const rows = await ChannelMember.Search(
-      { And: [['UserId', '=', userId]] },
-      { fields: ['Id', 'ChannelId'], limit: 200 }
-    );
+    const rows: ChannelMember[] = [];
+    const limit = 200;
+    let offset = 0;
+    for (;;) {
+      const page = await ChannelMember.Search(
+        { And: [['UserId', '=', userId]] },
+        { fields: ['Id', 'ChannelId'], limit, offset, orderBy: { field: 'Id', order: 'asc' } }
+      );
+      rows.push(...(page as ChannelMember[]));
+      if (page.length < limit || offset >= 9800) break;
+      offset += limit;
+    }
     let updated = 0;
     for (const row of rows) {
       const id = String((row as ChannelMember).Id || '').trim();

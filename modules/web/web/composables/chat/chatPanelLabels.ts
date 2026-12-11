@@ -94,12 +94,12 @@ export function chatSessionTimeLabel(value: unknown, now = new Date()): ChatSess
   const date = asDate(value);
   if (!date) return { kind: 'empty' };
   const diff = now.getTime() - date.getTime();
-  if (diff >= 0 && diff < 60_000) return { kind: 'justNow' };
-  if (diff >= 0 && diff < 60 * 60_000) return { kind: 'minutes', n: Math.max(1, Math.floor(diff / 60_000)) };
   const sameDay =
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
+  if (sameDay && diff >= 0 && diff < 60_000) return { kind: 'justNow' };
+  if (sameDay && diff >= 0 && diff < 60 * 60_000) return { kind: 'minutes', n: Math.max(1, Math.floor(diff / 60_000)) };
   if (sameDay && diff >= 0) return { kind: 'hours', n: Math.max(1, Math.floor(diff / 3_600_000)) };
   return { kind: 'absolute', text: formatChatSessionTime(value, now) };
 }

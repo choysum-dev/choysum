@@ -86,6 +86,7 @@ SPDX-License-Identifier: Apache-2.0
             data-test="chat-panel-sections"
             role="tablist"
             aria-orientation="vertical"
+            @keydown="onSectionKeydown"
           >
             <button
               v-if="caps.chat"
@@ -94,6 +95,8 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'chats' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'chats'"
+              aria-controls="chat-panel-section-body"
+              id="chat-section-tab-chats"
               :aria-label="sectionAriaLabel(_t('Chats'), unreadChatsCount)"
               data-test="chat-section-chats"
               @click="panelSection = 'chats'"
@@ -117,6 +120,8 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'channels' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'channels'"
+              aria-controls="chat-panel-section-body"
+              id="chat-section-tab-channels"
               :aria-label="sectionAriaLabel(_t('Channels'), unreadChannelsCount)"
               data-test="chat-section-channels"
               @click="panelSection = 'channels'"
@@ -139,6 +144,8 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'comments' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'comments'"
+              aria-controls="chat-panel-section-body"
+              id="chat-section-tab-comments"
               :aria-label="sectionAriaLabel(_t('Comments'), unreadCommentsCount)"
               data-test="chat-section-comments"
               @click="showCommentsSection"
@@ -251,7 +258,14 @@ SPDX-License-Identifier: Apache-2.0
           </div>
 
           <!-- Session list -->
-          <div v-else-if="panelSection !== 'comments'" class="flex min-h-0 flex-1 flex-col" data-test="chat-session-list">
+          <div
+            v-else-if="panelSection !== 'comments'"
+            id="chat-panel-section-body"
+            role="tabpanel"
+            :aria-labelledby="panelSection === 'channels' ? 'chat-section-tab-channels' : 'chat-section-tab-chats'"
+            class="flex min-h-0 flex-1 flex-col"
+            data-test="chat-session-list"
+          >
             <div class="flex shrink-0 items-center gap-1.5 px-2 pt-2" data-test="chat-session-filter-wrap">
               <Input
                 id="chat-session-filter"
@@ -275,7 +289,7 @@ SPDX-License-Identifier: Apache-2.0
                 <Plus class="size-4" />
               </Button>
             </div>
-            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="tablist" :aria-label="_t('Unread only')">
+            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="group" :aria-label="_t('Unread only')">
               <button
                 type="button"
                 class="rounded-full px-2 py-0.5 text-[11px]"
@@ -396,7 +410,14 @@ SPDX-License-Identifier: Apache-2.0
               </div>
             </div>
           </div>
-          <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-comments-list">
+          <div
+            v-else
+            id="chat-panel-section-body"
+            role="tabpanel"
+            aria-labelledby="chat-section-tab-comments"
+            class="flex min-h-0 flex-1 flex-col"
+            data-test="chat-comments-list"
+          >
             <div class="shrink-0 px-2 pt-2">
               <Input
                 id="chat-comments-filter"
@@ -407,7 +428,7 @@ SPDX-License-Identifier: Apache-2.0
                 data-test="chat-comments-filter"
               />
             </div>
-            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="tablist" :aria-label="_t('Unread only')">
+            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="group" :aria-label="_t('Unread only')">
               <button
                 type="button"
                 class="rounded-full px-2 py-0.5 text-[11px]"
@@ -904,6 +925,10 @@ let inboxGeneration = 0;
 let inboxRefreshInflight = false;
 let inboxRefreshAgain = false;
 let discussionsRequestId = 0;
+let discussionOpenId = 0;
+let threadDirty = false;
+const timeNow = ref(Date.now());
+let timeTimer: ReturnType<typeof setInterval> | undefined;
 const selectedDiscussion = ref<DiscussionRow | null>(null);
 const discussionMessages = ref<ChatMessageRow[]>([]);
 const discussionAuthorLabels = ref<Record<string, string>>({});
@@ -937,6 +962,9 @@ function resetPanelForCompanyScopeChange(): void {
   resetSessionCache();
   discussions.value = [];
   discussionsLoaded.value = false;
+  discussionsRequestId += 1;
+  discussionOpenId += 1;
+  loadingDiscussions.value = false;
   sessionsDirty.value = false;
   discussionsDirty.value = false;
   selectedDiscussion.value = null;
@@ -1008,9 +1036,13 @@ const tipModel = computed(() => (open.value && selectedChannelId.value ? CHANNEL
 const tipResId = computed(() => (open.value ? selectedChannelId.value || undefined : undefined));
 
 useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
-  await refreshSessions({ background: sessionsLoaded.value });
-  if (sessionsLoaded.value) sessionsDirty.value = false;
-  if (selectedChannelId.value) await refreshThread({ background: true });
+  const generation = inboxGeneration;
+  const ok = await refreshSessions({ background: sessionsLoaded.value });
+  if (ok && generation === inboxGeneration) sessionsDirty.value = false;
+  if (selectedChannelId.value) {
+    const threadOk = await refreshThread({ background: true });
+    threadDirty = !threadOk;
+  }
 });
 
 async function refreshInboxLists(background: boolean): Promise<void> {
@@ -1025,12 +1057,14 @@ async function refreshInboxLists(background: boolean): Promise<void> {
       background && sessionsLoaded.value ? { background: true } : undefined
     );
     if (sessionsOk && generation === inboxGeneration) sessionsDirty.value = false;
+    if (generation !== inboxGeneration) return;
     const discussionsOk = await refreshDiscussions({
       background: background && discussionsLoaded.value,
     });
     if (discussionsOk && generation === inboxGeneration) discussionsDirty.value = false;
     if (open.value && selectedChannelId.value) {
-      await refreshThread(messages.value.length > 0 ? { background: true } : undefined);
+      const threadOk = await refreshThread(messages.value.length > 0 ? { background: true } : undefined);
+      threadDirty = !threadOk;
     }
   } finally {
     inboxRefreshInflight = false;
@@ -1063,6 +1097,12 @@ const inboxTips = useInjectedChatInboxTips({
 });
 
 function resetInboxCacheState(): void {
+  inboxGeneration += 1;
+  discussionsRequestId += 1;
+  discussionOpenId += 1;
+  loadingDiscussions.value = false;
+  loadingDiscussionThread.value = false;
+  threadDirty = false;
   sessionsDirty.value = false;
   discussionsDirty.value = false;
   inboxStale.value = false;
@@ -1080,9 +1120,16 @@ async function refreshOnOpen(): Promise<void> {
     const ok = await refreshSessions(sessionsLoaded.value ? { background: true } : undefined);
     if (ok && generation === inboxGeneration) sessionsDirty.value = false;
   }
+  if (
+    panelSection.value === 'comments' &&
+    (!discussionsLoaded.value || discussionsDirty.value || inboxStale.value)
+  ) {
+    await refreshDiscussions({ background: discussionsLoaded.value });
+  }
   if (!selectedChannelId.value) return;
-  if (hadMessages && !dirtyBefore) return;
-  await refreshThread(hadMessages ? { background: true } : undefined);
+  if (hadMessages && !dirtyBefore && !threadDirty) return;
+  const threadOk = await refreshThread(hadMessages ? { background: true } : undefined);
+  threadDirty = !threadOk;
 }
 
 const filteredSessions = computed(() => {
@@ -1176,13 +1223,25 @@ function discussionHref(item: DiscussionRow): string {
   return typeof to === 'string' ? to : '';
 }
 
+function onSectionKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const order = (caps.value.chat ? (['chats', 'channels', 'comments'] as const) : (['comments'] as const)).slice();
+  const index = order.indexOf(panelSection.value);
+  if (index < 0) return;
+  event.preventDefault();
+  const nextIndex = event.key === 'ArrowDown' ? (index + 1) % order.length : (index - 1 + order.length) % order.length;
+  const next = order[nextIndex];
+  if (next === 'comments') void showCommentsSection();
+  else if (next) panelSection.value = next;
+}
+
 function sectionAriaLabel(label: string, count: number): string {
   if (count <= 0) return label;
   return `${label} ${count}`;
 }
 
 function sessionTimeText(value: unknown): string {
-  const label = chatSessionTimeLabel(value);
+  const label = chatSessionTimeLabel(value, new Date(timeNow.value));
   if (label.kind === 'justNow') return _t('Just now');
   if (label.kind === 'minutes') return _t('%s min ago', label.n);
   if (label.kind === 'hours') return _t('%s h ago', label.n);
@@ -1210,10 +1269,10 @@ async function markDiscussionRead(item: DiscussionRow): Promise<void> {
   if (!item.Unread || !messageId) return;
   try {
     const store = getFollowerStore();
-    if (typeof store.MarkSeen === 'function') {
-      await store.MarkSeen({ Model: item.Model, ResId: item.ResId, MessageId: messageId });
-    }
-    item.Unread = false;
+    if (typeof store.MarkSeen !== 'function') return;
+    const marked = await store.MarkSeen({ Model: item.Model, ResId: item.ResId, MessageId: messageId });
+    if (marked) item.Unread = false;
+    else await refreshDiscussions({ background: discussionsLoaded.value });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   }
@@ -1222,9 +1281,8 @@ async function markDiscussionRead(item: DiscussionRow): Promise<void> {
 function openDiscussionRecord(item: DiscussionRow, event: MouseEvent): void {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const to = discussionDetailTarget(item);
-  if (to == null) return;
   const router = chatRouter;
-  if (!router) return;
+  if (to == null || !router) return;
   openRelatedRecord({ router, to: to as string | Record<string, unknown> });
   open.value = false;
 }
@@ -1235,9 +1293,8 @@ function onOpenDiscussionRecord(event: MouseEvent): void {
   // Keep record navigation inside the SPA so a full document load does not drop the session.
   event.preventDefault();
   const to = discussionDetailTarget(selectedDiscussion.value);
-  if (to == null) return;
   const router = chatRouter;
-  if (!router) return;
+  if (to == null || !router) return;
   openRelatedRecord({ router, to: to as string | Record<string, unknown> });
   open.value = false;
 }
@@ -1248,12 +1305,9 @@ function discussionAuthorLabel(row: ChatMessageRow): string {
   return discussionAuthorLabels.value[uid] || uid;
 }
 
-async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<void> {
+async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<Record<string, string>> {
   const ids = [...new Set(rows.map(row => String(row.AuthorUid || '').trim()).filter(Boolean))];
-  if (ids.length === 0) {
-    discussionAuthorLabels.value = {};
-    return;
-  }
+  if (ids.length === 0) return {};
   try {
     const users = await getChatChannelStore().SearchChatPeers({ Ids: ids, Limit: ids.length });
     const next: Record<string, string> = {};
@@ -1264,13 +1318,14 @@ async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<void> {
       const username = String(user.Username || '').trim();
       if (username) next[username] = chatUserLabel(user, username);
     }
-    discussionAuthorLabels.value = next;
+    return next;
   } catch {
-    discussionAuthorLabels.value = {};
+    return {};
   }
 }
 
 async function openDiscussion(item: DiscussionRow): Promise<void> {
+  const request = ++discussionOpenId;
   selectedDiscussion.value = item;
   panelSection.value = 'comments';
   loadingDiscussionThread.value = true;
@@ -1283,27 +1338,35 @@ async function openDiscussion(item: DiscussionRow): Promise<void> {
       'CreatedAt',
       'Type',
     ]);
-    discussionMessages.value = Array.isArray(rows) ? rows : [];
-    await refreshDiscussionAuthors(discussionMessages.value);
-    const last = discussionMessages.value[discussionMessages.value.length - 1];
+    if (request !== discussionOpenId) return;
+    const loaded = Array.isArray(rows) ? rows : [];
+    discussionMessages.value = loaded;
+    const labels = await refreshDiscussionAuthors(loaded);
+    if (request !== discussionOpenId) return;
+    discussionAuthorLabels.value = labels;
+    const last = loaded[loaded.length - 1];
     const messageId = String(last?.Id || item.LastMessageId || '').trim();
     const store = getFollowerStore();
     if (messageId && typeof store.MarkSeen === 'function') {
-      await store.MarkSeen({ Model: item.Model, ResId: item.ResId, MessageId: messageId });
-      item.Unread = false;
+      const marked = await store.MarkSeen({ Model: item.Model, ResId: item.ResId, MessageId: messageId });
+      if (request !== discussionOpenId) return;
+      if (marked) item.Unread = false;
     }
   } catch (err) {
+    if (request !== discussionOpenId) return;
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loadingDiscussionThread.value = false;
+    if (request === discussionOpenId) loadingDiscussionThread.value = false;
   }
 }
 
 function closeDiscussion(): void {
+  discussionOpenId += 1;
   selectedDiscussion.value = null;
   discussionMessages.value = [];
   discussionAuthorLabels.value = {};
   discussionDraft.value = '';
+  loadingDiscussionThread.value = false;
   void refreshDiscussions();
 }
 
@@ -1320,8 +1383,10 @@ async function submitDiscussionReply(): Promise<void> {
   postingDiscussion.value = true;
   try {
     await getChatMessageStore().Post({ Model: item.Model, ResId: item.ResId, Body: body });
-    discussionDraft.value = '';
-    await openDiscussion(item);
+    if (selectedDiscussion.value === item) {
+      discussionDraft.value = '';
+      await openDiscussion(item);
+    }
     await refreshDiscussions({ background: discussionsLoaded.value });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -1331,17 +1396,19 @@ async function submitDiscussionReply(): Promise<void> {
 }
 
 async function markAllRead(): Promise<void> {
+  let failure: unknown;
   try {
     const followers = getFollowerStore();
     if (typeof followers.MarkAllSeen === 'function') await followers.MarkAllSeen();
     const members = getChatChannelMemberStore();
     if (caps.value.chat && typeof members.MarkAllSeen === 'function') await members.MarkAllSeen();
     await getNotificationStore().MarkAllRead();
-    await refreshSessions();
-    await refreshDiscussions();
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    failure = err;
   }
+  await refreshSessions();
+  await refreshDiscussions();
+  if (failure) error.value = failure instanceof Error ? failure.message : String(failure);
 }
 
 async function openDiscussionByHost(model: string, resId: string): Promise<void> {
@@ -1370,7 +1437,15 @@ const threadTimeline = computed(() => buildChatTimeline(messages.value));
 
 watch(open, next => {
   void onPanelOpenChange(next);
-  if (next) void refreshOnOpen();
+  if (timeTimer) clearInterval(timeTimer);
+  timeTimer = undefined;
+  if (next) {
+    timeNow.value = Date.now();
+    timeTimer = setInterval(() => {
+      timeNow.value = Date.now();
+    }, 30_000);
+    void refreshOnOpen();
+  }
   if (!next) {
     closePeoplePicker();
     sessionFilter.value = '';
@@ -1572,7 +1647,11 @@ async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Pr
   if (!isAuthenticated.value) return;
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
+  const previousChannel = selectedChannelId.value;
   await onPickPeer(peer, isCurrent);
+  if (selectedChannelId.value && selectedChannelId.value !== previousChannel) {
+    selectedDiscussion.value = null;
+  }
 }
 
 let chatOpenRequestSeq = 0;
@@ -1598,12 +1677,16 @@ async function applyChatOpenRequest(req: ChatPanelOpenRequest): Promise<void> {
     return;
   }
   if (channelId) {
+    discussionOpenId += 1;
+    selectedDiscussion.value = null;
     const opened = await openChannel(channelId, () => requestId === chatOpenRequestSeq);
     if (requestId !== chatOpenRequestSeq) return;
     if (!opened && !error.value) error.value = _t('Conversation is not available');
     return;
   }
   if (peerUserId) {
+    discussionOpenId += 1;
+    selectedDiscussion.value = null;
     await openAuthorChat(peerUserId, () => requestId === chatOpenRequestSeq);
     if (requestId !== chatOpenRequestSeq) return;
   }

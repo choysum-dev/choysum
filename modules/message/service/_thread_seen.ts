@@ -38,7 +38,14 @@ export async function latestMessageOnRecord(model: string, resId: string): Promi
     () =>
       Message.Search(
         { And: [['Model', '=', model], ['ResId', '=', resId]] },
-        { fields: ['Id', 'CreatedAt', 'AuthorUid', 'Body'], limit: 1, orderBy: { field: 'CreatedAt', order: 'desc' } }
+        {
+          fields: ['Id', 'CreatedAt', 'AuthorUid', 'Body'],
+          limit: 1,
+          orderBy: [
+            { field: 'CreatedAt', order: 'desc' },
+            { field: 'Id', order: 'desc' },
+          ],
+        }
       ),
     { hint: 'message.threadSeen.latest' }
   );
@@ -90,6 +97,33 @@ export async function messagesOnRecord(model: string, resId: string): Promise<Th
     AuthorUid: row.AuthorUid ?? null,
     Body: row.Body ?? null,
   }));
+}
+
+/** Newest message on a thread that the given user did not author, or null when none exists. */
+export async function latestOtherMessageOnRecord(
+  model: string,
+  resId: string,
+  userId: string
+): Promise<ThreadMessageSnap | null> {
+  const rows = await Message.sudo(
+    () =>
+      Message.Search(
+        { And: [['Model', '=', model], ['ResId', '=', resId], ['AuthorUid', '!=', userId]] },
+        {
+          fields: ['Id', 'CreatedAt', 'AuthorUid', 'Body'],
+          limit: 1,
+          orderBy: [
+            { field: 'CreatedAt', order: 'desc' },
+            { field: 'Id', order: 'desc' },
+          ],
+        }
+      ),
+    { hint: 'message.threadSeen.latestOther' }
+  );
+  const row = rows[0] as ThreadMessageSnap | undefined;
+  const id = asId(row?.Id);
+  if (!row || !id) return null;
+  return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
 }
 
 /** Marks the user's unread notifications for one thread host as read. */

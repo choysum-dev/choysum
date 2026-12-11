@@ -36,6 +36,11 @@ function installChatStores(opts?: {
   /** While `paused`, membership list Search waits until `release()` is called. */
   sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
   failSessionList?: { value: boolean };
+  failMemberUpdate?: boolean;
+  failMemberUpdateValue?: unknown;
+  markSeenResult?: boolean;
+  failMarkSeen?: boolean;
+  failMarkSeenValue?: unknown;
 }): ChatStoreInstall {
   const members = opts?.empty
     ? []
@@ -141,10 +146,14 @@ function installChatStores(opts?: {
         }
         return rows;
       },
-      UpdateById: async (id: string, values: { LastSeenMessageId?: string }) => ({
-        Id: id,
-        LastSeenMessageId: values.LastSeenMessageId,
-      }),
+      UpdateById: async (id: string, values: { LastSeenMessageId?: string }) => {
+        if (opts?.failMemberUpdateValue !== undefined) throw opts.failMemberUpdateValue;
+        if (opts?.failMemberUpdate) throw new Error('mark-session-failed');
+        return {
+          Id: id,
+          LastSeenMessageId: values.LastSeenMessageId,
+        };
+      },
     },
     'message.Message': {
       Post: async (req: { Body: string; Model?: string; ResId?: string }) => {
@@ -181,6 +190,9 @@ function installChatStores(opts?: {
           },
           MarkSeen: async () => {
             markSeenCalls += 1;
+            if (opts?.failMarkSeenValue !== undefined) throw opts.failMarkSeenValue;
+            if (opts?.failMarkSeen) throw new Error('mark-seen-failed');
+            if (opts?.markSeenResult === false) return false;
             return true;
           },
           MarkAllSeen: async () => {
@@ -234,6 +246,7 @@ async function mountPanel() {
   let tipRefresh: (() => void | Promise<void>) | undefined;
   let inboxTip: (() => void | Promise<void>) | undefined;
   let inboxLost: (() => void) | undefined;
+  let inboxReady: (() => void) | undefined;
   const wrapper = mountApp(ChoyChatPanel as any, {
     plugins: [pinia],
     provide: {
@@ -244,9 +257,11 @@ async function mountPanel() {
       [UseChatInboxTipsKey]: (handlers: {
         onTip: () => void | Promise<void>;
         onStreamLost?: () => void;
+        onStreamReady?: () => void;
       }) => {
         inboxTip = () => handlers.onTip();
         inboxLost = () => handlers.onStreamLost?.();
+        inboxReady = () => handlers.onStreamReady?.();
         return { activate() {}, deactivate() {} };
       },
     },
@@ -259,6 +274,7 @@ async function mountPanel() {
     tipRefresh: () => tipRefresh,
     inboxTip: () => inboxTip,
     inboxLost: () => inboxLost,
+    inboxReady: () => inboxReady,
   };
 }
 
@@ -1325,6 +1341,291 @@ describe('ChoyChatPanel interaction', () => {
       expect(wrapper.setupState().open).toBe(false);
       const preview = (wrapper.setupState().sessions || []).map((row: { lastMessagePreview?: string }) => row.lastMessagePreview);
       expect(preview.join('|')).toContain('later');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('overlapping inbox refreshes, stream recovery, and comment reopen stay current', async () => {
+    const control = { paused: false, release: undefined as undefined | (() => void), waiters: [] as Array<() => void> };
+    const restore = installChatStores({ sessionListRefreshControl: control });
+    const { wrapper, inboxTip, inboxLost, inboxReady } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 30_100));
+      control.paused = true;
+      const first = inboxTip()?.();
+      await flushPromises();
+      const second = inboxTip()?.();
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      await first;
+      await second;
+      await flushPromises();
+      await flushPromises();
+      restore.releasePendingMemberSearch?.();
+      await flushPromises();
+      await flushPromises();
+
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 30));
+      await wrapper.setupState().selectSession('c1');
+      await flushPromises();
+      expect(wrapper.setupState().selectedChannelId).toBe('c1');
+      wrapper.setupState().open = true;
+      await flushPromises();
+      if (typeof wrapper.setupState().refreshInboxLists === 'function') {
+        await wrapper.setupState().refreshInboxLists(true);
+      }
+      await inboxTip()?.();
+      await flushPromises();
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 30));
+      await flushPromises();
+
+      inboxReady()?.();
+      await flushPromises();
+      await flushPromises();
+
+      wrapper.setupState().clearSelectedSession();
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      inboxLost()?.();
+      wrapper.setupState().panelSection = 'comments';
+      wrapper.setupState().open = false;
+      await flushPromises();
+      const before = restore.counts?.discussionSearches ?? 0;
+      wrapper.setupState().open = true;
+      await flushPromises();
+      await flushPromises();
+      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(before);
+
+      inboxLost()?.();
+      wrapper.click('[data-test="chat-section-chats"]');
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-comments-list"]')).not.toBeNull();
+    } finally {
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('section keys, mark-read failures, and record links use the current discussion', async () => {
+    const restore = installChatStores({ failMemberUpdate: true, markSeenResult: false });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.onSectionKeydown({ key: 'Enter', preventDefault() {} });
+      state.panelSection = 'missing';
+      state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
+      state.panelSection = 'chats';
+      state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
+      expect(state.panelSection).toBe('channels');
+      state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
+      await flushPromises();
+      expect(state.panelSection).toBe('comments');
+      state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
+      expect(state.panelSection).toBe('chats');
+      state.onSectionKeydown({ key: 'ArrowUp', preventDefault() {} });
+      await flushPromises();
+      expect(state.panelSection).toBe('comments');
+
+      await state.markSessionRead({
+        unread: true,
+        lastMessageId: 'msg1',
+        memberId: 'm1',
+        channelId: 'c1',
+      });
+      expect(String(state.error || '')).toContain('mark-session-failed');
+
+      const unread = (state.discussions || []).find((row: { ResId?: string }) => row.ResId === 'p1');
+      if (unread) {
+        unread.Unread = true;
+        await state.markDiscussionRead(unread);
+        await flushPromises();
+      }
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+
+    const restoreThrow = installChatStores({ failMarkSeen: true });
+    const { wrapper: thrown } = await mountPanel();
+    try {
+      const state = thrown.setupState();
+      await state.markDiscussionRead({
+        Unread: true,
+        LastMessageId: 'dm2',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+      });
+      expect(String(state.error || '')).toContain('mark-seen-failed');
+    } finally {
+      thrown.unmount();
+      restoreThrow();
+    }
+
+    const restoreString = installChatStores({ failMemberUpdateValue: 'mark-session-string' });
+    const { wrapper: stringFail } = await mountPanel();
+    try {
+      const state = stringFail.setupState();
+      await state.markSessionRead({
+        unread: true,
+        lastMessageId: 'msg1',
+        memberId: 'm1',
+        channelId: 'c1',
+      });
+      expect(String(state.error || '')).toContain('mark-session-string');
+      await state.markDiscussionRead({
+        Unread: true,
+        LastMessageId: 'dm2',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+      });
+    } finally {
+      stringFail.unmount();
+      restoreString();
+    }
+  });
+
+  test('discussion record links resolve through the model route', async () => {
+    const VueRouter = await import('vue-router');
+    const routes = [
+      {
+        path: '/partners/:id',
+        name: 'PartnerDetail',
+        meta: { model: 'partner.Partner', pageKind: 'record' },
+        children: [],
+        components: {},
+        instances: {},
+      },
+    ];
+    const { router } = (VueRouter as any).createFeStubRouter({
+      route: { path: '/form', fullPath: '/form' },
+      router: {
+        getRoutes: () => routes,
+        resolve: (to: unknown) => ({ href: typeof to === 'string' ? to : '/partners/p1' }),
+        push: async () => undefined,
+      },
+    });
+    router.getRoutes = () => routes;
+    router.resolve = (to: unknown) => ({ href: typeof to === 'string' ? to : '/partners/p1' });
+    router.push = async () => undefined;
+    const restore = installChatStores();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    const wrapper = mountApp(ChoyChatPanel as any, {
+      plugins: [pinia, router as any],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseChatInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    try {
+      const state = wrapper.setupState();
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      await flushPromises();
+      const href = state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' });
+      if (!String(href).includes('partner')) throw new Error(`href=${href}`);
+      state.openDiscussionRecord(
+        { Model: 'partner.Partner', ResId: 'p1' },
+        { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
+      );
+      await state.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: 'dm2',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: false,
+      });
+      await flushPromises();
+      state.open = true;
+      state.onOpenDiscussionRecord({
+        defaultPrevented: false,
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        preventDefault() {},
+      });
+      router.resolve = () => {
+        throw new Error('resolve-failed');
+      };
+      expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('/partners/p1');
+      router.resolve = () => ({ href: '' });
+      expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('');
+      router.resolve = undefined;
+      expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('/partners/p1');
+      router.getRoutes = () => {
+        throw new Error('routes-failed');
+      };
+      expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('signing in after mount loads the inbox', async () => {
+    const restore = installChatStores();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = null as any;
+    auth.currentUser = null as any;
+    const wrapper = mountApp(ChoyChatPanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseChatInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      },
+    });
+    await flushPromises();
+    try {
+      auth.tokens = {
+        accessToken: 'tok',
+        refreshToken: 'ref',
+        expiresAt: Date.now() + 60_000,
+        refreshExpiresAt: Date.now() + 120_000,
+      } as any;
+      auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+      auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.setupState().isAuthenticated).toBe(true);
     } finally {
       wrapper.unmount();
       restore();
