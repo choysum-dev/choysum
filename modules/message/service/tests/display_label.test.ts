@@ -18,6 +18,7 @@ import Notification from '../models/notification';
 import Follower from '../models/follower';
 import {
   resolveAuthUserLabel,
+  resolveAuthUserLabels,
   resolveTargetDisplayName,
   resolveTargetLabelFields,
   __setMessageTargetRecordDialForTest,
@@ -182,6 +183,31 @@ test('message target_record: resolveTargetDisplayName uses dial Search labels', 
     expect(await resolveTargetDisplayName('partner.Partner', 'r1')).toBe('Acme Partner');
     expect(await resolveTargetDisplayName('', 'r1')).toBeNull();
     expect(await resolveTargetDisplayName('partner.Partner', '')).toBeNull();
+  } finally {
+    __setMessageTargetRecordDialForTest(undefined);
+  }
+});
+
+test('message target_record: resolveAuthUserLabels maps username hits by id and username', async () => {
+  __setMessageTargetRecordDialForTest(((model: string) => {
+    if (model === 'auth.User') {
+      return {
+        Search: async (condition: any) => {
+          const field = String(condition?.[0] ?? '');
+          if (field === 'Id') return [];
+          if (field === 'Username') {
+            return [{ Id: 'u_admin___________', DisplayName: 'Admin User', Username: 'admin' }];
+          }
+          return [];
+        },
+      };
+    }
+    return { Search: async () => [] };
+  }) as any);
+  try {
+    const labels = await resolveAuthUserLabels(['admin']);
+    expect(labels.get('admin')).toBe('Admin User');
+    expect(labels.get('u_admin___________')).toBe('Admin User');
   } finally {
     __setMessageTargetRecordDialForTest(undefined);
   }

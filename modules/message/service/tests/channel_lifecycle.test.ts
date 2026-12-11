@@ -209,6 +209,59 @@ test('message.Channel.SearchChatPeers: hides users outside the caller company sc
   expect((crossErr as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
+test('message.Channel.GetOrCreateChat: rejects peer when caller has no home company', async () => {
+  const caller = 'usr_life_noco_______';
+  const peer = 'usr_life_hasco______';
+  resetRequestContext(caller);
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    for (const spec of [
+      { Id: caller, Username: 'noco_caller', Email: 'noco_caller@example.com' },
+      { Id: peer, Username: 'hasco_peer', Email: 'hasco_peer@example.com', CompanyId: 'cmp_chat_a' },
+    ]) {
+      const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create({ ...spec, PasswordHash: 'test', FirstName: 'Peer', LastName: 'User' }, ['Id']);
+    }
+  }, { hint: 'test.GetOrCreateChat.emptyCallerCompany' });
+  let err: unknown;
+  try {
+    await Channel.GetOrCreateChat({ PeerUserId: peer } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel.GetOrCreateChat: resolves peer by unique username', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A]);
+  const peer = 'usr_life_login______';
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    const selfRows = await User.Search(['Id', '=', USER_A], { fields: ['CompanyId'], limit: 1 });
+    const companyId = Array.isArray(selfRows) ? selfRows[0]?.CompanyId : undefined;
+    const existing = await User.Search(['Id', '=', peer], { fields: ['Id'], limit: 1 });
+    if (!Array.isArray(existing) || existing.length === 0) {
+      await User.Create(
+        {
+          Id: peer,
+          Username: 'peer_login_chat',
+          Email: 'peer_login_chat@example.com',
+          PasswordHash: 'test',
+          FirstName: 'Peer',
+          LastName: 'Login',
+          ...(companyId ? { CompanyId: companyId } : {}),
+        },
+        ['Id']
+      );
+    }
+  }, { hint: 'test.GetOrCreateChat.usernamePeer' });
+  const chat = await Channel.GetOrCreateChat({ PeerUserId: 'peer_login_chat' }, ['Id', 'ChatPairKey'] as any);
+  expect(String((chat as any).ChatPairKey).includes(peer)).toBe(true);
+});
+
 test('message.Channel.SearchChatPeers: ilike query matches underscore and backslash logins', async () => {
   resetRequestContext(USER_A);
   const USER_UNDER = 'usr_life_under_______';

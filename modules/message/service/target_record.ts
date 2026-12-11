@@ -98,7 +98,7 @@ export async function resolveAuthUserLabels(tokens: unknown[]): Promise<Map<stri
         if (label) out.set(id, label);
       }
     }
-    const missing = unique.filter(token => !foundIds.has(token));
+    const missing = unique.filter(token => !foundIds.has(token) && !out.has(token));
     if (missing.length === 0) return out;
     const nameFields = fields.includes('Username') ? fields : [...fields, 'Username'];
     const byName = await svc.Search(['Username', 'in', missing], { fields: nameFields, limit: missing.length });
@@ -107,7 +107,9 @@ export async function resolveAuthUserLabels(tokens: unknown[]): Promise<Map<stri
         const username = String((row as { Username?: unknown })?.Username ?? '').trim();
         const id = String((row as { Id?: unknown })?.Id ?? '').trim() || username;
         const label = pickRecordDisplayLabel(row as Record<string, unknown>, id);
-        if (username && label) out.set(username, label);
+        if (!label) continue;
+        if (id && !out.has(id)) out.set(id, label);
+        if (username && !out.has(username)) out.set(username, label);
       }
     }
   } catch {

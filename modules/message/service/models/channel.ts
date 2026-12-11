@@ -310,19 +310,21 @@ export default class Channel extends BaseModel {
       const fromPair = peerIdFromChatPairKey(this.ChatPairKey, sessionUser);
       if (fromPair && fromPair !== sessionUser) peerTokens.push(fromPair);
 
-      const members = await ChannelMember.sudo(
-        () =>
-          ChannelMember.Search({ And: [['ChannelId', '=', channelId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
-        { hint: 'message.Channel.computeDisplayName.members' }
-      );
-      for (const row of members) {
-        const userId = normalizeRefId((row as ChannelMember).UserId) || '';
-        if (!userId || userId === sessionUser) continue;
-        if (!peerTokens.includes(userId)) peerTokens.push(userId);
-        if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
-          peerLabel =
-            pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
-          if (peerLabel) break;
+      if (peerTokens.length === 0) {
+        const members = await ChannelMember.sudo(
+          () =>
+            ChannelMember.Search({ And: [['ChannelId', '=', channelId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
+          { hint: 'message.Channel.computeDisplayName.members' }
+        );
+        for (const row of members) {
+          const userId = normalizeRefId((row as ChannelMember).UserId) || '';
+          if (!userId || userId === sessionUser) continue;
+          if (!peerTokens.includes(userId)) peerTokens.push(userId);
+          if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
+            peerLabel =
+              pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
+            if (peerLabel) break;
+          }
         }
       }
 

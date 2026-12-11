@@ -573,6 +573,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
   async function postBody(body: string): Promise<void> {
     const channelId = selectedChannelId.value;
+    const memberId = selectedMemberId.value;
     const trimmed = String(body || '').trim();
     if (!channelId || !trimmed) return;
     posting.value = true;
@@ -585,7 +586,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         Body: trimmed,
         Type: 'comment',
       });
-      if (selectedChannelId.value === channelId) await refreshThread();
+      if (selectedChannelId.value === channelId && selectedMemberId.value === memberId) await refreshThread();
       else await refreshSessions();
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);

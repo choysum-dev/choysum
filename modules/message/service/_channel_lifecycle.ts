@@ -70,18 +70,28 @@ function chatPeerCompanyCondition(companyIds: string[]): unknown | null {
   return ['CompanyId', 'in', companyIds];
 }
 
-async function userHomeCompanyId(userId: string): Promise<string> {
+type UserHomeCompany = { found: boolean; companyId: string };
+
+async function loadUserHomeCompany(userId: string): Promise<UserHomeCompany> {
   const rows = await Channel.sudo(
     async () => {
       const svc = dial('auth.User') as {
         Search?: (condition: unknown, options?: unknown) => Promise<Array<Record<string, unknown>>>;
       };
       if (!svc || typeof svc.Search !== 'function') return [];
-      return await svc.Search(['Id', '=', userId], { fields: ['CompanyId'], limit: 1 });
+      return await svc.Search(['Id', '=', userId], { fields: ['Id', 'CompanyId'], limit: 1 });
     },
     { hint: 'message.Channel.SearchChatPeers.callerCompanies' }
   );
-  return normalizeLooseOptionalText(Array.isArray(rows) ? rows[0]?.CompanyId : '') ?? '';
+  if (!Array.isArray(rows) || rows.length === 0) return { found: false, companyId: '' };
+  return {
+    found: true,
+    companyId: normalizeLooseOptionalText(rows[0]?.CompanyId) ?? '',
+  };
+}
+
+async function userHomeCompanyId(userId: string): Promise<string> {
+  return (await loadUserHomeCompany(userId)).companyId;
 }
 
 async function callerVisibleCompanyIds(selfId: string): Promise<string[]> {
@@ -416,27 +426,27 @@ type AuthUserLookup = {
 async function resolveAuthUserId(raw: string): Promise<string> {
   const token = normalizeLooseOptionalText(raw) ?? '';
   if (!token) return '';
-  const lookup = async (condition: unknown): Promise<string> => {
+  const lookup = async (condition: unknown, limit: number): Promise<Array<{ Id?: unknown }>> => {
     try {
       const rows = await Channel.sudo(
         async () => {
           const svc = dial('auth.User') as AuthUserLookup;
           if (!svc || typeof svc.Search !== 'function') return [];
-          return await svc.Search(condition, { fields: ['Id'], limit: 1 });
+          return await svc.Search(condition, { fields: ['Id'], limit });
         },
         { hint: 'message.Channel.GetOrCreateChat.resolvePeer' }
       );
-      if (!Array.isArray(rows) || rows.length === 0) return '';
-      return normalizeLooseOptionalText(rows[0]?.Id) ?? '';
+      return Array.isArray(rows) ? rows : [];
     } catch {
-      return '';
+      return [];
     }
   };
-  const byId = await lookup(['Id', '=', token]);
-  if (byId) return byId;
-  const byUsername = await lookup(['Username', '=', token]);
-  if (byUsername) return byUsername;
-  return '';
+  const byId = await lookup(['Id', '=', token], 1);
+  const idHit = normalizeLooseOptionalText(byId[0]?.Id) ?? '';
+  if (idHit) return idHit;
+  const byUsername = await lookup(['Username', '=', token], 2);
+  if (byUsername.length !== 1) return '';
+  return normalizeLooseOptionalText(byUsername[0]?.Id) ?? '';
 }
 
 export type SearchChatPeersReq = {
@@ -570,6 +580,21 @@ export async function getOrCreateChat(
       message: 'GetOrCreateChat requires PeerUserId',
     });
   }
+  let selfHome: UserHomeCompany;
+  try {
+    selfHome = await loadUserHomeCompany(selfId);
+  } catch {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat caller company could not be resolved',
+    });
+  }
+  if (!selfHome.found) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat caller company could not be resolved',
+    });
+  }
   const peerId = await resolveAuthUserId(peerRaw);
   if (!peerId) {
     throw newMessageError({
@@ -583,15 +608,20 @@ export async function getOrCreateChat(
       message: 'GetOrCreateChat PeerUserId must be a different user',
     });
   }
-  const selfCompany = await userHomeCompanyId(selfId);
-  if (selfCompany) {
-    const peerCompany = await userHomeCompanyId(peerId);
-    if (peerCompany !== selfCompany) {
-      throw newMessageError({
-        code: MessageErrCode.INVALID_ARGUMENT,
-        message: 'GetOrCreateChat PeerUserId must belong to the same company',
-      });
-    }
+  let peerHome: UserHomeCompany;
+  try {
+    peerHome = await loadUserHomeCompany(peerId);
+  } catch {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat PeerUserId must belong to the same company',
+    });
+  }
+  if (!peerHome.found || peerHome.companyId !== selfHome.companyId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'GetOrCreateChat PeerUserId must belong to the same company',
+    });
   }
 
   const pairKey = buildChatPairKey(selfId, peerId);
