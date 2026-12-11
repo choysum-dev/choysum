@@ -66,9 +66,6 @@ function sessionCompanyId(): string | null {
 }
 
 function chatPeerCompanyCondition(companyIds: string[]): unknown {
-  if (companyIds.length === 0) {
-    return { Or: [['CompanyId', 'is', null], ['CompanyId', '=', '']] };
-  }
   return ['CompanyId', 'in', companyIds];
 }
 
@@ -416,7 +413,7 @@ type AuthUserLookup = {
  * Resolve PeerUserId to a real auth.User Id (accepts Id or Username).
  * Lookup errors and empty results both reject the token.
  */
-async function resolveAuthUserId(raw: string): Promise<string> {
+async function resolveAuthUserId(raw: string, selfCompanyId: string): Promise<string> {
   const token = normalizeLooseOptionalText(raw) ?? '';
   if (!token) return '';
   const lookup = async (condition: unknown, limit: number): Promise<Array<{ Id?: unknown }>> => {
@@ -439,7 +436,15 @@ async function resolveAuthUserId(raw: string): Promise<string> {
   if (idHit) return idHit;
   const byUsername = await lookup(['Username', '=', token], 2);
   if (byUsername.length !== 1) return '';
-  return normalizeLooseOptionalText(byUsername[0]?.Id) ?? '';
+  const usernameHit = normalizeLooseOptionalText(byUsername[0]?.Id) ?? '';
+  if (!usernameHit) return '';
+  try {
+    const peerHome = await loadUserHomeCompany(usernameHit);
+    if (!peerHome.found || peerHome.companyId !== selfCompanyId) return '';
+  } catch {
+    return '';
+  }
+  return usernameHit;
 }
 
 export type SearchChatPeersReq = {
@@ -499,8 +504,8 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
   } catch {
     return [];
   }
-  if (!selfHome.found) return [];
-  const companyFilter = chatPeerCompanyCondition(selfHome.companyId ? [selfHome.companyId] : []);
+  if (!selfHome.found || !selfHome.companyId) return [];
+  const companyFilter = chatPeerCompanyCondition([selfHome.companyId]);
   let condition: unknown;
   let searchLimit = limit;
   if (ids.length > 0) {
@@ -597,7 +602,7 @@ export async function getOrCreateChat(
       message: 'GetOrCreateChat caller company could not be resolved',
     });
   }
-  const peerId = await resolveAuthUserId(peerRaw);
+  const peerId = await resolveAuthUserId(peerRaw, selfHome.companyId);
   if (!peerId) {
     throw newMessageError({
       code: MessageErrCode.INVALID_ARGUMENT,

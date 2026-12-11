@@ -177,6 +177,11 @@ test('message.Channel.GetOrCreateChat: rejects unresolved opaque PeerUserId', as
 test('message.Channel.SearchChatPeers: returns directory fields and excludes self', async () => {
   resetRequestContext(USER_A);
   await ensureAuthUsers([USER_A, USER_B]);
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
+    await User.UpdateById(USER_B, { CompanyId: 'cmp_chat_a' }, ['Id']);
+  }, { hint: 'test.SearchChatPeers.directoryCompany' });
   const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
   expect(rows.every(row => row.Id !== USER_A)).toBe(true);
   expect(rows.some(row => row.Id === USER_B)).toBe(true);
@@ -210,9 +215,9 @@ test('message.Channel.SearchChatPeers: caller without home company cannot list o
     }
   }, { hint: 'test.SearchChatPeers.emptyCallerCompany' });
   const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 40 });
-  expect(rows.some(row => row.Id === foreign)).toBe(false);
+  expect(rows).toEqual([]);
   const byId = await Channel.SearchChatPeers({ Ids: [foreign] });
-  expect(byId.some(row => row.Id === foreign)).toBe(false);
+  expect(byId).toEqual([]);
 });
 
 test('message.Channel.SearchChatPeers: hides users outside the caller company scope', async () => {
@@ -309,6 +314,10 @@ test('message.Channel.SearchChatPeers: ilike query matches underscore and backsl
     }
   }, { hint: 'test.SearchChatPeers.specialUsernames' });
   await ensureAuthUsers([USER_A]);
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
+  }, { hint: 'test.SearchChatPeers.specialUsernames.callerCompany' });
   const underRows = await Channel.SearchChatPeers({ Query: 'alice_smith', Limit: 12 });
   expect(underRows.some(row => row.Id === USER_UNDER)).toBe(true);
 });
@@ -332,6 +341,10 @@ test('message.Channel.SearchChatPeers: query underscore is literal substring not
     }
   }, { hint: 'test.SearchChatPeers.underscoreLiteral' });
   await ensureAuthUsers([USER_A]);
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
+  }, { hint: 'test.SearchChatPeers.underscoreLiteral.callerCompany' });
   const rows = await Channel.SearchChatPeers({ Query: 'alice_smith_literal', Limit: 12 });
   expect(rows.some(row => row.Id === USER_UNDER)).toBe(true);
   expect(rows.some(row => row.Id === USER_FALSE)).toBe(false);
