@@ -652,6 +652,51 @@ test('useChatPanelController: markSeenLatest skips write when panel closed', asy
   expect(calls.updateMember).toBe(0);
 });
 
+test('useChatPanelController: refreshSessions waits for signed-in user', async () => {
+  const open = ref(true);
+  const selfUserId = ref('');
+  const made = makeDeps({
+    members: [
+      { Id: 'm-peer', ChannelId: 'c1', UserId: 'u2', LastSeenMessageId: '', DisplayName: 'peer' },
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' },
+    ],
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value).toEqual([]);
+  expect(made.calls.searchMembers).toBe(0);
+  selfUserId.value = 'u1';
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value).toHaveLength(1);
+  expect(ctrl.sessions.value[0]?.memberId).toBe('m1');
+});
+
+test('useChatPanelController: markSeenLatest skips cursor without signed-in user', async () => {
+  const open = ref(true);
+  const selfUserId = ref('');
+  const { deps, calls } = makeDeps();
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  ctrl.sessions.value = [
+    {
+      memberId: 'm-peer',
+      channelId: 'c1',
+      label: 'peer',
+      channelType: 'chat',
+      peerUserId: 'u2',
+      lastSeenMessageId: '',
+      lastMessageId: 'msg2',
+      lastMessagePreview: 'hi',
+      lastMessageAt: '2026-01-01T00:01:00Z',
+      lastMessageOwn: false,
+      unread: true,
+    },
+  ];
+  ctrl.selectedChannelId.value = 'c1';
+  ctrl.selectedMemberId.value = 'm-peer';
+  await ctrl.refreshThread();
+  expect(calls.updateMember).toBe(0);
+});
+
 test('useChatPanelController: markSeenLatest ignores update failure', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');

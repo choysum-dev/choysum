@@ -330,9 +330,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     try {
       const self = selfId();
+      if (!self) {
+        if (requestId !== sessionsRequestId) return false;
+        sessions.value = [];
+        return true;
+      }
       const memberStore = getChatChannelMemberStore(options.deps);
       const channelStore = getChatChannelStore(options.deps);
-      const membersRaw = await memberStore.Search(self ? { And: [['UserId', '=', self]] } : null, {
+      const membersRaw = await memberStore.Search({ And: [['UserId', '=', self]] }, {
         fields: [...MEMBER_FIELDS],
         limit: 200,
         orderBy: { field: 'CreatedAt', order: 'desc' },
@@ -340,7 +345,6 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       // Session list is "my memberships" only (RR may also return peer rows on shared channels).
       const mine = membersRaw.filter(row => {
         const userId = asId(row.UserId);
-        if (!self) return true;
         return !userId || userId === self;
       });
 
@@ -387,12 +391,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         const memberStore = getChatChannelMemberStore(options.deps);
         const found = await memberStore.Search(
           {
-            And: self
-              ? [
-                  ['ChannelId', '=', pinnedChannelId],
-                  ['UserId', '=', self],
-                ]
-              : [['ChannelId', '=', pinnedChannelId]],
+            And: [
+              ['ChannelId', '=', pinnedChannelId],
+              ['UserId', '=', self],
+            ],
           },
           { fields: [...MEMBER_FIELDS], limit: 1 }
         );
@@ -517,12 +519,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (!options.open.value) return;
     if (selectedChannelId.value !== channelId || selectedMemberId.value !== memberId) return;
     if (!memberId || rows.length === 0) return;
+    const self = selfId();
+    if (!self) return;
     const latest = latestMessage(rows);
     const messageId = asId(latest?.Id);
     if (!messageId) return;
     const session = sessions.value.find(item => item.memberId === memberId);
     const authorUid = asId(latest?.AuthorUid);
-    const self = selfId();
     if (session && session.lastSeenMessageId === messageId) {
       session.unread = false;
       session.lastMessageId = messageId;
@@ -653,17 +656,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       const created = await channelStore.GetOrCreateChat({ PeerUserId: peer }, [...CHANNEL_FIELDS]);
       const channelId = asId(created.Id);
       await refreshSessions();
-      if (channelId && !sessions.value.some(item => item.channelId === channelId)) {
+      if (channelId && self && !sessions.value.some(item => item.channelId === channelId)) {
         const memberStore = getChatChannelMemberStore(options.deps);
-        const self = selfId();
         const found = await memberStore.Search(
           {
-            And: self
-              ? [
-                  ['ChannelId', '=', channelId],
-                  ['UserId', '=', self],
-                ]
-              : [['ChannelId', '=', channelId]],
+            And: [
+              ['ChannelId', '=', channelId],
+              ['UserId', '=', self],
+            ],
           },
           { fields: [...MEMBER_FIELDS], limit: 1 }
         );
