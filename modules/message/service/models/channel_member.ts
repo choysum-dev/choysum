@@ -258,6 +258,11 @@ export default class ChannelMember extends BaseModel {
     const channelId = String(payload.ChannelId);
     const channel = await loadChannelForMember(channelId);
     await assertChatMemberCapacity(channelId, String(channel.ChannelType || ''));
+    if (payload.LastSeenMessageId != null) {
+      const lastSeenId = normalizeRefId(payload.LastSeenMessageId) || String(payload.LastSeenMessageId).trim();
+      if (lastSeenId) await assertLastSeenBelongsToChannel(channelId, lastSeenId);
+      payload.LastSeenMessageId = lastSeenId || null;
+    }
     // Keep membership company aligned with the channel (ignore forged payload CompanyId).
     payload.CompanyId = channel.CompanyId == null || channel.CompanyId === '' ? null : String(channel.CompanyId);
 

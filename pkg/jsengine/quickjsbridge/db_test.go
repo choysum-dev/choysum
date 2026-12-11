@@ -516,6 +516,18 @@ func TestDecodeBase64DBParamWhitespaceAndEmpty(t *testing.T) {
 	if err != nil || string(got) != "hello" {
 		t.Fatalf("spaced base64 = %q %v", got, err)
 	}
+	// Internal whitespace must be stripped by the Map compact step.
+	got, err = decodeBase64DBParam("aGVs\r\n bG8=")
+	if err != nil || string(got) != "hello" {
+		t.Fatalf("internal whitespace base64 = %q %v", got, err)
+	}
+}
+
+func TestNormalizeDBParams_JSONMarshalFailure(t *testing.T) {
+	_, err := normalizeDBParams([]interface{}{map[string]interface{}{"bad": make(chan int)}})
+	if err == nil {
+		t.Fatal("expected json.Marshal failure for chan value")
+	}
 }
 
 func TestIsDeadlockErrDialects(t *testing.T) {

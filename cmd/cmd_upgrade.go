@@ -63,7 +63,7 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 				attrs = append(attrs, clioutput.ModuleCommandFailureAttrs("upgrade")...)
 				attrs = append(attrs, clioutput.CurrentOrRequestedAttr("input", "inputs", currentInput, args)...)
 				env.Logger().Error("module upgrade failed", attrs...)
-				os.Exit(1)
+				upgradeExit(1)
 			}
 
 			// --schema-plan only needs the installed module name; skip CLI compat and
@@ -142,7 +142,7 @@ func newUpgradeCmd(envGetter func() scope.Scope) *cobra.Command {
 						}
 						runtimeOptionsValidated = true
 					}
-					registryBacked, bindErr := clicompat.HasRegistryOriginBinding(env, runtimeOptions.DefaultChoysumPath, parsed.LocalName)
+					registryBacked, bindErr := hasRegistryOriginBinding(env, runtimeOptions.DefaultChoysumPath, parsed.LocalName)
 					if bindErr != nil {
 						exitUpgradeError(currentInput, bindErr)
 					}
@@ -217,6 +217,7 @@ type upgradePlanItem struct {
 
 // Overridable for tests (schema-plan path calls this instead of os.Exit directly).
 var upgradeExit = os.Exit
+var hasRegistryOriginBinding = clicompat.HasRegistryOriginBinding
 
 // Overridable ParseInput for schema-plan name resolution tests.
 var parseModuleInput = internalorigin.ParseInput

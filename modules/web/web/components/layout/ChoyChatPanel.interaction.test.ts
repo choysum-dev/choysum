@@ -1,0 +1,592 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { createPinia, setActivePinia } from 'pinia';
+import { useAuthStore } from '@/auth/web/stores/auth';
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
+import { UseCommentsThreadTipsKey } from '@/web/web/composables/comments/useCommentsThreadTips';
+import ChoyChatPanel from './ChoyChatPanel.vue';
+
+const capsChat = { message: true, chat: true, audit: false, document: false };
+
+type ChatStoreInstall = (() => void) & { releasePendingMemberSearch?: () => void };
+
+function installChatStores(opts?: {
+  failPost?: boolean;
+  failPostValue?: unknown;
+  empty?: boolean;
+  manyUnread?: boolean;
+  failCreate?: boolean;
+  failCreateValue?: unknown;
+  failThread?: boolean;
+  /** While `paused`, membership list Search waits until `release()` is called. */
+  sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
+}): ChatStoreInstall {
+  const members = opts?.empty
+    ? []
+    : [
+        { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: 'msg1', DisplayName: 'me' },
+        { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'ops' },
+      ];
+  const channels = [
+    { Id: 'c1', Name: 'chat:u1:u2', DisplayName: 'Bob', ChannelType: 'chat', ChatPairKey: 'u1:u2' },
+    { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'group', ChatPairKey: '' },
+  ];
+  if (opts?.manyUnread) {
+    for (let i = 0; i < 100; i++) {
+      const id = `cx${i}`;
+      members.push({ Id: `mx${i}`, ChannelId: id, UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' });
+      channels.push({ Id: id, Name: `chat:u1:x${i}`, DisplayName: `Peer ${i}`, ChannelType: 'chat', ChatPairKey: `u1:x${i}` });
+    }
+  }
+  const messages = [
+    { Id: 'msg1', Body: 'hello', AuthorUid: 'u2', CreatedAt: '2026-01-01T00:00:00Z', Type: 'comment' },
+    { Id: 'msg2', Body: 'reply', AuthorUid: 'u1', CreatedAt: '2026-01-01T00:01:00Z', Type: 'comment' },
+    { Id: 'msg3', Body: '', AuthorUid: '', CreatedAt: '2026-01-02T00:00:00Z', Type: 'comment' },
+  ];
+  const users = [
+    { Id: 'u1', Username: 'admin', DisplayName: 'Admin', FullName: 'Admin User' },
+    { Id: 'u2', Username: 'bob', DisplayName: 'Bob', FullName: 'Bob Smith' },
+  ];
+
+  const stores: Record<string, unknown> = {
+    'message.Channel': {
+      BrowseMany: async (ids: string[]) => channels.filter(row => ids.includes(row.Id)),
+      GetOrCreateChat: async () => {
+        if (opts?.failCreateValue !== undefined) throw opts.failCreateValue;
+        if (opts?.failCreate) throw new Error('chat-create-denied');
+        return channels[0];
+      },
+      CreateChannel: async () => channels[1],
+      SearchChatPeers: async (req?: { Ids?: string[]; Query?: string }) => {
+        if (req?.Ids?.length) return users.filter(row => req.Ids!.includes(row.Id));
+        return users;
+      },
+    },
+    'message.ChannelMember': {
+      Search: async (condition: any) => {
+        const sessionList =
+          condition?.And?.some(
+            (part: any) => Array.isArray(part) && part[0] === 'UserId' && part[1] === '='
+          ) ?? false;
+        const ctl = opts?.sessionListRefreshControl;
+        if (sessionList && ctl?.paused) {
+          await new Promise<void>(resolve => {
+            ctl.waiters = ctl.waiters ?? [];
+            ctl.waiters.push(resolve);
+          });
+        }
+        let rows = members;
+        if (condition?.And) {
+          for (const part of condition.And) {
+            if (!Array.isArray(part) || part[1] !== '=') continue;
+            if (part[0] === 'UserId') rows = rows.filter(row => row.UserId === part[2]);
+            if (part[0] === 'ChannelId') rows = rows.filter(row => row.ChannelId === part[2]);
+          }
+          const inClause = condition.And.find((part: any) => Array.isArray(part) && part[1] === 'in');
+          if (inClause) rows = members.filter(row => (inClause[2] as string[]).includes(row.ChannelId));
+        }
+        return rows;
+      },
+      UpdateById: async (id: string, values: { LastSeenMessageId?: string }) => ({
+        Id: id,
+        LastSeenMessageId: values.LastSeenMessageId,
+      }),
+    },
+    'message.Message': {
+      Post: async (req: { Body: string }) => {
+        if (opts?.failPostValue !== undefined) throw opts.failPostValue;
+        if (opts?.failPost) throw new Error('send failed');
+        const row = {
+          Id: `msg-${messages.length + 1}`,
+          Body: req.Body,
+          AuthorUid: 'u1',
+          CreatedAt: new Date().toISOString(),
+          Type: 'comment',
+        };
+        messages.push(row);
+        return row;
+      },
+      SearchByRecord: async (_model: string, resId: string) => {
+        if (opts?.failThread) throw new Error('thread-load-failed');
+        return resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [];
+      },
+    },
+  };
+  const g = globalThis as any;
+  const prev = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => stores[model] ?? null;
+  const restore = () => {
+    if (prev === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = prev;
+  };
+  restore.releasePendingMemberSearch = () => {
+    const ctl = opts?.sessionListRefreshControl;
+    const pending = ctl?.waiters ?? [];
+    if (ctl) ctl.waiters = [];
+    for (const wake of pending) wake();
+  };
+  return restore;
+}
+
+async function mountPanel() {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore();
+  auth.tokens = {
+    accessToken: 'tok',
+    refreshToken: 'ref',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 120_000,
+  } as any;
+  auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+  auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+  let tipRefresh: (() => void | Promise<void>) | undefined;
+  const wrapper = mountApp(ChoyChatPanel as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey]: capsChat,
+      [UseCommentsThreadTipsKey]: (_model: unknown, _res: unknown, refresh: () => void | Promise<void>) => {
+        tipRefresh = refresh;
+      },
+    },
+  });
+  await flushPromises();
+  await flushPromises();
+  return { wrapper, auth, tipRefresh: () => tipRefresh };
+}
+
+describe('ChoyChatPanel interaction', () => {
+  test('opens sessions, filters, chats, and sends', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth, tipRefresh } = await mountPanel();
+    try {
+      expect(wrapper.q('[data-test="chat-panel-trigger"]')).not.toBeNull();
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+
+      const state = wrapper.setupState() || {};
+      expect(state.triggerAriaLabel).toBeTruthy();
+      state.sessionFilter = 'bob';
+      void state.filteredSessions;
+      await flushPromises();
+      state.sessionFilter = 'zzz-no-match';
+      void state.filteredSessions;
+      await flushPromises();
+      state.sessionFilter = '';
+      void state.filteredSessions;
+
+      const filter = wrapper.q('[data-test="chat-session-filter"]') as HTMLInputElement | null;
+      if (filter) {
+        filter.value = 'bob';
+        filter.dispatchEvent(new Event('input'));
+        await flushPromises();
+        filter.value = 'zzz-no-match';
+        filter.dispatchEvent(new Event('input'));
+        await flushPromises();
+        filter.value = '';
+        filter.dispatchEvent(new Event('input'));
+        await flushPromises();
+      }
+
+      expect(typeof state.selectSession).toBe('function');
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.draft = 'draft for bob';
+      await state.selectSession('c2');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.draft = 'draft for ops';
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(state.draft).toBe('draft for bob');
+      const listEl = state.messageListEl;
+      if (listEl && typeof listEl === 'object') {
+        listEl.scrollTop = listEl.scrollHeight || 0;
+      }
+
+      const draft = wrapper.q('[data-test="chat-draft"]') as HTMLTextAreaElement | null;
+      if (draft) {
+        draft.value = 'hello there';
+        draft.dispatchEvent(new Event('input'));
+        await flushPromises();
+        const enter = new Event('keydown', { bubbles: true }) as Event & { key: string; shiftKey: boolean };
+        enter.key = 'Enter';
+        enter.shiftKey = false;
+        draft.dispatchEvent(enter);
+        await flushPromises();
+        const shiftEnter = new Event('keydown', { bubbles: true }) as Event & { key: string; shiftKey: boolean };
+        shiftEnter.key = 'Enter';
+        shiftEnter.shiftKey = true;
+        draft.dispatchEvent(shiftEnter);
+      } else if (typeof state.onSubmitDraft === 'function') {
+        state.draft = 'hello there';
+        await state.onSubmitDraft();
+        await flushPromises();
+      }
+
+      const escape = new Event('keydown', { bubbles: true }) as Event & { key: string };
+      escape.key = 'Escape';
+      wrapper.el.dispatchEvent(escape);
+      const sheet = wrapper.q('.choy-chat-panel') as HTMLElement | null;
+      const escape2 = new Event('keydown', { bubbles: true }) as Event & { key: string };
+      escape2.key = 'Escape';
+      sheet?.dispatchEvent(escape2);
+      if (typeof state.onPanelKeydown === 'function') {
+        state.onPanelKeydown({ key: 'Enter', preventDefault() {}, stopPropagation() {} });
+        state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+      }
+
+      if (wrapper.q('[data-test="chat-thread-back"]')) wrapper.click('[data-test="chat-thread-back"]');
+      await flushPromises();
+
+      if (wrapper.q('[data-test="chat-session-c2"]')) {
+        wrapper.click('[data-test="chat-session-c2"]');
+        await flushPromises();
+      }
+      if (typeof state.onPanelKeydown === 'function') {
+        state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+      }
+
+      if (wrapper.q('[data-test="chat-open-new"]')) wrapper.click('[data-test="chat-open-new"]');
+      else if (typeof state.openPeoplePicker === 'function') await state.openPeoplePicker();
+      await flushPromises();
+
+      const query = wrapper.q('[data-test="chat-peer-query"]') as HTMLInputElement | null;
+      if (query) {
+        query.value = 'bo';
+        query.dispatchEvent(new Event('input'));
+        if (typeof state.onPeerQueryInput === 'function') state.onPeerQueryInput('bo');
+        await new Promise(resolve => setTimeout(resolve, 250));
+        await flushPromises();
+      }
+      if (wrapper.q('[data-test="chat-peer-u2"]')) wrapper.click('[data-test="chat-peer-u2"]');
+      else if (typeof state.onPickPeer === 'function') await state.onPickPeer('u2');
+      await flushPromises();
+
+      if (typeof state.openPeoplePicker === 'function') await state.openPeoplePicker();
+      await flushPromises();
+      if (typeof state.onPanelKeydown === 'function') {
+        state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+      }
+      if (wrapper.q('[data-test="chat-open-cancel"]')) wrapper.click('[data-test="chat-open-cancel"]');
+
+      if (typeof state.sessionPreviewText === 'function') {
+        state.sessionPreviewText({ lastMessagePreview: '', lastMessageOwn: false });
+        state.sessionPreviewText({ lastMessagePreview: 'hi', lastMessageOwn: true });
+      }
+      if (typeof state.dayHeading === 'function') {
+        state.dayHeading(new Date());
+        state.dayHeading(new Date(Date.now() - 86400000));
+        state.dayHeading('2020-01-01T00:00:00Z');
+      }
+      if (typeof state.timelineKey === 'function') {
+        state.timelineKey({ kind: 'day', key: 'd1', at: new Date() });
+        state.timelineKey({ kind: 'message', row: { Id: 'msg1' } });
+      }
+      if (typeof state.authorLabel === 'function') {
+        state.authorLabel({ AuthorUid: '' });
+        state.authorLabel({ AuthorUid: 'missing' });
+        state.authorLabel({ AuthorUid: 'u2' });
+      }
+      if (typeof state.isOwn === 'function') state.isOwn({ AuthorUid: 'u1' });
+      if (typeof state.resolveFocusable === 'function') {
+        state.resolveFocusable(null, '[data-test=chat-draft]');
+        state.resolveFocusable(document.createElement('textarea'), '[data-test=chat-draft]');
+        state.resolveFocusable({ $el: document.createElement('div') }, '[data-test=chat-draft]');
+      }
+      if (typeof state.onSubmitDraft === 'function') {
+        state.draft = '   ';
+        await state.onSubmitDraft();
+      }
+      if (typeof state.onDraftKeydown === 'function') {
+        state.onDraftKeydown({ key: 'Enter', shiftKey: false, isComposing: true, preventDefault() {} });
+      }
+
+      if (typeof state.selectSession === 'function') {
+        await state.selectSession('c1');
+        await flushPromises();
+      }
+      await tipRefresh()?.();
+      await flushPromises();
+
+      auth.currentUser = { Id: 'u1b', Username: 'admin', Name: 'Admin' } as any;
+      await flushPromises();
+
+      state.open = true;
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.sessionFilter = 'bob';
+      state.draft = 'keep';
+      state.composerError = 'x';
+      state.open = false;
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(state.sessionFilter).toBe('');
+      expect(state.draft).toBe('');
+      auth.tokens = null;
+      await flushPromises();
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('empty sessions show the new chat action', async () => {
+    const restore = installChatStores({ empty: true });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      if (wrapper.q('[data-test="chat-empty-cta"]')) {
+        wrapper.click('[data-test="chat-empty-cta"]');
+        await flushPromises();
+      }
+      const state = wrapper.setupState();
+      if (typeof state.openPeoplePicker === 'function') await state.openPeoplePicker();
+      if (typeof state.onPeerQueryInput === 'function') {
+        state.onPeerQueryInput('nobody-match');
+        await new Promise(resolve => setTimeout(resolve, 250));
+        await flushPromises();
+      }
+      if (typeof state.closePeoplePicker === 'function') state.closePeoplePicker();
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('send failure surfaces composer error', async () => {
+    const restore = installChatStores({ failPost: true });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      expect(typeof state.selectSession).toBe('function');
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(typeof state.onSubmitDraft).toBe('function');
+      state.draft = 'will fail';
+      await state.onSubmitDraft();
+      await flushPromises();
+      expect(state.composerError).toBe('send failed');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('send failure stringifies non-Error rejections', async () => {
+    const restore = installChatStores({ failPostValue: 'chat-create-denied' });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.draft = 'will fail';
+      await state.onSubmitDraft();
+      await flushPromises();
+      expect(state.composerError).toBe('chat-create-denied');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('peer thread load failure stays on the picker', async () => {
+    const restore = installChatStores({ failThread: true });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.openPeoplePicker();
+      await flushPromises();
+      await state.onPickPeer('u2');
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-open-form"]')).toBeTruthy();
+      expect(state.selectedChannelId).toBe('');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('peer create failure stays on the picker', async () => {
+    const restore = installChatStores({ failCreate: true });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.openPeoplePicker();
+      await flushPromises();
+      await state.onPickPeer('u2');
+      await flushPromises();
+      expect(state.error).toBe('chat-create-denied');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('peer create failure stringifies non-Error rejections', async () => {
+    const restore = installChatStores({ failCreateValue: 'peer-denied' });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.openPeoplePicker();
+      await flushPromises();
+      await state.onPickPeer('u2');
+      await flushPromises();
+      expect(state.error).toBe('peer-denied');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('missing auth store hides the chat trigger', async () => {
+    const restore = installChatStores();
+    setActivePinia(undefined as any);
+    const wrapper = mountApp(ChoyChatPanel as any, {
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+      },
+    });
+    try {
+      await flushPromises();
+      await flushPromises();
+      const state = wrapper.setupState();
+      expect(state.isAuthenticated).toBe(false);
+    } finally {
+      wrapper.unmount();
+      restore();
+      setActivePinia(undefined as any);
+    }
+  });
+
+  test('enabled company set change clears open chat state', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.sessions?.length).toBeGreaterThan(0);
+      auth.$patch({
+        identity: {
+          userId: 'u1',
+          metadata: { activeCompanyId: 'cmp_a', enabledCompanyIds: ['cmp_a', 'cmp_b'] },
+        } as any,
+      });
+      await flushPromises();
+      await flushPromises();
+      const next = wrapper.setupState();
+      expect(`${next.open}|${next.selectedChannelId}`).toBe('false|');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('reopen during pending session refresh does not show stale sessions', async () => {
+    const sessionListRefreshControl = { paused: false as boolean };
+    const restore = installChatStores({ sessionListRefreshControl });
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      expect(state.sessions?.length).toBeGreaterThan(0);
+      sessionListRefreshControl.paused = true;
+      auth.$patch({
+        identity: {
+          userId: 'u1',
+          metadata: { activeCompanyId: 'cmp_a', enabledCompanyIds: ['cmp_a', 'cmp_c'] },
+        } as any,
+      });
+      await flushPromises();
+      state.open = true;
+      await flushPromises();
+      const mid = wrapper.setupState();
+      expect(mid.sessions?.length ?? 0).toBe(0);
+      sessionListRefreshControl.paused = false;
+      restore.releasePendingMemberSearch?.();
+      await flushPromises();
+      await flushPromises();
+      const after = wrapper.setupState();
+      expect(after.sessions?.length ?? 0).toBeGreaterThan(0);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('company scope change clears open chat state', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c1');
+      expect(state.selectedChannelId).toBe('c1');
+      auth.$patch({
+        identity: { userId: 'u1', metadata: { activeCompanyId: 'cmp_b' } } as any,
+      });
+      await flushPromises();
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const next = wrapper.setupState();
+      expect(`${next.open}|${next.selectedChannelId}`).toBe('false|');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('unread badge caps the visible count', async () => {
+    const restore = installChatStores({ manyUnread: true });
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      const state = wrapper.setupState();
+      if (typeof state.refreshSessions === 'function') await state.refreshSessions();
+      await flushPromises();
+      expect(state.sessions?.length || 0).toBeGreaterThan(99);
+      expect(state.unreadSessionCount).toBeGreaterThan(99);
+      expect(String(state.triggerAriaLabel)).toContain('unread');
+      expect(wrapper.q('[data-test="chat-panel-unread-badge"]')?.textContent || '').toContain('99+');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+});

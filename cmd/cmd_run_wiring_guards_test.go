@@ -132,3 +132,85 @@ func TestRunCommand_ServerUnexpectedErrorExits(t *testing.T) {
 		t.Fatalf("stderr = %q", output)
 	}
 }
+
+func TestRunCommand_ResolveStartupOptionsFailureExits(t *testing.T) {
+	lockRunCommandHooks(t)
+	tmpDir := t.TempDir()
+	cfgPath := filepath.Join(tmpDir, "config.yaml")
+	// Empty modules_path fails CLI options Validate inside resolveRunStartupOptions.
+	body := fmt.Sprintf(`default_choysum_path: %q
+modules_path: ""
+dist_path: %q
+tmp_path: %q
+db:
+  dialect: sqlite
+  dsn: %q
+`, filepath.Join(tmpDir, ".choysum"), filepath.Join(tmpDir, "dist"), filepath.Join(tmpDir, "tmp"), filepath.Join(tmpDir, "app.db"))
+	if err := os.WriteFile(cfgPath, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	originalExit := runExit
+	runExit = func(code int) { panic(runExitPanic{code: code}) }
+	t.Cleanup(func() { runExit = originalExit })
+
+	cmd := newRunCmd()
+	cmd.Flags().String("config", "", "")
+	if err := cmd.Flags().Set("config", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	_, recovered := captureStderrWithPanic(t, func() { cmd.Run(cmd, nil) })
+	exitPanic, ok := recovered.(runExitPanic)
+	if !ok || exitPanic.code != 3 {
+		t.Fatalf("recovered = %#v", recovered)
+	}
+}
+
+func TestRunCommand_PrepareDatabaseFailureExits(t *testing.T) {
+	lockRunCommandHooks(t)
+	tmpDir := t.TempDir()
+	modules := filepath.Join(tmpDir, "modules")
+	dist := filepath.Join(tmpDir, "dist")
+	if err := os.MkdirAll(modules, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dist, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Parent path is a file so sqlite Create parent fails in PrepareRunDatabase.
+	blocker := filepath.Join(tmpDir, "not-a-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dbPath := filepath.Join(blocker, "app.db")
+	cfgPath := filepath.Join(tmpDir, "config.yaml")
+	body := fmt.Sprintf(`default_choysum_path: %q
+modules_path: %q
+dist_path: %q
+tmp_path: %q
+db:
+  dialect: sqlite
+  dsn: %q
+`, filepath.Join(tmpDir, ".choysum"), modules, dist, filepath.Join(tmpDir, "tmp"), dbPath)
+	if err := os.WriteFile(cfgPath, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	originalExit := runExit
+	runExit = func(code int) { panic(runExitPanic{code: code}) }
+	t.Cleanup(func() { runExit = originalExit })
+
+	cmd := newRunCmd()
+	cmd.Flags().String("config", "", "")
+	if err := cmd.Flags().Set("config", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	_, recovered := captureStderrWithPanic(t, func() { cmd.Run(cmd, nil) })
+	exitPanic, ok := recovered.(runExitPanic)
+	if !ok {
+		t.Fatalf("recovered = %#v", recovered)
+	}
+	if exitPanic.code == 0 {
+		t.Fatal("expected non-zero exit")
+	}
+}

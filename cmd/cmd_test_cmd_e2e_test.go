@@ -9,6 +9,7 @@ import (
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -26,6 +27,7 @@ import (
 	"testing"
 	"time"
 
+	pkge2e "github.com/choysum-dev/choysum/internal/testing/e2e"
 	clicompat "github.com/choysum-dev/choysum/internal/cli/compat"
 	cliruntime "github.com/choysum-dev/choysum/internal/cli/runtime"
 	internalorigin "github.com/choysum-dev/choysum/internal/module/origin"
@@ -2044,3 +2046,73 @@ func TestNewE2ECmd_ArgsAcceptsModule(t *testing.T) {
 	}
 }
 
+
+func TestNewE2ECmd_BindKeepResolveAndRunErrors(t *testing.T) {
+	modulesPath := t.TempDir()
+	cfg := newCommandTestConfig(modulesPath)
+	scopeGetter := func() scope.Scope { return &commandTestScope{cfg: cfg} }
+
+	t.Run("bind failure", func(t *testing.T) {
+		prev := e2eBindCLITestRuntimePaths
+		t.Cleanup(func() { e2eBindCLITestRuntimePaths = prev })
+		e2eBindCLITestRuntimePaths = func(ctx context.Context, workspaceRoot string) (context.Context, string, string, error) {
+			return ctx, "", "", errors.New("bind failed")
+		}
+		cmd := newE2ECmd(scopeGetter, commandRuntimeOptionsFromScope(scopeGetter))
+		err := cmd.RunE(cmd, []string{"auth"})
+		if err == nil || !strings.Contains(err.Error(), "bind failed") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("keep prints tmp root", func(t *testing.T) {
+		prevRun := runE2EModule
+		t.Cleanup(func() { runE2EModule = prevRun })
+		runE2EModule = func(context.Context, pkge2e.RunOptions) error { return nil }
+		cmd := newE2ECmd(scopeGetter, commandRuntimeOptionsFromScope(scopeGetter))
+		if err := cmd.Flags().Set("keep", "true"); err != nil {
+			t.Fatal(err)
+		}
+		// create a fake e2e module so unknown-module path is not hit
+		writeCommandPackage(t, modulesPath, "auth", `{"name":"@choysum-dev/auth","version":"0.0.0","choysum":{"moduleName":"auth","application":"auth","e2e":["smoke"]}}`)
+		stderr := captureStderr(t, func() {
+			_ = cmd.RunE(cmd, []string{"auth"})
+		})
+		if !strings.Contains(stderr, "kept CLI test tmp root:") {
+			t.Fatalf("stderr = %q", stderr)
+		}
+	})
+
+	t.Run("all resolve error", func(t *testing.T) {
+		prev := resolveE2EModules
+		t.Cleanup(func() { resolveE2EModules = prev })
+		resolveE2EModules = func(string) ([]string, error) { return nil, errors.New("resolve boom") }
+		cmd := newE2ECmd(scopeGetter, commandRuntimeOptionsFromScope(scopeGetter))
+		if err := cmd.Flags().Set("all", "true"); err != nil {
+			t.Fatal(err)
+		}
+		err := cmd.RunE(cmd, nil)
+		if err == nil || !strings.Contains(err.Error(), "resolve boom") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("all run module error", func(t *testing.T) {
+		prevResolve := resolveE2EModules
+		prevRun := runE2EModule
+		t.Cleanup(func() {
+			resolveE2EModules = prevResolve
+			runE2EModule = prevRun
+		})
+		resolveE2EModules = func(string) ([]string, error) { return []string{"auth"}, nil }
+		runE2EModule = func(context.Context, pkge2e.RunOptions) error { return errors.New("run boom") }
+		cmd := newE2ECmd(scopeGetter, commandRuntimeOptionsFromScope(scopeGetter))
+		if err := cmd.Flags().Set("all", "true"); err != nil {
+			t.Fatal(err)
+		}
+		err := cmd.RunE(cmd, nil)
+		if err == nil || !strings.Contains(err.Error(), "run boom") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}

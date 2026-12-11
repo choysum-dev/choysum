@@ -173,7 +173,7 @@ describe('NotificationBell', () => {
     restoreSfc(ChoyButton as any);
   });
 
-  function inboxProvide(caps: { message: boolean; audit: boolean; document: boolean }) {
+  function inboxProvide(caps: { message: boolean; chat: boolean; audit: boolean; document: boolean }) {
     return {
       [CollaborationCapsKey]: caps,
       [UseNotificationsKey]: (enabled: () => boolean) => {
@@ -193,10 +193,10 @@ describe('NotificationBell', () => {
     };
   }
 
-  function mountBell(caps?: { message: boolean; audit: boolean; document: boolean }) {
+  function mountBell(caps?: { message: boolean; chat: boolean; audit: boolean; document: boolean }) {
     return mountApp(NotificationBell as any, {
       plugins: [pinia],
-      provide: inboxProvide(caps ?? { message: true, audit: true, document: true }),
+      provide: inboxProvide(caps ?? { message: true, chat: true, audit: true, document: true }),
     });
   }
 
@@ -378,7 +378,7 @@ describe('NotificationBell', () => {
   });
 
   test('binds inbox auth when caps.message becomes available and unbinds when removed', async () => {
-    const caps = reactive({ message: false, audit: false, document: true });
+    const caps = reactive({ message: false, chat: false, audit: false, document: true });
     const mounted = mountApp(NotificationBell as any, {
       plugins: [pinia],
       provide: inboxProvide(caps),
@@ -407,7 +407,7 @@ describe('NotificationBell', () => {
   });
 
   test('chrome mode ignores caps.message transitions', async () => {
-    const caps = reactive({ message: false, audit: false, document: true });
+    const caps = reactive({ message: false, chat: false, audit: false, document: true });
     const mounted = mountApp(NotificationBell as any, {
       props: { count: 0 },
       plugins: [pinia],

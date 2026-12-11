@@ -1,0 +1,782 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { computed, ref, unref, type MaybeRef, type Ref } from 'vue';
+import {
+  getChatChannelMemberStore,
+  getChatChannelStore,
+  getChatMessageStore,
+  type ChatChannelRow,
+  type ChatMemberRow,
+  type ChatMessageRow,
+  type ChatStoreDeps,
+  type ChatUserRow,
+} from './chatStores';
+import {
+  chatUserLabel,
+  humanizeSessionLabel,
+  peerIdFromChatPairKey,
+  previewChatBody,
+} from './chatPanelLabels';
+export const CHANNEL_HOST = 'message.Channel';
+
+const MEMBER_FIELDS = ['Id', 'ChannelId', 'UserId', 'LastSeenMessageId', 'DisplayName'] as const;
+const CHANNEL_FIELDS = ['Id', 'Name', 'DisplayName', 'ChannelType', 'ChatPairKey'] as const;
+const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const;
+const SESSION_MESSAGE_LIMIT = 1;
+const SESSION_PREVIEW_CONCURRENCY = 6;
+const SUGGESTED_PEER_LIMIT = 8;
+
+export type ChatSessionItem = {
+  memberId: string;
+  channelId: string;
+  label: string;
+  channelType: string;
+  peerUserId: string;
+  lastSeenMessageId: string;
+  lastMessageId: string;
+  lastMessagePreview: string;
+  lastMessageAt: string | number | Date | null;
+  lastMessageOwn: boolean;
+  unread: boolean;
+};
+
+export type ChatPeerCandidate = {
+  id: string;
+  label: string;
+  username: string;
+  /** True when a chat session with this peer already exists. */
+  existingChat: boolean;
+};
+
+function asId(value: unknown): string {
+  return String(value ?? '').trim();
+}
+
+function messageTimeMs(value: unknown): number {
+  if (value == null || value === '') return 0;
+  const date = value instanceof Date ? value : new Date(String(value));
+  const ms = date.getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function fallbackChannelLabel(channel: ChatChannelRow | undefined, member: ChatMemberRow): string {
+  const channelType = asId(channel?.ChannelType) || 'channel';
+  // Prefer Name over Channel.DisplayName for chat — DisplayName can briefly mirror the
+  // session user when peer membership is not visible to the client yet.
+  const raw =
+    channelType === 'chat'
+      ? asId(channel?.Name) || asId(channel?.DisplayName) || asId(member.DisplayName) || asId(member.ChannelId)
+      : asId(channel?.DisplayName) || asId(channel?.Name) || asId(member.DisplayName) || asId(member.ChannelId);
+  return humanizeSessionLabel(raw, channelType);
+}
+
+function mapPeerRows(
+  rows: ChatUserRow[],
+  self: string,
+  existingPeerIds: Set<string>
+): ChatPeerCandidate[] {
+  return (Array.isArray(rows) ? rows : [])
+    .map(row => {
+      const id = asId(row.Id);
+      return {
+        id,
+        username: asId(row.Username),
+        label: chatUserLabel(row, id),
+        existingChat: existingPeerIds.has(id),
+      } satisfies ChatPeerCandidate;
+    })
+    .filter(row => row.id && (!self || row.id !== self))
+    .sort((a, b) => {
+      if (a.existingChat !== b.existingChat) return a.existingChat ? -1 : 1;
+      return a.label.localeCompare(b.label);
+    });
+}
+
+async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      await fn(items[index]!);
+    }
+  });
+  await Promise.all(workers);
+}
+
+function latestMessage(rows: ChatMessageRow[]): ChatMessageRow | undefined {
+  if (rows.length === 0) return undefined;
+  return [...rows].sort((a, b) => {
+    const delta = messageTimeMs(a.CreatedAt) - messageTimeMs(b.CreatedAt);
+    if (delta !== 0) return delta;
+    return asId(a.Id).localeCompare(asId(b.Id));
+  })[rows.length - 1];
+}
+
+function isUnreadLatest(opts: {
+  lastMessageId: string;
+  lastSeenMessageId: string;
+  authorUid: string;
+  self: string;
+}): boolean {
+  const { lastMessageId, lastSeenMessageId, authorUid, self } = opts;
+  if (!lastMessageId) return false;
+  if (lastSeenMessageId && lastSeenMessageId === lastMessageId) return false;
+  if (self && authorUid && authorUid === self) return false;
+  return true;
+}
+
+function buildSessionItem(
+  member: ChatMemberRow,
+  channel: ChatChannelRow | undefined,
+  peer: { peerUserId: string; label: string } | undefined,
+  latest: ChatMessageRow | undefined,
+  self: string
+): ChatSessionItem | null {
+  const channelId = asId(member.ChannelId);
+  const memberId = asId(member.Id);
+  if (!channelId || !memberId) return null;
+  const channelType = asId(channel?.ChannelType) || 'channel';
+  let label =
+    channelType === 'chat' && peer?.label ? peer.label : fallbackChannelLabel(channel, member);
+  if (channelType === 'chat' && self && (peer?.peerUserId === self || !peer?.peerUserId)) {
+    if (!peer?.peerUserId) {
+      label = fallbackChannelLabel(channel, member);
+    }
+  }
+  const lastSeenMessageId = asId(member.LastSeenMessageId);
+  const lastMessageId = asId(latest?.Id);
+  const authorUid = asId(latest?.AuthorUid);
+  const lastMessageOwn = !!(self && authorUid && authorUid === self);
+  return {
+    memberId,
+    channelId,
+    label,
+    channelType,
+    peerUserId: peer?.peerUserId && peer.peerUserId !== self ? peer.peerUserId : '',
+    lastSeenMessageId,
+    lastMessageId,
+    lastMessagePreview: previewChatBody(latest?.Body),
+    lastMessageAt: latest?.CreatedAt ?? null,
+    lastMessageOwn,
+    unread: isUnreadLatest({
+      lastMessageId,
+      lastSeenMessageId,
+      authorUid,
+      self,
+    }),
+  };
+}
+
+export type UseChatPanelControllerOptions = {
+  deps?: ChatStoreDeps;
+  open: Ref<boolean>;
+  /** Signed-in user id — scopes session rows and resolves chat peer titles. */
+  selfUserId?: MaybeRef<string>;
+  /** Active + enabled company scope; stale open-chat work aborts when this changes. */
+  companyScopeKey?: MaybeRef<string>;
+};
+
+/**
+ * Chat panel data controller: sessions via ChannelMember, thread via Message.*,
+ * open-chat via Channel lifecycle RPCs, LastSeen via ChannelMember.UpdateById.
+ */
+export function useChatPanelController(options: UseChatPanelControllerOptions) {
+  const sessions = ref<ChatSessionItem[]>([]);
+  const messages = ref<ChatMessageRow[]>([]);
+  const authorLabels = ref<Record<string, string>>({});
+  const selectedChannelId = ref('');
+  const selectedMemberId = ref('');
+  const loadingSessions = ref(false);
+  const loadingThread = ref(false);
+  const posting = ref(false);
+  const opening = ref(false);
+  const error = ref('');
+  const peerQuery = ref('');
+  const peerCandidates = ref<ChatPeerCandidate[]>([]);
+  /** True when Search hits only the signed-in user (filtered out of candidates). */
+  const peerHitSelfOnly = ref(false);
+  const searchingPeers = ref(false);
+  const showOpenChat = ref(false);
+  const panelView = ref<'messages' | 'assistant'>('messages');
+  let sessionsRequestId = 0;
+  let threadRequestId = 0;
+  let peerRequestId = 0;
+
+  const selectedSession = computed(() =>
+    sessions.value.find(item => item.channelId === selectedChannelId.value) ?? null
+  );
+
+  const unreadSessionCount = computed(
+    () => sessions.value.reduce((n, item) => n + (item.unread ? 1 : 0), 0)
+  );
+
+  function selfId(): string {
+    return asId(unref(options.selfUserId));
+  }
+
+  function companyScope(): string {
+    return String(unref(options.companyScopeKey) ?? '').trim();
+  }
+
+  function openPeerScopeUnchanged(scopeAtStart: string): boolean {
+    return companyScope() === scopeAtStart;
+  }
+
+  async function loadUsersById(ids: string[]): Promise<Map<string, ChatUserRow>> {
+    const unique = [...new Set(ids.map(asId).filter(Boolean))];
+    if (unique.length === 0) return new Map();
+    const channelStore = getChatChannelStore(options.deps);
+    const out = new Map<string, ChatUserRow>();
+    const chunkSize = 80;
+    for (let offset = 0; offset < unique.length; offset += chunkSize) {
+      const chunk = unique.slice(offset, offset + chunkSize);
+      const users = await channelStore.SearchChatPeers({ Ids: chunk, Limit: chunk.length });
+      for (const row of Array.isArray(users) ? users : []) {
+        const id = asId(row.Id);
+        if (id) out.set(id, row);
+      }
+    }
+    return out;
+  }
+
+  async function loadUsersByIdSafe(ids: string[]): Promise<Map<string, ChatUserRow>> {
+    try {
+      return await loadUsersById(ids);
+    } catch {
+      return new Map();
+    }
+  }
+
+  async function loadLatestMessagesByChannel(
+    channelIds: string[]
+  ): Promise<Map<string, ChatMessageRow>> {
+    const unique = [...new Set(channelIds.map(asId).filter(Boolean))];
+    const out = new Map<string, ChatMessageRow>();
+    if (unique.length === 0) return out;
+    const messageStore = getChatMessageStore(options.deps);
+    await mapPool(unique, SESSION_PREVIEW_CONCURRENCY, async channelId => {
+      try {
+        const rows = await messageStore.SearchByRecord(
+          CHANNEL_HOST,
+          channelId,
+          [...MESSAGE_FIELDS],
+          { limit: SESSION_MESSAGE_LIMIT }
+        );
+        const latest = latestMessage(Array.isArray(rows) ? rows : []);
+        if (latest) out.set(channelId, latest);
+      } catch {
+        // Preview/unread are best-effort; list still renders without them.
+      }
+    });
+    return out;
+  }
+
+  async function resolvePeerLabels(
+    channels: ChatChannelRow[],
+    memberRows: ChatMemberRow[],
+    self: string
+  ): Promise<Map<string, { peerUserId: string; label: string }>> {
+    const out = new Map<string, { peerUserId: string; label: string }>();
+    const peerIdsByChannel = new Map<string, string>();
+
+    for (const channel of channels) {
+      if (asId(channel.ChannelType) !== 'chat') continue;
+      const channelId = asId(channel.Id);
+      if (!channelId) continue;
+      const fromPair = peerIdFromChatPairKey(channel.ChatPairKey, self);
+      if (fromPair && fromPair !== self) {
+        peerIdsByChannel.set(channelId, fromPair);
+      }
+    }
+
+    // Supplement from membership rows when pair key missing (legacy) or RR allows peer rows.
+    for (const row of memberRows) {
+      const channelId = asId(row.ChannelId);
+      const userId = asId(row.UserId);
+      if (!channelId || !userId || userId === self) continue;
+      if (!peerIdsByChannel.has(channelId)) peerIdsByChannel.set(channelId, userId);
+    }
+
+    if (peerIdsByChannel.size === 0 && channels.some(c => asId(c.ChannelType) === 'chat')) {
+      try {
+        const memberStore = getChatChannelMemberStore(options.deps);
+        const chatIds = channels
+          .filter(c => asId(c.ChannelType) === 'chat')
+          .map(c => asId(c.Id))
+          .filter(Boolean);
+        if (chatIds.length > 0) {
+          const allMembers = await memberStore.Search(
+            { And: [['ChannelId', 'in', chatIds]] },
+            { fields: [...MEMBER_FIELDS], limit: 500 }
+          );
+          for (const row of allMembers) {
+            const channelId = asId(row.ChannelId);
+            const userId = asId(row.UserId);
+            if (!channelId || !userId || userId === self) continue;
+            if (!peerIdsByChannel.has(channelId)) peerIdsByChannel.set(channelId, userId);
+          }
+        }
+      } catch {
+        // Pair-key path remains the primary source of truth.
+      }
+    }
+
+    const usersById = await loadUsersByIdSafe([...peerIdsByChannel.values()]);
+    for (const [channelId, peerUserId] of peerIdsByChannel) {
+      if (!peerUserId || peerUserId === self) continue;
+      out.set(channelId, {
+        peerUserId,
+        label: chatUserLabel(usersById.get(peerUserId), peerUserId),
+      });
+    }
+    return out;
+  }
+
+  async function refreshSessions(): Promise<boolean> {
+    const requestId = ++sessionsRequestId;
+    loadingSessions.value = true;
+    error.value = '';
+    try {
+      const self = selfId();
+      if (!self) {
+        if (requestId !== sessionsRequestId) return false;
+        sessions.value = [];
+        return true;
+      }
+      const memberStore = getChatChannelMemberStore(options.deps);
+      const channelStore = getChatChannelStore(options.deps);
+      const membersRaw = await memberStore.Search({ And: [['UserId', '=', self]] }, {
+        fields: [...MEMBER_FIELDS],
+        limit: 200,
+        orderBy: { field: 'CreatedAt', order: 'desc' },
+      });
+      // Session list is "my memberships" only (RR may also return peer rows on shared channels).
+      const mine = membersRaw.filter(row => {
+        const userId = asId(row.UserId);
+        return !userId || userId === self;
+      });
+
+      const byChannel = new Map<string, ChatMemberRow>();
+      for (const row of mine) {
+        const channelId = asId(row.ChannelId);
+        if (!channelId || byChannel.has(channelId)) continue;
+        byChannel.set(channelId, row);
+      }
+      const members = [...byChannel.values()];
+      const channelIds = members.map(row => asId(row.ChannelId)).filter(Boolean);
+      const channels =
+        channelIds.length > 0
+          ? await channelStore.BrowseMany(channelIds, [...CHANNEL_FIELDS])
+          : [];
+      const byId = new Map(channels.map(row => [asId(row.Id), row]));
+      const peerLabels = await resolvePeerLabels(channels, membersRaw, self);
+      const latestByChannel = await loadLatestMessagesByChannel(channelIds);
+
+      const nextSessions = members
+        .map(member => {
+          const channelId = asId(member.ChannelId);
+          const channel = byId.get(channelId);
+          return buildSessionItem(
+            member,
+            channel,
+            peerLabels.get(channelId),
+            latestByChannel.get(channelId),
+            self
+          );
+        })
+        .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
+
+      nextSessions.sort((a, b) => {
+        const delta = messageTimeMs(b.lastMessageAt) - messageTimeMs(a.lastMessageAt);
+        if (delta !== 0) return delta;
+        return a.label.localeCompare(b.label);
+      });
+      if (requestId !== sessionsRequestId) return false;
+      sessions.value = nextSessions;
+
+      const pinnedChannelId = selectedChannelId.value;
+      if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
+        const memberStore = getChatChannelMemberStore(options.deps);
+        const found = await memberStore.Search(
+          {
+            And: [
+              ['ChannelId', '=', pinnedChannelId],
+              ['UserId', '=', self],
+            ],
+          },
+          { fields: [...MEMBER_FIELDS], limit: 1 }
+        );
+        if (requestId !== sessionsRequestId) return false;
+        const extraMember = Array.isArray(found) ? found[0] : undefined;
+        if (selectedChannelId.value !== pinnedChannelId) {
+          return true;
+        }
+        if (!extraMember || !asId(extraMember.Id)) {
+          selectedChannelId.value = '';
+          selectedMemberId.value = '';
+          messages.value = [];
+        } else {
+          const extraChannels = await channelStore.BrowseMany([pinnedChannelId], [...CHANNEL_FIELDS]);
+          if (requestId !== sessionsRequestId || selectedChannelId.value !== pinnedChannelId) return false;
+          const extraChannel = extraChannels[0];
+          const extraPeerLabels = await resolvePeerLabels(extraChannels, [extraMember], self);
+          const extraLatest = await loadLatestMessagesByChannel([pinnedChannelId]);
+          if (requestId !== sessionsRequestId || selectedChannelId.value !== pinnedChannelId) return false;
+          const pinned = buildSessionItem(
+            extraMember,
+            extraChannel,
+            extraPeerLabels.get(pinnedChannelId),
+            extraLatest.get(pinnedChannelId),
+            self
+          );
+          if (selectedChannelId.value !== pinnedChannelId) return true;
+          if (!pinned) {
+            selectedChannelId.value = '';
+            selectedMemberId.value = '';
+            messages.value = [];
+          } else {
+            selectedMemberId.value = pinned.memberId;
+            sessions.value = [pinned, ...sessions.value];
+          }
+        }
+      }
+      return true;
+    } catch (err) {
+      if (requestId !== sessionsRequestId) return false;
+      error.value = err instanceof Error ? err.message : String(err);
+      sessions.value = [];
+      return false;
+    } finally {
+      if (requestId === sessionsRequestId) loadingSessions.value = false;
+    }
+  }
+
+  async function selectSession(channelId: string): Promise<boolean> {
+    const session = sessions.value.find(item => item.channelId === channelId);
+    if (!session) return false;
+    selectedChannelId.value = session.channelId;
+    selectedMemberId.value = session.memberId;
+    panelView.value = 'messages';
+    const expectChannelId = session.channelId;
+    const expectMemberId = session.memberId;
+    const threadGen = threadRequestId + 1;
+    const loaded = await refreshThread();
+    if (
+      selectedChannelId.value !== expectChannelId ||
+      selectedMemberId.value !== expectMemberId
+    ) {
+      return loaded;
+    }
+    if (!loaded) {
+      if (threadGen !== threadRequestId) return false;
+      if (!options.open.value || !error.value) return false;
+      selectedChannelId.value = '';
+      selectedMemberId.value = '';
+      messages.value = [];
+      authorLabels.value = {};
+      return false;
+    }
+    return true;
+  }
+
+  function clearSelectedSession(): void {
+    selectedChannelId.value = '';
+    selectedMemberId.value = '';
+    messages.value = [];
+  }
+
+  async function refreshThread(): Promise<boolean> {
+    const channelId = selectedChannelId.value;
+    const memberId = selectedMemberId.value;
+    const requestId = ++threadRequestId;
+    if (!channelId) {
+      messages.value = [];
+      authorLabels.value = {};
+      loadingThread.value = false;
+      return true;
+    }
+    loadingThread.value = true;
+    error.value = '';
+    try {
+      const messageStore = getChatMessageStore(options.deps);
+      const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
+        limit: 100,
+      });
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
+      messages.value = Array.isArray(rows) ? rows : [];
+      const authorIds = [
+        ...new Set(messages.value.map(row => asId(row.AuthorUid)).filter(Boolean)),
+      ];
+      const usersById = await loadUsersByIdSafe(authorIds);
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
+      const next: Record<string, string> = {};
+      for (const id of authorIds) {
+        next[id] = chatUserLabel(usersById.get(id), id);
+        const user = usersById.get(id);
+        const username = asId(user?.Username);
+        if (username) next[username] = chatUserLabel(user, username);
+      }
+      authorLabels.value = next;
+      await markSeenLatest(channelId, memberId, messages.value);
+      return true;
+    } catch (err) {
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
+      error.value = err instanceof Error ? err.message : String(err);
+      messages.value = [];
+      authorLabels.value = {};
+      return false;
+    } finally {
+      if (requestId === threadRequestId) loadingThread.value = false;
+    }
+  }
+
+  async function markSeenLatest(
+    channelId: string,
+    memberId: string,
+    rows: ChatMessageRow[]
+  ): Promise<void> {
+    if (!options.open.value) return;
+    if (selectedChannelId.value !== channelId || selectedMemberId.value !== memberId) return;
+    if (!memberId || rows.length === 0) return;
+    const self = selfId();
+    if (!self) return;
+    const latest = latestMessage(rows);
+    const messageId = asId(latest?.Id);
+    if (!messageId) return;
+    const session = sessions.value.find(item => item.memberId === memberId);
+    const authorUid = asId(latest?.AuthorUid);
+    if (session && session.lastSeenMessageId === messageId) {
+      session.unread = false;
+      session.lastMessageId = messageId;
+      session.lastMessagePreview = previewChatBody(latest?.Body);
+      session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
+      session.lastMessageOwn = !!(self && authorUid && authorUid === self);
+      return;
+    }
+    try {
+      const memberStore = getChatChannelMemberStore(options.deps);
+      await memberStore.UpdateById(memberId, { LastSeenMessageId: messageId }, ['Id', 'LastSeenMessageId']);
+      if (session) {
+        session.lastSeenMessageId = messageId;
+        session.lastMessageId = messageId;
+        session.lastMessagePreview = previewChatBody(latest?.Body);
+        session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
+        session.lastMessageOwn = !!(self && authorUid && authorUid === self);
+        session.unread = false;
+      }
+    } catch {
+      // Best-effort cursor; posting/reading still works.
+    }
+  }
+
+  async function postBody(body: string): Promise<void> {
+    const channelId = selectedChannelId.value;
+    const memberId = selectedMemberId.value;
+    const trimmed = String(body || '').trim();
+    if (!channelId || !trimmed) return;
+    posting.value = true;
+    error.value = '';
+    try {
+      const messageStore = getChatMessageStore(options.deps);
+      await messageStore.Post({
+        Model: CHANNEL_HOST,
+        ResId: channelId,
+        Body: trimmed,
+        Type: 'comment',
+      });
+      if (selectedChannelId.value === channelId && selectedMemberId.value === memberId) await refreshThread();
+      else await refreshSessions();
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      posting.value = false;
+    }
+  }
+
+  function existingPeerIds(): Set<string> {
+    return new Set(
+      sessions.value.map(item => asId(item.peerUserId)).filter(Boolean)
+    );
+  }
+
+  function cancelPeerSearch(): void {
+    peerRequestId += 1;
+    searchingPeers.value = false;
+  }
+
+  async function loadSuggestedPeers(): Promise<void> {
+    const requestId = ++peerRequestId;
+    peerQuery.value = '';
+    peerHitSelfOnly.value = false;
+    searchingPeers.value = true;
+    error.value = '';
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const self = selfId();
+      const rows = await channelStore.SearchChatPeers({ Limit: SUGGESTED_PEER_LIMIT });
+      if (requestId !== peerRequestId) return;
+      peerCandidates.value = mapPeerRows(
+        Array.isArray(rows) ? rows : [],
+        self,
+        existingPeerIds()
+      );
+    } catch (err) {
+      if (requestId !== peerRequestId) return;
+      error.value = err instanceof Error ? err.message : String(err);
+      peerCandidates.value = [];
+    } finally {
+      if (requestId === peerRequestId) searchingPeers.value = false;
+    }
+  }
+
+  async function searchPeers(query: string): Promise<void> {
+    const q = String(query || '').trim();
+    peerQuery.value = q;
+    peerHitSelfOnly.value = false;
+    if (q.length < 1) {
+      await loadSuggestedPeers();
+      return;
+    }
+    const requestId = ++peerRequestId;
+    searchingPeers.value = true;
+    error.value = '';
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const self = selfId();
+      const rows = await channelStore.SearchChatPeers({ Query: q, Limit: 12 });
+      if (requestId !== peerRequestId) return;
+      const existing = existingPeerIds();
+      const mapped = mapPeerRows(Array.isArray(rows) ? rows : [], self, existing);
+      peerCandidates.value = mapped;
+      const rawIds = (Array.isArray(rows) ? rows : []).map(row => asId(row.Id)).filter(Boolean);
+      peerHitSelfOnly.value =
+        mapped.length === 0 && rawIds.some(id => self && id === self);
+    } catch (err) {
+      if (requestId !== peerRequestId) return;
+      error.value = err instanceof Error ? err.message : String(err);
+      peerCandidates.value = [];
+      peerHitSelfOnly.value = false;
+    } finally {
+      if (requestId === peerRequestId) searchingPeers.value = false;
+    }
+  }
+
+  async function openChatWithPeer(peerUserId: string): Promise<void> {
+    const peer = String(peerUserId || '').trim();
+    if (!peer) return;
+    const self = selfId();
+    if (self && peer === self) {
+      error.value = 'Cannot start a chat with yourself';
+      return;
+    }
+    opening.value = true;
+    error.value = '';
+    const scopeAtStart = companyScope();
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const created = await channelStore.GetOrCreateChat({ PeerUserId: peer }, [...CHANNEL_FIELDS]);
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      const channelId = asId(created.Id);
+      await refreshSessions();
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      const sessionsGen = sessionsRequestId;
+      if (channelId && self && !sessions.value.some(item => item.channelId === channelId)) {
+        const memberStore = getChatChannelMemberStore(options.deps);
+        const found = await memberStore.Search(
+          {
+            And: [
+              ['ChannelId', '=', channelId],
+              ['UserId', '=', self],
+            ],
+          },
+          { fields: [...MEMBER_FIELDS], limit: 1 }
+        );
+        if (!openPeerScopeUnchanged(scopeAtStart) || sessionsRequestId !== sessionsGen) return;
+        const member = Array.isArray(found) ? found[0] : undefined;
+        if (member && asId(member.Id)) {
+          sessions.value = [
+            {
+              memberId: asId(member.Id),
+              channelId,
+              label: chatUserLabel(undefined, peer) || asId(created.DisplayName) || channelId,
+              channelType: asId(created.ChannelType) || 'chat',
+              peerUserId: peer,
+              lastSeenMessageId: asId(member.LastSeenMessageId),
+              lastMessageId: '',
+              lastMessagePreview: '',
+              lastMessageAt: null,
+              lastMessageOwn: false,
+              unread: false,
+            },
+            ...sessions.value,
+          ];
+        }
+      }
+      if (!openPeerScopeUnchanged(scopeAtStart) || sessionsRequestId !== sessionsGen) return;
+      const loaded = channelId ? await selectSession(channelId) : false;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      if (loaded && channelId && selectedChannelId.value === channelId) {
+        showOpenChat.value = false;
+        peerQuery.value = '';
+        peerCandidates.value = [];
+      }
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      opening.value = false;
+    }
+  }
+
+  async function onPanelOpenChange(next: boolean): Promise<void> {
+    if (options.open.value !== next) options.open.value = next;
+    if (next) {
+      panelView.value = 'messages';
+      await refreshSessions();
+      // Resume the last open thread when the panel is reopened.
+      if (selectedChannelId.value) await refreshThread();
+    } else {
+      threadRequestId += 1;
+      loadingThread.value = false;
+      showOpenChat.value = false;
+      peerQuery.value = '';
+      peerCandidates.value = [];
+      peerHitSelfOnly.value = false;
+      // Keep selectedChannelId so the next open continues the same conversation.
+    }
+  }
+
+  return {
+    sessions,
+    messages,
+    authorLabels,
+    selectedChannelId,
+    selectedMemberId,
+    selectedSession,
+    unreadSessionCount,
+    loadingSessions,
+    loadingThread,
+    posting,
+    opening,
+    error,
+    peerQuery,
+    peerCandidates,
+    peerHitSelfOnly,
+    searchingPeers,
+    showOpenChat,
+    panelView,
+    refreshSessions,
+    selectSession,
+    clearSelectedSession,
+    refreshThread,
+    postBody,
+    searchPeers,
+    loadSuggestedPeers,
+    cancelPeerSearch,
+    openChatWithPeer,
+    onPanelOpenChange,
+  };
+}

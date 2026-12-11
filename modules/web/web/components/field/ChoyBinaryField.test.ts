@@ -10,8 +10,8 @@ import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 
-const CAPS_WITH_DOCUMENT = { message: false, audit: false, document: true };
-const CAPS_WITHOUT_DOCUMENT = { message: false, audit: false, document: false };
+const CAPS_WITH_DOCUMENT = { message: false, chat: false, audit: false, document: true };
+const CAPS_WITHOUT_DOCUMENT = { message: false, chat: false, audit: false, document: false };
 
 function makeBinding(opts?: { value?: unknown; prop?: string }): any {
   const value = ref(opts?.value ?? null);

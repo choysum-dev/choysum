@@ -15,8 +15,8 @@ import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import { ChoyDialog, ChoyDialogContent } from '@/web/web/components/layout/choyDialog';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 
-const CAPS_WITH_DOCUMENT = { message: false, audit: false, document: true };
-const CAPS_WITHOUT_DOCUMENT = { message: false, audit: false, document: false };
+const CAPS_WITH_DOCUMENT = { message: false, chat: false, audit: false, document: true };
+const CAPS_WITHOUT_DOCUMENT = { message: false, chat: false, audit: false, document: false };
 
 function makeFile(size: number, type = 'image/png'): File {
   return new File([new Uint8Array(size)], 'photo.png', { type });

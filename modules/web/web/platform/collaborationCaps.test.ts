@@ -16,6 +16,7 @@ const MESSAGE_MODELS = ['message.Message', 'message.Notification', 'message.Foll
 test('resolveCollaborationCaps: empty registry → all false', () => {
   expect(resolveCollaborationCaps([])).toEqual({
     message: false,
+    chat: false,
     audit: false,
     document: false,
   });
@@ -31,6 +32,7 @@ test('resolveCollaborationCaps: message models alone → message true', () => {
     ])
   ).toEqual({
     message: true,
+    chat: false,
     audit: false,
     document: false,
   });
@@ -39,6 +41,18 @@ test('resolveCollaborationCaps: message models alone → message true', () => {
 test('resolveCollaborationCaps: partial message models → message false', () => {
   expect(resolveCollaborationCaps(['message.Message', 'message.Notification'])).toEqual({
     message: false,
+    chat: false,
+    audit: false,
+    document: false,
+  });
+});
+
+test('resolveCollaborationCaps: Channel models → chat true', () => {
+  expect(
+    resolveCollaborationCaps(['message.Channel', 'message.ChannelMember', 'other.Model'])
+  ).toEqual({
+    message: false,
+    chat: true,
     audit: false,
     document: false,
   });
@@ -50,11 +64,14 @@ test('resolveCollaborationCaps: full set → all true', () => {
       'message.Message',
       'message.Notification',
       'message.Follower',
+      'message.Channel',
+      'message.ChannelMember',
       'audit.RecordEvent',
       'document.AttachmentBinding',
     ])
   ).toEqual({
     message: true,
+    chat: true,
     audit: true,
     document: true,
   });
@@ -80,11 +97,13 @@ test('useCollaborationCaps / useReactiveCollaborationCaps: registry fallback whe
     // Empty live registry → all false (collaborationCaps uses the real registry).
     expect(JSON.parse(String(mounted.q('[data-snap]')?.getAttribute('data-snap')))).toEqual({
       message: false,
+      chat: false,
       audit: false,
       document: false,
     });
     expect(JSON.parse(String(mounted.q('[data-reactive]')?.getAttribute('data-reactive')))).toEqual({
       message: false,
+      chat: false,
       audit: false,
       document: false,
     });
@@ -97,11 +116,13 @@ test('useCollaborationCaps / useReactiveCollaborationCaps: registry fallback whe
     // Snapshot is fixed at setup; reactive caps track registry version.
     expect(JSON.parse(String(mounted.q('[data-snap]')?.getAttribute('data-snap')))).toEqual({
       message: false,
+      chat: false,
       audit: false,
       document: false,
     });
     expect(JSON.parse(String(mounted.q('[data-reactive]')?.getAttribute('data-reactive')))).toEqual({
       message: true,
+      chat: false,
       audit: false,
       document: false,
     });
@@ -112,7 +133,7 @@ test('useCollaborationCaps / useReactiveCollaborationCaps: registry fallback whe
 });
 
 test('useCollaborationCaps / useReactiveCollaborationCaps: honor CollaborationCapsKey override', async () => {
-  const override = { message: true, audit: false, document: true };
+  const override = { message: true, chat: false, audit: false, document: true };
   const Probe = defineComponent({
     name: 'CapsOverrideProbe',
     setup() {

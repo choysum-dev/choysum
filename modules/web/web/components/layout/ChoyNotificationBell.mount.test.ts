@@ -5,8 +5,8 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import ChoyNotificationBell from './ChoyNotificationBell.vue';
 
-const capsAll = { message: true, audit: true, document: true };
-const capsNoMessage = { message: false, audit: false, document: true };
+const capsAll = { message: true, chat: true, audit: true, document: true };
+const capsNoMessage = { message: false, chat: false, audit: false, document: true };
 
 describe('ChoyNotificationBell mount', () => {
   test('omitted count hosts the inbox engine', async () => {

@@ -19,6 +19,7 @@ import (
 
 var resolveE2EModules = pkge2e.ResolveE2EModules
 var runE2EModule = pkge2e.RunModule
+var e2eBindCLITestRuntimePaths = testingpathing.BindCLITestRuntimePaths
 
 func isNoE2ESpecsError(err error) bool {
 	return testsemantics.IsModuleNoE2ESpecsError(err)
@@ -88,7 +89,7 @@ func newE2ECmd(envGetter func() scope.Scope, runtimeOptionsGetter func() clirunt
 				ctx = context.Background()
 			}
 			workspaceRoot, _ := os.Getwd()
-			boundCtx, testTmp, _, err := testingpathing.BindCLITestRuntimePaths(ctx, workspaceRoot)
+			boundCtx, testTmp, _, err := e2eBindCLITestRuntimePaths(ctx, workspaceRoot)
 			if err != nil {
 				return err
 			}

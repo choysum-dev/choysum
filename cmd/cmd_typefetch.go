@@ -30,8 +30,19 @@ func (*offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
 
 // Tests may override these type-fetch entry points.
 var (
-	fetchTypeDefinitionContext = esmresolver.FetchTypeDefinitionContext
-	ideToolingTypePackages     = esmresolver.IDEToolingTypePackages
+	fetchTypeDefinitionContext      = esmresolver.FetchTypeDefinitionContext
+	ideToolingTypePackages          = esmresolver.IDEToolingTypePackages
+	updateTsconfigPaths             = esmresolver.UpdateTsconfigPaths
+	ensureTsconfigCompilerTypeRoots = esmresolver.EnsureTsconfigCompilerTypeRoots
+	typeFetchReadDir                = os.ReadDir
+	typeFetchNewProgressLine        = logutil.NewProgressLine
+	typeFetchProgressIsTTY          = func(p *logutil.ProgressLine) bool { return p != nil && p.IsTTY() }
+	typeFetchFilepathAbs            = filepath.Abs
+	typeFetchFilepathRel            = filepath.Rel
+	typeFetchModuleWithStats        = (*esmresolver.TypeFetchSession).FetchTypesForModuleWithStats
+	typeFetchSplitNameAndVersion    = splitTypeFetchNameAndVersion
+	typeFetchReadModulePackage      = readTypeFetchModulePackage
+	typeFetchDependsInitialQueue    = func(root string) []string { return []string{root} }
 )
 
 func newTypeFetchCmd(envGetter func() scope.Scope) *cobra.Command {
@@ -86,7 +97,7 @@ When <app> is specified, fetches types for that module only.`,
 			}
 
 			tsconfigPath := filepath.Join(modulesPath, "tsconfig.json")
-			if err := esmresolver.UpdateTsconfigPaths(tsconfigPath, nil); err != nil {
+			if err := updateTsconfigPaths(tsconfigPath, nil); err != nil {
 				return xfmt.Errorf("type-fetch: ensure modules tsconfig: %w", err)
 			}
 			cmd.Printf("Ensured tsconfig exists: %s\n", tsconfigPath)
@@ -117,7 +128,7 @@ When <app> is specified, fetches types for that module only.`,
 			var appNames []string
 			if all || len(args) == 0 {
 				// Scan all modules.
-				entries, err := os.ReadDir(modulesPath)
+				entries, err := typeFetchReadDir(modulesPath)
 				if err != nil {
 					return xfmt.Errorf("type-fetch: read modules dir: %w", err)
 				}
@@ -179,7 +190,7 @@ When <app> is specified, fetches types for that module only.`,
 			}
 
 			var spinnerTicker *logutil.ProgressTicker
-			if progressLine := logutil.NewProgressLine(os.Stderr); progressLine != nil && progressLine.IsTTY() {
+			if progressLine := typeFetchNewProgressLine(os.Stderr); typeFetchProgressIsTTY(progressLine) {
 				spinnerTicker = logutil.NewProgressTicker(progressLine, logutil.ProgressTickerOptions{Interval: 120 * time.Millisecond})
 				defer spinnerTicker.Clear()
 				defer spinnerTicker.Stop()
@@ -298,7 +309,7 @@ When <app> is specified, fetches types for that module only.`,
 				}
 				moduleDir := filepath.Join(modulesPath, appName)
 				setCommandProgress(fmt.Sprintf("[%s] fetching dependency types (%d/%d)", appName, i+1, len(appNames)))
-				results, stats, err := session.FetchTypesForModuleWithStats(ctx, client, upstream, typesDir, moduleDir)
+				results, stats, err := typeFetchModuleWithStats(session, ctx, client, upstream, typesDir, moduleDir)
 				if err != nil {
 					clearCommandProgress()
 					if ctxErr := ctx.Err(); ctxErr != nil {
@@ -367,14 +378,14 @@ When <app> is specified, fetches types for that module only.`,
 			cmd.Printf("Types directory: %s\n", typesDir)
 
 			// Update tsconfig paths for IDE support.
-			if err := esmresolver.UpdateTsconfigPaths(tsconfigPath, allResults); err != nil {
+			if err := updateTsconfigPaths(tsconfigPath, allResults); err != nil {
 				cmd.Printf("Warning: failed to update tsconfig paths: %v\n", err)
 			} else if len(allResults) > 0 {
 				cmd.Println("Updated tsconfig paths.")
 			} else {
 				cmd.Printf("Ensured tsconfig exists: %s\n", tsconfigPath)
 			}
-			if err := esmresolver.EnsureTsconfigCompilerTypeRoots(tsconfigPath, typesDir, compilerTypeRootLinks); err != nil {
+			if err := ensureTsconfigCompilerTypeRoots(tsconfigPath, typesDir, compilerTypeRootLinks); err != nil {
 				cmd.Printf("Warning: failed to update tsconfig typeRoots bridges: %v\n", err)
 			}
 
@@ -512,7 +523,7 @@ func resolveTypeFetchCompilerTypePackage(rawType string) (string, string, bool) 
 		return "", "", false
 	}
 
-	name, version := splitTypeFetchNameAndVersion(typeName)
+	name, version := typeFetchSplitNameAndVersion(typeName)
 	if name == "" {
 		return "", "", false
 	}
@@ -663,13 +674,13 @@ func typeFetchModulePackagePath(modulesPath string, moduleName string) (string, 
 		return "", xfmt.Errorf("module name is required")
 	}
 
-	rootAbs, err := filepath.Abs(modulesRoot)
+	rootAbs, err := typeFetchFilepathAbs(modulesRoot)
 	if err != nil {
 		return "", xfmt.Errorf("resolve modules path: %w", err)
 	}
 
 	pkgPath := filepath.Clean(filepath.Join(rootAbs, trimmedModule, "package.json"))
-	rel, err := filepath.Rel(rootAbs, pkgPath)
+	rel, err := typeFetchFilepathRel(rootAbs, pkgPath)
 	if err != nil {
 		return "", xfmt.Errorf("resolve module path %q: %w", moduleName, err)
 	}
@@ -686,7 +697,7 @@ func resolveTypeFetchDependsClosure(modulesPath string, rootModule string) ([]st
 		return nil, nil, xfmt.Errorf("missing module name")
 	}
 
-	queue := []string{rootModule}
+	queue := typeFetchDependsInitialQueue(rootModule)
 	seen := make(map[string]struct{})
 	closure := make([]string, 0)
 	missingSet := make(map[string]struct{})
@@ -706,7 +717,7 @@ func resolveTypeFetchDependsClosure(modulesPath string, rootModule string) ([]st
 		if err != nil {
 			return nil, nil, xfmt.Errorf("%s: %w", moduleName, err)
 		}
-		pkg, err := readTypeFetchModulePackage(pkgPath)
+		pkg, err := typeFetchReadModulePackage(pkgPath)
 		if err != nil {
 			if os.IsNotExist(err) && moduleName != rootModule {
 				missingSet[moduleName] = struct{}{}

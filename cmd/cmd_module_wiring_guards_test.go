@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -480,5 +481,147 @@ func TestRunModuleListLocal_QueryError(t *testing.T) {
 	err := runModuleListLocal(cmd, runtimeScope, cliruntime.Options{})
 	if err == nil || !strings.Contains(err.Error(), "query module source snapshot failed") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRunModuleInfoLocal_PeekAndIndexQueryErrors(t *testing.T) {
+	t.Run("peek failure", func(t *testing.T) {
+		modulesPath := t.TempDir()
+		cfg := newCommandTestConfig(modulesPath)
+		envGetter := func() scope.Scope {
+			return &commandTestScope{ctx: context.Background(), cfg: cfg}
+		}
+		cmd := &cobra.Command{}
+		err := runModuleInfoLocal(cmd, envGetter, "missing-mod")
+		if err == nil {
+			t.Fatal("expected peek error")
+		}
+	})
+
+	t.Run("index query error", func(t *testing.T) {
+		workspace := t.TempDir()
+		modulesPath := filepath.Join(workspace, "modules")
+		writeCommandPackage(t, modulesPath, "auth", `{
+			"name": "@choysum-dev/auth",
+			"version": "1.0.0",
+			"choysum": {"moduleName": "auth", "application": "auth", "depends": []}
+		}`)
+		cfg := newCommandTestConfig(modulesPath)
+		cfg.ConfigPath = filepath.Join(workspace, "config.yaml")
+
+		base, db := newModuleQueryTestScope(t)
+		if err := db.Exec(`CREATE TABLE meta_module_source_snapshot (id TEXT)`).Error; err != nil {
+			t.Fatal(err)
+		}
+		env := &moduleInfoLocalScope{moduleQueryTestScope: *base, cfg: cfg}
+		envGetter := func() scope.Scope { return env }
+		cmd := &cobra.Command{}
+		cmd.SetOut(io.Discard)
+		err := runModuleInfoLocal(cmd, envGetter, "auth")
+		if err == nil || !strings.Contains(err.Error(), "query module source snapshot failed") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestRunModuleInfoRemote_PinnedVersionCompatGuards(t *testing.T) {
+	lockRunCommandHooks(t)
+	t.Setenv(clicompat.CLICompatVersionEnv, "")
+
+	t.Run("unresolved compat version", func(t *testing.T) {
+		srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+			Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
+			VersionCLIRanges: map[string]string{"v1.0.0": ">=1.0.0 <2.0.0"},
+		}})
+		defer srv.Close()
+		catalogURL := srv.URL + "/v1/index.json"
+		runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{ModuleCatalogIndexURL: catalogURL}}
+		runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: catalogURL}
+		root := &cobra.Command{Use: "choysum", Version: "dev"}
+		infoCmd := &cobra.Command{Use: "info"}
+		root.AddCommand(infoCmd)
+
+		err := runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v1.0.0", "", false)
+		if err == nil || !strings.Contains(err.Error(), "ERR_CLI_COMPAT_VERSION_UNRESOLVED") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("catalog load failure", func(t *testing.T) {
+		runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+		runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: "https://127.0.0.1:1/v1/index.json"}
+		root := &cobra.Command{Use: "choysum", Version: "v1.5.0"}
+		infoCmd := &cobra.Command{Use: "info"}
+		root.AddCommand(infoCmd)
+
+		err := runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v1.0.0", "v1.5.0", false)
+		if err == nil || !strings.Contains(err.Error(), "query remote module info failed") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("incompatible pinned version", func(t *testing.T) {
+		srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+			Name: "auth", LatestVersion: "v3.0.0", Versions: []string{"v1.0.0", "v3.0.0"},
+			VersionCLIRanges: map[string]string{
+				"v1.0.0": ">=1.0.0 <2.0.0",
+				"v3.0.0": ">=3.0.0 <4.0.0",
+			},
+		}})
+		defer srv.Close()
+		catalogURL := srv.URL + "/v1/index.json"
+		runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{ModuleCatalogIndexURL: catalogURL}}
+		runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: catalogURL}
+		root := &cobra.Command{Use: "choysum", Version: "v1.5.0"}
+		infoCmd := &cobra.Command{Use: "info"}
+		root.AddCommand(infoCmd)
+
+		err := runModuleInfoRemote(infoCmd, runtimeScope, runtimeOptions, "auth@v3.0.0", "v1.5.0", false)
+		if err == nil || !strings.Contains(err.Error(), "ERR_MODULE_NO_COMPATIBLE_VERSION") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestRunModuleInfoRemote_ResolveCompatError(t *testing.T) {
+	lockRunCommandHooks(t)
+	t.Setenv(clicompat.CLICompatVersionEnv, "not-a-version!!!")
+	srv := startRemoteRegistryCatalogServer(t, []remoteCatalogModule{{
+		Name: "auth", LatestVersion: "v1.0.0", Versions: []string{"v1.0.0"},
+	}})
+	defer srv.Close()
+	catalogURL := srv.URL + "/v1/index.json"
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{ModuleCatalogIndexURL: catalogURL}}
+	runtimeOptions := cliruntime.Options{ModuleCatalogIndexURL: catalogURL}
+	err := runModuleInfoRemote(&cobra.Command{}, runtimeScope, runtimeOptions, "auth", "not-a-version!!!", false)
+	if err == nil {
+		t.Fatal("expected compat resolve error")
+	}
+}
+
+func TestRunModuleListRemote_CatalogError(t *testing.T) {
+	runtimeScope := &commandTestScope{ctx: context.Background(), cfg: &config.Config{}}
+	opts := cliruntime.Options{ModuleCatalogIndexURL: "https://127.0.0.1:1/v1/index.json"}
+	cmd := &cobra.Command{}
+	err := runModuleListRemote(cmd, runtimeScope, opts, "v1.0.0", true)
+	if err == nil {
+		t.Fatal("expected catalog list error")
+	}
+}
+
+func TestNewModulePurgeCmd_PurgeError(t *testing.T) {
+	modulesPath := t.TempDir()
+	// Point DefaultChoysumPath at a file so coordinator/lock operations fail on purge.
+	blocker := filepath.Join(t.TempDir(), "not-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := newCommandTestConfig(modulesPath)
+	cfg.DefaultChoysumPath = blocker
+	purge := newModulePurgeCmd(func() scope.Scope {
+		return &commandTestScope{ctx: context.Background(), cfg: cfg}
+	})
+	if _, err := executeCommandForTest(t, purge, "ghost"); err == nil {
+		t.Fatal("expected purge error")
 	}
 }

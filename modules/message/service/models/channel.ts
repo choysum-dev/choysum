@@ -9,9 +9,9 @@ import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query
 import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
-import { asPlainLabel, buildChannelDisplayName } from '../display_label';
+import { asPlainLabel, buildChannelDisplayName, peerIdFromChatPairKey } from '../display_label';
 import { _lt } from '../i18n';
-import { resolveTargetDisplayName } from '../target_record';
+import { resolveAuthUserLabels } from '../target_record';
 import {
   createChannel as lifecycleCreateChannel,
   getOrCreateChat as lifecycleGetOrCreateChat,
@@ -19,20 +19,25 @@ import {
   joinChannel as lifecycleJoin,
   kickFromChannel as lifecycleKick,
   leaveChannel as lifecycleLeave,
+  searchChatPeers as lifecycleSearchChatPeers,
   type ChannelLifecycleIdReq,
+  type ChatPeerDirectoryRow,
   type CreateChannelReq,
   type GetOrCreateChatReq,
   type InviteToChannelReq,
   type KickFromChannelReq,
+  type SearchChatPeersReq,
 } from '../_channel_lifecycle';
 import ChannelMember from './channel_member';
 
 export type {
   ChannelLifecycleIdReq,
+  ChatPeerDirectoryRow,
   CreateChannelReq,
   GetOrCreateChatReq,
   InviteToChannelReq,
   KickFromChannelReq,
+  SearchChatPeersReq,
 } from '../_channel_lifecycle';
 
 /** V1 Channel.ChannelType values (aligned with Odoo discuss.channel.channel_type). */
@@ -284,7 +289,7 @@ export default class Channel extends BaseModel {
   })
   override DisplayName!: string;
 
-  @Compute<Channel>('DisplayName', { deps: ['Name', 'ChannelType'], store: false })
+  @Compute<Channel>('DisplayName', { deps: ['Name', 'ChannelType', 'ChatPairKey'], store: false })
   async computeDisplayName() {
     const channelType = asPlainLabel(this.ChannelType);
     const name = asPlainLabel(this.Name);
@@ -292,35 +297,46 @@ export default class Channel extends BaseModel {
       return buildChannelDisplayName(channelType, name, null);
     }
 
-    const selfId = normalizeRefId((this as { Id?: unknown }).Id) || '';
+    const channelId = normalizeRefId((this as { Id?: unknown }).Id) || '';
     const sessionUser = normalizeLooseOptionalText(getUserId());
     // Without a session user, do not guess a peer (avoids labeling the channel as "self").
-    if (!selfId || !sessionUser) {
+    if (!channelId || !sessionUser) {
       return buildChannelDisplayName(channelType, name, null);
     }
 
     let peerLabel = '';
     try {
-      const members = await ChannelMember.sudo(
-        () =>
-          ChannelMember.Search({ And: [['ChannelId', '=', selfId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
-        { hint: 'message.Channel.computeDisplayName.members' }
-      );
-      for (const row of members) {
-        const userId = normalizeRefId((row as ChannelMember).UserId) || '';
-        if (!userId || userId === sessionUser) continue;
-        if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
-          peerLabel =
-            pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
+      const peerTokens: string[] = [];
+      const fromPair = peerIdFromChatPairKey(this.ChatPairKey, sessionUser);
+      if (fromPair && fromPair !== sessionUser) peerTokens.push(fromPair);
+
+      if (peerTokens.length === 0) {
+        const members = await ChannelMember.sudo(
+          () =>
+            ChannelMember.Search({ And: [['ChannelId', '=', channelId]] }, { fields: ['Id', 'UserId'], limit: 8 }),
+          { hint: 'message.Channel.computeDisplayName.members' }
+        );
+        for (const row of members) {
+          const userId = normalizeRefId((row as ChannelMember).UserId) || '';
+          if (!userId || userId === sessionUser) continue;
+          if (!peerTokens.includes(userId)) peerTokens.push(userId);
+          if ((row as ChannelMember).UserId && typeof (row as ChannelMember).UserId === 'object') {
+            peerLabel =
+              pickRecordDisplayLabel((row as ChannelMember).UserId as unknown as Record<string, unknown>, userId) || '';
+            if (peerLabel) break;
+          }
         }
-        if (!peerLabel) {
-          // Prefer Name fallback over leaking a raw user id as the chrome label.
-          peerLabel = (await resolveTargetDisplayName('auth.User', userId)) || '';
+      }
+
+      if (!peerLabel && peerTokens.length > 0) {
+        const labels = await resolveAuthUserLabels(peerTokens);
+        for (const token of peerTokens) {
+          peerLabel = labels.get(token) || '';
+          if (peerLabel) break;
         }
-        if (peerLabel) break;
       }
     } catch {
-      // Best-effort; fall back to Name.
+      // Best-effort; fall back to a humanized Name.
     }
     return buildChannelDisplayName(channelType, name, peerLabel);
   }
@@ -424,6 +440,42 @@ export default class Channel extends BaseModel {
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
     rejectImmutableChannelFields(values as Record<string, unknown>);
     return await super.UpdateById<C, F>(id, values, returnFields, options);
+  }
+
+  /**
+   * Public chat-peer directory (Id, Username, names). Never returns credential fields.
+   */
+  public static async SearchChatPeers(req?: SearchChatPeersReq): Promise<ChatPeerDirectoryRow[]> {
+    return await lifecycleSearchChatPeers(req);
+  }
+
+  /** Pair chats cannot be copied: ChatPairKey is unique and immutable. */
+  static override async Copy<C extends ModelCtor>(
+    this: C,
+    id: string,
+    defaults?: Partial<Record<string, unknown>>,
+    options?: Parameters<typeof BaseModel.Copy>[2]
+  ): Promise<RowOf<C>> {
+    const rows = await Channel.Search({ And: [['Id', '=', id]] } as never, {
+      fields: ['Id', 'ChatPairKey', 'ChannelType'],
+      limit: 1,
+    });
+    const row = rows[0] as { ChatPairKey?: unknown; ChannelType?: unknown } | undefined;
+    if (!row) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'Channel copy source was not found',
+      });
+    }
+    const channelType = String(row?.ChannelType ?? '').trim().toLowerCase();
+    const pair = normalizeLooseOptionalText(row?.ChatPairKey) ?? '';
+    if (channelType === 'chat' || pair) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'Chat channels cannot be copied',
+      });
+    }
+    return (await super.Copy(id, defaults, options)) as RowOf<C>;
   }
 
   /**
