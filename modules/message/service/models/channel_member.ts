@@ -337,7 +337,12 @@ export default class ChannelMember extends BaseModel {
         { hint: 'message.ChannelMember.seenOwner' }
       );
       const ownerId = normalizeRefId((owner[0] as ChannelMember | undefined)?.UserId) || '';
-      if (ownerId) await markThreadNotificationsRead(ownerId, 'message.Channel', channelId);
+      const seenId =
+        normalizeRefId(payload.LastSeenMessageId) || String(payload.LastSeenMessageId || '').trim();
+      const latest = await latestMessageOnRecord('message.Channel', channelId);
+      if (ownerId && latest && seenId && seenId === latest.Id) {
+        await markThreadNotificationsRead(ownerId, 'message.Channel', channelId);
+      }
     }
     return updated;
   }

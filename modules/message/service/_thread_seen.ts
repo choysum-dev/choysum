@@ -108,7 +108,12 @@ export async function latestOtherMessageOnRecord(
   const rows = await Message.sudo(
     () =>
       Message.Search(
-        { And: [['Model', '=', model], ['ResId', '=', resId], ['AuthorUid', '!=', userId]] },
+        {
+          Or: [
+            { And: [['Model', '=', model], ['ResId', '=', resId], ['AuthorUid', '!=', userId]] },
+            { And: [['Model', '=', model], ['ResId', '=', resId], ['AuthorUid', '=', null]] },
+          ],
+        },
         {
           fields: ['Id', 'CreatedAt', 'AuthorUid', 'Body'],
           limit: 1,

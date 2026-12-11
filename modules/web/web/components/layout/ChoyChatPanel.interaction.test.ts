@@ -15,6 +15,7 @@ const capsChat = { message: true, chat: true, audit: false, document: false };
 type ChatStoreInstall = (() => void) & {
   releasePendingMemberSearch?: () => void;
   counts?: { memberListSearches: number; discussionSearches: number };
+  marks?: { member: number; notifications: number };
   messages?: Array<Record<string, unknown>>;
   discussions?: Array<Record<string, unknown>>;
 };
@@ -101,6 +102,7 @@ function installChatStores(opts?: {
   let markAllSeenCalls = 0;
   let markAllNotificationCalls = 0;
   const counts = { memberListSearches: 0, discussionSearches: 0 };
+  const marks = { member: 0, notifications: 0 };
   const users = [
     { Id: 'u1', Username: 'admin', DisplayName: 'Admin', FullName: 'Admin User' },
     { Id: 'u2', Username: 'bob', DisplayName: 'Bob', FullName: 'Bob Smith' },
@@ -206,6 +208,7 @@ function installChatStores(opts?: {
     'message.Notification': {
       MarkAllRead: async () => {
         if (opts?.failMarkAllRead) throw new Error('mark-all-failed');
+        marks.notifications += 1;
         markAllNotificationCalls += 1;
         return 1;
       },
@@ -214,6 +217,7 @@ function installChatStores(opts?: {
   if (!opts?.skipFollowerSearchDiscussions) {
     const memberStore = stores['message.ChannelMember'] as { MarkAllSeen?: () => Promise<number> };
     memberStore.MarkAllSeen = async () => {
+      marks.member += 1;
       if (opts?.failMemberMarkAll) throw new Error('member-mark-all-failed');
       return 1;
     };
@@ -226,6 +230,7 @@ function installChatStores(opts?: {
     else g.__choysumFeCreateModelStore = prev;
   };
   restore.counts = counts;
+  restore.marks = marks;
   restore.messages = messages;
   restore.discussions = discussions;
   restore.releasePendingMemberSearch = () => {
@@ -1576,13 +1581,25 @@ describe('ChoyChatPanel interaction', () => {
       route: { path: '/form', fullPath: '/form' },
       router: {
         getRoutes: () => routes,
-        resolve: (to: unknown) => ({ href: typeof to === 'string' ? to : '/partners/p1' }),
+        resolve: (to: unknown) => {
+          if (typeof to === 'string') return { href: to };
+          const params = (to as { params?: { id?: string } } | null)?.params;
+          return { href: `/partners/${params?.id || ''}` };
+        },
         push: async () => undefined,
       },
     });
     router.getRoutes = () => routes;
-    router.resolve = (to: unknown) => ({ href: typeof to === 'string' ? to : '/partners/p1' });
-    router.push = async () => undefined;
+    let pushed: unknown;
+    router.resolve = (to: unknown) => {
+      if (typeof to === 'string') return { href: to };
+      const params = (to as { params?: { id?: string } } | null)?.params;
+      const recordId = String(params?.id || '');
+      return { href: recordId ? `/partners/${recordId}` : '/partners/p1' };
+    };
+    router.push = async (to: unknown) => {
+      pushed = to;
+    };
     const restore = installChatStores();
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -1614,6 +1631,8 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       const href = state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' });
       if (!String(href).includes('partner')) throw new Error(`href=${href}`);
+      expect(String(href)).toContain('p1');
+      expect(String(state.discussionHref({ Model: 'partner.Partner', ResId: 'p2' }))).toContain('p2');
       state.openDiscussionRecord(
         { Model: 'partner.Partner', ResId: 'p1' },
         { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
@@ -1641,6 +1660,7 @@ describe('ChoyChatPanel interaction', () => {
         altKey: false,
         preventDefault() {},
       });
+      if (pushed != null) expect(JSON.stringify(pushed)).toContain('p1');
       router.resolve = () => {
         throw new Error('resolve-failed');
       };
@@ -1687,6 +1707,9 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       await flushPromises();
       expect(wrapper.setupState().isAuthenticated).toBe(true);
+      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(0);
+      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(0);
+      expect((wrapper.setupState().sessions || []).length).toBeGreaterThan(0);
     } finally {
       wrapper.unmount();
       restore();
@@ -1773,6 +1796,8 @@ describe('ChoyChatPanel interaction', () => {
     try {
       await followerPanel.setupState().markAllRead();
       expect(String(followerPanel.setupState().error || '')).toContain('mark-all-seen-failed');
+      expect(restoreFollower.marks?.member ?? 0).toBeGreaterThan(0);
+      expect(restoreFollower.marks?.notifications ?? 0).toBeGreaterThan(0);
     } finally {
       followerPanel.unmount();
       restoreFollower();

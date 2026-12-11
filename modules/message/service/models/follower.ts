@@ -44,13 +44,15 @@ async function loadThreadMessage(model: string, resId: string, messageId: string
   }
   const notes = await Notification.sudo(
     () =>
-      Notification.Search(['MessageId', '=', id], {
-        fields: ['Id', 'Model', 'ResId', 'MessageId', 'UserId'],
-        limit: 20,
-      }),
+      Notification.Search(
+        { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId]] },
+        {
+          fields: ['Id', 'Model', 'ResId', 'MessageId', 'UserId'],
+          limit: 20,
+        }
+      ),
     { hint: 'message.Follower.loadThreadNote' }
   );
-  const storedIds = new Set(hostRows.map(item => item.Id));
   const actorId = String(getUserId() || '').trim();
   const linked = notes.some(item => {
     const note = item as { Model?: unknown; ResId?: unknown; UserId?: unknown };
@@ -60,7 +62,7 @@ async function loadThreadMessage(model: string, resId: string, messageId: string
     const noteResId = String(note.ResId || '').trim();
     return noteResId === resId;
   });
-  if (!linked && storedIds.size === 0) {
+  if (!linked) {
     // Host search can miss rewritten ResId values; a notification on the requested record still ties the message to it.
     const hostNotes = await Notification.sudo(
       () =>

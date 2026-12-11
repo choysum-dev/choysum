@@ -978,6 +978,9 @@ function resetPanelForCompanyScopeChange(): void {
   sessionsDirty.value = false;
   discussionsDirty.value = false;
   selectedDiscussion.value = null;
+  discussionMessages.value = [];
+  discussionAuthorLabels.value = {};
+  discussionDraft.value = '';
   panelSection.value = caps.value.chat ? 'chats' : 'comments';
   closePeoplePicker();
   sessionFilter.value = '';
@@ -1091,6 +1094,7 @@ const inboxTips = useInjectedChatInboxTips({
     inboxGeneration += 1;
     sessionsDirty.value = true;
     discussionsDirty.value = true;
+    if (selectedChannelId.value) threadDirty = true;
     void refreshInboxLists(true);
   },
   onStreamLost: () => {
@@ -1114,6 +1118,10 @@ function resetInboxCacheState(): void {
   discussionOpenId += 1;
   loadingDiscussions.value = false;
   loadingDiscussionThread.value = false;
+  selectedDiscussion.value = null;
+  discussionMessages.value = [];
+  discussionAuthorLabels.value = {};
+  discussionDraft.value = '';
   threadDirty = false;
   sessionsDirty.value = false;
   discussionsDirty.value = false;
@@ -1358,6 +1366,11 @@ async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<Record<
 
 async function openDiscussion(item: DiscussionRow): Promise<void> {
   const request = ++discussionOpenId;
+  const previous = selectedDiscussion.value;
+  if (!previous || previous.Model !== item.Model || previous.ResId !== item.ResId) {
+    discussionMessages.value = [];
+    discussionAuthorLabels.value = {};
+  }
   selectedDiscussion.value = item;
   panelSection.value = 'comments';
   loadingDiscussionThread.value = true;
@@ -1455,9 +1468,10 @@ async function markAllRead(): Promise<void> {
   if (failure) error.value = failure instanceof Error ? failure.message : String(failure);
 }
 
-async function openDiscussionByHost(model: string, resId: string): Promise<void> {
+async function openDiscussionByHost(model: string, resId: string, isCurrent?: () => boolean): Promise<void> {
   panelSection.value = 'comments';
   await refreshDiscussions();
+  if (isCurrent && !isCurrent()) return;
   const found = discussions.value.find(item => item.Model === model && item.ResId === resId);
   if (found) {
     await openDiscussion(found);
@@ -1693,7 +1707,7 @@ async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Pr
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
   const opened = await onPickPeer(peer, isCurrent);
-  if (opened) selectedDiscussion.value = null;
+  if (opened && (!isCurrent || isCurrent())) selectedDiscussion.value = null;
 }
 
 let chatOpenRequestSeq = 0;
@@ -1715,7 +1729,7 @@ async function applyChatOpenRequest(req: ChatPanelOpenRequest): Promise<void> {
   const resId = String(req.resId || '').trim();
   if (model && resId && !channelId && !peerUserId) {
     selectedDiscussion.value = null;
-    await openDiscussionByHost(model, resId);
+    await openDiscussionByHost(model, resId, () => requestId === chatOpenRequestSeq);
     return;
   }
   if (channelId) {

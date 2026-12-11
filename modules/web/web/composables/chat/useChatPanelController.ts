@@ -484,13 +484,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
 
       if (requestId !== sessionsRequestId) return false;
-      sessions.value = rememberLocalSessionState(nextSessions, mutationAtStart);
-      sessionsLoaded.value = true;
-      if (background && sessionsRefreshError && error.value === sessionsRefreshError) error.value = '';
-      sessionsRefreshError = '';
+      let nextList = rememberLocalSessionState(nextSessions, mutationAtStart);
 
       const pinnedChannelId = selectedChannelId.value;
-      if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
+      if (pinnedChannelId && !nextList.some(item => item.channelId === pinnedChannelId)) {
         const memberStore = getChatChannelMemberStore(options.deps);
         const found = await memberStore.Search(
           {
@@ -532,12 +529,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             messages.value = [];
           } else {
             selectedMemberId.value = pinned.memberId;
-            sessions.value = [pinned, ...sessions.value.filter(item => item.channelId !== pinned.channelId)].sort(
-              compareSessions
-            );
+            nextList = [pinned, ...nextList.filter(item => item.channelId !== pinned.channelId)].sort(compareSessions);
           }
         }
       }
+      if (requestId !== sessionsRequestId) return false;
+      sessions.value = nextList;
+      sessionsLoaded.value = true;
+      if (background && sessionsRefreshError && error.value === sessionsRefreshError) error.value = '';
+      sessionsRefreshError = '';
       return true;
     } catch (err) {
       if (requestId !== sessionsRequestId) return false;
@@ -918,7 +918,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
         loaded = await selectSession(channelId, isCurrent);
       }
-      if (!openPeerScopeUnchanged(scopeAtStart)) return false;
+      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
       if (loaded && channelId && selectedChannelId.value === channelId) {
         showOpenChat.value = false;
         peerQuery.value = '';
