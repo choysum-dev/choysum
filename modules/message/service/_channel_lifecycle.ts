@@ -456,11 +456,18 @@ export type ChatPeerDirectoryRow = {
 
 const CHAT_PEER_DIRECTORY_FIELDS = ['Id', 'Username', 'FullName', 'FirstName', 'LastName', 'DisplayName'] as const;
 
-function escapeLikeLiteral(raw: string): string {
-  // ilike compiles to LIKE without an ESCAPE clause on SQLite/MySQL. Strip only
-  // user-entered '%' so the pattern stays substring search; '_' is left so names
-  // like alice_smith still match their underscore in the pattern.
+function normalizePeerSearchQuery(raw: string): string {
+  // Queries that are only '%' (after trim) must not match every peer in the company.
   return raw.replace(/%/g, '');
+}
+
+function peerDirectoryRowMatchesQuery(row: ChatPeerDirectoryRow, query: string): boolean {
+  const needle = query.toLowerCase();
+  if (!needle) return false;
+  for (const value of [row.Username, row.FullName, row.FirstName, row.LastName, row.DisplayName]) {
+    if (value.toLowerCase().includes(needle)) return true;
+  }
+  return false;
 }
 
 function asDirectoryText(value: unknown): string {
@@ -478,7 +485,8 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
     ? [...new Set(payload.Ids.map(item => normalizeLooseOptionalText(item) ?? '').filter(Boolean))].slice(0, 80)
     : [];
   const query = String(payload.Query ?? '').trim();
-  if (query && !escapeLikeLiteral(query)) return [];
+  const literalQuery = query ? normalizePeerSearchQuery(query) : '';
+  if (query && !literalQuery) return [];
   const rawLimit = Number(payload.Limit);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 40) : 12;
 
@@ -489,7 +497,8 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
     condition = companyFilter ? { And: [['Id', 'in', ids], companyFilter] } : ['Id', 'in', ids];
     searchLimit = ids.length;
   } else if (query) {
-    const pattern = `%${escapeLikeLiteral(query)}%`;
+    const pattern = `%${literalQuery}%`;
+    searchLimit = 40;
     const parts: unknown[] = [
       ['Id', '!=', selfId],
       {
@@ -529,16 +538,18 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
     const id = asDirectoryText(row?.Id);
     if (!id) continue;
     if (ids.length === 0 && id === selfId) continue;
-    out.push({
+    const item: ChatPeerDirectoryRow = {
       Id: id,
       Username: asDirectoryText(row?.Username),
       FullName: asDirectoryText(row?.FullName),
       FirstName: asDirectoryText(row?.FirstName),
       LastName: asDirectoryText(row?.LastName),
       DisplayName: asDirectoryText(row?.DisplayName),
-    });
+    };
+    if (literalQuery && !peerDirectoryRowMatchesQuery(item, literalQuery)) continue;
+    out.push(item);
   }
-  return out;
+  return literalQuery ? out.slice(0, limit) : out;
 }
 
 /**

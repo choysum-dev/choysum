@@ -230,6 +230,30 @@ test('message.Channel.SearchChatPeers: ilike query matches underscore and backsl
   expect(underRows.some(row => row.Id === USER_UNDER)).toBe(true);
 });
 
+test('message.Channel.SearchChatPeers: query underscore is literal substring not LIKE wildcard', async () => {
+  resetRequestContext(USER_A);
+  const USER_UNDER = 'usr_life_under_wild';
+  const USER_FALSE = 'usr_life_false_wild';
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    for (const spec of [
+      { Id: USER_UNDER, Username: 'alice_smith_literal', Email: 'alice_smith_literal@example.com', CompanyId: 'cmp_chat_a' },
+      { Id: USER_FALSE, Username: 'aliceXsmith_literal', Email: 'aliceXsmith_literal@example.com', CompanyId: 'cmp_chat_a' },
+    ]) {
+      const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create(
+        { ...spec, PasswordHash: 'test', FirstName: 'Alice', LastName: 'Smith' },
+        ['Id']
+      );
+    }
+  }, { hint: 'test.SearchChatPeers.underscoreLiteral' });
+  await ensureAuthUsers([USER_A]);
+  const rows = await Channel.SearchChatPeers({ Query: 'alice_smith_literal', Limit: 12 });
+  expect(rows.some(row => row.Id === USER_UNDER)).toBe(true);
+  expect(rows.some(row => row.Id === USER_FALSE)).toBe(false);
+});
+
 test('message.Channel.GetOrCreateChat: rejects unresolved short PeerUserId (not an opaque id)', async () => {
   resetRequestContext(USER_A);
   let err: unknown;
