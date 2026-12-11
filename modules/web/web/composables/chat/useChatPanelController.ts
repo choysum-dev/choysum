@@ -461,6 +461,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     panelView.value = 'messages';
     const expectChannelId = session.channelId;
     const expectMemberId = session.memberId;
+    const threadGen = threadRequestId;
     const loaded = await refreshThread();
     if (
       selectedChannelId.value !== expectChannelId ||
@@ -469,7 +470,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       return loaded;
     }
     if (!loaded) {
-      // Stale/cancelled loads leave error empty; keep resume selection when the panel closes.
+      if (threadGen !== threadRequestId) return false;
       if (!options.open.value || !error.value) return false;
       selectedChannelId.value = '';
       selectedMemberId.value = '';

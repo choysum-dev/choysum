@@ -709,6 +709,49 @@ test('useChatPanelController: pinned membership without channel id clears select
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
+test('useChatPanelController: stale same-channel load ignores unrelated later errors', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+  });
+  let releaseSlow: (() => void) | undefined;
+  let threadLoads = 0;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (
+        model: string,
+        resId: string,
+        _fields?: unknown,
+        opts?: { limit?: number }
+      ) => {
+        if (resId === 'c1' && opts?.limit === 100) {
+          threadLoads += 1;
+          if (threadLoads === 1) {
+            await new Promise<void>(resolve => {
+              releaseSlow = resolve;
+            });
+          }
+        }
+        return made.messageRows;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  const first = ctrl.selectSession('c1');
+  await ctrl.selectSession('c1');
+  ctrl.error.value = 'post failed';
+  releaseSlow?.();
+  await first;
+  expect(ctrl.selectedChannelId.value).toBe('c1');
+});
+
 test('useChatPanelController: stale selectSession keeps a later selection', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
