@@ -10,6 +10,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/choysum-dev/choysum/pkg/auth/autherrors"
 	"github.com/choysum-dev/choysum/pkg/oerrors"
@@ -17,6 +18,52 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+var (
+	authErrorHooksMu      sync.RWMutex
+	authErrorsIsAuthError = autherrors.IsAuthError
+	authErrorsAsAuthError = autherrors.AsAuthError
+	oerrorsIsAuthDomain   = func(err error) bool { return oerrors.Is(err, autherrors.Domain, "") }
+	oerrorsAsChoysum      = oerrors.As
+)
+
+func snapshotAuthErrorHooks() (func(error, ...autherrors.ErrorCode) bool, func(error) (*oerrors.ChoysumError, bool), func(error) bool, func(error) *oerrors.ChoysumError) {
+	authErrorHooksMu.RLock()
+	defer authErrorHooksMu.RUnlock()
+	return authErrorsIsAuthError, authErrorsAsAuthError, oerrorsIsAuthDomain, oerrorsAsChoysum
+}
+
+// setAuthErrorHooksForTest swaps auth error classification hooks (tests only).
+func setAuthErrorHooksForTest(
+	isAuth func(error, ...autherrors.ErrorCode) bool,
+	asAuth func(error) (*oerrors.ChoysumError, bool),
+	isDomain func(error) bool,
+	asChoysum func(error) *oerrors.ChoysumError,
+) func() {
+	authErrorHooksMu.Lock()
+	prevIs, prevAs, prevDomain, prevAsChoysum := authErrorsIsAuthError, authErrorsAsAuthError, oerrorsIsAuthDomain, oerrorsAsChoysum
+	if isAuth != nil {
+		authErrorsIsAuthError = isAuth
+	}
+	if asAuth != nil {
+		authErrorsAsAuthError = asAuth
+	}
+	if isDomain != nil {
+		oerrorsIsAuthDomain = isDomain
+	}
+	if asChoysum != nil {
+		oerrorsAsChoysum = asChoysum
+	}
+	authErrorHooksMu.Unlock()
+	return func() {
+		authErrorHooksMu.Lock()
+		authErrorsIsAuthError = prevIs
+		authErrorsAsAuthError = prevAs
+		oerrorsIsAuthDomain = prevDomain
+		oerrorsAsChoysum = prevAsChoysum
+		authErrorHooksMu.Unlock()
+	}
+}
 
 // ------ Shared Types ------
 
@@ -125,6 +172,8 @@ func ExtractBearerToken(authHeader string) string {
 
 // FormatHTTPError formats an HTTP auth error response.
 func FormatHTTPError(w http.ResponseWriter, r *http.Request, err error, format ResponseFormat, runtimeScope scope.Scope) {
+	isAuthError, asAuthError, isAuthDomain, asChoysum := snapshotAuthErrorHooks()
+
 	var (
 		statusCode int
 		message    string
@@ -132,11 +181,11 @@ func FormatHTTPError(w http.ResponseWriter, r *http.Request, err error, format R
 	)
 
 	// Use autherrors for error inspection.
-	if autherrors.IsAuthError(err) {
+	if isAuthError(err) {
 		statusCode = http.StatusUnauthorized
 
 		// Try extracting the auth error payload.
-		if choysumErr, ok := autherrors.AsAuthError(err); ok {
+		if choysumErr, ok := asAuthError(err); ok {
 			message = choysumErr.Message
 			code = choysumErr.Code
 		} else {
@@ -144,10 +193,10 @@ func FormatHTTPError(w http.ResponseWriter, r *http.Request, err error, format R
 			message = err.Error()
 			code = "AUTH_ERROR"
 		}
-	} else if oerrors.Is(err, autherrors.Domain, "") {
+	} else if isAuthDomain(err) {
 		// Handle other auth-domain errors.
 		statusCode = http.StatusUnauthorized
-		if choysumErr := oerrors.As(err); choysumErr != nil {
+		if choysumErr := asChoysum(err); choysumErr != nil {
 			message = choysumErr.Message
 			code = choysumErr.Code
 		} else {
@@ -196,18 +245,20 @@ func FormatHTTPError(w http.ResponseWriter, r *http.Request, err error, format R
 
 // AuthErrorToGRPCStatus converts auth errors to gRPC status values.
 func AuthErrorToGRPCStatus(err error) error {
+	isAuthError, asAuthError, isAuthDomain, asChoysum := snapshotAuthErrorHooks()
+
 	var message string
 	var code codes.Code = codes.Unauthenticated
 
 	// Use autherrors for error inspection.
-	if autherrors.IsAuthError(err) {
-		if choysumErr, ok := autherrors.AsAuthError(err); ok {
+	if isAuthError(err) {
+		if choysumErr, ok := asAuthError(err); ok {
 			message = fmt.Sprintf("%s: %s", choysumErr.Code, choysumErr.Message)
 		} else {
 			message = err.Error()
 		}
-	} else if oerrors.Is(err, autherrors.Domain, "") {
-		if choysumErr := oerrors.As(err); choysumErr != nil {
+	} else if isAuthDomain(err) {
+		if choysumErr := asChoysum(err); choysumErr != nil {
 			message = fmt.Sprintf("%s: %s", choysumErr.Code, choysumErr.Message)
 		} else {
 			message = err.Error()

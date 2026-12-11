@@ -18,11 +18,13 @@ import (
 
 type AstTree = tsast.SourceFile
 
+var filepathAbsForParseTSTreeFn = filepath.Abs
+
 func ParseTSTree(ctx context.Context, path string, content string) (*AstTree, error) {
 	_ = ctx
 	normalized := tspath.NormalizePath(path)
 	if !filepath.IsAbs(normalized) {
-		absPath, err := filepath.Abs(normalized)
+		absPath, err := filepathAbsForParseTSTreeFn(normalized)
 		if err != nil {
 			return nil, err
 		}

@@ -147,14 +147,21 @@ func isModuleLeaseConflict(err error) bool {
 	return oerrors.Is(err, "meta.lock", "LEASE_CONFLICT")
 }
 
+// watchPathAbsFn and watchPathEvalSymlinksFn are production defaults; tests may
+// replace them to simulate path resolution failures.
+var (
+	watchPathAbsFn          = filepath.Abs
+	watchPathEvalSymlinksFn = filepath.EvalSymlinks
+)
+
 // resolveWatchPath canonicalizes symlinked watch roots and event paths while
 // still tolerating missing leaf paths from remove/rename events.
 func resolveWatchPath(path string) (string, error) {
-	absPath, err := filepath.Abs(path)
+	absPath, err := watchPathAbsFn(path)
 	if err != nil {
 		return "", err
 	}
-	resolvedPath, err := filepath.EvalSymlinks(absPath)
+	resolvedPath, err := watchPathEvalSymlinksFn(absPath)
 	if err == nil {
 		return resolvedPath, nil
 	}
@@ -172,7 +179,7 @@ func resolveWatchPath(path string) (string, error) {
 		missingSegments = append(missingSegments, filepath.Base(current))
 		current = parent
 
-		resolvedParent, resolveErr := filepath.EvalSymlinks(current)
+		resolvedParent, resolveErr := watchPathEvalSymlinksFn(current)
 		if resolveErr == nil {
 			for i := len(missingSegments) - 1; i >= 0; i-- {
 				resolvedParent = filepath.Join(resolvedParent, missingSegments[i])

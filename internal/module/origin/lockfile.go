@@ -158,7 +158,7 @@ func (s *LockStore) DeleteBinding(workspaceRoot, moduleName string) error {
 }
 
 func readWorkspaceModulesLock(path string) (*WorkspaceModulesLock, error) {
-	data, err := os.ReadFile(path)
+	data, err := osReadFileFn(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return newWorkspaceModulesLock(), nil
@@ -188,28 +188,28 @@ func writeWorkspaceModulesLock(path string, lock *WorkspaceModulesLock) error {
 	if lock.Modules == nil {
 		lock.Modules = map[string]Binding{}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := osMkdirAllFn(filepath.Dir(path), 0o755); err != nil {
 		return xfmt.Errorf("create modules lock dir failed: %w", err)
 	}
-	payload, err := json.MarshalIndent(lock, "", "  ")
+	payload, err := jsonMarshalIndentLockFn(lock)
 	if err != nil {
 		return xfmt.Errorf("encode modules lock file failed: %w", err)
 	}
-	tmpFile, err := os.CreateTemp(filepath.Dir(path), "modules.lock.*.tmp")
+	tmpFile, err := osCreateTempFn(filepath.Dir(path), "modules.lock.*.tmp")
 	if err != nil {
 		return xfmt.Errorf("create modules lock temp file failed: %w", err)
 	}
 	tmpPath := tmpFile.Name()
-	if _, err := tmpFile.Write(payload); err != nil {
-		tmpFile.Close()
+	if _, err := writeModulesLockTempBytesFn(tmpFile, payload); err != nil {
+		_ = closeModulesLockTempFileFn(tmpFile)
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("write modules lock temp file failed: %w", err)
 	}
-	if err := tmpFile.Close(); err != nil {
+	if err := closeModulesLockTempFileFn(tmpFile); err != nil {
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("close modules lock temp file failed: %w", err)
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
+	if err := osRenameFn(tmpPath, path); err != nil {
 		_ = os.Remove(tmpPath)
 		return xfmt.Errorf("replace modules lock file failed: %w", err)
 	}

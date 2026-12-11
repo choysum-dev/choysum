@@ -5,14 +5,12 @@ package generator
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/bufbuild/protocompile"
 	"github.com/choysum-dev/choysum/internal/module/artifact/generate/grpcwebplugin"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/scope"
 
 	"github.com/choysum-dev/choysum/pkg/meta"
@@ -75,7 +73,7 @@ func (p *webGrpcGenerator) generate(ctx context.Context, results []*module.Gener
 	outDir, _ := filepath.Abs(filepath.Join(modulesWebDir, "pb"))
 
 	writeTo := func(dir string) error {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := osMkdirAllFn(dir, 0o755); err != nil {
 			return err
 		}
 		// Generate code for each plugin.
@@ -96,12 +94,12 @@ func (p *webGrpcGenerator) generate(ctx context.Context, results []*module.Gener
 
 				// Ensure the parent directory exists.
 				parentDir := filepath.Dir(outPathStage)
-				if err := os.MkdirAll(parentDir, 0755); err != nil {
+				if err := osMkdirAllFn(parentDir, 0755); err != nil {
 					return err
 				}
 
 				// Write the file content.
-				if err := os.WriteFile(outPathStage, []byte(content), 0644); err != nil {
+				if err := osWriteFileFn(outPathStage, []byte(content), 0644); err != nil {
 					return err
 				}
 
@@ -120,7 +118,7 @@ func (p *webGrpcGenerator) generate(ctx context.Context, results []*module.Gener
 			return results, err
 		}
 	} else {
-		if err := staging.WithStagingDir(ctx, outDir, func(stagingDir string) error {
+		if err := stagingWithStagingDirFn(ctx, outDir, func(stagingDir string) error {
 			return writeTo(stagingDir)
 		}); err != nil {
 			return results, err

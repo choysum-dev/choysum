@@ -16,6 +16,19 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var persistFieldResolvedSpec = func(field *meta.Field, spec *meta.FieldResolvedSpec) error {
+	return field.SetResolvedSpec(spec)
+}
+
+var (
+	parseTSFileImports   = func(p *tsFileParser) error { return p.ParseImport(nil) }
+	parseTSFileExports   = func(p *tsFileParser) error { return p.ParseExport(nil) }
+	parseTSFileClassNode = func(p *tsFileParser) (*parser.Class, error) { return p.ParseClassNode(nil, nil) }
+	parseTSFileModel     = func(p *tsFileParser) (*meta.Model, *parser.Class, *parser.PropertyNode, error) {
+		return p.parseModel()
+	}
+)
+
 type tsFileParser struct {
 	*parser.TsParser
 	runtimeScope      scope.Scope
@@ -265,8 +278,91 @@ func (p *tsFileParser) resolveProtobufType(className, methodName, paramName stri
 	return getProtoTypeFromTsType(tsAnnotation)
 }
 
+func scanModelDecoratorOptions(class *parser.Class) (parentFieldName string, companyFieldOpt *string, orderByJSON string) {
+	for _, d := range class.Decorators {
+		if d.Name != "Model" || len(d.Arguments) == 0 {
+			continue
+		}
+		// Find any ObjectLiteral argument, usually the second one.
+		for _, arg := range d.Arguments {
+			if arg.Type != "ObjectLiteral" || arg.Value == "" {
+				continue
+			}
+			var opts map[string]any
+			if err := json.Unmarshal([]byte(arg.Value), &opts); err != nil {
+				continue
+			}
+			if companyFieldOpt == nil {
+				if cf, ok := opts["companyField"].(string); ok {
+					trimmed := strings.TrimSpace(cf)
+					if trimmed != "" {
+						v := trimmed
+						companyFieldOpt = &v
+					}
+				}
+			}
+			if pf, ok := opts["parentField"].(string); ok && pf != "" {
+				parentFieldName = pf
+				// don't break here; continue scanning to also capture companyField if present
+			}
+			if orderByJSON == "" {
+				if encoded := encodeModelOrderByOption(opts["orderBy"]); encoded != "" {
+					orderByJSON = encoded
+				}
+			}
+		}
+		if parentFieldName != "" && companyFieldOpt != nil && orderByJSON != "" {
+			break
+		}
+	}
+	return parentFieldName, companyFieldOpt, orderByJSON
+}
+
+func (p *tsFileParser) applyResolvedSpecsToModelFields(model *meta.Model, class *parser.Class) error {
+	if model == nil || class == nil {
+		return nil
+	}
+	behaviorBindings, behaviorDiagnostics, err := collectFieldBehaviorBindings(class.MemberMethods)
+	if err != nil {
+		return xfmt.Errorf("failed to collect field behavior decorators: %w", err)
+	}
+	fieldNames := make(map[string]struct{}, len(model.Fields))
+	for _, field := range model.Fields {
+		if field == nil {
+			continue
+		}
+		fieldNames[field.Name] = struct{}{}
+	}
+	for bindingField := range behaviorBindings {
+		if _, ok := fieldNames[bindingField]; ok {
+			continue
+		}
+		return xfmt.Errorf("orphan behavior decorator binding for unknown field: %s", bindingField)
+	}
+	for _, field := range model.Fields {
+		if field == nil {
+			continue
+		}
+		binding := behaviorBindings[field.Name]
+		diagnostics := behaviorDiagnostics[field.Name]
+		resolvedSpec, err := buildFieldResolvedSpec(field, binding, diagnostics, p.ownerModule, p.referenceScope, p.translateBindings)
+		if err != nil {
+			return xfmt.Errorf("failed to resolve field %s: %w", field.Name, err)
+		}
+		if resolvedSpec == nil {
+			continue
+		}
+		ensureSynthesizedParentPathTitle(resolvedSpec)
+		if err := persistFieldResolvedSpec(field, resolvedSpec); err != nil {
+			return xfmt.Errorf("failed to persist resolved field %s spec: %w", field.Name, err)
+		}
+		applyResolvedSpecToLegacyField(field, resolvedSpec)
+	}
+	return nil
+}
+
 func (p *tsFileParser) parseModel() (*meta.Model, *parser.Class, *parser.PropertyNode, error) {
-	class, err := p.ParseClassNode(nil, nil)
+	class, err := parseTSFileClassNode(p)
 	if err != nil {
 		return nil, nil, nil, xfmt.Errorf("failed to parse class: %w", err)
 	}
@@ -366,45 +462,7 @@ func (p *tsFileParser) parseModel() (*meta.Model, *parser.Class, *parser.Propert
 	}
 
 	// Parse-stage support for @Model('Name', { ...options }) object-literal arguments.
-	parentFieldName := ""
-	var companyFieldOpt *string
-	orderByJSON := ""
-	for _, d := range class.Decorators {
-		if d.Name != "Model" || len(d.Arguments) == 0 {
-			continue
-		}
-		// Find any ObjectLiteral argument, usually the second one.
-		for _, arg := range d.Arguments {
-			if arg.Type != "ObjectLiteral" || arg.Value == "" {
-				continue
-			}
-			var opts map[string]any
-			if err := json.Unmarshal([]byte(arg.Value), &opts); err != nil {
-				continue
-			}
-			if companyFieldOpt == nil {
-				if cf, ok := opts["companyField"].(string); ok {
-					trimmed := strings.TrimSpace(cf)
-					if trimmed != "" {
-						v := trimmed
-						companyFieldOpt = &v
-					}
-				}
-			}
-			if pf, ok := opts["parentField"].(string); ok && pf != "" {
-				parentFieldName = pf
-				// don't break here; continue scanning to also capture companyField if present
-			}
-			if orderByJSON == "" {
-				if encoded := encodeModelOrderByOption(opts["orderBy"]); encoded != "" {
-					orderByJSON = encoded
-				}
-			}
-		}
-		if parentFieldName != "" && companyFieldOpt != nil && orderByJSON != "" {
-			break
-		}
-	}
+	parentFieldName, companyFieldOpt, orderByJSON := scanModelDecoratorOptions(class)
 	if companyFieldOpt != nil {
 		model.CompanyField = companyFieldOpt
 	}
@@ -455,41 +513,8 @@ func (p *tsFileParser) parseModel() (*meta.Model, *parser.Class, *parser.Propert
 		}
 	}
 
-	behaviorBindings, behaviorDiagnostics, err := collectFieldBehaviorBindings(class.MemberMethods)
-	if err != nil {
-		return nil, nil, nil, xfmt.Errorf("failed to collect field behavior decorators: %w", err)
-	}
-	fieldNames := make(map[string]struct{}, len(model.Fields))
-	for _, field := range model.Fields {
-		if field == nil {
-			continue
-		}
-		fieldNames[field.Name] = struct{}{}
-	}
-	for bindingField := range behaviorBindings {
-		if _, ok := fieldNames[bindingField]; ok {
-			continue
-		}
-		return nil, nil, nil, xfmt.Errorf("orphan behavior decorator binding for unknown field: %s", bindingField)
-	}
-	for _, field := range model.Fields {
-		if field == nil {
-			continue
-		}
-		binding := behaviorBindings[field.Name]
-		diagnostics := behaviorDiagnostics[field.Name]
-		resolvedSpec, err := buildFieldResolvedSpec(field, binding, diagnostics, p.ownerModule, p.referenceScope, p.translateBindings)
-		if err != nil {
-			return nil, nil, nil, xfmt.Errorf("failed to resolve field %s: %w", field.Name, err)
-		}
-		if resolvedSpec == nil {
-			continue
-		}
-		ensureSynthesizedParentPathTitle(resolvedSpec)
-		if err := field.SetResolvedSpec(resolvedSpec); err != nil {
-			return nil, nil, nil, xfmt.Errorf("failed to persist resolved field %s spec: %w", field.Name, err)
-		}
-		applyResolvedSpecToLegacyField(field, resolvedSpec)
+	if err := p.applyResolvedSpecsToModelFields(model, class); err != nil {
+		return nil, nil, nil, err
 	}
 
 	// services
@@ -584,20 +609,18 @@ func (p *tsFileParser) parse() (*parser.ParserResult, error) {
 		RawContent: p.Content,
 	}
 
-	err := p.ParseImport(nil)
-	if err != nil {
+	if err := parseTSFileImports(p); err != nil {
 		return nil, xfmt.Errorf("failed to parse import: %w", err)
 	}
 	parserResult.Imports = p.ImportsMap
 	parserResult.DynamicImports = p.DynamicImports
 
-	err = p.ParseExport(nil)
-	if err != nil {
+	if err := parseTSFileExports(p); err != nil {
 		return nil, xfmt.Errorf("failed to parse export: %w", err)
 	}
 	parserResult.Exports = p.ExportsMap
 
-	model, class, modelExtendsProperty, err := p.parseModel()
+	model, class, modelExtendsProperty, err := parseTSFileModel(p)
 	if err != nil {
 		return nil, xfmt.Errorf("failed to parse model: %w", err)
 	}

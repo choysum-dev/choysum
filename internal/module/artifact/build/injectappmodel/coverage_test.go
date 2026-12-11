@@ -5,6 +5,7 @@ package injectappmodel
 
 import (
 	"database/sql"
+	"errors"
 	"strings"
 	"testing"
 
@@ -733,6 +734,23 @@ func TestInjectAppModels_PropagatesDecideError(t *testing.T) {
 		{Path: b, Model: &meta.Model{Name: "FieldDefault", Path: b}},
 	}); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestDecideAndInjectOne_MaterializeErrorPath(t *testing.T) {
+	mod := &meta.Module{
+		Name: "partner", Path: "/virtual/modules/partner",
+		ApplicationStr: "partner", ServiceEntryPoint: "service/index.ts",
+	}
+	sess, _ := newTestSession(t, mod)
+	prev := materializeInjectForDecideFn
+	materializeInjectForDecideFn = func(*Session, *Spec, Plan) (Effects, error) {
+		return Effects{}, errors.New("materialize failed")
+	}
+	t.Cleanup(func() { materializeInjectForDecideFn = prev })
+
+	if _, err := DecideAndInjectOne(sess, "FieldDefault", nil); err == nil || !strings.Contains(err.Error(), "error injecting") {
+		t.Fatalf("expected materialize inject error, got %v", err)
 	}
 }
 

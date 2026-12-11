@@ -78,7 +78,7 @@ func (m *ModuleManager) generateAppToDirs(ctx context.Context, appName string, m
 		return err
 	}
 
-	gen := modulegenerator.NewGrpcGenerator(m.runtimeScope, &mod)
+	gen := newGrpcGeneratorForAppFn(m.runtimeScope, &mod)
 	genToTargets, ok := gen.(module.GeneratorToTargets)
 	if !ok {
 		return xfmt.Errorf("generator does not support GenerateToTargetsCtx")
@@ -149,6 +149,69 @@ var newCodegenModuleBuilderFn = func(runtimeScope scope.Scope, compilerExecutor 
 	)
 }
 
+// newGrpcGeneratorForAppFn builds the app codegen generator; tests may return non-GeneratorToTargets values.
+var newGrpcGeneratorForAppFn = func(runtimeScope scope.Scope, mod *meta.Module) any {
+	return modulegenerator.NewGrpcGenerator(runtimeScope, mod)
+}
+
+// newBackendModuleBuilderForAppFn builds the per-app backend bundler; tests may omit BundleToDirCtx.
+var newBackendModuleBuilderForAppFn = func(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
+	return internalbackendbuilder.NewModuleBuilder(runtimeScope, compilerExecutor, mod, entry, internalbackendbuilder.WithPublishDist(true))
+}
+
+// newWebModuleBuilderFn builds the global web bundler; tests may omit BuildToDirCtx.
+var newWebModuleBuilderFn = func(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, mod *meta.Module, entry string) any {
+	return internalwebmodulebuilder.NewWebBuilder(runtimeScope, compilerExecutor, mod, entry)
+}
+
+// prepareUpgradeOriginSwitchFn wraps registry/local origin switch prep; tests may inject failures.
+var prepareUpgradeOriginSwitchFn = func(m *ModuleManager, ctx context.Context, parsed moduleorigin.ParsedInput, moduleName, opid string) (*moduleorigin.UpgradeSwitchSnapshot, error) {
+	return m.prepareUpgradeOriginSwitch(ctx, parsed, moduleName, opid)
+}
+
+// writeSeededAppEntryFn writes per-app backend staging entries; tests may inject failures.
+var writeSeededAppEntryFn = writeSeededBundlesEntry
+
+// stagingCleanupCrashArtifactsFn wraps crash-artifact cleanup; tests may inject failures.
+var stagingCleanupCrashArtifactsFn = staging.CleanupCrashArtifacts
+
+// scriptsNewRunnerFn builds evolution script runners for module finalizing; tests may inject failures.
+var scriptsNewRunnerFn = scripts.NewRunner
+
+// scriptsRunPhaseFn runs a finalizing script phase; tests may inject failures.
+var scriptsRunPhaseFn = func(runner *scripts.Runner, ctx context.Context, opts scripts.RunOptions) error {
+	if runner == nil {
+		return nil
+	}
+	return runner.RunPhase(ctx, opts)
+}
+
+// migrateBaseModuleHook overrides core catalog migration; tests may inject failures.
+var migrateBaseModuleHook func(*ModuleManager) error
+
+// syncModuleSourceSnapshotAfterInstallHook overrides post-meta-install index sync; tests may inject failures.
+var syncModuleSourceSnapshotAfterInstallHook func(*ModuleManager, context.Context, *slog.Logger, []string) error
+
+// installDeclaredDependencyLoadFn overrides dependency Load during install idempotency checks (tests only).
+var installDeclaredDependencyLoadFn func(*ModuleManager, string) (*meta.Module, error)
+
+// parseModuleUpgradeInputFn parses upgrade CLI input; tests may inject outcomes.
+var parseModuleUpgradeInputFn = moduleorigin.ParseInput
+
+// moduleManagerLoadForUninstallFn loads the target module for Uninstall; tests may inject rows.
+var moduleManagerLoadForUninstallFn = func(m *ModuleManager, name string) (*meta.Module, error) {
+	return m.Load(name)
+}
+
+// bindOpStepSpinnerFn wires op step callbacks to spinner stages; tests may inject no-op wiring.
+var bindOpStepSpinnerFn = bindOpStepSpinner
+
+// installPlanningSpinnerProbeFn runs during install planning progress (tests only).
+var installPlanningSpinnerProbeFn func(setMessage func(string))
+
+// installOnInstallProgressAfterFn runs at the end of install pipeline progress callbacks (tests only).
+var installOnInstallProgressAfterFn func()
+
 func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string, distAppDir string) error {
 	select {
 	case <-ctx.Done():
@@ -182,14 +245,14 @@ func (m *ModuleManager) buildBackendAppToDir(ctx context.Context, appName string
 	seeded := buildSeededModuleImports(ptrsForSeed, runtimeOpts.modulesPath)
 	// Ensure-only apps (web) have no persisted ServiceEntryPoint; still emit
 	// dispatcher + stub so BundleInjectAppModels can attach TranslationTerm.
-	entryFilePath, err := writeSeededBundlesEntry(distAppDir, "__choysum_app_entry.ts", seeded)
+	entryFilePath, err := writeSeededAppEntryFn(distAppDir, "__choysum_app_entry.ts", seeded)
 	if err != nil {
 		return xfmt.Errorf("write app entry: %w", err)
 	}
 
 	// Use the last installed module as representative for build metadata.
 	rep := &mods[len(mods)-1]
-	builder := internalbackendbuilder.NewModuleBuilder(m.runtimeScope, m.compilerExecutor, rep, entryFilePath, internalbackendbuilder.WithPublishDist(true))
+	builder := newBackendModuleBuilderForAppFn(m.runtimeScope, m.compilerExecutor, rep, entryFilePath)
 	ptrs := make([]*meta.Module, 0, len(mods))
 	for i := range mods {
 		ptrs = append(ptrs, &mods[i])
@@ -248,7 +311,7 @@ func (m *ModuleManager) buildGlobalWebToDir(ctx context.Context, distWebDir stri
 	}
 	webMod.WebEntryPoint = entry
 
-	b := internalwebmodulebuilder.NewWebBuilder(m.runtimeScope, m.compilerExecutor, webMod, entry)
+	b := newWebModuleBuilderFn(m.runtimeScope, m.compilerExecutor, webMod, entry)
 	bToDir, ok := b.(module.BuilderToDir)
 	if !ok {
 		return xfmt.Errorf("web builder does not support BuildToDirCtx")
@@ -415,17 +478,14 @@ func (m *ModuleManager) bootstrapMetaTables(txScope scope.Scope) error {
 		logger.Debug("meta base table bootstrap started", "entity_count", len(m.entities))
 	}
 
-	const (
-		metaBootstrapHeartbeatThreshold = 5 * time.Second
-		metaBootstrapHeartbeatInterval  = 5 * time.Second
-	)
+	heartbeatThreshold, heartbeatInterval := metaBootstrapHeartbeatConfig()
 	stopHeartbeat := func() {}
 	if logger != nil {
 		stopCh := make(chan struct{})
 		doneCh := make(chan struct{})
 		go func() {
 			defer close(doneCh)
-			ticker := time.NewTicker(metaBootstrapHeartbeatInterval)
+			ticker := time.NewTicker(heartbeatInterval)
 			defer ticker.Stop()
 			lastHeartbeatAt := startedAt
 			for {
@@ -434,7 +494,7 @@ func (m *ModuleManager) bootstrapMetaTables(txScope scope.Scope) error {
 					return
 				case now := <-ticker.C:
 					elapsed := now.Sub(startedAt)
-					if elapsed >= metaBootstrapHeartbeatThreshold && now.Sub(lastHeartbeatAt) >= metaBootstrapHeartbeatInterval {
+					if elapsed >= heartbeatThreshold && now.Sub(lastHeartbeatAt) >= heartbeatInterval {
 						logger.Info("meta base table bootstrap heartbeat", "elapsed_ms", elapsed.Milliseconds())
 						lastHeartbeatAt = now
 					}
@@ -652,6 +712,9 @@ func releaseLeaseWithContextFallback(runtimeScope scope.Scope, locker statepkg.L
 // migrateBaseModule applies CatalogEntities DDL. Call from install/upgrade of
 // core (and ensureMetaTables cold/bootstrap paths), not from Plan Load/Peek.
 func (m *ModuleManager) migrateBaseModule() error {
+	if migrateBaseModuleHook != nil {
+		return migrateBaseModuleHook(m)
+	}
 	started := time.Now()
 	m.runtimeScope.Logger().Debug("base module entity migration started")
 	if m.runtimeScope == nil || m.runtimeScope.Session() == nil || m.runtimeScope.Session().DB == nil {
@@ -846,6 +909,27 @@ func setModuleOpStageHeartbeatConfig(threshold, interval time.Duration) (prevThr
 	return prevThreshold, prevInterval
 }
 
+var (
+	metaBootstrapHeartbeatMu        sync.RWMutex
+	metaBootstrapHeartbeatThreshold = 5 * time.Second
+	metaBootstrapHeartbeatInterval  = 5 * time.Second
+)
+
+func metaBootstrapHeartbeatConfig() (threshold, interval time.Duration) {
+	metaBootstrapHeartbeatMu.RLock()
+	defer metaBootstrapHeartbeatMu.RUnlock()
+	return metaBootstrapHeartbeatThreshold, metaBootstrapHeartbeatInterval
+}
+
+func setMetaBootstrapHeartbeatConfig(threshold, interval time.Duration) (prevThreshold, prevInterval time.Duration) {
+	metaBootstrapHeartbeatMu.Lock()
+	defer metaBootstrapHeartbeatMu.Unlock()
+	prevThreshold, prevInterval = metaBootstrapHeartbeatThreshold, metaBootstrapHeartbeatInterval
+	metaBootstrapHeartbeatThreshold = threshold
+	metaBootstrapHeartbeatInterval = interval
+	return prevThreshold, prevInterval
+}
+
 // buildModuleOperationPlan is plan.BuildPlan; tests may stub failures.
 var buildModuleOperationPlan = plan.BuildPlan
 
@@ -881,6 +965,31 @@ type installSpinnerStateData struct {
 type installSpinnerStateHolder struct {
 	mu   sync.Mutex
 	data installSpinnerStateData
+}
+
+func appendInstallOperationHeartbeatAttrs(attrs []any, state installSpinnerStateData, planningStepLabel func(string) string) []any {
+	if stageLabel := installHeartbeatStageLabel(state.heartbeatStage); stageLabel != "" {
+		attrs = append(attrs, "stage_label", stageLabel)
+	}
+	if state.planningStep != "" {
+		attrs = append(attrs, "planning_step", planningStepLabel(state.planningStep))
+	}
+	if state.resolvedModules > 0 {
+		attrs = append(attrs, "resolved_modules", state.resolvedModules)
+	}
+	if state.resolvedDeps > 0 {
+		attrs = append(attrs, "resolved_dependencies", state.resolvedDeps)
+	}
+	if state.currentModule != "" {
+		attrs = append(attrs, "current_module", state.currentModule)
+	}
+	if state.currentIndex > 0 {
+		attrs = append(attrs, "current_index", state.currentIndex)
+	}
+	if state.totalModules > 0 {
+		attrs = append(attrs, "total_modules", state.totalModules)
+	}
+	return attrs
 }
 
 // mergeUniqueModuleNames concatenates name lists in order, skipping blanks/duplicates.
@@ -1289,6 +1398,9 @@ func containsModuleName(moduleNames []string, target string) bool {
 }
 
 func (m *ModuleManager) syncModuleSourceSnapshotAfterInstall(ctx context.Context, logger *slog.Logger, moduleNames []string) error {
+	if syncModuleSourceSnapshotAfterInstallHook != nil {
+		return syncModuleSourceSnapshotAfterInstallHook(m, ctx, logger, moduleNames)
+	}
 	if !containsModuleName(moduleNames, "meta") {
 		return nil
 	}
@@ -1347,7 +1459,14 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 						continue
 					}
 					seen[dep] = true
-					depMod, err := m.Load(dep)
+					loadDep := installDeclaredDependencyLoadFn
+					var depMod *meta.Module
+					var err error
+					if loadDep != nil {
+						depMod, err = loadDep(m, dep)
+					} else {
+						depMod, err = m.Load(dep)
+					}
 					if err != nil {
 						return err
 					}
@@ -1373,17 +1492,14 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
 			return err
 		}
 		logger := moduleOpLogger(m.runtimeScope.Logger(), opid, plan.OpInstall, rootModule.Name)
-		rootModuleName := strings.TrimSpace(rootModule.Name)
-		if rootModuleName == "" {
-			rootModuleName = "unknown"
-		}
+		rootModuleName := moduleName
 		userLogger := moduleUserLogger(m.runtimeScope.Logger(), rootModuleName)
 		moduleInstallProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		isInteractiveTTY := moduleInstallProgressLine != nil && moduleInstallProgressLine.IsTTY()
@@ -1448,27 +1564,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 								"stage", state.heartbeatStage,
 								"elapsed_ms", now.Sub(state.stageStartedAt).Milliseconds(),
 							}
-							if stageLabel := installHeartbeatStageLabel(state.heartbeatStage); stageLabel != "" {
-								attrs = append(attrs, "stage_label", stageLabel)
-							}
-							if state.planningStep != "" {
-								attrs = append(attrs, "planning_step", planningStepLabel(state.planningStep))
-							}
-							if state.resolvedModules > 0 {
-								attrs = append(attrs, "resolved_modules", state.resolvedModules)
-							}
-							if state.resolvedDeps > 0 {
-								attrs = append(attrs, "resolved_dependencies", state.resolvedDeps)
-							}
-							if state.currentModule != "" {
-								attrs = append(attrs, "current_module", state.currentModule)
-							}
-							if state.currentIndex > 0 {
-								attrs = append(attrs, "current_index", state.currentIndex)
-							}
-							if state.totalModules > 0 {
-								attrs = append(attrs, "total_modules", state.totalModules)
-							}
+							attrs = appendInstallOperationHeartbeatAttrs(attrs, state, planningStepLabel)
 							logger.Info("module operation stage heartbeat", attrs...)
 						}
 					}
@@ -1507,7 +1603,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			installSpinnerState.mu.Unlock()
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			installSpinnerState.mu.Lock()
 			installSpinnerState.data = installSpinnerStateData{}
@@ -1548,6 +1644,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			}
 			installSpinnerState.mu.Unlock()
 			setSpinnerMessage(planningSpinnerMessage(progress))
+			if installPlanningSpinnerProbeFn != nil {
+				installPlanningSpinnerProbeFn(setSpinnerMessage)
+			}
 		})
 		opPlan, err := buildModuleOperationPlan(planningCtx, plan.OpInstall, rootModule, m, planBuildOptionsFromContext(ctx)...)
 		clearSpinnerState()
@@ -1598,6 +1697,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 				switch progress.Stage {
 				case pipeline.ModuleInstallProgressStageStarted, pipeline.ModuleInstallProgressStageFailed:
 					setSpinnerStage("installing.modules", message)
+					if installOnInstallProgressAfterFn != nil {
+						installOnInstallProgressAfterFn()
+					}
 					return
 				case pipeline.ModuleInstallProgressStageCompleted:
 					clearSpinnerState()
@@ -1685,9 +1787,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(name)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
+			if runner := scriptsNewRunnerFn(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
+				if err := scriptsRunPhaseFn(runner, m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return err
 				}
@@ -1733,7 +1835,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 	if name == "" {
 		return xfmt.Errorf("module name is empty")
 	}
-	mod, err := m.Load(name)
+	mod, err := moduleManagerLoadForUninstallFn(m, name)
 	if err != nil {
 		return err
 	}
@@ -1755,7 +1857,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
@@ -1763,7 +1865,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 		}
 		rootModuleName := strings.TrimSpace(mod.Name)
 		if rootModuleName == "" {
-			rootModuleName = "unknown"
+			rootModuleName = name
 		}
 		moduleProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		spinnerTicker := logutil.ProgressTickerFromContext(stageCtx)
@@ -1783,7 +1885,7 @@ func (m *ModuleManager) Uninstall(ctx context.Context, name string) error {
 			}
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			spinnerTicker.Clear()
 		}
@@ -1885,7 +1987,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		return xfmt.Errorf("module name is empty")
 	}
 
-	parsed, err := moduleorigin.ParseInput(input)
+	parsed, err := parseModuleUpgradeInputFn(input)
 	if err != nil {
 		return xfmt.Errorf("error parsing module input %s: %w", input, err)
 	}
@@ -1917,7 +2019,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		resetSemanticMetricsForOp()
 		defer logSemanticMetricsSummary(m.runtimeScope.Logger(), opid)
 
-		originSwitch, err := m.prepareUpgradeOriginSwitch(ctx, parsed, moduleName, opid)
+		originSwitch, err := prepareUpgradeOriginSwitchFn(m, ctx, parsed, moduleName, opid)
 		if err != nil {
 			return err
 		}
@@ -1948,16 +2050,13 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 		if err != nil {
 			return rollbackUpgradeOrigin(err)
 		}
-		if err := staging.CleanupCrashArtifacts(stageCtx, []string{
+		if err := stagingCleanupCrashArtifactsFn(stageCtx, []string{
 			runtimeOpts.distPath,
 			generatedAPIRoot,
 		}, opid); err != nil {
 			return rollbackUpgradeOrigin(err)
 		}
-		rootModuleName := strings.TrimSpace(mod.Name)
-		if rootModuleName == "" {
-			rootModuleName = "unknown"
-		}
+		rootModuleName := moduleName
 		moduleProgressLine := logutil.ProgressLineFromContext(stageCtx)
 		spinnerTicker := logutil.ProgressTickerFromContext(stageCtx)
 		ownsSpinnerTicker := false
@@ -1976,7 +2075,7 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 			}
 			spinnerTicker.SetMessage(message)
 		}
-		bindOpStepSpinner(opCtx, setSpinnerStage)
+		bindOpStepSpinnerFn(opCtx, setSpinnerStage)
 		clearSpinnerState := func() {
 			spinnerTicker.Clear()
 		}
@@ -2103,9 +2202,9 @@ func (m *ModuleManager) Upgrade(ctx context.Context, name string) error {
 			if opCtx != nil {
 				fromVersion = opCtx.getFromVersion(moduleName)
 			}
-			if runner := scripts.NewRunner(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
+			if runner := scriptsNewRunnerFn(m.runtimeScope, m.compilerExecutor, mod); runner != nil {
 				modulePhaseEndStarted := time.Now()
-				if err := runner.RunPhase(m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
+				if err := scriptsRunPhaseFn(runner, m.runtimeScope.Context(), scripts.RunOptions{Phase: scripts.PhaseEnd, FromVersion: fromVersion, ToVersion: mod.Version, ReuseExecutorScripts: m.compilerExecutor != nil}); err != nil {
 					clearSpinnerState()
 					return rollbackUpgradeOrigin(err)
 				}
@@ -2252,9 +2351,9 @@ func (m *ModuleManager) upgradeWithCtx(module *meta.Module, ctx *opContext) erro
 
 func NewModuleManager(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, opts ...Option) *ModuleManager {
 	m := &ModuleManager{
-		runtimeScope:                  runtimeScope,
-		runtimeOptions:                runtimeOptionsFromScope(runtimeScope),
-		compilerExecutor:              compilerExecutor,
+		runtimeScope:     runtimeScope,
+		runtimeOptions:   runtimeOptionsFromScope(runtimeScope),
+		compilerExecutor: compilerExecutor,
 		lockerFactory: func(runtimeScope scope.Scope) statepkg.Locker {
 			return lease.New(runtimeScope)
 		},

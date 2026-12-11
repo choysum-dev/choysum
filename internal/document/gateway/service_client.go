@@ -8,12 +8,25 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 
 	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
+
+var (
+	documentRPCResponseToMapMu sync.Mutex
+	documentRPCResponseToMap   = converter.MessageToMap
+)
+
+func mapDocumentRPCResponse(respMsg *dynamicpb.Message) (map[string]any, error) {
+	documentRPCResponseToMapMu.Lock()
+	fn := documentRPCResponseToMap
+	documentRPCResponseToMapMu.Unlock()
+	return fn(respMsg)
+}
 
 func callDocumentAttachmentContentMethod(ctx context.Context, method string, req map[string]any) (map[string]any, error) {
 	return callDocumentRPCMethod(ctx, documentAttachmentContentServiceName, method, req)
@@ -57,7 +70,7 @@ func callDocumentRPCMethod(ctx context.Context, serviceName string, method strin
 		return nil, grpcclient.ToStatusError(err)
 	}
 
-	respMap, err := converter.MessageToMap(respMsg)
+	respMap, err := mapDocumentRPCResponse(respMsg)
 	if err != nil {
 		return nil, fmt.Errorf("convert document rpc response: %w", err)
 	}

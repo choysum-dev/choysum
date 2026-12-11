@@ -122,6 +122,72 @@ func TestWriteDistManifest_WritePathFailures(t *testing.T) {
 	}
 }
 
+func TestDistManifestSeamGuards(t *testing.T) {
+	if distManifestModuleListed(" ", map[string]bool{}) {
+		t.Fatal("blank module name should not list")
+	}
+	uniq := map[string]bool{}
+	if !distManifestModuleListed("core", uniq) || distManifestModuleListed("core", uniq) {
+		t.Fatalf("uniq listing failed: %#v", uniq)
+	}
+	if distManifestAppIncluded(map[string]bool{"auth": true}, "auth") != true {
+		t.Fatal("expected app included")
+	}
+
+	origAppIncluded := distManifestAppIncluded
+	t.Cleanup(func() { distManifestAppIncluded = origAppIncluded })
+	distManifestAppIncluded = func(map[string]bool, string) bool { return false }
+
+	origMarshal := distManifestMarshalIndent
+	t.Cleanup(func() { distManifestMarshalIndent = origMarshal })
+	distManifestMarshalIndent = func(any, string, string) ([]byte, error) {
+		return nil, os.ErrInvalid
+	}
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "marshal-fail.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&meta.Module{Name: "core", ApplicationStr: "core", Status: meta.Installed}).Error; err != nil {
+		t.Fatal(err)
+	}
+	rs := &distManifestTestScope{
+		ctx:     context.Background(),
+		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
+		session: &scope.Session{DB: db},
+	}
+	err = WriteDistManifest(context.Background(), rs, "bundle", filepath.Join(t.TempDir(), "m.json"))
+	if err == nil || !strings.Contains(err.Error(), "marshal dist manifest") {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	distManifestMarshalIndent = origMarshal
+	origWrite := distManifestWriteFile
+	t.Cleanup(func() { distManifestWriteFile = origWrite })
+	distManifestWriteFile = func(string, []byte, os.FileMode) error { return os.ErrPermission }
+	err = WriteDistManifest(context.Background(), rs, "bundle", filepath.Join(t.TempDir(), "m.json"))
+	if err == nil || !strings.Contains(err.Error(), "write dist manifest") {
+		t.Fatalf("write: %v", err)
+	}
+
+	distManifestWriteFile = origWrite
+	distManifestAppIncluded = origAppIncluded
+	origListed := distManifestModuleListed
+	t.Cleanup(func() {
+		distManifestMarshalIndent = origMarshal
+		distManifestWriteFile = origWrite
+		distManifestAppIncluded = origAppIncluded
+		distManifestModuleListed = origListed
+	})
+	distManifestModuleListed = func(string, map[string]bool) bool { return false }
+	outPath := filepath.Join(t.TempDir(), "filtered.json")
+	if err := WriteDistManifest(context.Background(), rs, "bundle", outPath); err != nil {
+		t.Fatalf("filtered modules: %v", err)
+	}
+}
+
 func TestStableTopoSortApps_IgnoresUnknownDeps(t *testing.T) {
 	t.Parallel()
 	apps := []string{"a", "b"}

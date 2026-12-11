@@ -35,7 +35,7 @@ func MergeDocumentConfig(cfg *DocumentConfig, defaults *DocumentConfig) *Documen
 }
 
 func (c *Config) normalizeAndValidateDocumentAttachmentConfig(v *viper.Viper) error {
-	c.Document = MergeDocumentConfig(c.Document, NewDefaultDocumentConfig())
+	c.Document = mergeDocumentConfigFn(c.Document, NewDefaultDocumentConfig())
 	if c.Document == nil || c.Document.Attachment == nil {
 		return xfmt.Errorf("document.attachment is required")
 	}

@@ -21,6 +21,20 @@ import (
 
 var schemeName = "mdns"
 
+var (
+	netInterfacesFn = net.Interfaces
+	getInterfaceAddrsFn = func(iface net.Interface) ([]net.Addr, error) {
+		return iface.Addrs()
+	}
+	zeroconfRegisterFn = func(instance, service, domain string, port int, text []string, ifaces []net.Interface) (*zeroconf.Server, error) {
+		return zeroconf.Register(instance, service, domain, port, text, ifaces)
+	}
+	newZeroconfResolverFn = zeroconf.NewResolver
+	zeroconfBrowseFn = func(zr *zeroconf.Resolver, ctx context.Context, service, domain string, entries chan *zeroconf.ServiceEntry) error {
+		return zr.Browse(ctx, service, domain, entries)
+	}
+)
+
 type mdnsRegistry struct {
 	sync.Mutex
 
@@ -37,7 +51,7 @@ func getCurrentInterfaces(host string) ([]net.Interface, error) {
 	}
 
 	for _, iface := range ifaces {
-		addrs, err := iface.Addrs()
+		addrs, err := getInterfaceAddrsFn(iface)
 		if err != nil {
 			return nil, xfmt.Errorf("failed to get addresses for interface %s: %w", iface.Name, err)
 		}
@@ -52,7 +66,7 @@ func getCurrentInterfaces(host string) ([]net.Interface, error) {
 
 func listMulticastInterfaces() []net.Interface {
 	var interfaces []net.Interface
-	ifaces, err := net.Interfaces()
+	ifaces, err := netInterfacesFn()
 	if err != nil {
 		return nil
 	}
@@ -82,13 +96,13 @@ func (r *mdnsRegistry) Register(serviceName string, addr *resolver.Address) (*re
 
 	endpointId := xid.New().String()
 
-	s, err := zeroconf.Register(endpointId, serviceName+"._choysum._tcp", "local.", portInt, nil, ifaces)
+	s, err := zeroconfRegisterFn(endpointId, serviceName+"._choysum._tcp", "local.", portInt, nil, ifaces)
 	if err != nil {
 		return nil, xfmt.Errorf("failed to register service: %w", err)
 	}
 
 	// for list services
-	ls, err := zeroconf.Register(fmt.Sprintf("%s:%s:%s", "choysum", serviceName, endpointId), "_services._choysum._tcp", "local.", portInt, nil, ifaces)
+	ls, err := zeroconfRegisterFn(fmt.Sprintf("%s:%s:%s", "choysum", serviceName, endpointId), "_services._choysum._tcp", "local.", portInt, nil, ifaces)
 	if err != nil {
 		s.Shutdown()
 		return nil, xfmt.Errorf("failed to register service: %w", err)
@@ -156,7 +170,7 @@ func (r *mdnsRegistry) GetService(serviceName string) ([]*registry.Endpoint, err
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	zr, err := zeroconf.NewResolver(nil)
+	zr, err := newZeroconfResolverFn(nil)
 	if err != nil {
 		return nil, xfmt.Errorf("failed to create zeroconf resolver: %w", err)
 	}
@@ -201,7 +215,7 @@ func (r *mdnsRegistry) GetService(serviceName string) ([]*registry.Endpoint, err
 		}
 	}(entries)
 
-	err = zr.Browse(ctx, serviceName+"._choysum._tcp", "local.", entries)
+	err = zeroconfBrowseFn(zr, ctx, serviceName+"._choysum._tcp", "local.", entries)
 	if err != nil {
 		cancel()
 		<-done
@@ -225,7 +239,7 @@ func (r *mdnsRegistry) ListServices() ([]*registry.Endpoint, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	zr, err := zeroconf.NewResolver(nil)
+	zr, err := newZeroconfResolverFn(nil)
 	if err != nil {
 		return nil, xfmt.Errorf("failed to create zeroconf resolver: %w", err)
 	}
@@ -279,7 +293,7 @@ func (r *mdnsRegistry) ListServices() ([]*registry.Endpoint, error) {
 		}
 	}(entries)
 
-	err = zr.Browse(ctx, "_services._choysum._tcp", "local.", entries)
+	err = zeroconfBrowseFn(zr, ctx, "_services._choysum._tcp", "local.", entries)
 	if err != nil {
 		cancel()
 		<-done

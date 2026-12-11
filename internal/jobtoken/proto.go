@@ -43,12 +43,21 @@ type memoryResolver struct{}
 
 func (r *memoryResolver) FindFileByPath(path string) (protocompile.SearchResult, error) {
 	if path == jobTokenProtoPath {
-		return protocompile.SearchResult{Source: strings.NewReader(jobTokenProtoContent)}, nil
+		source := jobTokenProtoContent
+		jobTokenProtoSourceMu.Lock()
+		if jobTokenProtoSourceForTest != "" {
+			source = jobTokenProtoSourceForTest
+		}
+		jobTokenProtoSourceMu.Unlock()
+		return protocompile.SearchResult{Source: strings.NewReader(source)}, nil
 	}
 	return protocompile.SearchResult{}, fmt.Errorf("proto not found: %s", path)
 }
 
 var (
+	jobTokenProtoSourceMu      sync.Mutex
+	jobTokenProtoSourceForTest string
+
 	jobTokenOnce sync.Once
 	jobTokenErr  error
 
@@ -56,6 +65,29 @@ var (
 	jobTokenReqDesc    protoreflect.MessageDescriptor
 	jobTokenRespDesc   protoreflect.MessageDescriptor
 )
+
+func resetJobTokenProtoForTest() {
+	jobTokenOnce = sync.Once{}
+	jobTokenErr = nil
+	jobTokenMethodDesc = nil
+	jobTokenReqDesc = nil
+	jobTokenRespDesc = nil
+}
+
+// setJobTokenProtoSourceForTest overrides embedded proto source and resets compile cache (tests only).
+func setJobTokenProtoSourceForTest(source string) func() {
+	jobTokenProtoSourceMu.Lock()
+	prev := jobTokenProtoSourceForTest
+	jobTokenProtoSourceForTest = source
+	jobTokenProtoSourceMu.Unlock()
+	resetJobTokenProtoForTest()
+	return func() {
+		jobTokenProtoSourceMu.Lock()
+		jobTokenProtoSourceForTest = prev
+		jobTokenProtoSourceMu.Unlock()
+		resetJobTokenProtoForTest()
+	}
+}
 
 func initJobTokenProto() error {
 	jobTokenOnce.Do(func() {

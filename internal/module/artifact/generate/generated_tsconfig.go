@@ -4,11 +4,9 @@
 package generator
 
 import (
-	"encoding/json"
 	"path/filepath"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
@@ -27,14 +25,14 @@ func buildWorkspaceGeneratedTSConfig(modulesPath string, defaultChoysumPath stri
 	if err != nil {
 		return nil, err
 	}
-	if absGeneratedRoot, err := filepath.Abs(generatedRoot); err == nil {
+	if absGeneratedRoot, err := filepathAbsFn(generatedRoot); err == nil {
 		generatedRoot = absGeneratedRoot
 	}
 	modulesTSConfigPath := filepath.Join(filepath.Clean(modulesPath), "tsconfig.json")
-	if absModulesTSConfigPath, err := filepath.Abs(modulesTSConfigPath); err == nil {
+	if absModulesTSConfigPath, err := filepathAbsFn(modulesTSConfigPath); err == nil {
 		modulesTSConfigPath = absModulesTSConfigPath
 	}
-	extendsPath, err := filepath.Rel(generatedRoot, modulesTSConfigPath)
+	extendsPath, err := filepathRelFn(generatedRoot, modulesTSConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +45,7 @@ func buildWorkspaceGeneratedTSConfig(modulesPath string, defaultChoysumPath stri
 		Include: []string{"./**/*.ts", "./**/*.d.ts"},
 	}
 
-	content, err := json.MarshalIndent(cfg, "", "  ")
+	content, err := jsonMarshalIndentTSConfigFn(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +58,7 @@ func ensureWorkspaceGeneratedTSConfig(runtimeScope scope.Scope) (*module.Generat
 	if err != nil {
 		return nil, err
 	}
-	outPath, err := filepath.Abs(filepath.Join(generatedRoot, "tsconfig.json"))
+	outPath, err := filepathAbsFn(filepath.Join(generatedRoot, "tsconfig.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +68,7 @@ func ensureWorkspaceGeneratedTSConfig(runtimeScope scope.Scope) (*module.Generat
 		return nil, err
 	}
 
-	if err := staging.WriteFileAtomic(outPath, content, 0o644); err != nil {
+	if err := stagingWriteFileAtomicFn(outPath, content, 0o644); err != nil {
 		return nil, err
 	}
 

@@ -24,6 +24,14 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
+// Tests may override response conversion / QuickJS marshal for failure branches.
+var (
+	grpcMessageToMap = converter.MessageToMap
+	quickjsContextMarshal = func(ctx *quickjs.Context, v any) (*quickjs.Value, error) {
+		return ctx.Marshal(v)
+	}
+)
+
 func attachChoysumErrorInfo(ctx *quickjs.Context, errObj *quickjs.Value, callErr error) {
 	if ctx == nil || errObj == nil || callErr == nil {
 		return
@@ -168,13 +176,17 @@ func unaryCallFunc(protoLoader *loader.ProtoLoader, engine *quickjsengine.Quickj
 		return ctx.NewPromise(func(resolve func(*quickjs.Value), reject func(*quickjs.Value)) {
 			names, err := methodNamesFromServiceParts(serviceName, methodName)
 			if err != nil {
-				reject(ctx.NewError(err))
+				errorObj := ctx.NewError(err)
+				defer errorObj.Free()
+				reject(errorObj)
 				return
 			}
 
 			var dataMap map[string]interface{}
 			if err := ctx.Unmarshal(dataValue, &dataMap); err != nil {
-				reject(ctx.NewError(fmt.Errorf("failed to convert data: %w", err)))
+				errorObj := ctx.NewError(fmt.Errorf("failed to convert data: %w", err))
+				defer errorObj.Free()
+				reject(errorObj)
 				return
 			}
 
@@ -191,7 +203,7 @@ func unaryCallFunc(protoLoader *loader.ProtoLoader, engine *quickjsengine.Quickj
 						return
 					}
 
-					jsResponse, marshalErr := inner.Marshal(response)
+					jsResponse, marshalErr := quickjsContextMarshal(inner, response)
 					if marshalErr != nil {
 						errorObj := inner.NewError(fmt.Errorf("failed to convert result: %v", marshalErr))
 						defer errorObj.Free()
@@ -229,7 +241,7 @@ func doUnaryCall(ctx context.Context, protoLoader *loader.ProtoLoader, serviceNa
 		return nil, client.ToStatusError(err)
 	}
 
-	responseMap, err := converter.MessageToMap(responseMessage)
+	responseMap, err := grpcMessageToMap(responseMessage)
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert response: %w", err)
 	}

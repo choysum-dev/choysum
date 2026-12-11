@@ -287,9 +287,10 @@ type gatewayDocumentAttachmentFixture struct {
 	resolveResult   map[string]any
 	authorizeErr    error
 	commitErr       error
-	resolveErr      error
-	omitAuthorizeResult bool
-	omitCommitResult    bool
+	resolveErr            error
+	omitAuthorizeResult   bool
+	omitCommitResult      bool
+	resolveOmitResultBody bool
 
 	authorizeReq map[string]any
 	commitReq    map[string]any
@@ -409,6 +410,9 @@ func (f *gatewayDocumentAttachmentFixture) ResolveDownloadContent(ctx context.Co
 		return nil, err
 	}
 	resp := dynamicpb.NewMessage(methodDesc.Output())
+	if f.resolveOmitResultBody {
+		return resp, nil
+	}
 	if err := converter.MapToMessage(map[string]any{"result": f.resolveResult}, resp); err != nil {
 		return nil, err
 	}

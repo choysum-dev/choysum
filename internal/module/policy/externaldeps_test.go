@@ -31,7 +31,6 @@ func writeVersionBinary(t *testing.T, dir, name, stdout string, exitZero bool) s
 	return path
 }
 
-
 func TestCheckExternalDependencies(t *testing.T) {
 	t.Parallel()
 
@@ -130,5 +129,13 @@ func TestCheckExternalDependenciesBinaryVersionBranches(t *testing.T) {
 		ExternalDependencies: datatypes.JSON([]byte(`{"binary":{"covwave_ok":">=1.0.0"}}`)),
 	}); err != nil {
 		t.Fatalf("satisfied constraint: %v", err)
+	}
+
+	writeVersionBinary(t, dir, "covwave_bad_patch", "release 999999999999999999999999.9.9", true)
+	err = CheckExternalDependencies(&meta.Module{
+		ExternalDependencies: datatypes.JSON([]byte(`{"binary":{"covwave_bad_patch":">=1.0.0"}}`)),
+	})
+	if err == nil || !strings.Contains(err.Error(), "failed to parse version") {
+		t.Fatalf("expected parse version error, got %v", err)
 	}
 }

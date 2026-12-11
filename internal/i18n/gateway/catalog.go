@@ -66,6 +66,12 @@ func validLang(lang string) bool {
 
 const frameworkModuleName = "core"
 
+var queryInstalledModulesFn = func(session *scope.Session) ([]meta.Module, error) {
+	var modules []meta.Module
+	err := session.Where("status = ?", meta.Installed).Find(&modules).Error
+	return modules, err
+}
+
 func moduleBelongsToApp(modules []string, module string) bool {
 	module = strings.TrimSpace(module)
 	if module == "" {
@@ -92,8 +98,8 @@ func installedModulesByApp(runtimeScope scope.Scope) (map[string][]string, error
 		return out, nil
 	}
 
-	var modules []meta.Module
-	if err := session.Where("status = ?", meta.Installed).Find(&modules).Error; err != nil {
+	modules, err := queryInstalledModulesFn(session)
+	if err != nil {
 		return nil, fmt.Errorf("list installed modules: %w", err)
 	}
 

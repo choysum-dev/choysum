@@ -20,6 +20,8 @@ var (
 	errPoolStopping         = errors.New("thread pool is stopping")
 	errPoolStopped          = errors.New("thread pool is stopped")
 	errPoolReloadNotRunning = errors.New("thread pool is not running")
+	// poolStopReturnErr is set by tests to simulate pool stop failures.
+	poolStopReturnErr error
 )
 
 type poolState uint32
@@ -300,7 +302,16 @@ func (p *pool) stop() error {
 	})
 
 	<-p.stopDone
-	return nil
+	return consumePoolStopReturnErr()
+}
+
+func consumePoolStopReturnErr() error {
+	if poolStopReturnErr == nil {
+		return nil
+	}
+	err := poolStopReturnErr
+	poolStopReturnErr = nil
+	return err
 }
 
 func stopThreadsParallel(threads []*thread) {

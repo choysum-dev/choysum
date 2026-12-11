@@ -14,7 +14,6 @@ import (
 	"text/template"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/internal/protobuf/objectmessages"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -75,7 +74,7 @@ func (g *protobufGenerator) generate(ctx context.Context, app *meta.Application)
 	}
 
 	writeAll := func(protoDir string) error {
-		if err := os.MkdirAll(protoDir, 0o755); err != nil {
+		if err := osMkdirAllFn(protoDir, 0o755); err != nil {
 			return err
 		}
 		// Copy embedded proto files into the modules proto directory for generators and frontend code.
@@ -84,7 +83,7 @@ func (g *protobufGenerator) generate(ctx context.Context, app *meta.Application)
 			return xfmt.Errorf("error copying embedded proto files: %w", err)
 		}
 		for _, p := range embeddedProtoFiles {
-			rel, err := filepath.Rel(protoDir, p)
+			rel, err := filepathRelFn(protoDir, p)
 			if err != nil {
 				return err
 			}
@@ -92,7 +91,7 @@ func (g *protobufGenerator) generate(ctx context.Context, app *meta.Application)
 		}
 
 		protoFilePath := filepath.Join(protoDir, app.Name+".proto")
-		if err := os.WriteFile(protoFilePath, buf.Bytes(), 0o644); err != nil {
+		if err := osWriteFileFn(protoFilePath, buf.Bytes(), 0o644); err != nil {
 			return xfmt.Errorf("error writing file: %w", err)
 		}
 		OutPaths = append(OutPaths, filepath.Join(modulesProtoDir, app.Name+".proto"))
@@ -108,7 +107,7 @@ func (g *protobufGenerator) generate(ctx context.Context, app *meta.Application)
 			return nil, err
 		}
 	} else {
-		if err := staging.WithStagingDir(ctx, modulesProtoDir, func(stagingDir string) error {
+		if err := stagingWithStagingDirFn(ctx, modulesProtoDir, func(stagingDir string) error {
 			if err := writeAll(stagingDir); err != nil {
 				return err
 			}
@@ -180,12 +179,12 @@ func protobufSharedObjectMessages(app *meta.Application) []objectmessages.Def {
 // timestamp.proto is copied only when includeTimestamp is true.
 func (g *protobufGenerator) copyEmbeddedProtoFiles(destDir string, includeTimestamp bool) ([]string, error) {
 	var outPaths []string
-	err := fs.WalkDir(protoFS, "assets", func(path string, d fs.DirEntry, err error) error {
+	err := protoFSWalkDirFn("assets", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
-		relPath, err := filepath.Rel("assets", path)
+		relPath, err := filepathRelFn("assets", path)
 		if err != nil {
 			return err
 		}
@@ -196,15 +195,15 @@ func (g *protobufGenerator) copyEmbeddedProtoFiles(destDir string, includeTimest
 		destPath := filepath.Join(destDir, relPath)
 
 		if d.IsDir() {
-			return os.MkdirAll(destPath, os.ModePerm)
+			return osMkdirAllFn(destPath, os.ModePerm)
 		}
 
-		data, err := protoFS.ReadFile(path)
+		data, err := readProtoAssetFn(path)
 		if err != nil {
 			return err
 		}
 
-		if err := os.WriteFile(destPath, data, 0644); err != nil {
+		if err := osWriteFileFn(destPath, data, 0644); err != nil {
 			return err
 		}
 
@@ -231,30 +230,30 @@ func (g *protobufGenerator) syncProtoToDist(ctx context.Context, srcDir string) 
 		distAppDir = filepath.Join(runtimeOpts.distPath, "apps", g.module.ApplicationStr)
 	}
 	distProtoDir, _ := filepath.Abs(filepath.Join(distAppDir, "assets"))
-	return staging.WithStagingDir(ctx, distProtoDir, func(stagingDir string) error {
-		return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, err error) error {
+	return stagingWithStagingDirFn(ctx, distProtoDir, func(stagingDir string) error {
+		return filepathWalkDirFn(srcDir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 
-			relPath, err := filepath.Rel(srcDir, path)
+			relPath, err := filepathRelFn(srcDir, path)
 			if err != nil {
 				return err
 			}
 			targetPath := filepath.Join(stagingDir, relPath)
 
 			if d.IsDir() {
-				return os.MkdirAll(targetPath, os.ModePerm)
+				return osMkdirAllFn(targetPath, os.ModePerm)
 			}
 
-			data, err := os.ReadFile(path)
+			data, err := osReadFileFn(path)
 			if err != nil {
 				return err
 			}
-			if err := os.MkdirAll(filepath.Dir(targetPath), os.ModePerm); err != nil {
+			if err := osMkdirAllFn(filepath.Dir(targetPath), os.ModePerm); err != nil {
 				return err
 			}
-			return os.WriteFile(targetPath, data, 0644)
+			return osWriteFileFn(targetPath, data, 0644)
 		})
 	})
 }
@@ -281,11 +280,11 @@ func (g *protobufGenerator) syncProtoToDistDirect(ctx context.Context, srcDir st
 		distAppDir = filepath.Join(runtimeOpts.distPath, "apps", g.module.ApplicationStr)
 	}
 	distProtoDir, _ := filepath.Abs(filepath.Join(distAppDir, "assets"))
-	if err := os.MkdirAll(distProtoDir, 0o755); err != nil {
+	if err := osMkdirAllFn(distProtoDir, 0o755); err != nil {
 		return err
 	}
 
-	return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, err error) error {
+	return filepathWalkDirFn(srcDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -295,24 +294,24 @@ func (g *protobufGenerator) syncProtoToDistDirect(ctx context.Context, srcDir st
 		default:
 		}
 
-		relPath, err := filepath.Rel(srcDir, path)
+		relPath, err := filepathRelFn(srcDir, path)
 		if err != nil {
 			return err
 		}
 		targetPath := filepath.Join(distProtoDir, relPath)
 
 		if d.IsDir() {
-			return os.MkdirAll(targetPath, os.ModePerm)
+			return osMkdirAllFn(targetPath, os.ModePerm)
 		}
 
-		data, err := os.ReadFile(path)
+		data, err := osReadFileFn(path)
 		if err != nil {
 			return err
 		}
-		if err := os.MkdirAll(filepath.Dir(targetPath), os.ModePerm); err != nil {
+		if err := osMkdirAllFn(filepath.Dir(targetPath), os.ModePerm); err != nil {
 			return err
 		}
-		return os.WriteFile(targetPath, data, 0o644)
+		return osWriteFileFn(targetPath, data, 0o644)
 	})
 }
 

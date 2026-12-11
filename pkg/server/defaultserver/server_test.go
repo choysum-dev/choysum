@@ -268,3 +268,11 @@ type fakeTaskCollector struct{}
 func (*fakeTaskCollector) Start() {}
 
 func (*fakeTaskCollector) Stop() {}
+
+func TestWithTaskHostRuntimeAndNewServerSkipNilOptions(t *testing.T) {
+	created := NewServer(nil, WithTaskHostRuntime(nil), Option{})
+	t.Cleanup(func() { closeWatcher(t, created) })
+	if created == nil {
+		t.Fatal("expected server")
+	}
+}

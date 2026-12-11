@@ -42,23 +42,7 @@ func BuildPlan(ctx context.Context, op OpType, root *meta.Module, r Resolver, op
 	apps := map[string]bool{}
 	needsWebShell := false
 	addApp := func(mod *meta.Module) {
-		if mod == nil {
-			return
-		}
-
-		if moduleNeedsWebShell(mod) {
-			needsWebShell = true
-		}
-
-		name := strings.TrimSpace(mod.ApplicationStr)
-		if name == "" {
-			return
-		}
-		// Keep application "web" in AffectedApps so app-stage can generate
-		// api/web/proto (TranslationTerm via EnsureServiceEntry). Global SPA
-		// output stays on dist/web (NeedsGlobalWebBuild); modules WebDir is
-		// generated/web/web and does not collide with that publication.
-		apps[name] = true
+		recordPlanAffectedApp(apps, &needsWebShell, mod)
 	}
 
 	switch op {
@@ -127,6 +111,24 @@ func moduleNeedsWebShell(mod *meta.Module) bool {
 		return false
 	}
 	return strings.EqualFold(strings.TrimSpace(mod.Name), "web") || strings.TrimSpace(mod.WebEntryPoint) != ""
+}
+
+func recordPlanAffectedApp(apps map[string]bool, needsWebShell *bool, mod *meta.Module) {
+	if mod == nil {
+		return
+	}
+	if moduleNeedsWebShell(mod) {
+		*needsWebShell = true
+	}
+	name := strings.TrimSpace(mod.ApplicationStr)
+	if name == "" {
+		return
+	}
+	// Keep application "web" in AffectedApps so app-stage can generate
+	// api/web/proto (TranslationTerm via EnsureServiceEntry). Global SPA
+	// output stays on dist/web (NeedsGlobalWebBuild); modules WebDir is
+	// generated/web/web and does not collide with that publication.
+	apps[name] = true
 }
 
 func moduleOrderContains(order []string, name string) bool {

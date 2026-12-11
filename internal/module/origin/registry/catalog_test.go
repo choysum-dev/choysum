@@ -730,8 +730,11 @@ func TestCatalogFetchJSONBranchCoverage(t *testing.T) {
 		_, _ = w.Write([]byte(`{"modules":{}}`))
 	}))
 	defer nilCtxServer.Close()
-	if payload, err := catalog.fetchJSON(context.TODO(), nilCtxServer.URL); err != nil || len(payload) == 0 {
+	if payload, err := catalog.fetchJSON(nil, nilCtxServer.URL); err != nil || len(payload) == 0 {
 		t.Fatalf("fetchJSON(nil context) = (%q, %v), want non-empty payload", string(payload), err)
+	}
+	if payload, err := catalog.fetchJSON(context.TODO(), nilCtxServer.URL); err != nil || len(payload) == 0 {
+		t.Fatalf("fetchJSON(context.TODO()) = (%q, %v), want non-empty payload", string(payload), err)
 	}
 
 	if _, err := catalog.fetchJSON(context.Background(), "://bad-url"); err == nil || !strings.Contains(err.Error(), "build request failed") {

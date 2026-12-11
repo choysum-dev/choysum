@@ -10,7 +10,6 @@ import (
 
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"go.opentelemetry.io/otel/trace"
 	"gorm.io/gorm"
 )
 
@@ -123,7 +122,7 @@ func (s *HistoryStore) MarkFailed(ctx context.Context, entry *modmeta.ModuleMigr
 }
 
 func traceIdFromContext(ctx context.Context) string {
-	span := trace.SpanFromContext(ctx)
+	span := spanFromContextFn(ctx)
 	if span == nil {
 		return ""
 	}

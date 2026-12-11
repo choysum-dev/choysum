@@ -17,6 +17,11 @@ import (
 	"github.com/choysum-dev/choysum/internal/i18n/po"
 )
 
+var (
+	extractModuleFn = extract.ExtractModule
+	osStatFn        = os.Stat
+)
+
 // IssueKind classifies one status finding.
 type IssueKind string
 
@@ -137,7 +142,7 @@ func checkModule(moduleRoot, moduleName, lang string, pathAlias map[string]strin
 	potPath := filepath.Join(i18nDir, moduleName+".pot")
 	poPath := filepath.Join(i18nDir, lang+".po")
 
-	if _, err := os.Stat(i18nDir); err != nil {
+	if _, err := osStatFn(i18nDir); err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil // no catalog for this module
 		}
@@ -164,7 +169,7 @@ func checkModule(moduleRoot, moduleName, lang string, pathAlias map[string]strin
 		}
 	}
 
-	if _, err := os.Stat(poPath); err != nil {
+	if _, err := osStatFn(poPath); err != nil {
 		if os.IsNotExist(err) {
 			if len(potKeys) > 0 {
 				issues = append(issues, Issue{
@@ -240,7 +245,7 @@ func checkModule(moduleRoot, moduleName, lang string, pathAlias map[string]strin
 }
 
 func checkPotDirty(moduleRoot, moduleName, potPath string, pathAlias map[string]string) ([]Issue, error) {
-	result, err := extract.ExtractModule(moduleRoot, moduleName, pathAlias, false)
+	result, err := extractModuleFn(moduleRoot, moduleName, pathAlias, false)
 	if err != nil {
 		return nil, fmt.Errorf("extract: %w", err)
 	}

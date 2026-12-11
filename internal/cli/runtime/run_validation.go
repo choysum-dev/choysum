@@ -17,6 +17,13 @@ import (
 
 const runConfigFixValuesNext = "fix config values and rerun 'choysum run'"
 
+var (
+	runValidationLstat       = os.Lstat
+	runValidationMkdirAll    = os.MkdirAll
+	runValidationReadDir     = os.ReadDir
+	runValidationFilepathAbs = filepath.Abs
+)
+
 type RunValidationError struct {
 	ExitCode int
 	ErrMsg   string
@@ -42,18 +49,18 @@ func ValidateRunModulesPath(path string) (string, *RunValidationError) {
 		return "", newRunValidationError("invalid config", "invalid value", runConfigFixValuesNext)
 	}
 	if !filepath.IsAbs(path) {
-		absPath, err := filepath.Abs(path)
+		absPath, err := runValidationFilepathAbs(path)
 		if err == nil {
 			path = absPath
 		}
 	}
-	info, err := os.Lstat(path)
+	info, err := runValidationLstat(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			if mkdirErr := os.MkdirAll(path, 0o755); mkdirErr != nil {
+			if mkdirErr := runValidationMkdirAll(path, 0o755); mkdirErr != nil {
 				return "", newRunValidationError("invalid config", fmt.Sprintf("path does not exist and cannot be created: %v", mkdirErr), runConfigFixValuesNext)
 			}
-			info, err = os.Lstat(path)
+			info, err = runValidationLstat(path)
 			if err != nil {
 				return "", newRunValidationError("invalid config", "permission denied or not accessible", runConfigFixValuesNext)
 			}
@@ -67,7 +74,7 @@ func ValidateRunModulesPath(path string) (string, *RunValidationError) {
 	if !info.IsDir() {
 		return "", newRunValidationError("invalid config", "invalid value", runConfigFixValuesNext)
 	}
-	if _, err := os.ReadDir(path); err != nil {
+	if _, err := runValidationReadDir(path); err != nil {
 		return "", newRunValidationError("invalid config", "permission denied or not accessible", runConfigFixValuesNext)
 	}
 	return path, nil
@@ -170,7 +177,7 @@ func ValidateRunSQLite(dsn string, allowCreate bool, warn func(string)) *RunVali
 	if HasParentSymlink(path) && warn != nil {
 		warn("sqlite parent directory is a symlink")
 	}
-	info, err := os.Lstat(path)
+	info, err := runValidationLstat(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			if allowCreate {
@@ -282,8 +289,10 @@ func SQLitePathFromDSN(dsn string) (string, error) {
 	return trimmed, nil
 }
 
+var runValidationGOOS = goruntime.GOOS
+
 func HasPathListSeparator(path string) bool {
-	if goruntime.GOOS == "windows" {
+	if runValidationGOOS == "windows" {
 		if strings.Contains(path, ";") {
 			return true
 		}
@@ -315,7 +324,7 @@ func URLScheme(dsn string) string {
 
 func HasParentSymlink(path string) bool {
 	if !filepath.IsAbs(path) {
-		absPath, err := filepath.Abs(path)
+		absPath, err := runValidationFilepathAbs(path)
 		if err == nil {
 			path = absPath
 		}
@@ -323,7 +332,7 @@ func HasParentSymlink(path string) bool {
 
 	current := filepath.Dir(path)
 	for {
-		info, err := os.Lstat(current)
+		info, err := runValidationLstat(current)
 		if err != nil {
 			return false
 		}

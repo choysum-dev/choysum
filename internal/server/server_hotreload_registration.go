@@ -11,6 +11,16 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+var hotreloadRemoveWatchFn = func(h *hotreloadState, path string) error {
+	return h.removeWatch(path)
+}
+
+var evaluateOverlappingWatchRoots = overlappingWatchRoots
+
+var registerWatchTargetForPlans = func(s *GRPCWebServer, target registeredWatchTarget) error {
+	return s.registerWatchTarget(target)
+}
+
 func (s *GRPCWebServer) applyRegistrationWatchPlans(plans []registrationWatchPlan) error {
 	if s == nil {
 		return xfmt.Errorf("applyRegistrationWatchPlans called on nil receiver")
@@ -57,7 +67,7 @@ func (s *GRPCWebServer) applyRegistrationWatchPlansWithHandler(plans []registrat
 		return nil
 	}
 	for _, target := range targets {
-		if err := s.registerWatchTarget(target); err != nil {
+		if err := registerWatchTargetForPlans(s, target); err != nil {
 			return xfmt.Errorf("Failed to register watch dir: %w", err)
 		}
 	}
@@ -109,7 +119,7 @@ func (s *GRPCWebServer) registerWatchTarget(target registeredWatchTarget) error 
 		s.runtimeScope.Logger().Debug("watch root skipped as duplicate", "app", target.serviceName, "module", target.moduleName, "root", target.root)
 		return nil
 	}
-	skipRoot, coveredRoots, err := overlappingWatchRoots(target.root, registeredRoots)
+	skipRoot, coveredRoots, err := evaluateOverlappingWatchRoots(target.root, registeredRoots)
 	if err != nil {
 		s.runtimeScope.Logger().Warn("watch root overlap evaluation failed", "app", target.serviceName, "module", target.moduleName, "root", target.root, "error", err)
 		return nil
@@ -166,16 +176,18 @@ func (s *GRPCWebServer) registeredWatchRoots() map[string]struct{} {
 	return roots
 }
 
+var watchPathContainmentFn = isWatchedPath
+
 func overlappingWatchRoots(candidateRoot string, registeredRoots map[string]struct{}) (skipRoot bool, coveredRoots []string, err error) {
 	for registeredRoot := range registeredRoots {
-		containedByExisting, err := isWatchedPath(registeredRoot, candidateRoot)
+		containedByExisting, err := watchPathContainmentFn(registeredRoot, candidateRoot)
 		if err != nil {
 			return false, nil, err
 		}
 		if containedByExisting {
 			return true, nil, nil
 		}
-		containsExisting, err := isWatchedPath(candidateRoot, registeredRoot)
+		containsExisting, err := watchPathContainmentFn(candidateRoot, registeredRoot)
 		if err != nil {
 			return false, nil, err
 		}
@@ -194,7 +206,7 @@ func (s *GRPCWebServer) removeWatchRoots(roots []string) error {
 		return nil
 	}
 	for _, root := range roots {
-		if err := s.hotreload.removeWatch(root); err != nil {
+		if err := hotreloadRemoveWatchFn(&s.hotreload, root); err != nil {
 			return err
 		}
 	}
@@ -211,7 +223,7 @@ func (s *GRPCWebServer) clearWatchRegistrations() error {
 	}
 	watchList := s.hotreload.watchList()
 	for _, watchPath := range watchList {
-		if err := s.hotreload.removeWatch(watchPath); err != nil {
+		if err := hotreloadRemoveWatchFn(&s.hotreload, watchPath); err != nil {
 			return xfmt.Errorf("Failed to remove watch: %w", err)
 		}
 	}

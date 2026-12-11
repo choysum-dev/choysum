@@ -277,11 +277,7 @@ func (s taskExecutionStore) alreadyRunningRetryAfterMax() time.Duration {
 }
 
 func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cancelled chan<- struct{}, cancel context.CancelFunc, checker func(context.Context, string) (bool, bool)) {
-	interval := s.cancelWatchInterval()
-	if interval <= 0 {
-		return
-	}
-	ticker := time.NewTicker(interval)
+	ticker := time.NewTicker(s.cancelWatchInterval())
 	defer ticker.Stop()
 	for {
 		select {

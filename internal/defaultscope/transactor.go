@@ -10,7 +10,12 @@ import (
 
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
+	"gorm.io/gorm"
 )
+
+var beginGormSession = func(db *gorm.DB, ctx context.Context) *gorm.DB {
+	return db.WithContext(ctx).Begin()
+}
 
 type defaultTransactor struct {
 	scope *defaultScope
@@ -88,7 +93,7 @@ func (u *defaultTransactor) runFresh(ctx context.Context, fn scope.TxFunc) error
 	if u.scope == nil || u.scope.db == nil {
 		return scope.ErrSessionUnavailable
 	}
-	session := &scope.Session{DB: u.scope.db.WithContext(ctx).Begin()}
+	session := &scope.Session{DB: beginGormSession(u.scope.db, ctx)}
 	if session.DB == nil {
 		return scope.ErrSessionUnavailable
 	}

@@ -306,6 +306,8 @@ func parseCronExpr(expr string) (*cronFields, error) {
 	return &cronFields{minutes: min, hours: hr, dom: dom, month: mon, dow: dow}, nil
 }
 
+var cronFieldRangeParts = strings.SplitN
+
 func parseCronField(input string, min, max int) (map[int]bool, error) {
 	set := map[int]bool{}
 	if input == "*" {
@@ -330,7 +332,7 @@ func parseCronField(input string, min, max int) (map[int]bool, error) {
 			continue
 		}
 		if strings.Contains(part, "-") {
-			bounds := strings.SplitN(part, "-", 2)
+			bounds := cronFieldRangeParts(part, "-", 2)
 			if len(bounds) != 2 {
 				return nil, fmt.Errorf("invalid range")
 			}

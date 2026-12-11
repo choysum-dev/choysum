@@ -195,7 +195,7 @@ func (c *identityCache) writeUserIndexLocked(userID string, refs []userIndexToke
 		return c.store.Delete(context.Background(), jwtUserIndexNamespace, userID)
 	}
 
-	payload, err := json.Marshal(userIndexEntry{Tokens: filtered})
+	payload, err := jsonMarshalUserIndexEntryFn(userIndexEntry{Tokens: filtered})
 	if err != nil {
 		return err
 	}

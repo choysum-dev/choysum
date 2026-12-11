@@ -33,6 +33,7 @@ type AuthConfig struct {
 }
 
 var (
+	authRandRead                   = rand.Read
 	processFallbackInternalKeyOnce sync.Once
 	processFallbackInternalKey     string
 	processFallbackInternalKeyErr  error
@@ -41,7 +42,7 @@ var (
 func fallbackInternalKeyForProcess() (string, error) {
 	processFallbackInternalKeyOnce.Do(func() {
 		buf := make([]byte, 32)
-		if _, err := rand.Read(buf); err != nil {
+		if _, err := authRandRead(buf); err != nil {
 			processFallbackInternalKeyErr = err
 			return
 		}

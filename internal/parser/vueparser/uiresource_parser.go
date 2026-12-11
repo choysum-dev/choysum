@@ -19,6 +19,26 @@ import (
 	"github.com/ettle/strcase"
 )
 
+var uiResourceAbsPathFn = func(path string) (string, error) {
+	return filepath.Abs(path)
+}
+
+var uiResourceParseSourceFileFn = func(fileName string, source string, scriptKind tscore.ScriptKind) *tsast.SourceFile {
+	return tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
+		FileName: fileName,
+		Path:     tspath.ToPath(fileName, "", true),
+	}, source, scriptKind)
+}
+
+var uiResourceCallExpressionFn = func(node *tsast.Node) *tsast.CallExpression {
+	if node == nil {
+		return nil
+	}
+	return node.AsCallExpression()
+}
+
+var uiResourceNodeTextFn func(c *uiParseCtx, node *tsast.Node) (string, bool)
+
 type uiParseCtx struct {
 	sourcePath  string
 	source      string
@@ -30,7 +50,7 @@ type uiParseCtx struct {
 func collectUiResourceDecls(sourcePath string, source string) ([]*parser.UiResourceDecl, []*parser.UiResourceDeclIssue) {
 	normalized := tspath.NormalizePath(sourcePath)
 	if !filepath.IsAbs(normalized) {
-		absPath, err := filepath.Abs(normalized)
+		absPath, err := uiResourceAbsPathFn(normalized)
 		if err != nil {
 			return nil, nil
 		}
@@ -42,10 +62,7 @@ func collectUiResourceDecls(sourcePath string, source string) ([]*parser.UiResou
 		scriptKind = tscore.ScriptKindTS
 	}
 
-	sourceFile := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
-	}, source, scriptKind)
+	sourceFile := uiResourceParseSourceFileFn(normalized, source, scriptKind)
 
 	ctx := &uiParseCtx{
 		sourcePath:  sourcePath,
@@ -102,7 +119,7 @@ func (c *uiParseCtx) collectUiResourceDecls() ([]*parser.UiResourceDecl, []*pars
 }
 
 func (c *uiParseCtx) parseUiResourceCall(call *tsast.Node, inheritedParentMenu string) ([]*parser.UiResourceDecl, []*parser.UiResourceDeclIssue, string, bool) {
-	callExpr := call.AsCallExpression()
+	callExpr := uiResourceCallExpressionFn(call)
 	if callExpr == nil || callExpr.Expression == nil {
 		return nil, nil, "", false
 	}
@@ -1161,6 +1178,11 @@ func (c *uiParseCtx) toObjectLiteral(options *tsast.Node) *tsast.Node {
 func (c *uiParseCtx) nodeText(node *tsast.Node) string {
 	if node == nil {
 		return ""
+	}
+	if uiResourceNodeTextFn != nil {
+		if text, ok := uiResourceNodeTextFn(c, node); ok {
+			return text
+		}
 	}
 	start, end := node.Pos(), node.End()
 	if start < 0 || end < start || end > len(c.source) {

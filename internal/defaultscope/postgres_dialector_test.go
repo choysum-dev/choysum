@@ -50,15 +50,17 @@ func TestAppendCharAliasesForBPChar(t *testing.T) {
 
 type nonConcretePostgresDialector struct{}
 
-func (nonConcretePostgresDialector) Name() string                                       { return "postgres" }
-func (nonConcretePostgresDialector) Initialize(*gorm.DB) error                          { return nil }
-func (nonConcretePostgresDialector) Migrator(*gorm.DB) gorm.Migrator                  { return nil }
-func (nonConcretePostgresDialector) DataTypeOf(*schema.Field) string                    { return "" }
-func (nonConcretePostgresDialector) DefaultValueOf(*schema.Field) clause.Expression     { return clause.Expr{} }
+func (nonConcretePostgresDialector) Name() string                    { return "postgres" }
+func (nonConcretePostgresDialector) Initialize(*gorm.DB) error       { return nil }
+func (nonConcretePostgresDialector) Migrator(*gorm.DB) gorm.Migrator { return nil }
+func (nonConcretePostgresDialector) DataTypeOf(*schema.Field) string { return "" }
+func (nonConcretePostgresDialector) DefaultValueOf(*schema.Field) clause.Expression {
+	return clause.Expr{}
+}
 func (nonConcretePostgresDialector) BindVarTo(writer clause.Writer, stmt *gorm.Statement, v any) {
 }
-func (nonConcretePostgresDialector) QuoteTo(writer clause.Writer, str string)           {}
-func (nonConcretePostgresDialector) Explain(sql string, vars ...any) string             { return sql }
+func (nonConcretePostgresDialector) QuoteTo(writer clause.Writer, str string) {}
+func (nonConcretePostgresDialector) Explain(sql string, vars ...any) string   { return sql }
 
 func TestOpenPostgresFallbackWhenConcreteTypeMissing(t *testing.T) {
 	// Not parallel: mutates package-level postgresOpen shared with other dialector tests.

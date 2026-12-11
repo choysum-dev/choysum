@@ -20,6 +20,22 @@ type UpgradeSwitchSnapshot struct {
 	lockStore       *LockStore
 	hadBinding      bool
 	previousBinding Binding
+	testRollbackErr error
+	testCommitErr   error
+}
+
+// UpgradeSwitchSnapshotForTest constructs a snapshot with rollback/commit paths set (coverage tests).
+func UpgradeSwitchSnapshotForTest(modulePath, backupPath string, hadModuleDir bool) *UpgradeSwitchSnapshot {
+	return &UpgradeSwitchSnapshot{
+		modulePath:   modulePath,
+		backupPath:   backupPath,
+		hadModuleDir: hadModuleDir,
+	}
+}
+
+// UpgradeSwitchSnapshotWithTestErrors pins forced Rollback/Commit errors for lifecycle coverage tests.
+func UpgradeSwitchSnapshotWithTestErrors(rollbackErr, commitErr error) *UpgradeSwitchSnapshot {
+	return &UpgradeSwitchSnapshot{testRollbackErr: rollbackErr, testCommitErr: commitErr}
 }
 
 func PrepareUpgradeSwitch(ctx context.Context, coordinator Service, workspaceRoot string, modulesPath string, tmpPath string, defaultChoysumPath string, parsed ParsedInput, moduleName string, opid string) (*UpgradeSwitchSnapshot, error) {
@@ -49,7 +65,7 @@ func PrepareUpgradeSwitch(ctx context.Context, coordinator Service, workspaceRoo
 
 	modulePath := filepath.Join(strings.TrimSpace(modulesPath), moduleName)
 	hadModuleDir := false
-	if info, statErr := os.Stat(modulePath); statErr == nil {
+	if info, statErr := osStatFn(modulePath); statErr == nil {
 		if !info.IsDir() {
 			return nil, xfmt.Errorf("module path %s is not a directory", modulePath)
 		}
@@ -78,7 +94,7 @@ func PrepareUpgradeSwitch(ctx context.Context, coordinator Service, workspaceRoo
 			return nil, xfmt.Errorf("resolve workspace tmp root failed: %w", err)
 		}
 		backupRoot := filepath.Join(workspaceTmpRoot, "upgrade-origin-backups")
-		if err := os.MkdirAll(backupRoot, 0o755); err != nil {
+		if err := osMkdirAllFn(backupRoot, 0o755); err != nil {
 			return nil, xfmt.Errorf("create upgrade backup dir %s failed: %w", backupRoot, err)
 		}
 		backupID := strings.TrimSpace(opid)
@@ -86,7 +102,7 @@ func PrepareUpgradeSwitch(ctx context.Context, coordinator Service, workspaceRoo
 			backupID = xid.New().String()
 		}
 		snapshot.backupPath = filepath.Join(backupRoot, moduleName+"."+backupID+"."+xid.New().String())
-		if err := os.Rename(modulePath, snapshot.backupPath); err != nil {
+		if err := osRenameFn(modulePath, snapshot.backupPath); err != nil {
 			return nil, xfmt.Errorf("backup current module origin %s failed: %w", modulePath, err)
 		}
 	}
@@ -105,10 +121,13 @@ func (s *UpgradeSwitchSnapshot) Rollback() error {
 	if s == nil {
 		return nil
 	}
+	if s.testRollbackErr != nil {
+		return s.testRollbackErr
+	}
 
 	var errs []error
 	if modulePath := strings.TrimSpace(s.modulePath); modulePath != "" {
-		if err := os.RemoveAll(modulePath); err != nil && !os.IsNotExist(err) {
+		if err := osRemoveAllFn(modulePath); err != nil && !os.IsNotExist(err) {
 			errs = append(errs, xfmt.Errorf("remove switched module path %s failed: %w", modulePath, err))
 		}
 	}
@@ -116,8 +135,8 @@ func (s *UpgradeSwitchSnapshot) Rollback() error {
 	if s.hadModuleDir {
 		backupPath := strings.TrimSpace(s.backupPath)
 		if backupPath != "" {
-			if _, err := os.Stat(backupPath); err == nil {
-				if err := os.Rename(backupPath, s.modulePath); err != nil {
+			if _, err := osStatFn(backupPath); err == nil {
+				if err := osRenameFn(backupPath, s.modulePath); err != nil {
 					errs = append(errs, xfmt.Errorf("restore previous module path %s failed: %w", s.modulePath, err))
 				}
 			} else if !os.IsNotExist(err) {
@@ -147,6 +166,9 @@ func (s *UpgradeSwitchSnapshot) Rollback() error {
 func (s *UpgradeSwitchSnapshot) Commit() error {
 	if s == nil {
 		return nil
+	}
+	if s.testCommitErr != nil {
+		return s.testCommitErr
 	}
 	backupPath := strings.TrimSpace(s.backupPath)
 	if backupPath == "" {

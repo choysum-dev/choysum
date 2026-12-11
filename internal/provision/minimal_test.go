@@ -525,6 +525,42 @@ func TestProvisionMinimalLeaseLostBeforeInstall(t *testing.T) {
 	}
 }
 
+func TestProvisionMinimalLeaseLostAfterCatalogSeed(t *testing.T) {
+	prev := leaseRenewInterval
+	leaseRenewInterval = time.Millisecond
+	t.Cleanup(func() { leaseRenewInterval = prev })
+
+	runtimeScope, db := newSetupStateScope(t)
+	createMetaModuleTable(t, db)
+	createAuthAppSettingTable(t, db)
+	_, err := ProvisionMinimal(context.Background(), runtimeScope, Options{
+		LockerFactory: func(scope.Scope) statepkg.Locker {
+			return &countingRenewLocker{
+				onRenew: func(n int32) error {
+					if n >= 3 {
+						return lease.ErrLeaseNotOwner
+					}
+					return nil
+				},
+			}
+		},
+		NewExecutor: func(scope.Scope) (jsexecutor.JsExecutor, error) {
+			return &noopProvisionExecutor{}, nil
+		},
+		InstallModule: func(context.Context, scope.Scope, jsexecutor.ScriptExecutor, lifecycle.InstallModuleRequest, ...lifecycle.Option) error {
+			insertAuthModule(t, db, meta.Installed)
+			return nil
+		},
+		SeedCatalog: func(context.Context, scope.Scope, statepkg.LockerFactory) error {
+			time.Sleep(40 * time.Millisecond)
+			return nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "lease lost") {
+		t.Fatalf("error=%v", err)
+	}
+}
+
 func TestProvisionMinimalLeaseLostAfterInstall(t *testing.T) {
 	prev := leaseRenewInterval
 	leaseRenewInterval = time.Millisecond

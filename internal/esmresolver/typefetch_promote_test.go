@@ -334,10 +334,10 @@ type X = import('vue').Ref;
 		"acme":            true,
 		"acme/core":       true,
 		"acme/charts":     true,
-		"fast-deep-equal":    true,
+		"fast-deep-equal": true,
 		"acme/components": true,
 		"acme/renderers":  true,
-		"vue":                true,
+		"vue":             true,
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %#v, want keys %#v", got, want)

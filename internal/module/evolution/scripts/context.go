@@ -6,7 +6,6 @@ package scripts
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
@@ -140,13 +139,8 @@ func LoadRuntimeScripts(runtimeScope scope.Scope, module *meta.Module) ([]*jseng
 		}
 		scriptPath = config.AppIndexJS(runtimeOpts.distPath, app)
 	}
-	content, err := os.ReadFile(scriptPath)
+	content, err := osReadFileFn(scriptPath)
 	if err != nil {
-		if os.IsNotExist(err) {
-			if strings.TrimSpace(module.ServiceEntryPoint) == "" {
-				return nil, nil
-			}
-		}
 		return nil, err
 	}
 	return []*jsengine.JsScript{{FileName: scriptPath, Content: string(content)}}, nil

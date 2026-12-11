@@ -24,6 +24,9 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// newUpgradeSchemaMigratorFn builds upgrade commit schema migrators; tests may inject failures.
+var newUpgradeSchemaMigratorFn = schema.NewMigrator
+
 type moduleUpgrader struct {
 	runtimeScope  scope.Scope
 	module        *meta.Module
@@ -375,7 +378,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 		}
 	}
 
-	migrator, err := schema.NewMigrator(m.runtimeScope, target, schema.WithIntentBag(m.schemaIntents()), schema.WithToVersion(target.Version))
+	migrator, err := newUpgradeSchemaMigratorFn(m.runtimeScope, target, schema.WithIntentBag(m.schemaIntents()), schema.WithToVersion(target.Version))
 	if err != nil {
 		return nil, xfmt.Errorf("error preparing schema migrator for module %s: %w", target.Name, err)
 	}
@@ -423,7 +426,7 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if m.ctx != nil {
 		m.ctx.reportStepStart(target.Name, moduleStepTerminology)
 	}
-	if err := importModuleTerminology(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
+	if err := importModuleTerminologyFn(m.runtimeScope, target, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(installer)); err != nil {
 		return nil, err
 	}
 	m.logUpgradeStep(target.Name, moduleStepTerminology, terminologyStarted, "from_version", fromVersion, "to_version", target.Version)

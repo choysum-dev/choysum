@@ -34,13 +34,15 @@ type inMemoryCache struct {
 	entries *lru.Cache[string, *storedEntry]
 }
 
+var newLRUCache = lru.New[string, *storedEntry]
+
 // NewInMemory builds an LRU-backed in-memory cache with per-entry TTL enforcement.
 func NewInMemory(opts Options) (cache.Cache, error) {
 	if opts.MaxEntries <= 0 {
 		return nil, ErrInvalidMaxEntries
 	}
 
-	entries, err := lru.New[string, *storedEntry](opts.MaxEntries)
+	entries, err := newLRUCache(opts.MaxEntries)
 	if err != nil {
 		return nil, err
 	}
