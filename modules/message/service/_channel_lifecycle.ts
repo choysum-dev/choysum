@@ -65,8 +65,10 @@ function sessionCompanyId(): string | null {
   return normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
 }
 
-function chatPeerCompanyCondition(companyIds: string[]): unknown | null {
-  if (companyIds.length === 0) return null;
+function chatPeerCompanyCondition(companyIds: string[]): unknown {
+  if (companyIds.length === 0) {
+    return { Or: [['CompanyId', 'is', null], ['CompanyId', '=', '']] };
+  }
   return ['CompanyId', 'in', companyIds];
 }
 
@@ -88,15 +90,6 @@ async function loadUserHomeCompany(userId: string): Promise<UserHomeCompany> {
     found: true,
     companyId: normalizeLooseOptionalText(rows[0]?.CompanyId) ?? '',
   };
-}
-
-async function userHomeCompanyId(userId: string): Promise<string> {
-  return (await loadUserHomeCompany(userId)).companyId;
-}
-
-async function callerVisibleCompanyIds(selfId: string): Promise<string[]> {
-  const home = await userHomeCompanyId(selfId);
-  return home ? [home] : [];
 }
 
 function channelCompanyId(row: { CompanyId?: unknown }): string | null {
@@ -500,32 +493,38 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
   const rawLimit = Number(payload.Limit);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 40) : 12;
 
-  const companyFilter = chatPeerCompanyCondition(await callerVisibleCompanyIds(selfId));
+  let selfHome: UserHomeCompany;
+  try {
+    selfHome = await loadUserHomeCompany(selfId);
+  } catch {
+    return [];
+  }
+  if (!selfHome.found) return [];
+  const companyFilter = chatPeerCompanyCondition(selfHome.companyId ? [selfHome.companyId] : []);
   let condition: unknown;
   let searchLimit = limit;
   if (ids.length > 0) {
-    condition = companyFilter ? { And: [['Id', 'in', ids], companyFilter] } : ['Id', 'in', ids];
+    condition = { And: [['Id', 'in', ids], companyFilter] };
     searchLimit = ids.length;
   } else if (query) {
     const pattern = `%${literalQuery}%`;
     searchLimit = 40;
-    const parts: unknown[] = [
-      ['Id', '!=', selfId],
-      {
-        Or: [
-          ['Username', 'ilike', pattern],
-          ['FullName', 'ilike', pattern],
-          ['FirstName', 'ilike', pattern],
-          ['LastName', 'ilike', pattern],
-        ],
-      },
-    ];
-    if (companyFilter) parts.push(companyFilter);
-    condition = { And: parts };
+    condition = {
+      And: [
+        ['Id', '!=', selfId],
+        {
+          Or: [
+            ['Username', 'ilike', pattern],
+            ['FullName', 'ilike', pattern],
+            ['FirstName', 'ilike', pattern],
+            ['LastName', 'ilike', pattern],
+          ],
+        },
+        companyFilter,
+      ],
+    };
   } else {
-    condition = companyFilter
-      ? { And: [['Id', '!=', selfId], companyFilter] }
-      : ['Id', '!=', selfId];
+    condition = { And: [['Id', '!=', selfId], companyFilter] };
   }
 
   const rows = await Channel.sudo(
@@ -558,6 +557,9 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
     };
     if (literalQuery && !peerDirectoryRowMatchesQuery(item, literalQuery)) continue;
     out.push(item);
+  }
+  if (ids.length > 0) {
+    return payload.Limit == null ? out : out.slice(0, limit);
   }
   return literalQuery ? out.slice(0, limit) : out;
 }

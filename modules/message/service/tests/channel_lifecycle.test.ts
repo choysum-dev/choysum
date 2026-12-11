@@ -183,6 +183,36 @@ test('message.Channel.SearchChatPeers: returns directory fields and excludes sel
   expect(rows.every(row => !('PasswordHash' in row))).toBe(true);
   const byId = await Channel.SearchChatPeers({ Ids: [USER_B] });
   expect(byId[0]?.Id).toBe(USER_B);
+  const limitedIds = await Channel.SearchChatPeers({ Ids: [USER_B, USER_A], Limit: 1 });
+  expect(limitedIds.length).toBeLessThanOrEqual(1);
+});
+
+test('message.Channel.SearchChatPeers: caller without home company cannot list other companies', async () => {
+  const caller = 'usr_life_dir_noco___';
+  const foreign = 'usr_life_dir_hasco__';
+  resetRequestContext(caller);
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    for (const spec of [
+      { Id: caller, Username: 'dir_noco_caller', Email: 'dir_noco_caller@example.com', FirstName: 'Peer', LastName: 'None' },
+      {
+        Id: foreign,
+        Username: 'dir_hasco_peer',
+        Email: 'dir_hasco_peer@example.com',
+        CompanyId: 'cmp_chat_a',
+        FirstName: 'Peer',
+        LastName: 'HasCo',
+      },
+    ]) {
+      const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create({ ...spec, PasswordHash: 'test' }, ['Id']);
+    }
+  }, { hint: 'test.SearchChatPeers.emptyCallerCompany' });
+  const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 40 });
+  expect(rows.some(row => row.Id === foreign)).toBe(false);
+  const byId = await Channel.SearchChatPeers({ Ids: [foreign] });
+  expect(byId.some(row => row.Id === foreign)).toBe(false);
 });
 
 test('message.Channel.SearchChatPeers: hides users outside the caller company scope', async () => {
