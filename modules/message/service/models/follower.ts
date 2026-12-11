@@ -42,10 +42,13 @@ async function loadThreadMessage(model: string, resId: string, messageId: string
   if (hostRows.some(item => item.Id === id)) {
     return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
   }
+  const actorId = String(getUserId() || '').trim();
   const notes = await Notification.sudo(
     () =>
       Notification.Search(
-        { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId]] },
+        actorId
+          ? { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId], ['UserId', '=', actorId]] }
+          : { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId]] },
         {
           fields: ['Id', 'Model', 'ResId', 'MessageId', 'UserId'],
           limit: 20,
@@ -53,7 +56,6 @@ async function loadThreadMessage(model: string, resId: string, messageId: string
       ),
     { hint: 'message.Follower.loadThreadNote' }
   );
-  const actorId = String(getUserId() || '').trim();
   const linked = notes.some(item => {
     const note = item as { Model?: unknown; ResId?: unknown; UserId?: unknown };
     if (String(note.Model || '').trim() !== model) return false;
@@ -67,7 +69,9 @@ async function loadThreadMessage(model: string, resId: string, messageId: string
     const hostNotes = await Notification.sudo(
       () =>
         Notification.Search(
-          { And: [['Model', '=', model], ['ResId', '=', resId], ['MessageId', '=', id]] },
+          actorId
+            ? { And: [['Model', '=', model], ['ResId', '=', resId], ['MessageId', '=', id], ['UserId', '=', actorId]] }
+            : { And: [['Model', '=', model], ['ResId', '=', resId], ['MessageId', '=', id]] },
           { fields: ['Id', 'MessageId', 'UserId'], limit: 20 }
         ),
       { hint: 'message.Follower.loadThreadHostNotes' }

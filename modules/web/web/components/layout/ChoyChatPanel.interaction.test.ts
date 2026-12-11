@@ -1631,12 +1631,22 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       const href = state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' });
       if (!String(href).includes('partner')) throw new Error(`href=${href}`);
-      expect(String(href)).toContain('p1');
-      expect(String(state.discussionHref({ Model: 'partner.Partner', ResId: 'p2' }))).toContain('p2');
+      expect(String(href)).toBe('/partners/p1');
+      expect(String(state.discussionHref({ Model: 'partner.Partner', ResId: 'p2' }))).toBe('/partners/p2');
       state.openDiscussionRecord(
         { Model: 'partner.Partner', ResId: 'p1' },
         { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
       );
+      await flushPromises();
+      expect(pushed).toBeTruthy();
+      expect(JSON.stringify(pushed)).toContain('p1');
+      state.open = true;
+      state.openDiscussionRecord(
+        { Model: 'partner.Partner', ResId: 'p2' },
+        { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
+      );
+      await flushPromises();
+      expect(JSON.stringify(pushed)).toContain('p2');
       await state.openDiscussion({
         Id: 'f1',
         Model: 'partner.Partner',
@@ -1660,7 +1670,8 @@ describe('ChoyChatPanel interaction', () => {
         altKey: false,
         preventDefault() {},
       });
-      if (pushed != null) expect(JSON.stringify(pushed)).toContain('p1');
+      expect(pushed).toBeTruthy();
+      expect(JSON.stringify(pushed)).toContain('p1');
       router.resolve = () => {
         throw new Error('resolve-failed');
       };
@@ -1695,6 +1706,8 @@ describe('ChoyChatPanel interaction', () => {
       },
     });
     await flushPromises();
+    const sessionsBefore = restore.counts?.memberListSearches ?? 0;
+    const discussionsBefore = restore.counts?.discussionSearches ?? 0;
     try {
       auth.tokens = {
         accessToken: 'tok',
@@ -1707,9 +1720,10 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       await flushPromises();
       expect(wrapper.setupState().isAuthenticated).toBe(true);
-      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(0);
-      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(0);
+      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(sessionsBefore);
+      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(discussionsBefore);
       expect((wrapper.setupState().sessions || []).length).toBeGreaterThan(0);
+      expect((wrapper.setupState().discussions || []).some((row: { ResId?: string }) => row.ResId === 'p1')).toBe(true);
     } finally {
       wrapper.unmount();
       restore();

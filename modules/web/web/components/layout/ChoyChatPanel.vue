@@ -967,6 +967,7 @@ function readCompanyScopeKey(authStore: {
 }
 
 function resetPanelForCompanyScopeChange(): void {
+  chatOpenRequestSeq += 1;
   open.value = false;
   clearSelectedSession();
   resetSessionCache();
@@ -1054,7 +1055,8 @@ useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
   if (ok && generation === inboxGeneration) sessionsDirty.value = false;
   if (selectedChannelId.value) {
     const threadOk = await refreshThread({ background: true });
-    threadDirty = !threadOk;
+    if (generation !== inboxGeneration) threadDirty = true;
+    else threadDirty = !threadOk;
   }
 });
 
@@ -1078,7 +1080,8 @@ async function refreshInboxLists(background: boolean): Promise<void> {
     if (discussionsOk && generation === inboxGeneration) discussionsDirty.value = false;
     if (open.value && selectedChannelId.value) {
       const threadOk = await refreshThread(messages.value.length > 0 ? { background: true } : undefined);
-      threadDirty = !threadOk;
+      if (generation !== inboxGeneration) threadDirty = true;
+      else threadDirty = !threadOk;
     }
   } finally {
     inboxRefreshInflight = false;
@@ -1122,6 +1125,7 @@ function resetInboxCacheState(): void {
   discussionMessages.value = [];
   discussionAuthorLabels.value = {};
   discussionDraft.value = '';
+  chatOpenRequestSeq += 1;
   threadDirty = false;
   sessionsDirty.value = false;
   discussionsDirty.value = false;
@@ -1148,8 +1152,10 @@ async function refreshOnOpen(): Promise<void> {
   }
   if (!selectedChannelId.value) return;
   if (hadMessages && !dirtyBefore && !threadDirty) return;
+  const threadGeneration = inboxGeneration;
   const threadOk = await refreshThread(hadMessages ? { background: true } : undefined);
-  threadDirty = !threadOk;
+  if (threadGeneration !== inboxGeneration) threadDirty = true;
+  else threadDirty = !threadOk;
 }
 
 const filteredSessions = computed(() => {
@@ -1469,9 +1475,11 @@ async function markAllRead(): Promise<void> {
 }
 
 async function openDiscussionByHost(model: string, resId: string, isCurrent?: () => boolean): Promise<void> {
+  const scope = companyScopeKey.value;
   panelSection.value = 'comments';
   await refreshDiscussions();
   if (isCurrent && !isCurrent()) return;
+  if (scope !== companyScopeKey.value) return;
   const found = discussions.value.find(item => item.Model === model && item.ResId === resId);
   if (found) {
     await openDiscussion(found);
