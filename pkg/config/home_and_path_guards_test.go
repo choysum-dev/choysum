@@ -101,6 +101,10 @@ func TestApplyPathInvariantsFailsWithoutHome(t *testing.T) {
 
 func TestNormalizePathUsesDotForBlankConfigDirectory(t *testing.T) {
 	lockProcessWorkingDir(t)
+	if _, err := os.Getwd(); err != nil {
+		// A previous test may have left the process in a removed directory.
+		t.Chdir(t.TempDir())
+	}
 	got := normalizePathRelativeToConfig(" /config.yaml", "rel/path")
 	want, err := filepath.Abs(filepath.Join(".", "rel/path"))
 	if err != nil {

@@ -121,6 +121,11 @@ func TestDefaultConfigPathAbsFailure(t *testing.T) {
 	if err := os.WriteFile(cfgPath, []byte("default_choysum_path: ./.choysum\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
+	origWD, wdErr := os.Getwd()
+	if wdErr != nil {
+		t.Fatalf("getwd: %v", wdErr)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
 	if err := os.Chdir(dir); err != nil {
 		t.Fatalf("chdir: %v", err)
 	}

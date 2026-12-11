@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"syscall"
 	"testing"
@@ -133,7 +134,19 @@ func buildTarGzWithTypes(t *testing.T, files map[string]struct {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	for name, spec := range files {
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Slice(names, func(i, j int) bool {
+		di, dj := files[names[i]].isDir, files[names[j]].isDir
+		if di != dj {
+			return di
+		}
+		return names[i] < names[j]
+	})
+	for _, name := range names {
+		spec := files[name]
 		typeflag := tar.TypeReg
 		size := int64(len(spec.content))
 		if spec.isDir {
