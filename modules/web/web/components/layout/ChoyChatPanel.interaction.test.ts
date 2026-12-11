@@ -116,7 +116,7 @@ async function mountPanel() {
     refreshExpiresAt: Date.now() + 120_000,
   } as any;
   auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
-  auth.identity = { userId: 'u1' } as any;
+  auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
   let tipRefresh: (() => void | Promise<void>) | undefined;
   const wrapper = mountApp(ChoyChatPanel as any, {
     plugins: [pinia],
@@ -434,6 +434,33 @@ describe('ChoyChatPanel interaction', () => {
       wrapper.unmount();
       restore();
       setActivePinia(undefined as any);
+    }
+  });
+
+  test('company scope change clears open chat state', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c1');
+      expect(state.selectedChannelId).toBe('c1');
+      auth.$patch({
+        identity: { userId: 'u1', metadata: { activeCompanyId: 'cmp_b' } } as any,
+      });
+      await flushPromises();
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const next = wrapper.setupState();
+      expect(`${next.open}|${next.selectedChannelId}`).toBe('false|');
+    } finally {
+      wrapper.unmount();
+      restore();
     }
   });
 

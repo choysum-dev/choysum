@@ -478,6 +478,25 @@ const selfUserId = ref('');
 const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
 let peerSearchTimer: ReturnType<typeof setTimeout> | undefined;
+let activeCompanyId = '';
+
+function readActiveCompanyId(authStore: {
+  identity?: { metadata?: Record<string, unknown> } | null;
+}): string {
+  const meta = authStore.identity?.metadata;
+  return String(meta?.activeCompanyId ?? '').trim();
+}
+
+function resetPanelForCompanyScopeChange(): void {
+  open.value = false;
+  clearSelectedSession();
+  closePeoplePicker();
+  sessionFilter.value = '';
+  draft.value = '';
+  draftsByChannel.clear();
+  composerError.value = '';
+  void refreshSessions();
+}
 
 const {
   sessions,
@@ -521,8 +540,8 @@ const tipModel = computed(() => (open.value && selectedChannelId.value ? CHANNEL
 const tipResId = computed(() => (open.value ? selectedChannelId.value || undefined : undefined));
 
 useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
-  await refreshThread();
   await refreshSessions();
+  if (selectedChannelId.value) await refreshThread();
 });
 
 const filteredSessions = computed(() => {
@@ -707,16 +726,25 @@ onMounted(async () => {
     selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
     selfUsername.value = String((authStore.currentUser as { Username?: string } | null)?.Username || '').trim();
     if (isAuthenticated.value) void refreshSessions();
+    activeCompanyId = readActiveCompanyId(authStore);
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
       selfUsername.value = String(
         (authStore.currentUser as { Username?: string } | null)?.Username || ''
       ).trim();
+      const nextCompanyId = readActiveCompanyId(authStore);
+      if (next && nextCompanyId !== activeCompanyId) {
+        activeCompanyId = nextCompanyId;
+        if (isAuthenticated.value) resetPanelForCompanyScopeChange();
+      }
       if (next && next !== isAuthenticated.value) void refreshSessions();
       if (next === isAuthenticated.value) return;
       isAuthenticated.value = next;
-      if (!next) open.value = false;
+      if (!next) {
+        open.value = false;
+        activeCompanyId = '';
+      }
     });
   } catch {
     isAuthenticated.value = false;

@@ -176,8 +176,17 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const unique = [...new Set(ids.map(asId).filter(Boolean))];
     if (unique.length === 0) return new Map();
     const channelStore = getChatChannelStore(options.deps);
-    const users = await channelStore.SearchChatPeers({ Ids: unique, Limit: unique.length });
-    return new Map((Array.isArray(users) ? users : []).map(row => [asId(row.Id), row]));
+    const out = new Map<string, ChatUserRow>();
+    const chunkSize = 80;
+    for (let offset = 0; offset < unique.length; offset += chunkSize) {
+      const chunk = unique.slice(offset, offset + chunkSize);
+      const users = await channelStore.SearchChatPeers({ Ids: chunk, Limit: chunk.length });
+      for (const row of Array.isArray(users) ? users : []) {
+        const id = asId(row.Id);
+        if (id) out.set(id, row);
+      }
+    }
+    return out;
   }
 
   async function loadUsersByIdSafe(ids: string[]): Promise<Map<string, ChatUserRow>> {
