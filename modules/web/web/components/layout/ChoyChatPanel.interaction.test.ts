@@ -7,6 +7,7 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import { UseCommentsThreadTipsKey } from '@/web/web/composables/comments/useCommentsThreadTips';
 import ChoyChatPanel from './ChoyChatPanel.vue';
+import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
 
 const capsChat = { message: true, chat: true, audit: false, document: false };
 
@@ -567,6 +568,148 @@ describe('ChoyChatPanel interaction', () => {
     } finally {
       wrapper.unmount();
       restore();
+    }
+  });
+
+  test('deep link opens a channel and fold toggles the session', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      const state = wrapper.setupState();
+      await state.applyChatOpenRequest({ channelId: 'c1' });
+      await flushPromises();
+      expect(state.open).toBe(true);
+      expect(state.selectedChannelId).toBe('c1');
+      state.clearSelectedSession();
+      await flushPromises();
+      const fold = wrapper.q('[data-test="chat-session-fold-c2"]') as HTMLButtonElement | null;
+      expect(fold).not.toBeNull();
+      fold!.click();
+      await flushPromises();
+      expect(state.sessions.find((row: { channelId: string }) => row.channelId === 'c2')?.folded).toBe(true);
+      await state.applyChatOpenRequest({ channelId: 'missing-channel' });
+      await flushPromises();
+      expect(String(state.error || '')).toContain('Conversation is not available');
+      expect(state.timelineMessage({ kind: 'day', key: 'd', at: '' })).toEqual({});
+      await state.openAuthorChat('');
+      await state.openAuthorChat('u1');
+      await state.openAuthorChat('u2');
+      state.isAuthenticated = false;
+      await state.openAuthorChat('u2');
+      state.isAuthenticated = true;
+      await flushPromises();
+      await state.applyChatOpenRequest({ peerUserId: 'u1' });
+      await flushPromises();
+      await state.applyChatOpenRequest({ peerUserId: 'u2' });
+      await flushPromises();
+      requestOpenChatPanel({ channelId: 'c2' });
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c2');
+      const first = state.applyChatOpenRequest({ channelId: 'c1' });
+      const second = state.applyChatOpenRequest({ channelId: 'c2' });
+      await Promise.all([first, second]);
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c2');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('query deep link opens and clears chat params', async () => {
+    const restore = installChatStores();
+    const prevHistory = (window as any).history;
+    const prevHref = window.location?.href;
+    let href = 'http://localhost/web/?chat=c1&chatPeer=u2';
+    const history = {
+      state: null as unknown,
+      replaceState(_state: unknown, _title: string, next: string) {
+        // Match browser replaceState: keep query bytes as-is (QuickJS URL rejects malformed % sequences).
+        href = next.startsWith('http') ? next : `http://localhost${next.startsWith('/') ? '' : '/'}${next}`;
+        if (window.location) (window.location as any).href = href;
+      },
+    };
+    (window as any).history = history;
+    if (window.location) {
+      try {
+        (window.location as any).href = href;
+      } catch {
+        // Location may be read-only; clearChatPanelQuery still reads href.
+      }
+      try {
+        (window.location as any).search = '?chat=c1&chatPeer=u2';
+      } catch {
+        // Search may be read-only.
+      }
+    }
+    const { wrapper } = await mountPanel();
+    try {
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await flushPromises();
+      const state = wrapper.setupState();
+      if (window.location) {
+        try {
+          (window.location as any).href = 'http://localhost/web/?chat=c1&chatPeer=u2#top';
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href.includes('chat=')).toBe(false);
+      href = 'http://localhost/web/?keep=a%26b&chat=c1#top';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?keep=a%26b#top');
+      href = 'http://localhost/web/?keep=a%3Db&chat=c1';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?keep=a%3Db');
+      href = 'http://localhost/web/?%=1&chat=c1';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?%=1');
+      (window as any).history = undefined;
+      state.clearChatPanelQuery();
+      (window as any).history = history;
+      href = 'http://localhost/web/';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+    } finally {
+      wrapper.unmount();
+      restore();
+      (window as any).history = prevHistory;
+      if (window.location && prevHref) {
+        try {
+          (window.location as any).href = prevHref;
+        } catch {
+          // ignore
+        }
+      }
     }
   });
 

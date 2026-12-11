@@ -14,6 +14,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
+    <ChoyVarcharField prop="DisplayName" :store="store" />
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoySelectionField prop="ChannelType" :store="store" />
     <ChoyBooleanField prop="Active" :store="store" />

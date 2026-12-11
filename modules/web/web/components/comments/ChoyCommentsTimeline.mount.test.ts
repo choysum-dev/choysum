@@ -6,6 +6,7 @@
  * and MessageScroller when the timeline has entries.
  */
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { subscribeOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
 import ChoyCommentsEventItem from './ChoyCommentsEventItem.vue';
 import ChoyCommentItem from './ChoyCommentItem.vue';
 import ChoyCommentsTimeline from './ChoyCommentsTimeline.vue';
@@ -65,6 +66,15 @@ describe('ChoyCommentsTimeline mount', () => {
       },
     });
     await flushPromises();
+    const opened: string[] = [];
+    const stop = subscribeOpenChatPanel(req => {
+      if (req.peerUserId) opened.push(req.peerUserId);
+    });
+    const authorBtn = msg.q('[data-anchor="choy.comments.message.author"]') as HTMLButtonElement | null;
+    expect(authorBtn).not.toBeNull();
+    authorBtn!.click();
+    stop();
+    expect(opened).toEqual(['u1']);
     expect(msg.q('[data-anchor="choy.comments.message"]')).not.toBeNull();
     expect(msg.q('[data-slot=message]')).not.toBeNull();
     expect(msg.q('[data-slot=bubble]')).not.toBeNull();
