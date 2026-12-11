@@ -19,6 +19,7 @@ function installChatStores(opts?: {
   manyUnread?: boolean;
   failCreate?: boolean;
   failCreateValue?: unknown;
+  failThread?: boolean;
   /** While `paused`, membership list Search waits until `release()` is called. */
   sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
 }): ChatStoreInstall {
@@ -107,8 +108,10 @@ function installChatStores(opts?: {
         messages.push(row);
         return row;
       },
-      SearchByRecord: async (_model: string, resId: string) =>
-        resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [],
+      SearchByRecord: async (_model: string, resId: string) => {
+        if (opts?.failThread) throw new Error('thread-load-failed');
+        return resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [];
+      },
     },
   };
   const g = globalThis as any;
@@ -397,6 +400,27 @@ describe('ChoyChatPanel interaction', () => {
       await state.onSubmitDraft();
       await flushPromises();
       expect(state.composerError).toBe('chat-create-denied');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('peer thread load failure stays on the picker', async () => {
+    const restore = installChatStores({ failThread: true });
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.openPeoplePicker();
+      await flushPromises();
+      await state.onPickPeer('u2');
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-open-form"]')).toBeTruthy();
+      expect(state.selectedChannelId).toBe('');
     } finally {
       wrapper.unmount();
       restore();

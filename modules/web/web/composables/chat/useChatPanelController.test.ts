@@ -471,7 +471,7 @@ test('useChatPanelController: openChatWithPeer keeps picker when thread load fai
   ctrl.showOpenChat.value = true;
   await ctrl.openChatWithPeer('u2');
   expect(ctrl.showOpenChat.value).toBe(true);
-  expect(ctrl.selectedChannelId.value).toBe('c-new');
+  expect(ctrl.selectedChannelId.value).toBe('');
 });
 
 test('useChatPanelController: stale peer search does not overwrite newer results', async () => {

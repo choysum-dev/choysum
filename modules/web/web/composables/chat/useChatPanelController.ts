@@ -447,7 +447,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     selectedChannelId.value = session.channelId;
     selectedMemberId.value = session.memberId;
     panelView.value = 'messages';
-    return await refreshThread();
+    const loaded = await refreshThread();
+    if (!loaded) {
+      selectedChannelId.value = '';
+      selectedMemberId.value = '';
+      messages.value = [];
+      authorLabels.value = {};
+      return false;
+    }
+    return true;
   }
 
   function clearSelectedSession(): void {

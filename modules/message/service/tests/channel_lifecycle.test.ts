@@ -142,6 +142,26 @@ test('message.Channel.GetOrCreateChat: rejects self peer', async () => {
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
+test('message.Channel.GetOrCreateChat: rejects peer when auth.User lookup fails', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const User = dial('auth.User') as any;
+  const origSearch = User.Search;
+  User.Search = async () => {
+    throw new Error('auth.User lookup failed');
+  };
+  let err: unknown;
+  try {
+    await Channel.GetOrCreateChat({ PeerUserId: USER_B } as any);
+  } catch (e) {
+    err = e;
+  } finally {
+    User.Search = origSearch;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
 test('message.Channel.GetOrCreateChat: rejects unresolved opaque PeerUserId', async () => {
   resetRequestContext(USER_A);
   let err: unknown;
