@@ -10,6 +10,8 @@ import ChoyChatPanel from './ChoyChatPanel.vue';
 
 const capsChat = { message: true, chat: true, audit: false, document: false };
 
+type ChatStoreInstall = (() => void) & { releasePendingMemberSearch?: () => void };
+
 function installChatStores(opts?: {
   failPost?: boolean;
   failPostValue?: unknown;
@@ -17,7 +19,9 @@ function installChatStores(opts?: {
   manyUnread?: boolean;
   failCreate?: boolean;
   failCreateValue?: unknown;
-}) {
+  /** While `paused`, membership list Search waits until `release()` is called. */
+  sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
+}): ChatStoreInstall {
   const members = opts?.empty
     ? []
     : [
@@ -61,6 +65,17 @@ function installChatStores(opts?: {
     },
     'message.ChannelMember': {
       Search: async (condition: any) => {
+        const sessionList =
+          condition?.And?.some(
+            (part: any) => Array.isArray(part) && part[0] === 'UserId' && part[1] === '='
+          ) ?? false;
+        const ctl = opts?.sessionListRefreshControl;
+        if (sessionList && ctl?.paused) {
+          await new Promise<void>(resolve => {
+            ctl.waiters = ctl.waiters ?? [];
+            ctl.waiters.push(resolve);
+          });
+        }
         let rows = members;
         if (condition?.And) {
           for (const part of condition.And) {
@@ -99,10 +114,17 @@ function installChatStores(opts?: {
   const g = globalThis as any;
   const prev = g.__choysumFeCreateModelStore;
   g.__choysumFeCreateModelStore = (model: string) => stores[model] ?? null;
-  return () => {
+  const restore = () => {
     if (prev === undefined) delete g.__choysumFeCreateModelStore;
     else g.__choysumFeCreateModelStore = prev;
   };
+  restore.releasePendingMemberSearch = () => {
+    const ctl = opts?.sessionListRefreshControl;
+    const pending = ctl?.waiters ?? [];
+    if (ctl) ctl.waiters = [];
+    for (const wake of pending) wake();
+  };
+  return restore;
 }
 
 async function mountPanel() {
@@ -459,6 +481,41 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       const next = wrapper.setupState();
       expect(`${next.open}|${next.selectedChannelId}`).toBe('false|');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('reopen during pending session refresh does not show stale sessions', async () => {
+    const sessionListRefreshControl = { paused: false as boolean };
+    const restore = installChatStores({ sessionListRefreshControl });
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      expect(state.sessions?.length).toBeGreaterThan(0);
+      sessionListRefreshControl.paused = true;
+      auth.$patch({
+        identity: {
+          userId: 'u1',
+          metadata: { activeCompanyId: 'cmp_a', enabledCompanyIds: ['cmp_a', 'cmp_c'] },
+        } as any,
+      });
+      await flushPromises();
+      state.open = true;
+      await flushPromises();
+      const mid = wrapper.setupState();
+      expect(mid.sessions?.length ?? 0).toBe(0);
+      sessionListRefreshControl.paused = false;
+      restore.releasePendingMemberSearch?.();
+      await flushPromises();
+      await flushPromises();
+      const after = wrapper.setupState();
+      expect(after.sessions?.length ?? 0).toBeGreaterThan(0);
     } finally {
       wrapper.unmount();
       restore();
