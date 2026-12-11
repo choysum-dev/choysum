@@ -582,6 +582,8 @@ describe('ChoyChatPanel interaction', () => {
       expect(state.selectedChannelId).toBe('c1');
       state.clearSelectedSession();
       await flushPromises();
+      state.panelSection = 'channels';
+      await flushPromises();
       const fold = wrapper.q('[data-test="chat-session-fold-c2"]') as HTMLButtonElement | null;
       expect(fold).not.toBeNull();
       fold!.click();

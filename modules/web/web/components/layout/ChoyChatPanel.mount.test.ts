@@ -22,9 +22,19 @@ describe('ChoyChatPanel mount', () => {
     wrapper.unmount();
   });
 
-  test('renders nothing when caps.chat is false', async () => {
+  test('renders the bubble when caps.message is true and caps.chat is false', async () => {
     const wrapper = mountApp(ChoyChatPanel as any, {
       provide: { [CollaborationCapsKey]: capsNoChat },
+    });
+    await flushPromises();
+    expect(wrapper.q('[data-testid="chat-panel-engine"]')).not.toBeNull();
+    expect(wrapper.q('[data-anchor="choy.chat-panel"]')).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  test('renders nothing when caps.message is false', async () => {
+    const wrapper = mountApp(ChoyChatPanel as any, {
+      provide: { [CollaborationCapsKey]: { message: false, chat: false, audit: false, document: false } },
     });
     await flushPromises();
     expect(wrapper.q('[data-testid="chat-panel-engine"]')).toBeNull();

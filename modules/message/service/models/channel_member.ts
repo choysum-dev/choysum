@@ -13,6 +13,8 @@ import { _lt } from '../i18n';
 import { resolveTargetDisplayName } from '../target_record';
 import Channel from './channel';
 import Message from './message';
+import { getUserId } from '@/core/service/api/context';
+import { latestMessageOnRecord, markThreadNotificationsRead } from '../_thread_seen';
 
 const CHAT_MEMBER_LIMIT = 2;
 
@@ -328,7 +330,46 @@ export default class ChannelMember extends BaseModel {
       normalizeRefId((existing[0] as ChannelMember).ChannelId) ||
       String((existing[0] as ChannelMember).ChannelId || '').trim();
     await prepareMemberUpdatePayload(channelId, payload);
-    return await super.UpdateById<C, F>(id, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
+    const updated = await super.UpdateById<C, F>(id, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
+    if (Object.prototype.hasOwnProperty.call(payload, 'LastSeenMessageId') && channelId) {
+      const owner = await ChannelMember.sudo(
+        () => ChannelMember.Search({ And: [['Id', '=', id]] }, { fields: ['UserId'], limit: 1 }),
+        { hint: 'message.ChannelMember.seenOwner' }
+      );
+      const ownerId = normalizeRefId((owner[0] as ChannelMember | undefined)?.UserId) || '';
+      if (ownerId) await markThreadNotificationsRead(ownerId, 'message.Channel', channelId);
+    }
+    return updated;
+  }
+
+  /** Advances the session user's channel read cursors to the latest message on each channel. */
+  public static async MarkAllSeen(): Promise<number> {
+    const userId = String(getUserId() || '').trim();
+    if (!userId) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'MarkAllSeen requires a user identity',
+      });
+    }
+    const rows = await ChannelMember.Search(
+      { And: [['UserId', '=', userId]] },
+      { fields: ['Id', 'ChannelId'], limit: 200 }
+    );
+    let updated = 0;
+    for (const row of rows) {
+      const id = String((row as ChannelMember).Id || '').trim();
+      const channelId =
+        normalizeRefId((row as ChannelMember).ChannelId) || String((row as ChannelMember).ChannelId || '').trim();
+      if (!id || !channelId) continue;
+      const latest = await latestMessageOnRecord('message.Channel', channelId);
+      if (!latest) {
+        await markThreadNotificationsRead(userId, 'message.Channel', channelId);
+        continue;
+      }
+      await ChannelMember.UpdateById(id, { LastSeenMessageId: latest.Id }, ['Id', 'LastSeenMessageId']);
+      updated += 1;
+    }
+    return updated;
   }
 
   /** Rejects ChannelId/UserId mutation on bulk Update; LastSeen validation requires UpdateById. */

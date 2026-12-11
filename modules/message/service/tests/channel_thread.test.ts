@@ -348,6 +348,8 @@ test('message.Channel thread: ChannelMember.UpdateById sets LastSeenMessageId fo
       );
       expect(reread).toHaveLength(1);
       expect(String((reread[0] as any).LastSeenMessageId)).toBe(messageId);
+      const marked = await ChannelMember.MarkAllSeen();
+      expect(marked).toBeGreaterThan(0);
     });
   } finally {
     clearTestHooks();

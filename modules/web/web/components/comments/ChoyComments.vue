@@ -591,6 +591,35 @@ watch(
 );
 
 watch(
+  () => [storeBound.value, storeLoading.value, storeFollowing.value, props.model, props.resId, storeEntries.value] as const,
+  async ([bound, loading, following]) => {
+    if (!bound || loading || !following) return;
+    const model = String(props.model || '').trim();
+    const resId = String(props.resId || '').trim();
+    if (!model || !resId) return;
+    let latestId = '';
+    let latestAt = -1;
+    for (const entry of storeEntries.value) {
+      if (entry.kind !== 'message') continue;
+      const id = String(entry.id || '').trim();
+      if (!id) continue;
+      if (entry.at >= latestAt) {
+        latestAt = entry.at;
+        latestId = id;
+      }
+    }
+    if (!latestId) return;
+    const store = resolveFollowerStore();
+    if (!store || typeof store.MarkSeen !== 'function') return;
+    try {
+      await store.MarkSeen({ Model: model, ResId: resId, MessageId: latestId });
+    } catch {
+      // Seen cursor is best-effort; the timeline stays usable if the mark fails.
+    }
+  },
+);
+
+watch(
   () => [
     currentUserIdResolved.value,
     (authStore.currentUser as { Avatar?: unknown } | null)?.Avatar,

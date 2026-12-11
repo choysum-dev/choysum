@@ -7,6 +7,8 @@ export const CHAT_PANEL_OPEN_EVENT = 'choysum:chat-panel-open';
 export type ChatPanelOpenRequest = {
   channelId?: string;
   peerUserId?: string;
+  model?: string;
+  resId?: string;
 };
 
 type ChatPanelOpenHandler = (req: ChatPanelOpenRequest) => void;
@@ -20,8 +22,10 @@ function asToken(value: unknown): string {
 function normalizeRequest(req: ChatPanelOpenRequest): ChatPanelOpenRequest | null {
   const channelId = asToken(req.channelId);
   const peerUserId = asToken(req.peerUserId);
-  if (!channelId && !peerUserId) return null;
-  return { channelId, peerUserId };
+  const model = asToken(req.model);
+  const resId = asToken(req.resId);
+  if (!channelId && !peerUserId && !(model && resId)) return null;
+  return { channelId, peerUserId, model, resId };
 }
 
 /** Ask the mounted Chat panel to open, optionally selecting a channel or peer. */

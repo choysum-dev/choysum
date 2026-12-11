@@ -4,7 +4,7 @@
 import { inject, type InjectionKey } from 'vue';
 import { createModelStore as defaultCreateModelStore } from '@/web/web/stores/registry';
 import type { PostMessageReq } from '@/message/service/models/message';
-import type { FollowRecordReq, UnfollowRecordReq } from '@/message/service/models/follower';
+import type { DiscussionRow, FollowRecordReq, MarkSeenReq, UnfollowRecordReq } from '@/message/service/models/follower';
 import type { SearchInboxOptions } from '@/message/service/models/notification';
 import type { SearchByRecordOptions } from '@/core/service';
 import type {
@@ -44,6 +44,9 @@ type FollowerStoreLike = {
   Follow: (req: FollowRecordReq) => Promise<{ UserId?: string | null }>;
   Unfollow: (req: UnfollowRecordReq) => Promise<number>;
   SearchByRecord: (model: string, resId: string, fields: readonly string[]) => Promise<Array<{ UserId?: string | null }>>;
+  MarkSeen?: (req: MarkSeenReq) => Promise<boolean>;
+  SearchDiscussions?: () => Promise<DiscussionRow[]>;
+  MarkAllSeen?: () => Promise<number>;
 };
 
 type NotificationStoreLike = {

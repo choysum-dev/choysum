@@ -1121,3 +1121,89 @@ test('message.Notification: MarkRead/SearchInbox/FanOut cover remaining branches
   }
 });
 
+test('message.Follower: SearchDiscussions marks unread and MarkSeen clears the thread', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+    let messageId = '';
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const created = await Message.Post({ Model: model, ResId: resId, Body: 'needs a reply' });
+      messageId = String((created as any).Id);
+    });
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      const before = await Follower.SearchDiscussions();
+      const row = before.find(item => item.Model === model && item.ResId === resId);
+      expect(row).toBeTruthy();
+      expect(row?.Unread).toBe(true);
+      expect(row?.LastMessageId).toBe(messageId);
+      const marked = await Follower.MarkSeen({ Model: model, ResId: resId, MessageId: messageId });
+      expect(marked).toBe(true);
+      const after = await Follower.SearchDiscussions();
+      const seen = after.find(item => item.Model === model && item.ResId === resId);
+      expect(seen?.Unread).toBe(false);
+      const unreadHere = (await Notification.SearchInbox({ unreadOnly: true })).filter(
+        item => String(item.Model) === model && String(item.ResId) === resId
+      );
+      expect(unreadHere).toHaveLength(0);
+      expect(await Follower.MarkSeen({ Model: model, ResId: uid('missing'), MessageId: messageId })).toBe(false);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Follower: MarkSeen rejects a message from another record', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const otherId = uid('res');
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+    let foreignId = '';
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      const created = await Message.Post({ Model: model, ResId: otherId, Body: 'other thread' });
+      foreignId = String((created as any).Id);
+    });
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      let err: unknown;
+      try {
+        await Follower.MarkSeen({ Model: model, ResId: resId, MessageId: foreignId });
+      } catch (e) {
+        err = e;
+      }
+      expect(isMessageError(err)).toBe(true);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Follower: MarkAllSeen advances discussion cursors', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      await Message.Post({ Model: model, ResId: resId, Body: 'mark all' });
+    });
+    await withMessageScope(FOLLOWER_USER_ID, async () => {
+      const updated = await Follower.MarkAllSeen();
+      expect(updated).toBeGreaterThan(0);
+      const rows = await Follower.SearchDiscussions();
+      const row = rows.find(item => item.Model === model && item.ResId === resId);
+      expect(row?.Unread).toBe(false);
+    });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
