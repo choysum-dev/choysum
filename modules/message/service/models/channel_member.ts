@@ -353,15 +353,19 @@ export default class ChannelMember extends BaseModel {
     }
     const rows: ChannelMember[] = [];
     const limit = 200;
-    let offset = 0;
+    let afterId = '';
     for (;;) {
       const page = await ChannelMember.Search(
-        { And: [['UserId', '=', userId]] },
-        { fields: ['Id', 'ChannelId'], limit, offset, orderBy: { field: 'Id', order: 'asc' } }
+        afterId
+          ? { And: [['UserId', '=', userId], ['Id', '>', afterId]] }
+          : { And: [['UserId', '=', userId]] },
+        { fields: ['Id', 'ChannelId'], limit, orderBy: { field: 'Id', order: 'asc' } }
       );
       rows.push(...(page as ChannelMember[]));
-      if (page.length < limit || offset >= 9800) break;
-      offset += limit;
+      if (page.length < limit) break;
+      const nextId = String((page[page.length - 1] as ChannelMember).Id || '').trim();
+      if (!nextId || nextId === afterId) break;
+      afterId = nextId;
     }
     let updated = 0;
     for (const row of rows) {

@@ -857,14 +857,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function openChatWithPeer(peerUserId: string, isCurrent?: () => boolean): Promise<void> {
+  async function openChatWithPeer(peerUserId: string, isCurrent?: () => boolean): Promise<boolean> {
     const current = () => !isCurrent || isCurrent();
     const peer = String(peerUserId || '').trim();
-    if (!peer || !current()) return;
+    if (!peer || !current()) return false;
     const self = selfId();
     if (self && peer === self) {
       error.value = 'Cannot start a chat with yourself';
-      return;
+      return false;
     }
     opening.value = true;
     error.value = '';
@@ -872,11 +872,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     try {
       const channelStore = getChatChannelStore(options.deps);
       const created = await channelStore.GetOrCreateChat({ PeerUserId: peer }, [...CHANNEL_FIELDS]);
-      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return false;
       const channelId = asId(created.Id);
       await refreshSessions();
       await waitForSessionsRefresh();
-      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return false;
       if (channelId && self && !sessions.value.some(item => item.channelId === channelId)) {
         const memberStore = getChatChannelMemberStore(options.deps);
         const found = await memberStore.Search(
@@ -888,7 +888,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           },
           { fields: [...MEMBER_FIELDS], limit: 1 }
         );
-        if (!openPeerScopeUnchanged(scopeAtStart)) return;
+        if (!openPeerScopeUnchanged(scopeAtStart)) return false;
         const member = Array.isArray(found) ? found[0] : undefined;
         if (member && asId(member.Id) && !sessions.value.some(item => item.channelId === channelId)) {
           sessions.value = [
@@ -910,20 +910,22 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           ].sort(compareSessions);
         }
       }
-      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return;
+      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
       let loaded = channelId ? await selectSession(channelId, isCurrent) : false;
       if (!loaded && channelId && openPeerScopeUnchanged(scopeAtStart) && current()) {
         await refreshSessions();
         await waitForSessionsRefresh();
-        if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return;
+        if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
         loaded = await selectSession(channelId, isCurrent);
       }
-      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return false;
       if (loaded && channelId && selectedChannelId.value === channelId) {
         showOpenChat.value = false;
         peerQuery.value = '';
         peerCandidates.value = [];
+        return true;
       }
+      return false;
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
       throw err;

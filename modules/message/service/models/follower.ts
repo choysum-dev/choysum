@@ -124,19 +124,29 @@ export type DiscussionRow = {
 async function searchOwnFollows(userId: string, fields: string[]): Promise<Follower[]> {
   const out: Follower[] = [];
   const limit = 200;
-  let offset = 0;
+  let afterId = '';
   for (;;) {
     const rows = await Follower.sudo(
       () =>
         Follower.Search(
-          { And: [['UserId', '=', userId], ['Model', '!=', 'message.Channel']] },
-          { fields, limit, offset, orderBy: { field: 'Id', order: 'asc' } }
+          afterId
+            ? {
+                And: [
+                  ['UserId', '=', userId],
+                  ['Model', '!=', 'message.Channel'],
+                  ['Id', '>', afterId],
+                ],
+              }
+            : { And: [['UserId', '=', userId], ['Model', '!=', 'message.Channel']] },
+          { fields, limit, orderBy: { field: 'Id', order: 'asc' } }
         ),
       { hint: 'message.Follower.searchOwnFollows' }
     );
     out.push(...(rows as Follower[]));
-    if (rows.length < limit || offset >= 9800) break;
-    offset += limit;
+    if (rows.length < limit) break;
+    const nextId = String((rows[rows.length - 1] as Follower).Id || '').trim();
+    if (!nextId || nextId === afterId) break;
+    afterId = nextId;
   }
   return out;
 }

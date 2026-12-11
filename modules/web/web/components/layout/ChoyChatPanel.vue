@@ -179,7 +179,14 @@ SPDX-License-Identifier: Apache-2.0
           </div>
 
           <!-- People picker (mutually exclusive with session empty state) -->
-          <div v-if="showOpenChat && panelSection === 'chats'" class="flex min-h-0 flex-1 flex-col" data-test="chat-open-form">
+          <div
+            v-if="showOpenChat && panelSection === 'chats'"
+            id="chat-panel-section-body"
+            role="tabpanel"
+            aria-labelledby="chat-section-tab-chats"
+            class="flex min-h-0 flex-1 flex-col"
+            data-test="chat-open-form"
+          >
             <div class="shrink-0 space-y-2 px-3 pb-2">
               <Input
                 id="chat-peer-query"
@@ -1046,6 +1053,7 @@ useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
 });
 
 async function refreshInboxLists(background: boolean): Promise<void> {
+  if (!isAuthenticated.value) return;
   if (inboxRefreshInflight) {
     inboxRefreshAgain = true;
     return;
@@ -1070,7 +1078,7 @@ async function refreshInboxLists(background: boolean): Promise<void> {
     inboxRefreshInflight = false;
     if (inboxRefreshAgain) {
       inboxRefreshAgain = false;
-      void refreshInboxLists(true);
+      if (isAuthenticated.value) void refreshInboxLists(true);
     }
   }
 }
@@ -1097,6 +1105,7 @@ const inboxTips = useInjectedChatInboxTips({
 });
 
 function resetInboxCacheState(): void {
+  inboxRefreshAgain = false;
   inboxGeneration += 1;
   discussionsRequestId += 1;
   discussionOpenId += 1;
@@ -1233,6 +1242,16 @@ function onSectionKeydown(event: KeyboardEvent): void {
   const next = order[nextIndex];
   if (next === 'comments') void showCommentsSection();
   else if (next) panelSection.value = next;
+  if (!next) return;
+  const tabId =
+    next === 'comments'
+      ? 'chat-section-tab-comments'
+      : next === 'channels'
+        ? 'chat-section-tab-channels'
+        : 'chat-section-tab-chats';
+  void nextTick(() => {
+    document.getElementById(tabId)?.focus();
+  });
 }
 
 function sectionAriaLabel(label: string, count: number): string {
@@ -1397,14 +1416,26 @@ async function submitDiscussionReply(): Promise<void> {
 
 async function markAllRead(): Promise<void> {
   let failure: unknown;
+  const followers = getFollowerStore();
+  if (typeof followers.MarkAllSeen === 'function') {
+    try {
+      await followers.MarkAllSeen();
+    } catch (err) {
+      failure = err;
+    }
+  }
+  const members = getChatChannelMemberStore();
+  if (caps.value.chat && typeof members.MarkAllSeen === 'function') {
+    try {
+      await members.MarkAllSeen();
+    } catch (err) {
+      failure ??= err;
+    }
+  }
   try {
-    const followers = getFollowerStore();
-    if (typeof followers.MarkAllSeen === 'function') await followers.MarkAllSeen();
-    const members = getChatChannelMemberStore();
-    if (caps.value.chat && typeof members.MarkAllSeen === 'function') await members.MarkAllSeen();
     await getNotificationStore().MarkAllRead();
   } catch (err) {
-    failure = err;
+    failure ??= err;
   }
   await refreshSessions();
   await refreshDiscussions();
@@ -1635,11 +1666,12 @@ function onPeerQueryInput(value: string | number): void {
   }, 220);
 }
 
-async function onPickPeer(peerId: string, isCurrent?: () => boolean): Promise<void> {
+async function onPickPeer(peerId: string, isCurrent?: () => boolean): Promise<boolean> {
   try {
-    await openChatWithPeer(peerId, isCurrent);
+    return await openChatWithPeer(peerId, isCurrent);
   } catch {
     // error ref already set by controller
+    return false;
   }
 }
 
@@ -1647,11 +1679,8 @@ async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Pr
   if (!isAuthenticated.value) return;
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
-  const previousChannel = selectedChannelId.value;
-  await onPickPeer(peer, isCurrent);
-  if (selectedChannelId.value && selectedChannelId.value !== previousChannel) {
-    selectedDiscussion.value = null;
-  }
+  const opened = await onPickPeer(peer, isCurrent);
+  if (opened) selectedDiscussion.value = null;
 }
 
 let chatOpenRequestSeq = 0;

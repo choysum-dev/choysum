@@ -41,6 +41,8 @@ function installChatStores(opts?: {
   markSeenResult?: boolean;
   failMarkSeen?: boolean;
   failMarkSeenValue?: unknown;
+  failFollowerMarkAll?: boolean;
+  failMemberMarkAll?: boolean;
 }): ChatStoreInstall {
   const members = opts?.empty
     ? []
@@ -197,6 +199,7 @@ function installChatStores(opts?: {
           },
           MarkAllSeen: async () => {
             markAllSeenCalls += 1;
+            if (opts?.failFollowerMarkAll) throw new Error('mark-all-seen-failed');
             return discussions.length;
           },
         },
@@ -210,7 +213,10 @@ function installChatStores(opts?: {
   };
   if (!opts?.skipFollowerSearchDiscussions) {
     const memberStore = stores['message.ChannelMember'] as { MarkAllSeen?: () => Promise<number> };
-    memberStore.MarkAllSeen = async () => 1;
+    memberStore.MarkAllSeen = async () => {
+      if (opts?.failMemberMarkAll) throw new Error('member-mark-all-failed');
+      return 1;
+    };
   }
   const g = globalThis as any;
   const prev = g.__choysumFeCreateModelStore;
@@ -1629,6 +1635,102 @@ describe('ChoyChatPanel interaction', () => {
     } finally {
       wrapper.unmount();
       restore();
+    }
+  });
+
+  test('author chat clears a discussion even when that peer channel is already selected', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c1');
+      await state.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: 'dm2',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: true,
+      });
+      await flushPromises();
+      expect(state.selectedDiscussion?.ResId).toBe('p1');
+      await state.openAuthorChat('u2');
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c1');
+      expect(state.selectedDiscussion).toBeNull();
+      await state.openPeoplePicker();
+      await flushPromises();
+      state.clearSelectedSession();
+      await flushPromises();
+      expect(wrapper.q('#chat-panel-section-body')?.getAttribute('role')).toBe('tabpanel');
+      state.panelSection = 'chats';
+      state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
+      await flushPromises();
+      expect(state.panelSection).toBe('channels');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('sign-out drops a queued inbox refresh and partial mark-all still continues', async () => {
+    const control = { paused: false, release: undefined as undefined | (() => void), waiters: [] as Array<() => void> };
+    const restore = installChatStores({ sessionListRefreshControl: control });
+    const { wrapper, auth, inboxTip } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      control.paused = true;
+      const first = inboxTip()?.();
+      await flushPromises();
+      void inboxTip()?.();
+      auth.tokens = null as any;
+      auth.currentUser = null as any;
+      await flushPromises();
+      await flushPromises();
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      await first;
+      await flushPromises();
+      await flushPromises();
+      const state = wrapper.setupState();
+      expect(state.isAuthenticated).toBe(false);
+      expect((state.discussions || []).length).toBe(0);
+      await state.refreshInboxLists(true);
+      expect((state.discussions || []).length).toBe(0);
+    } finally {
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      wrapper.unmount();
+      restore();
+    }
+
+    const restoreFollower = installChatStores({ failFollowerMarkAll: true });
+    const { wrapper: followerPanel } = await mountPanel();
+    try {
+      await followerPanel.setupState().markAllRead();
+      expect(String(followerPanel.setupState().error || '')).toContain('mark-all-seen-failed');
+    } finally {
+      followerPanel.unmount();
+      restoreFollower();
+    }
+
+    const restoreMember = installChatStores({ failMemberMarkAll: true });
+    const { wrapper: memberPanel } = await mountPanel();
+    try {
+      await memberPanel.setupState().markAllRead();
+      expect(String(memberPanel.setupState().error || '')).toContain('member-mark-all-failed');
+    } finally {
+      memberPanel.unmount();
+      restoreMember();
     }
   });
 });
