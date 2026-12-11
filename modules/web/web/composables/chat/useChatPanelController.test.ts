@@ -637,6 +637,121 @@ test('useChatPanelController: fallback labels, sort, and same-time messages', as
   expect(ctrl.peerCandidates.value.map(row => row.id)).toEqual(['u4', 'u2', 'u3']);
 });
 
+test('useChatPanelController: membership rows supply peer when pair key is absent', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' },
+      { Id: 'm-peer', ChannelId: 'c1', UserId: 'u2', LastSeenMessageId: '', DisplayName: 'peer' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'chat:legacy', DisplayName: 'legacy', ChannelType: 'chat', ChatPairKey: '' },
+    ],
+  });
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const rows = await store.Search(condition, options);
+        if (condition?.And?.some((part: any) => Array.isArray(part) && part[0] === 'UserId')) {
+          return [
+            ...rows,
+            { Id: 'm-peer', ChannelId: 'c1', UserId: 'u2', LastSeenMessageId: '', DisplayName: 'peer' },
+          ];
+        }
+        return rows;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value[0]?.peerUserId).toBe('u2');
+});
+
+test('useChatPanelController: pinned membership without channel id clears selection', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' }],
+  });
+  made.channels.push({
+    Id: 'c-out',
+    Name: 'chat-out',
+    DisplayName: 'Bob',
+    ChannelType: 'chat',
+    ChatPairKey: 'u1:u2',
+  });
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const channelEq = condition?.And?.find((part: any) => Array.isArray(part) && part[0] === 'ChannelId');
+        const channelId = channelEq ? String(channelEq[2]) : '';
+        if (channelId === 'c-out') {
+          return [{ Id: 'm-out', ChannelId: '', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'out' }];
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  ctrl.selectedChannelId.value = 'c-out';
+  ctrl.selectedMemberId.value = 'm-out';
+  await ctrl.refreshSessions();
+  expect(ctrl.selectedChannelId.value).toBe('');
+});
+
+test('useChatPanelController: stale selectSession keeps a later selection', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' },
+      { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Ops' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' },
+      { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'channel' },
+    ],
+  });
+  let releaseThread: (() => void) | undefined;
+  let threadLoads = 0;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (_model: string, resId: string, _fields?: unknown, opts?: { limit?: number }) => {
+        if (resId === 'c1' && opts?.limit === 100) {
+          threadLoads += 1;
+          if (threadLoads === 1) {
+            await new Promise<void>(resolve => {
+              releaseThread = resolve;
+            });
+          }
+        }
+        return made.messageRows;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  const slow = ctrl.selectSession('c1');
+  await ctrl.selectSession('c2');
+  releaseThread?.();
+  await slow;
+  expect(ctrl.selectedChannelId.value).toBe('c2');
+});
+
 test('useChatPanelController: membership supplement fills peer when pair key is missing', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');

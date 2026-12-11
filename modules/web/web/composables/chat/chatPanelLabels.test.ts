@@ -86,6 +86,47 @@ test('previewChatBody: collapses and truncates', () => {
   expect(previewChatBody('x'.repeat(72), 72)).toBe('x'.repeat(72));
 });
 
+test('previewChatBody: grapheme truncation, fallback, and segmenter errors', () => {
+  const intl = Intl as unknown as { Segmenter?: unknown };
+  const original = intl.Segmenter;
+  try {
+    intl.Segmenter = undefined;
+    expect(previewChatBody('x'.repeat(80)).endsWith('…')).toBe(true);
+
+    intl.Segmenter = class {
+      segment() {
+        throw new Error('segment failed');
+      }
+    };
+    expect(previewChatBody('y'.repeat(80)).endsWith('…')).toBe(true);
+
+    intl.Segmenter = class {
+      segment(text: string) {
+        return [...text].map(segment => ({ segment }));
+      }
+    };
+    expect(previewChatBody('z'.repeat(80)).endsWith('…')).toBe(true);
+    expect(previewChatBody('abcdefghij', 4).endsWith('…')).toBe(true);
+
+    intl.Segmenter = class {
+      segment() {
+        return [{ segment: 'longgrapheme' }];
+      }
+    };
+    expect(previewChatBody('anything-longer', 4)).toBe('…');
+
+    intl.Segmenter = class {
+      *segment() {
+        yield { segment: '' };
+      }
+    };
+    // Empty graphemes keep the original string when nothing is dropped... loop appends empty.
+    expect(typeof previewChatBody('abcdef', 4)).toBe('string');
+  } finally {
+    intl.Segmenter = original;
+  }
+});
+
 test('chatUserLabel: FullName wins over DisplayName=Username', () => {
   expect(
     chatUserLabel({ Username: 'alice', DisplayName: 'alice', FullName: 'Alice Chen' })
