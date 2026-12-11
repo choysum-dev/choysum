@@ -385,29 +385,19 @@ type AuthUserLookup = {
   Search?: (condition: unknown, options?: unknown) => Promise<Array<{ Id?: unknown }>>;
 };
 
-/** Choysum user ids are fixed-width opaque tokens; logins like `admin` are shorter. */
-function looksLikeOpaqueUserId(token: string): boolean {
-  return token.length >= 16 && /^[a-z0-9_]+$/i.test(token);
-}
-
 /**
  * Resolve PeerUserId to a real auth.User Id (accepts Id or Username).
- * Opaque tokens pass through only when auth.User cannot be queried.
- * A completed lookup with no matching row rejects the token.
+ * Lookup errors and empty results both reject the token.
  */
 async function resolveAuthUserId(raw: string): Promise<string> {
   const token = normalizeLooseOptionalText(raw) ?? '';
   if (!token) return '';
-  let unavailable = false;
   const lookup = async (condition: unknown): Promise<string> => {
     try {
       const rows = await Channel.sudo(
         async () => {
           const svc = dial('auth.User') as AuthUserLookup;
-          if (!svc || typeof svc.Search !== 'function') {
-            unavailable = true;
-            return [];
-          }
+          if (!svc || typeof svc.Search !== 'function') return [];
           return await svc.Search(condition, { fields: ['Id'], limit: 1 });
         },
         { hint: 'message.Channel.GetOrCreateChat.resolvePeer' }
@@ -415,7 +405,6 @@ async function resolveAuthUserId(raw: string): Promise<string> {
       if (!Array.isArray(rows) || rows.length === 0) return '';
       return normalizeLooseOptionalText(rows[0]?.Id) ?? '';
     } catch {
-      unavailable = true;
       return '';
     }
   };
@@ -423,7 +412,6 @@ async function resolveAuthUserId(raw: string): Promise<string> {
   if (byId) return byId;
   const byUsername = await lookup(['Username', '=', token]);
   if (byUsername) return byUsername;
-  if (unavailable && looksLikeOpaqueUserId(token)) return token;
   return '';
 }
 

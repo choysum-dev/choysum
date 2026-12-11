@@ -455,14 +455,16 @@ export default class Channel extends BaseModel {
     options?: Parameters<typeof BaseModel.Copy>[2]
   ): Promise<RowOf<C>> {
     const rows = await Channel.Search({ And: [['Id', '=', id]] } as never, {
-      fields: ['Id', 'ChatPairKey'],
+      fields: ['Id', 'ChatPairKey', 'ChannelType'],
       limit: 1,
     });
-    const pair = normalizeLooseOptionalText((rows[0] as { ChatPairKey?: unknown } | undefined)?.ChatPairKey) ?? '';
-    if (pair) {
+    const row = rows[0] as { ChatPairKey?: unknown; ChannelType?: unknown } | undefined;
+    const channelType = String(row?.ChannelType ?? '').trim().toLowerCase();
+    const pair = normalizeLooseOptionalText(row?.ChatPairKey) ?? '';
+    if (channelType === 'chat' || pair) {
       throw newMessageError({
         code: MessageErrCode.INVALID_ARGUMENT,
-        message: 'Chat channels with a pair key cannot be copied',
+        message: 'Chat channels cannot be copied',
       });
     }
     return (await super.Copy(id, defaults, options)) as RowOf<C>;
