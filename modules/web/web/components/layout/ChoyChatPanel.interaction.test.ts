@@ -21,6 +21,10 @@ function installChatStores(opts?: {
   failCreate?: boolean;
   failCreateValue?: unknown;
   failThread?: boolean;
+  failSearchDiscussions?: boolean;
+  skipFollowerSearchDiscussions?: boolean;
+  failDiscussionThread?: boolean;
+  failMarkAllRead?: boolean;
   /** While `paused`, membership list Search waits until `release()` is called. */
   sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
 }): ChatStoreInstall {
@@ -46,6 +50,39 @@ function installChatStores(opts?: {
     { Id: 'msg2', Body: 'reply', AuthorUid: 'u1', CreatedAt: '2026-01-01T00:01:00Z', Type: 'comment' },
     { Id: 'msg3', Body: '', AuthorUid: '', CreatedAt: '2026-01-02T00:00:00Z', Type: 'comment' },
   ];
+  const discussionMessages = [
+    { Id: 'dm1', Body: 'on record', AuthorUid: 'u2', CreatedAt: '2026-01-01T00:00:00Z', Type: 'comment' },
+    { Id: 'dm2', Body: 'follow-up', AuthorUid: 'u1', CreatedAt: '2026-01-01T00:02:00Z', Type: 'comment' },
+  ];
+  const discussions = [
+    {
+      Id: 'f1',
+      Model: 'partner.Partner',
+      ResId: 'p1',
+      Label: 'Acme Partner',
+      LastSeenMessageId: null,
+      LastMessageId: 'dm2',
+      LastMessagePreview: 'follow-up',
+      LastMessageAt: '2026-01-01T00:02:00Z',
+      LastMessageOwn: true,
+      Unread: true,
+    },
+    {
+      Id: 'f2',
+      Model: 'partner.Partner',
+      ResId: 'p2',
+      Label: 'Beta Partner',
+      LastSeenMessageId: 'dm1',
+      LastMessageId: 'dm1',
+      LastMessagePreview: 'on record',
+      LastMessageAt: '2026-01-01T00:00:00Z',
+      LastMessageOwn: false,
+      Unread: false,
+    },
+  ];
+  let markSeenCalls = 0;
+  let markAllSeenCalls = 0;
+  let markAllNotificationCalls = 0;
   const users = [
     { Id: 'u1', Username: 'admin', DisplayName: 'Admin', FullName: 'Admin User' },
     { Id: 'u2', Username: 'bob', DisplayName: 'Bob', FullName: 'Bob Smith' },
@@ -96,25 +133,57 @@ function installChatStores(opts?: {
       }),
     },
     'message.Message': {
-      Post: async (req: { Body: string }) => {
+      Post: async (req: { Body: string; Model?: string; ResId?: string }) => {
         if (opts?.failPostValue !== undefined) throw opts.failPostValue;
         if (opts?.failPost) throw new Error('send failed');
         const row = {
-          Id: `msg-${messages.length + 1}`,
+          Id: `msg-${messages.length + discussionMessages.length + 1}`,
           Body: req.Body,
           AuthorUid: 'u1',
           CreatedAt: new Date().toISOString(),
           Type: 'comment',
         };
-        messages.push(row);
+        if (req.Model === 'partner.Partner') discussionMessages.push(row);
+        else messages.push(row);
         return row;
       },
-      SearchByRecord: async (_model: string, resId: string) => {
+      SearchByRecord: async (model: string, resId: string) => {
         if (opts?.failThread) throw new Error('thread-load-failed');
+        if (opts?.failDiscussionThread && model === 'partner.Partner') throw new Error('discussion-thread-failed');
+        if (model === 'partner.Partner' && (resId === 'p1' || resId === 'p3')) return [...discussionMessages];
         return resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [];
       },
     },
+    'message.Follower': opts?.skipFollowerSearchDiscussions
+      ? {
+          SearchByRecord: async () => [],
+        }
+      : {
+          SearchDiscussions: async () => {
+            if (opts?.failSearchDiscussions) throw new Error('discussions-failed');
+            return discussions;
+          },
+          MarkSeen: async () => {
+            markSeenCalls += 1;
+            return true;
+          },
+          MarkAllSeen: async () => {
+            markAllSeenCalls += 1;
+            return discussions.length;
+          },
+        },
+    'message.Notification': {
+      MarkAllRead: async () => {
+        if (opts?.failMarkAllRead) throw new Error('mark-all-failed');
+        markAllNotificationCalls += 1;
+        return 1;
+      },
+    },
   };
+  if (!opts?.skipFollowerSearchDiscussions) {
+    const memberStore = stores['message.ChannelMember'] as { MarkAllSeen?: () => Promise<number> };
+    memberStore.MarkAllSeen = async () => 1;
+  }
   const g = globalThis as any;
   const prev = g.__choysumFeCreateModelStore;
   g.__choysumFeCreateModelStore = (model: string) => stores[model] ?? null;
@@ -729,6 +798,159 @@ describe('ChoyChatPanel interaction', () => {
       expect(state.unreadSessionCount).toBeGreaterThan(99);
       expect(String(state.triggerAriaLabel)).toContain('unread');
       expect(wrapper.q('[data-test="chat-panel-unread-badge"]')?.textContent || '').toContain('99+');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('comments section lists discussions, opens thread, replies, and marks all read', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      await flushPromises();
+      const state = wrapper.setupState();
+      expect(state.unreadCommentsCount).toBeGreaterThanOrEqual(1);
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-comments-list"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-comments-filter"]')).not.toBeNull();
+      state.sessionFilter = 'acme';
+      void state.filteredDiscussions;
+      state.unreadOnly = true;
+      void state.filteredDiscussions;
+      state.unreadOnly = false;
+      state.sessionFilter = '';
+      expect(wrapper.q('[data-test="chat-comment-partner.Partner-p1"]')).not.toBeNull();
+      wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-comment-thread"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-comment-record-link"]')?.getAttribute('href') || '').toContain(
+        'partner.Partner'
+      );
+      state.discussionDraft = 'panel reply';
+      await state.submitDiscussionReply();
+      await flushPromises();
+      expect(state.discussionDraft).toBe('');
+      state.discussionDraft = '   ';
+      await state.submitDiscussionReply();
+      state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-comment-thread"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-mark-all-read"]')).not.toBeNull();
+      await state.markAllRead();
+      await flushPromises();
+      expect(String(state.error || '')).toBe('');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('discussion deep link by model opens thread including hosts not in the list', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      const state = wrapper.setupState();
+      await state.applyChatOpenRequest({ model: 'partner.Partner', resId: 'p3' });
+      await flushPromises();
+      await flushPromises();
+      expect(state.open).toBe(true);
+      expect(state.selectedDiscussion?.ResId).toBe('p3');
+      expect(wrapper.q('[data-test="chat-comment-thread"]')).not.toBeNull();
+      requestOpenChatPanel({ model: 'partner.Partner', resId: 'p1' });
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await flushPromises();
+      expect(state.selectedDiscussion?.ResId).toBe('p1');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('discussion refresh and mark-all failures surface errors', async () => {
+    const restoreMissing = installChatStores({ skipFollowerSearchDiscussions: true });
+    const { wrapper: w1 } = await mountPanel();
+    try {
+      const s1 = w1.setupState();
+      await s1.refreshDiscussions();
+      expect(s1.discussions?.length ?? 0).toBe(0);
+    } finally {
+      w1.unmount();
+      restoreMissing();
+    }
+
+    const restoreFail = installChatStores({ failSearchDiscussions: true });
+    const { wrapper: w2 } = await mountPanel();
+    try {
+      const s2 = w2.setupState();
+      await s2.refreshDiscussions();
+      expect(s2.discussions?.length ?? 0).toBe(0);
+    } finally {
+      w2.unmount();
+      restoreFail();
+    }
+
+    const restoreThread = installChatStores({ failDiscussionThread: true });
+    const { wrapper: w3 } = await mountPanel();
+    try {
+      const s3 = w3.setupState();
+      await s3.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: 'dm2',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: true,
+      });
+      expect(String(s3.error || '')).toContain('discussion-thread-failed');
+    } finally {
+      w3.unmount();
+      restoreThread();
+    }
+
+    const restoreMark = installChatStores({ failMarkAllRead: true });
+    const { wrapper: w4 } = await mountPanel();
+    try {
+      const s4 = w4.setupState();
+      await s4.markAllRead();
+      expect(String(s4.error || '')).toContain('mark-all-failed');
+    } finally {
+      w4.unmount();
+      restoreMark();
+    }
+  });
+
+  test('discussion reply failure surfaces composer error', async () => {
+    const restore = installChatStores({ failPost: true });
+    const { wrapper } = await mountPanel();
+    try {
+      const state = wrapper.setupState();
+      await state.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: 'dm2',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: false,
+      });
+      await flushPromises();
+      state.discussionDraft = 'will fail';
+      await state.submitDiscussionReply();
+      await flushPromises();
+      expect(String(state.error || '')).toBe('send failed');
     } finally {
       wrapper.unmount();
       restore();
