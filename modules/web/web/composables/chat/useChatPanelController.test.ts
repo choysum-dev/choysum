@@ -720,6 +720,10 @@ test('useChatPanelController: pinned membership lookup ignores stale channel cha
     ChatPairKey: 'u1:u2',
   });
   let releaseLookup: (() => void) | undefined;
+  let resolvePinnedLookupStarted: (() => void) | undefined;
+  const pinnedLookupStarted = new Promise<void>(resolve => {
+    resolvePinnedLookupStarted = resolve;
+  });
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -730,6 +734,7 @@ test('useChatPanelController: pinned membership lookup ignores stale channel cha
         const channelEq = condition?.And?.find((part: any) => Array.isArray(part) && part[0] === 'ChannelId');
         const channelId = channelEq ? String(channelEq[2]) : '';
         if (channelId === 'c-out') {
+          resolvePinnedLookupStarted?.();
           await new Promise<void>(resolve => {
             releaseLookup = resolve;
           });
@@ -744,6 +749,7 @@ test('useChatPanelController: pinned membership lookup ignores stale channel cha
   ctrl.selectedChannelId.value = 'c-out';
   ctrl.selectedMemberId.value = 'm-out';
   const pending = ctrl.refreshSessions();
+  await pinnedLookupStarted;
   ctrl.selectedChannelId.value = 'c1';
   ctrl.selectedMemberId.value = 'm1';
   releaseLookup?.();

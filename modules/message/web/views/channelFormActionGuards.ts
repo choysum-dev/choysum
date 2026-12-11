@@ -22,3 +22,18 @@ export function shouldAllowChannelCopy(rows: unknown[], recordId: string): boole
   if (channelType === 'chat' || pair) return false;
   return true;
 }
+
+/** Form `can-action` hook: ACL first, then copy policy for the loaded browse row. */
+export function canChannelFormAction(
+  actionId: string | undefined,
+  rows: unknown[],
+  recordId: string,
+  aclCheck: ((actionId: string) => boolean) | undefined,
+  copyActionId: string
+): boolean {
+  if (typeof aclCheck !== 'function') return false;
+  const id = String(actionId ?? '').trim();
+  if (!id || !aclCheck(id)) return false;
+  if (id === copyActionId && !shouldAllowChannelCopy(rows, recordId)) return false;
+  return true;
+}
