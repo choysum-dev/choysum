@@ -241,6 +241,23 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   let sessionsRefreshWaiters: Array<() => void> = [];
 
   let sessionsRefreshEpoch = 0;
+  let sessionMutationSeq = 0;
+  const localFolded = new Map<string, { seq: number; folded: boolean }>();
+  const localInterest = new Map<string, { seq: number; at: string }>();
+
+  function rememberLocalSessionState(
+    items: ChatSessionItem[],
+    startedAt: number
+  ): ChatSessionItem[] {
+    for (const item of items) {
+      const fold = localFolded.get(item.memberId);
+      if (fold && fold.seq >= startedAt) item.folded = fold.folded;
+      const interest = localInterest.get(item.memberId);
+      if (interest && interest.seq >= startedAt) item.lastInterestAt = interest.at;
+    }
+    items.sort(compareSessions);
+    return items;
+  }
 
   function finishSessionsRefresh(): void {
     sessionsRefreshInflight -= 1;
@@ -250,9 +267,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     for (const wake of waiters) wake();
   }
 
-  /** Wait until every in-flight session refresh has finished, including ones started meanwhile. */
+  const sessionsRefreshWaitLimit = 64;
+
+  /** Wait until in-flight session refreshes finish; stops after a bounded number of wake cycles. */
   async function waitForSessionsRefresh(): Promise<void> {
+    let wakes = 0;
     while (sessionsRefreshInflight > 0) {
+      if (wakes >= sessionsRefreshWaitLimit) return;
+      wakes += 1;
       const epoch = sessionsRefreshEpoch;
       await new Promise<void>(resolve => {
         sessionsRefreshWaiters.push(resolve);
@@ -405,6 +427,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
   async function loadSessions(requestId: number): Promise<boolean> {
     try {
+      const mutationAtStart = sessionMutationSeq;
       const self = selfId();
       if (!self) {
         if (requestId !== sessionsRequestId) return false;
@@ -454,9 +477,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         })
         .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
 
-      nextSessions.sort(compareSessions);
       if (requestId !== sessionsRequestId) return false;
-      sessions.value = nextSessions;
+      sessions.value = rememberLocalSessionState(nextSessions, mutationAtStart);
 
       const pinnedChannelId = selectedChannelId.value;
       if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
@@ -494,6 +516,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             self
           );
           if (selectedChannelId.value !== pinnedChannelId) return true;
+          if (pinned) rememberLocalSessionState([pinned], mutationAtStart);
           if (!pinned) {
             selectedChannelId.value = '';
             selectedMemberId.value = '';
@@ -517,7 +540,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function selectSession(channelId: string): Promise<boolean> {
+  async function selectSession(channelId: string, isCurrent?: () => boolean): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
+    if (!current()) return false;
     const session = sessions.value.find(item => item.channelId === channelId);
     if (!session) return false;
     selectedChannelId.value = session.channelId;
@@ -527,6 +552,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const expectMemberId = session.memberId;
     const threadGen = threadRequestId + 1;
     const loaded = await refreshThread();
+    if (!current()) return loaded;
     if (
       selectedChannelId.value !== expectChannelId ||
       selectedMemberId.value !== expectMemberId
@@ -542,17 +568,28 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       authorLabels.value = {};
       return false;
     }
-    if (loaded && options.open.value) await touchInterest(expectMemberId);
-    return true;
+    if (
+      loaded &&
+      options.open.value &&
+      selectedChannelId.value === expectChannelId &&
+      selectedMemberId.value === expectMemberId
+    ) {
+      await touchInterest(expectMemberId);
+    }
+    return loaded;
   }
 
   async function touchInterest(memberId: string): Promise<void> {
     const id = asId(memberId);
     if (!id) return;
+    const scopeAtStart = companyScope();
     const now = new Date().toISOString();
     try {
       const memberStore = getChatChannelMemberStore(options.deps);
       await memberStore.UpdateById(id, { LastInterestAt: now }, ['Id', 'LastInterestAt']);
+      if (companyScope() !== scopeAtStart) return;
+      sessionMutationSeq += 1;
+      localInterest.set(id, { seq: sessionMutationSeq, at: now });
       const session = sessions.value.find(item => item.memberId === id);
       if (session) session.lastInterestAt = now;
       sessions.value = [...sessions.value].sort(compareSessions);
@@ -565,9 +602,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const session = sessions.value.find(item => item.channelId === channelId);
     if (!session) return;
     const memberId = session.memberId;
+    const scopeAtStart = companyScope();
     try {
       const memberStore = getChatChannelMemberStore(options.deps);
       await memberStore.UpdateById(memberId, { Folded: folded }, ['Id', 'Folded']);
+      if (companyScope() !== scopeAtStart) return;
+      sessionMutationSeq += 1;
+      localFolded.set(memberId, { seq: sessionMutationSeq, folded });
       const current = sessions.value.find(item => item.memberId === memberId);
       if (current) current.folded = folded;
       sessions.value = [...sessions.value].sort(compareSessions);
@@ -576,9 +617,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function openChannel(channelId: string): Promise<boolean> {
+  async function openChannel(channelId: string, isCurrent?: () => boolean): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
     const id = asId(channelId);
-    if (!id) return false;
+    if (!id || !current()) return false;
     selectedChannelId.value = id;
     selectedMemberId.value = '';
     messages.value = [];
@@ -586,7 +628,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     loadingThread.value = true;
     await refreshSessions();
     await waitForSessionsRefresh();
-    if (selectedChannelId.value !== id) {
+    if (!current() || selectedChannelId.value !== id) {
       loadingThread.value = false;
       return false;
     }
@@ -594,7 +636,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       await refreshSessions();
       await waitForSessionsRefresh();
     }
-    if (selectedChannelId.value !== id) {
+    if (!current() || selectedChannelId.value !== id) {
       loadingThread.value = false;
       return false;
     }
@@ -602,7 +644,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       loadingThread.value = false;
       return false;
     }
-    const opened = await selectSession(id);
+    const opened = await selectSession(id, isCurrent);
     if (!opened) loadingThread.value = false;
     if (selectedChannelId.value !== id) return opened;
     return opened;
@@ -793,9 +835,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function openChatWithPeer(peerUserId: string): Promise<void> {
+  async function openChatWithPeer(peerUserId: string, isCurrent?: () => boolean): Promise<void> {
+    const current = () => !isCurrent || isCurrent();
     const peer = String(peerUserId || '').trim();
-    if (!peer) return;
+    if (!peer || !current()) return;
     const self = selfId();
     if (self && peer === self) {
       error.value = 'Cannot start a chat with yourself';
@@ -846,13 +889,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           ].sort(compareSessions);
         }
       }
-      if (!openPeerScopeUnchanged(scopeAtStart)) return;
-      let loaded = channelId ? await selectSession(channelId) : false;
-      if (!loaded && channelId && openPeerScopeUnchanged(scopeAtStart)) {
+      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return;
+      let loaded = channelId ? await selectSession(channelId, isCurrent) : false;
+      if (!loaded && channelId && openPeerScopeUnchanged(scopeAtStart) && current()) {
         await refreshSessions();
         await waitForSessionsRefresh();
-        if (!openPeerScopeUnchanged(scopeAtStart)) return;
-        loaded = await selectSession(channelId);
+        if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return;
+        loaded = await selectSession(channelId, isCurrent);
       }
       if (!openPeerScopeUnchanged(scopeAtStart)) return;
       if (loaded && channelId && selectedChannelId.value === channelId) {

@@ -594,6 +594,9 @@ describe('ChoyChatPanel interaction', () => {
       await state.openAuthorChat('');
       await state.openAuthorChat('u1');
       await state.openAuthorChat('u2');
+      state.isAuthenticated = false;
+      await state.openAuthorChat('u2');
+      state.isAuthenticated = true;
       await flushPromises();
       await state.applyChatOpenRequest({ peerUserId: 'u1' });
       await flushPromises();
@@ -601,6 +604,11 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       requestOpenChatPanel({ channelId: 'c2' });
       await new Promise(resolve => setTimeout(resolve, 450));
+      await flushPromises();
+      expect(state.selectedChannelId).toBe('c2');
+      const first = state.applyChatOpenRequest({ channelId: 'c1' });
+      const second = state.applyChatOpenRequest({ channelId: 'c2' });
+      await Promise.all([first, second]);
       await flushPromises();
       expect(state.selectedChannelId).toBe('c2');
     } finally {
@@ -617,7 +625,8 @@ describe('ChoyChatPanel interaction', () => {
     const history = {
       state: null as unknown,
       replaceState(_state: unknown, _title: string, next: string) {
-        href = new URL(next, 'http://localhost').href;
+        // Match browser replaceState: keep query bytes as-is (QuickJS URL rejects malformed % sequences).
+        href = next.startsWith('http') ? next : `http://localhost${next.startsWith('/') ? '' : '/'}${next}`;
         if (window.location) (window.location as any).href = href;
       },
     };
@@ -648,6 +657,36 @@ describe('ChoyChatPanel interaction', () => {
       }
       state.clearChatPanelQuery();
       expect(href.includes('chat=')).toBe(false);
+      href = 'http://localhost/web/?keep=a%26b&chat=c1#top';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?keep=a%26b#top');
+      href = 'http://localhost/web/?keep=a%3Db&chat=c1';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?keep=a%3Db');
+      href = 'http://localhost/web/?%=1&chat=c1';
+      if (window.location) {
+        try {
+          (window.location as any).href = href;
+        } catch {
+          // ignore
+        }
+      }
+      state.clearChatPanelQuery();
+      expect(href).toBe('http://localhost/web/?%=1');
       (window as any).history = undefined;
       state.clearChatPanelQuery();
       (window as any).history = history;

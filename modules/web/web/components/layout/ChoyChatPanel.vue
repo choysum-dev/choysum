@@ -756,38 +756,46 @@ function onPeerQueryInput(value: string | number): void {
   }, 220);
 }
 
-async function onPickPeer(peerId: string): Promise<void> {
+async function onPickPeer(peerId: string, isCurrent?: () => boolean): Promise<void> {
   try {
-    await openChatWithPeer(peerId);
+    await openChatWithPeer(peerId, isCurrent);
   } catch {
     // error ref already set by controller
   }
 }
 
-async function openAuthorChat(authorUid: unknown): Promise<void> {
+async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Promise<void> {
+  if (!isAuthenticated.value) return;
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
-  await onPickPeer(peer);
+  await onPickPeer(peer, isCurrent);
 }
+
+let chatOpenRequestSeq = 0;
 
 async function applyChatOpenRequest(req: ChatPanelOpenRequest): Promise<void> {
   if (!isAuthenticated.value) return;
+  const requestId = ++chatOpenRequestSeq;
   // Open after the current pointer event so a menu dismiss does not close the panel.
   await new Promise<void>(resolve => {
     setTimeout(resolve, 400);
   });
-  if (!isAuthenticated.value) return;
+  if (!isAuthenticated.value || requestId !== chatOpenRequestSeq) return;
   const channelId = String(req.channelId || '').trim();
   const peerUserId = String(req.peerUserId || '').trim();
   if (!channelId && peerUserId && peerUserId === selfUserId.value) return;
   open.value = true;
   closePeoplePicker();
   if (channelId) {
-    const opened = await openChannel(channelId);
+    const opened = await openChannel(channelId, () => requestId === chatOpenRequestSeq);
+    if (requestId !== chatOpenRequestSeq) return;
     if (!opened && !error.value) error.value = _t('Conversation is not available');
     return;
   }
-  if (peerUserId) await openAuthorChat(peerUserId);
+  if (peerUserId) {
+    await openAuthorChat(peerUserId, () => requestId === chatOpenRequestSeq);
+    if (requestId !== chatOpenRequestSeq) return;
+  }
 }
 
 function clearChatPanelQuery(): void {
@@ -799,9 +807,24 @@ function clearChatPanelQuery(): void {
   const withoutHash = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
   const queryIndex = withoutHash.indexOf('?');
   if (queryIndex < 0) return;
-  const params = withoutHash.slice(queryIndex + 1).split('&').filter(Boolean);
-  if (!params.some(part => part.split('=')[0] === 'chat' || part.split('=')[0] === 'chatPeer')) return;
-  const kept = params.filter(part => part.split('=')[0] !== 'chat' && part.split('=')[0] !== 'chatPeer');
+  const queryKey = (part: string): string => {
+    const eq = part.indexOf('=');
+    const raw = eq >= 0 ? part.slice(0, eq) : part;
+    try {
+      return decodeURIComponent(raw.replace(/\+/g, ' '));
+    } catch {
+      return raw;
+    }
+  };
+  const params = withoutHash
+    .slice(queryIndex + 1)
+    .split('&')
+    .filter(part => part.length > 0);
+  if (!params.some(part => queryKey(part) === 'chat' || queryKey(part) === 'chatPeer')) return;
+  const kept = params.filter(part => {
+    const key = queryKey(part);
+    return key !== 'chat' && key !== 'chatPeer';
+  });
   const search = kept.length > 0 ? `?${kept.join('&')}` : '';
   history.replaceState(history.state, '', `${withoutHash.slice(0, queryIndex)}${search}${hash}`);
 }
