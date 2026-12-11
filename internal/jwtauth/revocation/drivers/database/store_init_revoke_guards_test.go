@@ -26,6 +26,14 @@ func TestNewDatabaseStoreFailsWhenTableMissingAfterMigrate(t *testing.T) {
 	}
 }
 
+func TestDatabaseRevokeTokenCountRevokedReportsQueryError(t *testing.T) {
+	session := newDatabaseTestSession(t, "revoke-count-error.db")
+	_, err := databaseRevokeTokenCountRevoked(session.DB, "missing_auth_token", "token-missing")
+	if err == nil {
+		t.Fatal("expected query error for missing revocation table")
+	}
+}
+
 func TestDatabaseStoreRevokeTokenCheckAndCreateFailures(t *testing.T) {
 	t.Run("check query failure after zero-row update", func(t *testing.T) {
 		session := newDatabaseTestSession(t, "revoke-check.db")

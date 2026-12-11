@@ -23,6 +23,22 @@ func (w *incomparableWriter) Write(p []byte) (int, error) {
 	return w.b.Write(p)
 }
 
+func TestNewProgressLineForTestsHonorsNilWriterAndTTY(t *testing.T) {
+	t.Parallel()
+	if got := NewProgressLineForTests(nil, true); got != nil {
+		t.Fatalf("nil writer = %#v, want nil", got)
+	}
+	var buf bytes.Buffer
+	line := NewProgressLineForTests(&buf, true)
+	if line == nil || !line.IsTTY() {
+		t.Fatalf("tty line = %#v", line)
+	}
+	plain := NewProgressLineForTests(&buf, false)
+	if plain == nil || plain.IsTTY() {
+		t.Fatalf("plain line = %#v", plain)
+	}
+}
+
 func TestWrapProgressAwareWriterNilReturnsNil(t *testing.T) {
 	t.Parallel()
 	if got := wrapProgressAwareWriter(nil); got != nil {
