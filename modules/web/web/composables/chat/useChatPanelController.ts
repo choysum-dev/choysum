@@ -220,8 +220,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return String(unref(options.companyScopeKey) ?? '').trim();
   }
 
-  function openPeerStillValid(sessionsGen: number, scopeAtStart: string): boolean {
-    return sessionsGen === sessionsRequestId && companyScope() === scopeAtStart;
+  function openPeerScopeUnchanged(scopeAtStart: string): boolean {
+    return companyScope() === scopeAtStart;
   }
 
   async function loadUsersById(ids: string[]): Promise<Map<string, ChatUserRow>> {
@@ -469,6 +469,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       return loaded;
     }
     if (!loaded) {
+      // Stale/cancelled loads leave error empty; keep resume selection when the panel closes.
+      if (!options.open.value || !error.value) return false;
       selectedChannelId.value = '';
       selectedMemberId.value = '';
       messages.value = [];
@@ -582,7 +584,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         Body: trimmed,
         Type: 'comment',
       });
-      await refreshThread();
+      if (selectedChannelId.value === channelId) await refreshThread();
+      else await refreshSessions();
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
       throw err;
@@ -670,14 +673,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     opening.value = true;
     error.value = '';
     const scopeAtStart = companyScope();
-    const sessionsGen = sessionsRequestId;
     try {
       const channelStore = getChatChannelStore(options.deps);
       const created = await channelStore.GetOrCreateChat({ PeerUserId: peer }, [...CHANNEL_FIELDS]);
-      if (!openPeerStillValid(sessionsGen, scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
       const channelId = asId(created.Id);
       await refreshSessions();
-      if (!openPeerStillValid(sessionsGen, scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
+      const sessionsGen = sessionsRequestId;
       if (channelId && self && !sessions.value.some(item => item.channelId === channelId)) {
         const memberStore = getChatChannelMemberStore(options.deps);
         const found = await memberStore.Search(
@@ -689,6 +692,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           },
           { fields: [...MEMBER_FIELDS], limit: 1 }
         );
+        if (!openPeerScopeUnchanged(scopeAtStart) || sessionsRequestId !== sessionsGen) return;
         const member = Array.isArray(found) ? found[0] : undefined;
         if (member && asId(member.Id)) {
           sessions.value = [
@@ -709,9 +713,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           ];
         }
       }
-      if (!openPeerStillValid(sessionsGen, scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart) || sessionsRequestId !== sessionsGen) return;
       const loaded = channelId ? await selectSession(channelId) : false;
-      if (!openPeerStillValid(sessionsGen, scopeAtStart)) return;
+      if (!openPeerScopeUnchanged(scopeAtStart)) return;
       if (loaded && channelId && selectedChannelId.value === channelId) {
         showOpenChat.value = false;
         peerQuery.value = '';

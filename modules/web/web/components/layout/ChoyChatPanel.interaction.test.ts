@@ -191,20 +191,19 @@ describe('ChoyChatPanel interaction', () => {
         await flushPromises();
       }
 
-      if (typeof state.selectSession === 'function') {
-        await state.selectSession('c1');
-        await flushPromises();
-        await new Promise(resolve => setTimeout(resolve, 0));
-        state.draft = 'draft for bob';
-        await state.selectSession('c2');
-        await flushPromises();
-        await new Promise(resolve => setTimeout(resolve, 0));
-        state.draft = 'draft for ops';
-        await state.selectSession('c1');
-        await flushPromises();
-        await new Promise(resolve => setTimeout(resolve, 0));
-        expect(state.draft).toBe('draft for bob');
-      }
+      expect(typeof state.selectSession).toBe('function');
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.draft = 'draft for bob';
+      await state.selectSession('c2');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      state.draft = 'draft for ops';
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(state.draft).toBe('draft for bob');
       const listEl = state.messageListEl;
       if (listEl && typeof listEl === 'object') {
         listEl.scrollTop = listEl.scrollHeight || 0;
@@ -369,17 +368,15 @@ describe('ChoyChatPanel interaction', () => {
       wrapper.click('[data-test="chat-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
-      if (typeof state.selectSession === 'function') {
-        await state.selectSession('c1');
-        await flushPromises();
-        await new Promise(resolve => setTimeout(resolve, 0));
-      }
-      if (typeof state.onSubmitDraft === 'function') {
-        state.draft = 'will fail';
-        await state.onSubmitDraft();
-        await flushPromises();
-        expect(state.composerError).toBe('send failed');
-      }
+      expect(typeof state.selectSession).toBe('function');
+      await state.selectSession('c1');
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(typeof state.onSubmitDraft).toBe('function');
+      state.draft = 'will fail';
+      await state.onSubmitDraft();
+      await flushPromises();
+      expect(state.composerError).toBe('send failed');
     } finally {
       wrapper.unmount();
       restore();

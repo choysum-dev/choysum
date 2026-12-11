@@ -239,6 +239,45 @@ test('useChatPanelController: clearSelectedSession returns to list', async () =>
   expect(ctrl.messages.value).toEqual([]);
 });
 
+test('useChatPanelController: postBody does not refresh a switched thread', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' },
+      { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Ops' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' },
+      { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'channel' },
+    ],
+  });
+  let releasePost: (() => void) | undefined;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      Post: async (req: { Model: string; ResId: string; Body: string }) => {
+        made.calls.post += 1;
+        await new Promise<void>(resolve => {
+          releasePost = resolve;
+        });
+        return store.Post(req);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  const pending = ctrl.postBody('hold');
+  await ctrl.selectSession('c2');
+  releasePost?.();
+  await pending;
+  expect(ctrl.selectedChannelId.value).toBe('c2');
+});
+
 test('useChatPanelController: postBody posts and refreshes thread', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');

@@ -185,13 +185,27 @@ test('message.Channel.SearchChatPeers: returns directory fields and excludes sel
   expect(byId[0]?.Id).toBe(USER_B);
 });
 
+test('message.Channel.SearchChatPeers: hides users outside the caller company scope', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const User = dial('auth.User') as any;
+  await Channel.sudo(async () => {
+    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
+    await User.UpdateById(USER_B, { CompanyId: 'cmp_chat_a' }, ['Id']);
+    await User.UpdateById(USER_C, { CompanyId: 'cmp_chat_b' }, ['Id']);
+  }, { hint: 'test.SearchChatPeers.companyScope' });
+  const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
+  expect(rows.some(row => row.Id === USER_B)).toBe(true);
+  expect(rows.some(row => row.Id === USER_C)).toBe(false);
+});
+
 test('message.Channel.SearchChatPeers: ilike query matches underscore and backslash logins', async () => {
   resetRequestContext(USER_A);
   const USER_UNDER = 'usr_life_under_______';
   await Channel.sudo(async () => {
     const User = dial('auth.User') as any;
     for (const spec of [
-      { Id: USER_UNDER, Username: 'alice_smith', Email: 'alice_smith@example.com' },
+      { Id: USER_UNDER, Username: 'alice_smith', Email: 'alice_smith@example.com', CompanyId: 'cmp_chat_a' },
     ]) {
       const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;

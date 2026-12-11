@@ -65,6 +65,26 @@ function sessionCompanyId(): string | null {
   return normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
 }
 
+function chatPeerCompanyCondition(companyIds: string[]): unknown | null {
+  if (companyIds.length === 0) return null;
+  return ['CompanyId', 'in', companyIds];
+}
+
+async function callerVisibleCompanyIds(selfId: string): Promise<string[]> {
+  const rows = await Channel.sudo(
+    async () => {
+      const svc = dial('auth.User') as {
+        Search?: (condition: unknown, options?: unknown) => Promise<Array<Record<string, unknown>>>;
+      };
+      if (!svc || typeof svc.Search !== 'function') return [];
+      return await svc.Search(['Id', '=', selfId], { fields: ['CompanyId'], limit: 1 });
+    },
+    { hint: 'message.Channel.SearchChatPeers.callerCompanies' }
+  );
+  const home = normalizeLooseOptionalText(Array.isArray(rows) ? rows[0]?.CompanyId : '') ?? '';
+  return home ? [home] : [];
+}
+
 function channelCompanyId(row: { CompanyId?: unknown }): string | null {
   return normalizeLooseOptionalText(row.CompanyId) ?? null;
 }
@@ -457,28 +477,31 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
   const rawLimit = Number(payload.Limit);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 40) : 12;
 
+  const companyFilter = chatPeerCompanyCondition(await callerVisibleCompanyIds(selfId));
   let condition: unknown;
   let searchLimit = limit;
   if (ids.length > 0) {
-    condition = ['Id', 'in', ids];
+    condition = companyFilter ? { And: [['Id', 'in', ids], companyFilter] } : ['Id', 'in', ids];
     searchLimit = ids.length;
   } else if (query) {
     const pattern = `%${escapeLikeLiteral(query)}%`;
-    condition = {
-      And: [
-        ['Id', '!=', selfId],
-        {
-          Or: [
-            ['Username', 'ilike', pattern],
-            ['FullName', 'ilike', pattern],
-            ['FirstName', 'ilike', pattern],
-            ['LastName', 'ilike', pattern],
-          ],
-        },
-      ],
-    };
+    const parts: unknown[] = [
+      ['Id', '!=', selfId],
+      {
+        Or: [
+          ['Username', 'ilike', pattern],
+          ['FullName', 'ilike', pattern],
+          ['FirstName', 'ilike', pattern],
+          ['LastName', 'ilike', pattern],
+        ],
+      },
+    ];
+    if (companyFilter) parts.push(companyFilter);
+    condition = { And: parts };
   } else {
-    condition = ['Id', '!=', selfId];
+    condition = companyFilter
+      ? { And: [['Id', '!=', selfId], companyFilter] }
+      : ['Id', '!=', selfId];
   }
 
   const rows = await Channel.sudo(
