@@ -494,6 +494,7 @@ function readCompanyScopeKey(authStore: {
 function resetPanelForCompanyScopeChange(): void {
   open.value = false;
   clearSelectedSession();
+  sessions.value = [];
   closePeoplePicker();
   sessionFilter.value = '';
   draft.value = '';

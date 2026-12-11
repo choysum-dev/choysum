@@ -437,6 +437,34 @@ describe('ChoyChatPanel interaction', () => {
     }
   });
 
+  test('enabled company set change clears open chat state', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.sessions?.length).toBeGreaterThan(0);
+      auth.$patch({
+        identity: {
+          userId: 'u1',
+          metadata: { activeCompanyId: 'cmp_a', enabledCompanyIds: ['cmp_a', 'cmp_b'] },
+        } as any,
+      });
+      await flushPromises();
+      await flushPromises();
+      const next = wrapper.setupState();
+      expect(`${next.open}|${next.selectedChannelId}`).toBe('false|');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
   test('company scope change clears open chat state', async () => {
     const restore = installChatStores();
     const { wrapper, auth } = await mountPanel();
