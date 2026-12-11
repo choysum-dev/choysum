@@ -31,3 +31,30 @@ test('requestOpenChatPanel notifies subscribers and ignores empty requests', () 
   ]);
   expect(CHAT_PANEL_OPEN_EVENT).toBe('choysum:chat-panel-open');
 });
+
+test('requestOpenChatPanel dispatches when CustomEvent is available', () => {
+  const g = globalThis as any;
+  const prev = g.CustomEvent;
+  const seen: unknown[] = [];
+  g.CustomEvent = class {
+    type: string;
+    detail: unknown;
+    constructor(type: string, init?: { detail?: unknown }) {
+      this.type = type;
+      this.detail = init?.detail;
+    }
+  };
+  const prevDispatch = window.dispatchEvent;
+  window.dispatchEvent = ((event: { type?: string; detail?: unknown }) => {
+    seen.push(event.detail ?? event.type);
+    return true;
+  }) as typeof window.dispatchEvent;
+  try {
+    requestOpenChatPanel({ channelId: 'c-event' });
+  } finally {
+    if (prevDispatch) window.dispatchEvent = prevDispatch;
+    else delete (window as any).dispatchEvent;
+    g.CustomEvent = prev;
+  }
+  expect(seen.length).toBe(1);
+});

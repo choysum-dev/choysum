@@ -777,16 +777,33 @@ async function applyChatOpenRequest(req: ChatPanelOpenRequest): Promise<void> {
     setTimeout(resolve, 400);
   });
   if (!isAuthenticated.value) return;
-  open.value = true;
-  closePeoplePicker();
   const channelId = String(req.channelId || '').trim();
   const peerUserId = String(req.peerUserId || '').trim();
+  if (!channelId && peerUserId && peerUserId === selfUserId.value) return;
+  open.value = true;
+  closePeoplePicker();
   if (channelId) {
     const opened = await openChannel(channelId);
     if (!opened && !error.value) error.value = _t('Conversation is not available');
     return;
   }
-  if (peerUserId) await onPickPeer(peerUserId);
+  if (peerUserId) await openAuthorChat(peerUserId);
+}
+
+function clearChatPanelQuery(): void {
+  const history = typeof window !== 'undefined' ? window.history : undefined;
+  if (!history || typeof history.replaceState !== 'function') return;
+  const href = String(window.location?.href || '');
+  const hashIndex = href.indexOf('#');
+  const hash = hashIndex >= 0 ? href.slice(hashIndex) : '';
+  const withoutHash = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
+  const queryIndex = withoutHash.indexOf('?');
+  if (queryIndex < 0) return;
+  const params = withoutHash.slice(queryIndex + 1).split('&').filter(Boolean);
+  if (!params.some(part => part.split('=')[0] === 'chat' || part.split('=')[0] === 'chatPeer')) return;
+  const kept = params.filter(part => part.split('=')[0] !== 'chat' && part.split('=')[0] !== 'chatPeer');
+  const search = kept.length > 0 ? `?${kept.join('&')}` : '';
+  history.replaceState(history.state, '', `${withoutHash.slice(0, queryIndex)}${search}${hash}`);
 }
 
 let stopChatOpen: (() => void) | undefined;
@@ -804,7 +821,10 @@ onMounted(async () => {
     });
     companyScopeKey.value = readCompanyScopeKey(authStore);
     const queryOpen = readChatPanelQuery();
-    if (queryOpen && isAuthenticated.value) void applyChatOpenRequest(queryOpen);
+    if (queryOpen && isAuthenticated.value) {
+      clearChatPanelQuery();
+      void applyChatOpenRequest(queryOpen);
+    }
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();

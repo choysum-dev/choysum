@@ -30,12 +30,13 @@ export function requestOpenChatPanel(req: ChatPanelOpenRequest): void {
   if (!detail) return;
   for (const handler of [...handlers]) handler(detail);
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
-  if (typeof CustomEvent !== 'function') return;
-  window.dispatchEvent(
-    new CustomEvent(CHAT_PANEL_OPEN_EVENT, {
-      detail,
-    })
-  );
+  if (typeof CustomEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent(CHAT_PANEL_OPEN_EVENT, {
+        detail,
+      })
+    );
+  }
 }
 
 /** Subscribe to Chat panel open requests. Returns an unsubscribe function. */

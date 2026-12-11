@@ -196,6 +196,13 @@ function sessionSortTime(item: ChatSessionItem): number {
   return messageTimeMs(item.lastMessageAt);
 }
 
+function compareSessions(a: ChatSessionItem, b: ChatSessionItem): number {
+  if (a.folded !== b.folded) return a.folded ? 1 : -1;
+  const delta = sessionSortTime(b) - sessionSortTime(a);
+  if (delta !== 0) return delta;
+  return a.label.localeCompare(b.label);
+}
+
 export type UseChatPanelControllerOptions = {
   deps?: ChatStoreDeps;
   open: Ref<boolean>;
@@ -447,12 +454,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         })
         .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
 
-      nextSessions.sort((a, b) => {
-        if (a.folded !== b.folded) return a.folded ? 1 : -1;
-        const delta = sessionSortTime(b) - sessionSortTime(a);
-        if (delta !== 0) return delta;
-        return a.label.localeCompare(b.label);
-      });
+      nextSessions.sort(compareSessions);
       if (requestId !== sessionsRequestId) return false;
       sessions.value = nextSessions;
 
@@ -498,7 +500,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             messages.value = [];
           } else {
             selectedMemberId.value = pinned.memberId;
-            sessions.value = [pinned, ...sessions.value];
+            sessions.value = [pinned, ...sessions.value.filter(item => item.channelId !== pinned.channelId)].sort(
+              compareSessions
+            );
           }
         }
       }
@@ -548,16 +552,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const now = new Date().toISOString();
     try {
       const memberStore = getChatChannelMemberStore(options.deps);
-      await memberStore.UpdateById(id, { LastInterestAt: now, Folded: false }, [
-        'Id',
-        'LastInterestAt',
-        'Folded',
-      ]);
+      await memberStore.UpdateById(id, { LastInterestAt: now }, ['Id', 'LastInterestAt']);
       const session = sessions.value.find(item => item.memberId === id);
-      if (session) {
-        session.lastInterestAt = now;
-        session.folded = false;
-      }
+      if (session) session.lastInterestAt = now;
+      sessions.value = [...sessions.value].sort(compareSessions);
     } catch {
       // Interest stamp is best-effort; opening the thread still works.
     }
@@ -566,16 +564,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   async function setSessionFolded(channelId: string, folded: boolean): Promise<void> {
     const session = sessions.value.find(item => item.channelId === channelId);
     if (!session) return;
+    const memberId = session.memberId;
     try {
       const memberStore = getChatChannelMemberStore(options.deps);
-      await memberStore.UpdateById(session.memberId, { Folded: folded }, ['Id', 'Folded']);
-      session.folded = folded;
-      sessions.value = [...sessions.value].sort((a, b) => {
-        if (a.folded !== b.folded) return a.folded ? 1 : -1;
-        const delta = sessionSortTime(b) - sessionSortTime(a);
-        if (delta !== 0) return delta;
-        return a.label.localeCompare(b.label);
-      });
+      await memberStore.UpdateById(memberId, { Folded: folded }, ['Id', 'Folded']);
+      const current = sessions.value.find(item => item.memberId === memberId);
+      if (current) current.folded = folded;
+      sessions.value = [...sessions.value].sort(compareSessions);
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
     }
@@ -585,19 +580,32 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const id = asId(channelId);
     if (!id) return false;
     selectedChannelId.value = id;
+    selectedMemberId.value = '';
+    messages.value = [];
+    authorLabels.value = {};
+    loadingThread.value = true;
     await refreshSessions();
     await waitForSessionsRefresh();
+    if (selectedChannelId.value !== id) {
+      loadingThread.value = false;
+      return false;
+    }
     if (!sessions.value.some(item => item.channelId === id)) {
       await refreshSessions();
       await waitForSessionsRefresh();
     }
-    if (!sessions.value.some(item => item.channelId === id)) return false;
+    if (selectedChannelId.value !== id) {
+      loadingThread.value = false;
+      return false;
+    }
+    if (!sessions.value.some(item => item.channelId === id)) {
+      loadingThread.value = false;
+      return false;
+    }
     const opened = await selectSession(id);
+    if (!opened) loadingThread.value = false;
     if (selectedChannelId.value !== id) return opened;
-    const memberId =
-      selectedMemberId.value || sessions.value.find(item => item.channelId === id)?.memberId || '';
-    if (memberId && options.open.value) await touchInterest(memberId);
-    return true;
+    return opened;
   }
 
   function clearSelectedSession(): void {
@@ -705,9 +713,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         Body: trimmed,
         Type: 'comment',
       });
+      if (memberId) await touchInterest(memberId);
       if (selectedChannelId.value === channelId && selectedMemberId.value === memberId) {
         await refreshThread();
-        if (options.open.value) await touchInterest(memberId);
       } else await refreshSessions();
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
@@ -817,7 +825,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         );
         if (!openPeerScopeUnchanged(scopeAtStart)) return;
         const member = Array.isArray(found) ? found[0] : undefined;
-        if (member && asId(member.Id)) {
+        if (member && asId(member.Id) && !sessions.value.some(item => item.channelId === channelId)) {
           sessions.value = [
             {
               memberId: asId(member.Id),
@@ -835,7 +843,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
               folded: member.Folded === true,
             },
             ...sessions.value,
-          ];
+          ].sort(compareSessions);
         }
       }
       if (!openPeerScopeUnchanged(scopeAtStart)) return;

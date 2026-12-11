@@ -313,7 +313,198 @@ test('useChatPanelController: postBody skips thread refresh when member selectio
   await pending;
   expect(ctrl.selectedChannelId.value).toBe('c1');
   expect(ctrl.selectedMemberId.value).toBe('m-other');
-  expect(made.calls.updateMember).toBe(updatesBefore);
+  expect(made.calls.updateMember).toBe(updatesBefore + 1);
+});
+
+test('useChatPanelController: postBody stamps interest for the posted membership', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  const stamps: Array<{ id: string; values: Record<string, unknown> }> = [];
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      UpdateById: async (id: string, values: Record<string, unknown>) => {
+        made.calls.updateMember += 1;
+        stamps.push({ id, values });
+        return { Id: id, ...values };
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  await ctrl.setSessionFolded('c1', true);
+  expect(ctrl.sessions.value[0]?.folded).toBe(true);
+  await ctrl.postBody('stamp me');
+  expect(stamps.some(row => row.id === 'm1' && typeof row.values.LastInterestAt === 'string')).toBe(true);
+  expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
+  expect(ctrl.sessions.value[0]?.folded).toBe(true);
+
+  open.value = false;
+  await ctrl.postBody('stamp while closed');
+  expect(stamps.filter(row => typeof row.values.LastInterestAt === 'string').length).toBeGreaterThan(1);
+});
+
+test('useChatPanelController: setSessionFolded records update failures', async () => {
+  const open = ref(false);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      UpdateById: async (_id: string, values: { Folded?: boolean }) => {
+        if (values.Folded !== undefined) throw new Error('fold failed');
+        return store.UpdateById(_id, values);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.setSessionFolded('c1', true);
+  expect(ctrl.error.value).toMatch(/fold failed/);
+  expect(ctrl.sessions.value[0]?.folded).toBe(false);
+
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      UpdateById: async () => {
+        throw 'fold-string';
+      },
+    };
+  }) as any;
+  await ctrl.setSessionFolded('c1', true);
+  expect(ctrl.error.value).toBe('fold-string');
+});
+
+test('useChatPanelController: openChannel retries when the session is still missing', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  const original = made.deps.createModelStore as any;
+  let pinnedLookups = 0;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const channelEq = condition?.And?.find((part: any) => Array.isArray(part) && part[0] === 'ChannelId');
+        if (channelEq && String(channelEq[2]) === 'c-retry') {
+          pinnedLookups += 1;
+          throw new Error('pinned lookup failed');
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(await ctrl.openChannel('c-retry')).toBe(false);
+  expect(pinnedLookups).toBeGreaterThan(1);
+});
+
+test('useChatPanelController: openChannel stops if selection changes during the retry refresh', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' },
+      { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Ops' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' },
+      { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'channel' },
+    ],
+  });
+  const original = made.deps.createModelStore as any;
+  let pinnedLookups = 0;
+  let releaseRetry: (() => void) | undefined;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const channelEq = condition?.And?.find((part: any) => Array.isArray(part) && part[0] === 'ChannelId');
+        if (channelEq && String(channelEq[2]) === 'c-retry') {
+          pinnedLookups += 1;
+          throw new Error('pinned lookup failed');
+        }
+        const listSearch =
+          Array.isArray(condition?.And) &&
+          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId' && part[1] === '=');
+        if (listSearch && pinnedLookups >= 1 && !releaseRetry) {
+          await new Promise<void>(resolve => {
+            releaseRetry = resolve;
+          });
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  const opening = ctrl.openChannel('c-retry');
+  for (let i = 0; i < 40 && !releaseRetry; i++) await Promise.resolve();
+  ctrl.selectedChannelId.value = 'c2';
+  releaseRetry?.();
+  expect(await opening).toBe(false);
+  expect(ctrl.selectedChannelId.value).toBe('c2');
+});
+
+test('useChatPanelController: openChannel does not override a newer selection', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' },
+      { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Ops' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' },
+      { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'channel' },
+    ],
+  });
+  let releaseList: (() => void) | undefined;
+  let armed = false;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const listSearch =
+          Array.isArray(condition?.And) &&
+          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId' && part[1] === '=');
+        if (armed && listSearch) {
+          armed = false;
+          await new Promise<void>(resolve => {
+            releaseList = resolve;
+          });
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  armed = true;
+  const opening = ctrl.openChannel('c1');
+  for (let i = 0; i < 20 && !releaseList; i++) await Promise.resolve();
+  await ctrl.selectSession('c2');
+  releaseList?.();
+  expect(await opening).toBe(false);
+  expect(ctrl.selectedChannelId.value).toBe('c2');
 });
 
 test('useChatPanelController: postBody posts and refreshes thread', async () => {
