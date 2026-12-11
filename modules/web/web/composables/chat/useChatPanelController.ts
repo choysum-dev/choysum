@@ -461,7 +461,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     panelView.value = 'messages';
     const expectChannelId = session.channelId;
     const expectMemberId = session.memberId;
-    const threadGen = threadRequestId;
+    const threadGen = threadRequestId + 1;
     const loaded = await refreshThread();
     if (
       selectedChannelId.value !== expectChannelId ||
