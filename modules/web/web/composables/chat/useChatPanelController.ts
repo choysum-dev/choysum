@@ -199,6 +199,11 @@ function compareSessions(a: ChatSessionItem, b: ChatSessionItem): number {
   return a.label.localeCompare(b.label);
 }
 
+export type ChatRefreshOptions = {
+  /** Keep the current list or thread visible and leave it in place if the refresh fails. */
+  background?: boolean;
+};
+
 export type UseChatPanelControllerOptions = {
   deps?: ChatStoreDeps;
   open: Ref<boolean>;
@@ -219,7 +224,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const selectedChannelId = ref('');
   const selectedMemberId = ref('');
   const loadingSessions = ref(false);
+  const sessionsLoaded = ref(false);
   const loadingThread = ref(false);
+  let loadedThreadChannelId = '';
   const posting = ref(false);
   const opening = ref(false);
   const error = ref('');
@@ -406,25 +413,29 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return out;
   }
 
-  async function refreshSessions(): Promise<boolean> {
+  async function refreshSessions(opts?: ChatRefreshOptions): Promise<boolean> {
+    const background = !!opts?.background && sessionsLoaded.value;
     const requestId = ++sessionsRequestId;
     sessionsRefreshInflight += 1;
-    loadingSessions.value = true;
-    error.value = '';
+    if (!background) {
+      loadingSessions.value = true;
+      error.value = '';
+    }
     try {
-      return await loadSessions(requestId);
+      return await loadSessions(requestId, background);
     } finally {
       finishSessionsRefresh();
     }
   }
 
-  async function loadSessions(requestId: number): Promise<boolean> {
+  async function loadSessions(requestId: number, background = false): Promise<boolean> {
     try {
       const mutationAtStart = sessionMutationSeq;
       const self = selfId();
       if (!self) {
         if (requestId !== sessionsRequestId) return false;
         sessions.value = [];
+        sessionsLoaded.value = false;
         return true;
       }
       const memberStore = getChatChannelMemberStore(options.deps);
@@ -472,6 +483,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
       if (requestId !== sessionsRequestId) return false;
       sessions.value = rememberLocalSessionState(nextSessions, mutationAtStart);
+      sessionsLoaded.value = true;
 
       const pinnedChannelId = selectedChannelId.value;
       if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
@@ -526,11 +538,22 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     } catch (err) {
       if (requestId !== sessionsRequestId) return false;
       error.value = err instanceof Error ? err.message : String(err);
-      sessions.value = [];
+      if (!background) {
+        sessions.value = [];
+        sessionsLoaded.value = false;
+      }
       return false;
     } finally {
       if (requestId === sessionsRequestId) loadingSessions.value = false;
     }
+  }
+
+  function resetSessionCache(): void {
+    sessions.value = [];
+    sessionsLoaded.value = false;
+    messages.value = [];
+    authorLabels.value = {};
+    loadedThreadChannelId = '';
   }
 
   async function selectSession(channelId: string, isCurrent?: () => boolean): Promise<boolean> {
@@ -538,6 +561,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (!current()) return false;
     const session = sessions.value.find(item => item.channelId === channelId);
     if (!session) return false;
+    if (loadedThreadChannelId !== session.channelId) {
+      messages.value = [];
+      authorLabels.value = {};
+    }
     selectedChannelId.value = session.channelId;
     selectedMemberId.value = session.memberId;
     panelView.value = 'messages';
@@ -552,13 +579,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     ) {
       return loaded;
     }
-    if (!loaded) {
+      if (!loaded) {
       if (threadGen !== threadRequestId) return false;
       if (!options.open.value || !error.value) return false;
       selectedChannelId.value = '';
       selectedMemberId.value = '';
       messages.value = [];
       authorLabels.value = {};
+      loadedThreadChannelId = '';
       return false;
     }
     if (
@@ -628,20 +656,24 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     selectedChannelId.value = '';
     selectedMemberId.value = '';
     messages.value = [];
+    loadedThreadChannelId = '';
   }
 
-  async function refreshThread(): Promise<boolean> {
+  async function refreshThread(opts?: ChatRefreshOptions): Promise<boolean> {
     const channelId = selectedChannelId.value;
     const memberId = selectedMemberId.value;
     const requestId = ++threadRequestId;
+    const background =
+      !!opts?.background && loadedThreadChannelId === channelId && messages.value.length > 0;
     if (!channelId) {
       messages.value = [];
       authorLabels.value = {};
+      loadedThreadChannelId = '';
       loadingThread.value = false;
       return true;
     }
-    loadingThread.value = true;
-    error.value = '';
+    if (!background) loadingThread.value = true;
+    if (!background) error.value = '';
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
@@ -649,6 +681,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       });
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       messages.value = Array.isArray(rows) ? rows : [];
+      loadedThreadChannelId = channelId;
       const authorIds = [
         ...new Set(messages.value.map(row => asId(row.AuthorUid)).filter(Boolean)),
       ];
@@ -667,8 +700,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     } catch (err) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       error.value = err instanceof Error ? err.message : String(err);
-      messages.value = [];
-      authorLabels.value = {};
+      if (!background) {
+        messages.value = [];
+        authorLabels.value = {};
+        loadedThreadChannelId = '';
+      }
       return false;
     } finally {
       if (requestId === threadRequestId) loadingThread.value = false;
@@ -888,9 +924,6 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (options.open.value !== next) options.open.value = next;
     if (next) {
       panelView.value = 'messages';
-      await refreshSessions();
-      // Resume the last open thread when the panel is reopened.
-      if (selectedChannelId.value) await refreshThread();
     } else {
       threadRequestId += 1;
       loadingThread.value = false;
@@ -911,6 +944,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     selectedSession,
     unreadSessionCount,
     loadingSessions,
+    sessionsLoaded,
     loadingThread,
     posting,
     opening,
@@ -922,6 +956,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     showOpenChat,
     panelView,
     refreshSessions,
+    resetSessionCache,
     selectSession,
     openChannel,
     clearSelectedSession,

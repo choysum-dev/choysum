@@ -553,8 +553,101 @@ test('useChatPanelController: closing panel keeps selected thread for resume', a
   expect(ctrl.selectedChannelId.value).toBe('c1');
   await ctrl.onPanelOpenChange(true);
   expect(ctrl.selectedChannelId.value).toBe('c1');
-  expect(calls.searchMessages).toBeGreaterThan(searchAfterSelect);
+  expect(calls.searchMessages).toBe(searchAfterSelect);
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(['msg1', 'msg2']);
+});
+
+test('useChatPanelController: background session refresh keeps the list visible', async () => {
+  const open = ref(false);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  let release: (() => void) | undefined;
+  let hold = false;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: unknown, options?: unknown) => {
+        if (hold) {
+          await new Promise<void>(resolve => {
+            release = resolve;
+          });
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessionsLoaded.value).toBe(true);
+  const before = ctrl.sessions.value.map(row => row.channelId);
+  hold = true;
+  const pending = ctrl.refreshSessions({ background: true });
+  await Promise.resolve();
+  expect(ctrl.loadingSessions.value).toBe(false);
+  expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(before);
+  release?.();
+  await pending;
+  expect(ctrl.sessions.value.length).toBeGreaterThan(0);
+});
+
+test('useChatPanelController: background session refresh keeps rows when it fails', async () => {
+  const open = ref(false);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  let fail = false;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: unknown, options?: unknown) => {
+        if (fail) throw new Error('background member search failed');
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  const before = ctrl.sessions.value.map(row => row.channelId);
+  fail = true;
+  const ok = await ctrl.refreshSessions({ background: true });
+  expect(ok).toBe(false);
+  expect(ctrl.error.value).toMatch(/background member search failed/);
+  expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(before);
+  expect(ctrl.sessionsLoaded.value).toBe(true);
+});
+
+test('useChatPanelController: background thread refresh keeps messages when it fails', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  let fail = false;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (model: string, resId: string) => {
+        if (fail) throw new Error('background thread failed');
+        return store.SearchByRecord(model, resId);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  const before = ctrl.messages.value.map(row => row.Id);
+  expect(before.length).toBeGreaterThan(0);
+  fail = true;
+  const ok = await ctrl.refreshThread({ background: true });
+  expect(ok).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toEqual(before);
+  expect(ctrl.loadingThread.value).toBe(false);
 });
 
 test('useChatPanelController: searchPeers marks self-only hits', async () => {

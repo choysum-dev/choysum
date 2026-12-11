@@ -175,6 +175,8 @@ SPDX-License-Identifier: Apache-2.0
           <div v-if="showOpenChat && panelSection === 'chats'" class="flex min-h-0 flex-1 flex-col" data-test="chat-open-form">
             <div class="shrink-0 space-y-2 px-3 pb-2">
               <Input
+                id="chat-peer-query"
+                name="chat-peer-query"
                 ref="peerQueryInput"
                 v-model="peerQuery"
                 class="[unicode-bidi:plaintext]"
@@ -252,6 +254,8 @@ SPDX-License-Identifier: Apache-2.0
           <div v-else-if="panelSection !== 'comments'" class="flex min-h-0 flex-1 flex-col" data-test="chat-session-list">
             <div class="flex shrink-0 items-center gap-1.5 px-2 pt-2" data-test="chat-session-filter-wrap">
               <Input
+                id="chat-session-filter"
+                name="chat-session-filter"
                 v-model="sessionFilter"
                 class="h-8 min-w-0 flex-1 [unicode-bidi:plaintext]"
                 :placeholder="_t('Filter conversations…')"
@@ -294,7 +298,7 @@ SPDX-License-Identifier: Apache-2.0
               </button>
             </div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-              <div v-if="loadingSessions" class="flex justify-center py-8">
+              <div v-if="loadingSessions && !sessionsLoaded" class="flex justify-center py-8">
                 <ChoySpinner :label="_t('Loading...')" />
               </div>
               <div
@@ -395,6 +399,8 @@ SPDX-License-Identifier: Apache-2.0
           <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-comments-list">
             <div class="shrink-0 px-2 pt-2">
               <Input
+                id="chat-comments-filter"
+                name="chat-comments-filter"
                 v-model="sessionFilter"
                 class="h-8 w-full [unicode-bidi:plaintext]"
                 :placeholder="_t('Filter conversations…')"
@@ -424,7 +430,7 @@ SPDX-License-Identifier: Apache-2.0
               </button>
             </div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-              <div v-if="loadingDiscussions" class="flex justify-center py-8">
+              <div v-if="loadingDiscussions && !discussionsLoaded" class="flex justify-center py-8">
                 <ChoySpinner :label="_t('Loading...')" />
               </div>
               <div
@@ -616,6 +622,8 @@ SPDX-License-Identifier: Apache-2.0
             <form class="w-full" @submit.prevent="submitDiscussionReply">
               <div class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5">
                 <Textarea
+                  id="chat-comment-draft"
+                  name="chat-comment-draft"
                   v-model="discussionDraft"
                   rows="1"
                   class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0 [unicode-bidi:plaintext]"
@@ -688,7 +696,7 @@ SPDX-License-Identifier: Apache-2.0
               class="flex min-h-full flex-col justify-end gap-3"
               :class="messages.length === 0 && !loadingThread ? 'justify-center' : 'justify-end'"
             >
-              <div v-if="loadingThread" class="flex justify-center py-6">
+              <div v-if="loadingThread && messages.length === 0" class="flex justify-center py-6">
                 <ChoySpinner :label="_t('Loading...')" />
               </div>
               <ChoyEmpty
@@ -760,6 +768,8 @@ SPDX-License-Identifier: Apache-2.0
                 class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/40"
               >
                 <Textarea
+                  id="chat-draft"
+                  name="chat-draft"
                   ref="draftInput"
                   v-model="draft"
                   rows="1"
@@ -848,6 +858,7 @@ import {
   type ChatTimelineItem,
 } from '@/web/web/composables/chat/chatPanelLabels';
 import { useInjectedCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
+import { useInjectedChatInboxTips } from '@/web/web/composables/chat/useChatInboxTips';
 import {
   readChatPanelQuery,
   subscribeOpenChatPanel,
@@ -885,6 +896,14 @@ const unreadOnly = ref(false);
 const panelSection = ref<'chats' | 'channels' | 'comments'>(caps.value.chat ? 'chats' : 'comments');
 const discussions = ref<DiscussionRow[]>([]);
 const loadingDiscussions = ref(false);
+const discussionsLoaded = ref(false);
+const sessionsDirty = ref(false);
+const discussionsDirty = ref(false);
+const inboxStale = ref(false);
+let inboxGeneration = 0;
+let inboxRefreshInflight = false;
+let inboxRefreshAgain = false;
+let discussionsRequestId = 0;
 const selectedDiscussion = ref<DiscussionRow | null>(null);
 const discussionMessages = ref<ChatMessageRow[]>([]);
 const discussionAuthorLabels = ref<Record<string, string>>({});
@@ -915,8 +934,11 @@ function readCompanyScopeKey(authStore: {
 function resetPanelForCompanyScopeChange(): void {
   open.value = false;
   clearSelectedSession();
-  sessions.value = [];
+  resetSessionCache();
   discussions.value = [];
+  discussionsLoaded.value = false;
+  sessionsDirty.value = false;
+  discussionsDirty.value = false;
   selectedDiscussion.value = null;
   panelSection.value = caps.value.chat ? 'chats' : 'comments';
   closePeoplePicker();
@@ -936,6 +958,7 @@ const {
   selectedSession,
   unreadSessionCount,
   loadingSessions,
+  sessionsLoaded,
   loadingThread,
   posting,
   opening,
@@ -956,6 +979,7 @@ const {
   onPanelOpenChange,
   refreshSessions,
   refreshThread,
+  resetSessionCache,
 } = useChatPanelController({ open, selfUserId, companyScopeKey });
 
 const chatSessions = computed(() => sessions.value.filter(item => item.channelType === 'chat'));
@@ -984,9 +1008,82 @@ const tipModel = computed(() => (open.value && selectedChannelId.value ? CHANNEL
 const tipResId = computed(() => (open.value ? selectedChannelId.value || undefined : undefined));
 
 useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
-  await refreshSessions();
-  if (selectedChannelId.value) await refreshThread();
+  await refreshSessions({ background: sessionsLoaded.value });
+  if (sessionsLoaded.value) sessionsDirty.value = false;
+  if (selectedChannelId.value) await refreshThread({ background: true });
 });
+
+async function refreshInboxLists(background: boolean): Promise<void> {
+  if (inboxRefreshInflight) {
+    inboxRefreshAgain = true;
+    return;
+  }
+  inboxRefreshInflight = true;
+  try {
+    const generation = inboxGeneration;
+    const sessionsOk = await refreshSessions(
+      background && sessionsLoaded.value ? { background: true } : undefined
+    );
+    if (sessionsOk && generation === inboxGeneration) sessionsDirty.value = false;
+    const discussionsOk = await refreshDiscussions({
+      background: background && discussionsLoaded.value,
+    });
+    if (discussionsOk && generation === inboxGeneration) discussionsDirty.value = false;
+    if (open.value && selectedChannelId.value) {
+      await refreshThread(messages.value.length > 0 ? { background: true } : undefined);
+    }
+  } finally {
+    inboxRefreshInflight = false;
+    if (inboxRefreshAgain) {
+      inboxRefreshAgain = false;
+      void refreshInboxLists(true);
+    }
+  }
+}
+
+const inboxTips = useInjectedChatInboxTips({
+  onTip: () => {
+    inboxGeneration += 1;
+    sessionsDirty.value = true;
+    discussionsDirty.value = true;
+    void refreshInboxLists(true);
+  },
+  onStreamLost: () => {
+    inboxStale.value = true;
+    sessionsDirty.value = true;
+    discussionsDirty.value = true;
+  },
+  onStreamReady: () => {
+    inboxStale.value = false;
+    sessionsDirty.value = true;
+    discussionsDirty.value = true;
+    void refreshInboxLists(true);
+  },
+  onFallback: () => refreshInboxLists(true),
+});
+
+function resetInboxCacheState(): void {
+  sessionsDirty.value = false;
+  discussionsDirty.value = false;
+  inboxStale.value = false;
+  discussionsLoaded.value = false;
+  discussions.value = [];
+  resetSessionCache();
+}
+
+async function refreshOnOpen(): Promise<void> {
+  const dirtyBefore = sessionsDirty.value || inboxStale.value;
+  const hadMessages = messages.value.length > 0;
+  const needSessions = !sessionsLoaded.value || sessionsDirty.value || inboxStale.value;
+  if (needSessions) {
+    const generation = inboxGeneration;
+    const ok = await refreshSessions(sessionsLoaded.value ? { background: true } : undefined);
+    if (ok && generation === inboxGeneration) sessionsDirty.value = false;
+  }
+  if (!selectedChannelId.value) return;
+  if (hadMessages && !dirtyBefore) return;
+  await refreshThread(hadMessages ? { background: true } : undefined);
+}
 
 const filteredSessions = computed(() => {
   const q = sessionFilter.value.trim().toLowerCase();
@@ -1008,27 +1105,41 @@ const filteredDiscussions = computed(() => {
   });
 });
 
-async function refreshDiscussions(): Promise<void> {
-  if (!caps.value.message) return;
+async function refreshDiscussions(opts?: { background?: boolean }): Promise<boolean> {
+  if (!caps.value.message) return false;
   const store = getFollowerStore();
   if (typeof store.SearchDiscussions !== 'function') {
     discussions.value = [];
-    return;
+    discussionsLoaded.value = false;
+    return false;
   }
-  loadingDiscussions.value = true;
+  const background = !!opts?.background && discussionsLoaded.value;
+  const requestId = ++discussionsRequestId;
+  const generation = inboxGeneration;
+  if (!background) loadingDiscussions.value = true;
   try {
     const rows = await store.SearchDiscussions();
+    if (requestId !== discussionsRequestId) return false;
     discussions.value = Array.isArray(rows) ? rows : [];
+    discussionsLoaded.value = true;
+    if (generation === inboxGeneration) discussionsDirty.value = false;
+    return true;
   } catch {
-    discussions.value = [];
+    if (requestId !== discussionsRequestId) return false;
+    if (!background) {
+      discussions.value = [];
+      discussionsLoaded.value = false;
+    }
+    return false;
   } finally {
-    loadingDiscussions.value = false;
+    if (requestId === discussionsRequestId) loadingDiscussions.value = false;
   }
 }
 
 async function showCommentsSection(): Promise<void> {
   panelSection.value = 'comments';
-  await refreshDiscussions();
+  if (discussionsLoaded.value && !discussionsDirty.value && !inboxStale.value) return;
+  await refreshDiscussions({ background: discussionsLoaded.value });
 }
 
 function discussionDetailTarget(item: DiscussionRow | null): DetailPathTarget | null {
@@ -1211,6 +1322,7 @@ async function submitDiscussionReply(): Promise<void> {
     await getChatMessageStore().Post({ Model: item.Model, ResId: item.ResId, Body: body });
     discussionDraft.value = '';
     await openDiscussion(item);
+    await refreshDiscussions({ background: discussionsLoaded.value });
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -1258,6 +1370,7 @@ const threadTimeline = computed(() => buildChatTimeline(messages.value));
 
 watch(open, next => {
   void onPanelOpenChange(next);
+  if (next) void refreshOnOpen();
   if (!next) {
     closePeoplePicker();
     sessionFilter.value = '';
@@ -1285,8 +1398,12 @@ watch(selectedChannelId, (next, prev) => {
 watch(selfUserId, (next, prev) => {
   if (!next || next === prev) return;
   if (!isAuthenticated.value) return;
+  sessionsDirty.value = false;
+  discussionsDirty.value = false;
   void refreshSessions();
   void refreshDiscussions();
+  inboxTips.deactivate();
+  inboxTips.activate();
 });
 
 watch(
@@ -1535,6 +1652,7 @@ onMounted(async () => {
     if (isAuthenticated.value) {
       void refreshSessions();
       void refreshDiscussions();
+      inboxTips.activate();
     }
     stopChatOpen = subscribeOpenChatPanel(req => {
       void applyChatOpenRequest(req);
@@ -1556,13 +1674,19 @@ onMounted(async () => {
         companyScopeKey.value = nextScopeKey;
         if (isAuthenticated.value) resetPanelForCompanyScopeChange();
       }
-      if (next && next !== isAuthenticated.value) void refreshSessions();
+      if (next && next !== isAuthenticated.value) {
+        void refreshSessions();
+        void refreshDiscussions();
+        inboxTips.activate();
+      }
       if (next === isAuthenticated.value) return;
       isAuthenticated.value = next;
       if (!next) {
         open.value = false;
         companyScopeKey.value = '';
         lastFocusedChannelId = '';
+        inboxTips.deactivate();
+        resetInboxCacheState();
       }
     });
   } catch {
@@ -1571,6 +1695,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  inboxTips.deactivate();
   stopChatOpen?.();
   stopChatOpen = undefined;
   stopAuthWatch?.();

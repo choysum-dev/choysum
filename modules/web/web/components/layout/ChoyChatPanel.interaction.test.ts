@@ -6,12 +6,18 @@ import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import { UseCommentsThreadTipsKey } from '@/web/web/composables/comments/useCommentsThreadTips';
+import { UseChatInboxTipsKey } from '@/web/web/composables/chat/useChatInboxTips';
 import ChoyChatPanel from './ChoyChatPanel.vue';
 import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
 
 const capsChat = { message: true, chat: true, audit: false, document: false };
 
-type ChatStoreInstall = (() => void) & { releasePendingMemberSearch?: () => void };
+type ChatStoreInstall = (() => void) & {
+  releasePendingMemberSearch?: () => void;
+  counts?: { memberListSearches: number; discussionSearches: number };
+  messages?: Array<Record<string, unknown>>;
+  discussions?: Array<Record<string, unknown>>;
+};
 
 function installChatStores(opts?: {
   failPost?: boolean;
@@ -29,6 +35,7 @@ function installChatStores(opts?: {
   emptyDiscussion?: boolean;
   /** While `paused`, membership list Search waits until `release()` is called. */
   sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
+  failSessionList?: { value: boolean };
 }): ChatStoreInstall {
   const members = opts?.empty
     ? []
@@ -86,6 +93,7 @@ function installChatStores(opts?: {
   let markSeenCalls = 0;
   let markAllSeenCalls = 0;
   let markAllNotificationCalls = 0;
+  const counts = { memberListSearches: 0, discussionSearches: 0 };
   const users = [
     { Id: 'u1', Username: 'admin', DisplayName: 'Admin', FullName: 'Admin User' },
     { Id: 'u2', Username: 'bob', DisplayName: 'Bob', FullName: 'Bob Smith' },
@@ -112,6 +120,8 @@ function installChatStores(opts?: {
           condition?.And?.some(
             (part: any) => Array.isArray(part) && part[0] === 'UserId' && part[1] === '='
           ) ?? false;
+        if (sessionList) counts.memberListSearches += 1;
+        if (sessionList && opts?.failSessionList?.value) throw new Error('session-list-failed');
         const ctl = opts?.sessionListRefreshControl;
         if (sessionList && ctl?.paused) {
           await new Promise<void>(resolve => {
@@ -165,6 +175,7 @@ function installChatStores(opts?: {
         }
       : {
           SearchDiscussions: async () => {
+            counts.discussionSearches += 1;
             if (opts?.failSearchDiscussions) throw new Error('discussions-failed');
             return discussions;
           },
@@ -196,6 +207,9 @@ function installChatStores(opts?: {
     if (prev === undefined) delete g.__choysumFeCreateModelStore;
     else g.__choysumFeCreateModelStore = prev;
   };
+  restore.counts = counts;
+  restore.messages = messages;
+  restore.discussions = discussions;
   restore.releasePendingMemberSearch = () => {
     const ctl = opts?.sessionListRefreshControl;
     const pending = ctl?.waiters ?? [];
@@ -218,6 +232,8 @@ async function mountPanel() {
   auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
   auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
   let tipRefresh: (() => void | Promise<void>) | undefined;
+  let inboxTip: (() => void | Promise<void>) | undefined;
+  let inboxLost: (() => void) | undefined;
   const wrapper = mountApp(ChoyChatPanel as any, {
     plugins: [pinia],
     provide: {
@@ -225,11 +241,25 @@ async function mountPanel() {
       [UseCommentsThreadTipsKey]: (_model: unknown, _res: unknown, refresh: () => void | Promise<void>) => {
         tipRefresh = refresh;
       },
+      [UseChatInboxTipsKey]: (handlers: {
+        onTip: () => void | Promise<void>;
+        onStreamLost?: () => void;
+      }) => {
+        inboxTip = () => handlers.onTip();
+        inboxLost = () => handlers.onStreamLost?.();
+        return { activate() {}, deactivate() {} };
+      },
     },
   });
   await flushPromises();
   await flushPromises();
-  return { wrapper, auth, tipRefresh: () => tipRefresh };
+  return {
+    wrapper,
+    auth,
+    tipRefresh: () => tipRefresh,
+    inboxTip: () => inboxTip,
+    inboxLost: () => inboxLost,
+  };
 }
 
 describe('ChoyChatPanel interaction', () => {
@@ -285,6 +315,8 @@ describe('ChoyChatPanel interaction', () => {
       }
 
       const filter = wrapper.q('[data-test="chat-session-filter"]') as HTMLInputElement | null;
+      expect(filter?.getAttribute('id')).toBe('chat-session-filter');
+      expect(filter?.getAttribute('name')).toBe('chat-session-filter');
       if (filter) {
         filter.value = 'bob';
         filter.dispatchEvent(new Event('input'));
@@ -852,6 +884,8 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       expect(wrapper.q('[data-test="chat-comments-list"]')).not.toBeNull();
       expect(wrapper.q('[data-test="chat-comments-filter"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-comments-filter"]')?.getAttribute('id')).toBe('chat-comments-filter');
+      expect(wrapper.q('[data-test="chat-comments-filter"]')?.getAttribute('name')).toBe('chat-comments-filter');
       state.sessionFilter = 'acme';
       void state.filteredDiscussions;
       state.unreadOnly = true;
@@ -1107,6 +1141,190 @@ describe('ChoyChatPanel interaction', () => {
       await state.submitDiscussionReply();
       await flushPromises();
       expect(String(state.error || '')).toBe('send failed');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('reopening a clean panel keeps the cached session list', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const loaded = restore.counts?.memberListSearches ?? 0;
+      expect(loaded).toBeGreaterThan(0);
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      const afterOpen = restore.counts?.memberListSearches ?? 0;
+      wrapper.click('[data-test="chat-panel-close"]');
+      await flushPromises();
+      wrapper.setupState().open = true;
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.setupState().open).toBe(true);
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(restore.counts?.memberListSearches ?? 0).toBe(afterOpen);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('inbox tips refresh sessions and discussions in the background', async () => {
+    const restore = installChatStores();
+    const { wrapper, inboxTip } = await mountPanel();
+    try {
+      await flushPromises();
+      const sessionsBefore = restore.counts?.memberListSearches ?? 0;
+      const discussionsBefore = restore.counts?.discussionSearches ?? 0;
+      await inboxTip()?.();
+      await flushPromises();
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(sessionsBefore);
+      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(discussionsBefore);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('background session refresh keeps the previous rows visible', async () => {
+    const control = { paused: false, release: undefined as undefined | (() => void), waiters: [] as Array<() => void> };
+    const restore = installChatStores({ sessionListRefreshControl: control });
+    const { wrapper, inboxTip } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      control.paused = true;
+      const pending = inboxTip()?.();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.setupState().loadingSessions).toBe(false);
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      await pending;
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+    } finally {
+      control.paused = false;
+      restore.releasePendingMemberSearch?.();
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('background session refresh keeps rows when the reload fails', async () => {
+    const failSessionList = { value: false };
+    const restore = installChatStores({ failSessionList });
+    const { wrapper, inboxTip } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      failSessionList.value = true;
+      await inboxTip()?.();
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(String(wrapper.setupState().error || '')).toMatch(/session-list-failed/);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('a lost inbox stream refreshes the list on the next open', async () => {
+    const restore = installChatStores();
+    const { wrapper, inboxLost } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      wrapper.click('[data-test="chat-panel-close"]');
+      await flushPromises();
+      const before = restore.counts?.memberListSearches ?? 0;
+      inboxLost()?.();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      await flushPromises();
+      expect(state.open).toBe(true);
+      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(before);
+      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('comments section reuses a clean discussion list', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      await flushPromises();
+      const afterFirst = restore.counts?.discussionSearches ?? 0;
+      expect(afterFirst).toBeGreaterThan(0);
+      wrapper.click('[data-test="chat-section-chats"]');
+      await flushPromises();
+      wrapper.click('[data-test="chat-section-comments"]');
+      await flushPromises();
+      await flushPromises();
+      expect(restore.counts?.discussionSearches ?? 0).toBe(afterFirst);
+      expect(wrapper.q('[data-test="chat-comment-partner.Partner-p1"]')).not.toBeNull();
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('mark all read still reloads sessions and discussions', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      wrapper.click('[data-test="chat-panel-trigger"]');
+      await flushPromises();
+      await flushPromises();
+      const sessionsBefore = restore.counts?.memberListSearches ?? 0;
+      const discussionsBefore = restore.counts?.discussionSearches ?? 0;
+      await wrapper.setupState().markAllRead();
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(sessionsBefore);
+      expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(discussionsBefore);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('inbox tips update the unread badge while the panel is closed', async () => {
+    const restore = installChatStores();
+    const { wrapper, inboxTip } = await mountPanel();
+    try {
+      await flushPromises();
+      const before = Number(wrapper.q('[data-test="chat-panel-unread-badge"]')?.textContent || '0');
+      restore.messages?.push({
+        Id: 'msg-new',
+        Body: 'later',
+        AuthorUid: 'u2',
+        CreatedAt: '2026-01-03T00:00:00Z',
+        Type: 'comment',
+      });
+      await inboxTip()?.();
+      await flushPromises();
+      await flushPromises();
+      expect(wrapper.setupState().open).toBe(false);
+      const preview = (wrapper.setupState().sessions || []).map((row: { lastMessagePreview?: string }) => row.lastMessagePreview);
+      expect(preview.join('|')).toContain('later');
     } finally {
       wrapper.unmount();
       restore();
