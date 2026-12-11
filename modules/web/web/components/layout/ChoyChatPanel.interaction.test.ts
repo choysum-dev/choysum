@@ -1638,15 +1638,14 @@ describe('ChoyChatPanel interaction', () => {
         { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
       );
       await flushPromises();
-      expect(pushed).toBeTruthy();
-      expect(JSON.stringify(pushed)).toContain('p1');
+      expect(pushed).toEqual('/partners/p1');
       state.open = true;
       state.openDiscussionRecord(
         { Model: 'partner.Partner', ResId: 'p2' },
         { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
       );
       await flushPromises();
-      expect(JSON.stringify(pushed)).toContain('p2');
+      expect(pushed).toEqual('/partners/p2');
       await state.openDiscussion({
         Id: 'f1',
         Model: 'partner.Partner',
@@ -1670,8 +1669,7 @@ describe('ChoyChatPanel interaction', () => {
         altKey: false,
         preventDefault() {},
       });
-      expect(pushed).toBeTruthy();
-      expect(JSON.stringify(pushed)).toContain('p1');
+      expect(pushed).toEqual('/partners/p1');
       router.resolve = () => {
         throw new Error('resolve-failed');
       };
