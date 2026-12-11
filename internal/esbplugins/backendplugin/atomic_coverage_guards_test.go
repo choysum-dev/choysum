@@ -605,7 +605,6 @@ func TestBackendPluginRecordQueryPath(t *testing.T) {
 }
 
 func TestBackendPluginModuleNameFromPathRelError(t *testing.T) {
-	t.Parallel()
 	orig := backendPluginFilepathRelFn
 	t.Cleanup(func() { backendPluginFilepathRelFn = orig })
 	backendPluginFilepathRelFn = func(string, string) (string, error) {

@@ -21,7 +21,6 @@ import (
 )
 
 func TestInvocationRuntimeHandleErrorResidualBranches(t *testing.T) {
-	t.Parallel()
 	runtime := invocationRuntime{runtimeScope: &taskWorkerTestScope{
 		ctx: context.Background(),
 		cfg: &config.Config{},
@@ -47,10 +46,7 @@ func TestInvocationRuntimeHandleErrorResidualBranches(t *testing.T) {
 }
 
 func TestSafeStaticPathAbsFailures(t *testing.T) {
-	t.Parallel()
-
 	t.Run("base abs failure", func(t *testing.T) {
-		t.Parallel()
 		prev := serviceSafeStaticPathAbs
 		serviceSafeStaticPathAbs = func(string) (string, error) {
 			return "", errors.New("base abs failed")
@@ -63,7 +59,6 @@ func TestSafeStaticPathAbsFailures(t *testing.T) {
 	})
 
 	t.Run("candidate abs failure", func(t *testing.T) {
-		t.Parallel()
 		prev := serviceSafeStaticPathAbs
 		calls := 0
 		serviceSafeStaticPathAbs = func(path string) (string, error) {
@@ -81,7 +76,6 @@ func TestSafeStaticPathAbsFailures(t *testing.T) {
 	})
 
 	t.Run("rel failure", func(t *testing.T) {
-		t.Parallel()
 		prevAbs := serviceSafeStaticPathAbs
 		prevRel := serviceSafeStaticPathRel
 		serviceSafeStaticPathAbs = filepath.Abs
@@ -101,7 +95,6 @@ func TestSafeStaticPathAbsFailures(t *testing.T) {
 }
 
 func TestParseProtoFilesSkipsRelativeErrors(t *testing.T) {
-	t.Parallel()
 	svc := &ApplicationService{
 		runtimeScope:     newHelperScope(t.TempDir()),
 		protoImportPaths: []string{filepath.Join(t.TempDir(), "import-root")},
@@ -266,4 +259,3 @@ func TestTaskWorkerDescriptorSetFromFileHookFailureIsCached(t *testing.T) {
 		t.Fatalf("taskWorkerDescriptors() = %v", err)
 	}
 }
-

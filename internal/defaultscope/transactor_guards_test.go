@@ -47,7 +47,6 @@ func TestTransactorDoGuards(t *testing.T) {
 }
 
 func TestTransactorRunFreshBeginGuards(t *testing.T) {
-	t.Parallel()
 	runtimeScope := NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(testConfig(t)), testLogger()).(*defaultScope)
 	transactor := runtimeScope.Transactor().(*defaultTransactor)
 

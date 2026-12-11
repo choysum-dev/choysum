@@ -44,7 +44,6 @@ func findFirstCallExpr(source *tsast.SourceFile) *tsast.Node {
 }
 
 func TestCollectScriptParseErrorAndWalkGuards(t *testing.T) {
-	t.Parallel()
 	prev := collectScriptParseFn
 	t.Cleanup(func() { collectScriptParseFn = prev })
 	collectScriptParseFn = func(map[string]string, string, string, bool) (*tsgoctx.ParseCtx, error) {
@@ -84,7 +83,6 @@ func TestCollectScriptParseErrorAndWalkGuards(t *testing.T) {
 }
 
 func TestObjectLiteralAndBindingPatternSeamGuards(t *testing.T) {
-	t.Parallel()
 	if asCallExpressionFn(nil) != nil {
 		t.Fatal("nil as call")
 	}
@@ -203,7 +201,6 @@ func TestParseReferenceAndTranslateOptionsGuards(t *testing.T) {
 }
 
 func TestPropertyAssignmentSeamGuards(t *testing.T) {
-	t.Parallel()
 	ctx, err := tsgoctx.Parse(nil, "opts.ts", `const o = { scope: 'a', path: 'p', location: 'l' }`)
 	if err != nil {
 		t.Fatal(err)
@@ -278,7 +275,6 @@ defineModelActions('m', { titles: { edit: _t('Custom') } })
 }
 
 func TestTemplateRegexShortMatchIndices(t *testing.T) {
-	t.Parallel()
 	prev := templateRegexSubmatchIndicesFn
 	t.Cleanup(func() { templateRegexSubmatchIndicesFn = prev })
 	templateRegexSubmatchIndicesFn = func(_ *regexp.Regexp, _ string) [][]int {
@@ -291,7 +287,6 @@ func TestTemplateRegexShortMatchIndices(t *testing.T) {
 }
 
 func TestCollectVueSplitAndRenderFallbackSeams(t *testing.T) {
-	t.Parallel()
 	prevParse := parseVueSfcForExtractFn
 	prevRender := renderVueTemplateFn
 	t.Cleanup(func() {

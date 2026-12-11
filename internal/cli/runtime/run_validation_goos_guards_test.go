@@ -8,7 +8,6 @@ import (
 )
 
 func TestHasPathListSeparatorWindowsBranches(t *testing.T) {
-	t.Parallel()
 	original := runValidationGOOS
 	t.Cleanup(func() { runValidationGOOS = original })
 	runValidationGOOS = "windows"

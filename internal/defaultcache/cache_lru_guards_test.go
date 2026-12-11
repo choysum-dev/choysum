@@ -11,7 +11,6 @@ import (
 )
 
 func TestNewInMemoryPropagatesLRUConstructionError(t *testing.T) {
-	t.Parallel()
 	original := newLRUCache
 	t.Cleanup(func() { newLRUCache = original })
 	newLRUCache = func(int) (*lru.Cache[string, *storedEntry], error) {
