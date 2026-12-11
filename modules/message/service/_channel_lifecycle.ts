@@ -445,9 +445,10 @@ export type ChatPeerDirectoryRow = {
 const CHAT_PEER_DIRECTORY_FIELDS = ['Id', 'Username', 'FullName', 'FirstName', 'LastName', 'DisplayName'] as const;
 
 function escapeLikeLiteral(raw: string): string {
-  // SQLite LIKE has no ESCAPE clause in our compiler; drop wildcard chars so
-  // names containing _ or % still match as literal substrings.
-  return raw.replace(/[%_]/g, '');
+  // ilike compiles to LIKE without an ESCAPE clause on SQLite/MySQL. Strip only
+  // user-entered '%' so the pattern stays substring search; '_' is left so names
+  // like alice_smith still match their underscore in the pattern.
+  return raw.replace(/%/g, '');
 }
 
 function asDirectoryText(value: unknown): string {

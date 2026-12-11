@@ -706,6 +706,46 @@ test('useChatPanelController: peer search empty query, errors, and cancel', asyn
   expect(bad.peerHitSelfOnly.value).toBe(false);
 });
 
+test('useChatPanelController: refreshSessions keeps open thread outside membership window', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' }],
+  });
+  made.channels.push({
+    Id: 'c-out',
+    Name: 'chat-out',
+    DisplayName: 'Bob',
+    ChannelType: 'chat',
+    ChatPairKey: 'u1:u2',
+  });
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      Search: async (condition: any, options?: unknown) => {
+        const channelEq = condition?.And?.find((part: any) => Array.isArray(part) && part[0] === 'ChannelId');
+        const channelId = channelEq ? String(channelEq[2]) : '';
+        if (channelId === 'c-out') {
+          return [{ Id: 'm-out', ChannelId: 'c-out', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'out' }];
+        }
+        return store.Search(condition, options);
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  ctrl.selectedChannelId.value = 'c-out';
+  ctrl.selectedMemberId.value = 'm-out';
+  const kept = await ctrl.refreshSessions();
+  expect(kept).toBe(true);
+  expect(ctrl.selectedChannelId.value).toBe('c-out');
+  expect(ctrl.selectedMemberId.value).toBe('m-out');
+  expect(ctrl.sessions.value.some(item => item.channelId === 'c-out')).toBe(true);
+});
+
 test('useChatPanelController: openChatWithPeer inserts membership outside the session window', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');

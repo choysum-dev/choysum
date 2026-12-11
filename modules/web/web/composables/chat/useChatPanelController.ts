@@ -127,6 +127,48 @@ function isUnreadLatest(opts: {
   return true;
 }
 
+function buildSessionItem(
+  member: ChatMemberRow,
+  channel: ChatChannelRow | undefined,
+  peer: { peerUserId: string; label: string } | undefined,
+  latest: ChatMessageRow | undefined,
+  self: string
+): ChatSessionItem | null {
+  const channelId = asId(member.ChannelId);
+  const memberId = asId(member.Id);
+  if (!channelId || !memberId) return null;
+  const channelType = asId(channel?.ChannelType) || 'channel';
+  let label =
+    channelType === 'chat' && peer?.label ? peer.label : fallbackChannelLabel(channel, member);
+  if (channelType === 'chat' && self && (peer?.peerUserId === self || !peer?.peerUserId)) {
+    if (!peer?.peerUserId) {
+      label = fallbackChannelLabel(channel, member);
+    }
+  }
+  const lastSeenMessageId = asId(member.LastSeenMessageId);
+  const lastMessageId = asId(latest?.Id);
+  const authorUid = asId(latest?.AuthorUid);
+  const lastMessageOwn = !!(self && authorUid && authorUid === self);
+  return {
+    memberId,
+    channelId,
+    label,
+    channelType,
+    peerUserId: peer?.peerUserId && peer.peerUserId !== self ? peer.peerUserId : '',
+    lastSeenMessageId,
+    lastMessageId,
+    lastMessagePreview: previewChatBody(latest?.Body),
+    lastMessageAt: latest?.CreatedAt ?? null,
+    lastMessageOwn,
+    unread: isUnreadLatest({
+      lastMessageId,
+      lastSeenMessageId,
+      authorUid,
+      self,
+    }),
+  };
+}
+
 export type UseChatPanelControllerOptions = {
   deps?: ChatStoreDeps;
   open: Ref<boolean>;
@@ -322,43 +364,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         .map(member => {
           const channelId = asId(member.ChannelId);
           const channel = byId.get(channelId);
-          const channelType = asId(channel?.ChannelType) || 'channel';
-          const peer = peerLabels.get(channelId);
-          let label =
-            channelType === 'chat' && peer?.label
-              ? peer.label
-              : fallbackChannelLabel(channel, member);
-          // Never title a chat with the signed-in user id/login when peer resolution failed.
-          if (channelType === 'chat' && self && (peer?.peerUserId === self || !peer?.peerUserId)) {
-            if (!peer?.peerUserId) {
-              label = fallbackChannelLabel(channel, member);
-            }
-          }
-          const lastSeenMessageId = asId(member.LastSeenMessageId);
-          const latest = latestByChannel.get(channelId);
-          const lastMessageId = asId(latest?.Id);
-          const authorUid = asId(latest?.AuthorUid);
-          const lastMessageOwn = !!(self && authorUid && authorUid === self);
-          return {
-            memberId: asId(member.Id),
-            channelId,
-            label,
-            channelType,
-            peerUserId: peer?.peerUserId && peer.peerUserId !== self ? peer.peerUserId : '',
-            lastSeenMessageId,
-            lastMessageId,
-            lastMessagePreview: previewChatBody(latest?.Body),
-            lastMessageAt: latest?.CreatedAt ?? null,
-            lastMessageOwn,
-            unread: isUnreadLatest({
-              lastMessageId,
-              lastSeenMessageId,
-              authorUid,
-              self,
-            }),
-          } satisfies ChatSessionItem;
+          return buildSessionItem(
+            member,
+            channel,
+            peerLabels.get(channelId),
+            latestByChannel.get(channelId),
+            self
+          );
         })
-        .filter(item => item.memberId && item.channelId);
+        .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
 
       nextSessions.sort((a, b) => {
         const delta = messageTimeMs(b.lastMessageAt) - messageTimeMs(a.lastMessageAt);
@@ -368,13 +382,49 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (requestId !== sessionsRequestId) return false;
       sessions.value = nextSessions;
 
-      if (
-        selectedChannelId.value &&
-        !sessions.value.some(item => item.channelId === selectedChannelId.value)
-      ) {
-        selectedChannelId.value = '';
-        selectedMemberId.value = '';
-        messages.value = [];
+      const pinnedChannelId = selectedChannelId.value;
+      if (pinnedChannelId && !sessions.value.some(item => item.channelId === pinnedChannelId)) {
+        const memberStore = getChatChannelMemberStore(options.deps);
+        const found = await memberStore.Search(
+          {
+            And: self
+              ? [
+                  ['ChannelId', '=', pinnedChannelId],
+                  ['UserId', '=', self],
+                ]
+              : [['ChannelId', '=', pinnedChannelId]],
+          },
+          { fields: [...MEMBER_FIELDS], limit: 1 }
+        );
+        if (requestId !== sessionsRequestId) return false;
+        const extraMember = Array.isArray(found) ? found[0] : undefined;
+        if (!extraMember || !asId(extraMember.Id)) {
+          selectedChannelId.value = '';
+          selectedMemberId.value = '';
+          messages.value = [];
+        } else {
+          const extraChannels = await channelStore.BrowseMany([pinnedChannelId], [...CHANNEL_FIELDS]);
+          if (requestId !== sessionsRequestId) return false;
+          const extraChannel = extraChannels[0];
+          const extraPeerLabels = await resolvePeerLabels(extraChannels, [extraMember], self);
+          const extraLatest = await loadLatestMessagesByChannel([pinnedChannelId]);
+          if (requestId !== sessionsRequestId) return false;
+          const pinned = buildSessionItem(
+            extraMember,
+            extraChannel,
+            extraPeerLabels.get(pinnedChannelId),
+            extraLatest.get(pinnedChannelId),
+            self
+          );
+          if (!pinned) {
+            selectedChannelId.value = '';
+            selectedMemberId.value = '';
+            messages.value = [];
+          } else {
+            selectedMemberId.value = pinned.memberId;
+            sessions.value = [pinned, ...sessions.value];
+          }
+        }
       }
       return true;
     } catch (err) {

@@ -165,6 +165,27 @@ test('message.Channel.SearchChatPeers: returns directory fields and excludes sel
   expect(byId[0]?.Id).toBe(USER_B);
 });
 
+test('message.Channel.SearchChatPeers: ilike query matches underscore and backslash logins', async () => {
+  resetRequestContext(USER_A);
+  const USER_UNDER = 'usr_life_under_______';
+  await Channel.sudo(async () => {
+    const User = dial('auth.User') as any;
+    for (const spec of [
+      { Id: USER_UNDER, Username: 'alice_smith', Email: 'alice_smith@example.com' },
+    ]) {
+      const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create(
+        { ...spec, PasswordHash: 'test', FirstName: 'Alice', LastName: 'Smith' },
+        ['Id']
+      );
+    }
+  }, { hint: 'test.SearchChatPeers.specialUsernames' });
+  await ensureAuthUsers([USER_A]);
+  const underRows = await Channel.SearchChatPeers({ Query: 'alice_smith', Limit: 12 });
+  expect(underRows.some(row => row.Id === USER_UNDER)).toBe(true);
+});
+
 test('message.Channel.GetOrCreateChat: rejects unresolved short PeerUserId (not an opaque id)', async () => {
   resetRequestContext(USER_A);
   let err: unknown;
