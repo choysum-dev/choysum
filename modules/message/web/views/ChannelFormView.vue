@@ -19,6 +19,9 @@ SPDX-License-Identifier: Apache-2.0
     <ChoySection :title="_t('Channel')">
       <ChoyGrid>
         <ChoyCol>
+          <ChoyVarcharField :store="store" prop="DisplayName" readonly />
+        </ChoyCol>
+        <ChoyCol>
           <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
         </ChoyCol>
         <ChoyCol>

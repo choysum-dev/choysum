@@ -18,6 +18,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneIdField prop="UserId" :store="store" />
     <ChoyManyToOneIdField prop="LastSeenMessageId" :store="store" />
     <ChoyBooleanField prop="Folded" :store="store" />
+    <ChoyDatetimeField prop="LastInterestAt" mode="datetime" :store="store" />
     <ChoyManyToOneIdField prop="CompanyId" :store="store" />
   </ChoyListView>
 </template>

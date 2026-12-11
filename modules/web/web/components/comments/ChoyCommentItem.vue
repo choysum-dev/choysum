@@ -17,7 +17,16 @@ SPDX-License-Identifier: Apache-2.0
     </MessageAvatar>
     <MessageContent class="flex-1 gap-1">
       <MessageHeader class="gap-1.5 px-0">
-        <span class="font-semibold text-foreground">{{ authorLabel }}</span>
+        <button
+          v-if="entry.authorUid"
+          type="button"
+          class="border-0 bg-transparent p-0 font-semibold text-foreground underline-offset-2 hover:underline"
+          data-anchor="choy.comments.message.author"
+          @click="openAuthorChat"
+        >
+          {{ authorLabel }}
+        </button>
+        <span v-else class="font-semibold text-foreground">{{ authorLabel }}</span>
         <time
           class="font-normal text-muted-foreground"
           :datetime="absoluteTime || undefined"
@@ -39,6 +48,7 @@ SPDX-License-Identifier: Apache-2.0
 import { computed } from 'vue';
 import type { CommentMessageEntry } from './commentsTypes';
 import { formatChoyRelativeTime, resolveChoyCommentsInitials } from './commentsHelpers';
+import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
 import Avatar from '../vendor/ui/avatar/Avatar.vue';
 import AvatarFallback from '../vendor/ui/avatar/AvatarFallback.vue';
 import AvatarImage from '../vendor/ui/avatar/AvatarImage.vue';
@@ -75,4 +85,10 @@ const timeParts = computed(() =>
 const relativeTime = computed(() => timeParts.value.relative);
 const absoluteTime = computed(() => timeParts.value.absolute);
 const initials = computed(() => resolveChoyCommentsInitials(props.authorLabel));
+
+function openAuthorChat(): void {
+  const peerUserId = String(props.entry.authorUid || '').trim();
+  if (!peerUserId) return;
+  requestOpenChatPanel({ peerUserId });
+}
 </script>

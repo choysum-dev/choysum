@@ -570,6 +570,31 @@ describe('ChoyChatPanel interaction', () => {
     }
   });
 
+  test('deep link opens a channel and fold toggles the session', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      const state = wrapper.setupState();
+      await state.applyChatOpenRequest({ channelId: 'c1' });
+      await flushPromises();
+      expect(state.open).toBe(true);
+      expect(state.selectedChannelId).toBe('c1');
+      state.clearSelectedSession();
+      await flushPromises();
+      const fold = wrapper.q('[data-test="chat-session-fold-c2"]') as HTMLButtonElement | null;
+      expect(fold).not.toBeNull();
+      fold!.click();
+      await flushPromises();
+      expect(state.sessions.find((row: { channelId: string }) => row.channelId === 'c2')?.folded).toBe(true);
+      await state.applyChatOpenRequest({ channelId: 'missing-channel' });
+      await flushPromises();
+      expect(String(state.error || '')).toContain('Conversation is not available');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
   test('unread badge caps the visible count', async () => {
     const restore = installChatStores({ manyUnread: true });
     const { wrapper } = await mountPanel();

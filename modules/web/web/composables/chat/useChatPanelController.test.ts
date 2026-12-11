@@ -104,9 +104,12 @@ function makeDeps(opts?: {
       }
       return rows;
     },
-    UpdateById: async (id: string, values: { LastSeenMessageId?: string | null }) => {
+    UpdateById: async (
+      id: string,
+      values: { LastSeenMessageId?: string | null; LastInterestAt?: string | null; Folded?: boolean }
+    ) => {
       calls.updateMember += 1;
-      return { Id: id, LastSeenMessageId: values.LastSeenMessageId };
+      return { Id: id, LastSeenMessageId: values.LastSeenMessageId, Folded: values.Folded };
     },
   };
 
@@ -180,6 +183,8 @@ test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=User
       lastMessageOwn: true,
       // Latest is from self → not unread for the session owner.
       unread: false,
+      lastInterestAt: null,
+      folded: false,
     },
   ]);
   expect(ctrl.unreadSessionCount.value).toBe(0);
@@ -222,7 +227,7 @@ test('useChatPanelController: selectSession loads thread authors and LastSeen', 
   expect(ctrl.selectedChannelId.value).toBe('c1');
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(['msg1', 'msg2']);
   expect(ctrl.authorLabels.value.u2).toBe('Bob Smith');
-  expect(calls.updateMember).toBe(1);
+  expect(calls.updateMember).toBe(2);
   expect(ctrl.sessions.value[0]?.lastSeenMessageId).toBe('msg2');
   expect(ctrl.sessions.value[0]?.unread).toBe(false);
 });
@@ -936,7 +941,7 @@ test('useChatPanelController: chat session uses name fallback when pair key miss
   });
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
-  expect(ctrl.sessions.value[0]?.label).toBe('Direct message');
+  expect(ctrl.sessions.value[0]?.label).toBe('Display');
 });
 
 test('useChatPanelController: openChatWithPeer without self does not query membership', async () => {
@@ -985,6 +990,8 @@ test('useChatPanelController: markSeenLatest skips cursor without signed-in user
       lastMessageAt: '2026-01-01T00:01:00Z',
       lastMessageOwn: false,
       unread: true,
+      lastInterestAt: null,
+      folded: false,
     },
   ];
   ctrl.selectedChannelId.value = 'c1';
@@ -1224,4 +1231,138 @@ test('useChatPanelController: preview fetch uses one message per channel', async
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(limits).toContain(1);
+});
+
+test('useChatPanelController: sessions sort by interest and keep folded last', async () => {
+  const open = ref(false);
+  const selfUserId = ref('u1');
+  const { deps } = makeDeps({
+    members: [
+      {
+        Id: 'm-old',
+        ChannelId: 'c-old',
+        UserId: 'u1',
+        LastSeenMessageId: '',
+        LastInterestAt: '2026-01-01T00:00:00Z',
+        Folded: false,
+      },
+      {
+        Id: 'm-new',
+        ChannelId: 'c-new',
+        UserId: 'u1',
+        LastSeenMessageId: '',
+        LastInterestAt: '2026-02-01T00:00:00Z',
+        Folded: false,
+      },
+      {
+        Id: 'm-fold',
+        ChannelId: 'c-fold',
+        UserId: 'u1',
+        LastSeenMessageId: '',
+        LastInterestAt: '2026-03-01T00:00:00Z',
+        Folded: true,
+      },
+    ],
+    channels: [
+      { Id: 'c-old', Name: 'Old', DisplayName: 'Old', ChannelType: 'channel', ChatPairKey: '' },
+      { Id: 'c-new', Name: 'New', DisplayName: 'New', ChannelType: 'channel', ChatPairKey: '' },
+      { Id: 'c-fold', Name: 'Folded', DisplayName: 'Folded', ChannelType: 'channel', ChatPairKey: '' },
+    ],
+    messages: [],
+  });
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(['c-new', 'c-old', 'c-fold']);
+});
+
+test('useChatPanelController: select stamps interest and fold moves the session', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const { deps, calls } = makeDeps();
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
+  expect(ctrl.sessions.value[0]?.folded).toBe(false);
+  const beforeFold = calls.updateMember;
+  await ctrl.setSessionFolded('c1', true);
+  expect(calls.updateMember).toBe(beforeFold + 1);
+  expect(ctrl.sessions.value[0]?.folded).toBe(true);
+  await ctrl.setSessionFolded('missing', true);
+  expect(ctrl.sessions.value[0]?.folded).toBe(true);
+});
+
+test('useChatPanelController: openChannel selects a membership and rejects unknown', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const { deps } = makeDeps();
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  expect(await ctrl.openChannel('')).toBe(false);
+  expect(await ctrl.openChannel('c1')).toBe(true);
+  expect(ctrl.selectedChannelId.value).toBe('c1');
+  expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
+  expect(await ctrl.openChannel('missing')).toBe(false);
+});
+
+test('useChatPanelController: openChannel waits out a superseded session refresh', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps();
+  let listSearches = 0;
+  let releaseNewer: (() => void) | undefined;
+  const deps = {
+    createModelStore: ((modelName: string) => {
+      const store = made.deps.createModelStore(modelName);
+      if (modelName !== 'message.ChannelMember') return store;
+      return {
+        ...store,
+        Search: async (condition: unknown, options?: unknown) => {
+          const listSearch =
+            Array.isArray((condition as { And?: unknown[] })?.And) &&
+            (condition as { And: unknown[] }).And.some(
+              part => Array.isArray(part) && part[0] === 'UserId' && part[1] === '='
+            );
+          if (listSearch) {
+            listSearches += 1;
+            if (listSearches === 2) {
+              await new Promise<void>(resolve => {
+                releaseNewer = resolve;
+              });
+            }
+          }
+          return store.Search(condition, options);
+        },
+        UpdateById: store.UpdateById.bind(store),
+      };
+    }) as typeof made.deps.createModelStore,
+  };
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const opening = ctrl.openChannel('c1');
+  await Promise.resolve();
+  await Promise.resolve();
+  const newer = ctrl.refreshSessions();
+  for (let i = 0; i < 20 && !releaseNewer; i++) await Promise.resolve();
+  expect(releaseNewer).toBeTruthy();
+  releaseNewer?.();
+  await newer;
+  expect(await opening).toBe(true);
+  expect(ctrl.selectedChannelId.value).toBe('c1');
+  expect(ctrl.sessions.value.some(row => row.channelId === 'c1')).toBe(true);
+  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.lastInterestAt).toBeTruthy();
+});
+
+test('useChatPanelController: chat without peer label uses a human DisplayName', async () => {
+  const open = ref(false);
+  const selfUserId = ref('u1');
+  const { deps } = makeDeps({
+    members: [{ Id: 'm3', ChannelId: 'c3', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Chat' }],
+    channels: [
+      { Id: 'c3', Name: 'chat:u1:u9', DisplayName: 'Pat Lee', ChannelType: 'chat', ChatPairKey: '' },
+    ],
+    messages: [],
+    users: [{ Id: 'u1', Username: 'admin', DisplayName: 'Admin' }],
+  });
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value[0]?.label).toBe('Pat Lee');
 });

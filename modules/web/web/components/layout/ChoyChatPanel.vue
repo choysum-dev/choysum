@@ -213,12 +213,15 @@ SPDX-License-Identifier: Apache-2.0
               >
                 {{ _t('No matching conversations') }}
               </div>
-              <button
+              <div
                 v-for="item in filteredSessions"
                 :key="item.memberId"
+                class="mb-0.5 flex w-full items-start gap-1 rounded-lg px-1 py-1 transition-colors hover:bg-muted/60"
+                :class="[item.unread ? 'bg-primary/5' : '', item.folded ? 'opacity-70' : '']"
+              >
+              <button
                 type="button"
-                class="mb-0.5 flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors hover:bg-muted/60"
-                :class="item.unread ? 'bg-primary/5' : ''"
+                class="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg border-0 bg-transparent px-1 py-1 text-start"
                 :data-test="`chat-session-${item.channelId}`"
                 @click="selectSession(item.channelId)"
               >
@@ -258,6 +261,16 @@ SPDX-License-Identifier: Apache-2.0
                   </span>
                 </span>
               </button>
+              <button
+                type="button"
+                class="mt-1 shrink-0 rounded-md border-0 bg-transparent px-1.5 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                :data-test="`chat-session-fold-${item.channelId}`"
+                :aria-label="item.folded ? _t('Unfold conversation') : _t('Fold conversation')"
+                @click.stop="setSessionFolded(item.channelId, !item.folded)"
+              >
+                {{ item.folded ? _t('Unfold') : _t('Fold') }}
+              </button>
+              </div>
             </div>
           </div>
         </div>
@@ -312,49 +325,52 @@ SPDX-License-Identifier: Apache-2.0
               <template v-else>
                 <template v-for="item in threadTimeline" :key="timelineKey(item)">
                   <div
-                    v-if="item.kind === 'day'"
+                    v-if="timelineIsDay(item)"
                     class="flex items-center justify-center py-1"
                     data-test="chat-day-separator"
                   >
                     <span
                       class="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
                     >
-                      {{ dayHeading(item.at) }}
+                      {{ dayHeading(timelineDayAt(item)) }}
                     </span>
                   </div>
                   <div
                     v-else
                     class="flex w-full gap-2"
-                    :class="isOwn(item.row) ? 'justify-end' : 'justify-start'"
-                    :data-test="`chat-message-${item.row.Id}`"
+                    :class="isOwn(timelineMessage(item)) ? 'justify-end' : 'justify-start'"
+                    :data-test="`chat-message-${timelineMessage(item).Id}`"
                   >
-                    <Avatar v-if="!isOwn(item.row)" class="mt-0.5 size-7 shrink-0">
+                    <Avatar v-if="!isOwn(timelineMessage(item))" class="mt-0.5 size-7 shrink-0">
                       <AvatarFallback class="bg-muted text-[10px] font-medium">
-                        {{ initialsFromLabel(authorLabel(item.row)) }}
+                        {{ initialsFromLabel(authorLabel(timelineMessage(item))) }}
                       </AvatarFallback>
                     </Avatar>
                     <div
                       class="flex max-w-[85%] flex-col gap-1"
-                      :class="isOwn(item.row) ? 'items-end' : 'items-start'"
+                      :class="isOwn(timelineMessage(item)) ? 'items-end' : 'items-start'"
                     >
                       <div
                         class="rounded-2xl px-3 py-2 text-sm leading-relaxed"
                         :class="
-                          isOwn(item.row)
+                          isOwn(timelineMessage(item))
                             ? 'rounded-br-md bg-primary/90 text-primary-foreground'
                             : 'rounded-bl-md bg-muted text-foreground'
                         "
                       >
-                        <div
-                          v-if="!isOwn(item.row) && showInboundAuthor"
-                          class="mb-0.5 text-[11px] font-medium text-muted-foreground"
+                        <button
+                          v-if="!isOwn(timelineMessage(item)) && showInboundAuthor && timelineMessage(item).AuthorUid"
+                          type="button"
+                          class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
+                          :data-test="`chat-author-${timelineMessage(item).AuthorUid}`"
+                          @click="openAuthorChat(timelineMessage(item).AuthorUid)"
                         >
-                          {{ authorLabel(item.row) }}
-                        </div>
-                        <div class="whitespace-pre-wrap break-words">{{ item.row.Body || '' }}</div>
+                          {{ authorLabel(timelineMessage(item)) }}
+                        </button>
+                        <div class="whitespace-pre-wrap break-words">{{ timelineMessage(item).Body || '' }}</div>
                       </div>
                       <span class="px-1 text-[10px] text-muted-foreground">
-                        {{ formatChatMessageTime(item.row.CreatedAt) }}
+                        {{ formatChatMessageTime(timelineMessage(item).CreatedAt) }}
                       </span>
                     </div>
                   </div>
@@ -455,6 +471,11 @@ import {
   type ChatTimelineItem,
 } from '@/web/web/composables/chat/chatPanelLabels';
 import { useInjectedCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
+import {
+  readChatPanelQuery,
+  subscribeOpenChatPanel,
+  type ChatPanelOpenRequest,
+} from '@/web/web/composables/chat/chatPanelBus';
 import type { ChatMessageRow } from '@/web/web/composables/chat/chatStores';
 import type { ClassValue } from '../../lib/utils';
 
@@ -521,12 +542,14 @@ const {
   searchingPeers,
   showOpenChat,
   selectSession,
+  setSessionFolded,
+  openChannel,
+  openChatWithPeer,
   clearSelectedSession,
   postBody,
   searchPeers,
   loadSuggestedPeers,
   cancelPeerSearch,
-  openChatWithPeer,
   onPanelOpenChange,
   refreshSessions,
   refreshThread,
@@ -635,6 +658,19 @@ function timelineKey(item: ChatTimelineItem<ChatMessageRow>): string {
   return `msg:${String(item.row.Id ?? '')}`;
 }
 
+function timelineIsDay(item: ChatTimelineItem<ChatMessageRow>): boolean {
+  return item.kind === 'day';
+}
+
+function timelineDayAt(item: ChatTimelineItem<ChatMessageRow>): string | number | Date {
+  return item.kind === 'day' ? item.at : '';
+}
+
+function timelineMessage(item: ChatTimelineItem<ChatMessageRow>): ChatMessageRow {
+  if (item.kind === 'message') return item.row;
+  return {};
+}
+
 function resolveFocusable(raw: unknown, fallbackSelector: string): HTMLElement | null {
   const host = raw && typeof raw === 'object' && '$el' in raw ? (raw as { $el?: unknown }).$el : raw;
   const tag = host && typeof host === 'object' ? String((host as { tagName?: unknown }).tagName || '').toUpperCase() : '';
@@ -728,6 +764,33 @@ async function onPickPeer(peerId: string): Promise<void> {
   }
 }
 
+async function openAuthorChat(authorUid: unknown): Promise<void> {
+  const peer = String(authorUid || '').trim();
+  if (!peer || peer === selfUserId.value) return;
+  await onPickPeer(peer);
+}
+
+async function applyChatOpenRequest(req: ChatPanelOpenRequest): Promise<void> {
+  if (!isAuthenticated.value) return;
+  // Open after the current pointer event so a menu dismiss does not close the panel.
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, 400);
+  });
+  if (!isAuthenticated.value) return;
+  open.value = true;
+  closePeoplePicker();
+  const channelId = String(req.channelId || '').trim();
+  const peerUserId = String(req.peerUserId || '').trim();
+  if (channelId) {
+    const opened = await openChannel(channelId);
+    if (!opened && !error.value) error.value = _t('Conversation is not available');
+    return;
+  }
+  if (peerUserId) await onPickPeer(peerUserId);
+}
+
+let stopChatOpen: (() => void) | undefined;
+
 onMounted(async () => {
   try {
     const { useAuthStore } = await import('@/auth/web/stores/auth');
@@ -736,7 +799,12 @@ onMounted(async () => {
     selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
     selfUsername.value = String((authStore.currentUser as { Username?: string } | null)?.Username || '').trim();
     if (isAuthenticated.value) void refreshSessions();
+    stopChatOpen = subscribeOpenChatPanel(req => {
+      void applyChatOpenRequest(req);
+    });
     companyScopeKey.value = readCompanyScopeKey(authStore);
+    const queryOpen = readChatPanelQuery();
+    if (queryOpen && isAuthenticated.value) void applyChatOpenRequest(queryOpen);
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
@@ -763,6 +831,8 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  stopChatOpen?.();
+  stopChatOpen = undefined;
   stopAuthWatch?.();
   stopAuthWatch = undefined;
   if (peerSearchTimer) clearTimeout(peerSearchTimer);

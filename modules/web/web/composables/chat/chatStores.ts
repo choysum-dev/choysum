@@ -26,6 +26,8 @@ export type ChatMemberRow = {
   ChannelId?: string | null;
   UserId?: string | null;
   LastSeenMessageId?: string | null;
+  LastInterestAt?: string | Date | number | null;
+  Folded?: boolean | null;
   DisplayName?: string | null;
 };
 
@@ -63,7 +65,11 @@ type ChannelMemberStoreLike = {
   ) => Promise<ChatMemberRow[]>;
   UpdateById: (
     id: string,
-    values: { LastSeenMessageId?: string | null },
+    values: {
+      LastSeenMessageId?: string | null;
+      LastInterestAt?: string | Date | null;
+      Folded?: boolean;
+    },
     fields?: readonly string[]
   ) => Promise<ChatMemberRow>;
 };
