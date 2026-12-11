@@ -11,7 +11,7 @@ import { pickRecordDisplayLabel } from '@/core/service/orm/model';
 import { MessageErrCode, newMessageError } from '../error';
 import { asPlainLabel, buildChannelDisplayName, peerIdFromChatPairKey } from '../display_label';
 import { _lt } from '../i18n';
-import { resolveAuthUserLabel, resolveTargetDisplayName } from '../target_record';
+import { resolveAuthUserLabels } from '../target_record';
 import {
   createChannel as lifecycleCreateChannel,
   getOrCreateChat as lifecycleGetOrCreateChat,
@@ -19,20 +19,25 @@ import {
   joinChannel as lifecycleJoin,
   kickFromChannel as lifecycleKick,
   leaveChannel as lifecycleLeave,
+  searchChatPeers as lifecycleSearchChatPeers,
   type ChannelLifecycleIdReq,
+  type ChatPeerDirectoryRow,
   type CreateChannelReq,
   type GetOrCreateChatReq,
   type InviteToChannelReq,
   type KickFromChannelReq,
+  type SearchChatPeersReq,
 } from '../_channel_lifecycle';
 import ChannelMember from './channel_member';
 
 export type {
   ChannelLifecycleIdReq,
+  ChatPeerDirectoryRow,
   CreateChannelReq,
   GetOrCreateChatReq,
   InviteToChannelReq,
   KickFromChannelReq,
+  SearchChatPeersReq,
 } from '../_channel_lifecycle';
 
 /** V1 Channel.ChannelType values (aligned with Odoo discuss.channel.channel_type). */
@@ -321,9 +326,10 @@ export default class Channel extends BaseModel {
         }
       }
 
-      if (!peerLabel) {
+      if (!peerLabel && peerTokens.length > 0) {
+        const labels = await resolveAuthUserLabels(peerTokens);
         for (const token of peerTokens) {
-          peerLabel = (await resolveAuthUserLabel(token)) || '';
+          peerLabel = labels.get(token) || '';
           if (peerLabel) break;
         }
       }
@@ -432,6 +438,34 @@ export default class Channel extends BaseModel {
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
     rejectImmutableChannelFields(values as Record<string, unknown>);
     return await super.UpdateById<C, F>(id, values, returnFields, options);
+  }
+
+  /**
+   * Public chat-peer directory (Id, Username, names). Never returns credential fields.
+   */
+  public static async SearchChatPeers(req?: SearchChatPeersReq): Promise<ChatPeerDirectoryRow[]> {
+    return await lifecycleSearchChatPeers(req);
+  }
+
+  /** Pair chats cannot be copied: ChatPairKey is unique and immutable. */
+  static override async Copy<C extends ModelCtor>(
+    this: C,
+    id: string,
+    defaults?: Partial<Record<string, unknown>>,
+    options?: Parameters<typeof BaseModel.Copy>[2]
+  ): Promise<RowOf<C>> {
+    const rows = await Channel.Search({ And: [['Id', '=', id]] } as never, {
+      fields: ['Id', 'ChatPairKey'],
+      limit: 1,
+    });
+    const pair = normalizeLooseOptionalText((rows[0] as { ChatPairKey?: unknown } | undefined)?.ChatPairKey) ?? '';
+    if (pair) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'Chat channels with a pair key cannot be copied',
+      });
+    }
+    return (await super.Copy(id, defaults, options)) as RowOf<C>;
   }
 
   /**

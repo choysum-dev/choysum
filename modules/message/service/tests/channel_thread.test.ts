@@ -5,6 +5,28 @@ import { withUser } from '@/core/service/api/context';
 import { MessageErrCode, isMessageError, newMessageError, GrpcCode } from '../error';
 import { __setMessageTargetRecordAuthForTest } from '../target_record';
 import Channel from '../models/channel';
+import { dial } from '@/core/service/orm/model/model_pool';
+
+async function ensureAuthUsers(ids: string[]): Promise<void> {
+  const User = dial('auth.User') as any;
+  await Channel.sudo(async () => {
+    for (const id of ids) {
+      const existing = await User.Search(['Id', '=', id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create(
+        {
+          Id: id,
+          Username: id,
+          Email: `${id}@example.com`,
+          PasswordHash: 'test',
+          FirstName: 'Peer',
+          LastName: 'User',
+        },
+        ['Id']
+      );
+    }
+  }, { hint: 'test.ensureAuthUsers' });
+}
 import ChannelMember from '../models/channel_member';
 import Follower from '../models/follower';
 import Message, {
@@ -158,6 +180,7 @@ async function withChannelThreadScope<T>(userId: string, fn: () => Promise<T>): 
 test('message.Channel thread: member Post + SearchByRecord; non-member denied', async () => {
   try {
     resetRequestContext(USER_A);
+    await ensureAuthUsers([USER_A, USER_B, USER_C]);
     const chat = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id'] as any);
     const channelId = String((chat as any).Id);
 

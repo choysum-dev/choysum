@@ -3,13 +3,8 @@
 
 import { firstGrapheme } from '@/web/web/components/layout/appRailGlyph';
 
-/** True when a token looks like an opaque record id, not a login name. */
-function looksLikeRecordId(value: string): boolean {
-  return /^d[a-z0-9]{10,}$/i.test(value) || /^[0-9a-f-]{20,}$/i.test(value);
-}
-
 /**
- * Session list title: prefer peer/login fragments over raw `chat:user:id` Name keys.
+ * Session list title: chat pair names never surface id fragments.
  */
 export function humanizeSessionLabel(label: unknown, channelType: unknown): string {
   const type = String(channelType ?? '').trim() || 'channel';
@@ -17,15 +12,7 @@ export function humanizeSessionLabel(label: unknown, channelType: unknown): stri
   if (!raw) {
     return type === 'chat' ? 'Direct message' : type === 'group' ? 'Group' : 'Channel';
   }
-  if (/^chat:/i.test(raw)) {
-    const parts = raw.split(':').map(part => part.trim()).filter(Boolean);
-    // chat:<login>:<id> → prefer login when it is not an opaque id.
-    const candidate = parts.length >= 2 ? parts[1] : '';
-    if (candidate && !looksLikeRecordId(candidate) && candidate.toLowerCase() !== 'chat') {
-      return candidate;
-    }
-    return 'Direct message';
-  }
+  if (/^chat:/i.test(raw)) return 'Direct message';
   return raw;
 }
 

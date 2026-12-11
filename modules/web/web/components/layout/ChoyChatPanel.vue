@@ -454,7 +454,7 @@ import {
   shouldShowPeerUsername,
   type ChatTimelineItem,
 } from '@/web/web/composables/chat/chatPanelLabels';
-import { useCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
+import { useInjectedCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
 import type { ChatMessageRow } from '@/web/web/composables/chat/chatStores';
 import type { ClassValue } from '../../lib/utils';
 
@@ -469,10 +469,11 @@ const open = ref(false);
 const isAuthenticated = ref(false);
 const composerError = ref('');
 const draft = ref('');
+const draftsByChannel = new Map<string, string>();
 const sessionFilter = ref('');
 const messageListEl = ref<HTMLElement | null>(null);
-const peerQueryInput = ref<{ $el?: HTMLElement } | HTMLElement | null>(null);
-const draftInput = ref<{ $el?: HTMLElement } | HTMLElement | null>(null);
+const peerQueryInput = ref<unknown>(null);
+const draftInput = ref<unknown>(null);
 const selfUserId = ref('');
 const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
@@ -500,6 +501,7 @@ const {
   postBody,
   searchPeers,
   loadSuggestedPeers,
+  cancelPeerSearch,
   openChatWithPeer,
   onPanelOpenChange,
   refreshSessions,
@@ -518,7 +520,7 @@ const showInboundAuthor = computed(() => selectedSession.value?.channelType !== 
 const tipModel = computed(() => (open.value && selectedChannelId.value ? CHANNEL_HOST : ''));
 const tipResId = computed(() => (open.value ? selectedChannelId.value || undefined : undefined));
 
-useCommentsThreadTips(tipModel, tipResId, async () => {
+useInjectedCommentsThreadTips(tipModel, tipResId, async () => {
   await refreshThread();
   await refreshSessions();
 });
@@ -539,8 +541,15 @@ watch(open, next => {
   if (!next) {
     sessionFilter.value = '';
     draft.value = '';
+    draftsByChannel.clear();
     composerError.value = '';
   }
+});
+
+watch(selectedChannelId, (next, prev) => {
+  if (prev) draftsByChannel.set(prev, draft.value);
+  draft.value = next ? (draftsByChannel.get(next) ?? '') : '';
+  composerError.value = '';
 });
 
 // Re-resolve peer titles / unread badge once auth identity is known.
@@ -597,15 +606,11 @@ function timelineKey(item: ChatTimelineItem<ChatMessageRow>): string {
   return `msg:${String(item.row.Id ?? '')}`;
 }
 
-function resolveFocusable(
-  raw: { $el?: HTMLElement } | HTMLElement | null,
-  fallbackSelector: string
-): HTMLElement | null {
-  const el =
-    raw && typeof raw === 'object' && '$el' in raw && raw.$el
-      ? raw.$el
-      : (raw as HTMLElement | null);
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el;
+function resolveFocusable(raw: unknown, fallbackSelector: string): HTMLElement | null {
+  const host = raw && typeof raw === 'object' && '$el' in raw ? (raw as { $el?: unknown }).$el : raw;
+  const tag = host && typeof host === 'object' ? String((host as { tagName?: unknown }).tagName || '').toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return host as HTMLElement;
+  const el = host && typeof host === 'object' && 'querySelector' in host ? (host as HTMLElement) : null;
   const nested =
     (el?.querySelector?.('input, textarea') as HTMLElement | null) ||
     (document.querySelector(fallbackSelector) as HTMLElement | null);
@@ -650,16 +655,21 @@ function closePeoplePicker(): void {
   peerQuery.value = '';
   peerCandidates.value = [];
   peerHitSelfOnly.value = false;
+  cancelPeerSearch();
   if (peerSearchTimer) clearTimeout(peerSearchTimer);
 }
 
 async function onSubmitDraft(): Promise<void> {
+  const channelId = selectedChannelId.value;
   const body = draft.value.trim();
   if (!body || posting.value) return;
   composerError.value = '';
   try {
     await postBody(body);
-    draft.value = '';
+    if (selectedChannelId.value === channelId && draft.value.trim() === body) {
+      draft.value = '';
+      draftsByChannel.set(channelId, '');
+    }
     await focusDraft();
   } catch (err) {
     composerError.value = err instanceof Error ? err.message : String(err);

@@ -4,7 +4,7 @@
 import { inject, type InjectionKey } from 'vue';
 import { createModelStore as defaultCreateModelStore } from '@/web/web/stores/registry';
 import type { PostMessageReq } from '@/message/service/models/message';
-import type { GetOrCreateChatReq, CreateChannelReq } from '@/message/service/models/channel';
+import type { GetOrCreateChatReq, CreateChannelReq, SearchChatPeersReq } from '@/message/service/models/channel';
 
 type CreateModelStore = typeof defaultCreateModelStore;
 
@@ -53,6 +53,7 @@ type ChannelStoreLike = {
   BrowseMany: (ids: string[], fields: readonly string[]) => Promise<ChatChannelRow[]>;
   GetOrCreateChat: (req: GetOrCreateChatReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
   CreateChannel: (req: CreateChannelReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  SearchChatPeers: (req?: SearchChatPeersReq) => Promise<ChatUserRow[]>;
 };
 
 type ChannelMemberStoreLike = {

@@ -53,11 +53,6 @@ export function buildFollowerDisplayName(userLabel: unknown, targetLabel: unknow
   return user || target || '';
 }
 
-/** True when a token looks like an opaque record id, not a login name. */
-function looksLikeRecordId(value: string): boolean {
-  return /^d[a-z0-9]{10,}$/i.test(value) || /^[0-9a-f-]{20,}$/i.test(value);
-}
-
 /**
  * Peer user id from chat pair key `uidA:uidB` (unordered) given the signed-in user.
  * Empty when self is unknown or not in the pair.
@@ -77,18 +72,12 @@ export function peerIdFromChatPairKey(pairKey: unknown, selfUserId: unknown): st
 
 /**
  * Soften internal `chat:${ChatPairKey}` Names for chrome when the peer label is unknown.
- * Prefer a login fragment over opaque ids; never surface the raw `chat:…` key.
+ * Pair keys are user ids, so the fallback is a generic title rather than an id fragment.
  */
 export function humanizeChatChannelName(name: unknown): string {
   const raw = asPlainLabel(name);
   if (!raw) return '';
   if (!/^chat:/i.test(raw)) return raw;
-  const parts = raw.split(':').map(part => part.trim()).filter(Boolean);
-  // chat:<login-or-id>:<id> — prefer a human login token when present.
-  const candidate = parts.length >= 2 ? parts[1] : '';
-  if (candidate && !looksLikeRecordId(candidate) && candidate.toLowerCase() !== 'chat') {
-    return candidate;
-  }
   return 'Direct message';
 }
 

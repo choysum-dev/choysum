@@ -1694,6 +1694,23 @@
       }
     },
     {
+      "name": "rma_base_user_message_channel_search_chat_peers",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.Channel/SearchChatPeers"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
       "name": "rma_base_user_message_channel_create_channel",
       "application": "auth",
       "model": "RoleMethodAccess",

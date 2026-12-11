@@ -13,6 +13,7 @@ SPDX-License-Identifier: Apache-2.0
       copy: channelActions.copy,
       delete: channelActions.delete,
     }"
+    :can-action="canChannelAction"
     v-on="$attrs"
   >
     <ChoySection :title="_t('Channel')">
@@ -21,7 +22,12 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
         </ChoyCol>
         <ChoyCol>
-          <ChoySelectionField :store="store" prop="ChannelType" :rules="requiredRules" />
+          <ChoySelectionField
+            :store="store"
+            prop="ChannelType"
+            :rules="requiredRules"
+            :readonly="({ record }) => !!record?.Id"
+          />
         </ChoyCol>
         <ChoyCol>
           <ChoyBooleanField :store="store" prop="Active" />
@@ -63,6 +69,7 @@ import {
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
+import { getActionAclChecker } from '@/web/web/actionAcl/checker';
 import { channelActions } from './channel_actions';
 
 defineOptions({ name: 'ChannelFormView', inheritAttrs: true });
@@ -71,4 +78,19 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 const props = defineProps<{ store?: ModelStore<Channel>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'ChannelFormView');
 const { recordId, viewMode } = props;
+
+function canChannelAction(actionId: string | undefined): boolean {
+  const checker = getActionAclChecker();
+  if (typeof checker !== 'function') return false;
+  if (actionId && !checker(actionId)) return false;
+  if (actionId && actionId === channelActions.copy) {
+    const currentId = String(recordId ?? '').trim();
+    const rows = store.state?.result?.rows ?? [];
+    const row = rows.find(
+      item => item && typeof item === 'object' && 'Id' in item && String((item as { Id?: unknown }).Id ?? '') === currentId
+    ) as { ChatPairKey?: unknown } | undefined;
+    if (row && String(row.ChatPairKey ?? '').trim()) return false;
+  }
+  return true;
+}
 </script>

@@ -75,6 +75,48 @@ export async function resolveTargetDisplayName(model: string, resId: string): Pr
 }
 
 /**
+ * Batch labels for auth.User tokens that may be either Id or Username.
+ * One Id lookup, then one Username lookup for unresolved tokens.
+ */
+export async function resolveAuthUserLabels(tokens: unknown[]): Promise<Map<string, string>> {
+  const unique = [...new Set((tokens || []).map(token => String(token ?? '').trim()).filter(Boolean))];
+  const out = new Map<string, string>();
+  if (unique.length === 0) return out;
+  try {
+    const dialFn = (targetRecordDialOverride || defaultDial) as TargetRecordDialFn;
+    const svc = dialFn<DisplayNameSearchable | null | undefined>('auth.User');
+    if (!svc || typeof svc.Search !== 'function') return out;
+    const fields = resolveTargetLabelFields('auth.User');
+    const byId = await svc.Search(['Id', 'in', unique], { fields, limit: unique.length });
+    const foundIds = new Set<string>();
+    if (Array.isArray(byId)) {
+      for (const row of byId) {
+        const id = String((row as { Id?: unknown })?.Id ?? '').trim();
+        if (!id) continue;
+        foundIds.add(id);
+        const label = pickRecordDisplayLabel(row as Record<string, unknown>, id);
+        if (label) out.set(id, label);
+      }
+    }
+    const missing = unique.filter(token => !foundIds.has(token));
+    if (missing.length === 0) return out;
+    const nameFields = fields.includes('Username') ? fields : [...fields, 'Username'];
+    const byName = await svc.Search(['Username', 'in', missing], { fields: nameFields, limit: missing.length });
+    if (Array.isArray(byName)) {
+      for (const row of byName) {
+        const username = String((row as { Username?: unknown })?.Username ?? '').trim();
+        const id = String((row as { Id?: unknown })?.Id ?? '').trim() || username;
+        const label = pickRecordDisplayLabel(row as Record<string, unknown>, id);
+        if (username && label) out.set(username, label);
+      }
+    }
+  } catch {
+    return out;
+  }
+  return out;
+}
+
+/**
  * Label for an auth.User token that may be either Id or Username (legacy chat pairs).
  * Prefer Id lookup; fall back to exact Username match.
  */

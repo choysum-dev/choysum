@@ -111,14 +111,19 @@ test('message display_label helpers truncate and compose chrome titles', () => {
 
   expect(buildChannelDisplayName('channel', 'General', null)).toBe('General');
   expect(buildChannelDisplayName('chat', 'placeholder', 'Peer')).toBe('Peer');
-  expect(buildChannelDisplayName('chat', 'chat:admin:dcd10snhsa6cq8d9rvm0', null)).toBe('admin');
+  expect(buildChannelDisplayName('chat', 'chat:admin:dcd10snhsa6cq8d9rvm0', null)).toBe('Direct message');
   expect(buildChannelDisplayName('chat', 'chat:dcd10aaaaaaaa:dcd10bbbbbbbb', null)).toBe(
+    'Direct message'
+  );
+  expect(buildChannelDisplayName('chat', 'chat:cm90100i6hb7h6lsrro0:dcd10snhsa6cq8d9rvm0', null)).toBe(
     'Direct message'
   );
   expect(peerIdFromChatPairKey('u1:u2', 'u1')).toBe('u2');
   expect(peerIdFromChatPairKey('u1:u2', 'u2')).toBe('u1');
   expect(peerIdFromChatPairKey('u1:u2', 'u3')).toBe('');
-  expect(humanizeChatChannelName('chat:bob:dcd10snhsa6cq8d9rvm0')).toBe('bob');
+  expect(humanizeChatChannelName('chat:bob:dcd10snhsa6cq8d9rvm0')).toBe('Direct message');
+  expect(humanizeChatChannelName('General')).toBe('General');
+  expect(humanizeChatChannelName('')).toBe('');
   expect(buildChannelMemberDisplayName('Alice', 'General')).toBe('Alice · General');
 
   // Relation-shaped values must not become "[object Object]".

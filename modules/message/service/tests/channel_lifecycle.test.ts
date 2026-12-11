@@ -6,6 +6,28 @@ import ChannelMember from '../models/channel_member';
 import Follower from '../models/follower';
 import { MessageErrCode, isMessageError } from '../error';
 import { withUser } from '@/core/service/api/context';
+import { dial } from '@/core/service/orm/model/model_pool';
+
+async function ensureAuthUsers(ids: string[]): Promise<void> {
+  const User = dial('auth.User') as any;
+  await Channel.sudo(async () => {
+    for (const id of ids) {
+      const existing = await User.Search(['Id', '=', id], { fields: ['Id'], limit: 1 });
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await User.Create(
+        {
+          Id: id,
+          Username: id,
+          Email: `${id}@example.com`,
+          PasswordHash: 'test',
+          FirstName: 'Peer',
+          LastName: 'User',
+        },
+        ['Id']
+      );
+    }
+  }, { hint: 'test.ensureAuthUsers' });
+}
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -92,6 +114,7 @@ async function followerUserIds(channelId: string): Promise<string[]> {
 
 test('message.Channel.GetOrCreateChat: creates shared chat and is idempotent', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
   const first = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id', 'ChannelType', 'ChatPairKey'] as any);
   expect(String((first as any).ChannelType)).toBe('chat');
   expect(String((first as any).ChatPairKey).includes(USER_A)).toBe(true);
@@ -108,6 +131,7 @@ test('message.Channel.GetOrCreateChat: creates shared chat and is idempotent', a
 
 test('message.Channel.GetOrCreateChat: rejects self peer', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A]);
   let err: unknown;
   try {
     await Channel.GetOrCreateChat({ PeerUserId: USER_A } as any);
@@ -116,6 +140,29 @@ test('message.Channel.GetOrCreateChat: rejects self peer', async () => {
   }
   expect(isMessageError(err)).toBe(true);
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel.GetOrCreateChat: rejects unresolved opaque PeerUserId', async () => {
+  resetRequestContext(USER_A);
+  let err: unknown;
+  try {
+    await Channel.GetOrCreateChat({ PeerUserId: 'aaaaaaaaaaaaaaaaaaaa' } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel.SearchChatPeers: returns directory fields and excludes self', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
+  expect(rows.every(row => row.Id !== USER_A)).toBe(true);
+  expect(rows.some(row => row.Id === USER_B)).toBe(true);
+  expect(rows.every(row => !('PasswordHash' in row))).toBe(true);
+  const byId = await Channel.SearchChatPeers({ Ids: [USER_B] });
+  expect(byId[0]?.Id).toBe(USER_B);
 });
 
 test('message.Channel.GetOrCreateChat: rejects unresolved short PeerUserId (not an opaque id)', async () => {
@@ -166,6 +213,7 @@ test('message.Channel.CreateChannel: channel/group + invite/kick/leave gates', a
 
 test('message.Channel lifecycle: chat forbids Join/Invite/Kick', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
   const chat = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id'] as any);
   const channelId = String((chat as any).Id);
 

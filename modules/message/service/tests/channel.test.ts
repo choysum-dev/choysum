@@ -274,6 +274,57 @@ test('message.ChannelMember: rejects ChannelId/UserId mutation on UpdateById', a
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
+test('message.Channel: Copy rejects pair chats and allows plain channels', async () => {
+  resetRequestContext(USER_A);
+  const plain = await Channel.Create({ Name: 'CopyMe', ChannelType: 'group' } as any, ['Id'] as any);
+  const copied = await Channel.Copy(String((plain as any).Id));
+  expect(String((copied as any).Id)).not.toBe(String((plain as any).Id));
+
+  const chat = await Channel.Create(
+    { Name: 'chat-copy', ChannelType: 'chat', ChatPairKey: `${USER_B}:${USER_C}` } as any,
+    ['Id'] as any
+  );
+  let err: unknown;
+  try {
+    await Channel.Copy(String((chat as any).Id));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.ChannelMember: Create rejects LastSeenMessageId from another channel', async () => {
+  resetRequestContext(USER_A);
+  const channel = await Channel.Create({ Name: 'seen-create', ChannelType: 'group' } as any, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+  const other = await Message.Create(
+    { Type: 'comment', Body: 'other', Model: 'partner.Partner', ResId: uid('res') } as any,
+    ['Id'] as any
+  );
+  let err: unknown;
+  try {
+    await ChannelMember.Create(
+      { ChannelId: channelId, UserId: USER_A, LastSeenMessageId: String((other as any).Id) } as any,
+      ['Id'] as any
+    );
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  const onChannel = await Message.Create(
+    { Type: 'comment', Body: 'hi', Model: 'message.Channel', ResId: channelId } as any,
+    ['Id'] as any
+  );
+  const ok = await ChannelMember.Create(
+    { ChannelId: channelId, UserId: USER_B, LastSeenMessageId: String((onChannel as any).Id) } as any,
+    ['Id', 'LastSeenMessageId'] as any
+  );
+  expect(String((ok as any).LastSeenMessageId)).toBe(String((onChannel as any).Id));
+});
+
 test('message.ChannelMember: LastSeenMessageId must belong to the channel', async () => {
   resetRequestContext(USER_A);
   const channel = await Channel.Create({ Name: 'seen', ChannelType: 'group' } as any, ['Id'] as any);
@@ -313,10 +364,11 @@ test('message.Channel: DisplayName for channel/group uses Name; chat prefers pee
     if (model === 'auth.User') {
       return {
         Search: async (condition: any) => {
-          const id = String(condition?.[2] ?? '');
-          if (id === USER_B) return [{ Id: USER_B, DisplayName: 'Peer User' }];
-          if (id === 'peerlogin') return [{ Id: USER_B, DisplayName: 'Peer Login', Username: 'peerlogin' }];
-          return [{ Id: id, DisplayName: id }];
+          const raw = condition?.[2];
+          const ids = Array.isArray(raw) ? raw.map((item: unknown) => String(item)) : [String(raw ?? '')];
+          if (ids.includes(USER_B)) return [{ Id: USER_B, DisplayName: 'Peer User' }];
+          if (ids.includes('peerlogin')) return [{ Id: USER_B, DisplayName: 'Peer Login', Username: 'peerlogin' }];
+          return ids.map((id: string) => ({ Id: id, DisplayName: id }));
         },
       };
     }

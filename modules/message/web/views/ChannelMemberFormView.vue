@@ -18,10 +18,20 @@ SPDX-License-Identifier: Apache-2.0
     <ChoySection :title="_t('Membership')">
       <ChoyGrid>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="ChannelId" :rules="requiredRules" />
+          <ChoyManyToOneIdField
+            :store="store"
+            prop="ChannelId"
+            :rules="requiredRules"
+            :readonly="({ record }) => !!record?.Id"
+          />
         </ChoyCol>
         <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="UserId" :rules="requiredRules" />
+          <ChoyManyToOneIdField
+            :store="store"
+            prop="UserId"
+            :rules="requiredRules"
+            :readonly="({ record }) => !!record?.Id"
+          />
         </ChoyCol>
         <ChoyCol>
           <ChoyBooleanField :store="store" prop="Folded" />

@@ -18,8 +18,9 @@ import {
   shouldShowPeerUsername,
 } from './chatPanelLabels';
 
-test('humanizeSessionLabel: chat:login:id → login', () => {
-  expect(humanizeSessionLabel('chat:admin:dcd10snhsa6cq8d9rvm0', 'chat')).toBe('admin');
+test('humanizeSessionLabel: chat pair name → Direct message', () => {
+  expect(humanizeSessionLabel('chat:admin:dcd10snhsa6cq8d9rvm0', 'chat')).toBe('Direct message');
+  expect(humanizeSessionLabel('chat:u1:u2', 'chat')).toBe('Direct message');
 });
 
 test('humanizeSessionLabel: opaque chat key → Direct message', () => {
@@ -52,6 +53,8 @@ test('channelTypeLabel: product wording', () => {
   expect(channelTypeLabel('chat')).toBe('Direct message');
   expect(channelTypeLabel('group')).toBe('Group');
   expect(channelTypeLabel('channel')).toBe('Channel');
+  expect(channelTypeLabel('custom')).toBe('custom');
+  expect(channelTypeLabel('')).toBe('Channel');
 });
 
 test('formatChatMessageTime: empty and valid', () => {

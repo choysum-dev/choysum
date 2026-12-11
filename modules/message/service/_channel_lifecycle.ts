@@ -392,18 +392,22 @@ function looksLikeOpaqueUserId(token: string): boolean {
 
 /**
  * Resolve PeerUserId to a real auth.User Id (accepts Id or Username).
- * When auth.User is unavailable (unit fixtures), opaque id-shaped tokens pass through;
- * short login tokens must resolve via Username or are rejected.
+ * Opaque tokens pass through only when auth.User cannot be queried.
+ * A completed lookup with no matching row rejects the token.
  */
 async function resolveAuthUserId(raw: string): Promise<string> {
   const token = normalizeLooseOptionalText(raw) ?? '';
   if (!token) return '';
+  let unavailable = false;
   const lookup = async (condition: unknown): Promise<string> => {
     try {
       const rows = await Channel.sudo(
         async () => {
           const svc = dial('auth.User') as AuthUserLookup;
-          if (!svc || typeof svc.Search !== 'function') return [];
+          if (!svc || typeof svc.Search !== 'function') {
+            unavailable = true;
+            return [];
+          }
           return await svc.Search(condition, { fields: ['Id'], limit: 1 });
         },
         { hint: 'message.Channel.GetOrCreateChat.resolvePeer' }
@@ -411,6 +415,7 @@ async function resolveAuthUserId(raw: string): Promise<string> {
       if (!Array.isArray(rows) || rows.length === 0) return '';
       return normalizeLooseOptionalText(rows[0]?.Id) ?? '';
     } catch {
+      unavailable = true;
       return '';
     }
   };
@@ -418,7 +423,103 @@ async function resolveAuthUserId(raw: string): Promise<string> {
   if (byId) return byId;
   const byUsername = await lookup(['Username', '=', token]);
   if (byUsername) return byUsername;
-  return looksLikeOpaqueUserId(token) ? token : '';
+  if (unavailable && looksLikeOpaqueUserId(token)) return token;
+  return '';
+}
+
+export type SearchChatPeersReq = {
+  Query?: string;
+  Ids?: string[];
+  Limit?: number;
+};
+
+export type ChatPeerDirectoryRow = {
+  Id: string;
+  Username: string;
+  FullName: string;
+  FirstName: string;
+  LastName: string;
+  DisplayName: string;
+};
+
+const CHAT_PEER_DIRECTORY_FIELDS = ['Id', 'Username', 'FullName', 'FirstName', 'LastName', 'DisplayName'] as const;
+
+function escapeLikeLiteral(raw: string): string {
+  return raw.replace(/[\\%_]/g, ch => `\\${ch}`);
+}
+
+function asDirectoryText(value: unknown): string {
+  return value == null ? '' : String(value).trim();
+}
+
+/**
+ * Directory lookup for chat peers. Returns public identity fields only.
+ * Query/suggestion searches exclude the caller; Id lookups keep requested rows for labels.
+ */
+export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPeerDirectoryRow[]> {
+  const selfId = requireSessionUserId('SearchChatPeers');
+  const payload = req && typeof req === 'object' ? req : {};
+  const ids = Array.isArray(payload.Ids)
+    ? [...new Set(payload.Ids.map(item => normalizeLooseOptionalText(item) ?? '').filter(Boolean))].slice(0, 80)
+    : [];
+  const query = String(payload.Query ?? '').trim();
+  const rawLimit = Number(payload.Limit);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 40) : 12;
+
+  let condition: unknown;
+  let searchLimit = limit;
+  if (ids.length > 0) {
+    condition = ['Id', 'in', ids];
+    searchLimit = ids.length;
+  } else if (query) {
+    const pattern = `%${escapeLikeLiteral(query)}%`;
+    condition = {
+      And: [
+        ['Id', '!=', selfId],
+        {
+          Or: [
+            ['Username', 'ilike', pattern],
+            ['FullName', 'ilike', pattern],
+            ['FirstName', 'ilike', pattern],
+            ['LastName', 'ilike', pattern],
+          ],
+        },
+      ],
+    };
+  } else {
+    condition = ['Id', '!=', selfId];
+  }
+
+  const rows = await Channel.sudo(
+    async () => {
+      const svc = dial('auth.User') as {
+        Search?: (condition: unknown, options?: unknown) => Promise<Array<Record<string, unknown>>>;
+      };
+      if (!svc || typeof svc.Search !== 'function') return [];
+      return await svc.Search(condition, {
+        fields: [...CHAT_PEER_DIRECTORY_FIELDS],
+        limit: searchLimit,
+        orderBy: { field: 'Username', order: 'asc' },
+      });
+    },
+    { hint: 'message.Channel.SearchChatPeers' }
+  );
+
+  const out: ChatPeerDirectoryRow[] = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const id = asDirectoryText(row?.Id);
+    if (!id) continue;
+    if (ids.length === 0 && id === selfId) continue;
+    out.push({
+      Id: id,
+      Username: asDirectoryText(row?.Username),
+      FullName: asDirectoryText(row?.FullName),
+      FirstName: asDirectoryText(row?.FirstName),
+      LastName: asDirectoryText(row?.LastName),
+      DisplayName: asDirectoryText(row?.DisplayName),
+    });
+  }
+  return out;
 }
 
 /**

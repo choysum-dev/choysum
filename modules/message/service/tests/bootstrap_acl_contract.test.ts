@@ -163,6 +163,7 @@ const CHANNEL_CLIENT_ALLOW = [
   'message.Channel/Browse',
   'message.Channel/BrowseMany',
   'message.Channel/GetOrCreateChat',
+  'message.Channel/SearchChatPeers',
   'message.Channel/CreateChannel',
   'message.Channel/Join',
   'message.Channel/Leave',
