@@ -11,7 +11,7 @@ import (
 )
 
 func TestSelectLatestCompatibleCatalogVersionEmptyLatestGuard(t *testing.T) {
-	t.Parallel()
+	// Mutates latestCatalogVersionForCompat; keep sequential so parallel filter tests see the real hook.
 
 	item := &sourceregistry.CatalogModule{
 		Name:     "demo",
@@ -32,7 +32,7 @@ func TestSelectLatestCompatibleCatalogVersionEmptyLatestGuard(t *testing.T) {
 }
 
 func TestFilterCatalogModuleClearsEmptyCLIRanges(t *testing.T) {
-	t.Parallel()
+	// Mutates catalogCLIRangesForFilteredVersions; keep sequential so parallel filter tests see the real hook.
 
 	item := &sourceregistry.CatalogModule{
 		Name:     "demo",
