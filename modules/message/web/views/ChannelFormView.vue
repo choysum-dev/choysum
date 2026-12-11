@@ -53,6 +53,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Channel from '@/message/service/models/channel';
@@ -77,14 +78,21 @@ const { _t } = createTranslate('message', { scope: 'web/views/ChannelFormView' }
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = defineProps<{ store?: ModelStore<Channel>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'ChannelFormView');
-const { recordId, viewMode } = props;
+const route = useRoute();
+const viewMode = props.viewMode;
+const recordId = computed(() => {
+  const fromProps = String(props.recordId ?? '').trim();
+  if (fromProps) return fromProps;
+  const param = route.params?.id ?? route.params?.Id;
+  return String(Array.isArray(param) ? param[0] : param ?? '').trim();
+});
 
 function canChannelAction(actionId: string | undefined): boolean {
   const checker = getActionAclChecker();
   if (typeof checker !== 'function') return false;
   if (actionId && !checker(actionId)) return false;
   if (actionId && actionId === channelActions.copy) {
-    const currentId = String(recordId ?? '').trim();
+    const currentId = recordId.value;
     const rows = store.state?.result?.rows ?? [];
     const row = rows.find(
       item => item && typeof item === 'object' && 'Id' in item && String((item as { Id?: unknown }).Id ?? '') === currentId

@@ -35,6 +35,10 @@ test('humanizeSessionLabel: keeps plain channel names', () => {
   expect(humanizeSessionLabel('General', 'channel')).toBe('General');
 });
 
+test('humanizeSessionLabel: group chat: prefix stays visible', () => {
+  expect(humanizeSessionLabel('chat:ops', 'group')).toBe('chat:ops');
+});
+
 test('initialsFromLabel: matches sidebar footer rules', () => {
   expect(initialsFromLabel('Alice Bob')).toBe('AB');
   expect(initialsFromLabel('admin')).toBe('A');

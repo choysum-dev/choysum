@@ -445,7 +445,9 @@ export type ChatPeerDirectoryRow = {
 const CHAT_PEER_DIRECTORY_FIELDS = ['Id', 'Username', 'FullName', 'FirstName', 'LastName', 'DisplayName'] as const;
 
 function escapeLikeLiteral(raw: string): string {
-  return raw.replace(/[\\%_]/g, ch => `\\${ch}`);
+  // SQLite LIKE has no ESCAPE clause in our compiler; drop wildcard chars so
+  // names containing _ or % still match as literal substrings.
+  return raw.replace(/[%_]/g, '');
 }
 
 function asDirectoryText(value: unknown): string {

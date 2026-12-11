@@ -478,13 +478,17 @@ const selfUserId = ref('');
 const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
 let peerSearchTimer: ReturnType<typeof setTimeout> | undefined;
-let activeCompanyId = '';
+let companyScopeKey = '';
 
-function readActiveCompanyId(authStore: {
+function readCompanyScopeKey(authStore: {
   identity?: { metadata?: Record<string, unknown> } | null;
 }): string {
-  const meta = authStore.identity?.metadata;
-  return String(meta?.activeCompanyId ?? '').trim();
+  const meta = authStore.identity?.metadata ?? {};
+  const active = String(meta.activeCompanyId ?? '').trim();
+  const enabled = Array.isArray(meta.enabledCompanyIds)
+    ? meta.enabledCompanyIds.map(value => String(value ?? '').trim()).filter(Boolean).sort().join(',')
+    : '';
+  return `${active}|${enabled}`;
 }
 
 function resetPanelForCompanyScopeChange(): void {
@@ -558,6 +562,7 @@ const threadTimeline = computed(() => buildChatTimeline(messages.value));
 watch(open, next => {
   void onPanelOpenChange(next);
   if (!next) {
+    closePeoplePicker();
     sessionFilter.value = '';
     draft.value = '';
     draftsByChannel.clear();
@@ -587,10 +592,13 @@ watch(
   }
 );
 
+let lastFocusedChannelId = '';
 watch(
   () => [selectedChannelId.value, loadingThread.value] as const,
   async ([channelId, loading]) => {
     if (!channelId || loading) return;
+    if (lastFocusedChannelId === channelId) return;
+    lastFocusedChannelId = channelId;
     await focusDraft();
   }
 );
@@ -685,9 +693,9 @@ async function onSubmitDraft(): Promise<void> {
   composerError.value = '';
   try {
     await postBody(body);
+    draftsByChannel.set(channelId, '');
     if (selectedChannelId.value === channelId && draft.value.trim() === body) {
       draft.value = '';
-      draftsByChannel.set(channelId, '');
     }
     await focusDraft();
   } catch (err) {
@@ -726,16 +734,16 @@ onMounted(async () => {
     selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
     selfUsername.value = String((authStore.currentUser as { Username?: string } | null)?.Username || '').trim();
     if (isAuthenticated.value) void refreshSessions();
-    activeCompanyId = readActiveCompanyId(authStore);
+    companyScopeKey = readCompanyScopeKey(authStore);
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
       selfUsername.value = String(
         (authStore.currentUser as { Username?: string } | null)?.Username || ''
       ).trim();
-      const nextCompanyId = readActiveCompanyId(authStore);
-      if (next && nextCompanyId !== activeCompanyId) {
-        activeCompanyId = nextCompanyId;
+      const nextScopeKey = readCompanyScopeKey(authStore);
+      if (next && nextScopeKey !== companyScopeKey) {
+        companyScopeKey = nextScopeKey;
         if (isAuthenticated.value) resetPanelForCompanyScopeChange();
       }
       if (next && next !== isAuthenticated.value) void refreshSessions();
@@ -743,7 +751,8 @@ onMounted(async () => {
       isAuthenticated.value = next;
       if (!next) {
         open.value = false;
-        activeCompanyId = '';
+        companyScopeKey = '';
+        lastFocusedChannelId = '';
       }
     });
   } catch {

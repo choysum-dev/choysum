@@ -213,7 +213,7 @@ test('useChatPanelController: unread when peer message is ahead of LastSeen', as
 });
 
 test('useChatPanelController: selectSession loads thread authors and LastSeen', async () => {
-  const open = ref(false);
+  const open = ref(true);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
   const ctrl = useChatPanelController({ open, deps, selfUserId });
@@ -436,6 +436,44 @@ test('useChatPanelController: openChatWithPeer keeps picker when selection misse
   expect(ctrl.selectedChannelId.value).not.toBe('c-missing');
 });
 
+test('useChatPanelController: openChatWithPeer keeps picker when thread load fails', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    getOrCreate: async () => ({
+      Id: 'c-new',
+      Name: 'chat-new',
+      DisplayName: 'Bob',
+      ChannelType: 'chat',
+      ChatPairKey: 'u1:u2',
+    }),
+    members: [
+      { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Alice' },
+      { Id: 'm2', ChannelId: 'c-new', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Bob' },
+    ],
+    channels: [
+      { Id: 'c1', Name: 'chat-1', DisplayName: 'Alice', ChannelType: 'chat', ChatPairKey: 'u1:u2' },
+      { Id: 'c-new', Name: 'chat-new', DisplayName: 'Bob', ChannelType: 'chat', ChatPairKey: 'u1:u2' },
+    ],
+  });
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async () => {
+        throw new Error('thread failed');
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  ctrl.showOpenChat.value = true;
+  await ctrl.openChatWithPeer('u2');
+  expect(ctrl.showOpenChat.value).toBe(true);
+  expect(ctrl.selectedChannelId.value).toBe('c-new');
+});
+
 test('useChatPanelController: stale peer search does not overwrite newer results', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
@@ -591,7 +629,7 @@ test('useChatPanelController: refreshThread without selection clears thread', as
 });
 
 test('useChatPanelController: markSeenLatest skips write when already seen', async () => {
-  const open = ref(false);
+  const open = ref(true);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
   const ctrl = useChatPanelController({ open, deps, selfUserId });
@@ -603,8 +641,19 @@ test('useChatPanelController: markSeenLatest skips write when already seen', asy
   expect(ctrl.sessions.value[0]?.unread).toBe(false);
 });
 
-test('useChatPanelController: markSeenLatest ignores update failure', async () => {
+test('useChatPanelController: markSeenLatest skips write when panel closed', async () => {
   const open = ref(false);
+  const selfUserId = ref('u1');
+  const { deps, calls } = makeDeps();
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  expect(ctrl.messages.value.length).toBeGreaterThan(0);
+  expect(calls.updateMember).toBe(0);
+});
+
+test('useChatPanelController: markSeenLatest ignores update failure', async () => {
+  const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
   const original = made.deps.createModelStore as any;

@@ -387,13 +387,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function selectSession(channelId: string): Promise<void> {
+  async function selectSession(channelId: string): Promise<boolean> {
     const session = sessions.value.find(item => item.channelId === channelId);
-    if (!session) return;
+    if (!session) return false;
     selectedChannelId.value = session.channelId;
     selectedMemberId.value = session.memberId;
     panelView.value = 'messages';
-    await refreshThread();
+    return await refreshThread();
   }
 
   function clearSelectedSession(): void {
@@ -402,7 +402,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     messages.value = [];
   }
 
-  async function refreshThread(): Promise<void> {
+  async function refreshThread(): Promise<boolean> {
     const channelId = selectedChannelId.value;
     const memberId = selectedMemberId.value;
     const requestId = ++threadRequestId;
@@ -410,7 +410,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       messages.value = [];
       authorLabels.value = {};
       loadingThread.value = false;
-      return;
+      return true;
     }
     loadingThread.value = true;
     error.value = '';
@@ -419,13 +419,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
         limit: 100,
       });
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       messages.value = Array.isArray(rows) ? rows : [];
       const authorIds = [
         ...new Set(messages.value.map(row => asId(row.AuthorUid)).filter(Boolean)),
       ];
       const usersById = await loadUsersByIdSafe(authorIds);
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       const next: Record<string, string> = {};
       for (const id of authorIds) {
         next[id] = chatUserLabel(usersById.get(id), id);
@@ -435,11 +435,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       }
       authorLabels.value = next;
       await markSeenLatest(channelId, memberId, messages.value);
+      return true;
     } catch (err) {
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       error.value = err instanceof Error ? err.message : String(err);
       messages.value = [];
       authorLabels.value = {};
+      return false;
     } finally {
       if (requestId === threadRequestId) loadingThread.value = false;
     }
@@ -450,6 +452,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     memberId: string,
     rows: ChatMessageRow[]
   ): Promise<void> {
+    if (!options.open.value) return;
     if (selectedChannelId.value !== channelId || selectedMemberId.value !== memberId) return;
     if (!memberId || rows.length === 0) return;
     const latest = latestMessage(rows);
@@ -622,8 +625,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           ];
         }
       }
-      if (channelId) await selectSession(channelId);
-      if (channelId && selectedChannelId.value === channelId) {
+      const loaded = channelId ? await selectSession(channelId) : false;
+      if (loaded && channelId && selectedChannelId.value === channelId) {
         showOpenChat.value = false;
         peerQuery.value = '';
         peerCandidates.value = [];
@@ -644,6 +647,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       // Resume the last open thread when the panel is reopened.
       if (selectedChannelId.value) await refreshThread();
     } else {
+      threadRequestId += 1;
+      loadingThread.value = false;
       showOpenChat.value = false;
       peerQuery.value = '';
       peerCandidates.value = [];

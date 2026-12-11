@@ -12,7 +12,7 @@ export function humanizeSessionLabel(label: unknown, channelType: unknown): stri
   if (!raw) {
     return type === 'chat' ? 'Direct message' : type === 'group' ? 'Group' : 'Channel';
   }
-  if (/^chat:/i.test(raw)) return 'Direct message';
+  if (type === 'chat' && /^chat:/i.test(raw)) return 'Direct message';
   return raw;
 }
 
@@ -102,8 +102,34 @@ export function previewChatBody(body: unknown, maxLen = 72): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!text) return '';
-  if (text.length <= maxLen) return text;
-  return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+  const SegmenterCtor =
+    typeof Intl !== 'undefined'
+      ? (Intl as unknown as {
+          Segmenter?: new (
+            locale?: string,
+            opts?: { granularity: string }
+          ) => { segment: (t: string) => Iterable<{ segment: string }> };
+        }).Segmenter
+      : undefined;
+  if (!SegmenterCtor) {
+    if (text.length <= maxLen) return text;
+    return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+  }
+  let out = '';
+  try {
+    const segmenter = new SegmenterCtor(undefined, { granularity: 'grapheme' });
+    for (const part of segmenter.segment(text)) {
+      const g = part.segment;
+      if (out.length + g.length > Math.max(1, maxLen - 1)) break;
+      out += g;
+    }
+  } catch {
+    if (text.length <= maxLen) return text;
+    return `${text.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+  }
+  if (!out) return '…';
+  if (out === text) return text;
+  return `${out.trimEnd()}…`;
 }
 
 /**
