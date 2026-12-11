@@ -5,6 +5,7 @@ package sync
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -156,6 +157,48 @@ msgstr ""
 	}
 	if _, err := SyncModulePo(root, "demo", "zh_CN"); err == nil || !strings.Contains(err.Error(), "zh_CN.po") {
 		t.Fatalf("po path that is a directory: %v", err)
+	}
+}
+
+func TestAppendMissingAsObsoleteSkipsHeaderEntry(t *testing.T) {
+	t.Parallel()
+	header := po.Entry{Msgid: "", Msgstr: "Language: zh_CN\n"}
+	byKey := map[string]po.Entry{
+		header.Key(): header,
+		"x":            {Msgctxt: "a", Msgid: "gone", Msgstr: "old"},
+	}
+	out, n := appendMissingAsObsolete(byKey, map[string]struct{}{"active": {}}, nil)
+	if n != 1 || len(out) != 1 || !out[0].Obsolete {
+		t.Fatalf("obsolete=%d out=%#v", n, out)
+	}
+}
+
+func TestSyncModulePoMkdirAndWriteFailures(t *testing.T) {
+	root := t.TempDir()
+	i18nDir := filepath.Join(root, "i18n")
+	if err := os.MkdirAll(i18nDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(i18nDir, "demo.pot"), []byte(`msgctxt "a@t"
+msgid "Hi"
+msgstr ""
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	origMkdir := syncMkdirAll
+	t.Cleanup(func() { syncMkdirAll = origMkdir })
+	syncMkdirAll = func(string, os.FileMode) error { return os.ErrPermission }
+	if _, err := SyncModulePo(root, "demo", "zh_CN"); !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	syncMkdirAll = origMkdir
+	origWrite := syncWritePO
+	t.Cleanup(func() { syncWritePO = origWrite })
+	syncWritePO = func(io.Writer, []po.Entry) error { return os.ErrInvalid }
+	if _, err := SyncModulePo(root, "demo", "zh_CN"); !errors.Is(err, os.ErrInvalid) {
+		t.Fatalf("write: %v", err)
 	}
 }
 

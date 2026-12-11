@@ -29,9 +29,6 @@ func outgoingContextForAuthRPC(ctx context.Context) context.Context {
 		md.Set("x-choysum-depth", "1")
 	}
 
-	if len(md) == 0 {
-		return ctx
-	}
 	return metadata.NewOutgoingContext(ctx, md)
 }
 

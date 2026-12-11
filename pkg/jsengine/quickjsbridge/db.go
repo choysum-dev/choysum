@@ -17,6 +17,19 @@ import (
 	"github.com/choysum-dev/choysum/pkg/jsengine/quickjsengine"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
+)
+
+// Tests may override DB scan/exec and deadlock wait to force retry branches.
+var (
+	dbSessionRawScan = func(session *scope.Session, dest any, sql string, params ...interface{}) error {
+		return session.Raw(sql, params...).Scan(dest).Error
+	}
+	dbSessionExec = func(session *scope.Session, sql string, params ...interface{}) *gorm.DB {
+		return session.Exec(sql, params...)
+	}
+	dbWaitForDeadlockRetry = waitForDeadlockRetry
+	dbJSONMarshal          = json.Marshal
 )
 
 func normalizeDBParams(params []interface{}) ([]interface{}, error) {
@@ -76,9 +89,6 @@ func decodeBase64DBParam(input string) ([]byte, error) {
 			return r
 		}
 	}, trimmed)
-	if compact == "" {
-		return []byte{}, nil
-	}
 
 	decoders := []*base64.Encoding{
 		base64.StdEncoding,
@@ -134,7 +144,7 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 	var results []map[string]interface{}
 	maxDeadlockRetries := maxDeadlockRetriesForDialect(dialect)
 	for attempt := 0; attempt < maxDeadlockRetries; attempt++ {
-		err := session.Raw(sql, params...).Scan(&results).Error
+		err := dbSessionRawScan(session, &results, sql, params...)
 		if err == nil {
 			break
 		}
@@ -144,7 +154,7 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 		}
 		sleep := deadlockRetrySleep(dialect, attempt)
 		logger.Warn("db query deadlock retry", "error", err, "attempt", attempt+1, "sleep", sleep)
-		if waitErr := waitForDeadlockRetry(session, sleep); waitErr != nil {
+		if waitErr := dbWaitForDeadlockRetry(session, sleep); waitErr != nil {
 			logger.Warn("db query deadlock retry canceled", "error", waitErr, "attempt", attempt+1)
 			return ctx.ThrowError(waitErr)
 		}
@@ -154,7 +164,7 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 		results = []map[string]interface{}{}
 	}
 
-	jsonData, err := json.Marshal(results)
+	jsonData, err := dbJSONMarshal(results)
 	if err != nil {
 		logger.Error("db query result marshal failed", "error", err)
 		return ctx.ThrowError(err)
@@ -167,7 +177,7 @@ func queryAsyncFactory(engine *quickjsengine.QuickjsEngine, logger *slog.Logger)
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
 			ret := performQuery(ctx, engine, args, logger)
-			if ret.IsError() {
+			if ret.IsError() || ret.IsException() {
 				reject(ret)
 			} else {
 				resolve(ret)
@@ -202,7 +212,7 @@ func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, a
 	var rowsAffected int64
 	maxDeadlockRetries := maxDeadlockRetriesForDialect(dialect)
 	for attempt := 0; attempt < maxDeadlockRetries; attempt++ {
-		tx := session.Exec(sql, params...)
+		tx := dbSessionExec(session, sql, params...)
 		if tx.Error == nil {
 			rowsAffected = tx.RowsAffected
 			break
@@ -213,13 +223,13 @@ func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, a
 		}
 		sleep := deadlockRetrySleep(dialect, attempt)
 		logger.Warn("db execute deadlock retry", "error", tx.Error, "attempt", attempt+1, "sleep", sleep)
-		if waitErr := waitForDeadlockRetry(session, sleep); waitErr != nil {
+		if waitErr := dbWaitForDeadlockRetry(session, sleep); waitErr != nil {
 			logger.Warn("db execute deadlock retry canceled", "error", waitErr, "attempt", attempt+1)
 			return ctx.ThrowError(waitErr)
 		}
 	}
 
-	jsonData, err := json.Marshal(map[string]interface{}{"LastInsertId": nil, "RowsAffected": rowsAffected})
+	jsonData, err := dbJSONMarshal(map[string]interface{}{"LastInsertId": nil, "RowsAffected": rowsAffected})
 	if err != nil {
 		logger.Error("db execute result marshal failed", "error", err)
 		return ctx.ThrowError(err)
@@ -232,7 +242,7 @@ func executeAsyncFactory(engine *quickjsengine.QuickjsEngine, logger *slog.Logge
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
 			ret := performExecute(ctx, engine, args, logger)
-			if ret.IsError() {
+			if ret.IsError() || ret.IsException() {
 				reject(ret)
 			} else {
 				resolve(ret)
@@ -253,8 +263,6 @@ func isDeadlockErr(err error, dialect string) bool {
 		return true
 	}
 	switch dialect {
-	case "postgres", "postgresql":
-		return strings.Contains(message, "sqlstate 40p01")
 	case "mysql", "mariadb":
 		return strings.Contains(message, "errno 1213") ||
 			strings.Contains(message, "error 1213") ||
@@ -265,6 +273,7 @@ func isDeadlockErr(err error, dialect string) bool {
 			strings.Contains(message, "database is busy") ||
 			strings.Contains(message, "locking protocol")
 	default:
+		// postgres/postgresql deadlock forms are handled by the global checks above.
 		return false
 	}
 }
@@ -399,7 +408,7 @@ func savepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngine, logger
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
 			ret := performSavepoint(ctx, engine, args, logger)
-			if ret.IsError() {
+			if ret.IsError() || ret.IsException() {
 				reject(ret)
 			} else {
 				resolve(ret)
@@ -430,7 +439,7 @@ func rollbackToSavepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngi
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
 			ret := performRollbackToSavepoint(ctx, engine, args, logger)
-			if ret.IsError() {
+			if ret.IsError() || ret.IsException() {
 				reject(ret)
 			} else {
 				resolve(ret)
@@ -461,7 +470,7 @@ func releaseSavepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngine,
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
 			ret := performReleaseSavepoint(ctx, engine, args, logger)
-			if ret.IsError() {
+			if ret.IsError() || ret.IsException() {
 				reject(ret)
 			} else {
 				resolve(ret)

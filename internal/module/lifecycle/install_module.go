@@ -121,10 +121,15 @@ func InstallModule(ctx context.Context, runtimeScope scope.Scope, compilerExecut
 	if installScope == nil {
 		installScope = runtimeScope
 	}
-	return NewService(installScope, compilerExecutor, opts...).Install(installCtx, InstallRequest{
+	return runInstallModuleService(installScope, compilerExecutor, installCtx, InstallRequest{
 		Name:            prepared.RootName,
 		WithDemo:        req.WithDemo,
 		SkipWebShell:    req.SkipWebShell,
 		WebShellProfile: req.WebShellProfile,
-	})
+	}, opts...)
+}
+
+// runInstallModuleService is Service.Install; tests may stub the final install hop.
+var runInstallModuleService = func(installScope scope.Scope, compilerExecutor jsexecutor.ScriptExecutor, installCtx context.Context, req InstallRequest, opts ...Option) error {
+	return NewService(installScope, compilerExecutor, opts...).Install(installCtx, req)
 }

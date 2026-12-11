@@ -51,4 +51,13 @@ func TestWithCompilerFsExposesFileHelpers(t *testing.T) {
 	if !strings.Contains(errText, "missing-file") {
 		t.Fatalf("expected readFile error to mention missing file, got %q", errText)
 	}
+
+	brokenLink := filepath.Join(tempDir, "broken-link")
+	if err := os.Symlink(filepath.Join(tempDir, "missing-target"), brokenLink); err != nil {
+		t.Fatalf("Symlink broken link: %v", err)
+	}
+	realpathErr := evalString(t, engine, "(() => { try { compilerFs.realpath("+strconv.Quote(brokenLink)+"); return ''; } catch (e) { return String(e); } })()")
+	if realpathErr == "" {
+		t.Fatal("expected realpath error for broken symlink")
+	}
 }

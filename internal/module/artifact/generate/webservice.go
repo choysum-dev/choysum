@@ -7,13 +7,11 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"text/template"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/ettle/strcase"
@@ -97,12 +95,12 @@ func (g *webServiceGenerator) generate(app *meta.Application) ([]*module.Generat
 		modulesWebDir = webDir
 	}
 	webOutDir, _ := filepath.Abs(modulesWebDir)
-	if err := os.MkdirAll(webOutDir, 0755); err != nil {
+	if err := osMkdirAllFn(webOutDir, 0755); err != nil {
 		return nil, err
 	}
 
 	webServiceTsPath := filepath.Join(webOutDir, "service.ts")
-	if err := staging.WriteFileAtomic(webServiceTsPath, webBuf.Bytes(), 0o644); err != nil {
+	if err := stagingWriteFileAtomicFn(webServiceTsPath, webBuf.Bytes(), 0o644); err != nil {
 		return nil, err
 	}
 	OutPaths = append(OutPaths, webServiceTsPath)
@@ -110,7 +108,7 @@ func (g *webServiceGenerator) generate(app *meta.Application) ([]*module.Generat
 	// Generate index.ts
 	indexContent := "export * from './service';\nexport * from './stores';\n"
 	indexPath := filepath.Join(webOutDir, "index.ts")
-	if err := staging.WriteFileAtomic(indexPath, []byte(indexContent), 0o644); err != nil {
+	if err := stagingWriteFileAtomicFn(indexPath, []byte(indexContent), 0o644); err != nil {
 		return nil, err
 	}
 	OutPaths = append(OutPaths, indexPath)

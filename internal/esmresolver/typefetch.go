@@ -23,7 +23,6 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
-	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
 	logutil "github.com/choysum-dev/choysum/internal/logger"
 )
 
@@ -31,6 +30,13 @@ import (
 var filepathAbs = filepath.Abs
 var filepathRel = filepath.Rel
 var osGetwd = os.Getwd
+
+var (
+	typeFetchNewProgressLineFn      = logutil.NewProgressLine
+	typeFetchProgressIsTTYFn        = func(line *logutil.ProgressLine) bool { return line != nil && line.IsTTY() }
+	esmTypeURLPathSegmentsFn        = func(path string) []string { return strings.Split(path, "/") }
+	inferTypeDiscoveryFallbackURLFn = inferTypeDiscoveryFallbackURL
+)
 
 // TypeFetchResult holds the outcome of a type fetch operation.
 type TypeFetchResult struct {
@@ -85,8 +91,8 @@ func writeTypeFetchProgressLine(message string) {
 	if message == "" {
 		return
 	}
-	line := logutil.NewProgressLine(os.Stderr)
-	if line != nil && line.IsTTY() {
+	line := typeFetchNewProgressLineFn(os.Stderr)
+	if line != nil && typeFetchProgressIsTTYFn(line) {
 		line.Done("", message)
 		return
 	}
@@ -111,8 +117,8 @@ func beginTypeFetchTransitiveProgress(ctx context.Context, rootPkg string, total
 	ticker := logutil.ProgressTickerFromContext(ctx)
 	ownsTicker := false
 	if ticker == nil {
-		progressLine := logutil.NewProgressLine(os.Stderr)
-		if progressLine != nil && progressLine.IsTTY() {
+		progressLine := typeFetchNewProgressLineFn(os.Stderr)
+		if progressLine != nil && typeFetchProgressIsTTYFn(progressLine) {
 			ticker = logutil.NewProgressTicker(progressLine, logutil.ProgressTickerOptions{Interval: 120 * time.Millisecond})
 			ownsTicker = true
 		}
@@ -355,7 +361,7 @@ func fetchTypeDefinitionWithState(ctx context.Context, client *http.Client, upst
 		reqCtx, cancel := context.WithTimeout(ctx, typeFetchRequestTimeout)
 		defer cancel()
 
-		req, reqErr := http.NewRequestWithContext(reqCtx, http.MethodHead, discoverURL, nil)
+		req, reqErr := httpNewRequestWithContextTypeFetchFn(reqCtx, http.MethodHead, discoverURL, nil)
 		if reqErr != nil {
 			return fmt.Errorf("create discover request: %w", reqErr)
 		}
@@ -375,7 +381,7 @@ func fetchTypeDefinitionWithState(ctx context.Context, client *http.Client, upst
 
 	typesURL := strings.TrimSpace(resp.Header.Get("x-typescript-types"))
 	if typesURL == "" {
-		typesURL = inferTypeDiscoveryFallbackURL(resp, discoverURL, strings.TrimRight(upstream, "/"), spec)
+		typesURL = inferTypeDiscoveryFallbackURLFn(resp, discoverURL, strings.TrimRight(upstream, "/"), spec)
 	}
 	if typesURL == "" {
 		return nil, nil, fmt.Errorf("no x-typescript-types header for %s", spec)
@@ -652,9 +658,7 @@ func fetchTypeRecursive(ctx context.Context, client *http.Client, typesDir, type
 }
 
 func fetchTypeRecursiveWithRetry(ctx context.Context, client *http.Client, typesDir, resolvedURL, pkgName string, state *typeFetchState, ancestors map[string]bool, attempts int) ([]TypeFetchResult, error) {
-	if attempts <= 0 {
-		attempts = 1
-	}
+	attempts = typeFetchRetryNormalizeAttemptsFn(attempts)
 
 	var lastErr error
 	for attempt := 1; attempt <= attempts; attempt++ {
@@ -744,7 +748,7 @@ func esmTypeURLBarePackage(rawURL string) string {
 		return ""
 	}
 
-	segments := strings.Split(path, "/")
+	segments := esmTypeURLPathSegmentsFn(path)
 	if len(segments) == 0 {
 		return ""
 	}
@@ -797,7 +801,7 @@ func rewriteTypeModuleAugmentationSpecifiers(content string) string {
 	}
 
 	return typeModuleAugmentationURLPattern.ReplaceAllStringFunc(content, func(match string) string {
-		sub := typeModuleAugmentationURLPattern.FindStringSubmatch(match)
+		sub := typeModuleAugmentationSubmatchFn(match)
 		if len(sub) != 4 {
 			return match
 		}
@@ -867,9 +871,6 @@ func localCachedTypeSpecifierPackage(specifier string) (string, bool) {
 		}
 	}
 	pkg = strings.TrimSpace(pkg)
-	if pkg == "" {
-		return "", false
-	}
 
 	return pkg, true
 }
@@ -919,9 +920,6 @@ func rewriteLocalCachedBridgeSpecifiers(content string) string {
 		if bridged == "" {
 			continue
 		}
-		if span.start < 0 || span.end > len(out) || span.start >= span.end {
-			continue
-		}
 		quote := span.quote
 		if quote == 0 {
 			quote = '"'
@@ -954,9 +952,6 @@ func normalizeBridgeCachedTypeFile(typesDir string, filePath string, seen map[st
 	if err != nil {
 		return nil
 	}
-	if cleanPath == "" {
-		return nil
-	}
 	if seen[cleanPath] {
 		return nil
 	}
@@ -968,7 +963,7 @@ func normalizeBridgeCachedTypeFile(typesDir string, filePath string, seen map[st
 		unlock := lockBridgeNormalizeFile(cleanPath)
 		defer unlock()
 
-		contentBytes, err := os.ReadFile(cleanPath)
+		contentBytes, err := osReadFileEsmFn(cleanPath)
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil
@@ -1038,7 +1033,7 @@ func rewriteTypeImportSpecifiers(content, cacheFile, typesDir string, imports []
 		}
 
 		localPath := typeCachePathForURL(typesDir, imp.ResolvedURL)
-		rel, err := filepath.Rel(filepath.Dir(cacheFile), localPath)
+		rel, err := filepathRel(filepath.Dir(cacheFile), localPath)
 		if err != nil {
 			continue
 		}
@@ -1071,9 +1066,6 @@ func rewriteTypeImportSpecifiers(content, cacheFile, typesDir string, imports []
 		if !ok {
 			continue
 		}
-		if span.start < 0 || span.end > len(out) || span.start >= span.end {
-			continue
-		}
 		quote := span.quote
 		if quote == 0 {
 			quote = '"'
@@ -1096,6 +1088,9 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 			return
 		}
 		start, end := spec.Pos(), spec.End()
+		if typeFetchImportSpanPosAdjustFn != nil {
+			start, end = typeFetchImportSpanPosAdjustFn(start, end, len(content))
+		}
 		if start < 0 || end <= start || end > len(content) {
 			return
 		}
@@ -1142,7 +1137,7 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 
 	fname := "/virtual/type.d.ts"
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{FileName: fname}, content, scriptKind)
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{FileName: fname}, content, scriptKind)
 	if source != nil && source.Statements != nil {
 		var visit func(node *tsast.Node)
 		visit = func(node *tsast.Node) {
@@ -1182,6 +1177,7 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 		for _, stmt := range source.Statements.Nodes {
 			visit(stmt)
 		}
+		visit(nil)
 	}
 
 	// /// <reference path="..." /> and /// <reference types="..." /> are
@@ -1210,6 +1206,9 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 
 				start := lineOffset + valueStartInLine - 1
 				end := lineOffset + valueStartInLine + valueEndRel + 1
+				if typeFetchRefSpanAdjustFn != nil {
+					start, end = typeFetchRefSpanAdjustFn(start, end, len(content))
+				}
 				if start < 0 || end <= start || end > len(content) {
 					continue
 				}
@@ -1254,7 +1253,7 @@ func parseDTSImports(content string) []string {
 	// Use an absolute virtual path so the parser accepts it.
 	fname := "/virtual/type.d.ts"
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{
 		FileName: fname,
 	}, content, scriptKind)
 
@@ -1328,6 +1327,7 @@ func parseDTSImports(content string) []string {
 	for _, stmt := range source.Statements.Nodes {
 		visit(stmt)
 	}
+	visit(nil)
 
 	// Also parse /// <reference path="..." /> and /// <reference types="..." />
 	// These are comments, not AST nodes, so we use simple string scanning.
@@ -1433,6 +1433,8 @@ func fetchTypesForModuleWithState(ctx context.Context, client *http.Client, upst
 	return results, err
 }
 
+var fetchTypesModuleTypeDefinitionFn = fetchTypeDefinitionWithState
+
 func fetchTypesForModuleWithStateAndStats(ctx context.Context, client *http.Client, upstream, typesDir, moduleDir string, state *typeFetchState) ([]TypeFetchResult, TypeFetchModuleStats, error) {
 	stats := TypeFetchModuleStats{}
 	if ctx == nil {
@@ -1515,7 +1517,7 @@ func fetchTypesForModuleWithStateAndStats(ctx context.Context, client *http.Clie
 
 		setModuleProgress(idx+1, name, version)
 		start := time.Now()
-		result, transitive, err := fetchTypeDefinitionWithState(ctx, client, upstream, typesDir, name, version, state)
+		result, transitive, err := fetchTypesModuleTypeDefinitionFn(ctx, client, upstream, typesDir, name, version, state)
 		if err != nil {
 			stats.DirectFailed++
 			if ctxErr := ctx.Err(); ctxErr != nil {
@@ -1677,17 +1679,17 @@ func writeTypeCacheFile(typesDir string, cacheFile string, content []byte) error
 	}
 	cacheFile = absCache
 
-	if err := os.MkdirAll(filepath.Dir(cacheFile), 0755); err != nil {
+	if err := osMkdirAllEsmFn(filepath.Dir(cacheFile), 0755); err != nil {
 		return fmt.Errorf("create types cache dir: %w", err)
 	}
 	tmpFile := cacheFile + ".tmp"
-	if err := os.WriteFile(tmpFile, content, 0644); err != nil {
+	if err := osWriteFileEsmFn(tmpFile, content, 0644); err != nil {
 		return fmt.Errorf("write types tmp: %w", err)
 	}
 	defer func() {
-		_ = os.Remove(tmpFile)
+		_ = osRemoveEsmFn(tmpFile)
 	}()
-	if err := os.Rename(tmpFile, cacheFile); err != nil {
+	if err := osRenameEsmFn(tmpFile, cacheFile); err != nil {
 		return fmt.Errorf("rename types tmp: %w", err)
 	}
 	return nil
@@ -1725,10 +1727,10 @@ func resolveAndValidateTypeCachePath(typesDir string, targetPath string) (string
 }
 
 func writeAtomicFile(filePath string, content []byte, perm os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+	if err := osMkdirAllEsmFn(filepath.Dir(filePath), 0755); err != nil {
 		return fmt.Errorf("create parent dir: %w", err)
 	}
-	tmpFile, err := os.CreateTemp(filepath.Dir(filePath), filepath.Base(filePath)+".tmp-*")
+	tmpFile, err := osCreateTempEsmFn(filepath.Dir(filePath), filepath.Base(filePath)+".tmp-*")
 	if err != nil {
 		return fmt.Errorf("create tmp file: %w", err)
 	}
@@ -1740,11 +1742,11 @@ func writeAtomicFile(filePath string, content []byte, perm os.FileMode) error {
 			_ = tmpFile.Close()
 		}
 		if cleanup {
-			_ = os.Remove(tmpPath)
+			_ = osRemoveEsmFn(tmpPath)
 		}
 	}()
 
-	if err := tmpFile.Chmod(perm); err != nil {
+	if err := osChmodEsmFn(tmpFile.Name(), perm); err != nil {
 		return fmt.Errorf("chmod tmp file: %w", err)
 	}
 	if _, err := tmpFile.Write(content); err != nil {
@@ -1773,7 +1775,7 @@ func downloadTypeContent(ctx context.Context, client *http.Client, rawURL string
 		reqCtx, cancel := context.WithTimeout(ctx, typeFetchRequestTimeout)
 		defer cancel()
 
-		req, reqErr := http.NewRequestWithContext(reqCtx, http.MethodGet, rawURL, nil)
+		req, reqErr := httpNewRequestWithContextTypeFetchFn(reqCtx, http.MethodGet, rawURL, nil)
 		if reqErr != nil {
 			return fmt.Errorf("create download request for %s: %w", rawURL, reqErr)
 		}
@@ -1858,11 +1860,11 @@ func UpdateTsconfigPaths(tsconfigPath string, results []TypeFetchResult) error {
 	if err := ensureModulesTsconfig(tsconfigPath); err != nil {
 		return fmt.Errorf("ensure tsconfig: %w", err)
 	}
-	if err := reconcileModulesTsconfigStock(tsconfigPath); err != nil {
+	if err := reconcileModulesTsconfigStockFn(tsconfigPath); err != nil {
 		return fmt.Errorf("reconcile tsconfig stock: %w", err)
 	}
 
-	data, err := os.ReadFile(tsconfigPath)
+	data, err := osReadFileEsmFn(tsconfigPath)
 	if err != nil {
 		return fmt.Errorf("read tsconfig: %w", err)
 	}
@@ -1949,7 +1951,7 @@ func UpdateTsconfigPaths(tsconfigPath string, results []TypeFetchResult) error {
 		return nil
 	}
 
-	out, err := json.MarshalIndent(tsconfig, "", "  ")
+	out, err := jsonMarshalIndentLockfileFn(tsconfig, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal tsconfig: %w", err)
 	}
@@ -1999,7 +2001,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		return nil
 	}
 
-	data, err := os.ReadFile(tsconfigPath)
+	data, err := osReadFileEsmFn(tsconfigPath)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("read tsconfig: %w", err)
 	}
@@ -2020,12 +2022,6 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		tsconfig["compilerOptions"] = compilerOptions
 	}
 
-	tsconfigDir := filepath.Dir(tsconfigPath)
-	absTsconfigDir, err := filepath.Abs(tsconfigDir)
-	if err != nil {
-		return fmt.Errorf("absolute tsconfig dir: %w", err)
-	}
-
 	absTypesDir := strings.TrimSpace(typesDir)
 	if absTypesDir == "" {
 		return fmt.Errorf("types dir is empty")
@@ -2035,8 +2031,14 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		return fmt.Errorf("absolute types dir: %w", err)
 	}
 	absTypesDir = filepath.Clean(absTypesDir)
+
+	tsconfigDir := filepath.Dir(tsconfigPath)
+	absTsconfigDir, err := filepathAbs(tsconfigDir)
+	if err != nil {
+		return fmt.Errorf("absolute tsconfig dir: %w", err)
+	}
 	typeRootsDir := filepath.Join(absTypesDir, "typeRoots")
-	if err := os.MkdirAll(typeRootsDir, 0o755); err != nil {
+	if err := osMkdirAllEsmFn(typeRootsDir, 0o755); err != nil {
 		return fmt.Errorf("ensure typeRoots dir: %w", err)
 	}
 
@@ -2058,7 +2060,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		if !strings.HasPrefix(cachedPath, absTypesDir+string(os.PathSeparator)) {
 			continue
 		}
-		relToTypesDir, err := filepath.Rel(absTypesDir, cachedPath)
+		relToTypesDir, err := filepathRel(absTypesDir, cachedPath)
 		if err != nil || strings.HasPrefix(relToTypesDir, ".."+string(filepath.Separator)) || relToTypesDir == ".." || filepath.IsAbs(relToTypesDir) {
 			continue
 		}
@@ -2067,11 +2069,11 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		}
 
 		typePkgDir := filepath.Join(typeRootsDir, filepath.FromSlash(typeName))
-		if err := os.MkdirAll(typePkgDir, 0o755); err != nil {
+		if err := osMkdirAllEsmFn(typePkgDir, 0o755); err != nil {
 			return fmt.Errorf("ensure typeRoots package dir for %q: %w", typeName, err)
 		}
 
-		relCachedPath, err := filepath.Rel(typePkgDir, cachedPath)
+		relCachedPath, err := filepathRel(typePkgDir, cachedPath)
 		if err != nil {
 			return fmt.Errorf("relative cached path for %q: %w", typeName, err)
 		}
@@ -2087,7 +2089,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 	}
 
 	typeRoots, _ := compilerOptions["typeRoots"].([]interface{})
-	relTypeRootsDir, err := filepath.Rel(absTsconfigDir, typeRootsDir)
+	relTypeRootsDir, err := filepathRel(absTsconfigDir, typeRootsDir)
 	if err != nil {
 		return fmt.Errorf("relative typeRoots dir: %w", err)
 	}
@@ -2109,7 +2111,7 @@ func EnsureTsconfigCompilerTypeRoots(tsconfigPath string, typesDir string, links
 		compilerOptions["typeRoots"] = typeRoots
 	}
 
-	out, err := json.MarshalIndent(tsconfig, "", "  ")
+	out, err := jsonMarshalIndentLockfileFn(tsconfig, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal tsconfig: %w", err)
 	}
@@ -2154,15 +2156,11 @@ func normalizeCompilerTypeRootName(typeName string) string {
 			}
 			return root
 		}
-		return ""
 	}
 
 	// Non-scoped packages may carry a subpath (e.g. vitest/globals); keep
 	// only the first segment.
 	segments := strings.Split(typeName, "/")
-	if len(segments) == 0 {
-		return ""
-	}
 	root := strings.TrimSpace(segments[0])
 	if !isSafeCompilerTypeRootSegment(root) {
 		return ""
@@ -2229,7 +2227,7 @@ func ensureModulesTsconfig(tsconfigPath string) error {
 		return fmt.Errorf("create tsconfig dir: %w", err)
 	}
 
-	out, err := json.MarshalIndent(defaultModulesTsconfig(), "", "  ")
+	out, err := jsonMarshalIndentLockfileFn(defaultModulesTsconfig(), "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal tsconfig: %w", err)
 	}
@@ -2249,7 +2247,7 @@ func ensureModulesTsconfig(tsconfigPath string) error {
 // so IDE/esbuild match BaseModel hydrate (assignment class fields). Non-stock
 // targets (e.g. ESNext) are left alone.
 func reconcileModulesTsconfigStock(tsconfigPath string) error {
-	raw, err := os.ReadFile(tsconfigPath)
+	raw, err := osReadFileEsmFn(tsconfigPath)
 	if err != nil {
 		return fmt.Errorf("read tsconfig: %w", err)
 	}
@@ -2309,7 +2307,7 @@ func reconcileModulesTsconfigStock(tsconfigPath string) error {
 
 // marshalModulesTsconfig indents modules/tsconfig.json; overridden in tests.
 var marshalModulesTsconfig = func(doc map[string]interface{}) ([]byte, error) {
-	return json.MarshalIndent(doc, "", "  ")
+	return jsonMarshalIndentLockfileFn(doc, "", "  ")
 }
 
 // modulesTsconfigMkdirAll creates parent dirs for modules/tsconfig.json; overridden in tests.

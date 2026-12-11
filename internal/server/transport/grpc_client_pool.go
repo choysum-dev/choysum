@@ -20,6 +20,12 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+// Test seams (overridden in unit tests).
+var (
+	grpcPoolNewClient    = grpc.NewClient
+	grpcPoolAfterDialHook func(*GRPCClientPool)
+)
+
 type GRPCClientPoolOptions struct {
 	Registry      registry.Registry
 	Address       string
@@ -128,9 +134,12 @@ func (p *GRPCClientPool) Dial(ctx context.Context, serviceName string) (*grpc.Cl
 		)
 	}
 
-	cc, err := grpc.NewClient(target, dialOptions...)
+	cc, err := grpcPoolNewClient(target, dialOptions...)
 	if err != nil {
 		return nil, err
+	}
+	if grpcPoolAfterDialHook != nil {
+		grpcPoolAfterDialHook(p)
 	}
 
 	p.mu.Lock()

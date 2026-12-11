@@ -21,6 +21,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 func TestMapDocumentErrorCodeFromRPC(t *testing.T) {
@@ -671,9 +672,15 @@ func TestResolveDownloadContentParsingEdges(t *testing.T) {
 	cases := []struct {
 		name    string
 		result  map[string]any
+		setup   func(*gatewayDocumentAttachmentFixture)
 		wantErr string
 		check   func(t *testing.T, got resolveDownloadContentResult)
 	}{
+		{
+			name:  "missing result payload",
+			setup: func(f *gatewayDocumentAttachmentFixture) { f.resolveOmitResultBody = true },
+			wantErr: "missing result payload",
+		},
 		{
 			name:    "missing ticket",
 			result:  map[string]any{"sizeBytes": int64(1)},
@@ -734,6 +741,9 @@ func TestResolveDownloadContentParsingEdges(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			docFixture := newGatewayDocumentAttachmentFixture()
 			docFixture.resolveResult = tc.result
+			if tc.setup != nil {
+				tc.setup(docFixture)
+			}
 			dialer := newGatewayDocumentDialer(t, docFixture)
 			ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
@@ -828,6 +838,65 @@ func TestBindingContentHandlerNilOpenBody(t *testing.T) {
 	bindingContentHandler(rr, req, runtimeScope)
 	if rr.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestCallDocumentRPCMethodResponseMapError(t *testing.T) {
+	prev := documentRPCResponseToMap
+	documentRPCResponseToMapMu.Lock()
+	documentRPCResponseToMap = func(protoreflect.Message) (map[string]any, error) {
+		return nil, errors.New("map failed")
+	}
+	documentRPCResponseToMapMu.Unlock()
+	t.Cleanup(func() {
+		documentRPCResponseToMapMu.Lock()
+		documentRPCResponseToMap = prev
+		documentRPCResponseToMapMu.Unlock()
+	})
+
+	docFixture := newGatewayDocumentAttachmentFixture()
+	dialer := newGatewayDocumentDialer(t, docFixture)
+	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
+
+	_, err := callDocumentAttachmentBindingMethod(ctx, documentResolveDownloadContentMethod, map[string]any{
+		"req": map[string]any{"attachmentBindingId": "b1"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "convert document rpc response") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestBindingContentHandlerChinesePercentEncodedPath(t *testing.T) {
+	runtimeScope := newGatewayTestScope(t)
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.resolveResult = map[string]any{
+		"payloadReadTicket": "ticket",
+		"sizeBytes":         int64(3),
+		"mimeType":          "image/png",
+		"fileName":          "截屏2026-09-30 13.45.31 (2).png",
+	}
+	dialer := newGatewayDocumentDialer(t, docFixture)
+
+	prev := payloadOpenFunc
+	payloadOpenFunc = func(ctx context.Context, runtimeScope scope.Scope, req payloadOpenRequest) (payloadOpenResult, error) {
+		return payloadOpenResult{body: io.NopCloser(strings.NewReader("PNG")), sizeBytes: 3}, nil
+	}
+	t.Cleanup(func() { payloadOpenFunc = prev })
+
+	bindingID := "绑定-%E7%99%BE"
+	req := httptest.NewRequest(http.MethodGet, documentBindingContentPrefix+bindingID+"/content", nil)
+	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{userID: "u1"})
+	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
+	req = req.WithContext(ctx)
+
+	rr := httptest.NewRecorder()
+	bindingContentHandler(rr, req, runtimeScope)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
+	}
+	disposition := rr.Header().Get("Content-Disposition")
+	if !strings.Contains(disposition, "filename*=") {
+		t.Fatalf("expected RFC 5987 filename* for Chinese name, got %q", disposition)
 	}
 }
 

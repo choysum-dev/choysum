@@ -11,6 +11,10 @@ import (
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
+var translateBindingsMatchIndicesFn = func(re *regexp.Regexp, s string) [][]int {
+	return re.FindAllStringSubmatchIndex(s, -1)
+}
+
 var (
 	termReferenceCallPattern     = regexp.MustCompile(`(?s)^([A-Za-z_$][\w$]*)\s*\(\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|` + "`[^`]*`" + `)(?:\s*,\s*\{(.*?)\})?\s*\)$`)
 	referenceScopePattern        = regexp.MustCompile(`\bscope\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|` + "`[^`]*`" + `)`)
@@ -91,7 +95,7 @@ func ParseTranslateBindings(source string) map[string]TranslateBinding {
 	}
 
 	createPattern := regexp.MustCompile(`(?s)\bconst\s*\{([^}]+)\}\s*=\s*createTranslate\s*\(`)
-	for _, loc := range createPattern.FindAllStringSubmatchIndex(source, -1) {
+	for _, loc := range translateBindingsMatchIndicesFn(createPattern, source) {
 		if len(loc) < 4 {
 			continue
 		}

@@ -14,6 +14,10 @@ import (
 
 const translatedTrigramIndexKind = "trigram"
 
+var translatedTrigramIndexExecFn = func(db *gorm.DB, sql string) error {
+	return db.Exec(sql).Error
+}
+
 // hasTrigram reports whether the Postgres pg_trgm extension is installed.
 // Non-Postgres dialects always return false. Lookup failures return false (skip indexes; D11).
 func hasTrigram(db *gorm.DB) bool {
@@ -85,7 +89,7 @@ func ensureTranslatedTrigramIndex(db *gorm.DB, tableName, fieldName string) erro
 		return nil
 	}
 	sql := createTranslatedTrigramIndexSQL(table, column, indexName)
-	if err := db.Exec(sql).Error; err != nil {
+	if err := translatedTrigramIndexExecFn(db, sql); err != nil {
 		return fmt.Errorf("ensure translated trigram index %s: %w", indexName, err)
 	}
 	return nil

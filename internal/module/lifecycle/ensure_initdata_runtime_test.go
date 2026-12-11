@@ -118,15 +118,15 @@ func TestEnsureInitdataRuntime_midInstallKeepsLivePrefixOverStaleBundle(t *testi
 
 func TestScriptAppName(t *testing.T) {
 	cases := map[string]string{
-		"/tmp/dist/apps/audit/index.js":                   "audit",
-		"apps/document/index.js":                          "document",
-		"/work/staging/message/index.js":                  "message",
-		"staging/sandbox/index.js":                        "sandbox",
-		"/srv/apps/acme/dist/apps/audit/index.js":         "audit",
-		"/srv/apps/acme/dist/apps/document/index.js":      "document",
-		"/srv/apps/acme/staging/message/index.js":         "message",
-		"bundles/index.js":                                "",
-		"":                                                "",
+		"/tmp/dist/apps/audit/index.js":              "audit",
+		"apps/document/index.js":                     "document",
+		"/work/staging/message/index.js":             "message",
+		"staging/sandbox/index.js":                   "sandbox",
+		"/srv/apps/acme/dist/apps/audit/index.js":    "audit",
+		"/srv/apps/acme/dist/apps/document/index.js": "document",
+		"/srv/apps/acme/staging/message/index.js":    "message",
+		"bundles/index.js":                           "",
+		"":                                           "",
 	}
 	for in, want := range cases {
 		if got := scriptAppName(in); got != want {
@@ -220,8 +220,8 @@ type sessionOnlyScope struct {
 }
 
 func (s sessionOnlyScope) Run(fn func(scope.Scope) error) error { return fn(s) }
-func (s sessionOnlyScope) Session() *scope.Session             { return s.sess }
-func (s sessionOnlyScope) Transactor() scope.Transactor        { return nil }
+func (s sessionOnlyScope) Session() *scope.Session              { return s.sess }
+func (s sessionOnlyScope) Transactor() scope.Transactor         { return nil }
 func (s sessionOnlyScope) WithContext(context.Context) scope.Scope {
 	return s
 }

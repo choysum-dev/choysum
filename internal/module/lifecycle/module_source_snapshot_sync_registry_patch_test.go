@@ -40,9 +40,9 @@ func TestResolveRegistryIndexURLAndVersionHelpers(t *testing.T) {
 
 	got := resolveCatalogIndexLatestVersion(catalogIndexModule{
 		Versions: map[string]catalogIndexEntry{
-			"1.0.0": {},
+			"1.0.0":      {},
 			"not-semver": {},
-			"":         {},
+			"":           {},
 		},
 	})
 	if got != "v1.0.0" {

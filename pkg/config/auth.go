@@ -21,7 +21,7 @@ func NewDefaultAuthConfig() *AuthConfig {
 	if err != nil {
 		panic(err)
 	}
-	cfg, err := NewDefaultAuthConfigWithChoysumRoot(choysumRoot)
+	cfg, err := newDefaultAuthConfigWithChoysumRootFn(choysumRoot)
 	if err != nil {
 		panic(err)
 	}

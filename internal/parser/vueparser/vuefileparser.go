@@ -17,6 +17,10 @@ import (
 	"golang.org/x/net/html"
 )
 
+var parseVueSfcToHtmlNodeFn = vuesfchtmlparser.ParseVueSfcToHtmlNode
+
+var parseVueComponentWithTSGoForFileFn = parseVueComponentWithTSGo
+
 type vueFileParser struct {
 	*parser.TsParser
 	runtimeScope scope.Scope
@@ -80,7 +84,7 @@ func (p *vueFileParser) parseScriptNodes(parserResult *parser.ParserResult) erro
 
 	if scriptNode != nil {
 		scriptContent := htmlquery.InnerText(scriptNode)
-		componentResult, err := parseVueComponentWithTSGo(p.PathAlias, path, scriptContent)
+		componentResult, err := parseVueComponentWithTSGoForFileFn(p.PathAlias, path, scriptContent)
 		if err != nil {
 			return xfmt.Errorf("failed to parse vue component with tsgo: %w", err)
 		}
@@ -127,7 +131,7 @@ func (p *vueFileParser) getScriptNode(scriptNodes []*html.Node) (scriptNode *htm
 }
 
 func (p *vueFileParser) parse() (*parser.ParserResult, error) {
-	scriptNodes, templateNode, styleNodes, err := vuesfchtmlparser.ParseVueSfcToHtmlNode(strings.NewReader(p.Content))
+	scriptNodes, templateNode, styleNodes, err := parseVueSfcToHtmlNodeFn(strings.NewReader(p.Content))
 	if err != nil {
 		return nil, xfmt.Errorf("failed to parse vue sfc to html node: %w", err)
 	}

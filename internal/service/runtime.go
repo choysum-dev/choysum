@@ -26,6 +26,10 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
+var attachInvocationErrorInfo = func(st *status.Status, info *oerrors.ErrorInfo) (*status.Status, error) {
+	return st.WithDetails(info)
+}
+
 // invocationRuntime owns JS context building, method invocation, result mapping,
 // and error normalization for internal/service.
 type invocationRuntime struct {
@@ -72,7 +76,7 @@ func (r invocationRuntime) handleError(err error) (any, error) {
 		}
 
 		st := status.New(codes.Code(errorInfo.GrpcCode), errorInfo.Message)
-		if stWithDetails, detailsErr := st.WithDetails(errorInfo); detailsErr != nil {
+		if stWithDetails, detailsErr := attachInvocationErrorInfo(st, errorInfo); detailsErr != nil {
 			r.runtimeScope.Logger().Warn("js interpreter status mapping degraded",
 				"reason", "status_details_attach_failed",
 				"grpc_code", errorInfo.GrpcCode,
@@ -330,9 +334,6 @@ func (r invocationRuntime) buildJsContext(ctx context.Context) map[string]interf
 		}
 	}
 	getAllowed := func(id string) bool {
-		if id == "" {
-			return false
-		}
 		for _, item := range allowedCompanyIDs {
 			if item == id {
 				return true

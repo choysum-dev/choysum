@@ -58,6 +58,12 @@ func WarmAfterLoadHookForTests() func(string) { return warmAfterLoadHook }
 // SetWarmAfterLoadHookForTests installs or clears the WarmLanguage test hook.
 func SetWarmAfterLoadHookForTests(fn func(string)) { warmAfterLoadHook = fn }
 
+var warmListTermsFn = func(session *scope.Session, tableName, lang string) ([]i18nmodels.TranslationTerm, error) {
+	var rows []i18nmodels.TranslationTerm
+	err := session.Table(tableName).Where("lang = ?", lang).Find(&rows).Error
+	return rows, err
+}
+
 // TestBumpWarmEpoch bumps warmEpoch so WarmLanguage retries exhaust in tests.
 func (s *TermStore) TestBumpWarmEpoch(lang string) {
 	s.mu.Lock()
@@ -101,10 +107,8 @@ func (s *TermStore) warmLanguage(ctx context.Context, lang string) error {
 		epoch := s.warmEpoch[lang]
 		s.mu.RUnlock()
 
-		var rows []i18nmodels.TranslationTerm
-		if err := session.Table(tableName).
-			Where("lang = ?", lang).
-			Find(&rows).Error; err != nil {
+		rows, err := warmListTermsFn(session, tableName, lang)
+		if err != nil {
 			return fmt.Errorf("warm %s lang=%s: %w", tableName, lang, err)
 		}
 

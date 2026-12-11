@@ -25,11 +25,15 @@ func (frameFieldWrongKind) Error() string { return "wrong frame kind" }
 
 type frameNonUintSlot struct {
 	frame struct {
-		frames [1]complex128
+		frames [2]complex128
 	}
 }
 
 func (frameNonUintSlot) Error() string { return "non-uint frame slot" }
+
+type nonStructError int
+
+func (nonStructError) Error() string { return "non-struct" }
 
 func TestCollectErrorTraceNilReturnsEmpty(t *testing.T) {
 	t.Parallel()
@@ -68,6 +72,9 @@ func TestExtractPCFromErrorRejectsNonStructAndBadFrameShape(t *testing.T) {
 	if got := extractPCFromError(errors.New("plain")); got != nil {
 		t.Fatalf("plain = %#v", got)
 	}
+	if got := extractPCFromError(nonStructError(1)); got != nil {
+		t.Fatalf("non-struct err = %#v", got)
+	}
 	if got := extractPCFromError(frameFieldWrongKind{}); got != nil {
 		t.Fatalf("wrong frames kind = %#v", got)
 	}
@@ -82,5 +89,8 @@ func TestExtractFromQuickjsErrorPointerStruct(t *testing.T) {
 	lines := extractFromQuickjsError(err)
 	if len(lines) != 1 || lines[0] != "a.ts:1" {
 		t.Fatalf("lines = %#v", lines)
+	}
+	if got := extractFromQuickjsError(nonStructError(1)); got != nil {
+		t.Fatalf("non-struct err = %#v", got)
 	}
 }

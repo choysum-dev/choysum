@@ -92,4 +92,10 @@ func TestParseCronExprFieldErrors(t *testing.T) {
 	if _, err := parseCronField("1-x", 0, 59); err == nil || !strings.Contains(err.Error(), "invalid syntax") {
 		t.Fatalf("end = %v", err)
 	}
+	original := cronFieldRangeParts
+	t.Cleanup(func() { cronFieldRangeParts = original })
+	cronFieldRangeParts = func(string, string, int) []string { return []string{"only"} }
+	if _, err := parseCronField("1-2", 0, 59); err == nil || !strings.Contains(err.Error(), "invalid range") {
+		t.Fatalf("split override = %v", err)
+	}
 }

@@ -28,10 +28,32 @@ func Parse(pathAlias map[string]string, path string, content string) (*ParseCtx,
 	return ParseWithKind(pathAlias, path, content, 0, false)
 }
 
+var absPathForParseFn = filepath.Abs
+
+var topLevelStatementsForParseFn = func(source *tsast.SourceFile) []*tsast.Node {
+	return source.Statements.Nodes
+}
+
+var importNamedElementsForParse = func(elements []*tsast.Node) []*tsast.Node {
+	return elements
+}
+
+var exportNamedElementsForParse = func(elements []*tsast.Node) []*tsast.Node {
+	return elements
+}
+
+var importSpecifierLocalNameFn = func(spec tsast.ImportSpecifier) string {
+	return spec.Name().Text()
+}
+
+var exportSpecifierLocalNameFn = func(spec tsast.ExportSpecifier) string {
+	return spec.Name().Text()
+}
+
 func ParseWithKind(pathAlias map[string]string, path string, content string, forcedScriptKind tscore.ScriptKind, useForcedScriptKind bool) (*ParseCtx, error) {
 	normalized := tspath.NormalizePath(path)
 	if !filepath.IsAbs(normalized) {
-		absPath, err := filepath.Abs(normalized)
+		absPath, err := absPathForParseFn(normalized)
 		if err != nil {
 			return nil, err
 		}
@@ -57,7 +79,7 @@ func ParseWithKind(pathAlias map[string]string, path string, content string, for
 		lineMap:   source.ECMALineMap(),
 	}
 
-	for _, stmt := range source.Statements.Nodes {
+	for _, stmt := range topLevelStatementsForParseFn(source) {
 		if stmt == nil {
 			continue
 		}
@@ -66,7 +88,7 @@ func ParseWithKind(pathAlias map[string]string, path string, content string, for
 		}
 	}
 
-	for _, stmt := range source.Statements.Nodes {
+	for _, stmt := range topLevelStatementsForParseFn(source) {
 		if stmt == nil {
 			continue
 		}
@@ -95,15 +117,18 @@ func (c *ParseCtx) ResolveModuleSpec(moduleSpecifier string) string {
 	return moduleSpecifier
 }
 
-func (c *ParseCtx) NodeText(node *tsast.Node) string {
-	if node == nil {
-		return ""
-	}
-	start, end := node.Pos(), node.End()
+var nodeTextFromOffsetsFn = func(c *ParseCtx, start, end int) string {
 	if start < 0 || end < start || end > len(c.Source.Text()) {
 		return ""
 	}
 	return c.Source.Text()[start:end]
+}
+
+func (c *ParseCtx) NodeText(node *tsast.Node) string {
+	if node == nil {
+		return ""
+	}
+	return nodeTextFromOffsetsFn(c, node.Pos(), node.End())
 }
 
 func (c *ParseCtx) LineColumn(pos int) (int, int) {
@@ -172,12 +197,12 @@ func (c *ParseCtx) parseImport(stmt *tsast.Node) {
 			c.Imports[parser.SideEffectImportMapKey(line, col)] = makeImport("*", parser.ImportBindingIsTypeOnly(importClauseNode, nil))
 			return
 		}
-		for _, node := range elements {
+		for _, node := range importNamedElementsForParse(elements) {
 			if node == nil || node.Kind != tsast.KindImportSpecifier {
 				continue
 			}
 			spec := node.AsImportSpecifier()
-			localName := spec.Name().Text()
+			localName := importSpecifierLocalNameFn(*spec)
 			if localName == "" {
 				continue
 			}
@@ -249,12 +274,12 @@ func (c *ParseCtx) parseExport(stmt *tsast.Node) {
 
 		if decl.ExportClause != nil {
 			if decl.ExportClause.Kind == tsast.KindNamedExports {
-				for _, node := range decl.ExportClause.AsNamedExports().Elements.Nodes {
+				for _, node := range exportNamedElementsForParse(decl.ExportClause.AsNamedExports().Elements.Nodes) {
 					if node == nil || node.Kind != tsast.KindExportSpecifier {
 						continue
 					}
 					spec := node.AsExportSpecifier()
-					name := spec.Name().Text()
+					name := exportSpecifierLocalNameFn(*spec)
 					if name == "" {
 						continue
 					}

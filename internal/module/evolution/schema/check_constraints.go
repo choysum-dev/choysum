@@ -65,15 +65,13 @@ func ensurePostgresCheckConstraint(db *gorm.DB, tableName, constraintName, expr 
 
 	// Postgres doesn't support ADD CONSTRAINT IF NOT EXISTS for CHECK, so we
 	// drop+add to make migrations idempotent and allow expression updates.
-	if err := db.Exec(
-		fmt.Sprintf(`ALTER TABLE "%s" DROP CONSTRAINT IF EXISTS "%s"`, tableName, constraintName),
-	).Error; err != nil {
+	dropSQL := fmt.Sprintf(`ALTER TABLE "%s" DROP CONSTRAINT IF EXISTS "%s"`, tableName, constraintName)
+	if err := execSQLFn(db, dropSQL); err != nil {
 		return err
 	}
 
-	return db.Exec(
-		fmt.Sprintf(`ALTER TABLE "%s" ADD CONSTRAINT "%s" CHECK %s`, tableName, constraintName, expr),
-	).Error
+	addSQL := fmt.Sprintf(`ALTER TABLE "%s" ADD CONSTRAINT "%s" CHECK %s`, tableName, constraintName, expr)
+	return execSQLFn(db, addSQL)
 }
 
 func dropCheckConstraintBestEffort(db *gorm.DB, dialect, tableName, constraintName string) error {
@@ -140,9 +138,8 @@ func ensureMySQLCheckConstraint(db *gorm.DB, tableName, constraintName, expr str
 	if err := dropCheckConstraintBestEffort(db, "mysql", tableName, constraintName); err != nil {
 		return err
 	}
-	return db.Exec(
-		fmt.Sprintf("ALTER TABLE `%s` ADD CONSTRAINT `%s` CHECK %s", tableName, constraintName, expr),
-	).Error
+	addSQL := fmt.Sprintf("ALTER TABLE `%s` ADD CONSTRAINT `%s` CHECK %s", tableName, constraintName, expr)
+	return execSQLFn(db, addSQL)
 }
 
 func ensureSQLServerCheckConstraint(db *gorm.DB, tableName, constraintName, expr string) error {
@@ -156,9 +153,8 @@ func ensureSQLServerCheckConstraint(db *gorm.DB, tableName, constraintName, expr
 	}
 
 	// WITH CHECK ensures existing rows are validated.
-	return db.Exec(
-		fmt.Sprintf("ALTER TABLE [%s] WITH CHECK ADD CONSTRAINT [%s] CHECK %s;", tableName, constraintName, expr),
-	).Error
+	addSQL := fmt.Sprintf("ALTER TABLE [%s] WITH CHECK ADD CONSTRAINT [%s] CHECK %s;", tableName, constraintName, expr)
+	return execSQLFn(db, addSQL)
 }
 
 func escapeSQLServerStringLiteral(s string) string {

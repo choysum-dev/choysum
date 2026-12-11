@@ -17,9 +17,10 @@ func NewDefaultFrontendEnv(webBaseURL string, production bool) map[string]any {
 		mode = "production"
 	}
 
-	baseURL := strings.TrimSuffix(strings.TrimSpace(webBaseURL), "/") + "/"
-	if strings.TrimSpace(baseURL) == "" {
-		baseURL = "/"
+	trimmed := strings.TrimSuffix(strings.TrimSpace(webBaseURL), "/")
+	baseURL := "/"
+	if trimmed != "" {
+		baseURL = trimmed + "/"
 	}
 
 	return map[string]any{

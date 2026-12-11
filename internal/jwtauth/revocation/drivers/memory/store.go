@@ -15,6 +15,8 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
+var memoryRevocationCleanupInterval = 15 * time.Minute
+
 // MemoryStore keeps revoked tokens in memory.
 type MemoryStore struct {
 	tokens    map[string]revocation.Token // Tokens indexed by token ID.
@@ -196,7 +198,7 @@ func (s *MemoryStore) Close() error {
 
 // backgroundCleanup periodically cleans expired records.
 func (s *MemoryStore) backgroundCleanup() {
-	ticker := time.NewTicker(15 * time.Minute)
+	ticker := time.NewTicker(memoryRevocationCleanupInterval)
 	defer ticker.Stop()
 
 	for {

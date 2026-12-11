@@ -442,16 +442,8 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 	moduleAbsPath := p.Module.Path
 	sameModuleSpecPath := newBackendPluginModuleSpecPathComparer()
 
-	type contentEdit struct {
-		rawPos int
-		delta  int
-	}
-	type contentState struct {
-		content string
-		edits   []contentEdit
-	}
-	contentStateByPath := make(map[string]*contentState)
-	getContentState := func(result *parser.ParserResult) *contentState {
+	contentStateByPath := make(map[string]*backendPluginContentState)
+	getContentState := func(result *parser.ParserResult) *backendPluginContentState {
 		state, ok := contentStateByPath[result.Path]
 		if ok {
 			return state
@@ -463,46 +455,12 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 			content = raw
 		}
 
-		state = &contentState{
+		state = &backendPluginContentState{
 			content: content,
-			edits:   make([]contentEdit, 0),
+			edits:   make([]backendPluginContentEdit, 0),
 		}
 		contentStateByPath[result.Path] = state
 		return state
-	}
-	mapRawOffsetToCurrent := func(state *contentState, rawPos int) int {
-		currentPos := rawPos
-		for _, edit := range state.edits {
-			if rawPos >= edit.rawPos {
-				currentPos += edit.delta
-			}
-		}
-		return currentPos
-	}
-	applyRawInsertion := func(state *contentState, rawPos int, text string) bool {
-		insertPos := mapRawOffsetToCurrent(state, rawPos)
-		if insertPos <= 0 || insertPos > len(state.content) {
-			return false
-		}
-
-		state.content = state.content[:insertPos] + text + state.content[insertPos:]
-		state.edits = append(state.edits, contentEdit{rawPos: rawPos, delta: len(text)})
-		return true
-	}
-	applyRawReplacement := func(state *contentState, rawStart int, rawEnd int, replacement string) bool {
-		if rawStart < 0 || rawEnd <= rawStart {
-			return false
-		}
-
-		start := mapRawOffsetToCurrent(state, rawStart)
-		end := mapRawOffsetToCurrent(state, rawEnd)
-		if start < 0 || end <= start || end > len(state.content) {
-			return false
-		}
-
-		state.content = state.content[:start] + replacement + state.content[end:]
-		state.edits = append(state.edits, contentEdit{rawPos: rawEnd, delta: len(replacement) - (rawEnd - rawStart)})
-		return true
 	}
 
 	// 1. Collect external paths
@@ -520,28 +478,9 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 	externalAppMap := make(map[string]string)
 	externalModuleAppMap := make(map[string]string)
 	runtimeOptions := p.resolvedRuntimeOptions()
-	normalizedModulesPath := normalizeBackendPluginPath(runtimeOptions.modulesPath)
+	modulesPath := runtimeOptions.modulesPath
 	moduleNameFromPath := func(path string) string {
-		if normalizedModulesPath == "" {
-			return ""
-		}
-		normalizedPath := normalizeBackendPluginPath(path)
-		if normalizedPath == "" {
-			return ""
-		}
-		rel, err := filepath.Rel(normalizedModulesPath, normalizedPath)
-		if err != nil {
-			return ""
-		}
-		rel = filepath.ToSlash(rel)
-		if strings.HasPrefix(rel, "../") || rel == ".." {
-			return ""
-		}
-		parts := strings.Split(rel, "/")
-		if len(parts) == 0 {
-			return ""
-		}
-		return strings.TrimSpace(parts[0])
+		return backendPluginModuleNameFromPath(path, modulesPath)
 	}
 
 	if len(externalPaths) > 0 {
@@ -555,15 +494,7 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 		var queryPaths []string
 		var moduleNames []string
 		addQueryPath := func(path string) {
-			path = strings.TrimSpace(path)
-			if path == "" {
-				return
-			}
-			if _, ok := queryPathSet[path]; ok {
-				return
-			}
-			queryPathSet[path] = struct{}{}
-			queryPaths = append(queryPaths, path)
+			backendPluginRecordQueryPath(path, queryPathSet, &queryPaths)
 		}
 
 		for _, path := range externalPaths {
@@ -702,47 +633,18 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 			// Case 1: Insert second argument
 			arg := modelDecorator.Arguments[0]
 			injection := fmt.Sprintf(", { application: '%s' }", appName)
-			if !applyRawInsertion(state, arg.End, injection) {
+			if !backendPluginApplyRawInsertion(state, arg.End, injection) {
 				continue
 			}
 		} else if len(modelDecorator.Arguments) >= 2 {
-			// Case 2: Inject into existing object literal (Overwrite user provided application)
+			// Case 2: Inject application into an existing options object literal.
 			arg := modelDecorator.Arguments[1]
 			if arg.Type == "ObjectLiteral" {
-				replaced := false
-				for _, prop := range arg.ObjectProperties {
-					if prop == nil || prop.Name != "application" {
-						continue
-					}
-
-					start := mapRawOffsetToCurrent(state, prop.ValueStart)
-					end := mapRawOffsetToCurrent(state, prop.ValueEnd)
-					if start < 0 || end <= start || end > len(state.content) {
-						continue
-					}
-
-					litText := state.content[start:end]
-					quote := "'"
-					if strings.HasPrefix(litText, "\"") {
-						quote = "\""
-					}
-					newLit := fmt.Sprintf("%s%s%s", quote, appName, quote)
-					replaced = applyRawReplacement(state, prop.ValueStart, prop.ValueEnd, newLit)
-					if !replaced {
-						continue
-					}
-					break
-				}
-
-				if replaced {
-					continue
-				}
-
 				rawEnd := arg.End
 				if rawEnd == 0 {
 					continue
 				}
-				insertPos := mapRawOffsetToCurrent(state, rawEnd) - 1 // position of '}'
+				insertPos := backendPluginMapRawOffsetToCurrent(state, rawEnd) - 1 // position of '}'
 				if insertPos < 0 || insertPos > len(state.content) {
 					continue
 				}
@@ -786,7 +688,7 @@ func (p *BackendPlugin) injectModelApplication(parserResults []*parser.ParserRes
 				}
 
 				injection := fmt.Sprintf("%sapplication: '%s'", prefix, appName)
-				if !applyRawInsertion(state, rawEnd-1, injection) {
+				if !backendPluginApplyRawInsertion(state, rawEnd-1, injection) {
 					continue
 				}
 			}

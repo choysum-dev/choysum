@@ -14,6 +14,11 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+var (
+	bcryptHashPassword  = bcrypt.GenerateFromPassword
+	cryptoTokenRandRead = rand.Read
+)
+
 // hashPassword hashes a password with bcrypt.
 func hashPassword(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	if len(args) < 1 {
@@ -25,7 +30,7 @@ func hashPassword(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Val
 	// Generate the hash with bcrypt at cost factor 10.
 	// Cost 10: ~100ms
 	// Cost 12: ~400ms
-	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(password), 10)
+	hashedBytes, err := bcryptHashPassword([]byte(password), 10)
 	if err != nil {
 		return ctx.ThrowError(err)
 	}
@@ -52,7 +57,7 @@ func verifyPassword(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.V
 func generateToken(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	// Generate 32 random bytes.
 	tokenBytes := make([]byte, 32)
-	if _, err := rand.Read(tokenBytes); err != nil {
+	if _, err := cryptoTokenRandRead(tokenBytes); err != nil {
 		return ctx.ThrowError(err)
 	}
 

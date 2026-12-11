@@ -51,6 +51,13 @@ func TestSameProgressWriterRejectsIncomparableTargets(t *testing.T) {
 	}
 }
 
+func TestSameProgressWriterRejectsMismatchedConcreteTypes(t *testing.T) {
+	t.Parallel()
+	if sameProgressWriter(bytes.NewBuffer(nil), &strings.Builder{}) {
+		t.Fatal("different writer types must not compare equal")
+	}
+}
+
 func TestProgressTickerOnTickRunsWithTTYLine(t *testing.T) {
 	// Not parallel: stubConsoleTerminalWriter mutates a package-level var; non-parallel
 	// tests finish before the parallel batch runs (same pattern as logger_test.go).
@@ -87,6 +94,24 @@ func TestProgressTickerSetMessageIgnoresWhitespaceOnly(t *testing.T) {
 	ticker.SetMessage("   ")
 	if got := ticker.Message(); got != "" {
 		t.Fatalf("whitespace message = %q", got)
+	}
+}
+
+func TestProgressLineTTYDoneClearsMatchingBarrier(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	stubConsoleTerminalWriter(t, true)
+
+	buf := bytes.NewBuffer(nil)
+	line := NewProgressLine(buf)
+	line.Update(0, "working")
+
+	line.Done("✓", "finished")
+	out := buf.String()
+	if !strings.Contains(out, "✓ finished") {
+		t.Fatalf("done output = %q", out)
+	}
+	if strings.Count(out, "\r\x1b[K") < 2 {
+		t.Fatalf("expected clear from Update and Done, got %q", out)
 	}
 }
 

@@ -24,20 +24,11 @@ func CleanupCrashArtifacts(ctx context.Context, roots []string, currentOpID stri
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	checkCtx := func() error {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		default:
-			return nil
-		}
-	}
-
 	normalizedRoots := make([]string, 0, len(roots))
 	stagingRoots := map[string]struct{}{}
 	tmpRoot, _ := tmpRootFromContext(ctx)
 	for _, root := range roots {
-		if err := checkCtx(); err != nil {
+		if err := cleanupCheckContextFn(ctx); err != nil {
 			return err
 		}
 		root = filepath.Clean(strings.TrimSpace(root))
@@ -45,7 +36,7 @@ func CleanupCrashArtifacts(ctx context.Context, roots []string, currentOpID stri
 			continue
 		}
 		normalizedRoots = append(normalizedRoots, root)
-		stagingRoot, err := WorkspaceStagingRoot(root, tmpRoot)
+		stagingRoot, err := workspaceTmpFn(root, tmpRoot)
 		if err != nil {
 			return xfmt.Errorf("resolve staging root for %s: %w", root, err)
 		}
@@ -54,12 +45,12 @@ func CleanupCrashArtifacts(ctx context.Context, roots []string, currentOpID stri
 
 	// 1) Clean staging op dirs: <tmpRoot>/staging/<opid>/...
 	for stagingRoot := range stagingRoots {
-		if err := checkCtx(); err != nil {
+		if err := cleanupCheckContextFn(ctx); err != nil {
 			return err
 		}
-		if entries, err := os.ReadDir(stagingRoot); err == nil {
+		if entries, err := osReadDirFn(stagingRoot); err == nil {
 			for _, ent := range entries {
-				if err := checkCtx(); err != nil {
+				if err := cleanupCheckContextFn(ctx); err != nil {
 					return err
 				}
 				if !ent.IsDir() {
@@ -69,26 +60,26 @@ func CleanupCrashArtifacts(ctx context.Context, roots []string, currentOpID stri
 				if name == "" || name == currentOpID {
 					continue
 				}
-				if err := os.RemoveAll(filepath.Join(stagingRoot, name)); err != nil {
+				if err := osRemoveAllFn(filepath.Join(stagingRoot, name)); err != nil {
 					return xfmt.Errorf("cleanup staging op dir %s: %w", filepath.Join(stagingRoot, name), err)
 				}
 			}
-			_ = os.Remove(stagingRoot)
+			_ = osRemoveFn(stagingRoot)
 		} else if !os.IsNotExist(err) {
 			return xfmt.Errorf("read staging root %s: %w", stagingRoot, err)
 		}
 	}
 
 	for _, root := range normalizedRoots {
-		if err := checkCtx(); err != nil {
+		if err := cleanupCheckContextFn(ctx); err != nil {
 			return err
 		}
 
 		// 2) Clean leftover backup/failed dirs/files next to targets:
 		//    <target>.old.<opid> and <target>.failed.<opid>
-		if entries, err := os.ReadDir(root); err == nil {
+		if entries, err := osReadDirFn(root); err == nil {
 			for _, ent := range entries {
-				if err := checkCtx(); err != nil {
+				if err := cleanupCheckContextFn(ctx); err != nil {
 					return err
 				}
 				name := ent.Name()
@@ -96,7 +87,7 @@ func CleanupCrashArtifacts(ctx context.Context, roots []string, currentOpID stri
 					continue
 				}
 				if strings.Contains(name, ".old.") || strings.Contains(name, ".failed.") {
-					if err := os.RemoveAll(filepath.Join(root, name)); err != nil {
+					if err := osRemoveAllFn(filepath.Join(root, name)); err != nil {
 						return xfmt.Errorf("cleanup leftover artifact %s: %w", filepath.Join(root, name), err)
 					}
 				}

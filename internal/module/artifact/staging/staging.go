@@ -81,7 +81,7 @@ func WithTmpRoot(ctx context.Context, tmpRoot string) context.Context {
 	if tmpRoot == "" {
 		return ctx
 	}
-	if absTmpRoot, err := filepath.Abs(tmpRoot); err == nil {
+	if absTmpRoot, err := filepathAbsFn(tmpRoot); err == nil {
 		tmpRoot = absTmpRoot
 	}
 	tmpRoot = filepath.Clean(tmpRoot)
@@ -151,8 +151,8 @@ func PrepareDir(ctx context.Context, targetDir string) (*DirStaging, error) {
 	stagingDir := filepath.Join(opDir, stagingEntryName("dir", targetDir))
 	backupDir := targetDir + ".old." + opid
 
-	_ = os.RemoveAll(stagingDir)
-	if err := os.MkdirAll(stagingDir, 0o755); err != nil {
+	_ = osRemoveAllFn(stagingDir)
+	if err := osMkdirAllFn(stagingDir, 0o755); err != nil {
 		return nil, xfmt.Errorf("create staging dir: %w", err)
 	}
 
@@ -175,13 +175,13 @@ func (s *DirStaging) Abort() error {
 		return nil
 	}
 	if s.StagingDir != "" {
-		_ = os.RemoveAll(s.StagingDir)
+		_ = osRemoveAllFn(s.StagingDir)
 	}
 	if s.OpDir != "" {
-		_ = os.Remove(s.OpDir) // only removes if empty
+		_ = osRemoveFn(s.OpDir) // only removes if empty
 	}
 	if s.StagingRoot != "" {
-		_ = os.Remove(s.StagingRoot) // only removes if empty
+		_ = osRemoveFn(s.StagingRoot) // only removes if empty
 	}
 	return nil
 }
@@ -211,11 +211,11 @@ func (s *DirStaging) CommitKeepBackup() error {
 		return nil
 	}
 
-	if err := os.MkdirAll(filepath.Dir(s.TargetDir), 0o755); err != nil {
+	if err := osMkdirAllFn(filepath.Dir(s.TargetDir), 0o755); err != nil {
 		return xfmt.Errorf("mkdir target parent: %w", err)
 	}
 
-	if _, err := os.Stat(s.TargetDir); err == nil {
+	if _, err := osStatFn(s.TargetDir); err == nil {
 		s.HadTarget = true
 	} else if os.IsNotExist(err) {
 		s.HadTarget = false
@@ -282,7 +282,7 @@ func anomalousRuntimeAPICommitTarget(target string) bool {
 
 func splitPathSegments(path string) []string {
 	cleaned := filepath.Clean(path)
-	vol := filepath.VolumeName(cleaned)
+	vol := filepathVolumeNameFn(cleaned)
 	if vol != "" {
 		cleaned = strings.TrimPrefix(cleaned, vol)
 	}
@@ -303,13 +303,13 @@ func (s *DirStaging) Finalize() error {
 		return nil
 	}
 	if s.BackupDir != "" {
-		_ = os.RemoveAll(s.BackupDir)
+		_ = osRemoveAllFn(s.BackupDir)
 	}
 	if s.OpDir != "" {
-		_ = os.Remove(s.OpDir) // only removes if empty
+		_ = osRemoveFn(s.OpDir) // only removes if empty
 	}
 	if s.StagingRoot != "" {
-		_ = os.Remove(s.StagingRoot) // only removes if empty
+		_ = osRemoveFn(s.StagingRoot) // only removes if empty
 	}
 	return nil
 }
@@ -327,11 +327,11 @@ func (s *DirStaging) Rollback() error {
 
 	// If there was no prior target, simply remove the new target.
 	if !s.HadTarget {
-		_ = os.RemoveAll(s.TargetDir)
+		_ = osRemoveAllFn(s.TargetDir)
 		return nil
 	}
 
-	if _, err := os.Stat(s.BackupDir); err != nil {
+	if _, err := osStatFn(s.BackupDir); err != nil {
 		if os.IsNotExist(err) {
 			return nil
 		}
@@ -339,30 +339,30 @@ func (s *DirStaging) Rollback() error {
 	}
 
 	failedNew := s.TargetDir + ".failed." + s.OpID
-	_ = os.RemoveAll(failedNew)
+	_ = osRemoveAllFn(failedNew)
 
-	if _, err := os.Stat(s.TargetDir); err == nil {
-		if err := os.Rename(s.TargetDir, failedNew); err != nil {
+	if _, err := osStatFn(s.TargetDir); err == nil {
+		if err := osRenameFn(s.TargetDir, failedNew); err != nil {
 			return xfmt.Errorf("rollback move new target: %w", err)
 		}
 	} else if !os.IsNotExist(err) {
 		return xfmt.Errorf("stat target dir for rollback: %w", err)
 	}
 
-	if err := os.Rename(s.BackupDir, s.TargetDir); err != nil {
+	if err := osRenameFn(s.BackupDir, s.TargetDir); err != nil {
 		// Best-effort restore the new target back.
-		if _, st := os.Stat(failedNew); st == nil {
-			_ = os.Rename(failedNew, s.TargetDir)
+		if _, st := osStatFn(failedNew); st == nil {
+			_ = osRenameFn(failedNew, s.TargetDir)
 		}
 		return xfmt.Errorf("rollback restore backup: %w", err)
 	}
 
-	_ = os.RemoveAll(failedNew)
+	_ = osRemoveAllFn(failedNew)
 	if s.OpDir != "" {
-		_ = os.Remove(s.OpDir) // only removes if empty
+		_ = osRemoveFn(s.OpDir) // only removes if empty
 	}
 	if s.StagingRoot != "" {
-		_ = os.Remove(s.StagingRoot) // only removes if empty
+		_ = osRemoveFn(s.StagingRoot) // only removes if empty
 	}
 	return nil
 }
@@ -377,35 +377,35 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 	}
 
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := osMkdirAllFn(dir, 0o755); err != nil {
 		return xfmt.Errorf("mkdir parent: %w", err)
 	}
 
-	tmp, err := os.CreateTemp(dir, ".tmp.*")
+	tmp, err := osCreateTempFn(dir, ".tmp.*")
 	if err != nil {
 		return xfmt.Errorf("create temp file: %w", err)
 	}
 	tmpName := tmp.Name()
 	defer func() {
-		_ = os.Remove(tmpName)
+		_ = osRemoveFn(tmpName)
 	}()
 
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
+	if _, err := writeFileAtomicWriteFn(tmp, data); err != nil {
+		_ = writeFileAtomicCloseFn(tmp)
 		return xfmt.Errorf("write temp file: %w", err)
 	}
-	if err := tmp.Chmod(perm); err != nil {
-		_ = tmp.Close()
+	if err := writeFileAtomicChmodFn(tmp, perm); err != nil {
+		_ = writeFileAtomicCloseFn(tmp)
 		return xfmt.Errorf("chmod temp file: %w", err)
 	}
-	if err := tmp.Close(); err != nil {
+	if err := writeFileAtomicCloseFn(tmp); err != nil {
 		return xfmt.Errorf("close temp file: %w", err)
 	}
 
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := osRenameFn(tmpName, path); err != nil {
 		// Windows won't overwrite an existing file. Best-effort fallback.
-		if rmErr := os.Remove(path); rmErr == nil {
-			if err2 := os.Rename(tmpName, path); err2 == nil {
+		if rmErr := osRemoveFn(path); rmErr == nil {
+			if err2 := osRenameFn(tmpName, path); err2 == nil {
 				return nil
 			}
 		}
@@ -467,18 +467,18 @@ func atomicReplaceDir(stagingDir, targetDir, backupDir string) error {
 		return xfmt.Errorf("atomicReplaceDir: empty path")
 	}
 
-	if _, err := os.Stat(targetDir); err == nil {
-		if err := os.Rename(targetDir, backupDir); err != nil {
+	if _, err := osStatFn(targetDir); err == nil {
+		if err := osRenameFn(targetDir, backupDir); err != nil {
 			return xfmt.Errorf("backup target dir: %w", err)
 		}
 	} else if !os.IsNotExist(err) {
 		return xfmt.Errorf("stat target dir: %w", err)
 	}
 
-	if err := os.Rename(stagingDir, targetDir); err != nil {
+	if err := osRenameFn(stagingDir, targetDir); err != nil {
 		// Best-effort rollback.
-		if _, st := os.Stat(backupDir); st == nil {
-			_ = os.Rename(backupDir, targetDir)
+		if _, st := osStatFn(backupDir); st == nil {
+			_ = osRenameFn(backupDir, targetDir)
 		}
 		return xfmt.Errorf("promote staging dir: %w", err)
 	}

@@ -77,6 +77,10 @@ var (
 	taskWorkerErrs  = map[string]error{}
 )
 
+var taskWorkerProtoContent = func(name string) string {
+	return fmt.Sprintf(taskWorkerProtoTemplate, name)
+}
+
 func taskWorkerProtoPath(appName string) string {
 	name := strings.TrimSpace(appName)
 	if name == "" {
@@ -103,7 +107,7 @@ func taskWorkerMethod(appName string) (protoreflect.MethodDescriptor, error) {
 	}
 	taskWorkerMu.Unlock()
 
-	content := fmt.Sprintf(taskWorkerProtoTemplate, name)
+	content := taskWorkerProtoContent(name)
 	resolver := &taskWorkerResolver{path: path, content: content}
 	compiler := protocompile.Compiler{Resolver: protocompile.WithStandardImports(resolver)}
 	files, err := compiler.Compile(context.TODO(), path)

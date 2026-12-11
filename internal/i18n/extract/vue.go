@@ -50,8 +50,12 @@ func CollectVue(opts CollectOptions, content string) ([]TermOccurrence, []Extrac
 	return terms, issues
 }
 
+var parseVueSfcForExtractFn = vuesfchtmlparser.ParseVueSfcToHtmlNode
+
+var renderVueTemplateFn = vuesfchtmlparser.RenderVueSfcFromHtmlNode
+
 func splitVueSFC(content string) (scriptContents []string, templateHTML string, err error) {
-	scriptNodes, templateNode, _, err := vuesfchtmlparser.ParseVueSfcToHtmlNode(strings.NewReader(content))
+	scriptNodes, templateNode, _, err := parseVueSfcForExtractFn(strings.NewReader(content))
 	if err != nil {
 		return nil, "", err
 	}
@@ -71,7 +75,7 @@ func templateInnerHTML(templateNode *html.Node) string {
 	if templateNode == nil {
 		return ""
 	}
-	rendered, err := vuesfchtmlparser.RenderVueSfcFromHtmlNode(templateNode)
+	rendered, err := renderVueTemplateFn(templateNode)
 	if err != nil {
 		return htmlquery.InnerText(templateNode)
 	}

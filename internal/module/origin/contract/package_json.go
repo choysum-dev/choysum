@@ -73,11 +73,11 @@ func ParsePackageJSONToModule(raw []byte, modulePath string, binaryDependencies 
 
 // PackageJSONToModule converts a validated PackageJSON into meta.Module.
 func PackageJSONToModule(pkg *PackageJSON, modulePath string, binaryDependencies map[string]string) (*PackageToModuleResult, error) {
-	if err := ValidatePackageJSON(pkg); err != nil {
+	if err := validatePackageJSONFn(pkg); err != nil {
 		return nil, err
 	}
 
-	normalizedVersion, err := NormalizeVersion(pkg.Version)
+	normalizedVersion, err := normalizeVersionForModuleFn(pkg.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func PackageJSONToModule(pkg *PackageJSON, modulePath string, binaryDependencies
 	}
 
 	if len(pkg.Choysum.Depends) > 0 {
-		dependsJSON, err := json.Marshal(pkg.Choysum.Depends)
+		dependsJSON, err := jsonMarshalDependsFn(pkg.Choysum.Depends)
 		if err != nil {
 			return nil, xfmt.Errorf("marshal depends: %w", err)
 		}
@@ -103,7 +103,7 @@ func PackageJSONToModule(pkg *PackageJSON, modulePath string, binaryDependencies
 	}
 
 	if len(pkg.Choysum.EntryPoints) > 0 {
-		entryPointsJSON, err := json.Marshal(pkg.Choysum.EntryPoints)
+		entryPointsJSON, err := jsonMarshalEntryPointsFn(pkg.Choysum.EntryPoints)
 		if err != nil {
 			return nil, xfmt.Errorf("marshal entryPoints: %w", err)
 		}
@@ -117,7 +117,7 @@ func PackageJSONToModule(pkg *PackageJSON, modulePath string, binaryDependencies
 	}
 
 	if len(pkg.Choysum.Data) > 0 {
-		dataJSON, err := json.Marshal(pkg.Choysum.Data)
+		dataJSON, err := jsonMarshalDataFn(pkg.Choysum.Data)
 		if err != nil {
 			return nil, xfmt.Errorf("marshal data: %w", err)
 		}
@@ -125,14 +125,14 @@ func PackageJSONToModule(pkg *PackageJSON, modulePath string, binaryDependencies
 	}
 
 	if len(pkg.Choysum.Demo) > 0 {
-		demoJSON, err := json.Marshal(pkg.Choysum.Demo)
+		demoJSON, err := jsonMarshalDemoFn(pkg.Choysum.Demo)
 		if err != nil {
 			return nil, xfmt.Errorf("marshal demo: %w", err)
 		}
 		mod.DemoStr = demoJSON
 	}
 
-	externalDependenciesJSON, err := json.Marshal(BuildExternalDependencies(binaryDependencies))
+	externalDependenciesJSON, err := jsonMarshalExternalDepsFn(BuildExternalDependencies(binaryDependencies))
 	if err != nil {
 		return nil, xfmt.Errorf("marshal externalDependencies: %w", err)
 	}

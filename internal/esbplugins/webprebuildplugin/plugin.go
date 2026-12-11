@@ -17,6 +17,9 @@ import (
 	"github.com/evanw/esbuild/pkg/api"
 )
 
+// Test seam (overridden in unit tests).
+var newWebPluginForPrebuild = webplugin.NewWebPlugin
+
 // WebPrebuildPlugin precompiles Vue files before the main web build runs.
 type WebPrebuildPlugin struct {
 	*webplugin.WebPlugin
@@ -114,7 +117,7 @@ func (p *WebPrebuildPlugin) DefinePlugins(runtimeScope scope.Scope, jsExecutor j
 
 // NewWebPrebuildPlugin creates a web prebuild plugin for a module entry point.
 func NewWebPrebuildPlugin(runtimeScope scope.Scope, module *meta.Module, entryPoint string, opts ...func(*WebPrebuildPlugin)) *WebPrebuildPlugin {
-	esbPlugin := webplugin.NewWebPlugin(runtimeScope, module, entryPoint)
+	esbPlugin := newWebPluginForPrebuild(runtimeScope, module, entryPoint)
 	wp, ok := esbPlugin.(*webplugin.WebPlugin)
 	if !ok {
 		runtimeScope.Logger().Error("web prebuild plugin initialization failed", "reason", "web_plugin_assertion_failed")

@@ -175,12 +175,24 @@ func CompatibleCatalogVersions(item *sourceregistry.CatalogModule, cliVersion st
 	return compatible, nil
 }
 
+var latestCatalogVersionForCompat = latestCatalogVersion
+
+var catalogCLIRangesForFilteredVersions = func(item *sourceregistry.CatalogModule, versions []string) map[string]string {
+	ranges := make(map[string]string, len(versions))
+	for _, version := range versions {
+		if cliRange, ok := item.CLIRangeForVersion(version); ok && strings.TrimSpace(cliRange) != "" {
+			ranges[version] = strings.TrimSpace(cliRange)
+		}
+	}
+	return ranges
+}
+
 func SelectLatestCompatibleCatalogVersion(item *sourceregistry.CatalogModule, cliVersion string) (string, error) {
 	versions, err := CompatibleCatalogVersions(item, cliVersion)
 	if err != nil {
 		return "", err
 	}
-	latest := latestCatalogVersion(versions)
+	latest := latestCatalogVersionForCompat(versions)
 	if latest == "" {
 		return "", xfmt.Errorf("ERR_MODULE_NO_COMPATIBLE_VERSION: No compatible version found for module '%s' with CLI version '%s'.", strings.TrimSpace(item.Name), strings.TrimSpace(cliVersion))
 	}
@@ -197,14 +209,9 @@ func FilterCatalogModuleByCompatibility(item *sourceregistry.CatalogModule, cliV
 	}
 	filtered := *item
 	filtered.Versions = append([]string{}, versions...)
-	filtered.LatestVersion = latestCatalogVersion(versions)
+	filtered.LatestVersion = latestCatalogVersionForCompat(versions)
 	if len(filtered.VersionCLIRanges) > 0 {
-		ranges := make(map[string]string, len(versions))
-		for _, version := range versions {
-			if cliRange, ok := item.CLIRangeForVersion(version); ok && strings.TrimSpace(cliRange) != "" {
-				ranges[version] = strings.TrimSpace(cliRange)
-			}
-		}
+		ranges := catalogCLIRangesForFilteredVersions(item, versions)
 		if len(ranges) == 0 {
 			filtered.VersionCLIRanges = nil
 		} else {

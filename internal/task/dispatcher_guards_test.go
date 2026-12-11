@@ -134,8 +134,8 @@ func (q *gateReadyQueue) TryClaim(context.Context, string, time.Time) (bool, err
 
 type countingReadyQueue struct {
 	stubTaskQueue
-	calls   atomic.Int32
-	second  chan struct{}
+	calls      atomic.Int32
+	second     chan struct{}
 	secondOnce sync.Once
 }
 
