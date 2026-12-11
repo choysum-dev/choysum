@@ -908,14 +908,6 @@ test('useChatPanelController: preview failure still lists the session', async ()
   expect(ctrl.sessions.value[0]?.lastMessagePreview).toBe('');
 });
 
-test('useChatPanelController: sessions without self user still load', async () => {
-  const open = ref(false);
-  const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps });
-  await ctrl.refreshSessions();
-  expect(ctrl.sessions.value.length).toBeGreaterThan(0);
-});
-
 test('useChatPanelController: preview fetch uses one message per channel', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');

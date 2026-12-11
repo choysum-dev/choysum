@@ -29,11 +29,12 @@ export function canChannelFormAction(
   rows: unknown[],
   recordId: string,
   aclCheck: ((actionId: string) => boolean) | undefined,
-  copyActionId: string
+  copyActionId: string | undefined
 ): boolean {
   if (typeof aclCheck !== 'function') return false;
   const id = String(actionId ?? '').trim();
   if (!id || !aclCheck(id)) return false;
-  if (id === copyActionId && !shouldAllowChannelCopy(rows, recordId)) return false;
+  const copyId = String(copyActionId ?? '').trim();
+  if (copyId && id === copyId && !shouldAllowChannelCopy(rows, recordId)) return false;
   return true;
 }
