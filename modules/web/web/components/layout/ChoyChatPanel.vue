@@ -478,7 +478,7 @@ const selfUserId = ref('');
 const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
 let peerSearchTimer: ReturnType<typeof setTimeout> | undefined;
-let companyScopeKey = '';
+const companyScopeKey = ref('');
 
 function readCompanyScopeKey(authStore: {
   identity?: { metadata?: Record<string, unknown> } | null;
@@ -530,7 +530,7 @@ const {
   onPanelOpenChange,
   refreshSessions,
   refreshThread,
-} = useChatPanelController({ open, selfUserId });
+} = useChatPanelController({ open, selfUserId, companyScopeKey });
 
 const triggerAriaLabel = computed(() => {
   const n = unreadSessionCount.value;
@@ -575,6 +575,7 @@ watch(selectedChannelId, (next, prev) => {
   if (prev) draftsByChannel.set(prev, draft.value);
   draft.value = next ? (draftsByChannel.get(next) ?? '') : '';
   composerError.value = '';
+  if (!next) lastFocusedChannelId = '';
 });
 
 // Re-resolve peer titles / unread badge once auth identity is known.
@@ -735,7 +736,7 @@ onMounted(async () => {
     selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
     selfUsername.value = String((authStore.currentUser as { Username?: string } | null)?.Username || '').trim();
     if (isAuthenticated.value) void refreshSessions();
-    companyScopeKey = readCompanyScopeKey(authStore);
+    companyScopeKey.value = readCompanyScopeKey(authStore);
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
@@ -743,8 +744,8 @@ onMounted(async () => {
         (authStore.currentUser as { Username?: string } | null)?.Username || ''
       ).trim();
       const nextScopeKey = readCompanyScopeKey(authStore);
-      if (next && nextScopeKey !== companyScopeKey) {
-        companyScopeKey = nextScopeKey;
+      if (next && nextScopeKey !== companyScopeKey.value) {
+        companyScopeKey.value = nextScopeKey;
         if (isAuthenticated.value) resetPanelForCompanyScopeChange();
       }
       if (next && next !== isAuthenticated.value) void refreshSessions();
@@ -752,7 +753,7 @@ onMounted(async () => {
       isAuthenticated.value = next;
       if (!next) {
         open.value = false;
-        companyScopeKey = '';
+        companyScopeKey.value = '';
         lastFocusedChannelId = '';
       }
     });

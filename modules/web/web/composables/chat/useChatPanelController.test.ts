@@ -474,6 +474,42 @@ test('useChatPanelController: openChatWithPeer keeps picker when thread load fai
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
+test('useChatPanelController: openChatWithPeer aborts after company scope change', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const companyScopeKey = ref('co-a|co-a');
+  const made = makeDeps();
+  let releaseCreate: (() => void) | undefined;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Channel') return store;
+    return {
+      ...store,
+      GetOrCreateChat: async () => {
+        await new Promise<void>(resolve => {
+          releaseCreate = resolve;
+        });
+        return {
+          Id: 'c-new',
+          Name: 'chat-new',
+          DisplayName: 'Peer',
+          ChannelType: 'chat',
+          ChatPairKey: 'u1:u2',
+        };
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
+  ctrl.showOpenChat.value = true;
+  const pending = ctrl.openChatWithPeer('u2');
+  companyScopeKey.value = 'co-b|co-b';
+  releaseCreate?.();
+  await pending;
+  expect(ctrl.sessions.value.some(item => item.channelId === 'c-new')).toBe(false);
+  expect(ctrl.selectedChannelId.value).toBe('');
+});
+
 test('useChatPanelController: stale peer search does not overwrite newer results', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');

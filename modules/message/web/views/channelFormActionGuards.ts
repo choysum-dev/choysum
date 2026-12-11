@@ -16,7 +16,7 @@ export function shouldAllowChannelCopy(rows: unknown[], recordId: string): boole
   const fields = (Array.isArray(rows) ? rows : [])
     .map(unwrapChannelRow)
     .find(data => data && String(data.Id ?? '').trim() === currentId);
-  if (!fields) return true;
+  if (!fields) return false;
   const channelType = String(fields.ChannelType ?? '').trim().toLowerCase();
   const pair = String(fields.ChatPairKey ?? '').trim();
   if (channelType === 'chat' || pair) return false;

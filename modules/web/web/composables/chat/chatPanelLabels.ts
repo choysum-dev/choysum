@@ -102,6 +102,7 @@ export function previewChatBody(body: unknown, maxLen = 72): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!text) return '';
+  if (text.length <= maxLen) return text;
   const SegmenterCtor =
     typeof Intl !== 'undefined'
       ? (Intl as unknown as {

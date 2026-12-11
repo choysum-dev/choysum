@@ -83,6 +83,7 @@ test('previewChatBody: collapses and truncates', () => {
   expect(previewChatBody('')).toBe('');
   expect(previewChatBody('short', 20)).toBe('short');
   expect(previewChatBody('x'.repeat(80)).endsWith('…')).toBe(true);
+  expect(previewChatBody('x'.repeat(72), 72)).toBe('x'.repeat(72));
 });
 
 test('chatUserLabel: FullName wins over DisplayName=Username', () => {

@@ -28,6 +28,20 @@ test('shouldAllowChannelCopy: allows group channels', () => {
   expect(shouldAllowChannelCopy(rows, 'g1')).toBe(true);
 });
 
+test('shouldAllowChannelCopy: denies copy when detail row is missing', () => {
+  const rows = [{ Id: 'g1', ChannelType: 'group', ChatPairKey: '' }];
+  expect(shouldAllowChannelCopy(rows, 'missing')).toBe(false);
+});
+
+test('shouldAllowChannelCopy: allows copy in create mode without record id', () => {
+  expect(shouldAllowChannelCopy([], '')).toBe(true);
+});
+
+test('shouldAllowChannelCopy: blocks group with stale pair key metadata', () => {
+  const rows = [{ Id: 'g1', ChannelType: 'group', ChatPairKey: 'u1:u2' }];
+  expect(shouldAllowChannelCopy(rows, 'g1')).toBe(false);
+});
+
 test('shouldAllowChannelCopy: blocks chat without pair key', () => {
   const rows = [{ payload: { Id: 'c2', ChannelType: 'chat', ChatPairKey: '' } }];
   expect(shouldAllowChannelCopy(rows, 'c2')).toBe(false);
