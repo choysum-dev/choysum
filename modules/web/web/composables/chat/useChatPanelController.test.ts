@@ -652,6 +652,36 @@ test('useChatPanelController: markSeenLatest skips write when panel closed', asy
   expect(calls.updateMember).toBe(0);
 });
 
+test('useChatPanelController: chat session uses name fallback when pair key missing', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' }],
+    channels: [
+      {
+        Id: 'c1',
+        Name: 'chat:opaque:peer',
+        DisplayName: 'Display',
+        ChannelType: 'chat',
+        ChatPairKey: '',
+      },
+    ],
+    messages: [],
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  expect(ctrl.sessions.value[0]?.label).toBe('Direct message');
+});
+
+test('useChatPanelController: openChatWithPeer without self does not query membership', async () => {
+  const open = ref(true);
+  const selfUserId = ref('');
+  const made = makeDeps();
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.openChatWithPeer('u2');
+  expect(made.calls.searchMembers).toBe(0);
+});
+
 test('useChatPanelController: refreshSessions waits for signed-in user', async () => {
   const open = ref(true);
   const selfUserId = ref('');

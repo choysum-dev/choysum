@@ -29,6 +29,8 @@ test('humanizeSessionLabel: opaque chat key → Direct message', () => {
 
 test('humanizeSessionLabel: empty chat → Direct message', () => {
   expect(humanizeSessionLabel('', 'chat')).toBe('Direct message');
+  expect(humanizeSessionLabel('', 'group')).toBe('Group');
+  expect(humanizeSessionLabel('', 'channel')).toBe('Channel');
 });
 
 test('humanizeSessionLabel: keeps plain channel names', () => {
@@ -51,6 +53,7 @@ test('isOwnChatMessage: matches id or username', () => {
   expect(isOwnChatMessage('u1', 'u1', 'admin')).toBe(true);
   expect(isOwnChatMessage('admin', 'u1', 'admin')).toBe(true);
   expect(isOwnChatMessage('other', 'u1', 'admin')).toBe(false);
+  expect(isOwnChatMessage('', 'u1', 'admin')).toBe(false);
 });
 
 test('channelTypeLabel: product wording', () => {
@@ -65,6 +68,7 @@ test('formatChatMessageTime: empty and valid', () => {
   expect(formatChatMessageTime(null)).toBe('');
   expect(formatChatMessageTime('not-a-date')).toBe('');
   expect(formatChatMessageTime('2026-01-01T12:34:00Z')).toMatch(/\d/);
+  expect(formatChatMessageTime(new Date('2026-01-01T12:34:00Z'))).toMatch(/\d/);
 });
 
 test('formatChatSessionTime: today vs older day', () => {
@@ -76,6 +80,8 @@ test('formatChatSessionTime: today vs older day', () => {
 
 test('previewChatBody: collapses and truncates', () => {
   expect(previewChatBody('  hello\nworld  ')).toBe('hello world');
+  expect(previewChatBody('')).toBe('');
+  expect(previewChatBody('short', 20)).toBe('short');
   expect(previewChatBody('x'.repeat(80)).endsWith('…')).toBe(true);
 });
 
@@ -85,12 +91,16 @@ test('chatUserLabel: FullName wins over DisplayName=Username', () => {
   ).toBe('Alice Chen');
   expect(chatUserLabel({ Username: 'alice', DisplayName: 'alice' })).toBe('alice');
   expect(chatUserLabel({ Username: 'alice', DisplayName: 'A. Chen' })).toBe('A. Chen');
+  expect(chatUserLabel(undefined, 'fallback')).toBe('fallback');
+  expect(chatUserLabel({ Id: 'u9' })).toBe('u9');
+  expect(chatUserLabel({ FirstName: 'Ada', LastName: 'Lovelace' })).toBe('Ada Lovelace');
 });
 
 test('shouldShowPeerUsername: hide when identical to label', () => {
   expect(shouldShowPeerUsername('Alice Chen', 'alice')).toBe(true);
   expect(shouldShowPeerUsername('alice', 'alice')).toBe(false);
   expect(shouldShowPeerUsername('alice', '')).toBe(false);
+  expect(shouldShowPeerUsername('', 'bob')).toBe(true);
 });
 
 test('classifyChatDay / formatSessionPreview / buildChatTimeline', () => {
@@ -101,6 +111,9 @@ test('classifyChatDay / formatSessionPreview / buildChatTimeline', () => {
   expect(formatChatDayOther('2026-03-01T09:00:00')).toMatch(/1|Mar|3/i);
   expect(formatSessionPreview('hi', { lastMessageOwn: true, ownPrefix: 'You: ' })).toBe('You: hi');
   expect(formatSessionPreview('hi', { lastMessageOwn: false, ownPrefix: 'You: ' })).toBe('hi');
+  expect(formatSessionPreview('')).toBe('');
+  expect(classifyChatDay('not-a-date', now)).toBe('other');
+  expect(formatChatDayOther('not-a-date')).toBe('');
 
   const timeline = buildChatTimeline([
     { Id: '1', CreatedAt: '2026-03-09T10:00:00' },
@@ -108,6 +121,8 @@ test('classifyChatDay / formatSessionPreview / buildChatTimeline', () => {
     { Id: '3', CreatedAt: '2026-03-10T09:00:00' },
   ]);
   expect(timeline.map(item => item.kind)).toEqual(['day', 'message', 'message', 'day', 'message']);
+  const noDay = buildChatTimeline([{ Id: 'x', CreatedAt: 'not-a-date' }]);
+  expect(noDay).toEqual([{ kind: 'message', row: { Id: 'x', CreatedAt: 'not-a-date' } }]);
 });
 
 test('peerIdFromChatPairKey: picks the other user', () => {
@@ -115,4 +130,6 @@ test('peerIdFromChatPairKey: picks the other user', () => {
   expect(peerIdFromChatPairKey('u1:u2', 'u2')).toBe('u1');
   expect(peerIdFromChatPairKey('u1:u2', '')).toBe('');
   expect(peerIdFromChatPairKey('u1:u2', 'u3')).toBe('');
+  expect(peerIdFromChatPairKey('only-one', 'u1')).toBe('');
+  expect(peerIdFromChatPairKey('a:b:c', 'u1')).toBe('');
 });
