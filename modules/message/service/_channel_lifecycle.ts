@@ -70,18 +70,22 @@ function chatPeerCompanyCondition(companyIds: string[]): unknown | null {
   return ['CompanyId', 'in', companyIds];
 }
 
-async function callerVisibleCompanyIds(selfId: string): Promise<string[]> {
+async function userHomeCompanyId(userId: string): Promise<string> {
   const rows = await Channel.sudo(
     async () => {
       const svc = dial('auth.User') as {
         Search?: (condition: unknown, options?: unknown) => Promise<Array<Record<string, unknown>>>;
       };
       if (!svc || typeof svc.Search !== 'function') return [];
-      return await svc.Search(['Id', '=', selfId], { fields: ['CompanyId'], limit: 1 });
+      return await svc.Search(['Id', '=', userId], { fields: ['CompanyId'], limit: 1 });
     },
     { hint: 'message.Channel.SearchChatPeers.callerCompanies' }
   );
-  const home = normalizeLooseOptionalText(Array.isArray(rows) ? rows[0]?.CompanyId : '') ?? '';
+  return normalizeLooseOptionalText(Array.isArray(rows) ? rows[0]?.CompanyId : '') ?? '';
+}
+
+async function callerVisibleCompanyIds(selfId: string): Promise<string[]> {
+  const home = await userHomeCompanyId(selfId);
   return home ? [home] : [];
 }
 
@@ -474,6 +478,7 @@ export async function searchChatPeers(req?: SearchChatPeersReq): Promise<ChatPee
     ? [...new Set(payload.Ids.map(item => normalizeLooseOptionalText(item) ?? '').filter(Boolean))].slice(0, 80)
     : [];
   const query = String(payload.Query ?? '').trim();
+  if (query && !escapeLikeLiteral(query)) return [];
   const rawLimit = Number(payload.Limit);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 40) : 12;
 
@@ -566,6 +571,16 @@ export async function getOrCreateChat(
       code: MessageErrCode.INVALID_ARGUMENT,
       message: 'GetOrCreateChat PeerUserId must be a different user',
     });
+  }
+  const selfCompany = await userHomeCompanyId(selfId);
+  if (selfCompany) {
+    const peerCompany = await userHomeCompanyId(peerId);
+    if (peerCompany !== selfCompany) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'GetOrCreateChat PeerUserId must belong to the same company',
+      });
+    }
   }
 
   const pairKey = buildChatPairKey(selfId, peerId);

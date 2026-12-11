@@ -302,6 +302,14 @@ test('message.Channel: Copy rejects pair chats and allows plain channels', async
   }
   expect(isMessageError(err)).toBe(true);
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  err = undefined;
+  try {
+    await Channel.Copy('missing-channel-id');
+  } catch (e) {
+    err = e;
+  }
+  expect(err).toBeTruthy();
 });
 
 test('message.ChannelMember: Create rejects LastSeenMessageId from another channel', async () => {

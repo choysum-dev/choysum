@@ -197,6 +197,16 @@ test('message.Channel.SearchChatPeers: hides users outside the caller company sc
   const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
   expect(rows.some(row => row.Id === USER_B)).toBe(true);
   expect(rows.some(row => row.Id === USER_C)).toBe(false);
+  const wild = await Channel.SearchChatPeers({ Query: '%', Limit: 12 });
+  expect(wild).toEqual([]);
+  let crossErr: unknown;
+  try {
+    await Channel.GetOrCreateChat({ PeerUserId: USER_C } as any);
+  } catch (e) {
+    crossErr = e;
+  }
+  expect(isMessageError(crossErr)).toBe(true);
+  expect((crossErr as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
 test('message.Channel.SearchChatPeers: ilike query matches underscore and backslash logins', async () => {

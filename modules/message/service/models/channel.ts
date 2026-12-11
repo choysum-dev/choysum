@@ -459,6 +459,12 @@ export default class Channel extends BaseModel {
       limit: 1,
     });
     const row = rows[0] as { ChatPairKey?: unknown; ChannelType?: unknown } | undefined;
+    if (!row) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'Channel copy source was not found',
+      });
+    }
     const channelType = String(row?.ChannelType ?? '').trim().toLowerCase();
     const pair = normalizeLooseOptionalText(row?.ChatPairKey) ?? '';
     if (channelType === 'chat' || pair) {
