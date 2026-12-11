@@ -14,13 +14,13 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySheetTrigger as-child>
         <button
           type="button"
-          class="relative inline-flex cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-1.5 text-foreground transition-colors hover:bg-muted/70"
-          :class="open ? 'bg-muted text-foreground' : ''"
+          class="relative inline-flex size-control shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          :class="open ? 'bg-accent text-accent-foreground' : ''"
           :aria-label="triggerAriaLabel"
           :aria-expanded="open"
           data-test="chat-panel-trigger"
         >
-          <MessageSquare class="size-5" />
+          <MessageSquare class="size-4" aria-hidden="true" />
           <span
             v-if="unreadThreadCount > 0"
             class="absolute end-0 top-0 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 text-white"
@@ -34,64 +34,36 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySheetContent
         side="right"
         :show-overlay="false"
-        class="choy-chat-panel flex w-[min(26rem,100vw)] flex-col gap-0 overflow-hidden border-s bg-background p-0 shadow-xl sm:max-w-sm"
+        class="choy-chat-panel flex w-[min(30rem,100vw)] flex-col gap-0 overflow-hidden border-s border-border bg-background p-0 sm:max-w-[30rem]"
         @keydown.capture="onPanelKeydown"
       >
         <ChoySheetHeader
           v-if="!selectedChannelId && !selectedDiscussion"
           class="space-y-0 border-b border-border/70 px-3 py-2.5 text-start"
         >
-          <div class="flex items-center gap-2 pe-8">
+          <div class="flex items-center gap-2">
             <ChoySheetTitle class="text-sm font-semibold tracking-tight">{{ _t('Chat') }}</ChoySheetTitle>
             <ChoySheetDescription class="sr-only">
               {{ _t('Talk with teammates without leaving your page') }}
             </ChoySheetDescription>
-            <button
-              v-if="unreadThreadCount > 0"
-              type="button"
-              class="ms-auto rounded-md border-0 bg-transparent px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
-              data-test="chat-mark-all-read"
-              @click="markAllRead"
-            >
-              {{ _t('Mark all read') }}
-            </button>
-          </div>
-          <div class="mt-2 flex gap-1" data-test="chat-panel-sections" role="tablist">
-            <button
-              v-if="caps.chat"
-              type="button"
-              role="tab"
-              class="rounded-full px-2.5 py-1 text-xs"
-              :class="panelSection === 'chats' ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
-              data-test="chat-section-chats"
-              @click="panelSection = 'chats'"
-            >
-              {{ _t('Chats') }}
-              <span v-if="unreadChatsCount > 0" class="ms-1 tabular-nums">{{ unreadChatsCount }}</span>
-            </button>
-            <button
-              v-if="caps.chat"
-              type="button"
-              role="tab"
-              class="rounded-full px-2.5 py-1 text-xs"
-              :class="panelSection === 'channels' ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
-              data-test="chat-section-channels"
-              @click="panelSection = 'channels'"
-            >
-              {{ _t('Channels') }}
-              <span v-if="unreadChannelsCount > 0" class="ms-1 tabular-nums">{{ unreadChannelsCount }}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="rounded-full px-2.5 py-1 text-xs"
-              :class="panelSection === 'comments' ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
-              data-test="chat-section-comments"
-              @click="showCommentsSection"
-            >
-              {{ _t('Comments') }}
-              <span v-if="unreadCommentsCount > 0" class="ms-1 tabular-nums">{{ unreadCommentsCount }}</span>
-            </button>
+            <div class="ms-auto flex items-center gap-1">
+              <button
+                v-if="unreadThreadCount > 0"
+                type="button"
+                class="rounded-md border-0 bg-transparent px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                data-test="chat-mark-all-read"
+                @click="markAllRead"
+              >
+                {{ _t('Mark all read') }}
+              </button>
+              <ChoySheetClose
+                class="inline-flex size-control shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                :aria-label="_t('Close')"
+                data-test="chat-panel-close"
+              >
+                <X class="size-4" />
+              </ChoySheetClose>
+            </div>
           </div>
         </ChoySheetHeader>
         <template v-else>
@@ -106,15 +78,88 @@ SPDX-License-Identifier: Apache-2.0
         <!-- Session list / people picker (single column until a thread is open) -->
         <div
           v-if="!selectedChannelId && !selectedDiscussion"
-          class="flex min-h-0 flex-1 flex-col"
+          class="flex min-h-0 flex-1 flex-row"
           data-test="chat-messages-pane"
         >
-          <div v-if="panelSection === 'chats' && caps.chat" class="flex items-center justify-between gap-2 px-3 py-2">
-            <span class="text-xs font-medium text-muted-foreground">
-              {{ showOpenChat ? _t('New chat') : _t('Sessions') }}
-            </span>
+          <div
+            class="flex w-[4.5rem] shrink-0 flex-col gap-0.5 overflow-visible border-e border-border/70 p-1"
+            data-test="chat-panel-sections"
+            role="tablist"
+            aria-orientation="vertical"
+          >
+            <button
+              v-if="caps.chat"
+              type="button"
+              role="tab"
+              class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
+              :class="panelSection === 'chats' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+              :aria-selected="panelSection === 'chats'"
+              :aria-label="sectionAriaLabel(_t('Chats'), unreadChatsCount)"
+              data-test="chat-section-chats"
+              @click="panelSection = 'chats'"
+            >
+              <span class="relative inline-flex">
+                <MessageSquare class="size-4" aria-hidden="true" />
+                <span
+                  v-if="unreadChatsCount > 0"
+                  class="absolute -end-1.5 -top-1 min-w-3.5 rounded-full bg-danger px-0.5 text-center text-[9px] font-medium leading-3.5 text-white"
+                  data-test="chat-section-chats-badge"
+                >
+                  {{ unreadChatsCount > 99 ? '99+' : unreadChatsCount }}
+                </span>
+              </span>
+              {{ _t('Chats') }}
+            </button>
+            <button
+              v-if="caps.chat"
+              type="button"
+              role="tab"
+              class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
+              :class="panelSection === 'channels' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+              :aria-selected="panelSection === 'channels'"
+              :aria-label="sectionAriaLabel(_t('Channels'), unreadChannelsCount)"
+              data-test="chat-section-channels"
+              @click="panelSection = 'channels'"
+            >
+              <span class="relative inline-flex">
+                <Hash class="size-4" aria-hidden="true" />
+                <span
+                  v-if="unreadChannelsCount > 0"
+                  class="absolute -end-1.5 -top-1 min-w-3.5 rounded-full bg-danger px-0.5 text-center text-[9px] font-medium leading-3.5 text-white"
+                  data-test="chat-section-channels-badge"
+                >
+                  {{ unreadChannelsCount > 99 ? '99+' : unreadChannelsCount }}
+                </span>
+              </span>
+              {{ _t('Channels') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
+              :class="panelSection === 'comments' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+              :aria-selected="panelSection === 'comments'"
+              :aria-label="sectionAriaLabel(_t('Comments'), unreadCommentsCount)"
+              data-test="chat-section-comments"
+              @click="showCommentsSection"
+            >
+              <span class="relative inline-flex">
+                <MessageCircle class="size-4" aria-hidden="true" />
+                <span
+                  v-if="unreadCommentsCount > 0"
+                  class="absolute -end-1.5 -top-1 min-w-3.5 rounded-full bg-danger px-0.5 text-center text-[9px] font-medium leading-3.5 text-white"
+                  data-test="chat-section-comments-badge"
+                >
+                  {{ unreadCommentsCount > 99 ? '99+' : unreadCommentsCount }}
+                </span>
+              </span>
+              {{ _t('Comments') }}
+            </button>
+          </div>
+          <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div v-if="panelSection === 'chats' && caps.chat && showOpenChat" class="flex items-center justify-between gap-2 px-3 py-2">
+            <span class="text-xs font-medium text-muted-foreground">{{ _t('New chat') }}</span>
             <Button
-              v-if="showOpenChat"
               type="button"
               size="sm"
               variant="ghost"
@@ -124,18 +169,6 @@ SPDX-License-Identifier: Apache-2.0
             >
               {{ _t('Cancel') }}
             </Button>
-            <Button
-              v-else-if="chatSessions.length > 0"
-              type="button"
-              size="sm"
-              variant="outline"
-              class="h-7 gap-1 rounded-full px-2.5 text-xs"
-              data-test="chat-open-new"
-              @click="openPeoplePicker"
-            >
-              <Plus class="size-3.5" />
-              {{ _t('New chat') }}
-            </Button>
           </div>
 
           <!-- People picker (mutually exclusive with session empty state) -->
@@ -144,6 +177,7 @@ SPDX-License-Identifier: Apache-2.0
               <Input
                 ref="peerQueryInput"
                 v-model="peerQuery"
+                class="[unicode-bidi:plaintext]"
                 :placeholder="_t('Search people…')"
                 data-test="chat-peer-query"
                 :disabled="opening"
@@ -180,7 +214,7 @@ SPDX-License-Identifier: Apache-2.0
                 </Avatar>
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-2">
-                    <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ peer.label }}</span>
+                    <span class="min-w-0 flex-1 truncate text-sm font-medium"><bdi>{{ peer.label }}</bdi></span>
                     <span
                       v-if="peer.existingChat"
                       class="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
@@ -193,7 +227,7 @@ SPDX-License-Identifier: Apache-2.0
                     v-if="shouldShowPeerUsername(peer.label, peer.username)"
                     class="block truncate text-[11px] text-muted-foreground"
                   >
-                    @{{ peer.username }}
+                    <bdi dir="ltr">@{{ peer.username }}</bdi>
                   </span>
                 </span>
               </button>
@@ -216,24 +250,49 @@ SPDX-License-Identifier: Apache-2.0
 
           <!-- Session list -->
           <div v-else-if="panelSection !== 'comments'" class="flex min-h-0 flex-1 flex-col" data-test="chat-session-list">
-            <div
-              v-if="sectionSessions.length >= 2"
-              class="shrink-0 px-3 pb-2"
-              data-test="chat-session-filter-wrap"
-            >
+            <div class="flex shrink-0 items-center gap-1.5 px-2 pt-2" data-test="chat-session-filter-wrap">
               <Input
                 v-model="sessionFilter"
+                class="h-8 min-w-0 flex-1 [unicode-bidi:plaintext]"
                 :placeholder="_t('Filter conversations…')"
                 data-test="chat-session-filter"
               />
+              <Button
+                v-if="panelSection === 'chats'"
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                class="size-8 shrink-0 rounded-md"
+                data-test="chat-open-new"
+                :aria-label="_t('New chat')"
+                :title="_t('New chat')"
+                @click="openPeoplePicker"
+              >
+                <Plus class="size-4" />
+              </Button>
             </div>
-            <label
-              v-if="sectionSessions.length > 0"
-              class="flex items-center gap-2 px-3 pb-2 text-[11px] text-muted-foreground"
-            >
-              <input v-model="unreadOnly" type="checkbox" data-test="chat-unread-only" />
-              {{ _t('Unread only') }}
-            </label>
+            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="tablist" :aria-label="_t('Unread only')">
+              <button
+                type="button"
+                class="rounded-full px-2 py-0.5 text-[11px]"
+                :class="!unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+                data-test="chat-filter-all"
+                :aria-pressed="!unreadOnly"
+                @click="unreadOnly = false"
+              >
+                {{ _t('All') }}
+              </button>
+              <button
+                type="button"
+                class="rounded-full px-2 py-0.5 text-[11px]"
+                :class="unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+                data-test="chat-unread-only"
+                :aria-pressed="unreadOnly"
+                @click="unreadOnly = true"
+              >
+                {{ _t('Unread') }}
+              </button>
+            </div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
               <div v-if="loadingSessions" class="flex justify-center py-8">
                 <ChoySpinner :label="_t('Loading...')" />
@@ -270,78 +329,100 @@ SPDX-License-Identifier: Apache-2.0
               <div
                 v-for="item in filteredSessions"
                 :key="item.memberId"
-                class="mb-0.5 flex w-full items-start gap-1 rounded-lg px-1 py-1 transition-colors hover:bg-muted/60"
-                :class="[item.unread ? 'bg-primary/5' : '', item.folded ? 'opacity-70' : '']"
+                class="group relative mb-0.5 flex w-full items-start rounded-md transition-colors hover:bg-muted/60"
+                :class="item.unread ? 'bg-primary/5' : ''"
               >
               <button
                 type="button"
-                class="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg border-0 bg-transparent px-1 py-1 text-start"
+                class="flex min-w-0 flex-1 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start"
                 :data-test="`chat-session-${item.channelId}`"
                 @click="selectSession(item.channelId)"
               >
-                <Avatar class="mt-0.5 size-9 shrink-0">
-                  <AvatarFallback class="bg-muted text-xs font-semibold">
+                <Avatar class="size-8 shrink-0">
+                  <AvatarFallback class="bg-muted text-[11px] font-semibold">
                     {{ initialsFromLabel(item.label) }}
                   </AvatarFallback>
                 </Avatar>
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-2">
                     <span
-                      class="min-w-0 flex-1 truncate text-sm text-foreground"
+                      class="min-w-0 flex-1 truncate text-sm leading-5 text-foreground"
                       :class="item.unread ? 'font-semibold' : 'font-medium'"
                     >
-                      {{ item.label }}
+                      <bdi>{{ item.label }}</bdi>
                     </span>
                     <span
                       v-if="item.lastMessageAt"
-                      class="shrink-0 text-[10px] tabular-nums text-muted-foreground"
+                      class="shrink-0 text-[10px] tabular-nums text-muted-foreground group-hover:invisible group-focus-within:invisible"
                     >
-                      {{ formatChatSessionTime(item.lastMessageAt) }}
+                      {{ sessionTimeText(item.lastMessageAt) }}
                     </span>
                   </span>
-                  <span class="mt-0.5 flex items-center gap-2">
+                  <span class="flex items-center gap-2">
                     <span
-                      class="min-w-0 flex-1 truncate text-xs text-muted-foreground"
-                      :class="item.unread ? 'text-foreground/80' : ''"
+                      class="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground"
+                      :class="item.unread ? 'font-medium text-foreground/80' : ''"
                     >
-                      {{ sessionPreviewText(item) }}
+                      <bdi>{{ sessionPreviewText(item) }}</bdi>
                     </span>
                     <span
                       v-if="item.unread"
-                      class="size-2 shrink-0 rounded-full bg-danger"
+                      class="size-2.5 shrink-0 rounded-full bg-danger group-hover:invisible group-focus-within:invisible"
                       data-test="chat-session-unread-dot"
-                      aria-hidden="true"
+                      :aria-label="_t('Unread')"
                     />
                   </span>
                 </span>
               </button>
-              <button
-                type="button"
-                class="mt-1 shrink-0 rounded-md border-0 bg-transparent px-1.5 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
-                :data-test="`chat-session-fold-${item.channelId}`"
-                :aria-label="item.folded ? _t('Unfold conversation') : _t('Fold conversation')"
-                @click.stop="setSessionFolded(item.channelId, !item.folded)"
+              <div
+                v-if="item.unread && item.lastMessageId"
+                class="absolute end-1 top-1.5 hidden items-center group-hover:flex group-focus-within:flex [@media(hover:none)]:flex"
               >
-                {{ item.folded ? _t('Unfold') : _t('Fold') }}
-              </button>
+                <button
+                  type="button"
+                  class="rounded-md border-0 bg-background/90 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+                  :data-test="`chat-session-mark-read-${item.channelId}`"
+                  :aria-label="_t('Mark as read')"
+                  :title="_t('Mark as read')"
+                  @click.stop="markSessionRead(item)"
+                >
+                  {{ _t('Mark as read') }}
+                </button>
+              </div>
               </div>
             </div>
           </div>
           <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-comments-list">
-            <div v-if="discussions.length >= 2" class="shrink-0 px-3 pb-2">
+            <div class="shrink-0 px-2 pt-2">
               <Input
                 v-model="sessionFilter"
+                class="h-8 w-full [unicode-bidi:plaintext]"
                 :placeholder="_t('Filter conversations…')"
                 data-test="chat-comments-filter"
               />
             </div>
-            <label
-              v-if="discussions.length > 0"
-              class="flex items-center gap-2 px-3 pb-2 text-[11px] text-muted-foreground"
-            >
-              <input v-model="unreadOnly" type="checkbox" data-test="chat-comments-unread-only" />
-              {{ _t('Unread only') }}
-            </label>
+            <div class="flex shrink-0 items-center gap-1 px-2 py-2" role="tablist" :aria-label="_t('Unread only')">
+              <button
+                type="button"
+                class="rounded-full px-2 py-0.5 text-[11px]"
+                :class="!unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+                data-test="chat-comments-filter-all"
+                :aria-pressed="!unreadOnly"
+                @click="unreadOnly = false"
+              >
+                {{ _t('All') }}
+              </button>
+              <button
+                type="button"
+                class="rounded-full px-2 py-0.5 text-[11px]"
+                :class="unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
+                data-test="chat-comments-unread-only"
+                :aria-pressed="unreadOnly"
+                @click="unreadOnly = true"
+              >
+                {{ _t('Unread') }}
+              </button>
+            </div>
             <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
               <div v-if="loadingDiscussions" class="flex justify-center py-8">
                 <ChoySpinner :label="_t('Loading...')" />
@@ -351,48 +432,90 @@ SPDX-License-Identifier: Apache-2.0
                 class="px-3 py-8 text-center text-xs text-muted-foreground"
                 data-test="chat-comments-empty"
               >
-                {{ _t('No comments yet') }}
+                {{ discussions.length === 0 ? _t('No comments yet') : _t('No matching conversations') }}
               </div>
-              <button
+              <div
                 v-for="item in filteredDiscussions"
                 :key="item.Id"
-                type="button"
-                class="mb-0.5 flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start hover:bg-muted/60"
+                class="group relative mb-0.5 flex w-full items-start rounded-md transition-colors hover:bg-muted/60"
                 :class="item.Unread ? 'bg-primary/5' : ''"
-                :data-test="`chat-comment-${item.Model}-${item.ResId}`"
-                @click="openDiscussion(item)"
               >
-                <span class="min-w-0 flex-1">
-                  <span class="flex items-center gap-2">
-                    <span class="min-w-0 flex-1 truncate text-sm" :class="item.Unread ? 'font-semibold' : 'font-medium'">
-                      {{ item.Label }}
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start"
+                  :data-test="`chat-comment-${item.Model}-${item.ResId}`"
+                  @click="openDiscussion(item)"
+                >
+                  <Avatar class="size-8 shrink-0">
+                    <AvatarFallback class="bg-muted text-[11px] font-semibold">
+                      {{ initialsFromLabel(item.Label) }}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2">
+                      <span
+                        class="min-w-0 flex-1 truncate text-sm leading-5 text-foreground"
+                        :class="item.Unread ? 'font-semibold' : 'font-medium'"
+                      >
+                        <bdi>{{ item.Label }}</bdi>
+                      </span>
+                      <span
+                        v-if="item.LastMessageAt"
+                        class="shrink-0 text-[10px] tabular-nums text-muted-foreground group-hover:invisible group-focus-within:invisible"
+                      >
+                        {{ sessionTimeText(item.LastMessageAt) }}
+                      </span>
                     </span>
-                    <span
-                      v-if="item.LastMessageAt"
-                      class="shrink-0 text-[10px] tabular-nums text-muted-foreground"
-                    >
-                      {{ formatChatSessionTime(item.LastMessageAt) }}
+                    <span class="flex items-center gap-2">
+                      <span
+                        class="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground"
+                        :class="item.Unread ? 'font-medium text-foreground/80' : ''"
+                      >
+                        <bdi>{{ item.LastMessagePreview || _t('No messages yet') }}</bdi>
+                      </span>
+                      <span
+                        v-if="item.Unread"
+                        class="size-2.5 shrink-0 rounded-full bg-danger group-hover:invisible group-focus-within:invisible"
+                        data-test="chat-comment-unread-dot"
+                        :aria-label="_t('Unread')"
+                      />
                     </span>
                   </span>
-                  <span class="mt-0.5 flex items-center gap-2">
-                    <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                      {{ item.LastMessagePreview || _t('No messages yet') }}
-                    </span>
-                    <span
-                      v-if="item.Unread"
-                      class="size-2 shrink-0 rounded-full bg-danger"
-                      data-test="chat-comment-unread-dot"
-                      aria-hidden="true"
-                    />
-                  </span>
-                </span>
-              </button>
+                </button>
+                <div
+                  class="absolute end-1 top-1.5 hidden items-center gap-0.5 group-hover:flex group-focus-within:flex [@media(hover:none)]:flex"
+                >
+                  <button
+                    v-if="discussionHref(item)"
+                    type="button"
+                    class="rounded-md border-0 bg-background/90 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+                    :data-test="`chat-comment-open-${item.Model}-${item.ResId}`"
+                    :aria-label="_t('Open record')"
+                    :title="_t('Open record')"
+                    @click.stop="openDiscussionRecord(item, $event)"
+                  >
+                    {{ _t('Open record') }}
+                  </button>
+                  <button
+                    v-if="item.Unread && item.LastMessageId"
+                    type="button"
+                    class="rounded-md border-0 bg-background/90 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+                    :data-test="`chat-comment-mark-read-${item.Model}-${item.ResId}`"
+                    :aria-label="_t('Mark as read')"
+                    :title="_t('Mark as read')"
+                    @click.stop="markDiscussionRead(item)"
+                  >
+                    {{ _t('Mark as read') }}
+                  </button>
+                </div>
+              </div>
             </div>
+          </div>
           </div>
         </div>
 
         <div v-else-if="selectedDiscussion" class="flex min-h-0 flex-1 flex-col" data-test="chat-comment-thread">
-          <div class="flex items-center gap-2 border-b border-border/70 px-2 py-2.5 pe-10">
+          <div class="flex items-start gap-2 border-b border-border/70 px-2 py-2">
             <Button
               type="button"
               size="icon-xs"
@@ -402,14 +525,25 @@ SPDX-License-Identifier: Apache-2.0
               :aria-label="_t('Back')"
               @click="closeDiscussion"
             >
-              <ChevronLeft class="size-4" />
+              <ChevronLeft class="size-4 rtl:rotate-180" />
             </Button>
             <div class="min-w-0 flex-1">
-              <p class="m-0 truncate text-sm font-semibold">{{ selectedDiscussion.Label }}</p>
+              <div class="flex items-center gap-2">
+                <p class="m-0 min-w-0 flex-1 truncate text-sm font-semibold"><bdi>{{ selectedDiscussion.Label }}</bdi></p>
+                <ChoySheetClose
+                  class="inline-flex size-control shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                  :aria-label="_t('Close')"
+                  data-test="chat-panel-close"
+                >
+                  <X class="size-4" />
+                </ChoySheetClose>
+              </div>
               <a
+                v-if="discussionHref(selectedDiscussion)"
                 class="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
                 :href="discussionHref(selectedDiscussion)"
                 data-test="chat-comment-record-link"
+                @click="onOpenDiscussionRecord"
               >
                 {{ _t('Open record') }}
               </a>
@@ -420,12 +554,63 @@ SPDX-License-Identifier: Apache-2.0
               <ChoySpinner :label="_t('Loading...')" />
             </div>
             <p
-              v-for="row in discussionMessages"
-              :key="String(row.Id || '')"
-              class="mb-2 rounded-2xl bg-muted px-3 py-2 text-sm"
+              v-else-if="discussionMessages.length === 0"
+              class="m-0 py-6 text-center text-xs text-muted-foreground"
             >
-              {{ row.Body || '' }}
+              {{ _t('No messages yet') }}
             </p>
+            <div v-else class="flex flex-col gap-3">
+              <template v-for="item in discussionTimeline" :key="timelineKey(item)">
+                <div
+                  v-if="timelineIsDay(item)"
+                  class="flex items-center justify-center py-1"
+                  data-test="chat-comment-day-separator"
+                >
+                  <span class="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    {{ dayHeading(timelineDayAt(item)) }}
+                  </span>
+                </div>
+                <div
+                  v-else
+                  class="flex w-full gap-2"
+                  :class="isOwn(timelineMessage(item)) ? 'justify-end' : 'justify-start'"
+                  :data-test="`chat-comment-message-${timelineMessage(item).Id}`"
+                >
+                  <Avatar v-if="!isOwn(timelineMessage(item))" class="mt-0.5 size-7 shrink-0">
+                    <AvatarFallback class="bg-muted text-[10px] font-medium">
+                      {{ initialsFromLabel(discussionAuthorLabel(timelineMessage(item))) }}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div
+                    class="flex max-w-[85%] flex-col gap-1"
+                    :class="isOwn(timelineMessage(item)) ? 'items-end' : 'items-start'"
+                  >
+                    <div
+                      class="rounded-2xl px-3 py-2 text-sm leading-relaxed"
+                      :class="
+                        isOwn(timelineMessage(item))
+                          ? 'rounded-ee-md bg-primary/90 text-primary-foreground'
+                          : 'rounded-es-md bg-muted text-foreground'
+                      "
+                    >
+                      <button
+                        v-if="!isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
+                        type="button"
+                        class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
+                        :data-test="`chat-comment-author-${timelineMessage(item).AuthorUid}`"
+                        @click="openAuthorChat(timelineMessage(item).AuthorUid)"
+                      >
+                        <bdi>{{ discussionAuthorLabel(timelineMessage(item)) }}</bdi>
+                      </button>
+                      <div class="whitespace-pre-wrap break-words"><bdi class="block">{{ timelineMessage(item).Body || '' }}</bdi></div>
+                    </div>
+                    <span class="px-1 text-[10px] text-muted-foreground">
+                      {{ formatChatMessageTime(timelineMessage(item).CreatedAt) }}
+                    </span>
+                  </div>
+                </div>
+              </template>
+            </div>
           </div>
           <div class="border-t border-border/70 p-3">
             <form class="w-full" @submit.prevent="submitDiscussionReply">
@@ -433,10 +618,11 @@ SPDX-License-Identifier: Apache-2.0
                 <Textarea
                   v-model="discussionDraft"
                   rows="1"
-                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0"
+                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0 [unicode-bidi:plaintext]"
                   :placeholder="_t('Write a message…')"
                   :disabled="postingDiscussion"
                   data-test="chat-comment-draft"
+                  @keydown="onDiscussionDraftKeydown"
                 />
                 <Button
                   type="submit"
@@ -444,19 +630,23 @@ SPDX-License-Identifier: Apache-2.0
                   class="mb-0.5 rounded-full"
                   :disabled="postingDiscussion || !discussionDraft.trim()"
                   :aria-label="_t('Send')"
+                  :title="_t('Enter to send · Shift+Enter for a new line')"
                   data-test="chat-comment-send"
                 >
                   <ArrowUp class="size-4" />
                 </Button>
               </div>
             </form>
+            <p class="m-0 mt-1.5 text-[11px] text-muted-foreground" data-test="chat-comment-send-hint">
+              {{ _t('Enter to send · Shift+Enter for a new line') }}
+            </p>
           </div>
         </div>
 
         <!-- Thread (full width after selection; replaces sheet title chrome) -->
         <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-thread">
           <div
-            class="flex items-center gap-2 border-b border-border/70 px-2 py-2.5 pe-10"
+            class="flex items-center gap-2 border-b border-border/70 px-2 py-2"
             data-test="chat-thread-header"
           >
             <Button
@@ -468,7 +658,7 @@ SPDX-License-Identifier: Apache-2.0
               :aria-label="_t('Back')"
               @click="clearSelectedSession"
             >
-              <ChevronLeft class="size-4" />
+              <ChevronLeft class="size-4 rtl:rotate-180" />
             </Button>
             <Avatar class="size-8">
               <AvatarFallback class="bg-muted text-xs font-semibold">
@@ -477,9 +667,16 @@ SPDX-License-Identifier: Apache-2.0
             </Avatar>
             <div class="min-w-0 flex-1">
               <p class="m-0 truncate text-sm font-semibold">
-                {{ selectedSession?.label || _t('Conversation') }}
+                <bdi>{{ selectedSession?.label || _t('Conversation') }}</bdi>
               </p>
             </div>
+            <ChoySheetClose
+              class="inline-flex size-control shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+              :aria-label="_t('Close')"
+              data-test="chat-panel-close"
+            >
+              <X class="size-4" />
+            </ChoySheetClose>
           </div>
 
           <div
@@ -532,8 +729,8 @@ SPDX-License-Identifier: Apache-2.0
                         class="rounded-2xl px-3 py-2 text-sm leading-relaxed"
                         :class="
                           isOwn(timelineMessage(item))
-                            ? 'rounded-br-md bg-primary/90 text-primary-foreground'
-                            : 'rounded-bl-md bg-muted text-foreground'
+                            ? 'rounded-ee-md bg-primary/90 text-primary-foreground'
+                            : 'rounded-es-md bg-muted text-foreground'
                         "
                       >
                         <button
@@ -543,9 +740,9 @@ SPDX-License-Identifier: Apache-2.0
                           :data-test="`chat-author-${timelineMessage(item).AuthorUid}`"
                           @click="openAuthorChat(timelineMessage(item).AuthorUid)"
                         >
-                          {{ authorLabel(timelineMessage(item)) }}
+                          <bdi>{{ authorLabel(timelineMessage(item)) }}</bdi>
                         </button>
-                        <div class="whitespace-pre-wrap break-words">{{ timelineMessage(item).Body || '' }}</div>
+                        <div class="whitespace-pre-wrap break-words"><bdi class="block">{{ timelineMessage(item).Body || '' }}</bdi></div>
                       </div>
                       <span class="px-1 text-[10px] text-muted-foreground">
                         {{ formatChatMessageTime(timelineMessage(item).CreatedAt) }}
@@ -566,7 +763,7 @@ SPDX-License-Identifier: Apache-2.0
                   ref="draftInput"
                   v-model="draft"
                   rows="1"
-                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0"
+                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0 [unicode-bidi:plaintext]"
                   :placeholder="_t('Write a message…')"
                   :disabled="posting"
                   :aria-label="_t('Write a message…')"
@@ -613,7 +810,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { ArrowUp, ChevronLeft, MessageSquare, Plus } from 'lucide-vue-next';
+import { ArrowUp, ChevronLeft, Hash, MessageCircle, MessageSquare, Plus, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import ChoyEmpty from './ChoyEmpty.vue';
 import ChoySpinner from './ChoySpinner.vue';
@@ -623,6 +820,7 @@ import Input from '../vendor/ui/input/Input.vue';
 import Textarea from '../vendor/ui/textarea/Textarea.vue';
 import {
   ChoySheet,
+  ChoySheetClose,
   ChoySheetContent,
   ChoySheetDescription,
   ChoySheetHeader,
@@ -639,12 +837,13 @@ import {
 import {
   buildChatTimeline,
   classifyChatDay,
+  chatSessionTimeLabel,
   formatChatDayOther,
   formatChatMessageTime,
-  formatChatSessionTime,
   formatSessionPreview,
   initialsFromLabel,
   isOwnChatMessage,
+  chatUserLabel,
   shouldShowPeerUsername,
   type ChatTimelineItem,
 } from '@/web/web/composables/chat/chatPanelLabels';
@@ -655,7 +854,14 @@ import {
   type ChatPanelOpenRequest,
 } from '@/web/web/composables/chat/chatPanelBus';
 import type { ChatMessageRow } from '@/web/web/composables/chat/chatStores';
-import { getChatChannelMemberStore, getChatMessageStore } from '@/web/web/composables/chat/chatStores';
+import { getChatChannelMemberStore, getChatChannelStore, getChatMessageStore } from '@/web/web/composables/chat/chatStores';
+import {
+  resolveModelDetailTarget,
+  syncModelRouteIndexFromRouter,
+} from '@/web/web/navigation/modelRouteIndex';
+import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
+import { tryResolveVueRouter } from './choyNotificationBellHelpers';
+import type { DetailPathTarget } from '@/web/web/navigation/detailPath';
 import { getFollowerStore, getNotificationStore } from '@/web/web/composables/comments/commentsStores';
 import type { DiscussionRow } from '@/message/service/models/follower';
 import type { ClassValue } from '../../lib/utils';
@@ -665,6 +871,8 @@ const props = defineProps<{
 }>();
 
 const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyChatPanel' });
+// Resolve during setup so click handlers can navigate after the setup instance is gone.
+const { router: chatRouter, route: chatRoute } = tryResolveVueRouter();
 const caps = useReactiveCollaborationCaps();
 
 const open = ref(false);
@@ -679,6 +887,8 @@ const discussions = ref<DiscussionRow[]>([]);
 const loadingDiscussions = ref(false);
 const selectedDiscussion = ref<DiscussionRow | null>(null);
 const discussionMessages = ref<ChatMessageRow[]>([]);
+const discussionAuthorLabels = ref<Record<string, string>>({});
+const discussionTimeline = computed(() => buildChatTimeline(discussionMessages.value));
 const loadingDiscussionThread = ref(false);
 const discussionDraft = ref('');
 const postingDiscussion = ref(false);
@@ -736,7 +946,6 @@ const {
   searchingPeers,
   showOpenChat,
   selectSession,
-  setSessionFolded,
   openChannel,
   openChatWithPeer,
   clearSelectedSession,
@@ -822,8 +1031,132 @@ async function showCommentsSection(): Promise<void> {
   await refreshDiscussions();
 }
 
+function discussionDetailTarget(item: DiscussionRow | null): DetailPathTarget | null {
+  if (!item) return null;
+  const model = String(item.Model || '').trim();
+  const resId = String(item.ResId || '').trim();
+  if (!model || !resId) return null;
+  const router = chatRouter;
+  const route = chatRoute;
+  if (!router) return null;
+  try {
+    syncModelRouteIndexFromRouter(router as never);
+    return resolveModelDetailTarget(model, { Id: resId }, {
+      meta: route?.meta,
+      routeParams: route?.params,
+    });
+  } catch {
+    return null;
+  }
+}
+
 function discussionHref(item: DiscussionRow): string {
-  return `/web/${encodeURIComponent(item.Model)}/${encodeURIComponent(item.ResId)}`;
+  const to = discussionDetailTarget(item);
+  if (to == null) return '';
+  const router = chatRouter;
+  const resolve = (router as { resolve?: (target: unknown) => { href?: string } } | undefined)?.resolve;
+  if (typeof resolve === 'function') {
+    try {
+      return String(resolve.call(router, to)?.href || '');
+    } catch {
+      return typeof to === 'string' ? to : '';
+    }
+  }
+  return typeof to === 'string' ? to : '';
+}
+
+function sectionAriaLabel(label: string, count: number): string {
+  if (count <= 0) return label;
+  return `${label} ${count}`;
+}
+
+function sessionTimeText(value: unknown): string {
+  const label = chatSessionTimeLabel(value);
+  if (label.kind === 'justNow') return _t('Just now');
+  if (label.kind === 'minutes') return _t('%s min ago', label.n);
+  if (label.kind === 'hours') return _t('%s h ago', label.n);
+  if (label.kind === 'absolute') return label.text;
+  return '';
+}
+
+async function markSessionRead(item: ChatSessionItem): Promise<void> {
+  const messageId = String(item.lastMessageId || '').trim();
+  if (!item.unread || !messageId || !item.memberId) return;
+  try {
+    await getChatChannelMemberStore().UpdateById(item.memberId, { LastSeenMessageId: messageId }, [
+      'Id',
+      'LastSeenMessageId',
+    ]);
+    item.unread = false;
+    await refreshSessions();
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  }
+}
+
+async function markDiscussionRead(item: DiscussionRow): Promise<void> {
+  const messageId = String(item.LastMessageId || '').trim();
+  if (!item.Unread || !messageId) return;
+  try {
+    const store = getFollowerStore();
+    if (typeof store.MarkSeen === 'function') {
+      await store.MarkSeen({ Model: item.Model, ResId: item.ResId, MessageId: messageId });
+    }
+    item.Unread = false;
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err);
+  }
+}
+
+function openDiscussionRecord(item: DiscussionRow, event: MouseEvent): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const to = discussionDetailTarget(item);
+  if (to == null) return;
+  const router = chatRouter;
+  if (!router) return;
+  openRelatedRecord({ router, to: to as string | Record<string, unknown> });
+  open.value = false;
+}
+
+function onOpenDiscussionRecord(event: MouseEvent): void {
+  if (event.defaultPrevented) return;
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Keep record navigation inside the SPA so a full document load does not drop the session.
+  event.preventDefault();
+  const to = discussionDetailTarget(selectedDiscussion.value);
+  if (to == null) return;
+  const router = chatRouter;
+  if (!router) return;
+  openRelatedRecord({ router, to: to as string | Record<string, unknown> });
+  open.value = false;
+}
+
+function discussionAuthorLabel(row: ChatMessageRow): string {
+  const uid = String(row.AuthorUid || '').trim();
+  if (!uid) return _t('Unknown');
+  return discussionAuthorLabels.value[uid] || uid;
+}
+
+async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<void> {
+  const ids = [...new Set(rows.map(row => String(row.AuthorUid || '').trim()).filter(Boolean))];
+  if (ids.length === 0) {
+    discussionAuthorLabels.value = {};
+    return;
+  }
+  try {
+    const users = await getChatChannelStore().SearchChatPeers({ Ids: ids, Limit: ids.length });
+    const next: Record<string, string> = {};
+    for (const user of Array.isArray(users) ? users : []) {
+      const id = String(user.Id || '').trim();
+      if (!id) continue;
+      next[id] = chatUserLabel(user, id);
+      const username = String(user.Username || '').trim();
+      if (username) next[username] = chatUserLabel(user, username);
+    }
+    discussionAuthorLabels.value = next;
+  } catch {
+    discussionAuthorLabels.value = {};
+  }
 }
 
 async function openDiscussion(item: DiscussionRow): Promise<void> {
@@ -840,6 +1173,7 @@ async function openDiscussion(item: DiscussionRow): Promise<void> {
       'Type',
     ]);
     discussionMessages.value = Array.isArray(rows) ? rows : [];
+    await refreshDiscussionAuthors(discussionMessages.value);
     const last = discussionMessages.value[discussionMessages.value.length - 1];
     const messageId = String(last?.Id || item.LastMessageId || '').trim();
     const store = getFollowerStore();
@@ -857,8 +1191,15 @@ async function openDiscussion(item: DiscussionRow): Promise<void> {
 function closeDiscussion(): void {
   selectedDiscussion.value = null;
   discussionMessages.value = [];
+  discussionAuthorLabels.value = {};
   discussionDraft.value = '';
   void refreshDiscussions();
+}
+
+function onDiscussionDraftKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  void submitDiscussionReply();
 }
 
 async function submitDiscussionReply(): Promise<void> {
@@ -1237,3 +1578,36 @@ onUnmounted(() => {
   if (peerSearchTimer) clearTimeout(peerSearchTimer);
 });
 </script>
+
+<style>
+/* Kit close stays in the sheet; the panel header owns the visible close control. */
+.choy-chat-panel > button {
+  display: none;
+}
+
+/*
+ * No overlay: separate the docked panel from the page with a stronger edge
+ * and a shadow that falls toward the content.
+ */
+.choy-chat-panel.choy-chat-panel {
+  border-inline-start-color: color-mix(in oklab, var(--border) 62%, var(--foreground));
+  box-shadow:
+    -18px 0 36px -16px rgb(15 23 42 / 0.28),
+    -1px 0 0 rgb(15 23 42 / 0.06);
+}
+html[dir='rtl'] .choy-chat-panel.choy-chat-panel {
+  box-shadow:
+    18px 0 36px -16px rgb(15 23 42 / 0.28),
+    1px 0 0 rgb(15 23 42 / 0.06);
+}
+html.dark .choy-chat-panel.choy-chat-panel {
+  box-shadow:
+    -18px 0 40px -14px rgb(0 0 0 / 0.62),
+    -1px 0 0 rgb(255 255 255 / 0.1);
+}
+html.dark[dir='rtl'] .choy-chat-panel.choy-chat-panel {
+  box-shadow:
+    18px 0 40px -14px rgb(0 0 0 / 0.62),
+    1px 0 0 rgb(255 255 255 / 0.1);
+}
+</style>

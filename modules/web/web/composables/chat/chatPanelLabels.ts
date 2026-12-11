@@ -82,6 +82,28 @@ export function formatChatMessageTime(value: unknown): string {
   return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
+export type ChatSessionTimeLabel =
+  | { kind: 'empty' }
+  | { kind: 'justNow' }
+  | { kind: 'minutes'; n: number }
+  | { kind: 'hours'; n: number }
+  | { kind: 'absolute'; text: string };
+
+/** Session-list time: relative for the current day, short date otherwise. */
+export function chatSessionTimeLabel(value: unknown, now = new Date()): ChatSessionTimeLabel {
+  const date = asDate(value);
+  if (!date) return { kind: 'empty' };
+  const diff = now.getTime() - date.getTime();
+  if (diff >= 0 && diff < 60_000) return { kind: 'justNow' };
+  if (diff >= 0 && diff < 60 * 60_000) return { kind: 'minutes', n: Math.max(1, Math.floor(diff / 60_000)) };
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  if (sameDay && diff >= 0) return { kind: 'hours', n: Math.max(1, Math.floor(diff / 3_600_000)) };
+  return { kind: 'absolute', text: formatChatSessionTime(value, now) };
+}
+
 /** Session-list timestamp: clock for today, short date otherwise. */
 export function formatChatSessionTime(value: unknown, now = new Date()): string {
   const date = asDate(value);

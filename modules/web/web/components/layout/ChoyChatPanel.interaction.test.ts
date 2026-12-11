@@ -25,6 +25,8 @@ function installChatStores(opts?: {
   skipFollowerSearchDiscussions?: boolean;
   failDiscussionThread?: boolean;
   failMarkAllRead?: boolean;
+  failPeerLookup?: boolean;
+  emptyDiscussion?: boolean;
   /** While `paused`, membership list Search waits until `release()` is called. */
   sessionListRefreshControl?: { paused: boolean; release?: () => void; waiters?: Array<() => void> };
 }): ChatStoreInstall {
@@ -51,6 +53,7 @@ function installChatStores(opts?: {
     { Id: 'msg3', Body: '', AuthorUid: '', CreatedAt: '2026-01-02T00:00:00Z', Type: 'comment' },
   ];
   const discussionMessages = [
+    { Id: 'dm0', Body: 'system note', AuthorUid: '', CreatedAt: '2026-01-01T00:00:00Z', Type: 'comment' },
     { Id: 'dm1', Body: 'on record', AuthorUid: 'u2', CreatedAt: '2026-01-01T00:00:00Z', Type: 'comment' },
     { Id: 'dm2', Body: 'follow-up', AuthorUid: 'u1', CreatedAt: '2026-01-01T00:02:00Z', Type: 'comment' },
   ];
@@ -98,6 +101,7 @@ function installChatStores(opts?: {
       },
       CreateChannel: async () => channels[1],
       SearchChatPeers: async (req?: { Ids?: string[]; Query?: string }) => {
+        if (opts?.failPeerLookup && req?.Ids?.length) throw new Error('peer-lookup-failed');
         if (req?.Ids?.length) return users.filter(row => req.Ids!.includes(row.Id));
         return users;
       },
@@ -150,6 +154,7 @@ function installChatStores(opts?: {
       SearchByRecord: async (model: string, resId: string) => {
         if (opts?.failThread) throw new Error('thread-load-failed');
         if (opts?.failDiscussionThread && model === 'partner.Partner') throw new Error('discussion-thread-failed');
+        if (opts?.emptyDiscussion && model === 'partner.Partner') return [];
         if (model === 'partner.Partner' && (resId === 'p1' || resId === 'p3')) return [...discussionMessages];
         return resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [];
       },
@@ -237,6 +242,10 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       await flushPromises();
 
+      const opened = wrapper.q('.choy-chat-panel') as HTMLElement | null;
+      expect(opened?.className || '').toContain('sm:max-w-[30rem]');
+      expect(wrapper.q('[data-test="chat-panel-close"]')).not.toBeNull();
+
       const state = wrapper.setupState() || {};
       expect(state.triggerAriaLabel).toBeTruthy();
       state.sessionFilter = 'bob';
@@ -247,6 +256,33 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.sessionFilter = '';
       void state.filteredSessions;
+
+      if (wrapper.q('[data-test="chat-unread-only"]')) wrapper.click('[data-test="chat-unread-only"]');
+      await flushPromises();
+      if (wrapper.q('[data-test="chat-filter-all"]')) wrapper.click('[data-test="chat-filter-all"]');
+      await flushPromises();
+      if (typeof state.sessionTimeText === 'function') {
+        state.sessionTimeText(new Date().toISOString());
+        state.sessionTimeText(new Date(Date.now() - 5 * 60_000).toISOString());
+        state.sessionTimeText(new Date(Date.now() - 3 * 60 * 60_000).toISOString());
+        state.sessionTimeText('2020-01-01T00:00:00Z');
+        state.sessionTimeText('');
+      }
+      if (typeof state.sectionAriaLabel === 'function') {
+        state.sectionAriaLabel('Chats', 0);
+        state.sectionAriaLabel('Chats', 2);
+      }
+      const markRead = wrapper.q('[data-test^="chat-session-mark-read-"]') as HTMLElement | null;
+      if (markRead) {
+        const sel = markRead.getAttribute('data-test');
+        if (sel) wrapper.click(`[data-test="${sel}"]`);
+        await flushPromises();
+      }
+      if (typeof state.markSessionRead === 'function') {
+        await state.markSessionRead({ unread: false, lastMessageId: '', memberId: '' });
+        await state.markSessionRead({ unread: true, lastMessageId: 'msg1', memberId: 'm1', channelId: 'c1' });
+        await flushPromises();
+      }
 
       const filter = wrapper.q('[data-test="chat-session-filter"]') as HTMLInputElement | null;
       if (filter) {
@@ -640,7 +676,7 @@ describe('ChoyChatPanel interaction', () => {
     }
   });
 
-  test('deep link opens a channel and fold toggles the session', async () => {
+  test('deep link opens a channel and the session list has no fold control', async () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
     try {
@@ -653,11 +689,8 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.panelSection = 'channels';
       await flushPromises();
-      const fold = wrapper.q('[data-test="chat-session-fold-c2"]') as HTMLButtonElement | null;
-      expect(fold).not.toBeNull();
-      fold!.click();
-      await flushPromises();
-      expect(state.sessions.find((row: { channelId: string }) => row.channelId === 'c2')?.folded).toBe(true);
+      expect(wrapper.q('[data-test="chat-session-fold-c2"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-panel-sections"]')?.getAttribute('aria-orientation')).toBe('vertical');
       await state.applyChatOpenRequest({ channelId: 'missing-channel' });
       await flushPromises();
       expect(String(state.error || '')).toContain('Conversation is not available');
@@ -825,15 +858,78 @@ describe('ChoyChatPanel interaction', () => {
       void state.filteredDiscussions;
       state.unreadOnly = false;
       state.sessionFilter = '';
+      if (wrapper.q('[data-test="chat-comments-unread-only"]')) wrapper.click('[data-test="chat-comments-unread-only"]');
+      await flushPromises();
+      if (wrapper.q('[data-test="chat-comments-filter-all"]')) wrapper.click('[data-test="chat-comments-filter-all"]');
+      await flushPromises();
+      if (wrapper.q('[data-test="chat-comment-mark-read-partner.Partner-p1"]')) {
+        wrapper.click('[data-test="chat-comment-mark-read-partner.Partner-p1"]');
+        await flushPromises();
+        await state.refreshDiscussions();
+        await flushPromises();
+      }
+      if (typeof state.markDiscussionRead === 'function') {
+        await state.markDiscussionRead({ Unread: false, LastMessageId: '', Model: 'partner.Partner', ResId: 'p1' });
+      }
+      if (typeof state.openDiscussionRecord === 'function') {
+        state.openDiscussionRecord(
+          { Model: 'partner.Partner', ResId: 'p1' },
+          { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
+        );
+        state.openDiscussionRecord(
+          { Model: 'partner.Partner', ResId: 'p1' },
+          { button: 0, metaKey: true, ctrlKey: false, shiftKey: false, altKey: false }
+        );
+      }
       expect(wrapper.q('[data-test="chat-comment-partner.Partner-p1"]')).not.toBeNull();
       wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
       await flushPromises();
       expect(wrapper.q('[data-test="chat-comment-thread"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-comment-record-link"]')?.getAttribute('href') || '').toContain(
-        'partner.Partner'
-      );
+      expect(wrapper.q('[data-test="chat-comment-message-dm1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-comment-author-u2"]')?.textContent || '').toContain('Bob');
+      expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('');
+      state.onOpenDiscussionRecord({
+        defaultPrevented: false,
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        preventDefault() {},
+      });
+      state.onOpenDiscussionRecord({
+        defaultPrevented: true,
+        button: 0,
+        preventDefault() {},
+      });
+      state.onOpenDiscussionRecord({
+        defaultPrevented: false,
+        button: 0,
+        metaKey: true,
+        preventDefault() {},
+      });
+      state.sessionFilter = 'no-such-discussion';
+      await flushPromises();
+      state.closeDiscussion();
+      await flushPromises();
+      await state.refreshDiscussions();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-comments-empty"]')?.textContent || '').toContain('No matching');
+      state.sessionFilter = '';
+      await flushPromises();
+      wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
+      await flushPromises();
       state.discussionDraft = 'panel reply';
-      await state.submitDiscussionReply();
+      state.onDiscussionDraftKeydown({ key: 'Enter', shiftKey: true, preventDefault() {} });
+      state.onDiscussionDraftKeydown({ key: 'a', shiftKey: false, preventDefault() {} });
+      state.onDiscussionDraftKeydown({
+        key: 'Enter',
+        shiftKey: false,
+        isComposing: true,
+        preventDefault() {},
+      });
+      state.onDiscussionDraftKeydown({ key: 'Enter', shiftKey: false, preventDefault() {} });
+      await flushPromises();
       await flushPromises();
       expect(state.discussionDraft).toBe('');
       state.discussionDraft = '   ';
@@ -926,6 +1022,66 @@ describe('ChoyChatPanel interaction', () => {
     } finally {
       w4.unmount();
       restoreMark();
+    }
+  });
+
+  test('discussion author lookup failure and empty thread still render', async () => {
+    const restoreFail = installChatStores({ failPeerLookup: true });
+    const { wrapper } = await mountPanel();
+    try {
+      const state = wrapper.setupState();
+      await state.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: 'dm2',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: false,
+      });
+      await flushPromises();
+      expect(state.discussionMessages?.length).toBeGreaterThan(0);
+      expect(state.discussionAuthorLabel({ AuthorUid: '' })).toBeTruthy();
+      expect(state.discussionAuthorLabel({ AuthorUid: 'missing-user' })).toBe('missing-user');
+      expect(state.discussionHref({ Model: '', ResId: '' })).toBe('');
+      state.onOpenDiscussionRecord({
+        defaultPrevented: false,
+        button: 1,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        preventDefault() {},
+      });
+    } finally {
+      wrapper.unmount();
+      restoreFail();
+    }
+
+    const restoreEmpty = installChatStores({ emptyDiscussion: true });
+    const { wrapper: empty } = await mountPanel();
+    try {
+      const state = empty.setupState();
+      await state.openDiscussion({
+        Id: 'f1',
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastSeenMessageId: null,
+        LastMessageId: '',
+        LastMessagePreview: '',
+        LastMessageAt: null,
+        LastMessageOwn: false,
+        Unread: false,
+      });
+      await flushPromises();
+      expect(state.discussionMessages?.length ?? 0).toBe(0);
+    } finally {
+      empty.unmount();
+      restoreEmpty();
     }
   });
 

@@ -1585,234 +1585,263 @@ msgctxt "web/components/internal/TimePicker"
 msgid "Select time"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:154
+#: web/components/layout/ChoyChatPanel.vue:266
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s h ago"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:265
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s min ago"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:166
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "%s unread chats"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:84
+#: web/components/layout/ChoyChatPanel.vue:130
+#: web/components/layout/ChoyChatPanel.vue:188
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "All"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:99
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Already chatting"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:197
-#: web/components/layout/ChoyChatPanel.vue:230
+#: web/components/layout/ChoyChatPanel.vue:241
+#: web/components/layout/ChoyChatPanel.vue:313
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Back"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:54
+#: web/components/layout/ChoyChatPanel.vue:73
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:29
+#: web/components/layout/ChoyChatPanel.vue:50
+#: web/components/layout/ChoyChatPanel.vue:57
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Channels"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:119
+#: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Channels you belong to show up here."
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:15
-#: web/components/layout/ChoyChatPanel.vue:153
-#: web/components/layout/ChoyChatPanel.vue:40
+#: web/components/layout/ChoyChatPanel.vue:165
+#: web/components/layout/ChoyChatPanel.vue:31
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Chat"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:25
+#: web/components/layout/ChoyChatPanel.vue:41
+#: web/components/layout/ChoyChatPanel.vue:48
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Chats"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:33
+#: web/components/layout/ChoyChatPanel.vue:23
+#: web/components/layout/ChoyChatPanel.vue:247
+#: web/components/layout/ChoyChatPanel.vue:326
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Close"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:59
+#: web/components/layout/ChoyChatPanel.vue:66
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Comments"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:240
+#: web/components/layout/ChoyChatPanel.vue:323
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:531
+#: web/components/layout/ChoyChatPanel.vue:675
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:289
-#: web/components/layout/ChoyChatPanel.vue:295
+#: web/components/layout/ChoyChatPanel.vue:299
+#: web/components/layout/ChoyChatPanel.vue:305
+#: web/components/layout/ChoyChatPanel.vue:375
+#: web/components/layout/ChoyChatPanel.vue:381
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Enter to send · Shift+Enter for a new line"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:108
-#: web/components/layout/ChoyChatPanel.vue:160
+#: web/components/layout/ChoyChatPanel.vue:123
+#: web/components/layout/ChoyChatPanel.vue:184
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Filter conversations…"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:153
+#: web/components/layout/ChoyChatPanel.vue:264
 msgctxt "web/components/layout/ChoyChatPanel"
-msgid "Fold"
+msgid "Just now"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:152
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "Fold conversation"
-msgstr ""
-
-#: web/components/layout/ChoyChatPanel.vue:116
-#: web/components/layout/ChoyChatPanel.vue:168
-#: web/components/layout/ChoyChatPanel.vue:209
-#: web/components/layout/ChoyChatPanel.vue:248
+#: web/components/layout/ChoyChatPanel.vue:138
+#: web/components/layout/ChoyChatPanel.vue:196
+#: web/components/layout/ChoyChatPanel.vue:258
+#: web/components/layout/ChoyChatPanel.vue:334
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Loading..."
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:20
+#: web/components/layout/ChoyChatPanel.vue:21
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark all read"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:122
-#: web/components/layout/ChoyChatPanel.vue:51
-#: web/components/layout/ChoyChatPanel.vue:58
+#: web/components/layout/ChoyChatPanel.vue:175
+#: web/components/layout/ChoyChatPanel.vue:176
+#: web/components/layout/ChoyChatPanel.vue:229
+#: web/components/layout/ChoyChatPanel.vue:230
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Mark as read"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:124
+#: web/components/layout/ChoyChatPanel.vue:144
+#: web/components/layout/ChoyChatPanel.vue:71
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "New chat"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:119
+#: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No channels yet"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:171
+#: web/components/layout/ChoyChatPanel.vue:199
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No comments yet"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:119
+#: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No conversations yet"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:126
+#: web/components/layout/ChoyChatPanel.vue:148
+#: web/components/layout/ChoyChatPanel.vue:199
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No matching conversations"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:185
-#: web/components/layout/ChoyChatPanel.vue:250
-#: web/components/layout/ChoyChatPanel.vue:368
+#: web/components/layout/ChoyChatPanel.vue:219
+#: web/components/layout/ChoyChatPanel.vue:261
+#: web/components/layout/ChoyChatPanel.vue:336
+#: web/components/layout/ChoyChatPanel.vue:512
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No messages yet"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:97
+#: web/components/layout/ChoyChatPanel.vue:112
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No other people found"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:203
+#: web/components/layout/ChoyChatPanel.vue:226
+#: web/components/layout/ChoyChatPanel.vue:227
+#: web/components/layout/ChoyChatPanel.vue:252
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:250
+#: web/components/layout/ChoyChatPanel.vue:336
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Say hello to start the thread."
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:65
+#: web/components/layout/ChoyChatPanel.vue:80
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Search people…"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:68
+#: web/components/layout/ChoyChatPanel.vue:83
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Searching…"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:219
-#: web/components/layout/ChoyChatPanel.vue:289
+#: web/components/layout/ChoyChatPanel.vue:299
+#: web/components/layout/ChoyChatPanel.vue:375
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Send"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:51
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "Sessions"
-msgstr ""
-
-#: web/components/layout/ChoyChatPanel.vue:119
+#: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Start a new chat to message a teammate."
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:72
+#: web/components/layout/ChoyChatPanel.vue:87
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Suggested people"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:17
-#: web/components/layout/ChoyChatPanel.vue:43
+#: web/components/layout/ChoyChatPanel.vue:34
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Talk with teammates without leaving your page"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:377
-#: web/components/layout/ChoyChatPanel.vue:379
+#: web/components/layout/ChoyChatPanel.vue:521
+#: web/components/layout/ChoyChatPanel.vue:523
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Today"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:101
+#: web/components/layout/ChoyChatPanel.vue:116
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Type a name or username to find a teammate"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:153
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "Unfold"
-msgstr ""
-
-#: web/components/layout/ChoyChatPanel.vue:152
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "Unfold conversation"
-msgstr ""
-
-#: web/components/layout/ChoyChatPanel.vue:359
+#: web/components/layout/ChoyChatPanel.vue:325
+#: web/components/layout/ChoyChatPanel.vue:503
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Unknown"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:112
-#: web/components/layout/ChoyChatPanel.vue:164
+#: web/components/layout/ChoyChatPanel.vue:133
+#: web/components/layout/ChoyChatPanel.vue:170
+#: web/components/layout/ChoyChatPanel.vue:191
+#: web/components/layout/ChoyChatPanel.vue:221
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Unread"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:128
+#: web/components/layout/ChoyChatPanel.vue:186
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Unread only"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:218
-#: web/components/layout/ChoyChatPanel.vue:288
+#: web/components/layout/ChoyChatPanel.vue:298
+#: web/components/layout/ChoyChatPanel.vue:374
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Write a message…"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:378
+#: web/components/layout/ChoyChatPanel.vue:522
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Yesterday"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:96
+#: web/components/layout/ChoyChatPanel.vue:111
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You cannot start a chat with yourself"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:371
+#: web/components/layout/ChoyChatPanel.vue:515
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You: "
 msgstr ""

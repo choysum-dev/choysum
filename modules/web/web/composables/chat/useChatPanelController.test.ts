@@ -195,7 +195,6 @@ test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=User
       // Latest is from self → not unread for the session owner.
       unread: false,
       lastInterestAt: null,
-      folded: false,
     },
   ]);
   expect(ctrl.unreadSessionCount.value).toBe(0);
@@ -348,52 +347,13 @@ test('useChatPanelController: postBody stamps interest for the posted membership
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
-  await ctrl.setSessionFolded('c1', true);
-  expect(ctrl.sessions.value[0]?.folded).toBe(true);
   await ctrl.postBody('stamp me');
   expect(stamps.some(row => row.id === 'm1' && typeof row.values.LastInterestAt === 'string')).toBe(true);
   expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
-  expect(ctrl.sessions.value[0]?.folded).toBe(true);
 
   open.value = false;
   await ctrl.postBody('stamp while closed');
   expect(stamps.filter(row => typeof row.values.LastInterestAt === 'string').length).toBeGreaterThan(1);
-});
-
-test('useChatPanelController: setSessionFolded records update failures', async () => {
-  const open = ref(false);
-  const selfUserId = ref('u1');
-  const made = makeDeps();
-  const original = made.deps.createModelStore as any;
-  made.deps.createModelStore = ((modelName: string) => {
-    const store = original(modelName);
-    if (modelName !== 'message.ChannelMember') return store;
-    return {
-      ...store,
-      UpdateById: async (_id: string, values: { Folded?: boolean }) => {
-        if (values.Folded !== undefined) throw new Error('fold failed');
-        return store.UpdateById(_id, values);
-      },
-    };
-  }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
-  await ctrl.refreshSessions();
-  await ctrl.setSessionFolded('c1', true);
-  expect(ctrl.error.value).toMatch(/fold failed/);
-  expect(ctrl.sessions.value[0]?.folded).toBe(false);
-
-  made.deps.createModelStore = ((modelName: string) => {
-    const store = original(modelName);
-    if (modelName !== 'message.ChannelMember') return store;
-    return {
-      ...store,
-      UpdateById: async () => {
-        throw 'fold-string';
-      },
-    };
-  }) as any;
-  await ctrl.setSessionFolded('c1', true);
-  expect(ctrl.error.value).toBe('fold-string');
 });
 
 test('useChatPanelController: openChannel retries when the session is still missing', async () => {
@@ -822,37 +782,6 @@ test('useChatPanelController: touchInterest skips local reorder after company sc
   expect(ctrl.sessions.value[0]?.lastInterestAt).toBe(before);
 });
 
-test('useChatPanelController: setSessionFolded skips local update after company scope change', async () => {
-  const open = ref(true);
-  const selfUserId = ref('u1');
-  const companyScopeKey = ref('co-a|co-a');
-  const made = makeDeps();
-  let releaseUpdate: (() => void) | undefined;
-  const original = made.deps.createModelStore as any;
-  made.deps.createModelStore = ((modelName: string) => {
-    const store = original(modelName);
-    if (modelName !== 'message.ChannelMember') return store;
-    return {
-      ...store,
-      UpdateById: async (id: string, values: { Folded?: boolean }) => {
-        if (values.Folded === undefined) return store.UpdateById(id, values);
-        await new Promise<void>(resolve => {
-          releaseUpdate = resolve;
-        });
-        return store.UpdateById(id, values);
-      },
-    };
-  }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
-  await ctrl.refreshSessions();
-  const pending = ctrl.setSessionFolded('c1', true);
-  for (let i = 0; i < 20 && !releaseUpdate; i += 1) await Promise.resolve();
-  companyScopeKey.value = 'co-b|co-b';
-  releaseUpdate?.();
-  await pending;
-  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.folded).toBe(false);
-});
-
 test('useChatPanelController: failed thread load does not stamp interest', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
@@ -918,73 +847,6 @@ test('useChatPanelController: postBody stamps the selected membership without op
   ctrl.selectedMemberId.value = 'm1';
   await ctrl.postBody('direct stamp');
   expect(stamps.some(row => row.id === 'm1' && typeof row.values.LastInterestAt === 'string')).toBe(true);
-});
-
-test('useChatPanelController: fold survives a refresh that read the previous value', async () => {
-  const open = ref(true);
-  const selfUserId = ref('u1');
-  const made = makeDeps();
-  let releaseSearch: (() => void) | undefined;
-  let holdSearch = false;
-  const original = made.deps.createModelStore as any;
-  made.deps.createModelStore = ((modelName: string) => {
-    const store = original(modelName);
-    if (modelName !== 'message.ChannelMember') return store;
-    return {
-      ...store,
-      Search: async (condition: unknown) => {
-        const rows = await store.Search(condition);
-        const snapshot = rows.map((row: Record<string, unknown>) => ({ ...row }));
-        if (holdSearch) {
-          await new Promise<void>(resolve => {
-            releaseSearch = resolve;
-          });
-        }
-        return snapshot;
-      },
-    };
-  }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
-  await ctrl.refreshSessions();
-  holdSearch = true;
-  const refreshing = ctrl.refreshSessions();
-  for (let i = 0; i < 20 && !releaseSearch; i += 1) await Promise.resolve();
-  await ctrl.setSessionFolded('c1', true);
-  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.folded).toBe(true);
-  holdSearch = false;
-  releaseSearch?.();
-  await refreshing;
-  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.folded).toBe(true);
-});
-
-test('useChatPanelController: fold survives refresh after fold when server list is stale', async () => {
-  const open = ref(true);
-  const selfUserId = ref('u1');
-  const made = makeDeps();
-  const original = made.deps.createModelStore as any;
-  made.deps.createModelStore = ((modelName: string) => {
-    const store = original(modelName);
-    if (modelName !== 'message.ChannelMember') return store;
-    return {
-      ...store,
-      Search: async (condition: unknown, options?: unknown) => {
-        const rows = await store.Search(condition, options);
-        const listSearch =
-          Array.isArray((condition as { And?: unknown[] })?.And) &&
-          (condition as { And: unknown[] }).And.some(
-            part => Array.isArray(part) && part[0] === 'UserId' && part[1] === '='
-          );
-        if (!listSearch) return rows;
-        return rows.map((row: Record<string, unknown>) => ({ ...row, Folded: false }));
-      },
-    };
-  }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
-  await ctrl.refreshSessions();
-  await ctrl.setSessionFolded('c1', true);
-  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.folded).toBe(true);
-  await ctrl.refreshSessions();
-  expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.folded).toBe(true);
 });
 
 test('useChatPanelController: stale peer search does not overwrite newer results', async () => {
@@ -1391,7 +1253,6 @@ test('useChatPanelController: markSeenLatest skips cursor without signed-in user
       lastMessageOwn: false,
       unread: true,
       lastInterestAt: null,
-      folded: false,
     },
   ];
   ctrl.selectedChannelId.value = 'c1';
@@ -1633,7 +1494,7 @@ test('useChatPanelController: preview fetch uses one message per channel', async
   expect(limits).toContain(1);
 });
 
-test('useChatPanelController: sessions sort by interest and keep folded last', async () => {
+test('useChatPanelController: sessions sort by interest', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -1644,7 +1505,6 @@ test('useChatPanelController: sessions sort by interest and keep folded last', a
         UserId: 'u1',
         LastSeenMessageId: '',
         LastInterestAt: '2026-01-01T00:00:00Z',
-        Folded: false,
       },
       {
         Id: 'm-new',
@@ -1652,44 +1512,35 @@ test('useChatPanelController: sessions sort by interest and keep folded last', a
         UserId: 'u1',
         LastSeenMessageId: '',
         LastInterestAt: '2026-02-01T00:00:00Z',
-        Folded: false,
       },
       {
-        Id: 'm-fold',
-        ChannelId: 'c-fold',
+        Id: 'm-later',
+        ChannelId: 'c-later',
         UserId: 'u1',
         LastSeenMessageId: '',
         LastInterestAt: '2026-03-01T00:00:00Z',
-        Folded: true,
       },
     ],
     channels: [
       { Id: 'c-old', Name: 'Old', DisplayName: 'Old', ChannelType: 'channel', ChatPairKey: '' },
       { Id: 'c-new', Name: 'New', DisplayName: 'New', ChannelType: 'channel', ChatPairKey: '' },
-      { Id: 'c-fold', Name: 'Folded', DisplayName: 'Folded', ChannelType: 'channel', ChatPairKey: '' },
+      { Id: 'c-later', Name: 'Later', DisplayName: 'Later', ChannelType: 'channel', ChatPairKey: '' },
     ],
     messages: [],
   });
   const ctrl = useChatPanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
-  expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(['c-new', 'c-old', 'c-fold']);
+  expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(['c-later', 'c-new', 'c-old']);
 });
 
-test('useChatPanelController: select stamps interest and fold moves the session', async () => {
+test('useChatPanelController: select stamps interest', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
-  const { deps, calls } = makeDeps();
+  const { deps } = makeDeps();
   const ctrl = useChatPanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
-  expect(ctrl.sessions.value[0]?.folded).toBe(false);
-  const beforeFold = calls.updateMember;
-  await ctrl.setSessionFolded('c1', true);
-  expect(calls.updateMember).toBe(beforeFold + 1);
-  expect(ctrl.sessions.value[0]?.folded).toBe(true);
-  await ctrl.setSessionFolded('missing', true);
-  expect(ctrl.sessions.value[0]?.folded).toBe(true);
 });
 
 test('useChatPanelController: openChannel selects a membership and rejects unknown', async () => {
