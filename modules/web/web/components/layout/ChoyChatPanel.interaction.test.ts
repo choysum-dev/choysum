@@ -1172,20 +1172,28 @@ describe('ChoyChatPanel interaction', () => {
   test('reopening a clean panel keeps the cached session list', async () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
+    const settleSearches = async () => {
+      let previous = -1;
+      for (let i = 0; i < 12; i++) {
+        await flushPromises();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const current = restore.counts?.memberListSearches ?? 0;
+        if (current === previous && i > 1) return;
+        previous = current;
+      }
+    };
     try {
-      await flushPromises();
+      await settleSearches();
       const loaded = restore.counts?.memberListSearches ?? 0;
       expect(loaded).toBeGreaterThan(0);
       wrapper.click('[data-test="chat-panel-trigger"]');
-      await flushPromises();
-      await flushPromises();
+      await settleSearches();
       expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
       const afterOpen = restore.counts?.memberListSearches ?? 0;
       wrapper.click('[data-test="chat-panel-close"]');
       await flushPromises();
       wrapper.setupState().open = true;
-      await flushPromises();
-      await flushPromises();
+      await settleSearches();
       expect(wrapper.setupState().open).toBe(true);
       expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
       expect(restore.counts?.memberListSearches ?? 0).toBe(afterOpen);
