@@ -95,6 +95,7 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'chats' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'chats'"
+              :tabindex="panelSection === 'chats' ? 0 : -1"
               aria-controls="chat-panel-section-body"
               id="chat-section-tab-chats"
               :aria-label="sectionAriaLabel(_t('Chats'), unreadChatsCount)"
@@ -120,6 +121,7 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'channels' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'channels'"
+              :tabindex="panelSection === 'channels' ? 0 : -1"
               aria-controls="chat-panel-section-body"
               id="chat-section-tab-channels"
               :aria-label="sectionAriaLabel(_t('Channels'), unreadChannelsCount)"
@@ -144,6 +146,7 @@ SPDX-License-Identifier: Apache-2.0
               class="flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] leading-tight"
               :class="panelSection === 'comments' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'comments'"
+              :tabindex="panelSection === 'comments' ? 0 : -1"
               aria-controls="chat-panel-section-body"
               id="chat-section-tab-comments"
               :aria-label="sectionAriaLabel(_t('Comments'), unreadCommentsCount)"
@@ -1235,7 +1238,17 @@ function discussionHref(item: DiscussionRow): string {
 function onSectionKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const order = (caps.value.chat ? (['chats', 'channels', 'comments'] as const) : (['comments'] as const)).slice();
-  const index = order.indexOf(panelSection.value);
+  const target = event.target as { id?: string; closest?: (selector: string) => { id?: string } | null } | null;
+  const focusedTabId = target?.closest?.('[role="tab"]')?.id || target?.id || '';
+  const focused =
+    focusedTabId === 'chat-section-tab-channels'
+      ? 'channels'
+      : focusedTabId === 'chat-section-tab-comments'
+        ? 'comments'
+        : focusedTabId === 'chat-section-tab-chats'
+          ? 'chats'
+          : panelSection.value;
+  const index = order.indexOf(focused);
   if (index < 0) return;
   event.preventDefault();
   const nextIndex = event.key === 'ArrowDown' ? (index + 1) % order.length : (index - 1 + order.length) % order.length;
@@ -1813,6 +1826,8 @@ onUnmounted(() => {
   stopAuthWatch?.();
   stopAuthWatch = undefined;
   if (peerSearchTimer) clearTimeout(peerSearchTimer);
+  if (timeTimer) clearInterval(timeTimer);
+  timeTimer = undefined;
 });
 </script>
 

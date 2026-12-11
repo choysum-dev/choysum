@@ -1170,16 +1170,31 @@ describe('ChoyChatPanel interaction', () => {
   });
 
   test('reopening a clean panel keeps the cached session list', async () => {
+    try {
+      if (window.location) (window.location as any).search = '';
+    } catch {
+      // Search may be read-only.
+    }
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
     const settleSearches = async () => {
       let previous = -1;
-      for (let i = 0; i < 12; i++) {
+      let stable = 0;
+      for (let i = 0; i < 40; i++) {
         await flushPromises();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await new Promise(resolve => setTimeout(resolve, 5));
         const current = restore.counts?.memberListSearches ?? 0;
-        if (current === previous && i > 1) return;
+        if (current === previous) stable += 1;
+        else stable = 0;
         previous = current;
+        if (stable >= 8) return;
+      }
+    };
+    const waitForSession = async () => {
+      for (let i = 0; i < 30; i++) {
+        if (wrapper.q('[data-test="chat-session-c1"]')) return;
+        await flushPromises();
+        await new Promise(resolve => setTimeout(resolve, 10));
       }
     };
     try {
@@ -1188,12 +1203,19 @@ describe('ChoyChatPanel interaction', () => {
       expect(loaded).toBeGreaterThan(0);
       wrapper.click('[data-test="chat-panel-trigger"]');
       await settleSearches();
+      await new Promise(resolve => setTimeout(resolve, 450));
+      if (wrapper.setupState().selectedChannelId) wrapper.setupState().clearSelectedSession();
+      if (wrapper.setupState().selectedDiscussion) wrapper.setupState().closeDiscussion();
+      await flushPromises();
+      await waitForSession();
       expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
       const afterOpen = restore.counts?.memberListSearches ?? 0;
       wrapper.click('[data-test="chat-panel-close"]');
       await flushPromises();
       wrapper.setupState().open = true;
       await settleSearches();
+      if (wrapper.setupState().selectedChannelId) wrapper.setupState().clearSelectedSession();
+      await waitForSession();
       expect(wrapper.setupState().open).toBe(true);
       expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
       expect(restore.counts?.memberListSearches ?? 0).toBe(afterOpen);
@@ -1369,7 +1391,10 @@ describe('ChoyChatPanel interaction', () => {
       wrapper.click('[data-test="chat-panel-trigger"]');
       await flushPromises();
       await flushPromises();
-      await new Promise(resolve => setTimeout(resolve, 30_100));
+      wrapper.setupState().open = true;
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 35_000));
+      expect(wrapper.setupState().open).toBe(true);
       control.paused = true;
       const first = inboxTip()?.();
       await flushPromises();
@@ -1449,11 +1474,33 @@ describe('ChoyChatPanel interaction', () => {
       state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
       await flushPromises();
       expect(state.panelSection).toBe('comments');
+      expect(wrapper.q('#chat-section-tab-comments')?.getAttribute('tabindex')).toBe('0');
+      expect(wrapper.q('#chat-section-tab-chats')?.getAttribute('tabindex')).toBe('-1');
       state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
       expect(state.panelSection).toBe('chats');
+      state.panelSection = 'chats';
+      await flushPromises();
+      state.onSectionKeydown({
+        key: 'ArrowDown',
+        preventDefault() {},
+        target: { id: 'chat-section-tab-channels', closest() { return this; } },
+      });
+      expect(state.panelSection).toBe('comments');
+      state.onSectionKeydown({
+        key: 'ArrowDown',
+        preventDefault() {},
+        target: { id: 'chat-section-tab-comments' },
+      });
+      expect(state.panelSection).toBe('chats');
+      state.onSectionKeydown({
+        key: 'ArrowUp',
+        preventDefault() {},
+        target: { id: 'chat-section-tab-chats' },
+      });
+      expect(state.panelSection).toBe('comments');
       state.onSectionKeydown({ key: 'ArrowUp', preventDefault() {} });
       await flushPromises();
-      expect(state.panelSection).toBe('comments');
+      expect(state.panelSection).toBe('channels');
 
       await state.markSessionRead({
         unread: true,

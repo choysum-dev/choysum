@@ -1239,6 +1239,8 @@ test('message.Follower: SearchDiscussions and MarkAllSeen include follows past t
       const found = rows.filter(item => item.Model === model && ids.includes(item.ResId));
       expect(found.length).toBe(201);
       await Follower.MarkAllSeen();
+      const after = await Follower.SearchDiscussions();
+      expect(after.filter(item => ids.includes(item.ResId) && item.Unread).length).toBe(0);
     });
   } finally {
     __setMessagePublishTipForTest(undefined);
