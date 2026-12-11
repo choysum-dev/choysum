@@ -74,7 +74,6 @@ func TestValidateRunModulesPathOsBranches(t *testing.T) {
 }
 
 func TestHasParentSymlinkAbsErrorReturnsFalse(t *testing.T) {
-	t.Parallel()
 	prev := runValidationFilepathAbs
 	runValidationFilepathAbs = func(string) (string, error) { return "", errors.New("abs failed") }
 	t.Cleanup(func() { runValidationFilepathAbs = prev })
@@ -85,7 +84,6 @@ func TestHasParentSymlinkAbsErrorReturnsFalse(t *testing.T) {
 }
 
 func TestValidateRunSQLiteLstatPermissionDenied(t *testing.T) {
-	t.Parallel()
 	validPath := filepath.Join(t.TempDir(), "app.db")
 	if err := os.WriteFile(validPath, []byte("sqlite"), 0o644); err != nil {
 		t.Fatalf("write sqlite: %v", err)

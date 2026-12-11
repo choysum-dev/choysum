@@ -105,7 +105,6 @@ func TestUploadHandler_BodyTooLarge(t *testing.T) {
 }
 
 func TestUploadHandler_NormalizeReceiptFailure(t *testing.T) {
-	t.Parallel()
 
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()

@@ -134,7 +134,6 @@ func TestShortenWrappedConsoleTraceLocationEmptyShortenedFallsBackToInner(t *tes
 }
 
 func TestFormatConsoleValueUnrecognizedKind(t *testing.T) {
-	t.Parallel()
 	original := formatConsoleValueKind
 	formatConsoleValueKind = func(slog.Value) slog.Kind { return slog.Kind(99) }
 	t.Cleanup(func() { formatConsoleValueKind = original })
