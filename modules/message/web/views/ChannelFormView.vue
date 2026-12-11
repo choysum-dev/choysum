@@ -72,6 +72,7 @@ import {
 } from '@/web';
 import { getActionAclChecker } from '@/web/web/actionAcl/checker';
 import { channelActions } from './channel_actions';
+import { shouldAllowChannelCopy } from './channelFormActionGuards';
 
 defineOptions({ name: 'ChannelFormView', inheritAttrs: true });
 const { _t } = createTranslate('message', { scope: 'web/views/ChannelFormView' });
@@ -92,12 +93,8 @@ function canChannelAction(actionId: string | undefined): boolean {
   if (typeof checker !== 'function') return false;
   if (actionId && !checker(actionId)) return false;
   if (actionId && actionId === channelActions.copy) {
-    const currentId = recordId.value;
     const rows = store.state?.result?.rows ?? [];
-    const row = rows.find(
-      item => item && typeof item === 'object' && 'Id' in item && String((item as { Id?: unknown }).Id ?? '') === currentId
-    ) as { ChatPairKey?: unknown } | undefined;
-    if (row && String(row.ChatPairKey ?? '').trim()) return false;
+    if (!shouldAllowChannelCopy(rows, recordId.value)) return false;
   }
   return true;
 }

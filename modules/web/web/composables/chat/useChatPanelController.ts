@@ -398,17 +398,20 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         );
         if (requestId !== sessionsRequestId) return false;
         const extraMember = Array.isArray(found) ? found[0] : undefined;
+        if (selectedChannelId.value !== pinnedChannelId) {
+          return true;
+        }
         if (!extraMember || !asId(extraMember.Id)) {
           selectedChannelId.value = '';
           selectedMemberId.value = '';
           messages.value = [];
         } else {
           const extraChannels = await channelStore.BrowseMany([pinnedChannelId], [...CHANNEL_FIELDS]);
-          if (requestId !== sessionsRequestId) return false;
+          if (requestId !== sessionsRequestId || selectedChannelId.value !== pinnedChannelId) return false;
           const extraChannel = extraChannels[0];
           const extraPeerLabels = await resolvePeerLabels(extraChannels, [extraMember], self);
           const extraLatest = await loadLatestMessagesByChannel([pinnedChannelId]);
-          if (requestId !== sessionsRequestId) return false;
+          if (requestId !== sessionsRequestId || selectedChannelId.value !== pinnedChannelId) return false;
           const pinned = buildSessionItem(
             extraMember,
             extraChannel,
@@ -416,6 +419,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             extraLatest.get(pinnedChannelId),
             self
           );
+          if (selectedChannelId.value !== pinnedChannelId) return true;
           if (!pinned) {
             selectedChannelId.value = '';
             selectedMemberId.value = '';
