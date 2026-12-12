@@ -116,7 +116,9 @@ function expectUniqueOrInvalid(err: unknown): void {
     /unique constraint|unique index|duplicate key|UNIQUE constraint failed|sql_unique_violation|sql constraint failed/i.test(
       text
     );
-  expect(isDomain || isUnique).toBe(true);
+  if (!(isDomain || isUnique)) {
+    throw new Error(`expected unique/invalid membership error, got: ${text.slice(0, 500)}`);
+  }
 }
 
 test('message channel helpers: ChannelType and ChatPairKey', () => {
