@@ -3,6 +3,7 @@
 
 export * from './models';
 export * from './error';
+import './migrations/channel_member_role';
 export { default as PolymorphicRecordModel } from '@/core/service/mixins/polymorphic_record_model';
 export {
   TOPIC_MESSAGE_THREAD_CHANGED,

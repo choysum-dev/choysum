@@ -231,7 +231,8 @@ export default class ChannelMember extends BaseModel {
       { value: 'member', label: 'member' },
     ],
     size: 16,
-    notNull: true,
+    // Nullable in IMD so non-empty DB upgrades can auto-add the column; upgrade script tightens NOT NULL.
+    notNull: false,
     default: () => 'member',
     index: true,
     string: _lt('Role', { scope: 'message.model.ChannelMember.fields' }),

@@ -116,6 +116,40 @@ func TestEnsureInitdataRuntime_midInstallKeepsLivePrefixOverStaleBundle(t *testi
 	}
 }
 
+func TestEnsureInitdataRuntime_bundleModeUpgradeAddsBundleWhenLivePrefixLostIt(t *testing.T) {
+	prevInstalled := installedAppScriptsForInitdata
+	prevPerApp := installedPerAppDistScriptsForInitdata
+	t.Cleanup(func() {
+		installedAppScriptsForInitdata = prevInstalled
+		installedPerAppDistScriptsForInitdata = prevPerApp
+	})
+	bundle := &jsengine.JsScript{FileName: "/data/dist/bundles/index.js", Content: "published-bundle"}
+	installedAppScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript {
+		return []*jsengine.JsScript{bundle}
+	}
+	installedPerAppDistScriptsForInitdata = func(scope.Scope) []*jsengine.JsScript { return nil }
+	exec := &reloadCaptureExec{
+		scripts: []*jsengine.JsScript{{FileName: "staging/message/index.js", Content: "message-only-live"}},
+	}
+	buildResult := &module.BuildResult{
+		EsbuildResult: &api.BuildResult{
+			OutputFiles: []api.OutputFile{{Path: "staging/message/index.js", Contents: []byte("message-staging")}},
+		},
+	}
+	if err := EnsureInitdataRuntime(exec, nil, buildResult); err != nil {
+		t.Fatalf("EnsureInitdataRuntime: %v", err)
+	}
+	if exec.reloadCount != 1 {
+		t.Fatalf("reloadCount=%d want 1", exec.reloadCount)
+	}
+	if len(exec.reloaded) != 2 ||
+		exec.reloaded[0].FileName != "staging/message/index.js" ||
+		exec.reloaded[1].FileName != bundle.FileName ||
+		exec.reloaded[1].Content != bundle.Content {
+		t.Fatalf("reloaded=%#v want live message + published bundle", exec.reloaded)
+	}
+}
+
 func TestScriptAppName(t *testing.T) {
 	cases := map[string]string{
 		"/tmp/dist/apps/audit/index.js":              "audit",
