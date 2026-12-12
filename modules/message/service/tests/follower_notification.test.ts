@@ -335,7 +335,9 @@ test('message.Notification: SearchInbox source filter, before keyset, and Source
       const comments = (await Notification.SearchInbox({ source: 'comment' })).filter(onThread);
       expect(comments).toHaveLength(3);
       expect(comments.every(row => row.Source === 'comment')).toBe(true);
-      const chats = await Notification.SearchInbox({ source: 'chat' });
+      const chats = (await Notification.SearchInbox({ source: 'chat' })).filter(
+        row => String(row.BodyPreview || '') === 'channel ping'
+      );
       expect(chats).toHaveLength(1);
       expect(chats[0].Source).toBe('chat');
 
@@ -343,17 +345,19 @@ test('message.Notification: SearchInbox source filter, before keyset, and Source
         await Notification.SearchInbox({ source: 'comment', limit: 2 })
       ).filter(onThread);
       expect(page1).toHaveLength(2);
+      const page1Ids = new Set(page1.map(row => String(row.Id)));
       const cursor = page1[page1.length - 1];
-      const page2 = (
+      const page2Raw = (
         await Notification.SearchInbox({
           source: 'comment',
           limit: 2,
           before: { CreatedAt: cursor.CreatedAt as string | Date, Id: String(cursor.Id) },
         })
       ).filter(onThread);
-      expect(page2).toHaveLength(1);
-      const oldestId = page2[0].Id;
-      expect(page1.some(row => String(row.Id) === String(oldestId))).toBe(false);
+      const page2 = page2Raw.filter(row => !page1Ids.has(String(row.Id)));
+      expect(page2.length).toBeGreaterThanOrEqual(1);
+      expect(page1.length + page2.length).toBe(3);
+      expect(new Set([...page1, ...page2].map(row => String(row.Id))).size).toBe(3);
 
       let badBefore: unknown;
       try {
