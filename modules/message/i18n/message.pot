@@ -32,9 +32,14 @@ msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/channel.ts:288
+#: service/models/channel.ts:313
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
+msgstr ""
+
+#: service/models/channel.ts:288
+msgctxt "message.model.Channel.fields"
+msgid "Member Count"
 msgstr ""
 
 #: service/models/channel.ts:225
@@ -42,72 +47,77 @@ msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/channel_member.ts:164
+#: service/models/channel_member.ts:212
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr ""
 
-#: service/models/channel_member.ts:208
+#: service/models/channel_member.ts:270
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/channel_member.ts:219
+#: service/models/channel_member.ts:281
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/channel_member.ts:199
+#: service/models/channel_member.ts:261
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr ""
 
-#: service/models/channel_member.ts:191
+#: service/models/channel_member.ts:253
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr ""
 
-#: service/models/channel_member.ts:184
+#: service/models/channel_member.ts:246
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr ""
 
-#: service/models/channel_member.ts:175
+#: service/models/channel_member.ts:237
+msgctxt "message.model.ChannelMember.fields"
+msgid "Role"
+msgstr ""
+
+#: service/models/channel_member.ts:223
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/follower.ts:322
+#: service/models/follower.ts:364
 msgctxt "message.model.Follower.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/follower.ts:333
+#: service/models/follower.ts:375
 msgctxt "message.model.Follower.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/follower.ts:313
+#: service/models/follower.ts:355
 msgctxt "message.model.Follower.fields"
 msgid "Last Seen Message"
 msgstr ""
 
-#: service/models/follower.ts:266
+#: service/models/follower.ts:308
 msgctxt "message.model.Follower.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/follower.ts:277
+#: service/models/follower.ts:319
 msgctxt "message.model.Follower.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/follower.ts:303
+#: service/models/follower.ts:345
 msgctxt "message.model.Follower.fields"
 msgid "Subtype"
 msgstr ""
 
-#: service/models/follower.ts:288
+#: service/models/follower.ts:330
 msgctxt "message.model.Follower.fields"
 msgid "User"
 msgstr ""
@@ -388,7 +398,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:28
+#: web/views/ChannelFormView.vue:31
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr ""
@@ -413,7 +423,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:26
+#: web/views/ChannelFormView.vue:27
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr ""
@@ -448,12 +458,12 @@ msgctxt "web/views/ChannelMemberFormView"
 msgid "Membership"
 msgstr ""
 
-#: web/views/ChannelMemberFormView.vue:25
+#: web/views/ChannelMemberFormView.vue:28
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Read Cursor"
 msgstr ""
 
-#: web/views/ChannelMemberFormView.vue:21
+#: web/views/ChannelMemberFormView.vue:22
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Required"
 msgstr ""

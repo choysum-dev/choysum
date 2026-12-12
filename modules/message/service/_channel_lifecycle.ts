@@ -9,7 +9,11 @@ import { dial } from '@/core/service/orm/model/model_pool';
 import { normalizeLooseOptionalText } from '@/core/service/utils/normalization';
 import { GrpcCode, MessageErrCode, newMessageError } from './error';
 import Channel, { assertChannelType, buildChatPairKey, type ChannelTypeLiteral } from './models/channel';
-import ChannelMember from './models/channel_member';
+import ChannelMember, {
+  normalizeChannelMemberRole,
+  writeChannelMemberRole,
+  type ChannelMemberRole,
+} from './models/channel_member';
 import Follower from './models/follower';
 
 export const CHANNEL_HOST_MODEL = 'message.Channel';
@@ -23,6 +27,7 @@ export const DEFAULT_CHANNEL_LIFECYCLE_FIELDS = [
   'ChatPairKey',
   'CompanyId',
   'DisplayName',
+  'MemberCount',
 ] as const satisfies FieldSelection<Channel>;
 
 export type GetOrCreateChatReq = {
@@ -196,6 +201,106 @@ async function assertCallerIsMember(channelId: string, userId: string): Promise<
   }
 }
 
+async function loadCallerMembership(
+  channelId: string,
+  userId: string
+): Promise<{ Id: string; Role: ChannelMemberRole } | null> {
+  const rows = await withPermissionGraphBypass(async () =>
+    ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+          { fields: ['Id', 'Role'], limit: 1 }
+        ),
+      { hint: 'message.Channel.lifecycle.loadCallerMembership' }
+    )
+  );
+  const row = rows[0] as ChannelMember | undefined;
+  const id = String(row?.Id || '').trim();
+  if (!row || !id) return null;
+  return { Id: id, Role: normalizeChannelMemberRole(row.Role) };
+}
+
+async function assertCallerIsOwner(channelId: string, userId: string): Promise<void> {
+  const membership = await loadCallerMembership(channelId, userId);
+  if (!membership) {
+    throw newMessageError({
+      code: MessageErrCode.PERMISSION_DENIED,
+      message: 'Caller is not a member of this Channel',
+    }).withGrpcCode(GrpcCode.PermissionDenied);
+  }
+  if (membership.Role !== 'owner') {
+    throw newMessageError({
+      code: MessageErrCode.PERMISSION_DENIED,
+      message: 'Kick requires ChannelMember.Role=owner',
+    }).withGrpcCode(GrpcCode.PermissionDenied);
+  }
+}
+
+function memberScopeCondition(channelId: string, excludeUserId?: string): { And: unknown[] } {
+  const and: unknown[] = [['ChannelId', '=', channelId]];
+  if (excludeUserId) and.push(['UserId', '!=', excludeUserId]);
+  return { And: and };
+}
+
+async function sudoChannelMemberSearch<T>(
+  hint: string,
+  search: () => Promise<T>
+): Promise<T> {
+  return await withPermissionGraphBypass(async () => ChannelMember.sudo(search, { hint }));
+}
+
+async function channelHasActiveOwner(channelId: string, excludeUserId?: string): Promise<boolean> {
+  const and = memberScopeCondition(channelId, excludeUserId).And.concat([['Role', '=', 'owner']]);
+  const rows = (await sudoChannelMemberSearch('message.Channel.lifecycle.hasOwner', () =>
+    ChannelMember.Search({ And: and } as never, { fields: ['Id'], limit: 1 })
+  )) as ChannelMember[];
+  return rows.length > 0;
+}
+
+async function channelActiveMemberCount(channelId: string, excludeUserId?: string): Promise<number> {
+  return Number(
+    await sudoChannelMemberSearch('message.Channel.lifecycle.memberCount', () =>
+      ChannelMember.Count(memberScopeCondition(channelId, excludeUserId) as never)
+    )
+  );
+}
+
+async function lowestActiveMemberId(channelId: string, excludeUserId?: string): Promise<string> {
+  const rows = (await sudoChannelMemberSearch('message.Channel.lifecycle.lowestMember', () =>
+    ChannelMember.Search(memberScopeCondition(channelId, excludeUserId) as never, {
+      fields: ['Id'],
+      limit: 1,
+      orderBy: { field: 'Id', order: 'asc' },
+    })
+  )) as ChannelMember[];
+  return String(rows[0]?.Id || '').trim();
+}
+
+/**
+ * If the channel has members but no owner, promote the lowest-Id active member.
+ * Used for Leave succession, Kick backfill of pre-Role rows, and post-Leave repair.
+ */
+async function ensureChannelHasOwner(channelId: string, excludeUserId?: string): Promise<void> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (await channelHasActiveOwner(channelId, excludeUserId)) return;
+    if ((await channelActiveMemberCount(channelId, excludeUserId)) === 0) return;
+    const nextId = await lowestActiveMemberId(channelId, excludeUserId);
+    if (!nextId) return;
+    await writeChannelMemberRole(nextId, 'owner');
+    if (await channelHasActiveOwner(channelId, excludeUserId)) return;
+  }
+}
+
+/**
+ * When the sole owner leaves, promote another remaining member (lowest Id).
+ */
+async function promoteNextOwnerIfNeeded(channelId: string, leavingUserId: string): Promise<void> {
+  const membership = await loadCallerMembership(channelId, leavingUserId);
+  if (!membership || membership.Role !== 'owner') return;
+  await ensureChannelHasOwner(channelId, leavingUserId);
+}
+
 /**
  * Upserts a Channel follower whose CompanyId matches the channel (not the actor session).
  * Uses companyMode=skip so invite/kick work across the remover's enabled companies.
@@ -305,21 +410,24 @@ async function unfollowAsUser(userId: string, channelId: string): Promise<void> 
 /**
  * Ensures a ChannelMember row exists for (channel, user), restoring soft-deleted rows.
  * Then Follows as that user with the channel's CompanyId.
+ * `role` applies on create and on soft-delete restore (rejoin becomes that role).
  */
 export async function ensureMemberAndFollow(
   channelId: string,
   userId: string,
-  companyId?: string | null
+  companyId?: string | null,
+  role: ChannelMemberRole = 'member'
 ): Promise<void> {
   const resolvedCompanyId =
     companyId !== undefined ? companyId : channelCompanyId(await loadChannelRow(channelId));
+  const resolvedRole = normalizeChannelMemberRole(role);
 
   await withPermissionGraphBypass(async () => {
     const existing = await ChannelMember.sudo(
       () =>
         ChannelMember.Search(
           { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
-          { fields: ['Id', 'DeletedAt'], limit: 1, withDeleted: true }
+          { fields: ['Id', 'DeletedAt', 'Role'], limit: 1, withDeleted: true }
         ),
       { hint: 'message.Channel.lifecycle.findMember' }
     );
@@ -327,6 +435,7 @@ export async function ensureMemberAndFollow(
       const row = existing[0] as ChannelMember & { DeletedAt?: unknown };
       const id = String(row.Id || '').trim();
       if (id && isDeletedRow(row)) {
+        await writeChannelMemberRole(id, resolvedRole, { withDeleted: true });
         await ChannelMember.sudo(
           () =>
             ChannelMember.UpdateById(
@@ -341,7 +450,11 @@ export async function ensureMemberAndFollow(
     } else {
       try {
         await ChannelMember.sudo(
-          () => ChannelMember.Create({ ChannelId: channelId, UserId: userId } as never, ['Id'] as never),
+          () =>
+            ChannelMember.Create(
+              { ChannelId: channelId, UserId: userId, Role: resolvedRole } as never,
+              ['Id'] as never
+            ),
           { hint: 'message.Channel.lifecycle.createMember' }
         );
       } catch (err) {
@@ -358,6 +471,7 @@ export async function ensureMemberAndFollow(
         const row = raced[0] as ChannelMember & { DeletedAt?: unknown };
         const id = String(row.Id || '').trim();
         if (id && isDeletedRow(row)) {
+          await writeChannelMemberRole(id, resolvedRole, { withDeleted: true });
           await ChannelMember.sudo(
             () =>
               ChannelMember.UpdateById(
@@ -791,11 +905,11 @@ export async function createChannel(
     });
   }
 
-  await ensureMemberAndFollow(channelId, selfId, companyId);
+  await ensureMemberAndFollow(channelId, selfId, companyId, 'owner');
   for (const uid of normalizeUserIds(req.MemberUserIds)) {
     if (uid === selfId) continue;
     await assertInviteeAllowed(uid, companyId);
-    await ensureMemberAndFollow(channelId, uid, companyId);
+    await ensureMemberAndFollow(channelId, uid, companyId, 'member');
   }
   return await returnChannel(channelId, fields);
 }
@@ -838,7 +952,10 @@ export async function leaveChannel(req: ChannelLifecycleIdReq): Promise<number> 
     throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'Leave requires ChannelId' });
   }
   await loadChannelRow(channelId);
+  await promoteNextOwnerIfNeeded(channelId, selfId);
   const removed = await removeMemberAndUnfollow(channelId, selfId);
+  // Repair races where the promoted member left concurrently (or legacy rows had no owner).
+  await ensureChannelHasOwner(channelId);
   return removed ? 1 : 0;
 }
 
@@ -906,7 +1023,10 @@ export async function kickFromChannel(req: KickFromChannelReq): Promise<number> 
       message: 'Kick is not allowed for ChannelType=chat',
     });
   }
-  await assertCallerIsMember(channelId, selfId);
+  // Pre-Role memberships default to member; promote lowest-Id member before the owner gate.
+  await ensureChannelHasOwner(channelId);
+  await assertCallerIsOwner(channelId, selfId);
   const removed = await removeMemberAndUnfollow(channelId, targetId);
+  await ensureChannelHasOwner(channelId);
   return removed ? 1 : 0;
 }

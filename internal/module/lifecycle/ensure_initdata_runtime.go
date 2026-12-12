@@ -122,6 +122,13 @@ func buildInitdataDesiredScripts(
 			appendOrReplace(script)
 			covered[app] = struct{}{}
 		}
+		// Single-module upgrade: migration/build may leave only the target app on
+		// the executor. Sibling apps then live only in bundles/index.js (per-app
+		// dist is often absent in bundle mode), so cross-app initdata ORM needs
+		// the published bundle when the live prefix no longer includes it.
+		if isBundleOnlyScripts(installed) && len(installed) == 1 && !scriptListIncludesBundle(desired) {
+			appendOrReplace(installed[0])
+		}
 	case len(installed) > 0:
 		for _, script := range installed {
 			appendOrReplace(script)
@@ -138,6 +145,19 @@ func buildInitdataDesiredScripts(
 	}
 
 	return desired
+}
+
+func scriptListIncludesBundle(scripts []*jsengine.JsScript) bool {
+	for _, script := range scripts {
+		if script == nil {
+			continue
+		}
+		name := filepath.ToSlash(strings.TrimSpace(script.FileName))
+		if strings.HasSuffix(name, "/bundles/index.js") || name == "bundles/index.js" {
+			return true
+		}
+	}
+	return false
 }
 
 // isBundleOnlyScripts reports whether scripts is a single dist/bundles/index.js

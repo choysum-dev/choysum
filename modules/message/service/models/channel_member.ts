@@ -72,6 +72,19 @@ async function enforceChatCapacityAfterInsert(channelId: string, channelType: st
   });
 }
 
+export type ChannelMemberRole = 'owner' | 'member';
+
+/** Normalize Role to owner|member; blank/missing → member. */
+export function normalizeChannelMemberRole(value: unknown): ChannelMemberRole {
+  const role = String(value ?? '').trim();
+  if (role === 'owner' || role === 'member') return role;
+  if (!role) return 'member';
+  throw newMessageError({
+    code: MessageErrCode.INVALID_ARGUMENT,
+    message: 'ChannelMember.Role must be owner|member',
+  });
+}
+
 function prepareMemberCreatePayload(payload: Record<string, unknown>): void {
   const channelId = normalizeRefId(payload.ChannelId) || String(payload.ChannelId || '').trim();
   const userId = normalizeRefId(payload.UserId) || String(payload.UserId || '').trim();
@@ -90,6 +103,7 @@ function prepareMemberCreatePayload(payload: Record<string, unknown>): void {
   payload.ChannelId = channelId;
   payload.UserId = userId;
   if (payload.Folded == null) payload.Folded = false;
+  payload.Role = normalizeChannelMemberRole(payload.Role);
 }
 
 function rejectIdentityMutation(values: Record<string, unknown>): void {
@@ -105,6 +119,45 @@ function rejectIdentityMutation(values: Record<string, unknown>): void {
       message: 'ChannelMember.UserId cannot be changed after create',
     });
   }
+  if (Object.prototype.hasOwnProperty.call(values, 'Role')) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChannelMember.Role cannot be changed via UpdateById',
+    });
+  }
+}
+
+/**
+ * Lifecycle-only Role write. Bypasses UpdateById's Role rejection via BaseModel.
+ */
+export async function writeChannelMemberRole(
+  memberId: string,
+  role: ChannelMemberRole,
+  options?: SoftDeleteOptions
+): Promise<void> {
+  const id = String(memberId || '').trim();
+  if (!id) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ChannelMember Role write requires an id',
+    });
+  }
+  const normalized = normalizeChannelMemberRole(role);
+  await ChannelMember.sudo(
+    async () => {
+      const parent = Object.getPrototypeOf(ChannelMember) as {
+        UpdateById: (
+          this: typeof ChannelMember,
+          id: string,
+          values: Record<string, unknown>,
+          fields?: string[],
+          options?: SoftDeleteOptions
+        ) => Promise<unknown>;
+      };
+      await parent.UpdateById.call(ChannelMember, id, { Role: normalized }, ['Id'], options);
+    },
+    { hint: 'message.ChannelMember.writeRole' }
+  );
 }
 
 async function assertLastSeenBelongsToChannel(channelId: string, messageId: string): Promise<void> {
@@ -175,6 +228,21 @@ export default class ChannelMember extends BaseModel {
     string: _lt('User', { scope: 'message.model.ChannelMember.fields' }),
   })
   UserId: string;
+
+  @Field({
+    type: 'selection',
+    selection: [
+      { value: 'owner', label: 'owner' },
+      { value: 'member', label: 'member' },
+    ],
+    size: 16,
+    // Nullable in IMD so non-empty DB upgrades can auto-add the column; upgrade script tightens NOT NULL.
+    notNull: false,
+    default: () => 'member',
+    index: true,
+    string: _lt('Role', { scope: 'message.model.ChannelMember.fields' }),
+  })
+  Role: string;
 
   @Field({
     type: 'ManyToOneId',

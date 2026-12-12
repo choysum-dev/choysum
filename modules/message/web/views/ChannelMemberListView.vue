@@ -16,6 +16,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
     <ChoyManyToOneIdField prop="ChannelId" :store="store" />
     <ChoyManyToOneIdField prop="UserId" :store="store" />
+    <ChoySelectionField prop="Role" :store="store" />
     <ChoyManyToOneIdField prop="LastSeenMessageId" :store="store" />
     <ChoyBooleanField prop="Folded" :store="store" />
     <ChoyDatetimeField prop="LastInterestAt" mode="datetime" :store="store" />
@@ -34,6 +35,7 @@ import {
   ChoyListView,
   ChoyManyToOneIdField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
 } from '@/web';
 import { channelMemberActions } from './channel_member_actions';

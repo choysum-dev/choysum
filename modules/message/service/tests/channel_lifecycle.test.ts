@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Channel from '../models/channel';
-import ChannelMember from '../models/channel_member';
+import ChannelMember, { writeChannelMemberRole } from '../models/channel_member';
 import Follower from '../models/follower';
 import { MessageErrCode, isMessageError } from '../error';
 import { withUser } from '@/core/service/api/context';
@@ -608,4 +608,140 @@ test('message.Channel Kick of non-member is a no-op (does not unfollow strangers
   const kicked = await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
   expect(kicked).toBe(0);
   expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
+});
+
+async function memberRole(channelId: string, userId: string): Promise<string> {
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+    { fields: ['Id', 'Role'], limit: 1 }
+  );
+  return String((rows[0] as ChannelMember | undefined)?.Role || '');
+}
+
+test('message.Channel CreateChannel: creator is owner; invitees are members', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'Owned', ChannelType: 'group', MemberUserIds: [USER_B] },
+    ['Id', 'MemberCount'] as any
+  );
+  const channelId = String((channel as any).Id);
+  expect(Number((channel as any).MemberCount)).toBe(2);
+  expect(await memberRole(channelId, USER_A)).toBe('owner');
+  expect(await memberRole(channelId, USER_B)).toBe('member');
+});
+
+test('message.Channel Kick: member is PERMISSION_DENIED; owner succeeds', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'KickRole', ChannelType: 'channel', MemberUserIds: [USER_B] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+
+  let err: unknown;
+  try {
+    await withUser(USER_B, () => Channel.Kick({ ChannelId: channelId, UserId: USER_C }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B, USER_C].sort());
+
+  await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+});
+
+test('message.Channel Leave: sole owner promotes lowest remaining Member.Id', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'Promote', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  expect(await memberRole(channelId, USER_A)).toBe('owner');
+
+  const remainingBefore = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '!=', USER_A]] },
+    { fields: ['Id', 'UserId', 'Role'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  expect(remainingBefore.length).toBe(2);
+  const promoteUserId = String((remainingBefore[0] as ChannelMember).UserId || '');
+  const otherUserId = String((remainingBefore[1] as ChannelMember).UserId || '');
+
+  await Channel.Leave({ ChannelId: channelId });
+  expect(await memberUserIds(channelId)).toEqual([USER_B, USER_C].sort());
+  expect(await memberRole(channelId, promoteUserId)).toBe('owner');
+  expect(await memberRole(channelId, otherUserId)).toBe('member');
+});
+
+test('message.ChannelMember: UpdateById rejects Role mutation', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const channel = await Channel.CreateChannel({ Name: 'RoleGuard', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '=', USER_A]] },
+    { fields: ['Id'], limit: 1 }
+  );
+  const memberId = String((rows[0] as ChannelMember).Id || '');
+  let err: unknown;
+  try {
+    await ChannelMember.UpdateById(memberId, { Role: 'member' } as any, ['Id'] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel Kick: backfills owner on legacy all-member channels', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'LegacyRoles', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  const members = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId]] },
+    { fields: ['Id', 'UserId', 'Role'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  for (const row of members) {
+    await writeChannelMemberRole(String((row as ChannelMember).Id), 'member');
+  }
+  expect((await Promise.all(members.map(m => memberRole(channelId, String((m as ChannelMember).UserId))))).every(r => r === 'member')).toBe(true);
+
+  const lowestUserId = String((members[0] as ChannelMember).UserId || '');
+  await withUser(lowestUserId, () => Channel.Kick({ ChannelId: channelId, UserId: USER_C === lowestUserId ? USER_B : USER_C }));
+  expect(await memberRole(channelId, lowestUserId)).toBe('owner');
+  expect(await memberUserIds(channelId)).not.toContain(USER_C === lowestUserId ? USER_B : USER_C);
+});
+
+test('message.Channel Leave: repairs missing owner after succession target is gone', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'RepairOwner', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  const others = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '!=', USER_A]] },
+    { fields: ['Id', 'UserId'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  const firstOtherId = String((others[0] as ChannelMember).Id || '');
+  const firstOtherUser = String((others[0] as ChannelMember).UserId || '');
+  // Simulate the promoted row disappearing before Leave finishes succession.
+  await ChannelMember.sudo(() => ChannelMember.DeleteById(firstOtherId), { hint: 'test.repairOwner.delete' });
+  await Channel.Leave({ ChannelId: channelId });
+  const remaining = await memberUserIds(channelId);
+  expect(remaining).not.toContain(USER_A);
+  expect(remaining).not.toContain(firstOtherUser);
+  expect(remaining.length).toBe(1);
+  expect(await memberRole(channelId, remaining[0])).toBe('owner');
 });
