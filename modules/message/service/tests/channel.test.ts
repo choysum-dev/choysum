@@ -84,17 +84,38 @@ function resetRequestContext(userId: string): void {
   delete (jsCtx as any)[FR_CACHE_KEY];
 }
 
+function errorText(err: unknown): string {
+  if (err == null) return '';
+  const parts: string[] = [];
+  if (err instanceof Error) {
+    parts.push(err.message, err.name, String(err));
+    const cause = (err as Error & { cause?: unknown }).cause;
+    if (cause) parts.push(errorText(cause));
+  } else if (typeof err === 'object') {
+    const rec = err as Record<string, unknown>;
+    if ('message' in rec) parts.push(String(rec.message));
+    if ('code' in rec) parts.push(String(rec.code));
+    try {
+      parts.push(JSON.stringify(err));
+    } catch {
+      parts.push(String(err));
+    }
+  } else {
+    parts.push(String(err));
+  }
+  return parts.filter(Boolean).join('\n');
+}
+
 function expectUniqueOrInvalid(err: unknown): void {
   expect(err).toBeTruthy();
-  // Align with core unique-error sniffing: QuickJS may reject a plain { message } object.
-  const msg =
-    err instanceof Error
-      ? err.message
-      : typeof err === 'object' && err !== null && 'message' in err
-        ? String((err as { message: unknown }).message)
-        : String(err);
+  // Repository SQL writes wrap UNIQUE into ChoysumError (validation_failed / sql_unique_violation);
+  // sniff message, nested cause, and serialized metadata — not only Error.message.
+  const text = errorText(err);
   const isDomain = isMessageError(err) && (err as any).code === MessageErrCode.INVALID_ARGUMENT;
-  const isUnique = /unique constraint|unique index|duplicate key|UNIQUE constraint failed/i.test(msg);
+  const isUnique =
+    /unique constraint|unique index|duplicate key|UNIQUE constraint failed|sql_unique_violation|sql constraint failed/i.test(
+      text
+    );
   expect(isDomain || isUnique).toBe(true);
 }
 
@@ -250,6 +271,11 @@ test('message.ChannelMember: ChannelId+UserId is unique', async () => {
     err = e;
   }
   expectUniqueOrInvalid(err);
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '=', USER_A]] },
+    { fields: ['Id'], limit: 5 }
+  );
+  expect(rows.length).toBe(1);
 });
 
 test('message.ChannelMember: rejects ChannelId/UserId mutation on UpdateById', async () => {
