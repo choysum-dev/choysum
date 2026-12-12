@@ -22,7 +22,8 @@ function dbOpFailureMessage(fallback: string, error: unknown): string {
       : typeof error === 'object' && error !== null && 'message' in error
         ? String((error as { message: unknown }).message || '').trim()
         : String(error ?? '').trim();
-  if (!detail || detail === fallback) return fallback;
+  // QuickJS may surface Go ThrowError as the placeholder "[uninitialized]".
+  if (!detail || detail === fallback || detail === '[uninitialized]') return fallback;
   return `${fallback}: ${detail}`;
 }
 

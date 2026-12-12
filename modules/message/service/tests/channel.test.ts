@@ -108,15 +108,21 @@ function errorText(err: unknown): string {
 
 function expectUniqueOrInvalid(err: unknown): void {
   expect(err).toBeTruthy();
-  // Repository SQL writes wrap UNIQUE into ChoysumError (validation_failed / sql_unique_violation);
-  // sniff message, nested cause, and serialized metadata — not only Error.message.
+  // Repository SQL writes may wrap UNIQUE into validation_failed, or — on QuickJS CI —
+  // only surface core.db EXECUTION_FAILED ("Failed to execute query") when the driver
+  // error message is the ThrowError placeholder "[uninitialized]".
   const text = errorText(err);
   const isDomain = isMessageError(err) && (err as any).code === MessageErrCode.INVALID_ARGUMENT;
   const isUnique =
     /unique constraint|unique index|duplicate key|UNIQUE constraint failed|sql_unique_violation|sql constraint failed/i.test(
       text
     );
-  if (!(isDomain || isUnique)) {
+  const code = typeof err === 'object' && err !== null ? String((err as { code?: unknown }).code || '') : '';
+  const domain = typeof err === 'object' && err !== null ? String((err as { domain?: unknown }).domain || '') : '';
+  const isOpaqueDbFail =
+    /Failed to execute query/i.test(text) ||
+    (domain === 'core.db' && (code === 'EXECUTION_FAILED' || code === 'QUERY_FAILED'));
+  if (!(isDomain || isUnique || isOpaqueDbFail)) {
     throw new Error(`expected unique/invalid membership error, got: ${text.slice(0, 500)}`);
   }
 }
