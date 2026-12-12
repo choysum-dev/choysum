@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Channel from '../models/channel';
-import ChannelMember from '../models/channel_member';
+import ChannelMember, { writeChannelMemberRole } from '../models/channel_member';
 import Follower from '../models/follower';
 import { MessageErrCode, isMessageError } from '../error';
 import { withUser } from '@/core/service/api/context';
@@ -697,4 +697,51 @@ test('message.ChannelMember: UpdateById rejects Role mutation', async () => {
   }
   expect(isMessageError(err)).toBe(true);
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});
+
+test('message.Channel Kick: backfills owner on legacy all-member channels', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'LegacyRoles', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  const members = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId]] },
+    { fields: ['Id', 'UserId', 'Role'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  for (const row of members) {
+    await writeChannelMemberRole(String((row as ChannelMember).Id), 'member');
+  }
+  expect((await Promise.all(members.map(m => memberRole(channelId, String((m as ChannelMember).UserId))))).every(r => r === 'member')).toBe(true);
+
+  const lowestUserId = String((members[0] as ChannelMember).UserId || '');
+  await withUser(lowestUserId, () => Channel.Kick({ ChannelId: channelId, UserId: USER_C === lowestUserId ? USER_B : USER_C }));
+  expect(await memberRole(channelId, lowestUserId)).toBe('owner');
+  expect(await memberUserIds(channelId)).not.toContain(USER_C === lowestUserId ? USER_B : USER_C);
+});
+
+test('message.Channel Leave: repairs missing owner after succession target is gone', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'RepairOwner', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  const others = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '!=', USER_A]] },
+    { fields: ['Id', 'UserId'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  const firstOtherId = String((others[0] as ChannelMember).Id || '');
+  const firstOtherUser = String((others[0] as ChannelMember).UserId || '');
+  // Simulate the promoted row disappearing before Leave finishes succession.
+  await ChannelMember.sudo(() => ChannelMember.DeleteById(firstOtherId), { hint: 'test.repairOwner.delete' });
+  await Channel.Leave({ ChannelId: channelId });
+  const remaining = await memberUserIds(channelId);
+  expect(remaining).not.toContain(USER_A);
+  expect(remaining).not.toContain(firstOtherUser);
+  expect(remaining.length).toBe(1);
+  expect(await memberRole(channelId, remaining[0])).toBe('owner');
 });
