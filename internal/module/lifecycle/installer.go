@@ -404,7 +404,7 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	if m.ctx != nil {
 		m.ctx.reportStepStart(m.module.Name, moduleStepTerminology)
 	}
-	if err := importModuleTerminology(m.runtimeScope, m.module, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(m)); err != nil {
+	if err := importModuleTerminologyFn(m.runtimeScope, m.module, runtimeOptionsFromScope(m.runtimeScope).modulesPath, installerCompilerExecutor(m)); err != nil {
 		return nil, err
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepTerminology, terminologyStarted)

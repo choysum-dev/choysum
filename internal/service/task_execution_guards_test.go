@@ -204,6 +204,20 @@ message GetJobResp {}
 		}
 	})
 
+	t.Run("response map failure", func(t *testing.T) {
+		store, ctx := cancelCheckStore(t, mustTaskCancelGetJobMD(t), func(*dynamicpb.Message) {})
+		prev := convertMessageToMap
+		convertMessageToMap = func(protoreflect.Message) (map[string]any, error) {
+			return nil, errors.New("map failed")
+		}
+		t.Cleanup(func() { convertMessageToMap = prev })
+
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-map-fail")
+		if cancelled || ok {
+			t.Fatalf("map failure = %v,%v", cancelled, ok)
+		}
+	})
+
 	t.Run("snake case cancel timestamp", func(t *testing.T) {
 		registerTaskCancelProto(t, `syntax = "proto3";
 package task;
@@ -299,4 +313,208 @@ func cancelCheckStore(t *testing.T, md protoreflect.MethodDescriptor, fill func(
 	}
 	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 	return taskExecutionStore{runtimeScope: &taskWorkerTestScope{ctx: ctx, cfg: &config.Config{}}}, ctx
+}
+
+func mustTaskCancelGetJobMD(t *testing.T) protoreflect.MethodDescriptor {
+	t.Helper()
+	registerTaskCancelProto(t, taskCancelGetJobProto)
+	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
+	if err != nil {
+		t.Fatalf("GetMethodDescriptor: %v", err)
+	}
+	return md
+}
+
+func TestParseExecuteJobReq_NumericBranchesViaMapStub(t *testing.T) {
+	_, reqDesc, _, _, err := taskWorkerDescriptors("task")
+	if err != nil {
+		t.Fatalf("taskWorkerDescriptors: %v", err)
+	}
+
+	run := func(t *testing.T, reqMap map[string]any, wantAttempt int, wantTimeout int64) {
+		t.Helper()
+		prev := convertMessageToMap
+		convertMessageToMap = func(protoreflect.Message) (map[string]any, error) {
+			return reqMap, nil
+		}
+		t.Cleanup(func() { convertMessageToMap = prev })
+
+		parsed, err := taskWorkerAdapter{appName: "task"}.parseExecuteJobReq(dynamicpb.NewMessage(reqDesc))
+		if err != nil {
+			t.Fatalf("parseExecuteJobReq: %v", err)
+		}
+		if parsed.Attempt != wantAttempt || parsed.TimeoutMs != wantTimeout {
+			t.Fatalf("parsed = attempt %d timeout %d, want %d %d", parsed.Attempt, parsed.TimeoutMs, wantAttempt, wantTimeout)
+		}
+	}
+
+	base := map[string]any{
+		"job_id":               "job-1",
+		"full_method":          "task.Job/GetJob",
+		"scheduler_user_id":    "scheduler-1",
+		"triggered_by_user_id": "user-2",
+	}
+
+	t.Run("attempt int", func(t *testing.T) {
+		m := make(map[string]any, len(base)+1)
+		for k, v := range base {
+			m[k] = v
+		}
+		m["attempt"] = int(7)
+		m["timeout_ms"] = int64(11)
+		run(t, m, 7, 11)
+	})
+
+	t.Run("attempt int32", func(t *testing.T) {
+		m := make(map[string]any, len(base)+2)
+		for k, v := range base {
+			m[k] = v
+		}
+		m["attempt"] = int32(3)
+		m["timeout_ms"] = int32(22)
+		run(t, m, 3, 22)
+	})
+
+	t.Run("attempt int64 and timeout int", func(t *testing.T) {
+		m := make(map[string]any, len(base)+2)
+		for k, v := range base {
+			m[k] = v
+		}
+		m["attempt"] = int64(4)
+		m["timeout_ms"] = int(33)
+		run(t, m, 4, 33)
+	})
+
+	t.Run("timeout float64", func(t *testing.T) {
+		m := make(map[string]any, len(base)+2)
+		for k, v := range base {
+			m[k] = v
+		}
+		m["attempt"] = float64(5)
+		m["timeout_ms"] = float64(44)
+		run(t, m, 5, 44)
+	})
+}
+
+func TestWatchCancel_DefaultsWhenChannelFull(t *testing.T) {
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{CancelPollIntervalMs: 5}}},
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	cancelled := make(chan struct{}, 1)
+	cancelled <- struct{}{}
+	cancelCalled := make(chan struct{}, 1)
+	checks := 0
+	go store.watchCancel(ctx, "job-full", cancelled, func() {
+		select {
+		case cancelCalled <- struct{}{}:
+		default:
+		}
+	}, func(context.Context, string) (bool, bool) {
+		checks++
+		return checks >= 2, true
+	})
+
+	select {
+	case <-cancelCalled:
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("expected cancel callback when channel already full")
+	}
+}
+
+func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
+	t.Run("lease lost channel full", func(t *testing.T) {
+		db := newTaskExecutionStoreTestDB(t)
+		now := time.Now().UTC()
+		if err := db.Create(&task.Execution{
+			JobId: "job-lease-full", Status: "running", LeaseOwner: "other-owner",
+			CreatedAt: now, UpdatedAt: now,
+		}).Error; err != nil {
+			t.Fatalf("insert: %v", err)
+		}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: context.Background(),
+			cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
+				HeartbeatIntervalMs: 5,
+				LeaseDurationMs:     20,
+			}}},
+			db: db,
+		}}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(cancel)
+		stop := make(chan struct{})
+		t.Cleanup(func() { close(stop) })
+
+		leaseLost := make(chan struct{}, 1)
+		leaseLost <- struct{}{}
+		cancelCalled := make(chan struct{}, 1)
+
+		go store.heartbeat(ctx, "job-lease-full", "owner-1", stop, nil, func() {
+			select {
+			case cancelCalled <- struct{}{}:
+			default:
+			}
+		}, leaseLost)
+
+		select {
+		case <-cancelCalled:
+		case <-time.After(500 * time.Millisecond):
+			t.Fatal("expected cancel callback after lease lost with full channel")
+		}
+	})
+
+	t.Run("cancelled channel full", func(t *testing.T) {
+		registerTaskCancelProto(t, taskCancelGetJobProto)
+		md := mustTaskCancelGetJobMD(t)
+		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
+			if err := converter.MapToMessage(map[string]any{
+				"job": map[string]any{"cancelRequestedAt": time.Now().UTC().Format(time.RFC3339)},
+			}, resp); err != nil {
+				t.Fatalf("MapToMessage: %v", err)
+			}
+		})
+
+		db := newTaskExecutionStoreTestDB(t)
+		now := time.Now().UTC()
+		if err := db.Create(&task.Execution{
+			JobId: "job-cancel-full", Status: "running", LeaseOwner: "owner-1",
+			LeaseUntil: &now, StartedAt: &now, CreatedAt: now, UpdatedAt: now,
+		}).Error; err != nil {
+			t.Fatalf("insert: %v", err)
+		}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx: dialCtx,
+			cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
+				HeartbeatIntervalMs: 5,
+				LeaseDurationMs:     20,
+			}}},
+			db: db,
+		}}
+
+		runCtx, cancel := context.WithCancel(dialCtx)
+		t.Cleanup(cancel)
+		stop := make(chan struct{})
+		t.Cleanup(func() { close(stop) })
+
+		cancelled := make(chan struct{}, 1)
+		cancelled <- struct{}{}
+		cancelCalled := make(chan struct{}, 1)
+
+		go store.heartbeat(runCtx, "job-cancel-full", "owner-1", stop, cancelled, func() {
+			select {
+			case cancelCalled <- struct{}{}:
+			default:
+			}
+		}, make(chan struct{}, 1))
+
+		select {
+		case <-cancelCalled:
+		case <-time.After(500 * time.Millisecond):
+			t.Fatal("expected cancel callback when cancelled channel full")
+		}
+	})
 }

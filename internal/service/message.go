@@ -17,6 +17,8 @@ var serviceCodec descriptorCodec
 // Overridable for tests that need MessageToAny failures.
 var convertMessageToAny = converter.MessageToAny
 
+var convertMessageToMap = converter.MessageToMap
+
 type descriptorCodec struct{}
 
 // ProtobufMessage -> JavaScript Object
@@ -29,7 +31,7 @@ func (descriptorCodec) messageToAny(msg protoreflect.Message) (interface{}, erro
 
 // messageToMap converts a protobuf message into a map representation.
 func (descriptorCodec) messageToMap(msg protoreflect.Message) (map[string]any, error) {
-	return converter.MessageToMap(msg)
+	return convertMessageToMap(msg)
 }
 
 // JavaScript Object -> ProtobufMessage

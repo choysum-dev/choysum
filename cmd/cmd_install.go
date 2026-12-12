@@ -41,12 +41,10 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			if env == nil {
 				clioutput.PrintError("scope is not initialized")
 				installExit(1)
-				return
 			}
 			if len(args) == 0 {
 				clioutput.PrintError("Please specify the module name")
 				installExit(1)
-				return
 			}
 		},
 		Run: func(cmd *cobra.Command, args []string) {
@@ -54,7 +52,6 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			if env == nil {
 				clioutput.PrintError("scope is not initialized")
 				installExit(1)
-				return
 			}
 			runtimeVersion := ""
 			if cmd != nil && cmd.Root() != nil {
@@ -64,13 +61,11 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			if err != nil {
 				env.Logger().Error("module compatibility version resolution failed", "error", err)
 				installExit(1)
-				return
 			}
 			setupPlan, setupErr := setupFlags.prepare(cmd, env)
 			if setupErr != nil {
 				env.Logger().Error("module install failed", "error", setupErr)
 				installExit(1)
-				return
 			}
 			runtimeOptions := cliruntime.OptionsFromScope(env)
 			ensureInstallModulesTsconfig(env, runtimeOptions.ModulesPath)
@@ -84,7 +79,6 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 			if profileErr != nil {
 				env.Logger().Error("module install failed", "error", profileErr)
 				installExit(1)
-				return
 			}
 
 			// Create a transaction-bound module manager for each module install.
@@ -96,31 +90,26 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 				if err != nil {
 					env.Logger().Error("module input invalid", "input", input, "error", err)
 					installExit(1)
-					return
 				}
 				if parsed.Kind == internalorigin.InputKindRegistry && strings.EqualFold(strings.TrimSpace(parsed.Version), "latest") {
 					if strings.TrimSpace(resolvedCompat.Version) == "" {
 						err = xfmt.Errorf("ERR_CLI_COMPAT_VERSION_UNRESOLVED: Cannot resolve a CLI compatibility version in development mode. Provide '--cli-compat-version' or set 'CHOYSUM_CLI_COMPAT_VERSION'.")
 						env.Logger().Error("module install failed", "input", input, "error", err)
 						installExit(1)
-						return
 					}
 					if err := runtimeOptions.Validate(); err != nil {
 						env.Logger().Error("module install failed", "input", input, "error", err)
 						installExit(1)
-						return
 					}
 					indexURL, indexErr := resolveModuleCatalogIndexURL(runtimeOptions)
 					if indexErr != nil {
 						env.Logger().Error("module install failed", "input", input, "error", indexErr)
 						installExit(1)
-						return
 					}
 					compatibleVersion, compatErr := clicompat.ResolveCompatibleRegistryLatestVersion(ctx, env, indexURL, parsed.ModuleName, resolvedCompat.Version)
 					if compatErr != nil {
 						env.Logger().Error("module install failed", "input", input, "error", compatErr)
 						installExit(1)
-						return
 					}
 					parsed.Version = compatibleVersion
 				}
@@ -164,7 +153,6 @@ func newInstallCmd(envGetter func() scope.Scope) *cobra.Command {
 					attrs = append(attrs, clioutput.ModuleInstallFailureAttrs(input, moduleName)...)
 					env.Logger().Error("module install failed", attrs...)
 					installExit(1)
-					return
 				}
 			}
 

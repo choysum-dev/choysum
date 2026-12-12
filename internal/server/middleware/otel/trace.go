@@ -20,6 +20,12 @@ import (
 	"google.golang.org/grpc"
 )
 
+var (
+	otelResourceNew     = resource.New
+	otelStdoutTraceNew  = stdouttrace.New
+	otelStdoutMetricNew = stdoutmetric.New
+)
+
 type otelTelemetry struct {
 	opts           []grpc.ServerOption
 	shutdown       func(ctx context.Context) error
@@ -37,7 +43,7 @@ func (t *otelTelemetry) MetricShutdown(ctx context.Context) error {
 
 // NewTelemetry initializes OTel; prepareOnly=true means prepare only without exporting or sampling while still producing valid traces/spans.
 func NewTelemetry(serviceName string, prepareOnly bool) (trace.Telemetry, error) {
-	res, err := resource.New(context.Background(),
+	res, err := otelResourceNew(context.Background(),
 		resource.WithAttributes(
 			semconv.ServiceNameKey.String(serviceName),
 		),
@@ -55,7 +61,7 @@ func NewTelemetry(serviceName string, prepareOnly bool) (trace.Telemetry, error)
 		)
 		mp = sdkmetric.NewMeterProvider()
 	} else {
-		exp, err := stdouttrace.New(stdouttrace.WithPrettyPrint())
+		exp, err := otelStdoutTraceNew(stdouttrace.WithPrettyPrint())
 		if err != nil {
 			return nil, err
 		}
@@ -67,7 +73,7 @@ func NewTelemetry(serviceName string, prepareOnly bool) (trace.Telemetry, error)
 			sdktrace.WithResource(res),
 		)
 
-		metricExp, err := stdoutmetric.New()
+		metricExp, err := otelStdoutMetricNew()
 		if err != nil {
 			return nil, err
 		}

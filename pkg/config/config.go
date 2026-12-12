@@ -58,11 +58,11 @@ func ResolveDefaultChoysumPaths() (string, error) {
 }
 
 func ResolveDefaultTmpPath() (string, error) {
-	choysumRoot, err := ResolveDefaultChoysumPaths()
+	choysumRoot, err := resolveDefaultChoysumPathsFn()
 	if err != nil {
 		return "", err
 	}
-	tmpPath, err := filepath.Abs(filepath.Join(choysumRoot, "tmp"))
+	tmpPath, err := filepathAbsFn(filepath.Join(choysumRoot, "tmp"))
 	if err != nil {
 		return "", err
 	}
@@ -70,11 +70,11 @@ func ResolveDefaultTmpPath() (string, error) {
 }
 
 func ResolveDefaultDistPath() (string, error) {
-	choysumRoot, err := ResolveDefaultChoysumPaths()
+	choysumRoot, err := resolveDefaultChoysumPathsFn()
 	if err != nil {
 		return "", err
 	}
-	distPath, err := filepath.Abs(filepath.Join(choysumRoot, "dist"))
+	distPath, err := filepathAbsFn(filepath.Join(choysumRoot, "dist"))
 	if err != nil {
 		return "", err
 	}
@@ -98,16 +98,16 @@ func (c *Config) unmarshal(configPath string, opts ...Option) error {
 		}
 	}
 
-	if err := applyAuthViperDefaults(v); err != nil {
+	if err := applyAuthViperDefaultsFn(v); err != nil {
 		return stageError(LoadStageDecode, err)
 	}
-	if err := applyServerViperDefaults(v); err != nil {
+	if err := applyServerViperDefaultsFn(v); err != nil {
 		return stageError(LoadStageDecode, err)
 	}
 	applyDocumentViperDefaults(v)
 	applyTaskViperDefaults(v)
 	v.SetDefault("bootstrap_module_install_timeout_seconds", DefaultBootstrapModuleInstallTimeoutSeconds)
-	if err := bindConfigEnv(v); err != nil {
+	if err := bindConfigEnvFn(v); err != nil {
 		return stageError(LoadStageDecode, err)
 	}
 
@@ -236,7 +236,7 @@ func isRootPath(path string) bool {
 func (c *Config) applyPathInvariants() error {
 	c.DefaultChoysumPath = normalizePathRelativeToConfig(c.ConfigPath, c.DefaultChoysumPath)
 	if strings.TrimSpace(c.DefaultChoysumPath) == "" {
-		defaultPath, err := ResolveDefaultChoysumPaths()
+		defaultPath, err := resolveDefaultChoysumPathsFn()
 		if err != nil {
 			return xfmt.Errorf("resolve default_choysum_path failed: %w", err)
 		}
@@ -245,7 +245,7 @@ func (c *Config) applyPathInvariants() error {
 	if !filepath.IsAbs(c.DefaultChoysumPath) {
 		c.DefaultChoysumPath, _ = filepath.Abs(c.DefaultChoysumPath)
 	}
-	c.DefaultChoysumPath = filepath.Clean(c.DefaultChoysumPath)
+	c.DefaultChoysumPath = filepathCleanFn(c.DefaultChoysumPath)
 	if strings.TrimSpace(c.DefaultChoysumPath) == "" {
 		return xfmt.Errorf("default_choysum_path must not be empty")
 	}
@@ -257,7 +257,7 @@ func (c *Config) applyPathInvariants() error {
 	if !filepath.IsAbs(c.TmpPath) {
 		c.TmpPath, _ = filepath.Abs(c.TmpPath)
 	}
-	c.TmpPath = filepath.Clean(c.TmpPath)
+	c.TmpPath = filepathCleanFn(c.TmpPath)
 	if strings.TrimSpace(c.TmpPath) == "" {
 		return xfmt.Errorf("tmp_path must not be empty")
 	}
@@ -282,7 +282,7 @@ func (c *Config) applyPathInvariants() error {
 	if !filepath.IsAbs(c.ModulesPath) {
 		c.ModulesPath, _ = filepath.Abs(c.ModulesPath)
 	}
-	c.ModulesPath = filepath.Clean(c.ModulesPath)
+	c.ModulesPath = filepathCleanFn(c.ModulesPath)
 	if strings.TrimSpace(c.ModulesPath) == "" {
 		return xfmt.Errorf("modules_path must not be empty")
 	}
@@ -293,7 +293,7 @@ func (c *Config) applyPathInvariants() error {
 	if !filepath.IsAbs(c.DistPath) {
 		c.DistPath, _ = filepath.Abs(c.DistPath)
 	}
-	c.DistPath = filepath.Clean(c.DistPath)
+	c.DistPath = filepathCleanFn(c.DistPath)
 	if strings.TrimSpace(c.DistPath) == "" {
 		return xfmt.Errorf("dist_path must not be empty")
 	}
@@ -358,7 +358,7 @@ func mergeStringMap(base, override map[string]any) map[string]any {
 
 // opts can be empty.
 func NewConfig(cfgPath string, opts ...Option) (*Config, error) {
-	if err := ensureConfigRootOwnerMap(); err != nil {
+	if err := ensureConfigRootOwnerMapFn(); err != nil {
 		return nil, err
 	}
 
@@ -383,7 +383,7 @@ func DefaultConfigPath() (string, error) {
 		return "", xfmt.Errorf("stat config file failed: %v", err)
 	}
 
-	configFile, err := filepath.Abs(configPath)
+	configFile, err := filepathAbsFn(configPath)
 	if err != nil {
 		return "", xfmt.Errorf("get abs path failed: %v", err)
 	}

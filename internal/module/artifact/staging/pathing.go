@@ -35,7 +35,7 @@ func normalizeTmpRoot(tmpRoot string) (string, error) {
 	if tmpRoot == "" {
 		return "", xfmt.Errorf("tmpRoot is required")
 	}
-	if absTmpRoot, err := filepath.Abs(tmpRoot); err == nil {
+	if absTmpRoot, err := filepathAbsFn(tmpRoot); err == nil {
 		tmpRoot = absTmpRoot
 	}
 	tmpRoot = filepath.Clean(tmpRoot)

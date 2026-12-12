@@ -9,8 +9,9 @@ import (
 	"testing"
 )
 
+// TestLogAccessSlowMsLoadFromYAML must not call t.Parallel: NewConfig resolves paths
+// with filepath.Abs and must not run while other tests mutate the working directory.
 func TestLogAccessSlowMsLoadFromYAML(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
 
 	omitPath := filepath.Join(dir, "omit.yaml")

@@ -18,6 +18,8 @@ const (
 	RunModeBootstrap   RunMode = "bootstrap"
 )
 
+var resolveServeTargetsForDecision = resolveServeTargets
+
 type RunDecision struct {
 	RunMode           RunMode
 	CompileBundleMode string
@@ -42,7 +44,7 @@ func Plan(distRoot string, configBundleMode string, logger *slog.Logger, service
 func buildRunDecision(distRoot string, configBundleMode string, logger *slog.Logger, manifest *distmanifest.DistManifestV2, serviceNames []string) (RunDecision, error) {
 	explicitTargets := len(serviceNames) > 0
 
-	compileBundleMode, serveTargets, err := resolveServeTargets(distRoot, configBundleMode, logger, manifest, serviceNames)
+	compileBundleMode, serveTargets, err := resolveServeTargetsForDecision(distRoot, configBundleMode, logger, manifest, serviceNames)
 	if err != nil {
 		if !explicitTargets && isBootstrapFallbackError(err) {
 			if logger != nil {

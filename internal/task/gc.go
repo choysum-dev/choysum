@@ -13,6 +13,10 @@ import (
 	"gorm.io/gorm"
 )
 
+var garbageCollectorRetentionConfig = func(g *GarbageCollector) *config.TaskRetentionConfig {
+	return g.retentionConfig()
+}
+
 var _ taskcontract.GarbageCollector = (*GarbageCollector)(nil)
 
 type GarbageCollector struct {
@@ -85,7 +89,7 @@ func (g *GarbageCollector) collectOnce() {
 	if g.runtimeScope == nil {
 		return
 	}
-	cfg := g.retentionConfig()
+	cfg := garbageCollectorRetentionConfig(g)
 	if cfg == nil {
 		return
 	}

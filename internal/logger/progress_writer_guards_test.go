@@ -23,6 +23,22 @@ func (w *incomparableWriter) Write(p []byte) (int, error) {
 	return w.b.Write(p)
 }
 
+func TestNewProgressLineForTestsHonorsNilWriterAndTTY(t *testing.T) {
+	t.Parallel()
+	if got := NewProgressLineForTests(nil, true); got != nil {
+		t.Fatalf("nil writer = %#v, want nil", got)
+	}
+	var buf bytes.Buffer
+	line := NewProgressLineForTests(&buf, true)
+	if line == nil || !line.IsTTY() {
+		t.Fatalf("tty line = %#v", line)
+	}
+	plain := NewProgressLineForTests(&buf, false)
+	if plain == nil || plain.IsTTY() {
+		t.Fatalf("plain line = %#v", plain)
+	}
+}
+
 func TestWrapProgressAwareWriterNilReturnsNil(t *testing.T) {
 	t.Parallel()
 	if got := wrapProgressAwareWriter(nil); got != nil {
@@ -48,6 +64,13 @@ func TestSameProgressWriterRejectsIncomparableTargets(t *testing.T) {
 	}
 	if sameProgressWriter(nil, bytes.NewBuffer(nil)) {
 		t.Fatal("nil writer must not match")
+	}
+}
+
+func TestSameProgressWriterRejectsMismatchedConcreteTypes(t *testing.T) {
+	t.Parallel()
+	if sameProgressWriter(bytes.NewBuffer(nil), &strings.Builder{}) {
+		t.Fatal("different writer types must not compare equal")
 	}
 }
 
@@ -87,6 +110,24 @@ func TestProgressTickerSetMessageIgnoresWhitespaceOnly(t *testing.T) {
 	ticker.SetMessage("   ")
 	if got := ticker.Message(); got != "" {
 		t.Fatalf("whitespace message = %q", got)
+	}
+}
+
+func TestProgressLineTTYDoneClearsMatchingBarrier(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	stubConsoleTerminalWriter(t, true)
+
+	buf := bytes.NewBuffer(nil)
+	line := NewProgressLine(buf)
+	line.Update(0, "working")
+
+	line.Done("✓", "finished")
+	out := buf.String()
+	if !strings.Contains(out, "✓ finished") {
+		t.Fatalf("done output = %q", out)
+	}
+	if strings.Count(out, "\r\x1b[K") < 2 {
+		t.Fatalf("expected clear from Update and Done, got %q", out)
 	}
 }
 

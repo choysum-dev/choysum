@@ -7,17 +7,14 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"text/template"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
-	"github.com/choysum-dev/choysum/internal/module/artifact/staging"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/ettle/strcase"
@@ -84,9 +81,6 @@ func (g *serviceClientGenerator) generate(ctx context.Context, app *meta.Applica
 			}
 			return ""
 		},
-		"ToCamel": func(s string) string {
-			return strcase.ToCamel(s)
-		},
 		"ConvertArgs": func(service *meta.Service) string {
 			args := make([]string, 0, len(service.Parameters))
 			for i, param := range service.Parameters {
@@ -129,18 +123,18 @@ func (g *serviceClientGenerator) generate(ctx context.Context, app *meta.Applica
 	outDir, _ := filepath.Abs(modulesServiceDir)
 
 	writeTo := func(dir string) error {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := osMkdirAllFn(dir, 0o755); err != nil {
 			return err
 		}
 		clientTsPath := filepath.Join(dir, "service.ts")
-		if err := os.WriteFile(clientTsPath, buf.Bytes(), 0o644); err != nil {
+		if err := osWriteFileFn(clientTsPath, buf.Bytes(), 0o644); err != nil {
 			return err
 		}
 		OutPaths = append(OutPaths, filepath.Join(outDir, "service.ts"))
 
 		indexContent := "export * from './service';\n"
 		indexPath := filepath.Join(dir, "index.ts")
-		if err := os.WriteFile(indexPath, []byte(indexContent), 0o644); err != nil {
+		if err := osWriteFileFn(indexPath, []byte(indexContent), 0o644); err != nil {
 			return err
 		}
 		OutPaths = append(OutPaths, filepath.Join(outDir, "index.ts"))
@@ -152,7 +146,7 @@ func (g *serviceClientGenerator) generate(ctx context.Context, app *meta.Applica
 			return nil, err
 		}
 	} else {
-		if err := staging.WithStagingDir(ctx, outDir, func(stagingDir string) error {
+		if err := stagingWithStagingDirFn(ctx, outDir, func(stagingDir string) error {
 			return writeTo(stagingDir)
 		}); err != nil {
 			return nil, err
@@ -178,26 +172,26 @@ func (g *serviceClientGenerator) collectProtoFiles(appName string) ([]*protoFile
 	}
 	protoDir := modulesProtoDir
 	entries := make([]*protoFilePayload, 0)
-	err := filepath.WalkDir(protoDir, func(path string, d fs.DirEntry, err error) error {
+	err := filepathWalkDirFn(protoDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || filepath.Ext(path) != ".proto" {
 			return nil
 		}
-		relPath, err := filepath.Rel(protoDir, path)
+		relPath, err := filepathRelFn(protoDir, path)
 		if err != nil {
 			return err
 		}
-		registerPath := resolveProtoRegisterPath(appName, relPath)
+		registerPath := resolveProtoRegisterPathFn(appName, relPath)
 		if registerPath == "" {
 			return nil
 		}
-		content, err := os.ReadFile(path)
+		content, err := osReadFileFn(path)
 		if err != nil {
 			return err
 		}
-		encoded, err := json.Marshal(string(content))
+		encoded, err := jsonMarshalFn(string(content))
 		if err != nil {
 			return err
 		}

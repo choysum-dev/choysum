@@ -9,6 +9,8 @@ import (
 	"golang.org/x/net/html"
 )
 
+var htmlQueryAllFn = htmlquery.QueryAll
+
 func CloneNode(n *html.Node) *html.Node {
 	if n == nil {
 		return nil
@@ -57,7 +59,7 @@ func ApplyXPathToTemplate(sourceNode *html.Node, templateXpathNode *html.Node) (
 	// Query all xpath nodes in the template with case-insensitive matching
 	// Using XPath translate() function to match both 'xpath' and 'Xpath'
 	// translate and local-name() are XPath functions, see: https://github.com/antchfx/xpath/blob/master/README.md
-	xpathNodes, err := htmlquery.QueryAll(templateXpathNode,
+	xpathNodes, err := htmlQueryAllFn(templateXpathNode,
 		"//*[translate(local-name(), 'XPATH', 'xpath')='xpath']")
 	if err != nil {
 		return nil, xfmt.Errorf("failed to query xpath nodes: %w", err)
@@ -82,7 +84,7 @@ func ApplyXPathToTemplate(sourceNode *html.Node, templateXpathNode *html.Node) (
 			position = "after"
 		}
 
-		destNodes, err := htmlquery.QueryAll(mergedNode, expr)
+		destNodes, err := htmlQueryAllFn(mergedNode, expr)
 		if err != nil {
 			return nil, xfmt.Errorf("failed to query node: %w", err)
 		}

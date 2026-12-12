@@ -185,6 +185,43 @@ func TestRecomputeEffective_PreservesExistingEffectiveID(t *testing.T) {
 	}
 }
 
+func TestRecomputeEffective_PrefersNewerTipAmongExistingRows(t *testing.T) {
+	db := openRecomputeTestDB(t)
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+
+	prev := loadEffectiveModelsForKeyFn
+	loadEffectiveModelsForKeyFn = func(*gorm.DB, LogicalKey) ([]pkgmeta.Model, error) {
+		sameTime := ts.Add(time.Hour)
+		return []pkgmeta.Model{
+			{BaseModel: pkgmeta.BaseModel{Id: sql.NullString{String: "eff-a", Valid: true}, UpdatedAt: sameTime}, Name: "TipPick", Application: "app"},
+			{BaseModel: pkgmeta.BaseModel{Id: sql.NullString{String: "eff-z", Valid: true}, UpdatedAt: sameTime}, Name: "TipPick", Application: "app"},
+		}, nil
+	}
+	t.Cleanup(func() { loadEffectiveModelsForKeyFn = prev })
+
+	rawTip := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "raw-tip", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "TipPick",
+		Application: "app",
+		Path:        "/raw.ts",
+		ModuleId:    sql.NullString{String: "mod", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(rawTip).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+
+	if err := recomputeEffective(db, "app", "TipPick"); err != nil {
+		t.Fatalf("recompute TipPick: %v", err)
+	}
+	var tipPick pkgmeta.Model
+	if err := db.Where("application = ? AND name = ?", "app", "TipPick").Take(&tipPick).Error; err != nil {
+		t.Fatalf("load TipPick: %v", err)
+	}
+	if tipPick.Id.String != "eff-z" {
+		t.Fatalf("TipPick id=%q want eff-z", tipPick.Id.String)
+	}
+}
+
 func TestRecomputeEffective_EffIDFromXidWhenNoExistingAndEmptyRawTip(t *testing.T) {
 	db := openRecomputeTestDB(t)
 	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
@@ -422,6 +459,9 @@ func TestPersistEffectiveProjection_PrivateHelper(t *testing.T) {
 func TestDeleteRawModelsForModule_Coverage(t *testing.T) {
 	if err := deleteRawModelsForModule(nil, ""); err != nil {
 		t.Fatalf("nil db empty module: %v", err)
+	}
+	if err := deleteRawModelsForModule(nil, "mod"); err == nil || !strings.Contains(err.Error(), "db is nil") {
+		t.Fatalf("nil db with module id = %v, want db is nil", err)
 	}
 	db := openRecomputeTestDB(t)
 	if err := deleteRawModelsForModule(db, "  "); err != nil {

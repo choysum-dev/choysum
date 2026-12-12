@@ -185,7 +185,7 @@ func ensureDirectory(path string, perm os.FileMode) error {
 		}
 	}
 
-	if err := os.Mkdir(path, perm); err != nil {
+	if err := osMkdirJWTKeysFn(path, perm); err != nil {
 		if os.IsExist(err) {
 			return ensureDirectory(path, perm)
 		}
@@ -240,7 +240,7 @@ func (p *FileKeyProvider) loadKeys(privateKeyPath, publicKeyPath string) (*rsa.P
 // generateKeys generates a key pair.
 func (p *FileKeyProvider) generateKeys(privateKeyPath, publicKeyPath string) (*rsa.PrivateKey, *rsa.PublicKey, error) {
 	// Generate an RSA key pair.
-	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	privateKey, err := rsaGenerateKeyFn(rand.Reader, 2048)
 	if err != nil {
 		return nil, nil, autherrors.WrapAuthError(err, autherrors.ErrKeyGenerationFailed, "failed to generate RSA key pair")
 	}
@@ -255,7 +255,7 @@ func (p *FileKeyProvider) generateKeys(privateKeyPath, publicKeyPath string) (*r
 	})
 
 	// Encode the public key as PEM.
-	publicKeyBytes, err := x509.MarshalPKIXPublicKey(publicKey)
+	publicKeyBytes, err := x509MarshalPKIXPublicKeyFn(publicKey)
 	if err != nil {
 		return nil, nil, autherrors.WrapAuthError(err, autherrors.ErrKeyGenerationFailed, "failed to marshal public key")
 	}

@@ -16,6 +16,9 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// stableTopoSortApplicationsForBundlesFn orders bundle apps; tests may inject extra targets.
+var stableTopoSortApplicationsForBundlesFn = plan.StableTopoSortApplicationsForTargets
+
 func (m *ModuleManager) buildBackendBundlesToDir(ctx context.Context, distBundlesDir string, _ map[string]string) error {
 	select {
 	case <-ctx.Done():
@@ -60,7 +63,7 @@ func (m *ModuleManager) buildBackendBundlesToDir(ctx context.Context, distBundle
 		appsWithBackend = append(appsWithBackend, app)
 	}
 
-	orderedApps, cyclic := plan.StableTopoSortApplicationsForTargets(installedMods, appsWithBackend)
+	orderedApps, cyclic := stableTopoSortApplicationsForBundlesFn(installedMods, appsWithBackend)
 	if cyclic {
 		m.runtimeScope.Logger().Warn("backend bundles topo order fallback", "reason", "application_dependency_cycle", "apps", orderedApps)
 	}

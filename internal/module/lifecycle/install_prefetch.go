@@ -59,6 +59,9 @@ func PrefetchedInstallModulesFromContext(ctx context.Context) map[string]*meta.M
 // PrefetchInstallModules resolves the install root and Fetches every module in
 // the install plan order. Callers should run this outside the outer install
 // transaction, then pass the result via WithPrefetchedInstallModules.
+// buildInstallPrefetchPlan is plan.BuildPlan for prefetch; tests may stub failures.
+var buildInstallPrefetchPlan = plan.BuildPlan
+
 func PrefetchInstallModules(ctx context.Context, runtimeScope scope.Scope, input string, opts ...Option) (*PrefetchedInstall, error) {
 	if runtimeScope == nil {
 		return nil, xfmt.Errorf("scope is nil")
@@ -101,7 +104,7 @@ func (m *ModuleManager) PrefetchInstallModules(ctx context.Context, input string
 		return nil, xfmt.Errorf("resolved module name is empty")
 	}
 
-	opPlan, err := plan.BuildPlan(ctx, plan.OpInstall, root, m, planBuildOptionsFromContext(ctx)...)
+	opPlan, err := buildInstallPrefetchPlan(ctx, plan.OpInstall, root, m, planBuildOptionsFromContext(ctx)...)
 	if err != nil {
 		return nil, xfmt.Errorf("build install plan for prefetch: %w", err)
 	}

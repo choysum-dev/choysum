@@ -18,6 +18,21 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Test seams (overridden in unit tests).
+var (
+	distManifestMarshalIndent = json.MarshalIndent
+	distManifestWriteFile     = os.WriteFile
+	distManifestAppIncluded   = func(appsSet map[string]bool, app string) bool { return appsSet[app] }
+	distManifestModuleListed  = func(value string, uniq map[string]bool) bool {
+		value = strings.TrimSpace(value)
+		if value == "" || uniq[value] {
+			return false
+		}
+		uniq[value] = true
+		return true
+	}
+)
+
 func WriteDistManifest(ctx context.Context, runtimeScope scope.Scope, compileBundleMode string, outPath string) error {
 	outPath = strings.TrimSpace(outPath)
 	if outPath == "" {
@@ -80,7 +95,7 @@ func WriteDistManifest(ctx context.Context, runtimeScope scope.Scope, compileBun
 		if app == "" || strings.EqualFold(app, "web") {
 			continue
 		}
-		if !appsSet[app] {
+		if !distManifestAppIncluded(appsSet, app) {
 			continue
 		}
 
@@ -120,12 +135,10 @@ func WriteDistManifest(ctx context.Context, runtimeScope scope.Scope, compileBun
 		uniq := map[string]bool{}
 		out := make([]string, 0, len(mods))
 		for _, value := range mods {
-			value = strings.TrimSpace(value)
-			if value == "" || uniq[value] {
+			if !distManifestModuleListed(value, uniq) {
 				continue
 			}
-			uniq[value] = true
-			out = append(out, value)
+			out = append(out, strings.TrimSpace(value))
 		}
 		sort.Strings(out)
 		appToModules[app] = out
@@ -160,7 +173,7 @@ func WriteDistManifest(ctx context.Context, runtimeScope scope.Scope, compileBun
 		}
 	}
 
-	data, err := json.MarshalIndent(manifest, "", "\t")
+	data, err := distManifestMarshalIndent(manifest, "", "\t")
 	if err != nil {
 		return xfmt.Errorf("marshal dist manifest: %w", err)
 	}
@@ -169,7 +182,7 @@ func WriteDistManifest(ctx context.Context, runtimeScope scope.Scope, compileBun
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 		return xfmt.Errorf("mkdir dist manifest parent: %w", err)
 	}
-	if err := os.WriteFile(outPath, data, 0o644); err != nil {
+	if err := distManifestWriteFile(outPath, data, 0o644); err != nil {
 		return xfmt.Errorf("write dist manifest %s: %w", outPath, err)
 	}
 	return nil

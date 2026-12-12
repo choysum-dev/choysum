@@ -11,7 +11,6 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
-	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
 )
 
 type typeFetchDependencyTarget struct {
@@ -94,7 +93,7 @@ func collectSourceBareImportSpecifiers(content string, fileName string) []string
 		fileName = "/virtual/" + filepath.ToSlash(base)
 	}
 	scriptKind := tscore.GetScriptKindFromFileName(fileName)
-	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
+	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{
 		FileName: fileName,
 	}, content, scriptKind)
 	if source == nil || source.Statements == nil {
@@ -161,6 +160,8 @@ func collectSourceBareImportSpecifiers(content string, fileName string) []string
 	return out
 }
 
+var isBarePackageImportSpecifierFn = isBarePackageImportSpecifier
+
 func isBarePackageImportSpecifier(spec string) bool {
 	spec = strings.TrimSpace(spec)
 	if spec == "" || strings.Contains(spec, "..") {
@@ -215,7 +216,7 @@ func shouldSkipTypeFetchSubpathSpecifier(spec string) bool {
 // "@scope/pkg/sub" → ("@scope/pkg","sub"). Bare roots return subpath "".
 func splitBarePackageSpecifier(specifier string) (rootPkg string, subpath string, ok bool) {
 	specifier = strings.TrimSpace(specifier)
-	if specifier == "" || !isBarePackageImportSpecifier(specifier) {
+	if specifier == "" || !isBarePackageImportSpecifierFn(specifier) {
 		return "", "", false
 	}
 	if strings.HasPrefix(specifier, "@") {

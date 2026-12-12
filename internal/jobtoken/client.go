@@ -17,6 +17,13 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
+var (
+	jobTokenReqDescFn          = ReqDesc
+	jobTokenRespDescFn         = RespDesc
+	jobTokenMapToMessage       = converter.MapToMessage
+	jobTokenClientMessageToMap = converter.MessageToMap
+)
+
 // IssueRequest describes the payload used to request a job token.
 type IssueRequest struct {
 	JobId             string
@@ -36,11 +43,11 @@ type IssueResponse struct {
 
 // IssueTaskJobToken requests a task job token from the internal job token service.
 func IssueTaskJobToken(ctx context.Context, authCfg *config.AuthConfig, serverEnvironment string, dialer client.ServiceDialer, req IssueRequest) (*IssueResponse, error) {
-	reqDesc, err := ReqDesc()
+	reqDesc, err := jobTokenReqDescFn()
 	if err != nil {
 		return nil, err
 	}
-	respDesc, err := RespDesc()
+	respDesc, err := jobTokenRespDescFn()
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +65,7 @@ func IssueTaskJobToken(ctx context.Context, authCfg *config.AuthConfig, serverEn
 	}
 
 	msg := dynamicpb.NewMessage(reqDesc)
-	if err := converter.MapToMessage(payload, msg); err != nil {
+	if err := jobTokenMapToMessage(payload, msg); err != nil {
 		return nil, err
 	}
 
@@ -81,7 +88,7 @@ func IssueTaskJobToken(ctx context.Context, authCfg *config.AuthConfig, serverEn
 		return nil, err
 	}
 
-	outMap, err := converter.MessageToMap(resp)
+	outMap, err := jobTokenClientMessageToMap(resp)
 	if err != nil {
 		return nil, err
 	}

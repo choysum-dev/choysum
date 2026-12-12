@@ -18,6 +18,21 @@ import (
 	"gorm.io/gorm"
 )
 
+var databaseRevocationCleanupInterval = 1 * time.Hour
+
+var databaseStoreTableExists = func(migrator gorm.Migrator, tableName string) bool {
+	return migrator.HasTable(tableName)
+}
+
+var databaseRevokeTokenCountRevoked = func(db *gorm.DB, tableName, tokenID string) (int64, error) {
+	var revokedCount int64
+	checkQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE token_id = ? AND revoked = true", tableName)
+	if err := db.Raw(checkQuery, tokenID).Scan(&revokedCount).Error; err != nil {
+		return 0, err
+	}
+	return revokedCount, nil
+}
+
 func (s *DatabaseStore) withDB(ctx context.Context, fn func(db *gorm.DB) error) error {
 	if s == nil || s.runtimeScope == nil {
 		return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "revocation store is not initialized")
@@ -112,7 +127,7 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		if err := txScope.Session().AutoMigrate(&revokedTokenRecord{}); err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
 		}
-		if migrator.HasTable(tableName) {
+		if databaseStoreTableExists(migrator, tableName) {
 			if err := ensureAuthTokenSchemaCompatibility(txScope.Session().DB, tableName); err != nil {
 				return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to repair revocation store schema")
 			}
@@ -189,9 +204,8 @@ func (s *DatabaseStore) RevokeToken(ctx context.Context, tokenID string, userID 
 
 		// No rows were updated, so the token may be missing or already revoked.
 		// Check whether the token has already been revoked.
-		var revokedCount int64
-		checkQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE token_id = ? AND revoked = true", s.tableName)
-		if err := db.Raw(checkQuery, tokenID).Scan(&revokedCount).Error; err != nil {
+		revokedCount, err := databaseRevokeTokenCountRevoked(db, s.tableName, tokenID)
+		if err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to check token state")
 		}
 
@@ -202,7 +216,7 @@ func (s *DatabaseStore) RevokeToken(ctx context.Context, tokenID string, userID 
 		}
 
 		// The token does not exist yet, so create a revocation record.
-		err := db.Table(s.tableName).Create(&revokedTokenRecord{
+		err = db.Table(s.tableName).Create(&revokedTokenRecord{
 			UserID:           userID,
 			TokenID:          tokenID,
 			TokenType:        string(tokenType),
@@ -511,7 +525,7 @@ func (s *DatabaseStore) Close() error {
 
 // backgroundCleanup periodically cleans expired records.
 func (s *DatabaseStore) backgroundCleanup() {
-	ticker := time.NewTicker(1 * time.Hour)
+	ticker := time.NewTicker(databaseRevocationCleanupInterval)
 	defer ticker.Stop()
 
 	for {

@@ -3,7 +3,14 @@
 
 package server
 
-import "github.com/choysum-dev/choysum/internal/jobtoken"
+import (
+	"github.com/choysum-dev/choysum/internal/jobtoken"
+	"google.golang.org/grpc"
+)
+
+var buildInternalJobTokenServiceDesc = func(svc *jobtoken.Service) (*grpc.ServiceDesc, error) {
+	return svc.ServiceDesc()
+}
 
 func (s *GRPCWebServer) registerInternalRPCServices(opts runtimeOptions) {
 	s.registerInternalJobTokenService(opts)
@@ -23,7 +30,7 @@ func (s *GRPCWebServer) registerInternalJobTokenService(opts runtimeOptions) {
 	}
 
 	jobTokenSvc := jobtoken.NewService(s.runtimeScope, s.authenticator)
-	if desc, err := jobTokenSvc.ServiceDesc(); err == nil {
+	if desc, err := buildInternalJobTokenServiceDesc(jobTokenSvc); err == nil {
 		if err := s.registerGRPCServiceDesc(desc, jobTokenSvc); err != nil {
 			s.runtimeScope.Logger().Warn("job token service endpoint registration failed", "error", err)
 		}

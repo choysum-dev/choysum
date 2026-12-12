@@ -25,6 +25,14 @@ import (
 	"gorm.io/gorm/schema"
 )
 
+var (
+	mysqlOpen                     = mysql.Open
+	openGormDB                    = gorm.Open
+	gormConnPool                  = func(gormDB *gorm.DB) (*sql.DB, error) { return gormDB.DB() }
+	pingSQLDB                     = func(sqlDB *sql.DB) error { return sqlDB.Ping() }
+	ensureMySQLTimezoneTablesHook = ensureMySQLTimezoneTables
+)
+
 func sqlTraceEnabled(ctx context.Context, logger *slog.Logger) bool {
 	if logger == nil {
 		return false
@@ -68,15 +76,15 @@ func newDb(ctx context.Context, dbOpts scope.DatabaseRuntimeOptions, logger *slo
 	// here we don't support sqlserver, cause it's not supported json type
 	switch dialect {
 	case "mysql":
-		gormDB, err = gorm.Open(mysql.Open(dsn), gormConfig)
+		gormDB, err = openGormDB(mysqlOpen(dsn), gormConfig)
 	case "postgres":
-		gormDB, err = gorm.Open(openPostgres(dsn), gormConfig)
+		gormDB, err = openGormDB(openPostgres(dsn), gormConfig)
 	case "sqlite":
 		if err := ensureSQLiteParentDir(dsn); err != nil {
 			panic(err)
 		}
 		gormConfig.DisableForeignKeyConstraintWhenMigrating = true // sqlite doesn't support foreign key on alter table
-		gormDB, err = gorm.Open(sqlite.Open(dsn), gormConfig)
+		gormDB, err = openGormDB(sqlite.Open(dsn), gormConfig)
 	default:
 		panic("Invalid database dialect")
 	}
@@ -84,7 +92,7 @@ func newDb(ctx context.Context, dbOpts scope.DatabaseRuntimeOptions, logger *slo
 		panic(err)
 	}
 
-	sqlDB, err := gormDB.DB()
+	sqlDB, err := gormConnPool(gormDB)
 	if err != nil {
 		panic(err)
 	}
@@ -120,11 +128,11 @@ func newDb(ctx context.Context, dbOpts scope.DatabaseRuntimeOptions, logger *slo
 		sqlDB.SetMaxOpenConns(maxOpenConns)
 		sqlDB.SetConnMaxLifetime(time.Duration(connMaxLifetimeSeconds) * time.Second)
 	}
-	if sqlDB.Ping() != nil {
+	if pingSQLDB(sqlDB) != nil {
 		panic("Failed to connect to database")
 	}
 	if dialect == "mysql" {
-		if err := ensureMySQLTimezoneTables(sqlDB); err != nil {
+		if err := ensureMySQLTimezoneTablesHook(sqlDB); err != nil {
 			panic(err)
 		}
 	}

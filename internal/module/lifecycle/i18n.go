@@ -370,3 +370,6 @@ func resolveModuleRoot(mod *meta.Module, modulesPath, moduleName string) string 
 	}
 	return filepath.Join(modulesPath, moduleName)
 }
+
+// importModuleTerminologyFn is overridable in tests.
+var importModuleTerminologyFn = importModuleTerminology

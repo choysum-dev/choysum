@@ -132,7 +132,7 @@ func (p *WebPlugin) TsPlugin() api.Plugin {
 					filepath.Join(resolvePath, "index.d.ts"),
 				}
 				for _, possiablePath := range possiablePaths {
-					if info, err := os.Stat(possiablePath); err == nil && !info.IsDir() {
+					if info, err := osStatFn(possiablePath); err == nil && !info.IsDir() {
 						resolvePath = possiablePath
 						break
 					}
@@ -586,7 +586,7 @@ func (p *WebPlugin) VueResolveProcessor() vueplugin.OnVueResolveProcessor {
 			return nil, err
 		}
 		args.Path = parser.ApplyPathAlias(pathAlias, args.Path)
-		finalChildPath := parser.FindVueComponentFinalChild(p.ParserResults, args.Importer, args.Path)
+		finalChildPath := findVueComponentFinalChildFn(p.ParserResults, args.Importer, args.Path)
 		if finalChildPath != "" && finalChildPath != args.Path {
 			args.Path = finalChildPath
 		}
@@ -643,7 +643,7 @@ func (p *WebPlugin) BuildEndProcessor() vueplugin.OnEndProcessor {
 			outputFiles[outputFile.Path] = true
 		}
 
-		err := filepath.Walk(buildOptions.Outdir, func(path string, info os.FileInfo, err error) error {
+		err := filepathWalkFn(buildOptions.Outdir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err
 			}
@@ -653,7 +653,7 @@ func (p *WebPlugin) BuildEndProcessor() vueplugin.OnEndProcessor {
 			}
 
 			if !outputFiles[path] {
-				if err := os.Remove(path); err != nil {
+				if err := osRemoveFn(path); err != nil {
 					return fmt.Errorf("failed to remove file %s: %v", path, err)
 				}
 			}
@@ -741,8 +741,7 @@ func (p *WebPlugin) replaceModuleSpecReferenceIdent(parserResults []*parser.Pars
 // GetParserResults finalizes parser results after module-spec normalization.
 func (p *WebPlugin) GetParserResults() ([]*parser.ParserResult, error) {
 	results := p.HandleParserResults()
-	err := p.replaceModuleSpecReferenceIdent(results)
-	if err != nil {
+	if err := finalizeParserResultsFn(p, results); err != nil {
 		return nil, err
 	}
 	return results, nil

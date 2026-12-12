@@ -117,15 +117,29 @@ func taskWorkerDescriptors(appName string) (protoreflect.MethodDescriptor, proto
 	if err != nil {
 		return taskWorkerStoreError(name, err)
 	}
-	fd := files[0]
+	set, err := taskWorkerDescriptorSetFromFileHook(files[0])
+	if err != nil {
+		return taskWorkerStoreError(name, err)
+	}
+
+	taskWorkerMu.Lock()
+	taskWorkerCache[name] = set
+	delete(taskWorkerErrs, name)
+	taskWorkerMu.Unlock()
+	return set.method, set.req, set.resp, set.errMsg, nil
+}
+
+var taskWorkerDescriptorSetFromFileHook = taskWorkerDescriptorSetFromFile
+
+func taskWorkerDescriptorSetFromFile(fd protoreflect.FileDescriptor) (*taskWorkerDescriptorSet, error) {
 	services := fd.Services()
 	if services.Len() == 0 {
-		return taskWorkerStoreError(name, fmt.Errorf("task worker proto missing service"))
+		return nil, fmt.Errorf("task worker proto missing service")
 	}
 	serviceDesc := services.Get(0)
 	methods := serviceDesc.Methods()
 	if methods.Len() == 0 {
-		return taskWorkerStoreError(name, fmt.Errorf("task worker proto missing method"))
+		return nil, fmt.Errorf("task worker proto missing method")
 	}
 	methodDesc := methods.Get(0)
 	reqDesc := methodDesc.Input()
@@ -135,19 +149,12 @@ func taskWorkerDescriptors(appName string) (protoreflect.MethodDescriptor, proto
 	if f := fields.ByName("error"); f != nil {
 		errDesc = f.Message()
 	}
-
-	set := &taskWorkerDescriptorSet{
+	return &taskWorkerDescriptorSet{
 		method: methodDesc,
 		req:    reqDesc,
 		resp:   respDesc,
 		errMsg: errDesc,
-	}
-
-	taskWorkerMu.Lock()
-	taskWorkerCache[name] = set
-	delete(taskWorkerErrs, name)
-	taskWorkerMu.Unlock()
-	return set.method, set.req, set.resp, set.errMsg, nil
+	}, nil
 }
 
 func taskWorkerStoreError(appName string, err error) (protoreflect.MethodDescriptor, protoreflect.MessageDescriptor, protoreflect.MessageDescriptor, protoreflect.MessageDescriptor, error) {

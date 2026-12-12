@@ -123,10 +123,9 @@ func splitIdentifierParts(s string) []string {
 	parts := make([]string, 0, len(raw))
 	for _, p := range raw {
 		p = strings.TrimSpace(p)
-		if p == "" {
-			continue
+		if p != "" {
+			parts = append(parts, p)
 		}
-		parts = append(parts, p)
 	}
 	return parts
 }

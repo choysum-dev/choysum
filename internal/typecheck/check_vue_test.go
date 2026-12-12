@@ -176,6 +176,8 @@ func TestCollectVueOverlayPaths(t *testing.T) {
 	overlays := map[string]string{
 		"/repo/modules/demo/web/App.vue":         "<script setup lang=\"ts\"></script>",
 		"/repo/modules/demo/web/skip.spec.vue":   "x",
+		"/repo/modules/demo/web/ui/Skip.gen.vue": "x",
+		"/repo/modules/demo/web/coverage/H.vue":  "x",
 		"/repo/modules/demo/service/X.vue":       "x",
 		"/repo/modules/demo/web/ui.ts":           "x",
 		"/repo/modules/other/web/O.vue":          "x",
@@ -460,6 +462,7 @@ func TestCollectModulesWebVuePaths(t *testing.T) {
 	mustMkdir(t, filepath.Join(modules, "no-web", "service"))
 	mustMkdir(t, filepath.Join(modules, "demo", "web", "ui"))
 	mustWrite(t, filepath.Join(modules, "demo", "web", "ui", "App.vue"), "<template></template>\n")
+	mustWrite(t, filepath.Join(modules, "demo", "web", "ui", "Skip.gen.vue"), "<template></template>\n")
 	mustWrite(t, filepath.Join(modules, "demo", "web", "ui", "skip.spec.vue"), "<template></template>\n")
 	mustMkdir(t, filepath.Join(modules, "demo", "web", "__tests__"))
 	mustWrite(t, filepath.Join(modules, "demo", "web", "__tests__", "Hidden.vue"), "<template></template>\n")

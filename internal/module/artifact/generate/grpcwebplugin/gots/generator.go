@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	xfmt "golang.org/x/exp/errors/fmt"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 )
@@ -124,7 +123,7 @@ func (g *Generator) Generate(req *pluginpb.CodeGeneratorRequest) (*pluginpb.Code
 }
 
 func renderFile(fd *descriptorpb.FileDescriptorProto, symbols map[string]*symbol, protoFiles map[string]*descriptorpb.FileDescriptorProto) (string, error) {
-	b, err := proto.Marshal(fd)
+	b, err := protoMarshalFn(fd)
 	if err != nil {
 		return "", xfmt.Errorf("grpc target=ts generator: marshal descriptor %q: %w", fd.GetName(), err)
 	}
@@ -448,9 +447,6 @@ func resolveSymbolType(ctx *renderContext, typeName string) string {
 	if !ok {
 		return "unknown"
 	}
-	if s.FileName == ctx.currentFile {
-		return s.TSName
-	}
 	ctx.addImportType(relativeImportPath(ctx.currentFile, s.FileName), s.TSName)
 	return s.TSName
 }
@@ -497,7 +493,7 @@ func collectMessageSymbol(fileName, pkgPrefix string, parents []string, m *descr
 func relativeImportPath(currentProto, targetProto string) string {
 	fromTS := ProtoFileToTSFile(currentProto)
 	toTS := ProtoFileToTSFile(targetProto)
-	rel, err := filepath.Rel(filepath.Dir(fromTS), toTS)
+	rel, err := filepathRelFn(filepath.Dir(fromTS), toTS)
 	if err != nil {
 		rel = toTS
 	}

@@ -47,7 +47,7 @@ func bindStructEnv(v *viper.Viper, typ reflect.Type, path []string) error {
 			continue
 		}
 
-		if err := v.BindEnv(strings.Join(nextPath, "."), envNameForPath(strings.TrimSpace(v.GetEnvPrefix()), nextPath)); err != nil {
+		if err := viperBindEnvFn(v, strings.Join(nextPath, "."), envNameForPath(strings.TrimSpace(v.GetEnvPrefix()), nextPath)); err != nil {
 			return err
 		}
 	}

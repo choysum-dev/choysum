@@ -4,7 +4,6 @@
 package runtimeapi
 
 import (
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -43,16 +42,16 @@ func SyncMissingProtos(distRoot string, apps []string) ([]string, error) {
 		seen[app] = true
 
 		dst := config.APIAppProtoDir(distRoot, app)
-		if st, err := os.Stat(dst); err == nil && st.IsDir() {
+		if st, err := osStatFn(dst); err == nil && st.IsDir() {
 			continue
 		} else if err != nil && !os.IsNotExist(err) {
 			return synced, xfmt.Errorf("stat runtime api proto %s: %w", dst, err)
 		}
 
 		src := filepath.Join(generatedRoot, app)
-		if st, err := os.Stat(src); err != nil {
+		if st, err := osStatFn(src); err != nil {
 			if os.IsNotExist(err) {
-				if err := os.MkdirAll(dst, 0o755); err != nil {
+				if err := osMkdirAllFn(dst, 0o755); err != nil {
 					return synced, xfmt.Errorf("create empty runtime api proto %s: %w", dst, err)
 				}
 				synced = append(synced, app)
@@ -72,14 +71,14 @@ func SyncMissingProtos(distRoot string, apps []string) ([]string, error) {
 }
 
 func copyDirContents(srcDir, dstDir string) error {
-	if err := os.MkdirAll(dstDir, 0o755); err != nil {
+	if err := osMkdirAllFn(dstDir, 0o755); err != nil {
 		return err
 	}
-	return filepath.WalkDir(srcDir, func(path string, d fs.DirEntry, err error) error {
+	return filepathWalkDirFn(srcDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(srcDir, path)
+		rel, err := filepathRelFn(srcDir, path)
 		if err != nil {
 			return err
 		}
@@ -88,9 +87,9 @@ func copyDirContents(srcDir, dstDir string) error {
 		}
 		target := filepath.Join(dstDir, rel)
 		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
+			return osMkdirAllFn(target, 0o755)
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := osMkdirAllFn(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
 		return copyFile(path, target)
@@ -98,19 +97,19 @@ func copyDirContents(srcDir, dstDir string) error {
 }
 
 func copyFile(src, dst string) error {
-	in, err := os.Open(src)
+	in, err := osOpenFn(src)
 	if err != nil {
 		return err
 	}
 	defer in.Close()
 
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	out, err := osOpenFileFn(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = out.Close() }()
 
-	if _, err := io.Copy(out, in); err != nil {
+	if _, err := ioCopyFn(out, in); err != nil {
 		return err
 	}
 	return out.Close()

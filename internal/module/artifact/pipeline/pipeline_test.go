@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestExecuteValidationErrors(t *testing.T) {
@@ -2337,6 +2338,32 @@ func TestSummarizeInfoNames(t *testing.T) {
 			t.Fatalf("summarizeInfoNames(over limit) = (%d, %#v), want (%d, nil)", count, names, len(values))
 		}
 	})
+}
+
+func TestNormalizeProgressLogAttrs(t *testing.T) {
+	if got := normalizeProgressLogAttrs(nil); got != nil {
+		t.Fatalf("normalizeProgressLogAttrs(nil) = %#v, want nil", got)
+	}
+	if got := normalizeProgressLogAttrs([]any{}); got != nil {
+		t.Fatalf("normalizeProgressLogAttrs(empty) = %#v, want nil", got)
+	}
+	got := normalizeProgressLogAttrs([]any{"duration", 2 * time.Second, "orphan"})
+	if len(got) != 3 || got[0] != "duration_ms" || got[1] != int64(2000) || got[2] != "orphan" {
+		t.Fatalf("normalizeProgressLogAttrs = %#v", got)
+	}
+	got = normalizeProgressLogAttrs([]any{42, "skip-pair"})
+	if len(got) != 2 || got[0] != 42 || got[1] != "skip-pair" {
+		t.Fatalf("normalizeProgressLogAttrs non-string key = %#v", got)
+	}
+}
+
+func TestTrimmedGenerateModulesAppName(t *testing.T) {
+	if app, ok := trimmedGenerateModulesAppName("  "); ok {
+		t.Fatalf("trimmedGenerateModulesAppName(blank) = (%q, %v), want (_, false)", app, ok)
+	}
+	if app, ok := trimmedGenerateModulesAppName(" crm "); !ok || app != "crm" {
+		t.Fatalf("trimmedGenerateModulesAppName(crm) = (%q, %v), want (crm, true)", app, ok)
+	}
 }
 
 func TestExecuteUpgradeRequiresResolveInstalledModule(t *testing.T) {

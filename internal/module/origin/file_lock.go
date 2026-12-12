@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -52,16 +53,13 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 	if err != nil {
 		return nil, xfmt.Errorf("resolve workspace modules lock lease path failed: %w", err)
 	}
-	choysumDir, err := workspaceChoysumDir(workspaceRoot, defaultChoysumPath)
-	if err != nil {
-		return nil, xfmt.Errorf("resolve workspace .choysum dir failed: %w", err)
-	}
-	if err := os.MkdirAll(choysumDir, 0o755); err != nil {
+	choysumDir := filepath.Dir(lockPath)
+	if err := osMkdirAllFn(choysumDir, 0o755); err != nil {
 		return nil, xfmt.Errorf("create workspace .choysum dir failed: %w", err)
 	}
 
 	now := time.Now().UTC()
-	hostname, _ := os.Hostname()
+	hostname, _ := osHostnameFn()
 	lease := ModulesLockLease{
 		Owner:         strings.TrimSpace(hostname),
 		PID:           os.Getpid(),
@@ -79,7 +77,7 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 		lease.Operation = "modules-lock-write"
 	}
 
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < modulesLockAcquireAttempts; attempt++ {
 		err := writeLeaseFileExclusive(lockPath, lease)
 		if err == nil {
 			released := false
@@ -115,16 +113,15 @@ func AcquireModulesLockLease(workspaceRoot string, operation string, defaultChoy
 		}
 		return nil, &LockConflictError{Path: lockPath, Metadata: existing}
 	}
-
 	return nil, xfmt.Errorf("acquire workspace modules lock failed")
 }
 
 func writeLeaseFileExclusive(path string, lease ModulesLockLease) error {
-	payload, err := json.Marshal(lease)
+	payload, err := jsonMarshalLeaseFn(lease)
 	if err != nil {
 		return xfmt.Errorf("encode lease metadata failed: %w", err)
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := osOpenFileFn(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		if os.IsExist(err) {
 			return os.ErrExist
@@ -139,7 +136,7 @@ func writeLeaseFileExclusive(path string, lease ModulesLockLease) error {
 }
 
 func readLeaseFile(path string) (ModulesLockLease, error) {
-	data, err := os.ReadFile(path)
+	data, err := osReadFileFn(path)
 	if err != nil {
 		return ModulesLockLease{}, err
 	}

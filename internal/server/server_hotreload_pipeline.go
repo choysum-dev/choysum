@@ -12,14 +12,30 @@ import (
 
 var watchDebounceWindow = 75 * time.Millisecond
 
+// hotreloadWatchErrorsSource supplies the fsnotify error channel (tests may replace).
+var hotreloadWatchErrorsSource = func(h *hotreloadState) <-chan error {
+	if h == nil {
+		return nil
+	}
+	return h.watchErrors()
+}
+
+// hotreloadWatchEventsSource supplies fsnotify events (tests may replace).
+var hotreloadWatchEventsSource = func(h *hotreloadState) <-chan fsnotify.Event {
+	if h == nil {
+		return nil
+	}
+	return h.watchEvents()
+}
+
 func (s *GRPCWebServer) watch() {
 	if s == nil {
 		return
 	}
 	defer s.hotreload.finishWatchLoop()
 	stopSignal := s.hotreload.watchStopSignal()
-	watchEvents := s.hotreload.watchEvents()
-	watchErrors := s.hotreload.watchErrors()
+	watchEvents := hotreloadWatchEventsSource(&s.hotreload)
+	watchErrors := hotreloadWatchErrorsSource(&s.hotreload)
 	for {
 		select {
 		case <-stopSignal:
@@ -148,6 +164,18 @@ func (s *GRPCWebServer) recordCoalescedWatchEvent(file string) {
 	s.runtimeScope.Logger().Debug("watch event coalesced", "file", file, "coalesced_count", total)
 }
 
+func drainWatchDebounceTimer(timer *time.Timer) {
+	if timer == nil {
+		return
+	}
+	if !timer.Stop() {
+		select {
+		case <-timer.C:
+		default:
+		}
+	}
+}
+
 func (s *GRPCWebServer) waitForWatchDebounce(file string) error {
 	if s == nil {
 		return xfmt.Errorf("waitForWatchDebounce called on nil receiver")
@@ -159,14 +187,7 @@ func (s *GRPCWebServer) waitForWatchDebounce(file string) error {
 		return nil
 	}
 	timer := time.NewTimer(watchDebounceWindow)
-	defer func() {
-		if !timer.Stop() {
-			select {
-			case <-timer.C:
-			default:
-			}
-		}
-	}()
+	defer drainWatchDebounceTimer(timer)
 
 	select {
 	case <-s.runtimeScope.Context().Done():

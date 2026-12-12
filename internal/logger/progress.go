@@ -282,6 +282,14 @@ func NewProgressLine(w io.Writer) *ProgressLine {
 	}
 }
 
+// NewProgressLineForTests builds a ProgressLine with an explicit TTY flag (tests only).
+func NewProgressLineForTests(w io.Writer, tty bool) *ProgressLine {
+	if w == nil {
+		return nil
+	}
+	return &ProgressLine{w: w, tty: tty}
+}
+
 // WithStderrProgressLine attaches a stderr-backed ProgressLine to ctx.
 // In non-TTY environments the line is still attached but downstream rendering
 // (Update/Clear) is a no-op; the plain-text Done fallback remains available.

@@ -35,7 +35,7 @@ func promoteAmbientModuleForPathsTarget(content string) string {
 		return content
 	}
 
-	loc := ambientModuleFilePattern.FindStringSubmatchIndex(content)
+	loc := ambientModuleFileFindIndexFn(content)
 	if loc == nil {
 		return content
 	}

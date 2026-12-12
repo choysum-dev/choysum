@@ -8,14 +8,26 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
+
+// processWorkingDirMu serializes tests that change the process working directory
+// or depend on os.Getwd / filepath.Abs while other package tests call t.Parallel.
+var processWorkingDirMu sync.Mutex
+
+func lockProcessWorkingDir(t *testing.T) {
+	t.Helper()
+	processWorkingDirMu.Lock()
+	t.Cleanup(processWorkingDirMu.Unlock)
+}
 
 // makeWorkingDirectoryUnsearchable removes search permission on the process
 // working directory so os.Getwd and filepath.Abs of relative paths fail.
 // Callers must not use t.Parallel: t.Chdir changes the process working directory.
 func makeWorkingDirectoryUnsearchable(t *testing.T) {
 	t.Helper()
+	lockProcessWorkingDir(t)
 	if os.Geteuid() == 0 {
 		t.Skip("root bypasses directory permission checks")
 	}
@@ -88,6 +100,11 @@ func TestApplyPathInvariantsFailsWithoutHome(t *testing.T) {
 }
 
 func TestNormalizePathUsesDotForBlankConfigDirectory(t *testing.T) {
+	lockProcessWorkingDir(t)
+	if _, err := os.Getwd(); err != nil {
+		// A previous test may have left the process in a removed directory.
+		t.Chdir(t.TempDir())
+	}
 	got := normalizePathRelativeToConfig(" /config.yaml", "rel/path")
 	want, err := filepath.Abs(filepath.Join(".", "rel/path"))
 	if err != nil {
@@ -139,6 +156,7 @@ func TestApplyPathInvariantsCollapsesRelativePathsWhenCwdIsUnsearchable(t *testi
 }
 
 func TestDefaultConfigPathReportsUnsearchableWorkingDirectory(t *testing.T) {
+	lockProcessWorkingDir(t)
 	if os.Geteuid() == 0 {
 		t.Skip("root bypasses directory permission checks")
 	}

@@ -5,6 +5,7 @@ package extract
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,12 @@ import (
 	"github.com/choysum-dev/choysum/internal/parser"
 	"github.com/evanw/esbuild/pkg/api"
 )
+
+var extractRelPathFn = filepath.Rel
+
+var writePotFn = func(w io.Writer, moduleName string, entries []PotEntry) error {
+	return WritePot(w, moduleName, entries)
+}
 
 // ModuleResult is the extract output for one module.
 type ModuleResult struct {
@@ -62,7 +69,7 @@ func ExtractModule(moduleRoot string, moduleName string, pathAlias map[string]st
 			return nil
 		}
 
-		rel, err := filepath.Rel(moduleRoot, path)
+		rel, err := extractRelPathFn(moduleRoot, path)
 		if err != nil {
 			return err
 		}
@@ -111,7 +118,7 @@ func ExtractModule(moduleRoot string, moduleName string, pathAlias map[string]st
 			return result, fmt.Errorf("create pot: %w", err)
 		}
 		defer f.Close()
-		if err := WritePot(f, moduleName, entries); err != nil {
+		if err := writePotFn(f, moduleName, entries); err != nil {
 			return result, err
 		}
 	}

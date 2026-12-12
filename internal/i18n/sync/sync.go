@@ -14,6 +14,12 @@ import (
 	"github.com/choysum-dev/choysum/internal/i18n/po"
 )
 
+// Test seams (overridden in unit tests).
+var (
+	syncMkdirAll = os.MkdirAll
+	syncWritePO  = po.Write
+)
+
 // Result summarizes a sync operation.
 type Result struct {
 	PoPath        string
@@ -116,17 +122,7 @@ func SyncModulePo(moduleRoot, moduleName, langCode string) (*Result, error) {
 		}
 	}
 
-	for key, old := range byKey {
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		if po.IsHeader(old) {
-			continue
-		}
-		old.Obsolete = true
-		out = append(out, old)
-		result.Obsoleted++
-	}
+	out, result.Obsoleted = appendMissingAsObsolete(byKey, seen, out)
 
 	po.SortEntries(out)
 	// Keep header first after sort (SortEntries puts non-obsolete first; header msgid "" sorts early).
@@ -143,7 +139,7 @@ func SyncModulePo(moduleRoot, moduleName, langCode string) (*Result, error) {
 		}
 	}
 
-	if err := os.MkdirAll(i18nDir, 0o755); err != nil {
+	if err := syncMkdirAll(i18nDir, 0o755); err != nil {
 		return result, err
 	}
 	f, err := os.Create(poPath)
@@ -151,10 +147,26 @@ func SyncModulePo(moduleRoot, moduleName, langCode string) (*Result, error) {
 		return result, err
 	}
 	defer f.Close()
-	if err := po.Write(f, out); err != nil {
+	if err := syncWritePO(f, out); err != nil {
 		return result, err
 	}
 	return result, nil
+}
+
+func appendMissingAsObsolete(byKey map[string]po.Entry, seen map[string]struct{}, out []po.Entry) ([]po.Entry, int) {
+	obsoleted := 0
+	for key, old := range byKey {
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		if po.IsHeader(old) {
+			continue
+		}
+		old.Obsolete = true
+		out = append(out, old)
+		obsoleted++
+	}
+	return out, obsoleted
 }
 
 func defaultHeader(lang string) po.Entry {
