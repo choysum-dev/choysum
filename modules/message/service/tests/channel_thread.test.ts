@@ -247,6 +247,7 @@ test('message.Channel thread: Post fans out Notification + thread tip to peer fo
   try {
     // Fresh channel (not shared GetOrCreateChat pair) so inbox/follower state is isolated.
     resetRequestContext(USER_FAN_A);
+    await ensureAuthUsers([USER_FAN_A, USER_FAN_B]);
     const channel = await Channel.CreateChannel(
       { Name: 'FanoutThread', ChannelType: 'group', MemberUserIds: [USER_FAN_B] },
       ['Id'] as any
@@ -360,6 +361,7 @@ test('message.Channel thread: ChannelMember.UpdateById sets LastSeenMessageId fo
 test('message.Channel Search membership scope hides non-member under recordRuleMode=apply', async () => {
   try {
     resetRequestContext(USER_SCOPE_A);
+    await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
     const channel = await Channel.CreateChannel(
       { Name: 'ScopeThread', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
       ['Id'] as any

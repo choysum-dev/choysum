@@ -588,7 +588,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     ) {
       return loaded;
     }
-      if (!loaded) {
+    if (!loaded) {
       if (threadGen !== threadRequestId) return false;
       if (!options.open.value || !error.value) return false;
       selectedChannelId.value = '';

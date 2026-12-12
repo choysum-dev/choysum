@@ -365,6 +365,7 @@ test('message.Channel.GetOrCreateChat: rejects unresolved short PeerUserId (not 
 
 test('message.Channel.CreateChannel: channel/group + invite/kick/leave gates', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
   const channel = await Channel.CreateChannel(
     { Name: 'Ops', ChannelType: 'channel', MemberUserIds: [USER_B] },
     ['Id', 'ChannelType', 'Name'] as any
@@ -439,8 +440,74 @@ test('message.Channel.CreateChannel: rejects chat type', async () => {
   expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
 });
 
+test('message.Channel CreateChannel/Invite: reject missing or cross-company members', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const companyA = 'cmp_life_inv_a________';
+  const companyB = 'cmp_life_inv_b________';
+  const User = dial('auth.User') as any;
+  await Channel.sudo(async () => {
+    await User.UpdateById(USER_A, { CompanyId: companyA }, ['Id']);
+    await User.UpdateById(USER_B, { CompanyId: companyA }, ['Id']);
+    await User.UpdateById(USER_C, { CompanyId: companyB }, ['Id']);
+  }, { hint: 'test.CreateChannel.memberCompany' });
+  const jsCtx = ensureRequestContext();
+  const setActiveCompany = (companyId: string) => {
+    jsCtx.ctx = { ...(jsCtx.ctx || {}), activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  };
+  setActiveCompany(companyA);
+  jsCtx.req.companyMode = 'skip';
+
+  let err: unknown;
+  try {
+    await Channel.CreateChannel({
+      Name: 'Ghost',
+      ChannelType: 'group',
+      MemberUserIds: ['usr_missing_invitee___'],
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  err = undefined;
+  try {
+    await Channel.CreateChannel({
+      Name: 'Foreign',
+      ChannelType: 'group',
+      MemberUserIds: [USER_C],
+    } as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  const group = await Channel.CreateChannel({ Name: 'InviteScope', ChannelType: 'group' }, [
+    'Id',
+    'CompanyId',
+  ] as any);
+  const groupId = String((group as any).Id);
+  expect(String((group as any).CompanyId || '')).toBe(companyA);
+  err = undefined;
+  try {
+    await Channel.Invite({ ChannelId: groupId, UserIds: [USER_C] });
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+  await Channel.Invite({ ChannelId: groupId, UserIds: [USER_B] });
+  expect(await memberUserIds(groupId)).toEqual([USER_A, USER_B].sort());
+});
+
 test('message.Channel Invite/Kick: non-member is PERMISSION_DENIED', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
   const channel = await Channel.CreateChannel({ Name: 'Guarded', ChannelType: 'group' }, ['Id'] as any);
   const channelId = String((channel as any).Id);
 
@@ -500,6 +567,7 @@ test('message.Channel Join: company-scoped channel requires matching active comp
 
 test('message.Channel Leave then Join restores soft-deleted membership + follower', async () => {
   resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
   const channel = await Channel.CreateChannel(
     { Name: 'RestoreMe', ChannelType: 'channel', MemberUserIds: [USER_B] },
     ['Id'] as any

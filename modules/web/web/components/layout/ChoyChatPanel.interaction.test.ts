@@ -1368,7 +1368,6 @@ describe('ChoyChatPanel interaction', () => {
     const { wrapper, inboxTip } = await mountPanel();
     try {
       await flushPromises();
-      const before = Number(wrapper.q('[data-test="chat-panel-unread-badge"]')?.textContent || '0');
       restore.messages?.push({
         Id: 'msg-new',
         Body: 'later',

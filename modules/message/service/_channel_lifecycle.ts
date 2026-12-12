@@ -93,6 +93,31 @@ function channelCompanyId(row: { CompanyId?: unknown }): string | null {
   return normalizeLooseOptionalText(row.CompanyId) ?? null;
 }
 
+/** Invite/CreateChannel member ids must exist and match the channel company when scoped. */
+async function assertInviteeAllowed(userId: string, companyId: string | null): Promise<void> {
+  let home: UserHomeCompany;
+  try {
+    home = await loadUserHomeCompany(userId);
+  } catch {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel members must be existing users',
+    });
+  }
+  if (!home.found) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel members must be existing users',
+    });
+  }
+  if (companyId != null && companyId !== '' && home.companyId !== companyId) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'Channel members must belong to the channel company',
+    });
+  }
+}
+
 function isDeletedRow(row: { DeletedAt?: Date | string | number | null }): boolean {
   const deletedAt = row.DeletedAt;
   if (deletedAt == null || deletedAt === '') return false;
@@ -769,6 +794,7 @@ export async function createChannel(
   await ensureMemberAndFollow(channelId, selfId, companyId);
   for (const uid of normalizeUserIds(req.MemberUserIds)) {
     if (uid === selfId) continue;
+    await assertInviteeAllowed(uid, companyId);
     await ensureMemberAndFollow(channelId, uid, companyId);
   }
   return await returnChannel(channelId, fields);
@@ -843,6 +869,8 @@ export async function inviteToChannel(req: InviteToChannelReq, fields?: FieldSel
   await assertCallerIsMember(channelId, selfId);
   const companyId = channelCompanyId(channel);
   for (const uid of userIds) {
+    if (uid === selfId) continue;
+    await assertInviteeAllowed(uid, companyId);
     await ensureMemberAndFollow(channelId, uid, companyId);
   }
   return await returnChannel(channelId, fields);

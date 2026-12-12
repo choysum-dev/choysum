@@ -1715,7 +1715,7 @@ async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Pr
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
   const opened = await onPickPeer(peer, isCurrent);
-  if (opened && (!isCurrent || isCurrent())) selectedDiscussion.value = null;
+  if (opened && (isCurrent?.() ?? true)) selectedDiscussion.value = null;
 }
 
 let chatOpenRequestSeq = 0;
