@@ -34,7 +34,7 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol>
-          <ChoySelectionField :store="store" prop="Role" :rules="requiredRules" />
+          <ChoySelectionField :store="store" prop="Role" readonly />
         </ChoyCol>
         <ChoyCol>
           <ChoyBooleanField :store="store" prop="Folded" />
