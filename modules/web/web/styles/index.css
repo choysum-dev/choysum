@@ -83,6 +83,17 @@ html {
 }
 
 /*
+ * Right sheet docks on the inline end, which is the physical left in RTL.
+ * Slide from that edge instead of the physical right.
+ */
+html[dir='rtl'] .choy-chat-panel.choy-chat-panel[data-state='open'] {
+  --tw-enter-translate-x: -100%;
+}
+html[dir='rtl'] .choy-chat-panel.choy-chat-panel[data-state='closed'] {
+  --tw-exit-translate-x: -100%;
+}
+
+/*
  * Portaled menus: kit still uses physical left-2 / ml-auto. Prefer product
  * logical insets over patching vendor Context/Menubar SFCs.
  */

@@ -13,6 +13,13 @@ test('readChatPanelQuery reads chat and chatPeer', () => {
   expect(readChatPanelQuery('?chat=c1')).toEqual({ channelId: 'c1', peerUserId: '' });
   expect(readChatPanelQuery('chatPeer=u2')).toEqual({ channelId: '', peerUserId: 'u2' });
   expect(readChatPanelQuery('?chat=c1&chatPeer=u2')).toEqual({ channelId: 'c1', peerUserId: 'u2' });
+  const discussionSeen: unknown[] = [];
+  const stopDiscussion = subscribeOpenChatPanel(req => {
+    discussionSeen.push(req);
+  });
+  requestOpenChatPanel({ model: 'base.Company', resId: 'cmp1' });
+  stopDiscussion();
+  expect(discussionSeen).toEqual([{ channelId: '', peerUserId: '', model: 'base.Company', resId: 'cmp1' }]);
 });
 
 test('requestOpenChatPanel notifies subscribers and ignores empty requests', () => {
@@ -26,8 +33,8 @@ test('requestOpenChatPanel notifies subscribers and ignores empty requests', () 
   stop();
   requestOpenChatPanel({ channelId: 'later' });
   expect(seen).toEqual([
-    { channelId: 'c9', peerUserId: '' },
-    { channelId: '', peerUserId: 'u8' },
+    { channelId: 'c9', peerUserId: '', model: '', resId: '' },
+    { channelId: '', peerUserId: 'u8', model: '', resId: '' },
   ]);
   expect(CHAT_PANEL_OPEN_EVENT).toBe('choysum:chat-panel-open');
 });
@@ -78,7 +85,7 @@ test('requestOpenChatPanel skips window dispatch when CustomEvent is unavailable
     g.CustomEvent = prevCE;
     window.dispatchEvent = prevDispatch;
   }
-  expect(seen).toEqual([{ channelId: 'c-no-ce', peerUserId: '' }]);
+  expect(seen).toEqual([{ channelId: 'c-no-ce', peerUserId: '', model: '', resId: '' }]);
 });
 
 test('requestOpenChatPanel skips window dispatch when dispatchEvent is missing', () => {
@@ -94,5 +101,5 @@ test('requestOpenChatPanel skips window dispatch when dispatchEvent is missing',
     stop();
     window.dispatchEvent = prevDispatch;
   }
-  expect(seen).toEqual([{ channelId: '', peerUserId: 'u9' }]);
+  expect(seen).toEqual([{ channelId: '', peerUserId: 'u9', model: '', resId: '' }]);
 });

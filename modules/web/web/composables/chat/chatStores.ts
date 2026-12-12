@@ -72,6 +72,7 @@ type ChannelMemberStoreLike = {
     },
     fields?: readonly string[]
   ) => Promise<ChatMemberRow>;
+  MarkAllSeen?: () => Promise<number>;
 };
 
 type MessageStoreLike = {

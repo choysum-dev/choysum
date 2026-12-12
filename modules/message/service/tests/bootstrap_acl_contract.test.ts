@@ -117,6 +117,9 @@ const FOLLOWER_CLIENT_ALLOW = [
   'message.Follower/Follow',
   'message.Follower/Unfollow',
   'message.Follower/SearchByRecord',
+  'message.Follower/MarkSeen',
+  'message.Follower/SearchDiscussions',
+  'message.Follower/MarkAllSeen',
 ] as const;
 
 const BARE_NOTIFICATION_DENY = [
@@ -190,6 +193,7 @@ const BARE_CHANNEL_MEMBER_DENY = [
 const CHANNEL_MEMBER_CLIENT_ALLOW = [
   'message.ChannelMember/Search',
   'message.ChannelMember/UpdateById',
+  'message.ChannelMember/MarkAllSeen',
 ] as const;
 
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {

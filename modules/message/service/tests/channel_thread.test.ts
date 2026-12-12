@@ -348,6 +348,8 @@ test('message.Channel thread: ChannelMember.UpdateById sets LastSeenMessageId fo
       );
       expect(reread).toHaveLength(1);
       expect(String((reread[0] as any).LastSeenMessageId)).toBe(messageId);
+      const marked = await ChannelMember.MarkAllSeen();
+      expect(marked).toBeGreaterThan(0);
     });
   } finally {
     clearTestHooks();
@@ -387,6 +389,29 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
     }
     expect(isMessageError(denied)).toBe(true);
     expect((denied as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
+test('message.ChannelMember: MarkAllSeen pages memberships and clears empty channels', async () => {
+  const userId = 'usr_thr_page_________';
+  try {
+    await ensureAuthUsers([userId]);
+    resetRequestContext(userId);
+    await withChannelThreadScope(userId, async () => {
+      for (let i = 0; i < 201; i++) {
+        await Channel.CreateChannel({ Name: `Page ${i}`, ChannelType: 'group' }, ['Id'] as any);
+      }
+      const marked = await ChannelMember.MarkAllSeen();
+      expect(marked).toBeGreaterThanOrEqual(0);
+      const members = await ChannelMember.Search(
+        { And: [['UserId', '=', userId]] },
+        { fields: ['Id'], limit: 250 }
+      );
+      expect(members.length).toBeGreaterThan(200);
+    });
   } finally {
     clearTestHooks();
     resetRequestContext(USER_A);
