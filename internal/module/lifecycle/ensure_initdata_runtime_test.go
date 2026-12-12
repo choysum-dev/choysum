@@ -551,6 +551,22 @@ func TestScriptsUnchanged(t *testing.T) {
 	}
 }
 
+func TestScriptListIncludesBundle(t *testing.T) {
+	t.Parallel()
+	if scriptListIncludesBundle(nil) || scriptListIncludesBundle([]*jsengine.JsScript{nil}) {
+		t.Fatal("empty/nil")
+	}
+	if !scriptListIncludesBundle([]*jsengine.JsScript{{FileName: "/data/dist/bundles/index.js"}}) {
+		t.Fatal("absolute bundle path")
+	}
+	if !scriptListIncludesBundle([]*jsengine.JsScript{{FileName: "bundles/index.js"}}) {
+		t.Fatal("relative bundle path")
+	}
+	if scriptListIncludesBundle([]*jsengine.JsScript{{FileName: "apps/message/index.js"}}) {
+		t.Fatal("per-app script")
+	}
+}
+
 func TestIsBundleOnlyScripts(t *testing.T) {
 	t.Parallel()
 	if isBundleOnlyScripts(nil) || isBundleOnlyScripts([]*jsengine.JsScript{nil}) {
