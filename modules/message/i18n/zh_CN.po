@@ -26,82 +26,92 @@ msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/channel.ts:288
+#: service/models/channel.ts:313
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
 msgstr "显示名称"
+
+#: service/models/channel.ts:288
+msgctxt "message.model.Channel.fields"
+msgid "Member Count"
+msgstr "成员数"
 
 #: service/models/channel.ts:225
 msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/channel_member.ts:164
+#: service/models/channel_member.ts:212
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr "频道"
 
-#: service/models/channel_member.ts:208
+#: service/models/channel_member.ts:270
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/channel_member.ts:219
+#: service/models/channel_member.ts:281
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/channel_member.ts:199
+#: service/models/channel_member.ts:261
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr "折叠"
 
-#: service/models/channel_member.ts:191
+#: service/models/channel_member.ts:253
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr "最近关注时间"
 
-#: service/models/channel_member.ts:184
+#: service/models/channel_member.ts:246
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr "最近已读消息"
 
-#: service/models/channel_member.ts:175
+#: service/models/channel_member.ts:237
+msgctxt "message.model.ChannelMember.fields"
+msgid "Role"
+msgstr "角色"
+
+#: service/models/channel_member.ts:223
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/follower.ts:322
+#: service/models/follower.ts:364
 msgctxt "message.model.Follower.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/follower.ts:333
+#: service/models/follower.ts:375
 msgctxt "message.model.Follower.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/follower.ts:313
+#: service/models/follower.ts:355
 msgctxt "message.model.Follower.fields"
 msgid "Last Seen Message"
 msgstr "最近已读消息"
 
-#: service/models/follower.ts:266
+#: service/models/follower.ts:308
 msgctxt "message.model.Follower.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/follower.ts:277
+#: service/models/follower.ts:319
 msgctxt "message.model.Follower.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/follower.ts:303
+#: service/models/follower.ts:345
 msgctxt "message.model.Follower.fields"
 msgid "Subtype"
 msgstr "子类型"
 
-#: service/models/follower.ts:288
+#: service/models/follower.ts:330
 msgctxt "message.model.Follower.fields"
 msgid "User"
 msgstr "用户"
@@ -381,7 +391,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr "频道"
 
-#: web/views/ChannelFormView.vue:28
+#: web/views/ChannelFormView.vue:31
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr "私聊"
@@ -406,7 +416,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr "编辑频道"
 
-#: web/views/ChannelFormView.vue:26
+#: web/views/ChannelFormView.vue:27
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr "必填"
@@ -441,12 +451,12 @@ msgctxt "web/views/ChannelMemberFormView"
 msgid "Membership"
 msgstr "成员关系"
 
-#: web/views/ChannelMemberFormView.vue:25
+#: web/views/ChannelMemberFormView.vue:28
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Read Cursor"
 msgstr "已读游标"
 
-#: web/views/ChannelMemberFormView.vue:21
+#: web/views/ChannelMemberFormView.vue:22
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Required"
 msgstr "必填"

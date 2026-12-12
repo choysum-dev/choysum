@@ -38,6 +38,9 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
         </ChoyCol>
+        <ChoyCol>
+          <ChoyIntField :store="store" prop="MemberCount" readonly />
+        </ChoyCol>
       </ChoyGrid>
     </ChoySection>
 
@@ -66,6 +69,7 @@ import {
   ChoyCol,
   ChoyFormView,
   ChoyGrid,
+  ChoyIntField,
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,

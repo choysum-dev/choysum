@@ -609,3 +609,92 @@ test('message.Channel Kick of non-member is a no-op (does not unfollow strangers
   expect(kicked).toBe(0);
   expect(await followerUserIds(channelId)).toEqual([USER_A, USER_C].sort());
 });
+
+async function memberRole(channelId: string, userId: string): Promise<string> {
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+    { fields: ['Id', 'Role'], limit: 1 }
+  );
+  return String((rows[0] as ChannelMember | undefined)?.Role || '');
+}
+
+test('message.Channel CreateChannel: creator is owner; invitees are members', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'Owned', ChannelType: 'group', MemberUserIds: [USER_B] },
+    ['Id', 'MemberCount'] as any
+  );
+  const channelId = String((channel as any).Id);
+  expect(Number((channel as any).MemberCount)).toBe(2);
+  expect(await memberRole(channelId, USER_A)).toBe('owner');
+  expect(await memberRole(channelId, USER_B)).toBe('member');
+});
+
+test('message.Channel Kick: member is PERMISSION_DENIED; owner succeeds', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'KickRole', ChannelType: 'channel', MemberUserIds: [USER_B] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  await withUser(USER_C, () => Channel.Join({ ChannelId: channelId }));
+
+  let err: unknown;
+  try {
+    await withUser(USER_B, () => Channel.Kick({ ChannelId: channelId, UserId: USER_C }));
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B, USER_C].sort());
+
+  await Channel.Kick({ ChannelId: channelId, UserId: USER_C });
+  expect(await memberUserIds(channelId)).toEqual([USER_A, USER_B].sort());
+});
+
+test('message.Channel Leave: sole owner promotes lowest remaining Member.Id', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'Promote', ChannelType: 'group', MemberUserIds: [USER_B, USER_C] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  expect(await memberRole(channelId, USER_A)).toBe('owner');
+
+  const remainingBefore = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '!=', USER_A]] },
+    { fields: ['Id', 'UserId', 'Role'], limit: 10, orderBy: { field: 'Id', order: 'asc' } }
+  );
+  expect(remainingBefore.length).toBe(2);
+  const promoteUserId = String((remainingBefore[0] as ChannelMember).UserId || '');
+  const otherUserId = String((remainingBefore[1] as ChannelMember).UserId || '');
+
+  await Channel.Leave({ ChannelId: channelId });
+  expect(await memberUserIds(channelId)).toEqual([USER_B, USER_C].sort());
+  expect(await memberRole(channelId, promoteUserId)).toBe('owner');
+  expect(await memberRole(channelId, otherUserId)).toBe('member');
+});
+
+test('message.ChannelMember: UpdateById rejects Role mutation', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const channel = await Channel.CreateChannel({ Name: 'RoleGuard', ChannelType: 'group' }, ['Id'] as any);
+  const channelId = String((channel as any).Id);
+  const rows = await ChannelMember.Search(
+    { And: [['ChannelId', '=', channelId], ['UserId', '=', USER_A]] },
+    { fields: ['Id'], limit: 1 }
+  );
+  const memberId = String((rows[0] as ChannelMember).Id || '');
+  let err: unknown;
+  try {
+    await ChannelMember.UpdateById(memberId, { Role: 'member' } as any, ['Id'] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isMessageError(err)).toBe(true);
+  expect((err as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+});

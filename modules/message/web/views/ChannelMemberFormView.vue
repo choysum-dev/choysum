@@ -34,6 +34,9 @@ SPDX-License-Identifier: Apache-2.0
           />
         </ChoyCol>
         <ChoyCol>
+          <ChoySelectionField :store="store" prop="Role" :rules="requiredRules" />
+        </ChoyCol>
+        <ChoyCol>
           <ChoyBooleanField :store="store" prop="Folded" />
         </ChoyCol>
         <ChoyCol>
@@ -69,6 +72,7 @@ import {
   ChoyGrid,
   ChoyManyToOneIdField,
   ChoySection,
+  ChoySelectionField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
 import { channelMemberActions } from './channel_member_actions';

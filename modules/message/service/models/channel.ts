@@ -279,6 +279,31 @@ export default class Channel extends BaseModel {
   CompanyId: string | null;
 
   /**
+   * Active membership count (hub / thread header). Not stored.
+   */
+  @Field({
+    type: 'int',
+    readonly: true,
+    copy: false,
+    string: _lt('Member Count', { scope: 'message.model.Channel.fields' }),
+  })
+  readonly MemberCount?: number;
+
+  @Compute<Channel>('MemberCount', { deps: ['Id'], store: false })
+  async computeMemberCount() {
+    const channelId = normalizeRefId((this as { Id?: unknown }).Id) || '';
+    if (!channelId) return 0;
+    try {
+      return await ChannelMember.sudo(
+        () => ChannelMember.Count({ And: [['ChannelId', '=', channelId]] }),
+        { hint: 'message.Channel.computeMemberCount' }
+      );
+    } catch {
+      return 0;
+    }
+  }
+
+  /**
    * Chrome label: chat → peer user (best-effort); otherwise Name.
    */
   @Field({
