@@ -51,5 +51,17 @@ export const messageSettingsAppMenu: MenuItem = defineMenu('message.menu.setting
       sequence: 60,
       defaultRoles: ['sys.admin'],
     }),
+    defineMenu('message.menu.channel_list', {
+      title: _lt('Channels'),
+      path: '/message/channels',
+      sequence: 70,
+      defaultRoles: ['sys.admin'],
+    }),
+    defineMenu('message.menu.channel_member_list', {
+      title: _lt('Channel Members'),
+      path: '/message/channel-members',
+      sequence: 80,
+      defaultRoles: ['sys.admin'],
+    }),
   ],
 });

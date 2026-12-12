@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { effectScope } from 'vue';
+
+import { asyncFnRecorder, fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
+import { useChatInboxTips } from './useChatInboxTips';
+
+const POLL_MS = 25;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+describe('useChatInboxTips', () => {
+  const onTips = fnRecorder(async () => undefined);
+  const subscribeNotifications = fnRecorder(() => ({} as any));
+
+  function tipDeps() {
+    return {
+      onTips: onTips as any,
+      subscribeNotifications: subscribeNotifications as any,
+      pollFallbackMs: POLL_MS,
+      tipDebounceMs: 0,
+    };
+  }
+
+  beforeEach(() => {
+    onTips.mockReset();
+    onTips.mockImplementation(async () => undefined);
+    subscribeNotifications.mockReset();
+    subscribeNotifications.mockImplementation(() => ({} as any));
+  });
+
+  test('refreshes when an inbox tip arrives', async () => {
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback({ userId: 'u1' });
+      await new Promise<void>(() => undefined);
+    });
+    const onTip = asyncFnRecorder(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() => useChatInboxTips({ onTip }, tipDeps()));
+      tips?.activate();
+      await flushPromises();
+      expect(onTip.calls.length).toBeGreaterThan(0);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('debounces burst inbox tips into one refresh', async () => {
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback({ userId: 'u1' });
+      await callback({ userId: 'u1' });
+      await new Promise<void>(() => undefined);
+    });
+    const onTip = asyncFnRecorder(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useChatInboxTips(
+          { onTip },
+          { ...tipDeps(), tipDebounceMs: 30, pollFallbackMs: 60_000 }
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      expect(onTip.calls.length).toBe(0);
+      await sleep(50);
+      expect(onTip.calls.length).toBe(1);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('marks the stream lost and polls after the tip stream ends', async () => {
+    onTips.mockImplementation(async () => undefined);
+    const onTip = asyncFnRecorder(async () => undefined);
+    const onFallback = asyncFnRecorder(async () => undefined);
+    let lost = 0;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useChatInboxTips(
+          {
+            onTip,
+            onFallback,
+            onStreamLost: () => {
+              lost += 1;
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      expect(lost).toBeGreaterThan(0);
+      await sleep(POLL_MS + 20);
+      expect(onFallback.calls.length).toBeGreaterThan(0);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('notifies recovery after a lost stream starts again', async () => {
+    let calls = 0;
+    onTips.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return;
+      await new Promise<void>(() => undefined);
+    });
+    const onTip = asyncFnRecorder(async () => undefined);
+    let ready = 0;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useChatInboxTips(
+          {
+            onTip,
+            onStreamReady: () => {
+              ready += 1;
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(ready).toBeGreaterThan(0);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('clears a pending debounce timer when tips stop', async () => {
+    onTips.mockImplementation(async (_stream: unknown, callback: (t: unknown) => Promise<void>) => {
+      await callback({ userId: 'u1' });
+      await new Promise<void>(() => undefined);
+    });
+    const onTip = asyncFnRecorder(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useChatInboxTips({ onTip }, { ...tipDeps(), tipDebounceMs: 40, pollFallbackMs: 60_000 })
+      );
+      tips?.activate();
+      await flushPromises();
+      tips?.deactivate();
+      await sleep(60);
+      expect(onTip.calls.length).toBe(0);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('stops polling after deactivate', async () => {
+    onTips.mockImplementation(async () => undefined);
+    const onFallback = asyncFnRecorder(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useChatInboxTips({ onTip: async () => undefined, onFallback }, tipDeps())
+      );
+      tips?.activate();
+      await flushPromises();
+      tips?.deactivate();
+      onFallback.mockClear();
+      await sleep(POLL_MS + 20);
+      expect(onFallback.calls.length).toBe(0);
+    } finally {
+      scope.stop();
+    }
+  });
+});

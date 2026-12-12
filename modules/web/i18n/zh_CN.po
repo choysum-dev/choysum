@@ -1536,6 +1536,231 @@ msgctxt "web/components/internal/TimePicker"
 msgid "Select time"
 msgstr "选择时间"
 
+#: web/components/layout/ChoyChatPanel.vue:266
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s h ago"
+msgstr "%s 小时前"
+
+#: web/components/layout/ChoyChatPanel.vue:265
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s min ago"
+msgstr "%s 分钟前"
+
+#: web/components/layout/ChoyChatPanel.vue:166
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s unread chats"
+msgstr "%s 条未读聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:130 web/components/layout/ChoyChatPanel.vue:188
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "All"
+msgstr "全部"
+
+#: web/components/layout/ChoyChatPanel.vue:99
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Already chatting"
+msgstr "已聊过"
+
+#: web/components/layout/ChoyChatPanel.vue:241 web/components/layout/ChoyChatPanel.vue:313
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Back"
+msgstr "返回"
+
+#: web/components/layout/ChoyChatPanel.vue:73
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/components/layout/ChoyChatPanel.vue:50 web/components/layout/ChoyChatPanel.vue:57
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channels"
+msgstr "频道"
+
+#: web/components/layout/ChoyChatPanel.vue:141
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channels you belong to show up here."
+msgstr "你加入的频道会显示在这里。"
+
+#: web/components/layout/ChoyChatPanel.vue:15 web/components/layout/ChoyChatPanel.vue:165 web/components/layout/ChoyChatPanel.vue:31
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Chat"
+msgstr "聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:41 web/components/layout/ChoyChatPanel.vue:48
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Chats"
+msgstr "聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:23 web/components/layout/ChoyChatPanel.vue:247 web/components/layout/ChoyChatPanel.vue:326
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Close"
+msgstr "关闭"
+
+#: web/components/layout/ChoyChatPanel.vue:59 web/components/layout/ChoyChatPanel.vue:66
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Comments"
+msgstr "评论"
+
+#: web/components/layout/ChoyChatPanel.vue:323
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Conversation"
+msgstr "会话"
+
+#: web/components/layout/ChoyChatPanel.vue:675
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Conversation is not available"
+msgstr "会话不可用"
+
+#: web/components/layout/ChoyChatPanel.vue:299 web/components/layout/ChoyChatPanel.vue:305 web/components/layout/ChoyChatPanel.vue:375 web/components/layout/ChoyChatPanel.vue:381
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Enter to send · Shift+Enter for a new line"
+msgstr "Enter 发送 · Shift+Enter 换行"
+
+#: web/components/layout/ChoyChatPanel.vue:123 web/components/layout/ChoyChatPanel.vue:184
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Filter conversations…"
+msgstr "筛选会话…"
+
+#: web/components/layout/ChoyChatPanel.vue:264
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Just now"
+msgstr "刚刚"
+
+#: web/components/layout/ChoyChatPanel.vue:138 web/components/layout/ChoyChatPanel.vue:196 web/components/layout/ChoyChatPanel.vue:258 web/components/layout/ChoyChatPanel.vue:334
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Loading..."
+msgstr "加载中…"
+
+#: web/components/layout/ChoyChatPanel.vue:21
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Mark all read"
+msgstr "全部标为已读"
+
+#: web/components/layout/ChoyChatPanel.vue:175 web/components/layout/ChoyChatPanel.vue:176 web/components/layout/ChoyChatPanel.vue:229 web/components/layout/ChoyChatPanel.vue:230
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Mark as read"
+msgstr "标为已读"
+
+#: web/components/layout/ChoyChatPanel.vue:124 web/components/layout/ChoyChatPanel.vue:144 web/components/layout/ChoyChatPanel.vue:71
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "New chat"
+msgstr "新建聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:141
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No channels yet"
+msgstr "暂无频道"
+
+#: web/components/layout/ChoyChatPanel.vue:199
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No comments yet"
+msgstr "暂无评论"
+
+#: web/components/layout/ChoyChatPanel.vue:141
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No conversations yet"
+msgstr "暂无会话"
+
+#: web/components/layout/ChoyChatPanel.vue:148 web/components/layout/ChoyChatPanel.vue:199
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No matching conversations"
+msgstr "无匹配会话"
+
+#: web/components/layout/ChoyChatPanel.vue:219 web/components/layout/ChoyChatPanel.vue:261 web/components/layout/ChoyChatPanel.vue:336 web/components/layout/ChoyChatPanel.vue:512
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No messages yet"
+msgstr "暂无消息"
+
+#: web/components/layout/ChoyChatPanel.vue:112
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No other people found"
+msgstr "未找到其他同事"
+
+#: web/components/layout/ChoyChatPanel.vue:226 web/components/layout/ChoyChatPanel.vue:227 web/components/layout/ChoyChatPanel.vue:252
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Open record"
+msgstr "打开记录"
+
+#: web/components/layout/ChoyChatPanel.vue:336
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Say hello to start the thread."
+msgstr "打个招呼开始对话吧。"
+
+#: web/components/layout/ChoyChatPanel.vue:80
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Search people…"
+msgstr "搜索同事…"
+
+#: web/components/layout/ChoyChatPanel.vue:83
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Searching…"
+msgstr "搜索中…"
+
+#: web/components/layout/ChoyChatPanel.vue:299 web/components/layout/ChoyChatPanel.vue:375
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Send"
+msgstr "发送"
+
+#: web/components/layout/ChoyChatPanel.vue:141
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Start a new chat to message a teammate."
+msgstr "新建聊天，开始与同事沟通。"
+
+#: web/components/layout/ChoyChatPanel.vue:87
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Suggested people"
+msgstr "建议联系人"
+
+#: web/components/layout/ChoyChatPanel.vue:17 web/components/layout/ChoyChatPanel.vue:34
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Talk with teammates without leaving your page"
+msgstr "无需离开当前页面，即可与同事聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:521 web/components/layout/ChoyChatPanel.vue:523
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Today"
+msgstr "今天"
+
+#: web/components/layout/ChoyChatPanel.vue:116
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Type a name or username to find a teammate"
+msgstr "输入姓名或用户名查找同事"
+
+#: web/components/layout/ChoyChatPanel.vue:325 web/components/layout/ChoyChatPanel.vue:503
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Unknown"
+msgstr "未知"
+
+#: web/components/layout/ChoyChatPanel.vue:133 web/components/layout/ChoyChatPanel.vue:170 web/components/layout/ChoyChatPanel.vue:191 web/components/layout/ChoyChatPanel.vue:221
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Unread"
+msgstr "未读"
+
+#: web/components/layout/ChoyChatPanel.vue:128 web/components/layout/ChoyChatPanel.vue:186
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Unread only"
+msgstr "仅未读"
+
+#: web/components/layout/ChoyChatPanel.vue:298 web/components/layout/ChoyChatPanel.vue:374
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Write a message…"
+msgstr "输入消息…"
+
+#: web/components/layout/ChoyChatPanel.vue:522
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Yesterday"
+msgstr "昨天"
+
+#: web/components/layout/ChoyChatPanel.vue:111
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "You cannot start a chat with yourself"
+msgstr "不能与自己发起聊天"
+
+#: web/components/layout/ChoyChatPanel.vue:515
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "You: "
+msgstr "我："
+
 #: web/components/layout/ChoyCommandPalette.vue:12 web/components/layout/ChoyCommandPalette.vue:8
 msgctxt "web/components/layout/ChoyCommandPalette"
 msgid "Command palette"
@@ -4129,6 +4354,26 @@ msgstr "用户"
 #~ msgctxt "web/components/field/TimeField"
 #~ msgid "Invalid time value"
 #~ msgstr "时间无效"
+
+#~ msgctxt "web/components/layout/ChoyChatPanel"
+#~ msgid "Fold"
+#~ msgstr "折叠"
+
+#~ msgctxt "web/components/layout/ChoyChatPanel"
+#~ msgid "Fold conversation"
+#~ msgstr "折叠会话"
+
+#~ msgctxt "web/components/layout/ChoyChatPanel"
+#~ msgid "Sessions"
+#~ msgstr "会话"
+
+#~ msgctxt "web/components/layout/ChoyChatPanel"
+#~ msgid "Unfold"
+#~ msgstr "展开"
+
+#~ msgctxt "web/components/layout/ChoyChatPanel"
+#~ msgid "Unfold conversation"
+#~ msgstr "展开会话"
 
 #~ msgctxt "web/components/layout/ChoyConnectivityPill"
 #~ msgid "Cannot reach the server. Check your network, then retry."

@@ -7,10 +7,20 @@ SPDX-License-Identifier: Apache-2.0
 import { DialogRoot } from "reka-ui"
 
 const open = defineModel<boolean>("open", { default: false })
+
+withDefaults(
+  defineProps<{
+    /** When false, page behind the sheet stays interactive (no modal layer). */
+    modal?: boolean
+  }>(),
+  {
+    modal: true,
+  },
+)
 </script>
 
 <template>
-  <DialogRoot v-model:open="open" data-slot="sheet">
+  <DialogRoot v-model:open="open" data-slot="sheet" :modal="modal">
     <slot />
   </DialogRoot>
 </template>

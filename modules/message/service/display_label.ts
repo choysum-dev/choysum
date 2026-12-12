@@ -52,3 +52,51 @@ export function buildFollowerDisplayName(userLabel: unknown, targetLabel: unknow
   if (user && target) return `${user} · ${target}`;
   return user || target || '';
 }
+
+/**
+ * Peer user id from chat pair key `uidA:uidB` (unordered) given the signed-in user.
+ * Empty when self is unknown or not in the pair.
+ */
+export function peerIdFromChatPairKey(pairKey: unknown, selfUserId: unknown): string {
+  const self = String(selfUserId ?? '').trim();
+  if (!self) return '';
+  const parts = String(pairKey ?? '')
+    .split(':')
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (parts.length !== 2) return '';
+  if (parts[0] === self) return parts[1] || '';
+  if (parts[1] === self) return parts[0] || '';
+  return '';
+}
+
+/**
+ * Soften internal `chat:${ChatPairKey}` Names for chrome when the peer label is unknown.
+ * Pair keys are user ids, so the fallback is a generic title rather than an id fragment.
+ */
+export function humanizeChatChannelName(name: unknown): string {
+  const raw = asPlainLabel(name);
+  if (!raw) return '';
+  if (!/^chat:/i.test(raw)) return raw;
+  return 'Direct message';
+}
+
+/**
+ * Channel chrome label: chat prefers peer user label; otherwise a humanized Name.
+ * Never String(object) — callers must pass plain labels.
+ */
+export function buildChannelDisplayName(channelType: unknown, name: unknown, peerLabel: unknown): string {
+  const type = asPlainLabel(channelType);
+  const peer = asPlainLabel(peerLabel);
+  if (type === 'chat' && peer) return peer;
+  if (type === 'chat') return humanizeChatChannelName(name) || 'Direct message';
+  return asPlainLabel(name) || peer || type || '';
+}
+
+/** ChannelMember chrome label: `user · channel` (omits empty parts). */
+export function buildChannelMemberDisplayName(userLabel: unknown, channelLabel: unknown): string {
+  const user = asPlainLabel(userLabel);
+  const channel = asPlainLabel(channelLabel);
+  if (user && channel) return `${user} · ${channel}`;
+  return user || channel || '';
+}

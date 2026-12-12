@@ -13,7 +13,85 @@ import { _lt } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import { assertTargetRecordReadable, resolveTargetDisplayName } from '../target_record';
 import type MessageSubtype from './message_subtype';
+import Message from './message';
+import Notification from './notification';
+import type { ThreadMessageSnap } from '../_thread_seen';
+import {
+  hasUnreadThreadNotification,
+  latestMessageOnRecord,
+  latestOtherMessageOnRecord,
+  markThreadNotificationsRead,
+  messageIsSameOrAfter,
+  messagesOnRecord,
+} from '../_thread_seen';
 
+async function loadThreadMessage(model: string, resId: string, messageId: string): Promise<ThreadMessageSnap | null> {
+  const rows = await Message.Search(['Id', '=', messageId], {
+    fields: ['Id', 'Model', 'ResId', 'CreatedAt', 'AuthorUid', 'Body'],
+    limit: 1,
+  });
+  const row = rows[0] as (ThreadMessageSnap & { Model?: string; ResId?: unknown }) | undefined;
+  const id = String(row?.Id || '').trim();
+  if (!row || !id) return null;
+  if (String(row.Model || '').trim() !== model) return null;
+  const storedResId = String((row.ResId as { Id?: unknown })?.Id ?? row.ResId ?? '').trim();
+  if (storedResId === resId) {
+    return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
+  }
+  const hostRows = await messagesOnRecord(model, resId);
+  if (hostRows.some(item => item.Id === id)) {
+    return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
+  }
+  const actorId = String(getUserId() || '').trim();
+  const notes = await Notification.sudo(
+    () =>
+      Notification.Search(
+        actorId
+          ? { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId], ['UserId', '=', actorId]] }
+          : { And: [['MessageId', '=', id], ['Model', '=', model], ['ResId', '=', resId]] },
+        {
+          fields: ['Id', 'Model', 'ResId', 'MessageId', 'UserId'],
+          limit: 20,
+        }
+      ),
+    { hint: 'message.Follower.loadThreadNote' }
+  );
+  const linked = notes.some(item => {
+    const note = item as { Model?: unknown; ResId?: unknown; UserId?: unknown };
+    if (String(note.Model || '').trim() !== model) return false;
+    const noteUser = String((note.UserId as { Id?: unknown })?.Id ?? note.UserId ?? '').trim();
+    if (actorId && noteUser && noteUser !== actorId) return false;
+    const noteResId = String(note.ResId || '').trim();
+    return noteResId === resId;
+  });
+  if (!linked) {
+    // Host search can miss rewritten ResId values; a notification on the requested record still ties the message to it.
+    const hostNotes = await Notification.sudo(
+      () =>
+        Notification.Search(
+          actorId
+            ? { And: [['Model', '=', model], ['ResId', '=', resId], ['MessageId', '=', id], ['UserId', '=', actorId]] }
+            : { And: [['Model', '=', model], ['ResId', '=', resId], ['MessageId', '=', id]] },
+          { fields: ['Id', 'MessageId', 'UserId'], limit: 20 }
+        ),
+      { hint: 'message.Follower.loadThreadHostNotes' }
+    );
+    if (
+      hostNotes.some(item => {
+        const noteUser = String(
+          ((item as { UserId?: unknown }).UserId as { Id?: unknown })?.Id ??
+            (item as { UserId?: unknown }).UserId ??
+            ''
+        ).trim();
+        return !actorId || !noteUser || noteUser === actorId;
+      })
+    ) {
+      return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
+    }
+  }
+  if (!linked) return null;
+  return { Id: id, CreatedAt: row.CreatedAt, AuthorUid: row.AuthorUid ?? null, Body: row.Body ?? null };
+}
 export {
   __setMessageFollowDialForTest,
   __setMessageFollowTargetAuthForTest,
@@ -29,6 +107,55 @@ export type UnfollowRecordReq = {
   Model: string;
   ResId: string;
 };
+
+export type MarkSeenReq = {
+  Model: string;
+  ResId: string;
+  MessageId: string;
+};
+
+export type DiscussionRow = {
+  Id: string;
+  Model: string;
+  ResId: string;
+  Label: string;
+  LastSeenMessageId: string | null;
+  LastMessageId: string;
+  LastMessagePreview: string;
+  LastMessageAt: string | null;
+  LastMessageOwn: boolean;
+  Unread: boolean;
+};
+
+async function searchOwnFollows(userId: string, fields: string[]): Promise<Follower[]> {
+  const out: Follower[] = [];
+  const limit = 200;
+  let afterId = '';
+  for (;;) {
+    const rows = await Follower.sudo(
+      () =>
+        Follower.Search(
+          afterId
+            ? {
+                And: [
+                  ['UserId', '=', userId],
+                  ['Model', '!=', 'message.Channel'],
+                  ['Id', '>', afterId],
+                ],
+              }
+            : { And: [['UserId', '=', userId], ['Model', '!=', 'message.Channel']] },
+          { fields, limit, orderBy: { field: 'Id', order: 'asc' } }
+        ),
+      { hint: 'message.Follower.searchOwnFollows' }
+    );
+    out.push(...(rows as Follower[]));
+    if (rows.length < limit) break;
+    const nextId = String((rows[rows.length - 1] as Follower).Id || '').trim();
+    if (!nextId || nextId === afterId) break;
+    afterId = nextId;
+  }
+  return out;
+}
 
 function resolveActorUserId(): string | null {
   return normalizeLooseOptionalText(getUserId()) ?? null;
@@ -219,6 +346,16 @@ export default class Follower extends PolymorphicRecordModel {
   })
   SubtypeId: string | null;
 
+  /** Last message this user has seen on the followed record thread. */
+  @Field({
+    type: 'ManyToOneId',
+    relation: { targetModel: 'message.Message' },
+    size: 20,
+    index: true,
+    string: _lt('Last Seen Message', { scope: 'message.model.Follower.fields' }),
+  })
+  LastSeenMessageId: string | null;
+
   @Field({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
@@ -297,11 +434,14 @@ export default class Follower extends PolymorphicRecordModel {
     if (existing) {
       // Keep the row's company on re-follow; only stamp session company on new rows.
       const companyId = nullableId(existing.CompanyId) ?? sessionCompanyId;
-      return await syncFollowRow(existing, subtypeId, companyId, returnFields, isDeletedFollower(existing));
+      const restored = isDeletedFollower(existing);
+      const synced = await syncFollowRow(existing, subtypeId, companyId, returnFields, restored);
+      if (restored) await stampFollowSeen(model, resId, userId);
+      return synced;
     }
 
     try {
-      return (await this.Create(
+      const created = (await this.Create(
         {
           Model: model,
           ResId: resId,
@@ -311,6 +451,8 @@ export default class Follower extends PolymorphicRecordModel {
         },
         returnFields
       )) as Follower;
+      await stampFollowSeen(model, resId, userId);
+      return created;
     } catch (err) {
       if (!isUniqueConstraintError(err)) throw err;
       const raced = await findFollowRow(model, resId, userId, returnFields);
@@ -357,4 +499,161 @@ export default class Follower extends PolymorphicRecordModel {
     }
     return deleted;
   }
+
+  /**
+   * Advances the session user's seen cursor on a followed record.
+   * The cursor moves only forward. Unread notifications for that record are marked read.
+   */
+  public static async MarkSeen(req: MarkSeenReq): Promise<boolean> {
+    if (!req || typeof req !== 'object') {
+      throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'MarkSeen requires a payload' });
+    }
+    rejectLegacyIdentityFields(req, 'MarkSeen');
+    const model = String(req.Model || '').trim();
+    const resId = String(req.ResId || '').trim();
+    const messageId = String(req.MessageId || '').trim();
+    const userId = resolveActorUserId();
+    if (!model || !resId || !messageId) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'MarkSeen requires Model, ResId, and MessageId',
+      });
+    }
+    if (!userId) {
+      throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'MarkSeen requires a user identity' });
+    }
+    await assertTargetRecordReadable(model, resId, 'MarkSeen is not allowed for this record');
+    const next = await loadThreadMessage(model, resId, messageId);
+    if (!next) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'LastSeenMessageId must reference a Message on this record',
+      });
+    }
+    const row = await Follower.sudo(
+      () => findFollowRow(model, resId, userId, ['Id', 'LastSeenMessageId']),
+      { hint: 'message.Follower.markSeenLookup' }
+    );
+    if (!row || isDeletedFollower(row)) return false;
+    const currentId = normalizeRefId(row.LastSeenMessageId) || String(row.LastSeenMessageId || '').trim();
+    let advance = true;
+    if (currentId) {
+      const current = await loadThreadMessage(model, resId, currentId);
+      if (current && !messageIsSameOrAfter(next, current)) advance = false;
+    }
+    if (advance) {
+      const id = String(row.Id || '').trim();
+      await Follower.sudo(
+        () => Follower.UpdateById(id, { LastSeenMessageId: messageId }, ['Id', 'LastSeenMessageId']),
+        { hint: 'message.Follower.markSeen' }
+      );
+    }
+    const latest = await latestMessageOnRecord(model, resId);
+    const cursor = advance ? next : currentId ? await loadThreadMessage(model, resId, currentId) : next;
+    if (!latest || (cursor && (cursor.Id === latest.Id || messageIsSameOrAfter(cursor, latest)))) {
+      await markThreadNotificationsRead(userId, model, resId);
+    }
+    return true;
+  }
+
+  /** Followed business-record discussions for the session user, excluding channel hosts. */
+  public static async SearchDiscussions(): Promise<DiscussionRow[]> {
+    const userId = resolveActorUserId();
+    if (!userId) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'SearchDiscussions requires a user identity',
+      });
+    }
+    const rows = await searchOwnFollows(userId, ['Id', 'Model', 'ResId', 'LastSeenMessageId']);
+    const out: DiscussionRow[] = [];
+    for (const raw of rows) {
+      const model = String((raw as Follower).Model || '').trim();
+      const resId = normalizeRefId((raw as Follower).ResId) || String((raw as Follower).ResId || '').trim();
+      const id = String((raw as Follower).Id || '').trim();
+      if (!id || !model || !resId || model === 'message.Channel') continue;
+      try {
+        await assertTargetRecordReadable(model, resId, 'Discussion is not allowed for this record');
+      } catch {
+        continue;
+      }
+      const latest = await latestMessageOnRecord(model, resId);
+      const seenId =
+        normalizeRefId((raw as Follower).LastSeenMessageId) ||
+        String((raw as Follower).LastSeenMessageId || '').trim();
+      let unread = false;
+      if (seenId) {
+        const seen = await loadThreadMessage(model, resId, seenId);
+        const newestOther = await latestOtherMessageOnRecord(model, resId, userId);
+        unread = !!newestOther && (!seen || (newestOther.Id !== seen.Id && messageIsSameOrAfter(newestOther, seen)));
+      } else {
+        unread = await hasUnreadThreadNotification(userId, model, resId);
+      }
+      const label = (await resolveTargetDisplayName(model, resId)) || resId;
+      const preview = latest ? previewDiscussionBody(latest.Body) : '';
+      const at = latest?.CreatedAt == null ? null : String(latest.CreatedAt);
+      out.push({
+        Id: id,
+        Model: model,
+        ResId: resId,
+        Label: label,
+        LastSeenMessageId: seenId || null,
+        LastMessageId: latest?.Id || '',
+        LastMessagePreview: preview,
+        LastMessageAt: at,
+        LastMessageOwn: !!(latest && String(latest.AuthorUid || '').trim() === userId),
+        Unread: unread,
+      });
+    }
+    out.sort((a, b) => String(b.LastMessageAt || '').localeCompare(String(a.LastMessageAt || '')));
+    return out;
+  }
+
+  /** Advances every discussion cursor for the session user to the latest message on that record. */
+  public static async MarkAllSeen(): Promise<number> {
+    const userId = resolveActorUserId();
+    if (!userId) {
+      throw newMessageError({ code: MessageErrCode.INVALID_ARGUMENT, message: 'MarkAllSeen requires a user identity' });
+    }
+    const rows = await searchOwnFollows(userId, ['Id', 'Model', 'ResId']);
+    let updated = 0;
+    for (const raw of rows) {
+      const model = String((raw as Follower).Model || '').trim();
+      const resId = normalizeRefId((raw as Follower).ResId) || String((raw as Follower).ResId || '').trim();
+      if (!model || !resId || model === 'message.Channel') continue;
+      try {
+        const latest = await latestMessageOnRecord(model, resId);
+        if (latest) {
+          await Follower.MarkSeen({ Model: model, ResId: resId, MessageId: latest.Id });
+          updated += 1;
+        } else {
+          await markThreadNotificationsRead(userId, model, resId);
+        }
+      } catch {
+        // Skip a follow the session can no longer read or update.
+      }
+    }
+    return updated;
+  }
+}
+
+function previewDiscussionBody(body: unknown): string {
+  const text = body == null ? '' : String(body).replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  if (text.length <= 200) return text;
+  return `${text.slice(0, 199).trimEnd()}…`;
+}
+
+async function stampFollowSeen(model: string, resId: string, userId: string): Promise<void> {
+  const row = await Follower.sudo(
+    () => findFollowRow(model, resId, userId, ['Id']),
+    { hint: 'message.Follower.stampSeenLookup' }
+  );
+  const id = String(row?.Id || '').trim();
+  if (!id) return;
+  const latest = await latestMessageOnRecord(model, resId);
+  await Follower.sudo(
+    () => Follower.UpdateById(id, { LastSeenMessageId: latest?.Id ?? null }, ['Id']),
+    { hint: 'message.Follower.stampSeen' }
+  );
 }

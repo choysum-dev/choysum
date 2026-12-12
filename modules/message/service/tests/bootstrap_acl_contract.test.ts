@@ -20,6 +20,9 @@ type BootstrapRecord = {
     LogicalModelName?: string | null;
     Condition?: { And?: unknown[] };
     PermRead?: boolean;
+    PermWrite?: boolean;
+    PermCreate?: boolean;
+    PermDelete?: boolean;
   };
 };
 
@@ -114,6 +117,9 @@ const FOLLOWER_CLIENT_ALLOW = [
   'message.Follower/Follow',
   'message.Follower/Unfollow',
   'message.Follower/SearchByRecord',
+  'message.Follower/MarkSeen',
+  'message.Follower/SearchDiscussions',
+  'message.Follower/MarkAllSeen',
 ] as const;
 
 const BARE_NOTIFICATION_DENY = [
@@ -138,6 +144,56 @@ const NOTIFICATION_CLIENT_ALLOW = [
   'message.Notification/SearchInbox',
   'message.Notification/MarkRead',
   'message.Notification/MarkAllRead',
+] as const;
+
+const BARE_CHANNEL_DENY = [
+  'message.Channel/Search',
+  'message.Channel/Count',
+  'message.Channel/NameSearch',
+  'message.Channel/NameCreate',
+  'message.Channel/ReadGroup',
+  'message.Channel/ReadGroupCount',
+  'message.Channel/Create',
+  'message.Channel/CreateMany',
+  'message.Channel/Copy',
+  'message.Channel/Update',
+  'message.Channel/UpdateById',
+  'message.Channel/Delete',
+  'message.Channel/DeleteById',
+] as const;
+
+const CHANNEL_CLIENT_ALLOW = [
+  'message.Channel/Browse',
+  'message.Channel/BrowseMany',
+  'message.Channel/GetOrCreateChat',
+  'message.Channel/SearchChatPeers',
+  'message.Channel/CreateChannel',
+  'message.Channel/Join',
+  'message.Channel/Leave',
+  'message.Channel/Invite',
+  'message.Channel/Kick',
+] as const;
+
+const BARE_CHANNEL_MEMBER_DENY = [
+  'message.ChannelMember/Browse',
+  'message.ChannelMember/BrowseMany',
+  'message.ChannelMember/Count',
+  'message.ChannelMember/NameSearch',
+  'message.ChannelMember/NameCreate',
+  'message.ChannelMember/ReadGroup',
+  'message.ChannelMember/ReadGroupCount',
+  'message.ChannelMember/Create',
+  'message.ChannelMember/CreateMany',
+  'message.ChannelMember/Copy',
+  'message.ChannelMember/Update',
+  'message.ChannelMember/Delete',
+  'message.ChannelMember/DeleteById',
+] as const;
+
+const CHANNEL_MEMBER_CLIENT_ALLOW = [
+  'message.ChannelMember/Search',
+  'message.ChannelMember/UpdateById',
+  'message.ChannelMember/MarkAllSeen',
 ] as const;
 
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
@@ -176,4 +232,34 @@ test('message bootstrap Follower read RR stays empty And grant for base_user (Se
 
 test('message bootstrap allows Notification inbox RPCs and denies bare Notification RPCs for base_user', () => {
   assertAllowDeny(baseUserRmaByService(), NOTIFICATION_CLIENT_ALLOW, BARE_NOTIFICATION_DENY);
+});
+
+test('message bootstrap allows Channel Browse and denies bare Channel RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), CHANNEL_CLIENT_ALLOW, BARE_CHANNEL_DENY);
+});
+
+test('message bootstrap allows ChannelMember Search/UpdateById and denies bare ChannelMember RPCs for base_user', () => {
+  assertAllowDeny(baseUserRmaByService(), CHANNEL_MEMBER_CLIENT_ALLOW, BARE_CHANNEL_MEMBER_DENY);
+});
+
+test('message bootstrap ChannelMember read RR is self UserId for base_user', () => {
+  const memberRead = records.find(
+    r => r.name === 'rrr_base_user_message_channel_member_read' && isBaseUserRole(r)
+  );
+  expect(memberRead).toBeTruthy();
+  expect(memberRead?.values.MetaModelId?.modelRef).toBe('message.ChannelMember');
+  expect(memberRead?.values.PermRead).toBe(true);
+  expect(memberRead?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
+});
+
+test('message bootstrap Channel read RR has no PermCreate; member create is self-only', () => {
+  const channelRead = records.find(r => r.name === 'rrr_base_user_message_channel_read' && isBaseUserRole(r));
+  expect(channelRead?.values.PermRead).toBe(true);
+  expect(channelRead?.values.PermCreate).toBe(false);
+
+  const memberCreate = records.find(
+    r => r.name === 'rrr_base_user_message_channel_member_create' && isBaseUserRole(r)
+  );
+  expect(memberCreate?.values.PermCreate).toBe(true);
+  expect(memberCreate?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
 });

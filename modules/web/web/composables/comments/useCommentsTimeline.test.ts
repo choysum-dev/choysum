@@ -6,7 +6,7 @@ import { useCommentsTimeline } from './useCommentsTimeline';
 import { asyncFnRecorder } from '@/web/web/__tests__/mountApp';
 import type { CollaborationCaps } from '@/web/web/platform/collaborationCaps';
 
-const CAPS_ALL: CollaborationCaps = { message: true, audit: true, document: true };
+const CAPS_ALL: CollaborationCaps = { message: true, chat: true, audit: true, document: true };
 
 function flush(): Promise<void> {
   return new Promise(resolve => {
@@ -123,7 +123,7 @@ describe('useCommentsTimeline', () => {
     const scope = effectScope();
     const timeline = scope.run(() =>
       useCommentsTimeline(model, resId, {
-        caps: { message: true, audit: false, document: true },
+        caps: { message: true, chat: false, audit: false, document: true },
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
         getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
@@ -143,7 +143,7 @@ describe('useCommentsTimeline', () => {
     const scope = effectScope();
     const timeline = scope.run(() =>
       useCommentsTimeline(model, resId, {
-        caps: { message: false, audit: false, document: false },
+        caps: { message: false, chat: false, audit: false, document: false },
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
         getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
       })
@@ -215,7 +215,7 @@ describe('useCommentsTimeline', () => {
       { Id: 'm1', Type: 'comment', Body: 'hello', AuthorUid: 'u1', CreatedAt: '2024-01-01T00:00:00.000Z' },
     ]);
     fields.enqueueResolved([]);
-    const caps = reactive<CollaborationCaps>({ message: false, audit: false, document: true });
+    const caps = reactive<CollaborationCaps>({ message: false, chat: false, audit: false, document: true });
     const model = ref('partner.Partner');
     const resId = ref<string | undefined>('r1');
     const scope = effectScope();
@@ -522,7 +522,7 @@ describe('useCommentsTimeline', () => {
     const scope = effectScope();
     const timeline = scope.run(() =>
       useCommentsTimeline(model, resId, {
-        caps: { message: true, audit: false, document: false },
+        caps: { message: true, chat: false, audit: false, document: false },
         pageSize: 1,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
         getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),
@@ -561,7 +561,7 @@ describe('useCommentsTimeline', () => {
     const scope = effectScope();
     const timeline = scope.run(() =>
       useCommentsTimeline(model, resId, {
-        caps: { message: true, audit: false, document: false },
+        caps: { message: true, chat: false, audit: false, document: false },
         pageSize,
         getMessageStore: () => ({ SearchByRecord: messages.search } as any),
         getRecordEventStore: () => ({ SearchByRecord: fields.search } as any),

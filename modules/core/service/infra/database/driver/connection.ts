@@ -14,6 +14,19 @@ declare module 'kysely' {
   }
 }
 
+/** Keep driver/SQL detail (e.g. UNIQUE constraint text) on wrapped db errors. */
+function dbOpFailureMessage(fallback: string, error: unknown): string {
+  const detail =
+    error instanceof Error
+      ? String(error.message || '').trim()
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message || '').trim()
+        : String(error ?? '').trim();
+  // QuickJS may surface Go ThrowError as the placeholder "[uninitialized]".
+  if (!detail || detail === fallback || detail === '[uninitialized]') return fallback;
+  return `${fallback}: ${detail}`;
+}
+
 export class ChoysumConnection implements DatabaseConnection {
   // Kysely transaction support is implemented via savepoints over the implicit
   // request-scoped transaction managed by Go.
@@ -85,7 +98,7 @@ export class ChoysumConnection implements DatabaseConnection {
         } catch (error) {
           throw wrapDbError(error, {
             code: DbErrCode.QUERY_FAILED,
-            message: 'Failed to execute query',
+            message: dbOpFailureMessage('Failed to execute query', error),
           });
         }
       } else {
@@ -104,14 +117,14 @@ export class ChoysumConnection implements DatabaseConnection {
         } catch (error) {
           throw wrapDbError(error, {
             code: DbErrCode.EXECUTION_FAILED,
-            message: 'Failed to execute query',
+            message: dbOpFailureMessage('Failed to execute query', error),
           });
         }
       }
     } catch (error) {
       throw wrapDbError(error, {
         code: DbErrCode.EXECUTION_FAILED,
-        message: 'Failed to execute query',
+        message: dbOpFailureMessage('Failed to execute query', error),
       });
     }
   }

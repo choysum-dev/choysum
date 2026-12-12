@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <Xpath expr="//*[@data-anchor='choy.shell.header-actions']" position="inside">
-    <ChoyNotificationBell v-if="collaborationCaps.message" />
+    <ChoyChatPanel v-if="collaborationCaps.message" />
   </Xpath>
   <Xpath expr="//*[@data-anchor='choy.shell.sidebar-header']" position="inside">
     <SwitchCompany variant="sidebar" />
@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 <script lang="ts" _name="ChoyAppShell">
 import { defineComponent } from 'vue';
 import { Xpath } from '@/core/web';
-import { ChoyNotificationBell } from '@/web';
+import { ChoyChatPanel } from '@/web';
 import ChoyAppShell from '@/web/web/components/layout/ChoyAppShell.vue';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { reuseParentSetupState } from './reuse_parent_setup_state';
@@ -28,14 +28,14 @@ import SwitchCompany from './SwitchCompany.vue';
 
 /**
  * Extends the app shell so session chrome merges into shell anchors at build time:
- * notifications → header-actions; company → sidebar-header; user → sidebar-footer.
+ * chat bubble → header-actions; company → sidebar-header; user → sidebar-footer.
  */
 export default defineComponent({
   name: 'ChoyAppShell',
   extends: ChoyAppShell,
   components: {
     Xpath,
-    ChoyNotificationBell,
+    ChoyChatPanel,
     SwitchCompany,
     AuthSidebarUserMenu,
   },

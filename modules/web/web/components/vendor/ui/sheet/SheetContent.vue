@@ -21,14 +21,17 @@ defineOptions({
 const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
   side?: "top" | "right" | "bottom" | "left"
+  /** When false, omit the dimming overlay (pair with Sheet modal=false for docked panels). */
+  showOverlay?: boolean
 }>(), {
   side: "right",
+  showOverlay: true,
 })
 </script>
 
 <template>
   <DialogPortal>
-    <SheetOverlay />
+    <SheetOverlay v-if="showOverlay" />
     <DialogContent
       data-slot="sheet-content"
       :class="cn(

@@ -6,6 +6,7 @@ import {
   clearModelRouteIndex,
   rebuildModelRouteIndex,
 } from '@/web/web/navigation/modelRouteIndex';
+import { subscribeOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
 import {
   formatNotificationMeta,
   formatNotificationTitle,
@@ -192,6 +193,30 @@ describe('choyNotificationBellHelpers', () => {
         markRead: async () => undefined,
       })
     ).toBe(false);
+  });
+
+  test('handleNotificationItemClick opens the chat panel for message.Channel', () => {
+    const opened: string[] = [];
+    const stop = subscribeOpenChatPanel(req => {
+      if (req.channelId) opened.push(req.channelId);
+    });
+    const pushes: unknown[] = [];
+    const ok = handleNotificationItemClick({
+      row: { Id: 'n-chat', Model: 'message.Channel', ResId: 'ch1', IsRead: true },
+      markRead: async () => undefined,
+      resolveRouter: () => ({
+        router: {
+          push: (to: unknown) => {
+            pushes.push(to);
+          },
+        },
+        route: {},
+      }),
+    });
+    stop();
+    expect(ok).toBe(true);
+    expect(opened).toEqual(['ch1']);
+    expect(pushes).toEqual([]);
   });
 });
 

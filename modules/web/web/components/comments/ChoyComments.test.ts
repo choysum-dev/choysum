@@ -41,6 +41,7 @@ describe('ChoyComments', () => {
   const SearchByRecord = fnRecorder(async () => [] as any[]);
   const Follow = fnRecorder(async () => ({ UserId: 'usr_test' }));
   const Unfollow = fnRecorder(async () => 1);
+  const MarkSeen = fnRecorder(async () => true);
   const Post = fnRecorder(async () => ({
     Id: 'm1',
     Type: 'comment',
@@ -68,10 +69,12 @@ describe('ChoyComments', () => {
     SearchByRecord.mockReset();
     Follow.mockReset();
     Unfollow.mockReset();
+    MarkSeen.mockReset();
     Post.mockReset();
     SearchByRecord.mockImplementation(async () => []);
     Follow.mockImplementation(async () => ({ UserId: 'usr_test' }));
     Unfollow.mockImplementation(async () => 1);
+    MarkSeen.mockImplementation(async () => true);
     Post.mockImplementation(async () => ({
       Id: 'm1',
       Type: 'comment',
@@ -169,9 +172,9 @@ describe('ChoyComments', () => {
     setCommentsAvatarDisplaySrcResolverForTest(null);
   });
 
-  function storeProvide(caps?: { message: boolean; audit: boolean; document: boolean }) {
+  function storeProvide(caps?: { message: boolean; chat: boolean; audit: boolean; document: boolean }) {
     return {
-      [CollaborationCapsKey]: caps ?? { message: true, audit: true, document: true },
+      [CollaborationCapsKey]: caps ?? { message: true, chat: true, audit: true, document: true },
       [UseCommentsTimelineKey]: () => ({
         entries,
         loading,
@@ -186,7 +189,7 @@ describe('ChoyComments', () => {
       }),
       [UseCommentsThreadTipsKey]: () => undefined,
       [GetMessageStoreKey]: () => ({ Post, SearchByRecord: async () => [] }),
-      [GetFollowerStoreKey]: () => ({ SearchByRecord, Follow, Unfollow }),
+      [GetFollowerStoreKey]: () => ({ SearchByRecord, Follow, Unfollow, MarkSeen }),
     };
   }
 
@@ -239,14 +242,14 @@ describe('ChoyComments', () => {
         bindStore: true,
       },
       plugins: [pinia],
-      provide: storeProvide({ message: false, audit: false, document: false }),
+      provide: storeProvide({ message: false, chat: false, audit: false, document: false }),
     });
     expect(mounted.q('[data-anchor="choy.comments"]')).toBeNull();
     mounted.unmount();
   });
 
   test('bindStore: refreshes followers when caps.message becomes available and clears on removal', async () => {
-    const caps = reactive({ message: false, audit: false, document: true });
+    const caps = reactive({ message: false, chat: false, audit: false, document: true });
     SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }]);
     const mounted = mountApp(ChoyComments as any, {
       props: {
@@ -296,7 +299,7 @@ describe('ChoyComments', () => {
         currentUserName: 'Tester',
       },
       plugins: [pinia],
-      provide: storeProvide({ message: false, audit: false, document: false }),
+      provide: storeProvide({ message: false, chat: false, audit: false, document: false }),
     });
     expect(mounted.q('[data-anchor="choy.comments"]')).not.toBeNull();
     expect(mounted.q('.timeline-count')?.textContent).toBe('1');
@@ -478,6 +481,53 @@ describe('ChoyComments', () => {
     await flushPromises();
     expect(loadMoreOlder.calls.length).toBe(0);
     expect(chromeLoadMore.calls.length).toBe(1);
+    mounted.unmount();
+  });
+
+  test('bindStore: marks the latest timeline message seen when following', async () => {
+    SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }]);
+    entries.value = [
+      {
+        kind: 'message',
+        id: 'm_old',
+        at: 1,
+        body: 'older',
+        authorUid: 'usr_other',
+        createdAt: '2024-01-01T00:00:00.000Z',
+      },
+      {
+        kind: 'message',
+        id: 'm_latest',
+        at: 2,
+        body: 'newest',
+        authorUid: 'usr_test',
+        createdAt: '2024-01-02T00:00:00.000Z',
+      },
+    ];
+    loading.value = false;
+    const mounted = mountBound();
+    await flushPromises();
+    await flushPromises();
+    expect(MarkSeen.calls.length).toBe(1);
+    expect(MarkSeen.calls[0]?.[0]).toEqual({
+      Model: 'partner.Partner',
+      ResId: 'res_1',
+      MessageId: 'm_latest',
+    });
+    mounted.unmount();
+  });
+
+  test('bindStore: MarkSeen failures are ignored', async () => {
+    SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }]);
+    MarkSeen.mockImplementation(async () => {
+      throw new Error('seen-failed');
+    });
+    entries.value = [{ kind: 'message', id: 'm1', at: 1, body: 'x', authorUid: 'usr_test', createdAt: '' }];
+    loading.value = false;
+    const mounted = mountBound();
+    await flushPromises();
+    await flushPromises();
+    expect(MarkSeen.calls.length).toBe(1);
     mounted.unmount();
   });
 

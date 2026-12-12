@@ -1,32 +1,107 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/follower.ts:226
+#: service/models/channel.ts:254
+msgctxt "message.model.Channel.fields"
+msgid "Active"
+msgstr "启用"
+
+#: service/models/channel.ts:239
+msgctxt "message.model.Channel.fields"
+msgid "Channel Type"
+msgstr "频道类型"
+
+#: service/models/channel.ts:267
+msgctxt "message.model.Channel.fields"
+msgid "Chat Pair Key"
+msgstr "私聊配对键"
+
+#: service/models/channel.ts:277
+msgctxt "message.model.Channel.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/channel.ts:245
+msgctxt "message.model.Channel.fields"
+msgid "Description"
+msgstr "描述"
+
+#: service/models/channel.ts:288
+msgctxt "message.model.Channel.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/channel.ts:225
+msgctxt "message.model.Channel.fields"
+msgid "Name"
+msgstr "名称"
+
+#: service/models/channel_member.ts:164
+msgctxt "message.model.ChannelMember.fields"
+msgid "Channel"
+msgstr "频道"
+
+#: service/models/channel_member.ts:208
+msgctxt "message.model.ChannelMember.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/channel_member.ts:219
+msgctxt "message.model.ChannelMember.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/channel_member.ts:199
+msgctxt "message.model.ChannelMember.fields"
+msgid "Folded"
+msgstr "折叠"
+
+#: service/models/channel_member.ts:191
+msgctxt "message.model.ChannelMember.fields"
+msgid "Last Interest At"
+msgstr "最近关注时间"
+
+#: service/models/channel_member.ts:184
+msgctxt "message.model.ChannelMember.fields"
+msgid "Last Seen Message"
+msgstr "最近已读消息"
+
+#: service/models/channel_member.ts:175
+msgctxt "message.model.ChannelMember.fields"
+msgid "User"
+msgstr "用户"
+
+#: service/models/follower.ts:322
 msgctxt "message.model.Follower.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/follower.ts:237
+#: service/models/follower.ts:333
 msgctxt "message.model.Follower.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/follower.ts:180
+#: service/models/follower.ts:313
+msgctxt "message.model.Follower.fields"
+msgid "Last Seen Message"
+msgstr "最近已读消息"
+
+#: service/models/follower.ts:266
 msgctxt "message.model.Follower.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/follower.ts:191
+#: service/models/follower.ts:277
 msgctxt "message.model.Follower.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/follower.ts:217
+#: service/models/follower.ts:303
 msgctxt "message.model.Follower.fields"
 msgid "Subtype"
 msgstr "子类型"
 
-#: service/models/follower.ts:202
+#: service/models/follower.ts:288
 msgctxt "message.model.Follower.fields"
 msgid "User"
 msgstr "用户"
@@ -131,6 +206,16 @@ msgctxt "message.model.Notification.fields"
 msgid "User"
 msgstr "用户"
 
+#: web/menu/menus.ts:61
+msgctxt "web/menu/menus"
+msgid "Channel Members"
+msgstr "频道成员"
+
+#: web/menu/menus.ts:55
+msgctxt "web/menu/menus"
+msgid "Channels"
+msgstr "频道"
+
 #: web/menu/menus.ts:43
 msgctxt "web/menu/menus"
 msgid "Followers"
@@ -161,6 +246,16 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
+#: web/pages/ChannelList.vue:14
+msgctxt "web/pages/ChannelList"
+msgid "Channels"
+msgstr "频道"
+
+#: web/pages/ChannelMemberList.vue:14
+msgctxt "web/pages/ChannelMemberList"
+msgid "Channel Members"
+msgstr "频道成员"
+
 #: web/pages/FollowerList.vue:13
 msgctxt "web/pages/FollowerList"
 msgid "Followers"
@@ -181,75 +276,180 @@ msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/route/routes.ts:145
+#: web/route/routes.ts:228
+msgctxt "web/route/routes"
+msgid "Channel"
+msgstr "频道"
+
+#: web/route/routes.ts:281
+msgctxt "web/route/routes"
+msgid "Channel Member"
+msgstr "频道成员"
+
+#: web/route/routes.ts:261
+msgctxt "web/route/routes"
+msgid "Channel Members"
+msgstr "频道成员"
+
+#: web/route/routes.ts:213
+msgctxt "web/route/routes"
+msgid "Channels"
+msgstr "频道"
+
+#: web/route/routes.ts:243
+msgctxt "web/route/routes"
+msgid "Create Channel"
+msgstr "新建频道"
+
+#: web/route/routes.ts:296
+msgctxt "web/route/routes"
+msgid "Create Channel Member"
+msgstr "新建频道成员"
+
+#: web/route/routes.ts:147
 msgctxt "web/route/routes"
 msgid "Create Follower"
 msgstr "创建关注者"
 
-#: web/route/routes.ts:49
+#: web/route/routes.ts:51
 msgctxt "web/route/routes"
 msgid "Create Message"
 msgstr "创建消息"
 
-#: web/route/routes.ts:97
+#: web/route/routes.ts:99
 msgctxt "web/route/routes"
 msgid "Create Notification"
 msgstr "创建通知"
 
-#: web/route/routes.ts:193
+#: web/route/routes.ts:195
 msgctxt "web/route/routes"
 msgid "Create Subtype"
 msgstr "创建子类型"
 
-#: web/route/routes.ts:130
+#: web/route/routes.ts:132
 msgctxt "web/route/routes"
 msgid "Follower"
 msgstr "关注者"
 
-#: web/route/routes.ts:115
+#: web/route/routes.ts:117
 msgctxt "web/route/routes"
 msgid "Followers"
 msgstr "关注者"
 
-#: web/route/routes.ts:34
+#: web/route/routes.ts:36
 msgctxt "web/route/routes"
 msgid "Message"
 msgstr "消息"
 
-#: web/route/routes.ts:19
+#: web/route/routes.ts:21
 msgctxt "web/route/routes"
 msgid "Messages"
 msgstr "消息"
 
-#: web/route/routes.ts:82
+#: web/route/routes.ts:84
 msgctxt "web/route/routes"
 msgid "Notification"
 msgstr "通知"
 
-#: web/route/routes.ts:67
+#: web/route/routes.ts:69
 msgctxt "web/route/routes"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/route/routes.ts:211
+#: web/route/routes.ts:314
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:178
+#: web/route/routes.ts:180
 msgctxt "web/route/routes"
 msgid "Subtype"
 msgstr "子类型"
 
-#: web/route/routes.ts:163
+#: web/route/routes.ts:165
 msgctxt "web/route/routes"
 msgid "Subtypes"
 msgstr "子类型"
 
-#: web/route/routes.ts:227
+#: web/route/routes.ts:330
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
+
+#: web/views/ChannelFormView.vue:8 web/views/channel_actions.ts:11
+msgctxt "web/views/ChannelFormView"
+msgid "Channel"
+msgstr "频道"
+
+#: web/views/ChannelFormView.vue:28
+msgctxt "web/views/ChannelFormView"
+msgid "Chat"
+msgstr "私聊"
+
+#: web/views/channel_actions.ts:10
+msgctxt "web/views/ChannelFormView"
+msgid "Copy Channel"
+msgstr "复制频道"
+
+#: web/views/channel_actions.ts:10
+msgctxt "web/views/ChannelFormView"
+msgid "Create Channel"
+msgstr "新建频道"
+
+#: web/views/channel_actions.ts:10
+msgctxt "web/views/ChannelFormView"
+msgid "Delete Channel"
+msgstr "删除频道"
+
+#: web/views/channel_actions.ts:10
+msgctxt "web/views/ChannelFormView"
+msgid "Edit Channel"
+msgstr "编辑频道"
+
+#: web/views/ChannelFormView.vue:26
+msgctxt "web/views/ChannelFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/channel_member_actions.ts:11
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Channel Member"
+msgstr "频道成员"
+
+#: web/views/channel_member_actions.ts:10
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Copy Channel Member"
+msgstr "复制频道成员"
+
+#: web/views/channel_member_actions.ts:10
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Create Channel Member"
+msgstr "新建频道成员"
+
+#: web/views/channel_member_actions.ts:10
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Delete Channel Member"
+msgstr "删除频道成员"
+
+#: web/views/channel_member_actions.ts:10
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Edit Channel Member"
+msgstr "编辑频道成员"
+
+#: web/views/ChannelMemberFormView.vue:8
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Membership"
+msgstr "成员关系"
+
+#: web/views/ChannelMemberFormView.vue:25
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Read Cursor"
+msgstr "已读游标"
+
+#: web/views/ChannelMemberFormView.vue:21
+msgctxt "web/views/ChannelMemberFormView"
+msgid "Required"
+msgstr "必填"
 
 #: web/views/follower_actions.ts:10
 msgctxt "web/views/FollowerFormView"
