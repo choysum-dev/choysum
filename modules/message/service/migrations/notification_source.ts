@@ -12,27 +12,43 @@ const SOURCE_COLUMN = 'source';
 
 declare const $choysum: { schema?: { setNotNull?: (table: string, column: string) => void } };
 
-async function listNotificationSources(): Promise<Array<{ Id: string; Model: string; Source?: string | null }>> {
-  const rows: Array<{ Id: string; Model: string; Source?: string | null }> = [];
+type NotificationSourceRow = { Id: string; Model: string; Source?: string | null };
+
+async function backfillNotificationSourcesPage(afterId: string): Promise<{ afterId: string; done: boolean }> {
   const limit = 200;
-  let afterId = '';
-  for (;;) {
-    const page = (await Notification.sudo(
+  const page = (await Notification.sudo(
+    () =>
+      Notification.Search(afterId ? { And: [['Id', '>', afterId]] } : ([] as const), {
+        fields: ['Id', 'Model', 'Source'],
+        limit,
+        orderBy: { field: 'Id', order: 'asc' },
+      }),
+    { hint: 'message.migration.notificationSource.list' }
+  )) as NotificationSourceRow[];
+
+  for (const row of page) {
+    const id = String(row.Id || '').trim();
+    if (!id) continue;
+    const model = String(row.Model || '').trim();
+    const expected =
+      model === NOTIFICATION_CHANNEL_MODEL ? 'chat' : normalizeNotificationSource(row.Source);
+    const stored = String(row.Source ?? '').trim();
+    if (stored === expected) continue;
+    await Notification.sudo(
       () =>
-        Notification.Search(afterId ? { And: [['Id', '>', afterId]] } : ([] as const), {
-          fields: ['Id', 'Model', 'Source'],
-          limit,
-          orderBy: { field: 'Id', order: 'asc' },
-        }),
-      { hint: 'message.migration.notificationSource.list' }
-    )) as Array<{ Id: string; Model: string; Source?: string | null }>;
-    rows.push(...page);
-    if (page.length < limit) break;
-    const nextId = String(page[page.length - 1]?.Id || '').trim();
-    if (!nextId || nextId === afterId) break;
-    afterId = nextId;
+        Notification.UpdateById(id, { Source: expected } as never, ['Id', 'Source'] as never),
+      { hint: 'message.migration.notificationSource.write' }
+    );
   }
-  return rows;
+
+  if (page.length < limit) {
+    return { afterId: '', done: true };
+  }
+  const nextId = String(page[page.length - 1]?.Id || '').trim();
+  if (!nextId || nextId === afterId) {
+    return { afterId: '', done: true };
+  }
+  return { afterId: nextId, done: false };
 }
 
 export class MessageNotificationSourceMigration {
@@ -43,20 +59,11 @@ export class MessageNotificationSourceMigration {
     name: 'notification_source_backfill',
   })
   static async backfillSourceAndTightenNotNull(): Promise<void> {
-    const rows = await listNotificationSources();
-    for (const row of rows) {
-      const id = String(row.Id || '').trim();
-      if (!id) continue;
-      const model = String(row.Model || '').trim();
-      const expected =
-        model === NOTIFICATION_CHANNEL_MODEL ? 'chat' : normalizeNotificationSource(row.Source);
-      const stored = String(row.Source ?? '').trim();
-      if (stored === expected) continue;
-      await Notification.sudo(
-        () =>
-          Notification.UpdateById(id, { Source: expected } as never, ['Id', 'Source'] as never),
-        { hint: 'message.migration.notificationSource.write' }
-      );
+    let afterId = '';
+    for (;;) {
+      const page = await backfillNotificationSourcesPage(afterId);
+      if (page.done) break;
+      afterId = page.afterId;
     }
 
     const setNotNull = $choysum?.schema?.setNotNull;
