@@ -14,11 +14,27 @@ import Follower from './follower';
 import MessageSubtype, { MESSAGE_SUBTYPE_DISCUSSIONS } from './message_subtype';
 import type Message from './message';
 
+/** Polymorphic host for channel / chat threads (Message.Model). */
+export const NOTIFICATION_CHANNEL_MODEL = 'message.Channel';
+
+export type NotificationSource = 'comment' | 'chat';
+
+/** Keyset cursor for SearchInbox: rows strictly older than this (CreatedAt, Id) pair. */
+export type SearchInboxBefore = {
+  CreatedAt: string | number | Date;
+  Id: string;
+};
+
 export type SearchInboxOptions = {
   unreadOnly?: boolean;
   limit?: number;
   fields?: FieldSelection<Notification>;
+  /** When set, only `comment` or `chat` inbox rows. */
+  source?: NotificationSource;
+  before?: SearchInboxBefore;
 };
+
+export const SEARCH_INBOX_MAX_LIMIT = 200;
 
 let markAllReadBatchSize = 500;
 let markAllReadMaxIterations = 1000;
@@ -72,6 +88,38 @@ function followerMatchesDiscussions(row: Follower, discussionsId: string | null)
   if (!subtypeId) return true;
   if (!discussionsId) return false;
   return subtypeId === discussionsId;
+}
+
+export function normalizeNotificationSource(value: unknown): NotificationSource {
+  const source = String(value ?? '').trim();
+  if (source === 'chat' || source === 'comment') return source;
+  if (!source) return 'comment';
+  throw newMessageError({
+    code: MessageErrCode.INVALID_ARGUMENT,
+    message: 'Notification.Source must be comment|chat',
+  });
+}
+
+export function resolveNotificationSourceForModel(model: string): NotificationSource {
+  return String(model || '').trim() === NOTIFICATION_CHANNEL_MODEL ? 'chat' : 'comment';
+}
+
+function normalizeSearchInboxBeforeAt(value: string | number | Date): string | number | Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return null;
+    const asDate = new Date(value);
+    return Number.isNaN(asDate.getTime()) ? null : asDate.toISOString();
+  }
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  if (/^-?\d+$/.test(text)) {
+    const asDate = new Date(Number(text));
+    return Number.isNaN(asDate.getTime()) ? null : asDate.toISOString();
+  }
+  return text;
 }
 
 function resolveInboxUserId(): string {
@@ -173,6 +221,20 @@ export default class Notification extends BaseModel {
   IsRead: boolean;
 
   @Field({
+    type: 'selection',
+    selection: [
+      { value: 'comment', label: 'comment' },
+      { value: 'chat', label: 'chat' },
+    ],
+    size: 16,
+    notNull: false,
+    default: () => 'comment',
+    index: true,
+    string: _lt('Source', { scope: 'message.model.Notification.fields' }),
+  })
+  Source: string;
+
+  @Field({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
@@ -206,16 +268,54 @@ export default class Notification extends BaseModel {
     if (options?.unreadOnly) {
       conditionParts.push(['IsRead', '=', false]);
     }
+    if (options?.source != null) {
+      conditionParts.push(['Source', '=', normalizeNotificationSource(options.source)]);
+    }
+    const before = options?.before;
+    if (before) {
+      const beforeId = String(before.Id || '').trim();
+      const beforeAt = normalizeSearchInboxBeforeAt(before.CreatedAt);
+      if (!beforeId || beforeAt == null) {
+        throw newMessageError({
+          code: MessageErrCode.INVALID_ARGUMENT,
+          message: 'SearchInbox before requires CreatedAt and Id',
+        });
+      }
+      conditionParts.push({
+        Or: [
+          ['CreatedAt', '<', beforeAt],
+          {
+            And: [
+              ['CreatedAt', '=', beforeAt],
+              ['Id', '<', beforeId],
+            ],
+          },
+        ],
+      } as QueryCondition<Notification>);
+    }
     const condition: QueryCondition<Notification> =
       conditionParts.length === 1 ? conditionParts[0] : { And: conditionParts };
     const searchOptions: SearchOptions<Notification> = {
       fields:
         options?.fields ??
-        ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'BodyPreview', 'IsRead', 'CreatedAt'],
-      orderBy: { field: 'CreatedAt', order: 'desc' },
+        [
+          'Id',
+          'MessageId',
+          'Model',
+          'ResId',
+          'AuthorUid',
+          'BodyPreview',
+          'IsRead',
+          'Source',
+          'CreatedAt',
+        ],
+      orderBy: [
+        { field: 'CreatedAt', order: 'desc' },
+        { field: 'Id', order: 'desc' },
+      ],
     };
     if (options?.limit != null && options.limit > 0) {
-      searchOptions.limit = options.limit;
+      searchOptions.limit = Math.min(options.limit, SEARCH_INBOX_MAX_LIMIT);
     }
     return await this.Search(condition, searchOptions);
   }
@@ -336,6 +436,7 @@ export default class Notification extends BaseModel {
     if (recipientIds.size === 0) return;
 
     const companyId = created.CompanyId == null || created.CompanyId === '' ? null : String(created.CompanyId);
+    const source = resolveNotificationSourceForModel(model);
     await this.sudo(
       () =>
         this.CreateMany(
@@ -348,8 +449,9 @@ export default class Notification extends BaseModel {
             BodyPreview: bodyPreview,
             CompanyId: companyId,
             IsRead: false,
+            Source: source,
           })),
-          ['Id', 'UserId', 'BodyPreview']
+          ['Id', 'UserId', 'BodyPreview', 'Source']
         ),
       { hint: 'message.Notification.fanOut.create' }
     );

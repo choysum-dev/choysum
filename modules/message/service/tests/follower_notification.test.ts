@@ -9,7 +9,9 @@ import Message, {
 import Follower, { __setMessageFollowTargetAuthForTest, __setMessageFollowDialForTest } from '../models/follower';
 import Notification, {
   NOTIFICATION_BODY_PREVIEW_MAX,
+  NOTIFICATION_CHANNEL_MODEL,
   buildNotificationBodyPreview,
+  normalizeNotificationSource,
   __setDiscussionsSubtypeIdForTest,
   __setNotificationMarkAllReadBatchSizeForTest,
   __setNotificationMarkAllReadMaxIterationsForTest,
@@ -210,6 +212,7 @@ test('message.Message: Post fans out Notification and inbox tip to followers', a
       expect(String(inbox[0].ResId)).toBe(resId);
       expect(inbox[0].IsRead).toBe(false);
       expect(String(inbox[0].AuthorUid)).toBe(AUTHOR_USER_ID);
+      expect(inbox[0].Source).toBe('comment');
 
       const threadTips = published.filter(item => item.topic === TOPIC_MESSAGE_THREAD_CHANGED);
       const inboxTips = published.filter(item => item.topic === TOPIC_MESSAGE_NOTIFICATION_USER);
@@ -275,7 +278,7 @@ test('message.Notification: fan-out denorm fields match source Message', async (
           ],
         },
         {
-          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'BodyPreview', 'CompanyId', 'IsRead'],
+          fields: ['Id', 'MessageId', 'Model', 'ResId', 'AuthorUid', 'BodyPreview', 'CompanyId', 'IsRead', 'Source'],
           limit: 2,
         }
       );
@@ -288,7 +291,98 @@ test('message.Notification: fan-out denorm fields match source Message', async (
       expect(String(note.BodyPreview || '')).toBe(body);
       expect(String(note.CompanyId)).toBe(String(messageRow.CompanyId));
       expect(note.IsRead).toBe(false);
+      expect(note.Source).toBe('comment');
     });
+  } finally {
+    __setMessagePublishTipForTest(undefined);
+  }
+});
+
+test('message.Notification: SearchInbox source filter, before keyset, and Source fan-out', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const model = 'partner.Partner';
+    const resId = uid('res');
+    const inboxUserId = 'usr_msg_inbox_src___';
+
+    await withMessageScope(inboxUserId, async () => {
+      await Follower.Follow({ Model: model, ResId: resId });
+    });
+
+    await withMessageScope(AUTHOR_USER_ID, async () => {
+      await Message.Post({ Model: model, ResId: resId, Body: 'page-one' });
+      await Message.Post({ Model: model, ResId: resId, Body: 'page-two' });
+      await Message.Post({ Model: model, ResId: resId, Body: 'page-three' });
+
+      const origFollowSearch = Follower.SearchByRecord;
+      (Follower as any).SearchByRecord = async () => [{ UserId: inboxUserId, SubtypeId: '' }];
+      try {
+        await Notification.fanOutForMessage({
+          Id: uid('msg'),
+          Model: NOTIFICATION_CHANNEL_MODEL,
+          ResId: uid('chn'),
+          AuthorUid: AUTHOR_USER_ID,
+          Body: 'channel ping',
+        } as any);
+      } finally {
+        (Follower as any).SearchByRecord = origFollowSearch;
+      }
+    });
+
+    await withMessageScope(inboxUserId, async () => {
+      const onThread = (row: Partial<Notification>) =>
+        String(row.Model) === model && String(row.ResId) === resId;
+      const comments = (await Notification.SearchInbox({ source: 'comment' })).filter(onThread);
+      expect(comments).toHaveLength(3);
+      expect(comments.every(row => row.Source === 'comment')).toBe(true);
+      const chats = await Notification.SearchInbox({ source: 'chat' });
+      expect(chats).toHaveLength(1);
+      expect(chats[0].Source).toBe('chat');
+
+      const page1 = (
+        await Notification.SearchInbox({ source: 'comment', limit: 2 })
+      ).filter(onThread);
+      expect(page1).toHaveLength(2);
+      const cursor = page1[page1.length - 1];
+      const page2 = (
+        await Notification.SearchInbox({
+          source: 'comment',
+          limit: 2,
+          before: { CreatedAt: cursor.CreatedAt as string | Date, Id: String(cursor.Id) },
+        })
+      ).filter(onThread);
+      expect(page2).toHaveLength(1);
+      const oldestId = page2[0].Id;
+      expect(page1.some(row => String(row.Id) === String(oldestId))).toBe(false);
+
+      let badBefore: unknown;
+      try {
+        await Notification.SearchInbox({ before: { CreatedAt: '', Id: '' } });
+      } catch (e) {
+        badBefore = e;
+      }
+      expect(isMessageError(badBefore)).toBe(true);
+      expect((badBefore as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+
+      let badSource: unknown;
+      try {
+        await Notification.SearchInbox({ source: 'mentions' as any });
+      } catch (e) {
+        badSource = e;
+      }
+      expect(isMessageError(badSource)).toBe(true);
+      expect((badSource as any).code).toBe(MessageErrCode.INVALID_ARGUMENT);
+    });
+
+    expect(normalizeNotificationSource('chat')).toBe('chat');
+    expect(normalizeNotificationSource(undefined)).toBe('comment');
+    let badNormalize: unknown;
+    try {
+      normalizeNotificationSource('mentions');
+    } catch (e) {
+      badNormalize = e;
+    }
+    expect(isMessageError(badNormalize)).toBe(true);
   } finally {
     __setMessagePublishTipForTest(undefined);
   }

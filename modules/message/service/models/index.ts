@@ -20,7 +20,12 @@ export {
   type MarkSeenReq,
   type DiscussionRow,
 } from './follower';
-export { default as Notification, type SearchInboxOptions } from './notification';
+export {
+  default as Notification,
+  type NotificationSource,
+  type SearchInboxBefore,
+  type SearchInboxOptions,
+} from './notification';
 export { default as MessageSubtype, MESSAGE_SUBTYPE_DISCUSSIONS } from './message_subtype';
 export {
   default as Channel,
