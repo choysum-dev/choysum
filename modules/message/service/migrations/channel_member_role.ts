@@ -24,7 +24,7 @@ async function listAllMembers(fields: string[]): Promise<ChannelMember[]> {
       () =>
         ChannelMember.Search(
           afterId ? { And: [['Id', '>', afterId]] } : ([] as const),
-          { fields, limit, orderBy: { field: 'Id', order: 'asc' } }
+          { fields, limit, orderBy: { field: 'Id', order: 'asc' }, withDeleted: true }
         ),
       { hint: 'message.migration.channelMemberRole.list' }
     );
@@ -37,9 +37,15 @@ async function listAllMembers(fields: string[]): Promise<ChannelMember[]> {
   return rows;
 }
 
+function memberRowIsSoftDeleted(row: ChannelMember): boolean {
+  const deletedAt = (row as unknown as { DeletedAt?: string | null }).DeletedAt;
+  return deletedAt != null && String(deletedAt).trim() !== '';
+}
+
 async function ensureOwnerPerChannel(members: ChannelMember[]): Promise<void> {
   const byChannel = new Map<string, ChannelMember[]>();
   for (const row of members) {
+    if (memberRowIsSoftDeleted(row)) continue;
     const channelId = String(row.ChannelId || '').trim();
     const id = String(row.Id || '').trim();
     if (!channelId || !id) continue;
@@ -64,17 +70,18 @@ export class MessageChannelMemberRoleMigration {
     name: 'channel_member_role_backfill',
   })
   static async backfillRoleAndTightenNotNull(): Promise<void> {
-    const members = await listAllMembers(['Id', 'ChannelId', 'Role']);
+    const migrateRoleOpts = { withDeleted: true } as const;
+    const members = await listAllMembers(['Id', 'ChannelId', 'Role', 'DeletedAt']);
     for (const row of members) {
       const id = String(row.Id || '').trim();
       if (!id) continue;
       const role = normalizeChannelMemberRole(row.Role);
       const stored = String(row.Role ?? '').trim();
       if (stored === role) continue;
-      await writeChannelMemberRole(id, role);
+      await writeChannelMemberRole(id, role, migrateRoleOpts);
     }
 
-    const afterNormalize = await listAllMembers(['Id', 'ChannelId', 'Role']);
+    const afterNormalize = await listAllMembers(['Id', 'ChannelId', 'Role', 'DeletedAt']);
     await ensureOwnerPerChannel(afterNormalize);
 
     const setNotNull = $choysum?.schema?.setNotNull;

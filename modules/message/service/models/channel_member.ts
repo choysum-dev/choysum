@@ -130,7 +130,11 @@ function rejectIdentityMutation(values: Record<string, unknown>): void {
 /**
  * Lifecycle-only Role write. Bypasses UpdateById's Role rejection via BaseModel.
  */
-export async function writeChannelMemberRole(memberId: string, role: ChannelMemberRole): Promise<void> {
+export async function writeChannelMemberRole(
+  memberId: string,
+  role: ChannelMemberRole,
+  options?: SoftDeleteOptions
+): Promise<void> {
   const id = String(memberId || '').trim();
   if (!id) {
     throw newMessageError({
@@ -146,10 +150,11 @@ export async function writeChannelMemberRole(memberId: string, role: ChannelMemb
           this: typeof ChannelMember,
           id: string,
           values: Record<string, unknown>,
-          fields?: string[]
+          fields?: string[],
+          options?: SoftDeleteOptions
         ) => Promise<unknown>;
       };
-      await parent.UpdateById.call(ChannelMember, id, { Role: normalized }, ['Id']);
+      await parent.UpdateById.call(ChannelMember, id, { Role: normalized }, ['Id'], options);
     },
     { hint: 'message.ChannelMember.writeRole' }
   );
