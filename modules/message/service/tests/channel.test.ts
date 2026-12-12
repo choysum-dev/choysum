@@ -85,7 +85,14 @@ function resetRequestContext(userId: string): void {
 }
 
 function expectUniqueOrInvalid(err: unknown): void {
-  const msg = err instanceof Error ? err.message : String(err);
+  expect(err).toBeTruthy();
+  // Align with core unique-error sniffing: QuickJS may reject a plain { message } object.
+  const msg =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : String(err);
   const isDomain = isMessageError(err) && (err as any).code === MessageErrCode.INVALID_ARGUMENT;
   const isUnique = /unique constraint|unique index|duplicate key|UNIQUE constraint failed/i.test(msg);
   expect(isDomain || isUnique).toBe(true);
