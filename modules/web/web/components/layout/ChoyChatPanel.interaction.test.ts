@@ -936,7 +936,6 @@ describe('ChoyChatPanel interaction', () => {
       await state.applyChatOpenRequest({ channelId: 'missing-channel' });
       await flushPromises();
       expect(String(state.error || '')).toContain('Conversation is not available');
-      expect(state.timelineMessage({ kind: 'day', key: 'd', at: '' })).toEqual({});
       await state.openAuthorChat('');
       await state.openAuthorChat('u1');
       await state.openAuthorChat('u2');
@@ -1164,15 +1163,7 @@ describe('ChoyChatPanel interaction', () => {
       wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
       await flushPromises();
       state.discussionDraft = 'panel reply';
-      state.onDiscussionDraftKeydown({ key: 'Enter', shiftKey: true, preventDefault() {} });
-      state.onDiscussionDraftKeydown({ key: 'a', shiftKey: false, preventDefault() {} });
-      state.onDiscussionDraftKeydown({
-        key: 'Enter',
-        shiftKey: false,
-        isComposing: true,
-        preventDefault() {},
-      });
-      state.onDiscussionDraftKeydown({ key: 'Enter', shiftKey: false, preventDefault() {} });
+      await state.submitDiscussionReply();
       await flushPromises();
       await flushPromises();
       expect(state.discussionDraft).toBe('');
