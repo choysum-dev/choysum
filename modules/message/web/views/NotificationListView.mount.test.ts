@@ -5,7 +5,7 @@
  * NotificationListView: source tabs + empty/loading/error/loadMore wiring via injected inbox.
  */
 
-import { h, ref } from 'vue';
+import { h, reactive, ref } from 'vue';
 import { ChoyEmpty, ChoySpinner } from '@/web';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
@@ -35,10 +35,10 @@ function makeInbox() {
     refresh: async () => undefined,
     loadMore,
     setSourceFilter,
-    markRead: async () => undefined,
+    markRead: fnRecorder(async () => undefined),
     markAllRead,
-    activate: async () => undefined,
-    deactivate: () => undefined,
+    activate: fnRecorder(async () => undefined),
+    deactivate: fnRecorder(() => undefined),
   };
 }
 
@@ -123,8 +123,69 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
     await state.markAllRead?.();
     expect(inbox.loadMore.calls.length).toBe(1);
     expect(inbox.markAllRead.calls.length).toBe(1);
+
+    inbox.loadMoreError.value = 'more failed';
+    inbox.loadingMore.value = false;
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-load-more-error"]')?.textContent).toContain('more failed');
+    expect(mounted.q('[data-test="notification-load-more"]')?.textContent).toMatch(/Retry/i);
+
+    inbox.loadingMore.value = true;
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-load-more"]')?.textContent).toMatch(/Loading/i);
+
+    inbox.rows.value = [
+      { Id: 'n2', Model: 'task.Task', ResId: 'T1', IsRead: false, CreatedAt: '2026-01-02T00:00:00.000Z' },
+      { Id: 'n3', IsRead: true, CreatedAt: '2026-01-03T00:00:00.000Z' },
+    ];
+    inbox.loadingMore.value = false;
+    inbox.loadMoreError.value = null;
+    inbox.hasMore.value = false;
+    await flushPromises();
+    mounted.click('[data-test="notification-row-n2"]');
+    await flushPromises();
+    expect(inbox.markRead.calls.length).toBeGreaterThan(0);
+    const n2Text = mounted.q('[data-test="notification-row-n2"]')?.textContent || '';
+    expect(n2Text).toMatch(/task\.Task|T1/);
+
+    mounted.click('[data-test="notification-source-chat"]');
+    await flushPromises();
+    expect(inbox.setSourceFilter.calls.some(call => call[0] === 'chat')).toBe(true);
   } finally {
     mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView deactivates inbox when message cap turns off', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const caps = reactive({
+    message: true,
+    chat: true,
+    audit: false,
+    document: false,
+  });
+
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: caps,
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    caps.message = false;
+    await flushPromises();
+    expect(inbox.deactivate.calls.length).toBeGreaterThan(0);
+
+    caps.message = true;
+    await flushPromises();
+    mounted.unmount();
+    await flushPromises();
+    expect(inbox.deactivate.calls.length).toBeGreaterThan(1);
+  } finally {
     restoreChromeStubs();
   }
 });

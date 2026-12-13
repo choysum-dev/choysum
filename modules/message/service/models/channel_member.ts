@@ -20,14 +20,11 @@ import {
   messageIsSameOrAfter,
   messageOnRecord,
 } from '../_thread_seen';
+import { listChannelMembers, type ListChannelMembersReq } from '../channel_member_roster';
+
+export type { ListChannelMembersReq };
 
 const CHAT_MEMBER_LIMIT = 2;
-
-/** Request envelope for ListChannelMembers (channel roster for members panel). */
-export type ListChannelMembersReq = {
-  ChannelId: string;
-  Limit?: number;
-};
 
 type ChannelRow = { Id?: string; ChannelType?: string; CompanyId?: string | null };
 
@@ -334,47 +331,7 @@ export default class ChannelMember extends BaseModel {
     req: ListChannelMembersReq,
     fields?: FieldSelection<ChannelMember>
   ): Promise<Partial<ChannelMember>[]> {
-    const userId = normalizeLooseOptionalText(getUserId());
-    if (!userId) {
-      throw newMessageError({
-        code: MessageErrCode.INVALID_ARGUMENT,
-        message: 'ListChannelMembers requires a user identity',
-      });
-    }
-    const channelId = normalizeLooseOptionalText(req?.ChannelId) ?? '';
-    if (!channelId) {
-      throw newMessageError({
-        code: MessageErrCode.INVALID_ARGUMENT,
-        message: 'ListChannelMembers requires ChannelId',
-      });
-    }
-    const selfRows = await ChannelMember.sudo(
-      () =>
-        ChannelMember.Search(
-          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
-          { fields: ['Id'], limit: 1 }
-        ),
-      { hint: 'message.ChannelMember.ListChannelMembers.assertMember' }
-    );
-    if (selfRows.length === 0) {
-      throw newMessageError({
-        code: MessageErrCode.PERMISSION_DENIED,
-        message: 'Caller is not a member of this Channel',
-      }).withGrpcCode(GrpcCode.PermissionDenied);
-    }
-    const limitRaw = typeof req.Limit === 'number' && Number.isFinite(req.Limit) ? Math.floor(req.Limit) : 200;
-    const limit = Math.min(Math.max(limitRaw, 1), 200);
-    const returnFields =
-      fields ??
-      (['Id', 'ChannelId', 'UserId', 'Role', 'LastSeenMessageId', 'DisplayName'] as FieldSelection<ChannelMember>);
-    return (await ChannelMember.sudo(
-      () =>
-        ChannelMember.Search(
-          { And: [['ChannelId', '=', channelId]] },
-          { fields: returnFields, limit, orderBy: { field: 'Id', order: 'asc' } }
-        ),
-      { hint: 'message.ChannelMember.ListChannelMembers.search' }
-    )) as Partial<ChannelMember>[];
+    return listChannelMembers(ChannelMember, req, fields);
   }
 
   /**

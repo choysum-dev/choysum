@@ -2530,3 +2530,43 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
   expect(await kickCtrl.kickFromChannel('u2')).toBe(true);
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
 });
+
+test('useChatPanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c-group', UserId: 'u1', Role: 'owner', DisplayName: 'me' },
+      { Id: 'm2', ChannelId: 'c-group', UserId: 'u2', Role: 'member', DisplayName: 'bob' },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+    ],
+  });
+  const baseStore = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    const { ListChannelMembers: _drop, ...rest } = store as any;
+    return rest;
+  }) as any;
+
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c-group');
+  const listed = await ctrl.loadChannelMembers();
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2']);
+  expect(made.calls.searchMembers).toBeGreaterThan(0);
+});
