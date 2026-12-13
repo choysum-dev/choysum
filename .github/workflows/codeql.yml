@@ -1,13 +1,9 @@
-# For most projects, this workflow file will not need changing; you simply need
-# to commit it to your repository.
+# CodeQL Advanced with per-language path filtering on pull_request.
 #
-# You may wish to alter this file to override the set of languages analyzed,
-# or to provide custom queries or build logic.
-#
-# ******** NOTE ********
-# We have attempted to detect the languages in your repository. Please check
-# the `language` matrix defined below to confirm you have the correct set of
-# supported CodeQL languages.
+# - push / schedule: always analyze all matrix languages.
+# - pull_request: only run real analysis when paths for that language changed;
+#   otherwise upload an empty SARIF so "Require code scanning results" still
+#   sees a result for every /language:* category ever uploaded on main.
 #
 name: "CodeQL Advanced"
 
@@ -26,18 +22,14 @@ jobs:
     #   - https://gh.io/recommended-hardware-resources-for-running-codeql
     #   - https://gh.io/supported-runners-and-hardware-resources
     #   - https://gh.io/using-larger-runners (GitHub.com only)
-    # Consider using larger runners or machines with greater resources for possible analysis time improvements.
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     permissions:
-      # required for all workflows
       security-events: write
-
-      # required to fetch internal or private CodeQL packs
       packages: read
-
-      # only required for workflows in private repositories
       actions: read
       contents: read
+      # dorny/paths-filter needs the PRs API on pull_request events.
+      pull-requests: read
 
     strategy:
       fail-fast: false
@@ -45,48 +37,82 @@ jobs:
         include:
         - language: actions
           build-mode: none
+          paths-filter: |
+            code:
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - '.github/codeql/**'
         - language: go
           build-mode: manual
+          paths-filter: |
+            code:
+              - '**/*.go'
+              - 'go.mod'
+              - 'go.sum'
+              - '.github/codeql/**'
         - language: javascript-typescript
           build-mode: none
-        # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
-        # Use `c-cpp` to analyze code written in C, C++ or both
-        # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
-        # Use 'javascript-typescript' to analyze code written in JavaScript, TypeScript or both
-        # To learn more about changing the languages that are analyzed or customizing the build mode for your analysis,
-        # see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/customizing-your-advanced-setup-for-code-scanning.
-        # If you are analyzing a compiled language, you can modify the 'build-mode' for that language to customize how
-        # your codebase is analyzed, see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages
+          paths-filter: |
+            code:
+              - '**/*.ts'
+              - '**/*.tsx'
+              - '**/*.js'
+              - '**/*.jsx'
+              - '**/*.mjs'
+              - '**/*.cjs'
+              - '**/*.vue'
+              - '**/package.json'
+              - '**/tsconfig*.json'
+              - '.github/codeql/**'
+        # CodeQL supports: 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin',
+        # 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Detect relevant changes
+      id: changes
+      if: github.event_name == 'pull_request'
+      uses: dorny/paths-filter@v3
+      with:
+        filters: ${{ matrix.paths-filter }}
+
+    - name: Decide whether to analyze
+      id: decide
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        CHANGED: ${{ steps.changes.outputs.code }}
+      run: |
+        set -euo pipefail
+        if [[ "$EVENT_NAME" != "pull_request" || "$CHANGED" == "true" ]]; then
+          echo "analyze=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "analyze=false" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Setup Go (manual Go CodeQL build)
-      if: matrix.language == 'go' && matrix.build-mode == 'manual'
+      if: steps.decide.outputs.analyze == 'true' && matrix.language == 'go' && matrix.build-mode == 'manual'
       uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
         cache: true
 
-    # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
+      if: steps.decide.outputs.analyze == 'true'
       uses: github/codeql-action/init@v4
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
         config-file: ./.github/codeql/codeql-config.yml
-        # If you wish to specify custom queries, you can do so here or in a config file.
-        # By default, queries listed here will override any specified in a config file.
-        # Prefix the list here with "+" to use these queries and those in the config file.
-
-        # For more details on CodeQL's query packs, refer to: https://docs.github.com/en/code-security/code-scanning/automatically-scanning-your-code-for-vulnerabilities-and-errors/configuring-code-scanning#using-queries-in-ql-packs
-        # queries: security-extended,security-and-quality
 
     # Restore-only: never save this key from CodeQL. A failed mid-generate job
     # must not poison the shared key used by prepare-embedded-assets.yml.
     - name: Restore embedded assets cache
       id: embedded-cache
-      if: matrix.language == 'go' && matrix.build-mode == 'manual'
+      if: steps.decide.outputs.analyze == 'true' && matrix.language == 'go' && matrix.build-mode == 'manual'
       uses: actions/cache/restore@v6
       with:
         path: |
@@ -95,9 +121,9 @@ jobs:
         key: ${{ runner.os }}-embedded-v4-${{ hashFiles('go.mod', 'go.sum', 'pkg/jsengine/scripts/vuesfc/**/*.go', 'pkg/jsengine/scripts/vuesfc/package.json', 'pkg/jsengine/scripts/vuesfc/esm.lock', 'pkg/jsengine/scripts/vuesfc/tsconfig.json', 'pkg/jsengine/scripts/vuesfc/src/**', 'pkg/jsengine/scripts/vuevirtual/**/*.go', 'pkg/jsengine/scripts/vuevirtual/package.json', 'pkg/jsengine/scripts/vuevirtual/esm.lock', 'pkg/jsengine/scripts/vuevirtual/src/**', 'internal/esmresolver/**/*.go', 'internal/vueplugin/**/*.go', 'internal/defaultengine/**/*.go', 'internal/defaultjsexecutor/**/*.go', 'internal/module/artifact/generate/grpcwebplugin/gots/**/*.go', 'pkg/config/**/*.go', 'pkg/jsexecutor/**/*.go', 'pkg/scope/**/*.go') }}
 
     - name: Restore esm packages for go generate
-      # Always restore: embedded cache may hit with incomplete dist and still need
-      # go generate (need_generate=true); that path must not cold-fetch esm.sh.
-      if: matrix.language == 'go' && matrix.build-mode == 'manual'
+      # Always restore when analyzing Go: embedded cache may hit with incomplete
+      # dist and still need go generate; that path must not cold-fetch esm.sh.
+      if: steps.decide.outputs.analyze == 'true' && matrix.language == 'go' && matrix.build-mode == 'manual'
       uses: actions/cache/restore@v6
       with:
         path: .choysum/pkg/esm
@@ -106,7 +132,7 @@ jobs:
           ${{ runner.os }}-esm-generate-v2-
 
     - name: Run manual build steps
-      if: matrix.language == 'go' && matrix.build-mode == 'manual'
+      if: steps.decide.outputs.analyze == 'true' && matrix.language == 'go' && matrix.build-mode == 'manual'
       shell: bash
       env:
         CHOYSUM_HOME: ${{ github.workspace }}/.choysum
@@ -132,6 +158,44 @@ jobs:
         go build ./...
 
     - name: Perform CodeQL Analysis
+      if: steps.decide.outputs.analyze == 'true'
       uses: github/codeql-action/analyze@v4
       with:
         category: "/language:${{matrix.language}}"
+
+    # Skipped language on PR: upload empty SARIF so required code-scanning
+    # categories do not stay pending.
+    - name: Write empty SARIF
+      if: steps.decide.outputs.analyze != 'true'
+      env:
+        LANGUAGE: ${{ matrix.language }}
+      run: |
+        set -euo pipefail
+        cat > empty.sarif <<EOF
+        {
+          "version": "2.1.0",
+          "\$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+          "runs": [
+            {
+              "tool": {
+                "driver": {
+                  "name": "CodeQL",
+                  "semanticVersion": "0.0.0",
+                  "rules": []
+                }
+              },
+              "results": [],
+              "automationDetails": {
+                "id": "/language:${LANGUAGE}/"
+              }
+            }
+          ]
+        }
+        EOF
+
+    - name: Upload empty SARIF
+      if: steps.decide.outputs.analyze != 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: empty.sarif
+        category: "/language:${{ matrix.language }}"
