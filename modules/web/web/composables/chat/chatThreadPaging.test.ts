@@ -15,6 +15,12 @@ test('chatThreadPaging: beforeCursorFromRow requires Id and CreatedAt', () => {
   expect(beforeCursorFromRow({ Id: '  ', CreatedAt: '2024-01-01T00:00:00.000Z' })).toBeNull();
   expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: null })).toBeNull();
   expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: '' })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: '   ' })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: Number.NaN })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: Number.POSITIVE_INFINITY })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: new Date(Number.NaN) })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: Number.MAX_VALUE })).toBeNull();
+  expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: `${'9'.repeat(400)}` })).toBeNull();
   expect(beforeCursorFromRow({ Id: 'm1', CreatedAt: '2024-01-01T00:00:00.000Z' })).toEqual({
     Id: 'm1',
     CreatedAt: '2024-01-01T00:00:00.000Z',
@@ -28,6 +34,21 @@ test('chatThreadPaging: beforeCursorFromRow requires Id and CreatedAt', () => {
     Id: 'm3',
     CreatedAt: '2024-01-01T00:00:00.000Z',
   });
+  expect(beforeCursorFromRow({ Id: 'm4', CreatedAt: String(epoch) })).toEqual({
+    Id: 'm4',
+    CreatedAt: '2024-01-01T00:00:00.000Z',
+  });
+});
+
+test('chatThreadPaging: reconcileNewestIntoHistory ties on CreatedAt use Id order', () => {
+  const existing = [
+    { Id: 'a1', CreatedAt: 'not-a-date' },
+    { Id: 'b2', CreatedAt: '2026-01-01T00:00:00.000Z' },
+    { Id: 'c3', CreatedAt: '2026-01-01T00:00:00.000Z' },
+  ];
+  const newest = [{ Id: 'c3', CreatedAt: '2026-01-01T00:00:00.000Z' }];
+  // Invalid CreatedAt sorts as 0 ms; equal timestamps keep older ids that compare below the tip.
+  expect(reconcileNewestIntoHistory(newest, existing).map(row => row.Id)).toEqual(['a1', 'b2', 'c3']);
 });
 
 test('chatThreadPaging: prependUniqueMessages skips blanks, duplicates, and empty pages', () => {
