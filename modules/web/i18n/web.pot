@@ -1688,6 +1688,11 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr ""
 
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Load earlier messages"
+msgstr ""
+
 #: web/components/layout/ChoyChatPanel.vue:138
 #: web/components/layout/ChoyChatPanel.vue:196
 #: web/components/layout/ChoyChatPanel.vue:258
@@ -1755,6 +1760,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:252
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Retry"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:336

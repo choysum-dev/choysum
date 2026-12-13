@@ -18,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
     <MessageContent class="flex-1 gap-1">
       <MessageHeader class="gap-1.5 px-0">
         <button
-          v-if="entry.authorUid"
+          v-if="entry.authorUid && canOpenAuthorChat"
           type="button"
           class="border-0 bg-transparent p-0 font-semibold text-foreground underline-offset-2 hover:underline"
           data-anchor="choy.comments.message.author"
@@ -49,6 +49,7 @@ import { computed } from 'vue';
 import type { CommentMessageEntry } from './commentsTypes';
 import { formatChoyRelativeTime, resolveChoyCommentsInitials } from './commentsHelpers';
 import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import Avatar from '../vendor/ui/avatar/Avatar.vue';
 import AvatarFallback from '../vendor/ui/avatar/AvatarFallback.vue';
 import AvatarImage from '../vendor/ui/avatar/AvatarImage.vue';
@@ -74,6 +75,9 @@ const props = withDefaults(
   },
 );
 
+const caps = useReactiveCollaborationCaps();
+const canOpenAuthorChat = computed(() => caps.value.chat);
+
 const timeParts = computed(() =>
   formatChoyRelativeTime(props.entry.at, {
     labels: {
@@ -87,6 +91,7 @@ const absoluteTime = computed(() => timeParts.value.absolute);
 const initials = computed(() => resolveChoyCommentsInitials(props.authorLabel));
 
 function openAuthorChat(): void {
+  if (!caps.value.chat) return;
   const peerUserId = String(props.entry.authorUid || '').trim();
   if (!peerUserId) return;
   requestOpenChatPanel({ peerUserId });

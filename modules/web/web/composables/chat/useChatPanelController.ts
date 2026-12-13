@@ -33,6 +33,9 @@ const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const
 const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
+/** Newest-window page size for channel threads (SearchByRecord clamps at 200). */
+export const THREAD_PAGE_LIMIT = 40;
+const THREAD_MAX_LIMIT = 200;
 
 export type ChatSessionItem = {
   memberId: string;
@@ -111,6 +114,28 @@ async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<vo
     }
   });
   await Promise.all(workers);
+}
+
+function beforeCursorFromRow(
+  row: ChatMessageRow | undefined
+): { CreatedAt: string | number | Date; Id: string } | null {
+  if (!row) return null;
+  const id = asId(row.Id);
+  if (!id || row.CreatedAt == null || row.CreatedAt === '') return null;
+  return { CreatedAt: row.CreatedAt as string | number | Date, Id: id };
+}
+
+function prependUniqueMessages(older: ChatMessageRow[], existing: ChatMessageRow[]): ChatMessageRow[] {
+  if (older.length === 0) return existing;
+  const seen = new Set(existing.map(row => asId(row.Id)).filter(Boolean));
+  const prefix: ChatMessageRow[] = [];
+  for (const row of older) {
+    const id = asId(row.Id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    prefix.push(row);
+  }
+  return prefix.length === 0 ? existing : [...prefix, ...existing];
 }
 
 function latestMessage(rows: ChatMessageRow[]): ChatMessageRow | undefined {
@@ -236,7 +261,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const peerHitSelfOnly = ref(false);
   const searchingPeers = ref(false);
   const showOpenChat = ref(false);
-  const panelView = ref<'messages' | 'assistant'>('messages');
+  const hasOlder = ref(false);
+  const loadingOlder = ref(false);
+  const loadMoreError = ref('');
   let sessionsRequestId = 0;
   let threadRequestId = 0;
   let sessionsRefreshError = '';
@@ -558,10 +585,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     threadRequestId += 1;
     loadingSessions.value = false;
     loadingThread.value = false;
+    loadingOlder.value = false;
     sessions.value = [];
     sessionsLoaded.value = false;
     messages.value = [];
     authorLabels.value = {};
+    hasOlder.value = false;
+    loadMoreError.value = '';
     loadedThreadChannelId = '';
   }
 
@@ -573,10 +603,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (loadedThreadChannelId !== session.channelId) {
       messages.value = [];
       authorLabels.value = {};
+      hasOlder.value = false;
+      loadMoreError.value = '';
     }
     selectedChannelId.value = session.channelId;
     selectedMemberId.value = session.memberId;
-    panelView.value = 'messages';
     const expectChannelId = session.channelId;
     const expectMemberId = session.memberId;
     const threadGen = threadRequestId + 1;
@@ -665,7 +696,29 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     selectedChannelId.value = '';
     selectedMemberId.value = '';
     messages.value = [];
+    hasOlder.value = false;
+    loadMoreError.value = '';
+    loadingOlder.value = false;
     loadedThreadChannelId = '';
+  }
+
+  async function mergeAuthorLabels(
+    rows: ChatMessageRow[],
+    requestId: number,
+    channelId: string
+  ): Promise<boolean> {
+    const authorIds = [...new Set(rows.map(row => asId(row.AuthorUid)).filter(Boolean))];
+    const usersById = await loadUsersByIdSafe(authorIds);
+    if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
+    const next: Record<string, string> = { ...authorLabels.value };
+    for (const id of authorIds) {
+      next[id] = chatUserLabel(usersById.get(id), id);
+      const user = usersById.get(id);
+      const username = asId(user?.Username);
+      if (username) next[username] = chatUserLabel(user, username);
+    }
+    authorLabels.value = next;
+    return true;
   }
 
   async function refreshThread(opts?: ChatRefreshOptions): Promise<boolean> {
@@ -677,33 +730,33 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (!channelId) {
       messages.value = [];
       authorLabels.value = {};
+      hasOlder.value = false;
+      loadMoreError.value = '';
       loadedThreadChannelId = '';
       loadingThread.value = false;
+      loadingOlder.value = false;
       return true;
     }
     if (!background) loadingThread.value = true;
-    if (!background) error.value = '';
+    if (!background) {
+      error.value = '';
+      loadMoreError.value = '';
+    }
+    const fetchLimit = background
+      ? Math.min(Math.max(THREAD_PAGE_LIMIT, messages.value.length || THREAD_PAGE_LIMIT), THREAD_MAX_LIMIT)
+      : THREAD_PAGE_LIMIT;
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
-        limit: 100,
+        limit: fetchLimit,
       });
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
-      messages.value = Array.isArray(rows) ? rows : [];
+      const nextRows = Array.isArray(rows) ? rows : [];
+      messages.value = nextRows;
+      hasOlder.value = nextRows.length >= fetchLimit;
       loadedThreadChannelId = channelId;
-      const authorIds = [
-        ...new Set(messages.value.map(row => asId(row.AuthorUid)).filter(Boolean)),
-      ];
-      const usersById = await loadUsersByIdSafe(authorIds);
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
-      const next: Record<string, string> = {};
-      for (const id of authorIds) {
-        next[id] = chatUserLabel(usersById.get(id), id);
-        const user = usersById.get(id);
-        const username = asId(user?.Username);
-        if (username) next[username] = chatUserLabel(user, username);
-      }
-      authorLabels.value = next;
+      const labelsOk = await mergeAuthorLabels(nextRows, requestId, channelId);
+      if (!labelsOk) return false;
       await markSeenLatest(channelId, memberId, messages.value);
       if (background && threadRefreshError && error.value === threadRefreshError) error.value = '';
       threadRefreshError = '';
@@ -715,11 +768,44 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (!background) {
         messages.value = [];
         authorLabels.value = {};
+        hasOlder.value = false;
         loadedThreadChannelId = '';
       }
       return false;
     } finally {
       if (requestId === threadRequestId) loadingThread.value = false;
+    }
+  }
+
+  /** Prepend an older SearchByRecord page using the oldest loaded row as before. */
+  async function loadOlderMessages(): Promise<void> {
+    if (!hasOlder.value || loadingOlder.value || loadingThread.value) return;
+    const channelId = selectedChannelId.value;
+    if (!channelId) return;
+    const before = beforeCursorFromRow(messages.value[0]);
+    if (!before) {
+      hasOlder.value = false;
+      return;
+    }
+    const requestId = threadRequestId;
+    loadingOlder.value = true;
+    loadMoreError.value = '';
+    try {
+      const messageStore = getChatMessageStore(options.deps);
+      const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
+        limit: THREAD_PAGE_LIMIT,
+        before,
+      });
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      const older = Array.isArray(rows) ? rows : [];
+      messages.value = prependUniqueMessages(older, messages.value);
+      hasOlder.value = older.length >= THREAD_PAGE_LIMIT;
+      await mergeAuthorLabels(older, requestId, channelId);
+    } catch (err) {
+      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      loadMoreError.value = err instanceof Error ? err.message : String(err);
+    } finally {
+      if (requestId === threadRequestId) loadingOlder.value = false;
     }
   }
 
@@ -936,11 +1022,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
   async function onPanelOpenChange(next: boolean): Promise<void> {
     if (options.open.value !== next) options.open.value = next;
-    if (next) {
-      panelView.value = 'messages';
-    } else {
+    if (!next) {
       threadRequestId += 1;
       loadingThread.value = false;
+      loadingOlder.value = false;
       showOpenChat.value = false;
       peerQuery.value = '';
       peerCandidates.value = [];
@@ -960,6 +1045,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     loadingSessions,
     sessionsLoaded,
     loadingThread,
+    hasOlder,
+    loadingOlder,
+    loadMoreError,
     posting,
     opening,
     error,
@@ -968,13 +1056,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     peerHitSelfOnly,
     searchingPeers,
     showOpenChat,
-    panelView,
     refreshSessions,
     resetSessionCache,
     selectSession,
     openChannel,
     clearSelectedSession,
     refreshThread,
+    loadOlderMessages,
     postBody,
     searchPeers,
     loadSuggestedPeers,

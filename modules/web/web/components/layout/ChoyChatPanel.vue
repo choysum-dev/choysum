@@ -586,7 +586,11 @@ SPDX-License-Identifier: Apache-2.0
               </a>
             </div>
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3" data-test="chat-comment-messages">
+          <div
+            ref="discussionMessageListEl"
+            class="min-h-0 flex-1 overflow-y-auto px-3 py-3"
+            data-test="chat-comment-messages"
+          >
             <div v-if="loadingDiscussionThread" class="flex justify-center py-6">
               <ChoySpinner :label="_t('Loading...')" />
             </div>
@@ -597,6 +601,36 @@ SPDX-License-Identifier: Apache-2.0
               {{ _t('No messages yet') }}
             </p>
             <div v-else class="flex flex-col gap-3">
+              <div
+                v-if="discussionHasOlder || discussionLoadMoreError"
+                class="flex flex-col items-center gap-1 py-1"
+                data-test="chat-comment-load-older"
+              >
+                <p
+                  v-if="discussionLoadMoreError"
+                  class="m-0 text-center text-xs text-destructive"
+                  data-test="chat-comment-load-older-error"
+                >
+                  {{ discussionLoadMoreError }}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  class="h-7 text-xs"
+                  data-test="chat-comment-load-older-btn"
+                  :disabled="discussionLoadingOlder"
+                  @click="() => void loadOlderDiscussionMessages()"
+                >
+                  {{
+                    discussionLoadingOlder
+                      ? _t('Loading...')
+                      : discussionLoadMoreError
+                        ? _t('Retry')
+                        : _t('Load earlier messages')
+                  }}
+                </Button>
+              </div>
               <template v-for="item in discussionTimeline" :key="timelineKey(item)">
                 <div
                   v-if="timelineIsDay(item)"
@@ -631,7 +665,7 @@ SPDX-License-Identifier: Apache-2.0
                       "
                     >
                       <button
-                        v-if="!isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
+                        v-if="caps.chat && !isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
                         type="button"
                         class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
                         :data-test="`chat-comment-author-${timelineMessage(item).AuthorUid}`"
@@ -639,6 +673,12 @@ SPDX-License-Identifier: Apache-2.0
                       >
                         <bdi>{{ discussionAuthorLabel(timelineMessage(item)) }}</bdi>
                       </button>
+                      <span
+                        v-else-if="!isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
+                        class="mb-0.5 text-[11px] font-medium text-muted-foreground"
+                      >
+                        <bdi>{{ discussionAuthorLabel(timelineMessage(item)) }}</bdi>
+                      </span>
                       <div class="whitespace-pre-wrap break-words"><bdi class="block">{{ timelineMessage(item).Body || '' }}</bdi></div>
                     </div>
                     <span class="px-1 text-[10px] text-muted-foreground">
@@ -737,6 +777,36 @@ SPDX-License-Identifier: Apache-2.0
                 :description="_t('Say hello to start the thread.')"
               />
               <template v-else>
+                <div
+                  v-if="hasOlder || loadMoreError"
+                  class="flex flex-col items-center gap-1 py-1"
+                  data-test="chat-load-older"
+                >
+                  <p
+                    v-if="loadMoreError"
+                    class="m-0 text-center text-xs text-destructive"
+                    data-test="chat-load-older-error"
+                  >
+                    {{ loadMoreError }}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    class="h-7 text-xs"
+                    data-test="chat-load-older-btn"
+                    :disabled="loadingOlder"
+                    @click="() => void onLoadOlderMessages()"
+                  >
+                    {{
+                      loadingOlder
+                        ? _t('Loading...')
+                        : loadMoreError
+                          ? _t('Retry')
+                          : _t('Load earlier messages')
+                    }}
+                  </Button>
+                </div>
                 <template v-for="item in threadTimeline" :key="timelineKey(item)">
                   <div
                     v-if="timelineIsDay(item)"
@@ -872,6 +942,7 @@ import { createTranslate } from '@/web/web/i18n';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import {
   CHANNEL_HOST,
+  THREAD_PAGE_LIMIT,
   useChatPanelController,
   type ChatSessionItem,
 } from '@/web/web/composables/chat/useChatPanelController';
@@ -944,9 +1015,13 @@ const discussionMessages = ref<ChatMessageRow[]>([]);
 const discussionAuthorLabels = ref<Record<string, string>>({});
 const discussionTimeline = computed(() => buildChatTimeline(discussionMessages.value));
 const loadingDiscussionThread = ref(false);
+const discussionHasOlder = ref(false);
+const discussionLoadingOlder = ref(false);
+const discussionLoadMoreError = ref('');
 const discussionDraft = ref('');
 const postingDiscussion = ref(false);
 const messageListEl = ref<HTMLElement | null>(null);
+const discussionMessageListEl = ref<HTMLElement | null>(null);
 const peerQueryInput = ref<unknown>(null);
 const draftInput = ref<unknown>(null);
 const selfUserId = ref('');
@@ -981,6 +1056,9 @@ function resetPanelForCompanyScopeChange(): void {
   selectedDiscussion.value = null;
   discussionMessages.value = [];
   discussionAuthorLabels.value = {};
+  discussionHasOlder.value = false;
+  discussionLoadMoreError.value = '';
+  discussionLoadingOlder.value = false;
   discussionDraft.value = '';
   panelSection.value = caps.value.chat ? 'chats' : 'comments';
   closePeoplePicker();
@@ -1002,6 +1080,9 @@ const {
   loadingSessions,
   sessionsLoaded,
   loadingThread,
+  hasOlder,
+  loadingOlder,
+  loadMoreError,
   posting,
   opening,
   error,
@@ -1021,6 +1102,7 @@ const {
   onPanelOpenChange,
   refreshSessions,
   refreshThread,
+  loadOlderMessages,
   resetSessionCache,
 } = useChatPanelController({ open, selfUserId, companyScopeKey });
 
@@ -1370,28 +1452,54 @@ async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<Record<
   }
 }
 
+function discussionBeforeCursor(
+  row: ChatMessageRow | undefined
+): { CreatedAt: string | number | Date; Id: string } | null {
+  if (!row) return null;
+  const id = String(row.Id || '').trim();
+  if (!id || row.CreatedAt == null || row.CreatedAt === '') return null;
+  return { CreatedAt: row.CreatedAt as string | number | Date, Id: id };
+}
+
+function prependDiscussionMessages(older: ChatMessageRow[], existing: ChatMessageRow[]): ChatMessageRow[] {
+  if (older.length === 0) return existing;
+  const seen = new Set(existing.map(row => String(row.Id || '').trim()).filter(Boolean));
+  const prefix: ChatMessageRow[] = [];
+  for (const row of older) {
+    const id = String(row.Id || '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    prefix.push(row);
+  }
+  return prefix.length === 0 ? existing : [...prefix, ...existing];
+}
+
 async function openDiscussion(item: DiscussionRow): Promise<void> {
   const request = ++discussionOpenId;
   const previous = selectedDiscussion.value;
   if (!previous || previous.Model !== item.Model || previous.ResId !== item.ResId) {
     discussionMessages.value = [];
     discussionAuthorLabels.value = {};
+    discussionHasOlder.value = false;
+    discussionLoadMoreError.value = '';
   }
   selectedDiscussion.value = item;
   panelSection.value = 'comments';
   loadingDiscussionThread.value = true;
+  discussionLoadingOlder.value = false;
   discussionDraft.value = '';
+  discussionLoadMoreError.value = '';
   try {
-    const rows = await getChatMessageStore().SearchByRecord(item.Model, item.ResId, [
-      'Id',
-      'Body',
-      'AuthorUid',
-      'CreatedAt',
-      'Type',
-    ]);
+    const rows = await getChatMessageStore().SearchByRecord(
+      item.Model,
+      item.ResId,
+      ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'],
+      { limit: THREAD_PAGE_LIMIT }
+    );
     if (request !== discussionOpenId) return;
     const loaded = Array.isArray(rows) ? rows : [];
     discussionMessages.value = loaded;
+    discussionHasOlder.value = loaded.length >= THREAD_PAGE_LIMIT;
     const labels = await refreshDiscussionAuthors(loaded);
     if (request !== discussionOpenId) return;
     discussionAuthorLabels.value = labels;
@@ -1411,11 +1519,61 @@ async function openDiscussion(item: DiscussionRow): Promise<void> {
   }
 }
 
+async function loadOlderDiscussionMessages(): Promise<void> {
+  const item = selectedDiscussion.value;
+  if (!item || !discussionHasOlder.value || discussionLoadingOlder.value || loadingDiscussionThread.value) {
+    return;
+  }
+  const before = discussionBeforeCursor(discussionMessages.value[0]);
+  if (!before) {
+    discussionHasOlder.value = false;
+    return;
+  }
+  const request = discussionOpenId;
+  const listEl = discussionMessageListEl.value;
+  const prevHeight = listEl?.scrollHeight ?? 0;
+  discussionLoadingOlder.value = true;
+  discussionLoadMoreError.value = '';
+  try {
+    const rows = await getChatMessageStore().SearchByRecord(
+      item.Model,
+      item.ResId,
+      ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'],
+      { limit: THREAD_PAGE_LIMIT, before }
+    );
+    if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
+    const older = Array.isArray(rows) ? rows : [];
+    discussionMessages.value = prependDiscussionMessages(older, discussionMessages.value);
+    discussionHasOlder.value = older.length >= THREAD_PAGE_LIMIT;
+    const labels = await refreshDiscussionAuthors(discussionMessages.value);
+    if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
+    discussionAuthorLabels.value = labels;
+    await nextTick();
+    if (listEl) listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+  } catch (err) {
+    if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
+    discussionLoadMoreError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    if (request === discussionOpenId) discussionLoadingOlder.value = false;
+  }
+}
+
+async function onLoadOlderMessages(): Promise<void> {
+  const listEl = messageListEl.value;
+  const prevHeight = listEl?.scrollHeight ?? 0;
+  await loadOlderMessages();
+  await nextTick();
+  if (listEl) listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+}
+
 function closeDiscussion(): void {
   discussionOpenId += 1;
   selectedDiscussion.value = null;
   discussionMessages.value = [];
   discussionAuthorLabels.value = {};
+  discussionHasOlder.value = false;
+  discussionLoadMoreError.value = '';
+  discussionLoadingOlder.value = false;
   discussionDraft.value = '';
   loadingDiscussionThread.value = false;
   void refreshDiscussions();
@@ -1711,7 +1869,7 @@ async function onPickPeer(peerId: string, isCurrent?: () => boolean): Promise<bo
 }
 
 async function openAuthorChat(authorUid: unknown, isCurrent?: () => boolean): Promise<void> {
-  if (!isAuthenticated.value) return;
+  if (!caps.value.chat || !isAuthenticated.value) return;
   const peer = String(authorUid || '').trim();
   if (!peer || peer === selfUserId.value) return;
   const opened = await onPickPeer(peer, isCurrent);
