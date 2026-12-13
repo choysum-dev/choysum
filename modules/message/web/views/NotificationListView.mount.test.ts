@@ -263,6 +263,77 @@ test('NotificationListView titleFor uses model and resId when preview is empty',
   }
 });
 
+test('NotificationListView unmount deactivates the inbox', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const before = inbox.deactivate.calls.length;
+    mounted.unmount();
+    await flushPromises();
+    expect(inbox.deactivate.calls.length).toBeGreaterThan(before);
+  } finally {
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView titleFor ignores whitespace-only preview', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  inbox.rows.value = [
+    {
+      Id: 'n-ws',
+      BodyPreview: '   ',
+      IsRead: true,
+      CreatedAt: '2026-01-06T00:00:00.000Z',
+    },
+  ];
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const text = mounted.q('[data-test="notification-row-n-ws"]')?.textContent || '';
+    expect(text.length).toBeGreaterThan(0);
+    expect(text).not.toContain('   ');
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView titleFor falls back to generic label without preview', async () => {
   installChromeStubs();
   const inbox = makeInbox();
