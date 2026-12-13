@@ -359,6 +359,101 @@ test('message.Channel thread: ChannelMember.UpdateById sets LastSeenMessageId fo
   }
 });
 
+test('message.ChannelMember: LastSeenMessageId is forward-only and does not clear later unread', async () => {
+  __setMessagePublishTipForTest(() => undefined);
+  try {
+    const userReader = 'usr_thr_fwd_r_______';
+    const userAuthor = 'usr_thr_fwd_a_______';
+    resetRequestContext(userAuthor);
+    await ensureAuthUsers([userAuthor, userReader]);
+    const channel = await Channel.CreateChannel(
+      { Name: 'ForwardOnlySeen', ChannelType: 'group', MemberUserIds: [userReader] },
+      ['Id'] as any
+    );
+    const channelId = String((channel as any).Id);
+
+    let firstId = '';
+    let secondId = '';
+    await withChannelThreadScope(userAuthor, async () => {
+      firstId = String((await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'first' }) as any).Id);
+      secondId = String((await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'second' }) as any).Id);
+    });
+
+    await withChannelThreadScope(userReader, async () => {
+      const members = await ChannelMember.Search(
+        { And: [['ChannelId', '=', channelId], ['UserId', '=', userReader]] },
+        { fields: ['Id', 'LastSeenMessageId'], limit: 1 }
+      );
+      expect(members).toHaveLength(1);
+      const memberId = String((members[0] as ChannelMember).Id);
+
+      await ChannelMember.UpdateById(
+        memberId,
+        { LastSeenMessageId: secondId } as any,
+        ['Id', 'LastSeenMessageId'] as any
+      );
+      let row = await ChannelMember.Search(
+        { And: [['Id', '=', memberId]] },
+        { fields: ['LastSeenMessageId'], limit: 1 }
+      );
+      expect(String((row[0] as any).LastSeenMessageId)).toBe(secondId);
+      expect(
+        (await Notification.SearchInbox({ unreadOnly: true })).filter(
+          item => String(item.Model) === CHANNEL_HOST && String(item.ResId) === channelId
+        )
+      ).toHaveLength(0);
+
+      // Stale client tries to rewind to an older message — cursor must stay put.
+      await ChannelMember.UpdateById(
+        memberId,
+        { LastSeenMessageId: firstId } as any,
+        ['Id', 'LastSeenMessageId'] as any
+      );
+      row = await ChannelMember.Search(
+        { And: [['Id', '=', memberId]] },
+        { fields: ['LastSeenMessageId'], limit: 1 }
+      );
+      expect(String((row[0] as any).LastSeenMessageId)).toBe(secondId);
+    });
+
+    // A newer post after the cursor: replaying an older LastSeen must not clear its unread.
+    await withChannelThreadScope(userAuthor, async () => {
+      await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'third' });
+    });
+    await withChannelThreadScope(userReader, async () => {
+      const members = await ChannelMember.Search(
+        { And: [['ChannelId', '=', channelId], ['UserId', '=', userReader]] },
+        { fields: ['Id', 'LastSeenMessageId'], limit: 1 }
+      );
+      const memberId = String((members[0] as ChannelMember).Id);
+      expect(String((members[0] as any).LastSeenMessageId)).toBe(secondId);
+
+      const unreadBefore = (await Notification.SearchInbox({ unreadOnly: true })).filter(
+        item => String(item.Model) === CHANNEL_HOST && String(item.ResId) === channelId
+      );
+      expect(unreadBefore.length).toBeGreaterThan(0);
+
+      await ChannelMember.UpdateById(
+        memberId,
+        { LastSeenMessageId: firstId } as any,
+        ['Id', 'LastSeenMessageId'] as any
+      );
+      const after = await ChannelMember.Search(
+        { And: [['Id', '=', memberId]] },
+        { fields: ['LastSeenMessageId'], limit: 1 }
+      );
+      expect(String((after[0] as any).LastSeenMessageId)).toBe(secondId);
+      const unreadAfter = (await Notification.SearchInbox({ unreadOnly: true })).filter(
+        item => String(item.Model) === CHANNEL_HOST && String(item.ResId) === channelId
+      );
+      expect(unreadAfter.length).toBe(unreadBefore.length);
+    });
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
 test('message.Channel Search membership scope hides non-member under recordRuleMode=apply', async () => {
   try {
     resetRequestContext(USER_SCOPE_A);
