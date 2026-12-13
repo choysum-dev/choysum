@@ -2293,4 +2293,40 @@ describe('ChoyChatPanel interaction', () => {
       restore();
     }
   });
+
+  test('members panel shows loading state then empty roster copy', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      state.panelSection = 'channels';
+      await state.selectSession('c2');
+      await flushPromises();
+      const g = globalThis as any;
+      const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+      let releaseList: (rows: unknown[]) => void = () => undefined;
+      memberStore.ListChannelMembers = async () =>
+        new Promise(resolve => {
+          releaseList = resolve;
+        });
+      const pending = state.toggleMembersPanel();
+      await flushPromises();
+      expect(state.loadingChannelMembers).toBe(true);
+      expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+      releaseList([]);
+      await pending;
+      await flushPromises();
+      expect(state.loadingChannelMembers).toBe(false);
+      expect(state.channelMembers).toEqual([]);
+      expect(wrapper.q('[data-test="chat-members-error"]')).toBeNull();
+      const panelText = wrapper.q('[data-test="chat-members-panel"]')?.textContent || '';
+      expect(panelText).toMatch(/No members/i);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
 });

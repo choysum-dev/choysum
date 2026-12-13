@@ -395,6 +395,81 @@ test('NotificationListView auth subscribe ignores events after unbind and when a
   }
 });
 
+test('NotificationListView load more button respects loadingMore via loadMoreDisabled', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  inbox.rows.value = [
+    {
+      Id: 'n-load',
+      BodyPreview: 'More',
+      IsRead: false,
+      CreatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+  inbox.hasMore.value = true;
+  inbox.loadingMore.value = true;
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const btn = mounted.q('[data-test="notification-load-more"]') as HTMLButtonElement | null;
+    expect(btn).toBeTruthy();
+    expect(btn?.disabled).toBe(true);
+    expect(btn?.textContent || '').toMatch(/Loading/i);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView binds inbox auth when message cap turns on', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const caps = reactive({
+    message: false,
+    chat: true,
+    audit: false,
+    document: false,
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: caps,
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    caps.message = true;
+    await flushPromises();
+    expect(inbox.activate.calls.length).toBeGreaterThan(0);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView deactivates inbox when message cap turns off', async () => {
   installChromeStubs();
   const inbox = makeInbox();

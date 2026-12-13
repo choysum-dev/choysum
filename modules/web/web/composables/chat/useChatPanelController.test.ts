@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ref } from 'vue';
-import { asChannelMemberRosterStore } from './chatStores';
 import { useChatPanelController, CHANNEL_HOST, THREAD_PAGE_LIMIT } from './useChatPanelController';
 import { THREAD_MAX_LIMIT } from './chatThreadPaging';
 
@@ -2532,12 +2531,44 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
 });
 
-test('asChannelMemberRosterStore preserves the underlying store reference', () => {
-  const store = {
-    Search: async () => [],
-    UpdateById: async () => ({ Id: 'm1' }),
-  };
-  expect(asChannelMemberRosterStore(store)).toBe(store);
+test('useChatPanelController: loadChannelMembers prefers ListChannelMembers when present', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c-group', UserId: 'u1', Role: 'owner', DisplayName: 'me' },
+      { Id: 'm2', ChannelId: 'c-group', UserId: 'u2', Role: 'member', DisplayName: 'bob' },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+  });
+  let listCalls = 0;
+  const baseStore = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      ListChannelMembers: async () => {
+        listCalls += 1;
+        return made.members;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const listed = await ctrl.loadChannelMembers('c-group');
+  expect(listCalls).toBe(1);
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2']);
+  expect(made.calls.searchMembers).toBe(0);
 });
 
 test('useChatPanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {
