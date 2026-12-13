@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, inject, onScopeDispose, ref, type InjectionKey, type Ref } from 'vue';
+import { inject, onScopeDispose, ref, type InjectionKey, type Ref } from 'vue';
 import { runWithLoading } from '@/core/web/client/loadingRegistry';
 import { onTips as defaultOnTips, subscribeNotifications as defaultSubscribeNotifications } from '@/core/web/tip';
 import { getNotificationStore as defaultGetNotificationStore } from '@/web/web/composables/comments/commentsStores';
@@ -25,6 +25,8 @@ const INBOX_FIELDS = [
   'CreatedAt',
 ] as const;
 const INBOX_PAGE_LIMIT = 20;
+/** Matches message.Notification SearchInbox server clamp. */
+const INBOX_MAX_LIMIT = 200;
 const POLL_FALLBACK_MS = 30_000;
 
 export type UseNotificationsDeps = {
@@ -100,7 +102,10 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
   const loadingMore = ref(false);
   const hasMore = ref(false);
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const sourceFilter: Ref<NotificationInboxSourceFilter> = ref('all');
+  /** Unfiltered unread total for the bell badge (independent of source tabs). */
+  const unreadCount = ref(0);
   const resolveNotificationStore = deps?.getNotificationStore ?? defaultGetNotificationStore;
   const onTips = deps?.onTips ?? defaultOnTips;
   const subscribeNotifications = deps?.subscribeNotifications ?? defaultSubscribeNotifications;
@@ -118,30 +123,61 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
   let refreshGeneration = 0;
   let sessionGeneration = 0;
 
-  const unreadCount = computed(() => rows.value.filter(row => row?.IsRead !== true).length);
+  async function refreshUnreadBadge(generation: number): Promise<void> {
+    if (!enabled()) {
+      if (generation === refreshGeneration) unreadCount.value = 0;
+      return;
+    }
+    try {
+      const unread = await runWithLoading({ silent: true }, () =>
+        getStore().SearchInbox({
+          unreadOnly: true,
+          fields: ['Id'],
+          limit: INBOX_MAX_LIMIT,
+        })
+      );
+      if (generation !== refreshGeneration) return;
+      unreadCount.value = unread.length;
+    } catch {
+      // Keep the last known badge count when the badge query fails.
+    }
+  }
 
-  async function refresh(): Promise<void> {
+  /**
+   * Reload the inbox list.
+   * `reset` (default) fetches one page; `preserve` keeps the already-loaded window
+   * for tip/poll sync so loadMore pages are not discarded.
+   */
+  async function refresh(opts?: { mode?: 'reset' | 'preserve' }): Promise<void> {
     const generation = ++refreshGeneration;
+    const mode = opts?.mode ?? 'reset';
     if (!enabled()) {
       if (generation !== refreshGeneration) return;
       rows.value = [];
       hasMore.value = false;
       error.value = null;
+      loadMoreError.value = null;
       loading.value = false;
       loadingMore.value = false;
+      await refreshUnreadBadge(generation);
       return;
     }
     loading.value = true;
     loadingMore.value = false;
     error.value = null;
+    loadMoreError.value = null;
+    const fetchLimit =
+      mode === 'preserve'
+        ? Math.min(Math.max(pageLimit, rows.value.length || pageLimit), INBOX_MAX_LIMIT)
+        : pageLimit;
     try {
       // Silent: background unread sync must not own global bar / slow-hint.
       const nextRows = await runWithLoading({ silent: true }, () =>
-        getStore().SearchInbox(buildSearchOptions(sourceFilter.value, pageLimit))
+        getStore().SearchInbox(buildSearchOptions(sourceFilter.value, fetchLimit))
       );
       if (generation !== refreshGeneration) return;
       rows.value = nextRows;
-      hasMore.value = nextRows.length >= pageLimit;
+      hasMore.value = nextRows.length >= fetchLimit;
     } catch (err) {
       if (generation !== refreshGeneration) return;
       rows.value = [];
@@ -150,6 +186,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     } finally {
       if (generation === refreshGeneration) loading.value = false;
     }
+    await refreshUnreadBadge(generation);
   }
 
   async function loadMore(): Promise<void> {
@@ -161,7 +198,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     }
     const generation = ++refreshGeneration;
     loadingMore.value = true;
-    error.value = null;
+    loadMoreError.value = null;
     try {
       const nextRows = await runWithLoading({ silent: true }, () =>
         getStore().SearchInbox(buildSearchOptions(sourceFilter.value, pageLimit, before))
@@ -171,7 +208,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
       hasMore.value = nextRows.length >= pageLimit;
     } catch (err) {
       if (generation !== refreshGeneration) return;
-      error.value = err instanceof Error ? err.message : String(err);
+      loadMoreError.value = err instanceof Error ? err.message : String(err);
     } finally {
       if (generation === refreshGeneration) loadingMore.value = false;
     }
@@ -181,7 +218,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     const normalized = normalizeSourceFilter(next);
     if (sourceFilter.value === normalized) return;
     sourceFilter.value = normalized;
-    await refresh();
+    await refresh({ mode: 'reset' });
   }
 
   async function markRead(notificationId: string): Promise<void> {
@@ -189,7 +226,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     if (!id || !enabled()) return;
     try {
       await runWithLoading({ silent: true }, () => getStore().MarkRead([id]));
-      await refresh();
+      await refresh({ mode: 'reset' });
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
     }
@@ -199,7 +236,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     if (!enabled()) return;
     try {
       await runWithLoading({ silent: true }, () => getStore().MarkAllRead());
-      await refresh();
+      await refresh({ mode: 'reset' });
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
     }
@@ -215,7 +252,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
   function startPollFallback(): void {
     stopPollFallback();
     pollTimer = setInterval(() => {
-      void refresh();
+      void refresh({ mode: 'preserve' });
     }, pollFallbackMs);
   }
 
@@ -237,7 +274,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
       await onTips(
         subscribeNotifications(signal),
         async () => {
-          await refresh();
+          await refresh({ mode: 'preserve' });
         },
         signal
       );
@@ -252,7 +289,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
 
   async function activate(): Promise<void> {
     const session = sessionGeneration;
-    await refresh();
+    await refresh({ mode: 'reset' });
     if (session !== sessionGeneration || !enabled()) return;
     void startTips();
   }
@@ -264,6 +301,8 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     rows.value = [];
     hasMore.value = false;
     error.value = null;
+    loadMoreError.value = null;
+    unreadCount.value = 0;
     loading.value = false;
     loadingMore.value = false;
   }
@@ -279,6 +318,7 @@ export function useNotifications(enabled: () => boolean, deps?: UseNotifications
     loadingMore,
     hasMore,
     error,
+    loadMoreError,
     sourceFilter,
     unreadCount,
     refresh,

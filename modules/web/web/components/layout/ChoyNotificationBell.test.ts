@@ -40,6 +40,7 @@ describe('NotificationBell', () => {
   const hasMore = ref(false);
   const sourceFilter = ref<'all' | 'comment' | 'chat'>('all');
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const unreadCount = ref(0);
   const refresh = fnRecorder(async () => undefined);
   const loadMore = fnRecorder(async () => undefined);
@@ -159,6 +160,7 @@ describe('NotificationBell', () => {
     hasMore.value = false;
     sourceFilter.value = 'all';
     error.value = null;
+    loadMoreError.value = null;
     unreadCount.value = 0;
     refresh.mockReset();
     loadMore.mockReset();
@@ -199,6 +201,7 @@ describe('NotificationBell', () => {
           loadingMore,
           hasMore,
           error,
+          loadMoreError,
           sourceFilter,
           unreadCount,
           refresh,
@@ -454,6 +457,10 @@ describe('NotificationBell', () => {
     expect(mounted.q('[data-test=notification-source-all]')).not.toBeNull();
     expect(mounted.q('[data-test=notification-source-comment]')).not.toBeNull();
     expect(mounted.q('[data-test=notification-source-chat]')).not.toBeNull();
+    expect(mounted.q('#notification-source-panel')?.getAttribute('role')).toBe('tabpanel');
+    expect(mounted.q('[data-test=notification-source-all]')?.getAttribute('aria-controls')).toBe(
+      'notification-source-panel',
+    );
 
     mounted.click('[data-test=notification-source-chat]');
     await flushPromises();
@@ -468,6 +475,15 @@ describe('NotificationBell', () => {
     hasMore.value = false;
     await nextTick();
     expect(mounted.q('[data-test=notification-load-more]')).toBeNull();
+
+    loadMoreError.value = 'page fail';
+    await nextTick();
+    expect(mounted.q('[data-test=notification-load-more-error]')?.textContent).toContain('page fail');
+    expect(mounted.q('[data-test=notification-load-more]')?.textContent).toContain('Retry');
+    loadMore.mockClear();
+    mounted.click('[data-test=notification-load-more]');
+    await flushPromises();
+    expect(loadMore.calls.length).toBe(1);
     mounted.unmount();
   });
 });

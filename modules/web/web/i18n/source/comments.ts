@@ -31,6 +31,7 @@ export default {
   notificationSourceComments: 'Comments',
   notificationSourceChat: 'Chat',
   loadMoreNotifications: 'Load more',
+  retryLoadMore: 'Retry',
   newNotification: 'New notification',
   updateOnRecord: 'Update on %s (%s)',
   postFailed: 'Failed to post comment',

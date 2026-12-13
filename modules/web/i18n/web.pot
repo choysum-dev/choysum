@@ -1958,6 +1958,11 @@ msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
 msgstr ""
 
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Retry"
+msgstr ""
+
 #: web/components/layout/ChoyPageIoMenu.vue:147
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Customize export fields"

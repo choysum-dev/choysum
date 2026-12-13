@@ -62,6 +62,7 @@ SPDX-License-Identifier: Apache-2.0
           <button
             v-for="tab in sourceTabs"
             :key="tab.value"
+            :id="`notification-source-tab-${tab.value}`"
             type="button"
             role="tab"
             class="rounded px-2 py-1 text-xs"
@@ -71,52 +72,72 @@ SPDX-License-Identifier: Apache-2.0
                 : 'text-muted-foreground hover:bg-muted/60'
             "
             :aria-selected="sourceFilter === tab.value"
+            aria-controls="notification-source-panel"
             :data-test="`notification-source-${tab.value}`"
             @click="() => void setSourceFilter(tab.value)"
           >
             {{ tab.label }}
           </button>
         </div>
-        <div v-if="loading" class="flex justify-center p-3">
-          <ChoySpinner :label="_t('Loading...')" />
-        </div>
-        <div v-else-if="error" class="p-3 text-sm text-destructive">{{ error }}</div>
-        <ChoyEmpty
-          v-else-if="rows.length === 0"
-          class="w-full border-none p-3"
-          :description="_t('No notifications')"
-        />
-        <template v-else>
-          <ChoyAction
-            v-for="row in rows"
-            :key="String(row.Id)"
-            as="menu-item"
-            :class="row.IsRead !== true ? 'is-unread bg-primary/10' : undefined"
-            @execute="() => handleItemClick(row)"
-          >
-            <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
-              <ItemContent>
-                <ItemTitle>{{ titleFor(row) }}</ItemTitle>
-                <ItemDescription>
-                  {{ metaFor(row) }}
-                </ItemDescription>
-              </ItemContent>
-            </Item>
-          </ChoyAction>
-          <div v-if="hasMore" class="border-t border-border p-2">
-            <ChoyAction
-              as="button"
-              size="sm"
-              variant="ghost"
-              class="w-full"
-              data-test="notification-load-more"
-              :disabled="loadingMore"
-              @execute="() => void loadMore()"
-            >
-              {{ loadingMore ? _t('Loading...') : _t('Load more') }}
-            </ChoyAction>
+        <div
+          id="notification-source-panel"
+          role="tabpanel"
+          :aria-labelledby="`notification-source-tab-${sourceFilter}`"
+        >
+          <div v-if="loading" class="flex justify-center p-3">
+            <ChoySpinner :label="_t('Loading...')" />
           </div>
-        </template>
+          <div v-else-if="error" class="p-3 text-sm text-destructive">{{ error }}</div>
+          <ChoyEmpty
+            v-else-if="rows.length === 0"
+            class="w-full border-none p-3"
+            :description="_t('No notifications')"
+          />
+          <template v-else>
+            <ChoyAction
+              v-for="row in rows"
+              :key="String(row.Id)"
+              as="menu-item"
+              :class="row.IsRead !== true ? 'is-unread bg-primary/10' : undefined"
+              @execute="() => handleItemClick(row)"
+            >
+              <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
+                <ItemContent>
+                  <ItemTitle>{{ titleFor(row) }}</ItemTitle>
+                  <ItemDescription>
+                    {{ metaFor(row) }}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            </ChoyAction>
+            <div v-if="hasMore || loadMoreError" class="border-t border-border p-2">
+              <div
+                v-if="loadMoreError"
+                class="mb-1 px-1 text-center text-xs text-destructive"
+                data-test="notification-load-more-error"
+              >
+                {{ loadMoreError }}
+              </div>
+              <ChoyAction
+                as="button"
+                size="sm"
+                variant="ghost"
+                class="w-full"
+                data-test="notification-load-more"
+                :disabled="loadingMore"
+                @execute="() => void loadMore()"
+              >
+                {{
+                  loadingMore
+                    ? _t('Loading...')
+                    : loadMoreError
+                      ? _t('Retry')
+                      : _t('Load more')
+                }}
+              </ChoyAction>
+            </div>
+          </template>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>
@@ -188,6 +209,7 @@ const {
   loadingMore,
   hasMore,
   error,
+  loadMoreError,
   sourceFilter,
   unreadCount: inboxUnreadCount,
   refresh,
