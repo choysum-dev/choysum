@@ -2305,11 +2305,9 @@ async function onSubmitCreateChannel(): Promise<void> {
       },
       isCurrent
     );
+    // Only close this submission's form. A superseded request must not dismiss a
+    // create form the user reopened while the first Create was still in flight.
     if (ok && isCurrent()) closeCreateChannel();
-    else if (!isCurrent()) {
-      // Creation may have succeeded after navigation; keep the form dismissed.
-      showCreateChannel.value = false;
-    }
   } catch {
     // error ref already set by controller
   }
