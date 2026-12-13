@@ -89,7 +89,7 @@ const { _t } = createTranslate('web', {
 });
 
 const caps = useReactiveCollaborationCaps();
-const showAttachmentSlot = computed(() => caps.value.document);
+const showAttachmentSlot = computed(() => caps.value.document && props.variant === 'thread');
 
 const draftId = props.variant === 'discussion' ? 'chat-comment-draft' : 'chat-draft';
 const draftName = draftId;

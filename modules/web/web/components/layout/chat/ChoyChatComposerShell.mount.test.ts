@@ -91,8 +91,8 @@ describe('ChoyChatComposerShell mount', () => {
     wrapper.unmount();
   });
 
-  test('discussion variant and document attachment slot', async () => {
-    const wrapper = mountApp(ChoyChatComposerShell as any, {
+  test('discussion hides attachment slot; thread shows it when document cap is on', async () => {
+    const discussion = mountApp(ChoyChatComposerShell as any, {
       props: {
         variant: 'discussion',
         modelValue: '',
@@ -110,10 +110,31 @@ describe('ChoyChatComposerShell mount', () => {
       },
     });
     await flushPromises();
-    expect(wrapper.q('[data-test=chat-comment-draft]')).not.toBeNull();
-    expect(wrapper.q('[data-testid=chat-attach-slot]')).not.toBeNull();
-    const send = wrapper.q('[data-test=chat-comment-send]') as HTMLButtonElement | null;
+    expect(discussion.q('[data-test=chat-comment-draft]')).not.toBeNull();
+    expect(discussion.q('[data-testid=chat-attach-slot]')).toBeNull();
+    discussion.unmount();
+
+    const thread = mountApp(ChoyChatComposerShell as any, {
+      props: {
+        variant: 'thread',
+        modelValue: '',
+        posting: true,
+      },
+      on: {
+        'onUpdate:modelValue': () => {},
+        onSubmit: () => {},
+      },
+      provide: {
+        [CollaborationCapsKey]: { message: true, chat: true, audit: false, document: true },
+      },
+      slots: {
+        attachments: () => h('span', { 'data-testid': 'chat-attach-slot' }, 'attach'),
+      },
+    });
+    await flushPromises();
+    expect(thread.q('[data-testid=chat-attach-slot]')).not.toBeNull();
+    const send = thread.q('[data-test=chat-send]') as HTMLButtonElement | null;
     expect(send?.disabled).toBe(true);
-    wrapper.unmount();
+    thread.unmount();
   });
 });
