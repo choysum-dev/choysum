@@ -161,6 +161,49 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
   }
 });
 
+test('NotificationListView action buttons invoke inbox handlers', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  inbox.hasMore.value = true;
+  inbox.unreadCount.value = 1;
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    inbox.rows.value = [
+      {
+        Id: 'n-click',
+        BodyPreview: 'Click me',
+        IsRead: false,
+        CreatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    await flushPromises();
+    mounted.click('[data-test="notification-mark-all-read"]');
+    await flushPromises();
+    expect(inbox.markAllRead.calls.length).toBe(1);
+
+    const state = mounted.setupState() || {};
+    await state.loadMore?.();
+    await flushPromises();
+    expect(inbox.loadMore.calls.length).toBe(1);
+
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView bindInboxAuth tolerates missing auth store', async () => {
   installChromeStubs();
   const inbox = makeInbox();
@@ -254,6 +297,100 @@ test('NotificationListView auth subscribe toggles activate and deactivate', asyn
     expect(inbox.activate.calls.length).toBeGreaterThan(activateBefore);
   } finally {
     mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView bindInboxAuth discards stale bind when caps drop during subscribe', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const caps = reactive({
+    message: true,
+    chat: true,
+    audit: false,
+    document: false,
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+  auth.$subscribe = (cb: () => void) => {
+    caps.message = false;
+    return () => undefined;
+  };
+
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: caps,
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(inbox.deactivate.calls.length).toBeGreaterThan(0);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView auth subscribe ignores events after unbind and when auth unchanged', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const caps = reactive({
+    message: true,
+    chat: true,
+    audit: false,
+    document: false,
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  let subscribeCb: (() => void) | undefined;
+  auth.$subscribe = (cb: () => void) => {
+    subscribeCb = cb;
+    return () => undefined;
+  };
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: caps,
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const activateCount = inbox.activate.calls.length;
+    subscribeCb?.();
+    expect(inbox.activate.calls.length).toBe(activateCount);
+
+    caps.message = false;
+    await flushPromises();
+    const deactivateCount = inbox.deactivate.calls.length;
+    subscribeCb?.();
+    expect(inbox.deactivate.calls.length).toBe(deactivateCount);
+
+    mounted.unmount();
+    await flushPromises();
+    const deactivateAfterUnmount = inbox.deactivate.calls.length;
+    subscribeCb?.();
+    expect(inbox.deactivate.calls.length).toBe(deactivateAfterUnmount);
+  } finally {
     restoreChromeStubs();
   }
 });

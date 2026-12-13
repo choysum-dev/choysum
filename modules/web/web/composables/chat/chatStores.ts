@@ -91,6 +91,18 @@ type ChannelMemberStoreLike = {
   MarkAllSeen?: () => Promise<number>;
 };
 
+export type ChannelMemberRosterStore = ChannelMemberStoreLike & {
+  ListChannelMembers?: (
+    req: { ChannelId: string; Limit?: number },
+    fields?: readonly string[]
+  ) => Promise<ChatMemberRow[]>;
+};
+
+/** Narrows the channel member store for optional ListChannelMembers RPC. */
+export function asChannelMemberRosterStore(store: ChannelMemberStoreLike): ChannelMemberRosterStore {
+  return store as ChannelMemberRosterStore;
+}
+
 type MessageStoreLike = {
   Post: (req: PostMessageReq, fields?: readonly string[]) => Promise<ChatMessageRow>;
   SearchByRecord: (

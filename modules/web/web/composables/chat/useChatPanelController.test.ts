@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ref } from 'vue';
+import { asChannelMemberRosterStore } from './chatStores';
 import { useChatPanelController, CHANNEL_HOST, THREAD_PAGE_LIMIT } from './useChatPanelController';
 import { THREAD_MAX_LIMIT } from './chatThreadPaging';
 
@@ -2058,7 +2059,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
     channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
     messages: page,
   });
-  let releaseOlder: ((rows: unknown[]) => void) | undefined;
+  let releaseNewest: ((rows: unknown[]) => void) | undefined;
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -2071,24 +2072,24 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
         _fields?: unknown,
         opts?: { before?: unknown }
       ) => {
-        if (opts?.before) {
-          return new Promise(resolve => {
-            releaseOlder = resolve as (rows: unknown[]) => void;
-          });
-        }
-        return page;
+        if (opts?.before) return [olderRow];
+        return new Promise(resolve => {
+          releaseNewest = resolve as (rows: unknown[]) => void;
+        });
       },
     };
   }) as any;
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
-  const pending = ctrl.loadOlderMessages();
+  const pendingOlder = ctrl.loadOlderMessages();
+  await pendingOlder;
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
+  const pendingRefresh = ctrl.refreshThread({ background: true });
   await Promise.resolve();
-  expect(ctrl.loadingOlder.value).toBe(true);
-  await ctrl.refreshThread({ background: true });
-  releaseOlder?.([olderRow]);
-  await pending;
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
+  releaseNewest?.(page);
+  await pendingRefresh;
   expect(ctrl.loadingOlder.value).toBe(false);
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(['older-1', ...page.map(row => row.Id)]);
 });
@@ -2529,6 +2530,14 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(2);
   expect(await kickCtrl.kickFromChannel('u2')).toBe(true);
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
+});
+
+test('asChannelMemberRosterStore preserves the underlying store reference', () => {
+  const store = {
+    Search: async () => [],
+    UpdateById: async () => ({ Id: 'm1' }),
+  };
+  expect(asChannelMemberRosterStore(store)).toBe(store);
 });
 
 test('useChatPanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {

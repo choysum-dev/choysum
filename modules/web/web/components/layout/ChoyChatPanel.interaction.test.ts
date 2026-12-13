@@ -2198,6 +2198,7 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
       expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/member/i);
       expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
       expect(wrapper.q('[data-test="chat-kick-u2"]')).toBeNull();
 

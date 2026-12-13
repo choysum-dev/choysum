@@ -87,7 +87,7 @@ SPDX-License-Identifier: Apache-2.0
             type="button"
             class="w-full rounded-md border-0 bg-transparent px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
             data-test="notification-load-more"
-            :disabled="loadingMore"
+            :disabled="loadMoreDisabled"
             @click="() => void loadMore()"
           >
             {{
@@ -105,7 +105,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, unref, watch } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
 import {
   useInjectedNotifications,
@@ -147,6 +147,8 @@ const {
   activate,
   deactivate,
 } = inbox;
+
+const loadMoreDisabled = computed(() => unref(loadingMore));
 
 const sourceTabs = computed((): Array<{ value: NotificationInboxSourceFilter; label: string }> => [
   { value: 'all', label: _t('All') },

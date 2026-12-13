@@ -3,6 +3,7 @@
 
 import { computed, ref, unref, type MaybeRef, type Ref } from 'vue';
 import {
+  asChannelMemberRosterStore,
   getChatChannelMemberStore,
   getChatChannelStore,
   getChatMessageStore,
@@ -43,17 +44,6 @@ const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const
 const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
-
-type ChannelMemberRosterStore = {
-  ListChannelMembers?: (
-    req: { ChannelId: string; Limit?: number },
-    fields?: readonly string[]
-  ) => Promise<ChatMemberRow[]>;
-  Search: (
-    condition: { And: Array<[string, string, string]> },
-    opts?: { fields?: readonly string[]; limit?: number; orderBy?: { field: string; order: string } }
-  ) => Promise<ChatMemberRow[]>;
-};
 
 export type ChatMemberRole = 'owner' | 'member';
 
@@ -772,7 +762,6 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
     // Background tips only need the newest page; reconcile into retained history.
     const fetchLimit = THREAD_PAGE_LIMIT;
-    const previous = background ? messages.value.slice() : [];
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
@@ -781,9 +770,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       const nextRows = Array.isArray(rows) ? rows : [];
       if (background) {
-        // Keep the caller's hasOlder: a full newest page must not re-enable load-older
-        // after the user already reached the start of the thread.
-        messages.value = reconcileNewestIntoHistory(nextRows, previous);
+        // Merge against live messages so rows prepended by loadOlder during this fetch stay loaded.
+        messages.value = reconcileNewestIntoHistory(nextRows, messages.value);
       } else {
         messages.value = nextRows;
         hasOlder.value = nextRows.length >= fetchLimit;
@@ -1254,7 +1242,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
     const memberStore = getChatChannelMemberStore(options.deps);
-    const rosterStore = memberStore as ChannelMemberRosterStore;
+    const rosterStore = asChannelMemberRosterStore(memberStore);
     const listRoster = rosterStore.ListChannelMembers;
     const rows = listRoster
       ? await listRoster({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
