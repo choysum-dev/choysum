@@ -2202,3 +2202,142 @@ test('useChatPanelController: invite/leave/kick gate on channel type and role', 
   expect(ctrl.selectedChannelId.value).toBe('');
   expect(ctrl.sessions.value.some(item => item.channelId === 'c-group')).toBe(false);
 });
+
+test('useChatPanelController: lifecycle edge cases cover guards and errors', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      {
+        Id: 'm1',
+        ChannelId: 'c-group',
+        UserId: 'u1',
+        Role: 'owner',
+        LastSeenMessageId: '',
+        DisplayName: 'me',
+      },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 1,
+      },
+    ],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+    ],
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+
+  expect(await ctrl.createChannel({ name: '   ', channelType: 'channel' })).toBe(false);
+  expect(ctrl.error.value).toMatch(/name/i);
+  expect(await ctrl.inviteToChannel(['u2'])).toBe(false);
+  expect(ctrl.error.value).toMatch(/open channel/i);
+  expect(await ctrl.loadChannelMembers('')).toEqual([]);
+
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c-group');
+  expect(await ctrl.inviteToChannel(['  '])).toBe(false);
+  expect(ctrl.error.value).toMatch(/at least one/i);
+  expect(await ctrl.kickFromChannel('')).toBe(false);
+  expect(ctrl.error.value).toMatch(/Select a member/i);
+  expect(await ctrl.kickFromChannel('u1')).toBe(false);
+  expect(ctrl.error.value).toMatch(/yourself/i);
+
+  // createChannel retries selectSession once when the first membership list misses.
+  let hideCreatedOnce = false;
+  const baseStore = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName === 'message.Channel') {
+      const create = store.CreateChannel;
+      return {
+        ...store,
+        CreateChannel: async (req: any) => {
+          const row = await create(req);
+          hideCreatedOnce = true;
+          return row;
+        },
+      };
+    }
+    if (modelName === 'message.ChannelMember') {
+      return {
+        ...store,
+        Search: async (condition: any, options?: any) => {
+          const rows = await store.Search(condition, options);
+          if (!hideCreatedOnce) return rows;
+          hideCreatedOnce = false;
+          return rows.filter((row: any) => String(row.ChannelId) !== 'c-created');
+        },
+      };
+    }
+    return store;
+  }) as any;
+  const retryCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  expect(await retryCtrl.createChannel({ name: 'Retry', channelType: 'channel' })).toBe(true);
+  expect(retryCtrl.selectedChannelId.value).toBe('c-created');
+
+  // Error paths stringify failures from Create/Invite/Leave/Kick.
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName !== 'message.Channel') return store;
+    return {
+      ...store,
+      CreateChannel: async () => {
+        throw 'create-boom';
+      },
+      Invite: async () => {
+        throw new Error('invite-boom');
+      },
+      Leave: async () => {
+        throw new Error('leave-boom');
+      },
+      Kick: async () => {
+        throw new Error('kick-boom');
+      },
+    };
+  }) as any;
+  const boom = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await boom.refreshSessions();
+  await boom.selectSession('c-group');
+  let createErr: unknown;
+  try {
+    await boom.createChannel({ name: 'X', channelType: 'group' });
+  } catch (err) {
+    createErr = err;
+  }
+  expect(createErr).toBe('create-boom');
+  expect(boom.error.value).toBe('create-boom');
+  let inviteErr: unknown;
+  try {
+    await boom.inviteToChannel(['u2']);
+  } catch (err) {
+    inviteErr = err;
+  }
+  expect(String(inviteErr)).toContain('invite-boom');
+  expect(boom.error.value).toBe('invite-boom');
+  let leaveErr: unknown;
+  try {
+    await boom.leaveChannel();
+  } catch (err) {
+    leaveErr = err;
+  }
+  expect(String(leaveErr)).toContain('leave-boom');
+  expect(boom.error.value).toBe('leave-boom');
+  // Re-select after leave failure left selection intact.
+  await boom.selectSession('c-group');
+  let kickErr: unknown;
+  try {
+    await boom.kickFromChannel('u2');
+  } catch (err) {
+    kickErr = err;
+  }
+  expect(String(kickErr)).toContain('kick-boom');
+  expect(boom.error.value).toBe('kick-boom');
+});

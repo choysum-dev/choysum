@@ -2194,4 +2194,81 @@ describe('ChoyChatPanel interaction', () => {
       restore();
     }
   });
+
+  test('lifecycle UI covers toggles, escape, section switch, and members errors', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+
+      state.onSelectPanelSection('channels');
+      await state.openCreateChannel();
+      await flushPromises();
+      expect(state.showCreateChannel).toBe(true);
+      state.toggleCreateMember('u2');
+      expect(state.createMemberIds).toEqual(['u2']);
+      state.toggleCreateMember('u2');
+      expect(state.createMemberIds).toEqual([]);
+      state.toggleCreateMember('  ');
+      expect(state.createMemberIds).toEqual([]);
+      const escapeEvent = {
+        key: 'Escape',
+        preventDefault() {},
+        stopPropagation() {},
+      };
+      state.onPanelKeydown(escapeEvent);
+      expect(state.showCreateChannel).toBe(false);
+
+      await state.openCreateChannel();
+      state.onSelectPanelSection('chats');
+      expect(state.showCreateChannel).toBe(false);
+      state.onSelectPanelSection('channels');
+
+      await state.selectSession('c2');
+      await flushPromises();
+      await state.openInvitePanel();
+      await flushPromises();
+      state.onInviteQueryInput('bob');
+      await flushPromises();
+      // Flush the debounced peer search timer.
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await flushPromises();
+      state.toggleInviteMember('u2');
+      expect(state.inviteMemberIds).toEqual(['u2']);
+      state.toggleInviteMember('u2');
+      expect(state.inviteMemberIds).toEqual([]);
+      state.toggleInviteMember('');
+      expect(state.inviteMemberIds).toEqual([]);
+      state.onPanelKeydown(escapeEvent);
+      expect(state.showInvitePanel).toBe(false);
+
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(state.showMembersPanel).toBe(true);
+      await state.toggleMembersPanel();
+      expect(state.showMembersPanel).toBe(false);
+
+      // Members load failure surfaces composer error.
+      const g = globalThis as any;
+      const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+      const originalSearch = memberStore.Search.bind(memberStore);
+      memberStore.Search = async (condition: any, options?: any) => {
+        const onlyChannel =
+          Array.isArray(condition?.And) &&
+          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'ChannelId') &&
+          !condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId');
+        if (onlyChannel) throw new Error('members-boom');
+        return originalSearch(condition, options);
+      };
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(state.composerError).toContain('members-boom');
+      expect(state.channelMembers).toEqual([]);
+      memberStore.Search = originalSearch;
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
 });
