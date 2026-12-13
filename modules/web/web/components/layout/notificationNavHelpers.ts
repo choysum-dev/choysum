@@ -47,8 +47,8 @@ export async function markNotificationReadBestEffort(
 }
 
 /**
- * Bell item click: open the record first, then fire-and-forget mark-read.
- * Returns whether a navigation attempt was made (router + model/resId present).
+ * Open a notification target (Channel → Chat panel, else business Form), then
+ * fire-and-forget mark-read. Returns whether a navigation attempt was made.
  */
 export function handleNotificationItemClick(args: {
   row: NotificationRow;

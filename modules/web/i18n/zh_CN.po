@@ -1536,7 +1536,7 @@ msgctxt "web/components/internal/TimePicker"
 msgid "Select time"
 msgstr "选择时间"
 
-#: web/components/layout/ChoyChatPanel.vue:498
+#: web/components/layout/ChoyChatPanel.vue:499
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "%s h ago"
 msgstr "%s 小时前"
@@ -1546,12 +1546,12 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "%s members"
 msgstr "%s 位成员"
 
-#: web/components/layout/ChoyChatPanel.vue:497
+#: web/components/layout/ChoyChatPanel.vue:498
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "%s min ago"
 msgstr "%s 分钟前"
 
-#: web/components/layout/ChoyChatPanel.vue:240
+#: web/components/layout/ChoyChatPanel.vue:241
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "%s unread chats"
 msgstr "%s 条未读聊天"
@@ -1586,7 +1586,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/layout/ChoyChatPanel.vue:137 web/components/layout/ChoyChatPanel.vue:221
+#: web/components/layout/ChoyChatPanel.vue:137 web/components/layout/ChoyChatPanel.vue:222
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Channel"
 msgstr "频道"
@@ -1611,7 +1611,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Channels you belong to show up here."
 msgstr "你加入的频道会显示在这里。"
 
-#: web/components/layout/ChoyChatPanel.vue:15 web/components/layout/ChoyChatPanel.vue:239 web/components/layout/ChoyChatPanel.vue:31
+#: web/components/layout/ChoyChatPanel.vue:15 web/components/layout/ChoyChatPanel.vue:240 web/components/layout/ChoyChatPanel.vue:31
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Chat"
 msgstr "聊天"
@@ -1636,7 +1636,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr "会话"
 
-#: web/components/layout/ChoyChatPanel.vue:1196
+#: web/components/layout/ChoyChatPanel.vue:1197
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr "会话不可用"
@@ -1651,7 +1651,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Creating…"
 msgstr "创建中…"
 
-#: web/components/layout/ChoyChatPanel.vue:219
+#: web/components/layout/ChoyChatPanel.vue:220
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Direct"
 msgstr "私聊"
@@ -1661,7 +1661,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Filter conversations…"
 msgstr "筛选会话…"
 
-#: web/components/layout/ChoyChatPanel.vue:144 web/components/layout/ChoyChatPanel.vue:220
+#: web/components/layout/ChoyChatPanel.vue:144 web/components/layout/ChoyChatPanel.vue:221
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Group"
 msgstr "群组"
@@ -1671,7 +1671,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Invite"
 msgstr "邀请"
 
-#: web/components/layout/ChoyChatPanel.vue:496
+#: web/components/layout/ChoyChatPanel.vue:497
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr "刚刚"
@@ -1736,7 +1736,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No matching conversations"
 msgstr "无匹配会话"
 
-#: web/components/layout/ChoyChatPanel.vue:282 web/components/layout/ChoyChatPanel.vue:876
+#: web/components/layout/ChoyChatPanel.vue:282 web/components/layout/ChoyChatPanel.vue:877
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No messages yet"
 msgstr "暂无消息"
@@ -1796,7 +1796,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Type a name or username to find a teammate"
 msgstr "输入姓名或用户名查找同事"
 
-#: web/components/layout/ChoyChatPanel.vue:555 web/components/layout/ChoyChatPanel.vue:867
+#: web/components/layout/ChoyChatPanel.vue:556 web/components/layout/ChoyChatPanel.vue:868
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Unknown"
 msgstr "未知"
@@ -1816,7 +1816,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You cannot start a chat with yourself"
 msgstr "不能与自己发起聊天"
 
-#: web/components/layout/ChoyChatPanel.vue:879
+#: web/components/layout/ChoyChatPanel.vue:880
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You: "
 msgstr "我："
@@ -1885,56 +1885,6 @@ msgstr "首页"
 msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr "菜单"
-
-#: web/components/layout/ChoyNotificationBell.vue:80
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "All"
-msgstr "全部"
-
-#: web/components/layout/ChoyNotificationBell.vue:82
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Chat"
-msgstr "聊天"
-
-#: web/components/layout/ChoyNotificationBell.vue:81
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Comments"
-msgstr "评论"
-
-#: web/components/layout/ChoyNotificationBell.vue:64
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Load more"
-msgstr "加载更多"
-
-#: web/components/layout/ChoyNotificationBell.vue:39 web/components/layout/ChoyNotificationBell.vue:61
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Loading..."
-msgstr "加载中..."
-
-#: web/components/layout/ChoyNotificationBell.vue:25
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Mark all read"
-msgstr "全部标为已读"
-
-#: web/components/layout/ChoyNotificationBell.vue:42
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "No notifications"
-msgstr "暂无通知"
-
-#: web/components/layout/ChoyNotificationBell.vue:28
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Notification source"
-msgstr "通知来源"
-
-#: web/components/layout/ChoyNotificationBell.vue:16 web/components/layout/ChoyNotificationBell.vue:23
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Notifications"
-msgstr "通知"
-
-#: web/components/layout/ChoyNotificationBell.vue:63
-msgctxt "web/components/layout/ChoyNotificationBell"
-msgid "Retry"
-msgstr "重试"
 
 #: web/components/layout/ChoyPageIoMenu.vue:147
 msgctxt "web/components/layout/ChoyPageIoMenu"
@@ -2086,12 +2036,12 @@ msgctxt "web/components/layout/chat/ChoyChatBubbleList"
 msgid "Say hello to start the thread."
 msgstr "打个招呼开始对话吧。"
 
-#: web/components/layout/chat/ChoyChatBubbleList.vue:75 web/components/layout/chat/ChoyChatBubbleList.vue:77
+#: web/components/layout/chat/ChoyChatBubbleList.vue:83 web/components/layout/chat/ChoyChatBubbleList.vue:85
 msgctxt "web/components/layout/chat/ChoyChatBubbleList"
 msgid "Today"
 msgstr "今天"
 
-#: web/components/layout/chat/ChoyChatBubbleList.vue:76
+#: web/components/layout/chat/ChoyChatBubbleList.vue:84
 msgctxt "web/components/layout/chat/ChoyChatBubbleList"
 msgid "Yesterday"
 msgstr "昨天"
@@ -4556,8 +4506,48 @@ msgstr "用户"
 #~ msgstr "重试"
 
 #~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "All"
+#~ msgstr "全部"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Chat"
+#~ msgstr "聊天"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Comments"
+#~ msgstr "评论"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Load more"
+#~ msgstr "加载更多"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Loading..."
+#~ msgstr "加载中..."
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Mark all read"
+#~ msgstr "全部标为已读"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
 #~ msgid "New notification"
 #~ msgstr "新通知"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "No notifications"
+#~ msgstr "暂无通知"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Notification source"
+#~ msgstr "通知来源"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Notifications"
+#~ msgstr "通知"
+
+#~ msgctxt "web/components/layout/ChoyNotificationBell"
+#~ msgid "Retry"
+#~ msgstr "重试"
 
 #~ msgctxt "web/components/layout/ChoyNotificationBell"
 #~ msgid "Update on %s (%s)"

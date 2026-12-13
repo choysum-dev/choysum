@@ -14,7 +14,7 @@ import {
   markNotificationReadBestEffort,
   openNotificationRecord,
   tryResolveVueRouter,
-} from './choyNotificationBellHelpers';
+} from './notificationNavHelpers';
 
 const t = (src: string, ...args: unknown[]) => {
   if (src === 'Update on %s (%s)') return `Update on ${args[0]} (${args[1]})`;
@@ -22,7 +22,7 @@ const t = (src: string, ...args: unknown[]) => {
   return src;
 };
 
-describe('choyNotificationBellHelpers', () => {
+describe('notificationNavHelpers', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     clearModelRouteIndex();

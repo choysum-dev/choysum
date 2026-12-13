@@ -1088,7 +1088,7 @@ import {
   syncModelRouteIndexFromRouter,
 } from '@/web/web/navigation/modelRouteIndex';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
-import { tryResolveVueRouter } from './choyNotificationBellHelpers';
+import { tryResolveVueRouter } from './notificationNavHelpers';
 import type { DetailPathTarget } from '@/web/web/navigation/detailPath';
 import { getFollowerStore, getNotificationStore } from '@/web/web/composables/comments/commentsStores';
 import type { DiscussionRow } from '@/message/service/models/follower';
