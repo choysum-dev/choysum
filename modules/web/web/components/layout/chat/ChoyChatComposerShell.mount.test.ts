@@ -72,6 +72,20 @@ describe('ChoyChatComposerShell mount', () => {
     expect(next).toBe('typed');
     modelState.onModelValueUpdate?.(null);
     expect(next).toBe('');
+    let submitClicks = 0;
+    const submitTracked = mountApp(ChoyChatComposerShell as any, {
+      props: { variant: 'discussion', modelValue: 'go' },
+      on: {
+        'onUpdate:modelValue': () => {},
+        onSubmit: () => {
+          submitClicks += 1;
+        },
+      },
+    });
+    await flushPromises();
+    (submitTracked.setupState() as { onSubmitClick?: () => void }).onSubmitClick?.();
+    expect(submitClicks).toBe(1);
+    submitTracked.unmount();
     modelTracked.unmount();
     tracked.unmount();
     wrapper.unmount();

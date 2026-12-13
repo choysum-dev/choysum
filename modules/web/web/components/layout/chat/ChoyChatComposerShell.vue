@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <div class="border-t border-border/70 p-3">
-    <form class="w-full" @submit.prevent="emit('submit')">
+    <form class="w-full" @submit.prevent="onSubmitClick">
       <div
         class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5"
         :class="
@@ -62,6 +62,7 @@ import Button from '../../vendor/ui/button/Button.vue';
 import Textarea from '../../vendor/ui/textarea/Textarea.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
+import { resolveChatDraftFocusable } from './chatDraftFocus';
 
 const props = defineProps<{
   variant: 'discussion' | 'thread';
@@ -79,6 +80,10 @@ function onModelValueUpdate(value: string | number | null | undefined): void {
   emit('update:modelValue', String(value ?? ''));
 }
 
+function onSubmitClick(): void {
+  emit('submit');
+}
+
 const { _t } = createTranslate('web', {
   scope: 'web/components/layout/chat/ChoyChatComposerShell',
 });
@@ -93,21 +98,9 @@ const sendTestId = props.variant === 'discussion' ? 'chat-comment-send' : 'chat-
 const hintTestId = props.variant === 'discussion' ? 'chat-comment-send-hint' : 'chat-send-hint';
 const draftRef = ref<unknown>(null);
 
-function resolveFocusable(raw: unknown, fallbackSelector: string): HTMLElement | null {
-  const host = raw && typeof raw === 'object' && '$el' in raw ? (raw as { $el?: unknown }).$el : raw;
-  const tag =
-    host && typeof host === 'object' ? String((host as { tagName?: unknown }).tagName || '').toUpperCase() : '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return host as HTMLElement;
-  const el = host && typeof host === 'object' && 'querySelector' in host ? (host as HTMLElement) : null;
-  const nested =
-    (el?.querySelector?.('input, textarea') as HTMLElement | null) ||
-    (document.querySelector(fallbackSelector) as HTMLElement | null);
-  return nested;
-}
-
 async function focusDraft(): Promise<void> {
   await nextTick();
-  resolveFocusable(draftRef.value, `[data-test=${draftTestId}]`)?.focus();
+  resolveChatDraftFocusable(draftRef.value, `[data-test=${draftTestId}]`)?.focus();
 }
 
 function onDraftKeydown(event: KeyboardEvent): void {
