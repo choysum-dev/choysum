@@ -2319,6 +2319,7 @@ describe('ChoyChatPanel interaction', () => {
         await flushPromises();
         expect(state.loadingChannelMembers).toBe(true);
         expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+        expect(wrapper.q('[data-test="chat-members-panel"]')?.textContent || '').toMatch(/Loading/i);
         releaseList([]);
         await pending;
         await flushPromises();

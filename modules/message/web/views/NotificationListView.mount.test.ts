@@ -228,6 +228,41 @@ test('NotificationListView skips bind when message cap is off', async () => {
   }
 });
 
+test('NotificationListView titleFor uses model and resId when preview is empty', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  inbox.rows.value = [
+    {
+      Id: 'n-model',
+      Model: 'task.Task',
+      ResId: 'T9',
+      IsRead: true,
+      CreatedAt: '2026-01-05T00:00:00.000Z',
+    },
+  ];
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const text = mounted.q('[data-test="notification-row-n-model"]')?.textContent || '';
+    expect(text).toMatch(/task\.Task/);
+    expect(text).toMatch(/T9/);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView titleFor falls back to generic label without preview', async () => {
   installChromeStubs();
   const inbox = makeInbox();
