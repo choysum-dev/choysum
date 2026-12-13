@@ -2059,6 +2059,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
     messages: page,
   });
   let releaseNewest: ((rows: unknown[]) => void) | undefined;
+  let holdNewestRefresh = false;
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -2072,6 +2073,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
         opts?: { before?: unknown }
       ) => {
         if (opts?.before) return [olderRow];
+        if (!holdNewestRefresh) return page;
         return new Promise(resolve => {
           releaseNewest = resolve as (rows: unknown[]) => void;
         });
@@ -2084,6 +2086,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
   const pendingOlder = ctrl.loadOlderMessages();
   await pendingOlder;
   expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
+  holdNewestRefresh = true;
   const pendingRefresh = ctrl.refreshThread({ background: true });
   await Promise.resolve();
   expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
