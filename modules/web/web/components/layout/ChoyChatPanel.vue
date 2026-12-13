@@ -755,135 +755,27 @@ SPDX-License-Identifier: Apache-2.0
             class="min-h-0 flex-1 overflow-y-auto px-3 py-3"
             data-test="chat-comment-messages"
           >
-            <div v-if="loadingDiscussionThread" class="flex justify-center py-6">
-              <ChoySpinner :label="_t('Loading...')" />
-            </div>
-            <p
-              v-else-if="discussionMessages.length === 0"
-              class="m-0 py-6 text-center text-xs text-muted-foreground"
-            >
-              {{ _t('No messages yet') }}
-            </p>
-            <div v-else class="flex flex-col gap-3">
-              <div
-                v-if="discussionHasOlder || discussionLoadMoreError"
-                class="flex flex-col items-center gap-1 py-1"
-                data-test="chat-comment-load-older"
-              >
-                <p
-                  v-if="discussionLoadMoreError"
-                  class="m-0 text-center text-xs text-destructive"
-                  data-test="chat-comment-load-older-error"
-                >
-                  {{ discussionLoadMoreError }}
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  class="h-7 text-xs"
-                  data-test="chat-comment-load-older-btn"
-                  :disabled="discussionLoadingOlder"
-                  @click="() => void loadOlderDiscussionMessages()"
-                >
-                  {{
-                    discussionLoadingOlder
-                      ? _t('Loading...')
-                      : discussionLoadMoreError
-                        ? _t('Retry')
-                        : _t('Load earlier messages')
-                  }}
-                </Button>
-              </div>
-              <template v-for="item in discussionTimeline" :key="timelineKey(item)">
-                <div
-                  v-if="timelineIsDay(item)"
-                  class="flex items-center justify-center py-1"
-                  data-test="chat-comment-day-separator"
-                >
-                  <span class="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    {{ dayHeading(timelineDayAt(item)) }}
-                  </span>
-                </div>
-                <div
-                  v-else
-                  class="flex w-full gap-2"
-                  :class="isOwn(timelineMessage(item)) ? 'justify-end' : 'justify-start'"
-                  :data-test="`chat-comment-message-${timelineMessage(item).Id}`"
-                >
-                  <Avatar v-if="!isOwn(timelineMessage(item))" class="mt-0.5 size-7 shrink-0">
-                    <AvatarFallback class="bg-muted text-[10px] font-medium">
-                      {{ initialsFromLabel(discussionAuthorLabel(timelineMessage(item))) }}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div
-                    class="flex max-w-[85%] flex-col gap-1"
-                    :class="isOwn(timelineMessage(item)) ? 'items-end' : 'items-start'"
-                  >
-                    <div
-                      class="rounded-2xl px-3 py-2 text-sm leading-relaxed"
-                      :class="
-                        isOwn(timelineMessage(item))
-                          ? 'rounded-ee-md bg-primary/90 text-primary-foreground'
-                          : 'rounded-es-md bg-muted text-foreground'
-                      "
-                    >
-                      <button
-                        v-if="caps.chat && !isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
-                        type="button"
-                        class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
-                        :data-test="`chat-comment-author-${timelineMessage(item).AuthorUid}`"
-                        @click="openAuthorChat(timelineMessage(item).AuthorUid)"
-                      >
-                        <bdi>{{ discussionAuthorLabel(timelineMessage(item)) }}</bdi>
-                      </button>
-                      <span
-                        v-else-if="!isOwn(timelineMessage(item)) && timelineMessage(item).AuthorUid"
-                        class="mb-0.5 text-[11px] font-medium text-muted-foreground"
-                      >
-                        <bdi>{{ discussionAuthorLabel(timelineMessage(item)) }}</bdi>
-                      </span>
-                      <div class="whitespace-pre-wrap break-words"><bdi class="block">{{ timelineMessage(item).Body || '' }}</bdi></div>
-                    </div>
-                    <span class="px-1 text-[10px] text-muted-foreground">
-                      {{ formatChatMessageTime(timelineMessage(item).CreatedAt) }}
-                    </span>
-                  </div>
-                </div>
-              </template>
-            </div>
+            <ChoyChatBubbleList
+              variant="discussion"
+              :timeline="discussionTimeline"
+              :message-count="discussionMessages.length"
+              :loading="loadingDiscussionThread"
+              :has-older="discussionHasOlder"
+              :loading-older="discussionLoadingOlder"
+              :load-more-error="discussionLoadMoreError"
+              :allow-author-chat="caps.chat"
+              :get-author-label="discussionAuthorLabel"
+              :is-own="isOwn"
+              @load-older="() => void loadOlderDiscussionMessages()"
+              @author-click="uid => void openAuthorChat(uid)"
+            />
           </div>
-          <div class="border-t border-border/70 p-3">
-            <form class="w-full" @submit.prevent="submitDiscussionReply">
-              <div class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5">
-                <Textarea
-                  id="chat-comment-draft"
-                  name="chat-comment-draft"
-                  v-model="discussionDraft"
-                  rows="1"
-                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0 [unicode-bidi:plaintext]"
-                  :placeholder="_t('Write a message…')"
-                  :disabled="postingDiscussion"
-                  data-test="chat-comment-draft"
-                  @keydown="onDiscussionDraftKeydown"
-                />
-                <Button
-                  type="submit"
-                  size="icon-sm"
-                  class="mb-0.5 rounded-full"
-                  :disabled="postingDiscussion || !discussionDraft.trim()"
-                  :aria-label="_t('Send')"
-                  :title="_t('Enter to send · Shift+Enter for a new line')"
-                  data-test="chat-comment-send"
-                >
-                  <ArrowUp class="size-4" />
-                </Button>
-              </div>
-            </form>
-            <p class="m-0 mt-1.5 text-[11px] text-muted-foreground" data-test="chat-comment-send-hint">
-              {{ _t('Enter to send · Shift+Enter for a new line') }}
-            </p>
-          </div>
+          <ChoyChatComposerShell
+            variant="discussion"
+            v-model="discussionDraft"
+            :posting="postingDiscussion"
+            @submit="() => void submitDiscussionReply()"
+          />
         </div>
 
         <!-- Thread (full width after selection; replaces sheet title chrome) -->
@@ -1101,148 +993,30 @@ SPDX-License-Identifier: Apache-2.0
             class="min-h-0 flex-1 overflow-y-auto px-3 py-3"
             data-test="chat-message-list"
           >
-            <div
-              class="flex min-h-full flex-col justify-end gap-3"
-              :class="messages.length === 0 && !loadingThread ? 'justify-center' : 'justify-end'"
-            >
-              <div v-if="loadingThread && messages.length === 0" class="flex justify-center py-6">
-                <ChoySpinner :label="_t('Loading...')" />
-              </div>
-              <ChoyEmpty
-                v-else-if="messages.length === 0"
-                class="w-full border-none py-6"
-                :title="_t('No messages yet')"
-                :description="_t('Say hello to start the thread.')"
-              />
-              <template v-else>
-                <div
-                  v-if="hasOlder || loadMoreError"
-                  class="flex flex-col items-center gap-1 py-1"
-                  data-test="chat-load-older"
-                >
-                  <p
-                    v-if="loadMoreError"
-                    class="m-0 text-center text-xs text-destructive"
-                    data-test="chat-load-older-error"
-                  >
-                    {{ loadMoreError }}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    class="h-7 text-xs"
-                    data-test="chat-load-older-btn"
-                    :disabled="loadingOlder"
-                    @click="() => void onLoadOlderMessages()"
-                  >
-                    {{
-                      loadingOlder
-                        ? _t('Loading...')
-                        : loadMoreError
-                          ? _t('Retry')
-                          : _t('Load earlier messages')
-                    }}
-                  </Button>
-                </div>
-                <template v-for="item in threadTimeline" :key="timelineKey(item)">
-                  <div
-                    v-if="timelineIsDay(item)"
-                    class="flex items-center justify-center py-1"
-                    data-test="chat-day-separator"
-                  >
-                    <span
-                      class="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                    >
-                      {{ dayHeading(timelineDayAt(item)) }}
-                    </span>
-                  </div>
-                  <div
-                    v-else
-                    class="flex w-full gap-2"
-                    :class="isOwn(timelineMessage(item)) ? 'justify-end' : 'justify-start'"
-                    :data-test="`chat-message-${timelineMessage(item).Id}`"
-                  >
-                    <Avatar v-if="!isOwn(timelineMessage(item))" class="mt-0.5 size-7 shrink-0">
-                      <AvatarFallback class="bg-muted text-[10px] font-medium">
-                        {{ initialsFromLabel(authorLabel(timelineMessage(item))) }}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div
-                      class="flex max-w-[85%] flex-col gap-1"
-                      :class="isOwn(timelineMessage(item)) ? 'items-end' : 'items-start'"
-                    >
-                      <div
-                        class="rounded-2xl px-3 py-2 text-sm leading-relaxed"
-                        :class="
-                          isOwn(timelineMessage(item))
-                            ? 'rounded-ee-md bg-primary/90 text-primary-foreground'
-                            : 'rounded-es-md bg-muted text-foreground'
-                        "
-                      >
-                        <button
-                          v-if="!isOwn(timelineMessage(item)) && showInboundAuthor && timelineMessage(item).AuthorUid"
-                          type="button"
-                          class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
-                          :data-test="`chat-author-${timelineMessage(item).AuthorUid}`"
-                          @click="openAuthorChat(timelineMessage(item).AuthorUid)"
-                        >
-                          <bdi>{{ authorLabel(timelineMessage(item)) }}</bdi>
-                        </button>
-                        <div class="whitespace-pre-wrap break-words"><bdi class="block">{{ timelineMessage(item).Body || '' }}</bdi></div>
-                      </div>
-                      <span class="px-1 text-[10px] text-muted-foreground">
-                        {{ formatChatMessageTime(timelineMessage(item).CreatedAt) }}
-                      </span>
-                    </div>
-                  </div>
-                </template>
-              </template>
-            </div>
+            <ChoyChatBubbleList
+              variant="thread"
+              :timeline="threadTimeline"
+              :message-count="messages.length"
+              :loading="loadingThread"
+              :has-older="hasOlder"
+              :loading-older="loadingOlder"
+              :load-more-error="loadMoreError"
+              :show-inbound-author="showInboundAuthor"
+              :get-author-label="authorLabel"
+              :is-own="isOwn"
+              @load-older="() => void onLoadOlderMessages()"
+              @author-click="uid => void openAuthorChat(uid)"
+            />
           </div>
 
-          <div class="border-t border-border/70 p-3">
-            <form class="w-full" @submit.prevent="onSubmitDraft">
-              <div
-                class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/40"
-              >
-                <Textarea
-                  id="chat-draft"
-                  name="chat-draft"
-                  ref="draftInput"
-                  v-model="draft"
-                  rows="1"
-                  class="min-h-9 max-h-28 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:ring-0 [unicode-bidi:plaintext]"
-                  :placeholder="_t('Write a message…')"
-                  :disabled="posting"
-                  :aria-label="_t('Write a message…')"
-                  data-test="chat-draft"
-                  @keydown="onDraftKeydown"
-                />
-                <Button
-                  type="submit"
-                  size="icon-sm"
-                  class="mb-0.5 rounded-full"
-                  :disabled="posting || !draft.trim()"
-                  :aria-label="_t('Send')"
-                  :title="_t('Enter to send · Shift+Enter for a new line')"
-                  data-test="chat-send"
-                >
-                  <ArrowUp class="size-4" />
-                </Button>
-              </div>
-            </form>
-            <p class="m-0 mt-1.5 text-[11px] text-muted-foreground" data-test="chat-send-hint">
-              {{ _t('Enter to send · Shift+Enter for a new line') }}
-            </p>
-            <p
-              v-if="composerError"
-              class="m-0 mt-1.5 text-xs text-destructive"
-              role="alert"
-            >
-              {{ composerError }}
-            </p>
-          </div>
+          <ChoyChatComposerShell
+            ref="threadComposerRef"
+            variant="thread"
+            v-model="draft"
+            :posting="posting"
+            :error-message="composerError"
+            @submit="() => void onSubmitDraft()"
+          />
         </div>
 
         <p
@@ -1259,14 +1033,14 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { ArrowUp, ChevronLeft, Hash, MessageCircle, MessageSquare, Plus, X } from 'lucide-vue-next';
+import { ChevronLeft, Hash, MessageCircle, MessageSquare, Plus, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import ChoyEmpty from './ChoyEmpty.vue';
 import ChoySpinner from './ChoySpinner.vue';
+import ChoyChatBubbleList from './chat/ChoyChatBubbleList.vue';
+import ChoyChatComposerShell from './chat/ChoyChatComposerShell.vue';
 import Button from '../vendor/ui/button/Button.vue';
 import { Avatar, AvatarFallback } from '../vendor/ui/avatar';
 import Input from '../vendor/ui/input/Input.vue';
-import Textarea from '../vendor/ui/textarea/Textarea.vue';
 import {
   ChoySheet,
   ChoySheetClose,
@@ -1292,16 +1066,12 @@ import {
 } from '@/web/web/composables/chat/chatThreadPaging';
 import {
   buildChatTimeline,
-  classifyChatDay,
   chatSessionTimeLabel,
-  formatChatDayOther,
-  formatChatMessageTime,
   formatSessionPreview,
   initialsFromLabel,
   isOwnChatMessage,
   chatUserLabel,
   shouldShowPeerUsername,
-  type ChatTimelineItem,
 } from '@/web/web/composables/chat/chatPanelLabels';
 import { useInjectedCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
 import { useInjectedChatInboxTips } from '@/web/web/composables/chat/useChatInboxTips';
@@ -1367,7 +1137,7 @@ const postingDiscussion = ref(false);
 const messageListEl = ref<HTMLElement | null>(null);
 const discussionMessageListEl = ref<HTMLElement | null>(null);
 const peerQueryInput = ref<unknown>(null);
-const draftInput = ref<unknown>(null);
+const threadComposerRef = ref<InstanceType<typeof ChoyChatComposerShell> | null>(null);
 const selfUserId = ref('');
 const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
@@ -1981,12 +1751,6 @@ function closeDiscussion(): void {
   void refreshDiscussions();
 }
 
-function onDiscussionDraftKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-  event.preventDefault();
-  void submitDiscussionReply();
-}
-
 async function submitDiscussionReply(): Promise<void> {
   const item = selectedDiscussion.value;
   const body = discussionDraft.value.trim();
@@ -2150,31 +1914,6 @@ function sessionPreviewText(item: ChatSessionItem): string {
   });
 }
 
-function dayHeading(at: string | number | Date): string {
-  const kind = classifyChatDay(at);
-  if (kind === 'today') return _t('Today');
-  if (kind === 'yesterday') return _t('Yesterday');
-  return formatChatDayOther(at) || _t('Today');
-}
-
-function timelineKey(item: ChatTimelineItem<ChatMessageRow>): string {
-  if (item.kind === 'day') return `day:${item.key}`;
-  return `msg:${String(item.row.Id ?? '')}`;
-}
-
-function timelineIsDay(item: ChatTimelineItem<ChatMessageRow>): boolean {
-  return item.kind === 'day';
-}
-
-function timelineDayAt(item: ChatTimelineItem<ChatMessageRow>): string | number | Date {
-  return item.kind === 'day' ? item.at : '';
-}
-
-function timelineMessage(item: ChatTimelineItem<ChatMessageRow>): ChatMessageRow {
-  if (item.kind === 'message') return item.row;
-  return {};
-}
-
 function resolveFocusable(raw: unknown, fallbackSelector: string): HTMLElement | null {
   const host = raw && typeof raw === 'object' && '$el' in raw ? (raw as { $el?: unknown }).$el : raw;
   const tag = host && typeof host === 'object' ? String((host as { tagName?: unknown }).tagName || '').toUpperCase() : '';
@@ -2192,8 +1931,7 @@ async function focusPeerQuery(): Promise<void> {
 }
 
 async function focusDraft(): Promise<void> {
-  await nextTick();
-  resolveFocusable(draftInput.value, '[data-test=chat-draft]')?.focus();
+  await threadComposerRef.value?.focusDraft();
 }
 
 function onPanelKeydown(event: KeyboardEvent): void {
@@ -2434,12 +2172,6 @@ async function onSubmitDraft(): Promise<void> {
   } catch (err) {
     composerError.value = err instanceof Error ? err.message : String(err);
   }
-}
-
-function onDraftKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-  event.preventDefault();
-  void onSubmitDraft();
 }
 
 function onPeerQueryInput(value: string | number): void {
