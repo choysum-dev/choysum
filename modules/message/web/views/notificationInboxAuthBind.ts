@@ -23,3 +23,15 @@ export function clearInboxAuthOnBindError(
 ): void {
   if (generation === authBindGeneration) clearAuthenticated();
 }
+
+export function teardownNotificationInboxAuthBinding(options: {
+  bumpGeneration: () => void;
+  stopAuthSubscribe?: () => void;
+  clearSubscribe: () => void;
+  deactivate: () => void;
+}): void {
+  options.bumpGeneration();
+  options.stopAuthSubscribe?.();
+  options.clearSubscribe();
+  options.deactivate();
+}

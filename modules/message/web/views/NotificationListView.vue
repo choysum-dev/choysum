@@ -119,7 +119,11 @@ import {
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { ChoyEmpty, ChoySpinner } from '@/web';
-import { clearInboxAuthOnBindError, discardStaleInboxAuthBind } from './notificationInboxAuthBind';
+import {
+  clearInboxAuthOnBindError,
+  discardStaleInboxAuthBind,
+  teardownNotificationInboxAuthBinding,
+} from './notificationInboxAuthBind';
 
 defineOptions({ name: 'NotificationListView', inheritAttrs: true });
 
@@ -184,11 +188,19 @@ function bindInboxAuth(): void {
 }
 
 function unbindInboxAuth(): void {
-  authBindGeneration += 1;
-  stopAuthSubscribe?.();
-  stopAuthSubscribe = undefined;
-  isAuthenticated.value = false;
-  deactivate();
+  teardownNotificationInboxAuthBinding({
+    bumpGeneration: () => {
+      authBindGeneration += 1;
+    },
+    stopAuthSubscribe,
+    clearSubscribe: () => {
+      stopAuthSubscribe = undefined;
+    },
+    deactivate: () => {
+      isAuthenticated.value = false;
+      deactivate();
+    },
+  });
 }
 
 onMounted(() => {
@@ -207,10 +219,16 @@ watch(
 );
 
 onUnmounted(() => {
-  authBindGeneration += 1;
-  stopAuthSubscribe?.();
-  stopAuthSubscribe = undefined;
-  deactivate();
+  teardownNotificationInboxAuthBinding({
+    bumpGeneration: () => {
+      authBindGeneration += 1;
+    },
+    stopAuthSubscribe,
+    clearSubscribe: () => {
+      stopAuthSubscribe = undefined;
+    },
+    deactivate,
+  });
 });
 
 function onItemClick(row: NotificationRow): void {

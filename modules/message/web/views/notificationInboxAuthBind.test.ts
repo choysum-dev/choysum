@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { clearInboxAuthOnBindError, discardStaleInboxAuthBind } from './notificationInboxAuthBind';
+import {
+  clearInboxAuthOnBindError,
+  discardStaleInboxAuthBind,
+  teardownNotificationInboxAuthBinding,
+} from './notificationInboxAuthBind';
 
 test('discardStaleInboxAuthBind is a no-op when generation still matches', () => {
   let cleared = false;
@@ -59,4 +63,29 @@ test('clearInboxAuthOnBindError clears auth only when generation still matches',
     cleared = true;
   });
   expect(cleared).toBe(false);
+});
+
+test('teardownNotificationInboxAuthBinding stops subscription and deactivates', () => {
+  let generation = 0;
+  let stopped = false;
+  let cleared = false;
+  let deactivated = false;
+  teardownNotificationInboxAuthBinding({
+    bumpGeneration: () => {
+      generation += 1;
+    },
+    stopAuthSubscribe: () => {
+      stopped = true;
+    },
+    clearSubscribe: () => {
+      cleared = true;
+    },
+    deactivate: () => {
+      deactivated = true;
+    },
+  });
+  expect(generation).toBe(1);
+  expect(stopped).toBe(true);
+  expect(cleared).toBe(true);
+  expect(deactivated).toBe(true);
 });
