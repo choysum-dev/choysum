@@ -137,4 +137,33 @@ describe('ChoyChatComposerShell mount', () => {
     expect(send?.disabled).toBe(true);
     thread.unmount();
   });
+
+  test('discussion and thread keydown submit rules', async () => {
+    for (const variant of ['discussion', 'thread'] as const) {
+      let submitted = 0;
+      const wrapper = mountApp(ChoyChatComposerShell as any, {
+        props: { variant, modelValue: 'hi' },
+        on: {
+          'onUpdate:modelValue': () => {},
+          onSubmit: () => {
+            submitted += 1;
+          },
+        },
+      });
+      await flushPromises();
+      const state = wrapper.setupState() as {
+        onDraftKeydown?: (e: {
+          key: string;
+          shiftKey: boolean;
+          isComposing: boolean;
+          preventDefault(): void;
+        }) => void;
+      };
+      state.onDraftKeydown?.({ key: 'Enter', shiftKey: true, isComposing: false, preventDefault() {} });
+      state.onDraftKeydown?.({ key: 'Enter', shiftKey: false, isComposing: true, preventDefault() {} });
+      state.onDraftKeydown?.({ key: 'Enter', shiftKey: false, isComposing: false, preventDefault() {} });
+      expect(submitted).toBe(1);
+      wrapper.unmount();
+    }
+  });
 });

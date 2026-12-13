@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <div class="border-t border-border/70 p-3">
+  <div ref="composerRoot" class="border-t border-border/70 p-3">
     <form class="w-full" @submit.prevent="onSubmitClick">
       <div
         class="flex items-end gap-2 rounded-2xl border border-border/80 bg-muted/25 p-1.5"
@@ -97,10 +97,15 @@ const draftTestId = props.variant === 'discussion' ? 'chat-comment-draft' : 'cha
 const sendTestId = props.variant === 'discussion' ? 'chat-comment-send' : 'chat-send';
 const hintTestId = props.variant === 'discussion' ? 'chat-comment-send-hint' : 'chat-send-hint';
 const draftRef = ref<unknown>(null);
+const composerRoot = ref<unknown>(null);
 
 async function focusDraft(): Promise<void> {
   await nextTick();
-  resolveChatDraftFocusable(draftRef.value, `[data-test=${draftTestId}]`)?.focus();
+  const scopeRoot =
+    composerRoot.value && typeof composerRoot.value === 'object' && '$el' in composerRoot.value
+      ? ((composerRoot.value as { $el?: unknown }).$el as HTMLElement | null)
+      : (composerRoot.value as HTMLElement | null);
+  resolveChatDraftFocusable(draftRef.value, scopeRoot)?.focus();
 }
 
 function onDraftKeydown(event: KeyboardEvent): void {

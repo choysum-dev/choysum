@@ -4,23 +4,22 @@
 import { resolveChatDraftFocusable } from './chatDraftFocus';
 
 describe('resolveChatDraftFocusable', () => {
-  test('resolves textarea host, nested control, and fallback selector', () => {
+  test('resolves textarea host, nested control, and scoped root fallback', () => {
     const textarea = document.createElement('textarea');
-    textarea.setAttribute('data-test', 'chat-draft-fallback');
-    document.body.appendChild(textarea);
-
-    expect(resolveChatDraftFocusable(textarea, '[data-test=missing]')).toBe(textarea);
+    expect(resolveChatDraftFocusable(textarea, null)).toBe(textarea);
 
     const wrap = document.createElement('div');
     const nested = document.createElement('textarea');
     wrap.appendChild(nested);
-    expect(resolveChatDraftFocusable(wrap, '[data-test=missing]')).toBe(nested);
+    expect(resolveChatDraftFocusable(wrap, null)).toBe(nested);
 
-    expect(resolveChatDraftFocusable({ $el: textarea }, '[data-test=missing]')).toBe(textarea);
+    expect(resolveChatDraftFocusable({ $el: textarea }, null)).toBe(textarea);
 
-    expect(resolveChatDraftFocusable(null, '[data-test=chat-draft-fallback]')).toBe(textarea);
-    expect(resolveChatDraftFocusable({ $el: document.createElement('div') }, '[data-test=missing]')).toBeNull();
-
-    textarea.remove();
+    const scope = document.createElement('div');
+    const scoped = document.createElement('textarea');
+    scope.appendChild(scoped);
+    expect(resolveChatDraftFocusable(null, scope)).toBe(scoped);
+    expect(resolveChatDraftFocusable({ $el: document.createElement('div') }, scope)).toBe(scoped);
+    expect(resolveChatDraftFocusable(null, document.createElement('div'))).toBeNull();
   });
 });

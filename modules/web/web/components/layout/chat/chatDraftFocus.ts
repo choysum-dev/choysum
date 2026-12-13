@@ -3,16 +3,17 @@
 
 export function resolveChatDraftFocusable(
   raw: unknown,
-  fallbackSelector: string,
+  scopeRoot: HTMLElement | null,
 ): HTMLElement | null {
   const host = raw && typeof raw === 'object' && '$el' in raw ? (raw as { $el?: unknown }).$el : raw;
   const tag =
     host && typeof host === 'object' ? String((host as { tagName?: unknown }).tagName || '').toUpperCase() : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return host as HTMLElement;
   const el = host && typeof host === 'object' && 'querySelector' in host ? (host as HTMLElement) : null;
-  const nested =
+  return (
     (el?.querySelector?.('textarea') as HTMLElement | null) ||
     (el?.querySelector?.('input') as HTMLElement | null) ||
-    (document.querySelector(fallbackSelector) as HTMLElement | null);
-  return nested;
+    (scopeRoot?.querySelector?.('textarea') as HTMLElement | null) ||
+    (scopeRoot?.querySelector?.('input') as HTMLElement | null)
+  );
 }

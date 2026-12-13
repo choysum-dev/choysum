@@ -1035,6 +1035,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { ChevronLeft, Hash, MessageCircle, MessageSquare, Plus, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import ChoyEmpty from './ChoyEmpty.vue';
 import ChoySpinner from './ChoySpinner.vue';
 import ChoyChatBubbleList from './chat/ChoyChatBubbleList.vue';
 import ChoyChatComposerShell from './chat/ChoyChatComposerShell.vue';
