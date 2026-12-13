@@ -204,6 +204,56 @@ test('NotificationListView action buttons invoke inbox handlers', async () => {
   }
 });
 
+test('NotificationListView skips bind when message cap is off', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: false,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(inbox.activate.calls.length).toBe(0);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView titleFor falls back to generic label without preview', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  inbox.rows.value = [{ Id: 'n-generic', IsRead: true, CreatedAt: '2026-01-04T00:00:00.000Z' }];
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const text = mounted.q('[data-test="notification-row-n-generic"]')?.textContent || '';
+    expect(text.length).toBeGreaterThan(0);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView bindInboxAuth tolerates missing auth store', async () => {
   installChromeStubs();
   const inbox = makeInbox();
