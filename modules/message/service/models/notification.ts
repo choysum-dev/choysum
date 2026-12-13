@@ -125,7 +125,8 @@ function normalizeSearchInboxBeforeAt(value: string | number | Date): string | n
     const asDate = new Date(Number(text));
     return Number.isNaN(asDate.getTime()) ? null : asDate.toISOString();
   }
-  return text;
+  const parsed = new Date(text);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
 function resolveInboxUserId(): string {
