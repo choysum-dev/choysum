@@ -47,42 +47,42 @@ msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/channel_member.ts:212
+#: service/models/channel_member.ts:222
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr ""
 
-#: service/models/channel_member.ts:270
+#: service/models/channel_member.ts:281
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/channel_member.ts:281
+#: service/models/channel_member.ts:292
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/channel_member.ts:261
+#: service/models/channel_member.ts:272
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr ""
 
-#: service/models/channel_member.ts:253
+#: service/models/channel_member.ts:264
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr ""
 
-#: service/models/channel_member.ts:246
+#: service/models/channel_member.ts:257
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr ""
 
-#: service/models/channel_member.ts:237
+#: service/models/channel_member.ts:248
 msgctxt "message.model.ChannelMember.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/channel_member.ts:223
+#: service/models/channel_member.ts:233
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr ""
@@ -177,52 +177,52 @@ msgctxt "message.model.MessageSubtype.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/notification.ts:154
+#: service/models/notification.ts:209
 msgctxt "message.model.Notification.fields"
 msgid "Author"
 msgstr ""
 
-#: service/models/notification.ts:162
+#: service/models/notification.ts:217
 msgctxt "message.model.Notification.fields"
 msgid "Body preview"
 msgstr ""
 
-#: service/models/notification.ts:180
+#: service/models/notification.ts:250
 msgctxt "message.model.Notification.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/notification.ts:191
+#: service/models/notification.ts:261
 msgctxt "message.model.Notification.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/notification.ts:126
+#: service/models/notification.ts:181
 msgctxt "message.model.Notification.fields"
 msgid "Message"
 msgstr ""
 
-#: service/models/notification.ts:135
+#: service/models/notification.ts:190
 msgctxt "message.model.Notification.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/notification.ts:171
+#: service/models/notification.ts:226
 msgctxt "message.model.Notification.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/notification.ts:233
-msgctxt "message.model.Notification.fields"
-msgid "Source"
-msgstr ""
-
-#: service/models/notification.ts:145
+#: service/models/notification.ts:200
 msgctxt "message.model.Notification.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/notification.ts:116
+#: service/models/notification.ts:241
+msgctxt "message.model.Notification.fields"
+msgid "Source"
+msgstr ""
+
+#: service/models/notification.ts:171
 msgctxt "message.model.Notification.fields"
 msgid "User"
 msgstr ""
@@ -292,7 +292,7 @@ msgctxt "web/pages/MessageSubtypeList"
 msgid "Subtypes"
 msgstr ""
 
-#: web/pages/NotificationList.vue:14
+#: web/pages/NotificationList.vue:9
 msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr ""
@@ -616,72 +616,73 @@ msgctxt "web/views/NotificationFormView"
 msgid "Notification"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:39
+#: web/views/NotificationFormView.vue:42
 msgctxt "web/views/NotificationFormView"
 msgid "Preview"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:31
+#: web/views/NotificationFormView.vue:34
 msgctxt "web/views/NotificationFormView"
 msgid "Related Record"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:23
+#: web/views/NotificationFormView.vue:24
 msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:44
 msgctxt "web/views/NotificationListView"
 msgid "All"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:46
 msgctxt "web/views/NotificationListView"
 msgid "Chat"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:45
 msgctxt "web/views/NotificationListView"
 msgid "Comments"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:41
 msgctxt "web/views/NotificationListView"
 msgid "Load more"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:20
+#: web/views/NotificationListView.vue:38
 msgctxt "web/views/NotificationListView"
 msgid "Loading..."
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:14
 msgctxt "web/views/NotificationListView"
 msgid "Mark all read"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:114
 msgctxt "web/views/NotificationListView"
 msgid "New notification"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:25
 msgctxt "web/views/NotificationListView"
 msgid "No notifications"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:4
 msgctxt "web/views/NotificationListView"
 msgid "Notification source"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:40
 msgctxt "web/views/NotificationListView"
 msgid "Retry"
 msgstr ""
 
-#: web/views/NotificationListView.vue:1
+#: web/views/NotificationListView.vue:113
 msgctxt "web/views/NotificationListView"
 msgid "Update on %s (%s)"
 msgstr ""

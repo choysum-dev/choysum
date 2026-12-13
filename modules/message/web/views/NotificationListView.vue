@@ -114,7 +114,6 @@ import {
 } from '@/web/web/composables/notifications/useNotifications';
 import {
   formatNotificationMeta,
-  formatNotificationTitle,
   handleNotificationItemClick,
 } from '@/web/web/components/layout/notificationNavHelpers';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
@@ -213,7 +212,12 @@ function onItemClick(row: NotificationRow): void {
 }
 
 function titleFor(row: NotificationRow): string {
-  return formatNotificationTitle(row, _t);
+  const preview = row.BodyPreview != null ? String(row.BodyPreview).trim() : '';
+  if (preview) return preview;
+  const model = typeof row.Model === 'string' ? row.Model.trim() : '';
+  const resId = row.ResId != null ? String(row.ResId).trim() : '';
+  if (model && resId) return _t('Update on %s (%s)', model, resId);
+  return _t('New notification');
 }
 
 function metaFor(row: NotificationRow): string {
