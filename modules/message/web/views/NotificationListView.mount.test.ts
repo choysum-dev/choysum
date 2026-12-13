@@ -149,6 +149,8 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
     expect(inbox.markRead.calls.length).toBeGreaterThan(0);
     const n2Text = mounted.q('[data-test="notification-row-n2"]')?.textContent || '';
     expect(n2Text).toMatch(/task\.Task|T1/);
+    const n3Text = mounted.q('[data-test="notification-row-n3"]')?.textContent || '';
+    expect(n3Text.length).toBeGreaterThan(0);
 
     mounted.click('[data-test="notification-source-chat"]');
     await flushPromises();
