@@ -62,6 +62,36 @@ function restoreChromeStubs() {
   restoreSfc(ChoyEmpty as any);
 }
 
+test('NotificationListView source tabs expose aria-selected state', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-source-all"]')?.getAttribute('aria-selected')).toBe('true');
+    mounted.click('[data-test="notification-source-comment"]');
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-source-comment"]')?.getAttribute('aria-selected')).toBe('true');
+    mounted.click('[data-test="notification-source-chat"]');
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-source-chat"]')?.getAttribute('aria-selected')).toBe('true');
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView wires source tabs and empty/loading/error/loadMore states', async () => {
   installChromeStubs();
   const inbox = makeInbox();
