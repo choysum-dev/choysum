@@ -94,10 +94,7 @@ type ChannelMemberStoreLike = {
 /** Narrows the channel member store for optional ListChannelMembers RPC. */
 export function asChannelMemberRosterStore(store: ChannelMemberStoreLike) {
   return store as ChannelMemberStoreLike & {
-    ListChannelMembers?: (
-      req: { ChannelId: string; Limit?: number },
-      fields?: readonly string[]
-    ) => Promise<ChatMemberRow[]>;
+    ListChannelMembers?: (req: { ChannelId: string; Limit?: number }, fields?: readonly string[]) => Promise<ChatMemberRow[]>;
   };
 }
 
