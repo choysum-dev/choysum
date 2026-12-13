@@ -119,7 +119,7 @@ import {
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { ChoyEmpty, ChoySpinner } from '@/web';
-import { discardStaleInboxAuthBind } from './notificationInboxAuthBind';
+import { clearInboxAuthOnBindError, discardStaleInboxAuthBind } from './notificationInboxAuthBind';
 
 defineOptions({ name: 'NotificationListView', inheritAttrs: true });
 
@@ -177,7 +177,9 @@ function bindInboxAuth(): void {
       stopAuthSubscribe = undefined;
     }, deactivate);
   } catch {
-    if (generation === authBindGeneration) isAuthenticated.value = false;
+    clearInboxAuthOnBindError(generation, authBindGeneration, () => {
+      isAuthenticated.value = false;
+    });
   }
 }
 

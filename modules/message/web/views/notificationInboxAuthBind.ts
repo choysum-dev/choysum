@@ -15,3 +15,11 @@ export function discardStaleInboxAuthBind(
     deactivate();
   }
 }
+
+export function clearInboxAuthOnBindError(
+  generation: number,
+  authBindGeneration: number,
+  clearAuthenticated: () => void
+): void {
+  if (generation === authBindGeneration) clearAuthenticated();
+}
