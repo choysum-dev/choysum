@@ -1772,6 +1772,11 @@ msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:364
 msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Member"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:364
+msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Members"
 msgstr ""
 
@@ -1818,7 +1823,7 @@ msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:403
 msgctxt "web/components/layout/ChoyChatPanel"
-msgid "No other members"
+msgid "No members"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:118
@@ -1831,6 +1836,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:315
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:403
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Owner"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:371

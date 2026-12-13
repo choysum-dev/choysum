@@ -27,6 +27,9 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyBooleanField :store="store" prop="IsRead" />
         </ChoyCol>
         <ChoyCol>
+          <ChoySelectionField :store="store" prop="Source" readonly />
+        </ChoyCol>
+        <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="AuthorUid" readonly />
         </ChoyCol>
         <ChoyCol>
@@ -71,6 +74,7 @@ import {
   ChoyManyToOneIdField,
   ChoyReferenceField,
   ChoySection,
+  ChoySelectionField,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';

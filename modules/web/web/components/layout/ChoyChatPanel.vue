@@ -847,7 +847,6 @@ SPDX-License-Identifier: Apache-2.0
                 {{ _t('Invite') }}
               </Button>
               <Button
-                v-if="canKickMembers"
                 type="button"
                 size="sm"
                 variant="ghost"
@@ -946,7 +945,7 @@ SPDX-License-Identifier: Apache-2.0
               </div>
             </div>
             <div
-              v-if="showMembersPanel && canKickMembers"
+              v-if="showMembersPanel && showThreadLifecycleActions"
               class="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2"
               data-test="chat-members-panel"
             >
@@ -964,7 +963,7 @@ SPDX-License-Identifier: Apache-2.0
                 v-else-if="channelMembers.length === 0"
                 class="px-1 py-2 text-xs text-muted-foreground"
               >
-                {{ _t('No other members') }}
+                {{ _t('No members') }}
               </div>
               <div
                 v-for="member in channelMembers"
@@ -973,7 +972,14 @@ SPDX-License-Identifier: Apache-2.0
                 :data-test="`chat-member-row-${member.userId}`"
               >
                 <span class="min-w-0 flex-1 truncate text-sm"><bdi>{{ member.label }}</bdi></span>
+                <span
+                  class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                  :data-test="`chat-member-role-${member.userId}`"
+                >
+                  {{ member.role === 'owner' ? _t('Owner') : _t('Member') }}
+                </span>
                 <Button
+                  v-if="canKickMembers && member.userId !== selfUserId"
                   type="button"
                   size="sm"
                   variant="ghost"
@@ -1724,13 +1730,15 @@ async function onLoadOlderMessages(): Promise<void> {
   try {
     await loadOlderMessages();
     await nextTick();
+    const currentEl = messageListEl.value;
     if (
-      listEl &&
+      currentEl &&
+      currentEl === listEl &&
       selectedChannelId.value === channelId &&
       messages.value.length > beforeLen &&
       !loadMoreError.value
     ) {
-      listEl.scrollTop = prevTop + (listEl.scrollHeight - prevHeight);
+      currentEl.scrollTop = prevTop + (currentEl.scrollHeight - prevHeight);
     }
   } finally {
     if (suppressThreadScrollToBottomFor === channelId) {

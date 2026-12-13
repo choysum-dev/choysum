@@ -274,6 +274,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const loadMoreError = ref('');
   let sessionsRequestId = 0;
   let threadRequestId = 0;
+  /** Independent of threadRequestId so background refresh does not drop in-flight older pages. */
+  let loadOlderGeneration = 0;
   let sessionsRefreshError = '';
   let threadRefreshError = '';
   let peerRequestId = 0;
@@ -591,6 +593,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   function resetSessionCache(): void {
     sessionsRequestId += 1;
     threadRequestId += 1;
+    loadOlderGeneration += 1;
     loadingSessions.value = false;
     loadingThread.value = false;
     loadingOlder.value = false;
@@ -706,6 +709,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     messages.value = [];
     hasOlder.value = false;
     loadMoreError.value = '';
+    loadOlderGeneration += 1;
     loadingOlder.value = false;
     loadedThreadChannelId = '';
   }
@@ -743,11 +747,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       loadMoreError.value = '';
       loadedThreadChannelId = '';
       loadingThread.value = false;
+      loadOlderGeneration += 1;
       loadingOlder.value = false;
       return true;
     }
-    if (!background) loadingThread.value = true;
     if (!background) {
+      // Foreground replace invalidates in-flight loadOlder; background merge does not.
+      loadOlderGeneration += 1;
+      loadingOlder.value = false;
+      loadingThread.value = true;
       error.value = '';
       loadMoreError.value = '';
     }
@@ -809,7 +817,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       hasOlder.value = false;
       return;
     }
-    const requestId = threadRequestId;
+    const generation = ++loadOlderGeneration;
     const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
     loadingOlder.value = true;
     loadMoreError.value = '';
@@ -819,17 +827,18 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         limit: pageLimit,
         before,
       });
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       const older = Array.isArray(rows) ? rows : [];
       messages.value = prependUniqueMessages(older, messages.value);
       hasOlder.value =
         older.length >= pageLimit && roomForOlderMessages(messages.value.length) > 0;
-      await mergeAuthorLabels(older, requestId, channelId);
+      // Use live threadRequestId so a concurrent background refresh does not block labels.
+      await mergeAuthorLabels(older, threadRequestId, channelId);
     } catch (err) {
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       loadMoreError.value = err instanceof Error ? err.message : String(err);
     } finally {
-      // Always clear: a concurrent refreshThread may bump threadRequestId mid-flight.
+      // Always clear even when a foreground refresh bumps loadOlderGeneration mid-flight.
       loadingOlder.value = false;
     }
   }
@@ -1051,6 +1060,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (options.open.value !== next) options.open.value = next;
     if (!next) {
       threadRequestId += 1;
+      loadOlderGeneration += 1;
       loadingThread.value = false;
       loadingOlder.value = false;
       showOpenChat.value = false;
@@ -1232,7 +1242,6 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   async function loadChannelMembers(channelId?: string): Promise<ChatChannelMemberItem[]> {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
-    const self = selfId();
     const memberStore = getChatChannelMemberStore(options.deps);
     const rows = await memberStore.Search(
       { And: [['ChannelId', '=', id]] },
@@ -1256,7 +1265,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return members.map(row => ({
       ...row,
       label: chatUserLabel(usersById.get(row.userId), row.userId),
-    })).filter(row => !self || row.userId !== self);
+    }));
   }
 
   return {

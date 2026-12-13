@@ -1679,7 +1679,7 @@ msgstr "刚刚"
 #: web/components/layout/ChoyChatPanel.vue:408
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Kick"
-msgstr "移除"
+msgstr "踢出"
 
 #: web/components/layout/ChoyChatPanel.vue:367
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1700,6 +1700,11 @@ msgstr "全部标为已读"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark as read"
 msgstr "标为已读"
+
+#: web/components/layout/ChoyChatPanel.vue:364
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Member"
+msgstr "成员"
 
 #: web/components/layout/ChoyChatPanel.vue:364
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1743,8 +1748,8 @@ msgstr "暂无消息"
 
 #: web/components/layout/ChoyChatPanel.vue:403
 msgctxt "web/components/layout/ChoyChatPanel"
-msgid "No other members"
-msgstr "暂无其他成员"
+msgid "No members"
+msgstr "暂无成员"
 
 #: web/components/layout/ChoyChatPanel.vue:118
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1755,6 +1760,11 @@ msgstr "未找到其他同事"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr "打开记录"
+
+#: web/components/layout/ChoyChatPanel.vue:403
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Owner"
+msgstr "所有者"
 
 #: web/components/layout/ChoyChatPanel.vue:371
 msgctxt "web/components/layout/ChoyChatPanel"

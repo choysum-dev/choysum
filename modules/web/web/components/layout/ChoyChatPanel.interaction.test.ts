@@ -2141,6 +2141,9 @@ describe('ChoyChatPanel interaction', () => {
 
       await state.toggleMembersPanel();
       await flushPromises();
+      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/owner/i);
+      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
       expect(wrapper.q('[data-test="chat-kick-u2"]')).not.toBeNull();
       await state.onKickMember('u2');
       await flushPromises();
@@ -2157,7 +2160,7 @@ describe('ChoyChatPanel interaction', () => {
     }
   });
 
-  test('thread header hides kick for member role and lifecycle for chat', async () => {
+  test('thread header shows members for member role; hides kick; hides lifecycle for chat', async () => {
     const restore = installChatStores();
     // Demote Ops membership to member before mount refresh.
     const g = globalThis as any;
@@ -2176,7 +2179,12 @@ describe('ChoyChatPanel interaction', () => {
       await state.selectSession('c2');
       await flushPromises();
       expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-members"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-members"]')).not.toBeNull();
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
       expect(wrapper.q('[data-test="chat-kick-u2"]')).toBeNull();
 
       await state.selectSession('c1');

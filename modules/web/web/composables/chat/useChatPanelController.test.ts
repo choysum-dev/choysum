@@ -2009,11 +2009,69 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
   const pending = ctrl.loadOlderMessages();
   await Promise.resolve();
   expect(ctrl.loadingOlder.value).toBe(true);
+  // Foreground refresh invalidates in-flight loadOlder.
   await ctrl.refreshThread();
   releaseOlder?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
   await pending;
   expect(ctrl.loadingOlder.value).toBe(false);
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(page.map(row => row.Id));
+});
+
+test('useChatPanelController: loadOlderMessages keeps results across background refresh', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
+    Id: `b${i}`,
+    Body: `body-${i}`,
+    AuthorUid: 'u2',
+    CreatedAt: `2026-07-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+    Type: 'comment',
+  }));
+  const olderRow = {
+    Id: 'older-1',
+    Body: 'older',
+    AuthorUid: 'u2',
+    CreatedAt: '2026-06-01T00:00:00.000Z',
+    Type: 'comment',
+  };
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+    messages: page,
+  });
+  let releaseOlder: ((rows: unknown[]) => void) | undefined;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (
+        _model: string,
+        _resId: string,
+        _fields?: unknown,
+        opts?: { before?: unknown }
+      ) => {
+        if (opts?.before) {
+          return new Promise(resolve => {
+            releaseOlder = resolve as (rows: unknown[]) => void;
+          });
+        }
+        return page;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  const pending = ctrl.loadOlderMessages();
+  await Promise.resolve();
+  expect(ctrl.loadingOlder.value).toBe(true);
+  await ctrl.refreshThread({ background: true });
+  releaseOlder?.([olderRow]);
+  await pending;
+  expect(ctrl.loadingOlder.value).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toEqual(['older-1', ...page.map(row => row.Id)]);
 });
 
 test('useChatPanelController: background refresh reconciles newest into retained history', async () => {
@@ -2182,7 +2240,7 @@ test('useChatPanelController: invite/leave/kick gate on channel type and role', 
   expect(ctrl.selectedSession.value?.memberCount).toBe(3);
 
   const listed = await ctrl.loadChannelMembers();
-  expect(listed.map(row => row.userId).sort()).toEqual(['u2', 'u3']);
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2', 'u3']);
 
   expect(await ctrl.kickFromChannel('u2')).toBe(true);
   expect(made.calls.kick).toBe(1);

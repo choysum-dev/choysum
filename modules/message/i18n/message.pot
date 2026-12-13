@@ -631,3 +631,58 @@ msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr ""
 
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "All"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Chat"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Comments"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Load more"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Loading..."
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Mark all read"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "New notification"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "No notifications"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Notification source"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Retry"
+msgstr ""
+
+#: web/views/NotificationListView.vue:1
+msgctxt "web/views/NotificationListView"
+msgid "Update on %s (%s)"
+msgstr ""
+
