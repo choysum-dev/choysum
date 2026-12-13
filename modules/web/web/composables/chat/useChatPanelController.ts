@@ -817,6 +817,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       return;
     }
     const generation = ++loadOlderGeneration;
+    const labelMergeRequestId = threadRequestId;
     const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
     loadingOlder.value = true;
     loadMoreError.value = '';
@@ -831,8 +832,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       messages.value = prependUniqueMessages(older, messages.value);
       hasOlder.value =
         older.length >= pageLimit && roomForOlderMessages(messages.value.length) > 0;
-      // Use live threadRequestId so a concurrent background refresh does not block labels.
-      await mergeAuthorLabels(older, threadRequestId, channelId);
+      await mergeAuthorLabels(older, labelMergeRequestId, channelId);
     } catch (err) {
       if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       loadMoreError.value = err instanceof Error ? err.message : String(err);

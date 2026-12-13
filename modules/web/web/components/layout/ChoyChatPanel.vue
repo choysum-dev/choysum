@@ -965,6 +965,13 @@ SPDX-License-Identifier: Apache-2.0
               >
                 {{ _t('No members') }}
               </div>
+              <p
+                v-if="channelMembers.length >= 200"
+                class="m-0 px-1 pb-1 text-[10px] text-muted-foreground"
+                data-test="chat-members-truncation"
+              >
+                {{ _t('Showing up to 200 members') }}
+              </p>
               <div
                 v-for="member in channelMembers"
                 :key="member.memberId"
@@ -2113,6 +2120,7 @@ async function onSubmitInvite(): Promise<void> {
 }
 
 async function toggleMembersPanel(): Promise<void> {
+  if (!showThreadLifecycleActions.value) return;
   if (showMembersPanel.value) {
     closeMembersPanel();
     return;

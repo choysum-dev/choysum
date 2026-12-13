@@ -62,6 +62,19 @@ function restoreChromeStubs() {
   restoreSfc(ChoyEmpty as any);
 }
 
+function installAuthenticatedPinia(): ReturnType<typeof createPinia> {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+  return pinia;
+}
+
 test('NotificationListView source tabs expose aria-selected state', async () => {
   installChromeStubs();
   const inbox = makeInbox();
@@ -95,8 +108,10 @@ test('NotificationListView source tabs expose aria-selected state', async () => 
 test('NotificationListView wires source tabs and empty/loading/error/loadMore states', async () => {
   installChromeStubs();
   const inbox = makeInbox();
+  const pinia = installAuthenticatedPinia();
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
@@ -261,6 +276,7 @@ test('NotificationListView skips bind when message cap is off', async () => {
 test('NotificationListView titleFor uses model and resId when preview is empty', async () => {
   installChromeStubs();
   const inbox = makeInbox();
+  const pinia = installAuthenticatedPinia();
   inbox.rows.value = [
     {
       Id: 'n-model',
@@ -272,6 +288,7 @@ test('NotificationListView titleFor uses model and resId when preview is empty',
   ];
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,

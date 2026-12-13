@@ -5,9 +5,9 @@ import { BaseModel, Compute, Field, Model, type ModelCtor, type RowOf } from '@/
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
-import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
+import { normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
-import { MessageErrCode, newMessageError, GrpcCode } from '../error';
+import { MessageErrCode, newMessageError } from '../error';
 import { asPlainLabel, buildChannelMemberDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import { resolveTargetDisplayName } from '../target_record';
@@ -23,6 +23,7 @@ import {
 import {
   listChannelMembers,
   type ChannelMemberModelLike,
+  type ChannelModelLike,
   type ListChannelMembersReq,
 } from '../channel_member_roster';
 
@@ -335,7 +336,12 @@ export default class ChannelMember extends BaseModel {
     req: ListChannelMembersReq,
     fields?: FieldSelection<ChannelMember>
   ): Promise<Partial<ChannelMember>[]> {
-    return listChannelMembers(ChannelMember as ChannelMemberModelLike, req, fields);
+    return listChannelMembers(
+      ChannelMember as ChannelMemberModelLike,
+      Channel as ChannelModelLike,
+      req,
+      fields
+    );
   }
 
   /**

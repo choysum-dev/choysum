@@ -13,6 +13,7 @@ SPDX-License-Identifier: Apache-2.0
         role="tablist"
         :aria-label="_t('Notification source')"
         data-test="notification-source-tabs"
+        @keydown="onSourceTabsKeydown"
       >
         <button
           v-for="tab in sourceTabs"
@@ -27,6 +28,7 @@ SPDX-License-Identifier: Apache-2.0
               : 'text-muted-foreground hover:bg-muted/60'
           "
           :aria-selected="sourceFilter === tab.value"
+          :tabindex="sourceFilter === tab.value ? 0 : -1"
           aria-controls="notification-source-panel"
           :data-test="`notification-source-${tab.value}`"
           @click="() => void setSourceFilter(tab.value)"
@@ -57,12 +59,7 @@ SPDX-License-Identifier: Apache-2.0
       <p v-else-if="error" class="m-0 px-1 py-3 text-sm text-destructive" data-test="notification-inbox-error">
         {{ error }}
       </p>
-      <ChoyEmpty
-        v-else-if="rows.length === 0"
-        class="w-full border-none p-3"
-        :description="_t('No notifications')"
-      />
-      <template v-else>
+      <template v-else-if="rows.length > 0">
         <button
           v-for="row in rows"
           :key="String(row.Id)"
@@ -100,6 +97,14 @@ SPDX-License-Identifier: Apache-2.0
           </button>
         </div>
       </template>
+      <ChoyEmpty
+        v-else-if="!caps.message || isAuthenticated"
+        class="w-full border-none p-3"
+        :description="_t('No notifications')"
+      />
+      <div v-else class="flex justify-center py-6">
+        <ChoySpinner :label="_t('Loading...')" />
+      </div>
     </div>
   </div>
 </template>
@@ -115,6 +120,7 @@ import {
 import {
   formatNotificationMeta,
   handleNotificationItemClick,
+  tryResolveVueRouter,
 } from '@/web/web/components/layout/notificationNavHelpers';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { useAuthStore } from '@/auth/web/stores/auth';
@@ -160,6 +166,28 @@ const sourceTabs = computed((): Array<{ value: NotificationInboxSourceFilter; la
   { value: 'comment', label: _t('Comments') },
   { value: 'chat', label: _t('Chat') },
 ]);
+
+const SOURCE_TAB_ORDER: NotificationInboxSourceFilter[] = ['all', 'comment', 'chat'];
+
+const notificationNavRouter = tryResolveVueRouter();
+
+function onSourceTabsKeydown(event: KeyboardEvent): void {
+  const key = event.key;
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
+  event.preventDefault();
+  const currentIdx = SOURCE_TAB_ORDER.indexOf(sourceFilter.value);
+  if (currentIdx < 0) return;
+  let nextIdx = currentIdx;
+  if (key === 'Home') nextIdx = 0;
+  else if (key === 'End') nextIdx = SOURCE_TAB_ORDER.length - 1;
+  else if (key === 'ArrowRight') nextIdx = (currentIdx + 1) % SOURCE_TAB_ORDER.length;
+  else nextIdx = (currentIdx - 1 + SOURCE_TAB_ORDER.length) % SOURCE_TAB_ORDER.length;
+  const next = SOURCE_TAB_ORDER[nextIdx];
+  if (!next || next === sourceFilter.value) return;
+  void setSourceFilter(next);
+  const el = document.getElementById(`notification-source-tab-${next}`);
+  el?.focus();
+}
 
 function bindInboxAuth(): void {
   if (!caps.value.message) return;
@@ -224,7 +252,11 @@ onUnmounted(() => {
 });
 
 function onItemClick(row: NotificationRow): void {
-  handleNotificationItemClick({ row, markRead });
+  handleNotificationItemClick({
+    row,
+    markRead,
+    resolveRouter: () => notificationNavRouter,
+  });
 }
 
 function titleFor(row: NotificationRow): string {

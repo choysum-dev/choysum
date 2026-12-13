@@ -18,12 +18,24 @@ export type ChannelMemberModelLike = {
   Search: (condition: unknown, opts?: unknown) => Promise<Partial<ChannelMember>[]>;
 };
 
+export type ChannelModelLike = {
+  sudo: <R>(fn: () => R, opts?: { hint?: string }) => R;
+  Search: (condition: unknown, opts?: unknown) => Promise<Array<{ Id?: string; CompanyId?: string | null }>>;
+};
+
+function companyIdCondition(companyId: string | null | undefined): unknown {
+  const normalized = companyId == null || companyId === '' ? null : String(companyId);
+  return normalized === null ? ['CompanyId', 'is', null] : ['CompanyId', '=', normalized];
+}
+
 /**
  * Lists ChannelMember rows for a channel when the caller is a member.
  * Self-only read RR cannot express co-member roster; membership is enforced under sudo.
+ * Roster and membership checks are scoped to the channel's CompanyId (max 200 rows per call).
  */
 export async function listChannelMembers(
   ChannelMemberModel: ChannelMemberModelLike,
+  ChannelModel: ChannelModelLike,
   req: ListChannelMembersReq,
   fields?: FieldSelection<ChannelMember>
 ): Promise<Partial<ChannelMember>[]> {
@@ -41,10 +53,30 @@ export async function listChannelMembers(
       message: 'ListChannelMembers requires ChannelId',
     });
   }
+  const channels = await ChannelModel.sudo(
+    () =>
+      ChannelModel.Search(
+        { And: [['Id', '=', channelId]] },
+        { fields: ['Id', 'CompanyId'], limit: 1 }
+      ),
+    { hint: 'message.ChannelMember.ListChannelMembers.loadChannel' }
+  );
+  if (!Array.isArray(channels) || channels.length === 0) {
+    throw newMessageError({
+      code: MessageErrCode.INVALID_ARGUMENT,
+      message: 'ListChannelMembers requires an existing Channel',
+    });
+  }
+  const channelCompanyId =
+    channels[0]?.CompanyId == null || channels[0]?.CompanyId === ''
+      ? null
+      : String(channels[0].CompanyId);
+  const companyCond = companyIdCondition(channelCompanyId);
+
   const selfRows = await ChannelMemberModel.sudo(
     () =>
       ChannelMemberModel.Search(
-        { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+        { And: [['ChannelId', '=', channelId], ['UserId', '=', userId], companyCond] },
         { fields: ['Id'], limit: 1 }
       ),
     { hint: 'message.ChannelMember.ListChannelMembers.assertMember' }
@@ -63,7 +95,7 @@ export async function listChannelMembers(
   return (await ChannelMemberModel.sudo(
     () =>
       ChannelMemberModel.Search(
-        { And: [['ChannelId', '=', channelId]] },
+        { And: [['ChannelId', '=', channelId], companyCond] },
         { fields: returnFields, limit, orderBy: { field: 'Id', order: 'asc' } }
       ),
     { hint: 'message.ChannelMember.ListChannelMembers.search' }

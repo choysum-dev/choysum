@@ -5,7 +5,11 @@ import { withUser } from '@/core/service/api/context';
 import Channel from '../models/channel';
 import ChannelMember from '../models/channel_member';
 import { ChannelMember as ChannelMemberFromIndex } from '../models/index';
-import { listChannelMembers, type ChannelMemberModelLike } from '../channel_member_roster';
+import {
+  listChannelMembers,
+  type ChannelMemberModelLike,
+  type ChannelModelLike,
+} from '../channel_member_roster';
 import { MessageErrCode, isMessageError } from '../error';
 
 const USER_A = 'usr_roster_a_________';
@@ -106,7 +110,11 @@ test('listChannelMembers helper is callable directly for coverage path', async (
   await ensureAuthUsers([USER_A]);
   const channel = await Channel.CreateChannel({ Name: 'DirectRoster', ChannelType: 'group' }, ['Id'] as any);
   const channelId = String((channel as any).Id);
-  const rows = await listChannelMembers(ChannelMember as ChannelMemberModelLike, { ChannelId: channelId });
+  const rows = await listChannelMembers(
+    ChannelMember as ChannelMemberModelLike,
+    Channel as ChannelModelLike,
+    { ChannelId: channelId }
+  );
   expect(rows.length).toBeGreaterThan(0);
 });
 
@@ -118,8 +126,21 @@ test('listChannelMembers clamps Limit to 200', async () => {
     ['Id'] as any
   );
   const channelId = String((channel as any).Id);
-  const rows = await ChannelMember.ListChannelMembers({ ChannelId: channelId, Limit: 999 });
-  expect(rows.length).toBeLessThanOrEqual(200);
+  let searchLimit: number | undefined;
+  const memberModel: ChannelMemberModelLike = {
+    sudo: (fn, opts) => ChannelMember.sudo(fn, opts),
+    Search: async (condition, opts) => {
+      const limit = (opts as { limit?: number } | undefined)?.limit;
+      if (typeof limit === 'number') searchLimit = limit;
+      return ChannelMember.Search(condition as never, opts as never);
+    },
+  };
+  const channelModel: ChannelModelLike = {
+    sudo: (fn, opts) => Channel.sudo(fn, opts),
+    Search: async (condition, opts) => Channel.Search(condition as never, opts as never),
+  };
+  await listChannelMembers(memberModel, channelModel, { ChannelId: channelId, Limit: 999 });
+  expect(searchLimit).toBe(200);
 });
 
 test('listChannelMembers applies default fields and limit clamping', async () => {
