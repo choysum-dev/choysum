@@ -2214,6 +2214,10 @@ describe('ChoyChatPanel interaction', () => {
       expect(state.showCreateChannel).toBe(true);
       state.toggleCreateMember('u2');
       expect(state.createMemberIds).toEqual(['u2']);
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-create-selected-u2"]')).not.toBeNull();
+      expect(state.selectedPeerLabel('u2')).toBeTruthy();
+      expect(state.selectedPeerLabel('missing-user')).toBe('missing-user');
       state.toggleCreateMember('u2');
       expect(state.createMemberIds).toEqual([]);
       state.toggleCreateMember('  ');
@@ -2242,6 +2246,8 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.toggleInviteMember('u2');
       expect(state.inviteMemberIds).toEqual(['u2']);
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-invite-selected-u2"]')).not.toBeNull();
       state.toggleInviteMember('u2');
       expect(state.inviteMemberIds).toEqual([]);
       state.toggleInviteMember('');

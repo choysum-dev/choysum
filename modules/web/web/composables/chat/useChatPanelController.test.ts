@@ -2341,3 +2341,115 @@ test('useChatPanelController: lifecycle edge cases cover guards and errors', asy
   expect(String(kickErr)).toContain('kick-boom');
   expect(boom.error.value).toBe('kick-boom');
 });
+
+test('useChatPanelController: create open failure and Kick count reconciliation', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      {
+        Id: 'm1',
+        ChannelId: 'c-group',
+        UserId: 'u1',
+        Role: 'owner',
+        LastSeenMessageId: '',
+        DisplayName: 'me',
+      },
+      {
+        Id: 'm2',
+        ChannelId: 'c-group',
+        UserId: 'u2',
+        Role: 'member',
+        LastSeenMessageId: '',
+        DisplayName: 'bob',
+      },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+    ],
+  });
+
+  // Create succeeds but membership never appears → open fails with guidance error.
+  let hideCreated = false;
+  const base = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = base(modelName);
+    if (modelName === 'message.Channel') {
+      const create = store.CreateChannel;
+      return {
+        ...store,
+        CreateChannel: async (req: any) => {
+          const row = await create(req);
+          hideCreated = true;
+          return row;
+        },
+      };
+    }
+    if (modelName === 'message.ChannelMember') {
+      return {
+        ...store,
+        Search: async (condition: any, options?: any) => {
+          const rows = await store.Search(condition, options);
+          if (!hideCreated) return rows;
+          return rows.filter((row: any) => String(row.ChannelId) !== 'c-created');
+        },
+      };
+    }
+    return store;
+  }) as any;
+  const createCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  expect(await createCtrl.createChannel({ name: 'Ghost', channelType: 'channel' })).toBe(false);
+  expect(createCtrl.error.value).toMatch(/could not open/i);
+
+  // Kick no-op leaves the header count alone.
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = base(modelName);
+    if (modelName !== 'message.Channel') return store;
+    return {
+      ...store,
+      Kick: async () => 0,
+    };
+  }) as any;
+  const noopCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await noopCtrl.refreshSessions();
+  await noopCtrl.selectSession('c-group');
+  const before = noopCtrl.selectedSession.value?.memberCount;
+  expect(await noopCtrl.kickFromChannel('u2')).toBe(true);
+  expect(noopCtrl.selectedSession.value?.memberCount).toBe(before);
+
+  // Kick removal with post-Kick BrowseMany failure falls back to local decrement.
+  let failBrowseAfterKick = false;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = base(modelName);
+    if (modelName !== 'message.Channel') return store;
+    return {
+      ...store,
+      Kick: async () => {
+        failBrowseAfterKick = true;
+        return 1;
+      },
+      BrowseMany: async (ids: string[]) => {
+        if (failBrowseAfterKick) throw new Error('browse-failed');
+        return store.BrowseMany(ids);
+      },
+    };
+  }) as any;
+  const kickCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await kickCtrl.refreshSessions();
+  await kickCtrl.selectSession('c-group');
+  expect(kickCtrl.selectedSession.value?.memberCount).toBe(2);
+  expect(await kickCtrl.kickFromChannel('u2')).toBe(true);
+  expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
+});
