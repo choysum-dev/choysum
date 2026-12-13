@@ -1,17 +1,20 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+export type InboxAuthSubscribeHandle = {
+  stop?: () => void;
+};
+
 /** Drop subscribe/activate work when authBindGeneration advanced during bind. */
 export function discardStaleInboxAuthBind(
   generation: number,
   authBindGeneration: number,
-  stopAuthSubscribe: (() => void) | undefined,
-  clearSubscribe: () => void,
+  subscribe: InboxAuthSubscribeHandle,
   deactivate: () => void
 ): void {
   if (generation !== authBindGeneration) {
-    stopAuthSubscribe?.();
-    clearSubscribe();
+    subscribe.stop?.();
+    subscribe.stop = undefined;
     deactivate();
   }
 }
@@ -26,12 +29,11 @@ export function clearInboxAuthOnBindError(
 
 export function teardownNotificationInboxAuthBinding(options: {
   bumpGeneration: () => void;
-  stopAuthSubscribe?: () => void;
-  clearSubscribe: () => void;
+  subscribe: InboxAuthSubscribeHandle;
   deactivate: () => void;
 }): void {
   options.bumpGeneration();
-  options.stopAuthSubscribe?.();
-  options.clearSubscribe();
+  options.subscribe.stop?.();
+  options.subscribe.stop = undefined;
   options.deactivate();
 }

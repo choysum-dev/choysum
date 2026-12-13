@@ -5,49 +5,32 @@ import {
   clearInboxAuthOnBindError,
   discardStaleInboxAuthBind,
   teardownNotificationInboxAuthBinding,
+  type InboxAuthSubscribeHandle,
 } from './notificationInboxAuthBind';
 
 test('discardStaleInboxAuthBind is a no-op when generation still matches', () => {
-  let cleared = false;
-  let stopped = false;
+  const subscribe: InboxAuthSubscribeHandle = { stop: () => undefined };
   let deactivated = false;
-  discardStaleInboxAuthBind(
-    2,
-    2,
-    () => {
-      stopped = true;
-    },
-    () => {
-      cleared = true;
-    },
-    () => {
-      deactivated = true;
-    }
-  );
-  expect(stopped).toBe(false);
-  expect(cleared).toBe(false);
+  discardStaleInboxAuthBind(2, 2, subscribe, () => {
+    deactivated = true;
+  });
+  expect(subscribe.stop).toBeDefined();
   expect(deactivated).toBe(false);
 });
 
 test('discardStaleInboxAuthBind tears down when generation is stale', () => {
-  let cleared = false;
   let stopped = false;
-  let deactivated = false;
-  discardStaleInboxAuthBind(
-    1,
-    2,
-    () => {
+  const subscribe: InboxAuthSubscribeHandle = {
+    stop: () => {
       stopped = true;
     },
-    () => {
-      cleared = true;
-    },
-    () => {
-      deactivated = true;
-    }
-  );
+  };
+  let deactivated = false;
+  discardStaleInboxAuthBind(1, 2, subscribe, () => {
+    deactivated = true;
+  });
   expect(stopped).toBe(true);
-  expect(cleared).toBe(true);
+  expect(subscribe.stop).toBeUndefined();
   expect(deactivated).toBe(true);
 });
 
@@ -68,24 +51,23 @@ test('clearInboxAuthOnBindError clears auth only when generation still matches',
 test('teardownNotificationInboxAuthBinding stops subscription and deactivates', () => {
   let generation = 0;
   let stopped = false;
-  let cleared = false;
+  const subscribe: InboxAuthSubscribeHandle = {
+    stop: () => {
+      stopped = true;
+    },
+  };
   let deactivated = false;
   teardownNotificationInboxAuthBinding({
     bumpGeneration: () => {
       generation += 1;
     },
-    stopAuthSubscribe: () => {
-      stopped = true;
-    },
-    clearSubscribe: () => {
-      cleared = true;
-    },
+    subscribe,
     deactivate: () => {
       deactivated = true;
     },
   });
   expect(generation).toBe(1);
   expect(stopped).toBe(true);
-  expect(cleared).toBe(true);
+  expect(subscribe.stop).toBeUndefined();
   expect(deactivated).toBe(true);
 });

@@ -131,7 +131,7 @@ const { _t } = createTranslate('message', { scope: 'web/views/NotificationListVi
 const caps = useReactiveCollaborationCaps();
 
 const isAuthenticated = ref(false);
-let stopAuthSubscribe: (() => void) | undefined;
+const authSubscribe: { stop?: () => void } = {};
 /** Bumped on unbind/unmount so in-flight bindInboxAuth awaits discard stale work. */
 let authBindGeneration = 0;
 
@@ -167,8 +167,8 @@ function bindInboxAuth(): void {
   try {
     const authStore = useAuthStore();
     isAuthenticated.value = !!authStore.isAuthenticated;
-    stopAuthSubscribe?.();
-    stopAuthSubscribe = (authStore as any).$subscribe?.(() => {
+    authSubscribe.stop?.();
+    authSubscribe.stop = (authStore as any).$subscribe?.(() => {
       if (generation !== authBindGeneration || !caps.value.message) return;
       const next = !!authStore.isAuthenticated;
       if (next === isAuthenticated.value) return;
@@ -177,9 +177,7 @@ function bindInboxAuth(): void {
       else deactivate();
     });
     if (isAuthenticated.value) void activate();
-    discardStaleInboxAuthBind(generation, authBindGeneration, stopAuthSubscribe, () => {
-      stopAuthSubscribe = undefined;
-    }, deactivate);
+    discardStaleInboxAuthBind(generation, authBindGeneration, authSubscribe, deactivate);
   } catch {
     clearInboxAuthOnBindError(generation, authBindGeneration, () => {
       isAuthenticated.value = false;
@@ -192,10 +190,7 @@ function unbindInboxAuth(): void {
     bumpGeneration: () => {
       authBindGeneration += 1;
     },
-    stopAuthSubscribe,
-    clearSubscribe: () => {
-      stopAuthSubscribe = undefined;
-    },
+    subscribe: authSubscribe,
     deactivate: () => {
       isAuthenticated.value = false;
       deactivate();
@@ -223,10 +218,7 @@ onUnmounted(() => {
     bumpGeneration: () => {
       authBindGeneration += 1;
     },
-    stopAuthSubscribe,
-    clearSubscribe: () => {
-      stopAuthSubscribe = undefined;
-    },
+    subscribe: authSubscribe,
     deactivate,
   });
 });
