@@ -19,6 +19,7 @@ type ChatStoreInstall = (() => void) & {
   marks?: { member: number; notifications: number };
   messages?: Array<Record<string, unknown>>;
   discussions?: Array<Record<string, unknown>>;
+  lifecycle?: { create: number; invite: number; leave: number; kick: number; lastKick: unknown };
 };
 
 function installChatStores(opts?: {
@@ -52,18 +53,68 @@ function installChatStores(opts?: {
   const members = opts?.empty
     ? []
     : [
-        { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: 'msg1', DisplayName: 'me' },
-        { Id: 'm2', ChannelId: 'c2', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'ops' },
+        {
+          Id: 'm1',
+          ChannelId: 'c1',
+          UserId: 'u1',
+          Role: 'member',
+          LastSeenMessageId: 'msg1',
+          DisplayName: 'me',
+        },
+        {
+          Id: 'm2',
+          ChannelId: 'c2',
+          UserId: 'u1',
+          Role: 'owner',
+          LastSeenMessageId: '',
+          DisplayName: 'ops',
+        },
+        {
+          Id: 'm2b',
+          ChannelId: 'c2',
+          UserId: 'u2',
+          Role: 'member',
+          LastSeenMessageId: '',
+          DisplayName: 'bob',
+        },
       ];
   const channels = [
-    { Id: 'c1', Name: 'chat:u1:u2', DisplayName: 'Bob', ChannelType: 'chat', ChatPairKey: 'u1:u2' },
-    { Id: 'c2', Name: 'Ops', DisplayName: 'Ops', ChannelType: 'group', ChatPairKey: '' },
+    {
+      Id: 'c1',
+      Name: 'chat:u1:u2',
+      DisplayName: 'Bob',
+      ChannelType: 'chat',
+      ChatPairKey: 'u1:u2',
+      MemberCount: 2,
+    },
+    {
+      Id: 'c2',
+      Name: 'Ops',
+      DisplayName: 'Ops',
+      ChannelType: 'group',
+      ChatPairKey: '',
+      MemberCount: 2,
+    },
   ];
   if (opts?.manyUnread) {
     for (let i = 0; i < 100; i++) {
       const id = `cx${i}`;
-      members.push({ Id: `mx${i}`, ChannelId: id, UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' });
-      channels.push({ Id: id, Name: `chat:u1:x${i}`, DisplayName: `Peer ${i}`, ChannelType: 'chat', ChatPairKey: `u1:x${i}` });
+      members.push({
+        Id: `mx${i}`,
+        ChannelId: id,
+        UserId: 'u1',
+        Role: 'member',
+        LastSeenMessageId: '',
+        DisplayName: 'me',
+      });
+      channels.push({
+        Id: id,
+        Name: `chat:u1:x${i}`,
+        DisplayName: `Peer ${i}`,
+        ChannelType: 'chat',
+        ChatPairKey: `u1:x${i}`,
+        MemberCount: 2,
+      });
     }
   }
   const messages = [
@@ -125,6 +176,7 @@ function installChatStores(opts?: {
     { Id: 'u2', Username: 'bob', DisplayName: 'Bob', FullName: 'Bob Smith' },
   ];
 
+  const lifecycle = { create: 0, invite: 0, leave: 0, kick: 0, lastKick: null as unknown };
   const stores: Record<string, unknown> = {
     'message.Channel': {
       BrowseMany: async (ids: string[]) => channels.filter(row => ids.includes(row.Id)),
@@ -133,7 +185,82 @@ function installChatStores(opts?: {
         if (opts?.failCreate) throw new Error('chat-create-denied');
         return channels[0];
       },
-      CreateChannel: async () => channels[1],
+      CreateChannel: async (req: {
+        Name: string;
+        ChannelType: 'channel' | 'group';
+        MemberUserIds?: string[] | null;
+      }) => {
+        lifecycle.create += 1;
+        const id = 'c-new-group';
+        const memberIds = Array.isArray(req.MemberUserIds) ? req.MemberUserIds : [];
+        channels.push({
+          Id: id,
+          Name: req.Name,
+          DisplayName: req.Name,
+          ChannelType: req.ChannelType,
+          ChatPairKey: '',
+          MemberCount: 1 + memberIds.length,
+        });
+        members.push({
+          Id: 'm-new',
+          ChannelId: id,
+          UserId: 'u1',
+          Role: 'owner',
+          LastSeenMessageId: '',
+          DisplayName: req.Name,
+        });
+        for (const userId of memberIds) {
+          members.push({
+            Id: `m-new-${userId}`,
+            ChannelId: id,
+            UserId: userId,
+            Role: 'member',
+            LastSeenMessageId: '',
+            DisplayName: userId,
+          });
+        }
+        return channels[channels.length - 1]!;
+      },
+      Join: async () => {
+        throw new Error('Join not used in panel UI');
+      },
+      Leave: async (req: { ChannelId: string }) => {
+        lifecycle.leave += 1;
+        for (let i = members.length - 1; i >= 0; i--) {
+          if (members[i]!.ChannelId === req.ChannelId && members[i]!.UserId === 'u1') {
+            members.splice(i, 1);
+          }
+        }
+        return 1;
+      },
+      Invite: async (req: { ChannelId: string; UserIds: string[] }) => {
+        lifecycle.invite += 1;
+        const channel = channels.find(row => row.Id === req.ChannelId);
+        for (const userId of req.UserIds) {
+          members.push({
+            Id: `m-inv-${userId}`,
+            ChannelId: req.ChannelId,
+            UserId: userId,
+            Role: 'member',
+            LastSeenMessageId: '',
+            DisplayName: userId,
+          });
+        }
+        if (channel) channel.MemberCount = Number(channel.MemberCount || 0) + req.UserIds.length;
+        return channel ?? { Id: req.ChannelId, MemberCount: req.UserIds.length };
+      },
+      Kick: async (req: { ChannelId: string; UserId: string }) => {
+        lifecycle.kick += 1;
+        lifecycle.lastKick = req;
+        for (let i = members.length - 1; i >= 0; i--) {
+          if (members[i]!.ChannelId === req.ChannelId && members[i]!.UserId === req.UserId) {
+            members.splice(i, 1);
+          }
+        }
+        const channel = channels.find(row => row.Id === req.ChannelId);
+        if (channel) channel.MemberCount = Math.max(0, Number(channel.MemberCount || 0) - 1);
+        return 1;
+      },
       SearchChatPeers: async (req?: { Ids?: string[]; Query?: string }) => {
         if (opts?.failPeerLookup && req?.Ids?.length) throw new Error('peer-lookup-failed');
         if (req?.Ids?.length) return users.filter(row => req.Ids!.includes(row.Id));
@@ -226,7 +353,14 @@ function installChatStores(opts?: {
         if (model === 'partner.Partner' && (resId === 'p1' || resId === 'p3')) {
           return page(discussionMessages);
         }
-        if (resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx')) return page(messages);
+        if (
+          resId === 'c1' ||
+          resId === 'c2' ||
+          resId === 'c-new-group' ||
+          String(resId).startsWith('cx')
+        ) {
+          return page(messages);
+        }
         return [];
       },
     },
@@ -281,6 +415,7 @@ function installChatStores(opts?: {
   restore.marks = marks;
   restore.messages = messages;
   restore.discussions = discussions;
+  restore.lifecycle = lifecycle;
   restore.releasePendingMemberSearch = () => {
     const ctl = opts?.sessionListRefreshControl;
     const pending = ctl?.waiters ?? [];
@@ -1974,6 +2109,179 @@ describe('ChoyChatPanel interaction', () => {
     } finally {
       failPanel.unmount();
       restoreFail();
+    }
+  });
+
+  test('channels create + thread invite/leave/kick for owner', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      state.panelSection = 'channels';
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-create-channel"]')).not.toBeNull();
+      await state.openCreateChannel();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-create-form"]')).not.toBeNull();
+      state.createChannelName = 'Launch';
+      state.createChannelType = 'group';
+      state.createMemberIds = ['u2'];
+      await state.onSubmitCreateChannel();
+      await flushPromises();
+      expect(restore.lifecycle?.create).toBe(1);
+      expect(state.selectedChannelId).toBe('c-new-group');
+      expect(wrapper.q('[data-test="chat-thread-type"]')?.textContent || '').toContain('Group');
+      expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-members"]')).not.toBeNull();
+
+      await state.openInvitePanel();
+      await flushPromises();
+      state.inviteMemberIds = ['u2'];
+      // u2 already invited at create; still exercises Invite RPC path with a fresh id.
+      state.inviteMemberIds = ['u1']; // filtered/self may fail — use a third user via peers
+      // Peers only have u1/u2 in fixture; invite u2 again is ok for store.
+      state.inviteMemberIds = ['u2'];
+      await state.onSubmitInvite();
+      await flushPromises();
+      expect(restore.lifecycle?.invite).toBe(1);
+
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-kick-u2"]')).not.toBeNull();
+      await state.onKickMember('u2');
+      await flushPromises();
+      expect(restore.lifecycle?.kick).toBe(1);
+      expect(restore.lifecycle?.lastKick).toEqual({ ChannelId: 'c-new-group', UserId: 'u2' });
+
+      await state.onLeaveChannel();
+      await flushPromises();
+      expect(restore.lifecycle?.leave).toBe(1);
+      expect(state.selectedChannelId).toBe('');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('thread header hides kick for member role and lifecycle for chat', async () => {
+    const restore = installChatStores();
+    // Demote Ops membership to member before mount refresh.
+    const g = globalThis as any;
+    const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+    const rows = await memberStore.Search({ And: [['UserId', '=', 'u1']] });
+    const mine = rows.find((row: any) => row.ChannelId === 'c2');
+    if (mine) mine.Role = 'member';
+
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      state.panelSection = 'channels';
+      await state.selectSession('c2');
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-members"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-kick-u2"]')).toBeNull();
+
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-thread-invite"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-leave"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-type"]')?.textContent || '').toContain('Direct');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('lifecycle UI covers toggles, escape, section switch, and members errors', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+
+      state.onSelectPanelSection('channels');
+      await state.openCreateChannel();
+      await flushPromises();
+      expect(state.showCreateChannel).toBe(true);
+      state.toggleCreateMember('u2');
+      expect(state.createMemberIds).toEqual(['u2']);
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-create-selected-u2"]')).not.toBeNull();
+      expect(state.selectedPeerLabel('u2')).toBeTruthy();
+      expect(state.selectedPeerLabel('missing-user')).toBe('missing-user');
+      state.toggleCreateMember('u2');
+      expect(state.createMemberIds).toEqual([]);
+      state.toggleCreateMember('  ');
+      expect(state.createMemberIds).toEqual([]);
+      const escapeEvent = {
+        key: 'Escape',
+        preventDefault() {},
+        stopPropagation() {},
+      };
+      state.onPanelKeydown(escapeEvent);
+      expect(state.showCreateChannel).toBe(false);
+
+      await state.openCreateChannel();
+      state.onSelectPanelSection('chats');
+      expect(state.showCreateChannel).toBe(false);
+      state.onSelectPanelSection('channels');
+
+      await state.selectSession('c2');
+      await flushPromises();
+      await state.openInvitePanel();
+      await flushPromises();
+      state.onInviteQueryInput('bob');
+      await flushPromises();
+      // Flush the debounced peer search timer.
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await flushPromises();
+      state.toggleInviteMember('u2');
+      expect(state.inviteMemberIds).toEqual(['u2']);
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-invite-selected-u2"]')).not.toBeNull();
+      state.toggleInviteMember('u2');
+      expect(state.inviteMemberIds).toEqual([]);
+      state.toggleInviteMember('');
+      expect(state.inviteMemberIds).toEqual([]);
+      state.onPanelKeydown(escapeEvent);
+      expect(state.showInvitePanel).toBe(false);
+
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(state.showMembersPanel).toBe(true);
+      await state.toggleMembersPanel();
+      expect(state.showMembersPanel).toBe(false);
+
+      // Members load failure surfaces composer error.
+      const g = globalThis as any;
+      const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+      const originalSearch = memberStore.Search.bind(memberStore);
+      memberStore.Search = async (condition: any, options?: any) => {
+        const onlyChannel =
+          Array.isArray(condition?.And) &&
+          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'ChannelId') &&
+          !condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId');
+        if (onlyChannel) throw new Error('members-boom');
+        return originalSearch(condition, options);
+      };
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(state.membersLoadError).toContain('members-boom');
+      expect(state.channelMembers).toEqual([]);
+      expect(wrapper.q('[data-test="chat-members-error"]')?.textContent || '').toContain('members-boom');
+      memberStore.Search = originalSearch;
+    } finally {
+      wrapper.unmount();
+      restore();
     }
   });
 });

@@ -1721,6 +1721,96 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "New chat"
 msgstr ""
 
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "New channel"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel name"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel type"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Group"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Direct"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Add people (optional)…"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Selected"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Creating…"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Create"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Invite"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Leave"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Members"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Kick"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "1 member"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s members"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Search people to invite…"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No other members"
+msgstr ""
+
 #: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No channels yet"

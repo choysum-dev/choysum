@@ -33,15 +33,18 @@ const MEMBER_FIELDS = [
   'Id',
   'ChannelId',
   'UserId',
+  'Role',
   'LastSeenMessageId',
   'LastInterestAt',
   'DisplayName',
 ] as const;
-const CHANNEL_FIELDS = ['Id', 'Name', 'DisplayName', 'ChannelType', 'ChatPairKey'] as const;
+const CHANNEL_FIELDS = ['Id', 'Name', 'DisplayName', 'ChannelType', 'ChatPairKey', 'MemberCount'] as const;
 const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const;
 const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
+
+export type ChatMemberRole = 'owner' | 'member';
 
 export type ChatSessionItem = {
   memberId: string;
@@ -49,6 +52,8 @@ export type ChatSessionItem = {
   label: string;
   channelType: string;
   peerUserId: string;
+  role: ChatMemberRole;
+  memberCount: number;
   lastSeenMessageId: string;
   lastMessageId: string;
   lastMessagePreview: string;
@@ -56,6 +61,13 @@ export type ChatSessionItem = {
   lastMessageOwn: boolean;
   unread: boolean;
   lastInterestAt: string | number | Date | null;
+};
+
+export type ChatChannelMemberItem = {
+  memberId: string;
+  userId: string;
+  role: ChatMemberRole;
+  label: string;
 };
 
 export type ChatPeerCandidate = {
@@ -68,6 +80,16 @@ export type ChatPeerCandidate = {
 
 function asId(value: unknown): string {
   return String(value ?? '').trim();
+}
+
+function normalizeMemberRole(value: unknown): ChatMemberRole {
+  return asId(value) === 'owner' ? 'owner' : 'member';
+}
+
+function asMemberCount(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.floor(n);
 }
 
 function messageTimeMs(value: unknown): number {
@@ -181,6 +203,8 @@ function buildSessionItem(
     label,
     channelType,
     peerUserId: peer?.peerUserId && peer.peerUserId !== self ? peer.peerUserId : '',
+    role: normalizeMemberRole(member.Role),
+    memberCount: asMemberCount(channel?.MemberCount),
     lastSeenMessageId,
     lastMessageId,
     lastMessagePreview: previewChatBody(latest?.Body),
@@ -985,6 +1009,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
               label: chatUserLabel(undefined, peer) || asId(created.DisplayName) || channelId,
               channelType: asId(created.ChannelType) || 'chat',
               peerUserId: peer,
+              role: normalizeMemberRole(member.Role),
+              memberCount: asMemberCount(created.MemberCount) || 2,
               lastSeenMessageId: asId(member.LastSeenMessageId),
               lastMessageId: '',
               lastMessagePreview: '',
@@ -1035,6 +1061,204 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
+  function assertLifecycleChannel(action: string): ChatSessionItem | null {
+    const session = selectedSession.value;
+    if (!session?.channelId) {
+      error.value = `${action} requires an open channel`;
+      return null;
+    }
+    if (session.channelType === 'chat') {
+      error.value = `${action} is not available for direct chats`;
+      return null;
+    }
+    return session;
+  }
+
+  async function createChannel(
+    input: { name: string; channelType: 'channel' | 'group'; memberUserIds?: string[] },
+    isCurrent?: () => boolean
+  ): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
+    const name = String(input.name || '').trim();
+    const channelType = input.channelType === 'group' ? 'group' : 'channel';
+    if (!name || !current()) {
+      if (!name) error.value = 'Channel name is required';
+      return false;
+    }
+    const memberUserIds = [...new Set((input.memberUserIds || []).map(asId).filter(Boolean))];
+    opening.value = true;
+    error.value = '';
+    const scopeAtStart = companyScope();
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const created = await channelStore.CreateChannel(
+        {
+          Name: name,
+          ChannelType: channelType,
+          MemberUserIds: memberUserIds.length > 0 ? memberUserIds : undefined,
+        },
+        [...CHANNEL_FIELDS]
+      );
+      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
+      const channelId = asId(created.Id);
+      await refreshSessions();
+      await waitForSessionsRefresh();
+      if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
+      // Prefer openChannel's retry: Create already succeeded, so do not leave the
+      // form in a state that would CreateChannel again on the next submit.
+      let loaded = channelId ? await openChannel(channelId, isCurrent) : false;
+      if (!loaded && channelId && openPeerScopeUnchanged(scopeAtStart) && current()) {
+        error.value = 'Channel created but could not open it; pick it from Channels';
+      }
+      return !!(loaded && channelId && selectedChannelId.value === channelId);
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      opening.value = false;
+    }
+  }
+
+  async function inviteToChannel(userIds: string[], isCurrent?: () => boolean): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
+    const session = assertLifecycleChannel('Invite');
+    if (!session || !current()) return false;
+    const ids = [...new Set(userIds.map(asId).filter(Boolean))];
+    if (ids.length === 0) {
+      error.value = 'Select at least one person to invite';
+      return false;
+    }
+    opening.value = true;
+    error.value = '';
+    const channelId = session.channelId;
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const updated = await channelStore.Invite(
+        { ChannelId: channelId, UserIds: ids },
+        [...CHANNEL_FIELDS]
+      );
+      if (!current() || selectedChannelId.value !== channelId) return false;
+      const nextCount = asMemberCount(updated.MemberCount);
+      sessions.value = sessions.value.map(item =>
+        item.channelId === channelId
+          ? { ...item, memberCount: nextCount || item.memberCount + ids.length }
+          : item
+      );
+      return true;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      opening.value = false;
+    }
+  }
+
+  async function leaveChannel(isCurrent?: () => boolean): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
+    const session = assertLifecycleChannel('Leave');
+    if (!session || !current()) return false;
+    opening.value = true;
+    error.value = '';
+    const channelId = session.channelId;
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      await channelStore.Leave({ ChannelId: channelId });
+      if (!current()) return false;
+      if (selectedChannelId.value === channelId) clearSelectedSession();
+      sessions.value = sessions.value.filter(item => item.channelId !== channelId);
+      // Background reconcile keeps other sessions if the membership reload fails.
+      await refreshSessions({ background: true });
+      return true;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      opening.value = false;
+    }
+  }
+
+  async function kickFromChannel(userId: string, isCurrent?: () => boolean): Promise<boolean> {
+    const current = () => !isCurrent || isCurrent();
+    const session = assertLifecycleChannel('Kick');
+    if (!session || !current()) return false;
+    if (session.role !== 'owner') {
+      error.value = 'Only the channel owner can kick members';
+      return false;
+    }
+    const target = asId(userId);
+    const self = selfId();
+    if (!target) {
+      error.value = 'Select a member to kick';
+      return false;
+    }
+    if (self && target === self) {
+      error.value = 'Cannot kick yourself';
+      return false;
+    }
+    opening.value = true;
+    error.value = '';
+    const channelId = session.channelId;
+    try {
+      const channelStore = getChatChannelStore(options.deps);
+      const removed = await channelStore.Kick({ ChannelId: channelId, UserId: target });
+      if (!current() || selectedChannelId.value !== channelId) return false;
+      // Prefer an authoritative MemberCount after Kick so a concurrent tip refresh
+      // cannot be decremented twice; skip the header update when Kick was a no-op.
+      if (Number(removed) > 0) {
+        let nextCount: number | null = null;
+        try {
+          const rows = await channelStore.BrowseMany([channelId], [...CHANNEL_FIELDS]);
+          if (!current() || selectedChannelId.value !== channelId) return false;
+          const row = Array.isArray(rows) ? rows[0] : undefined;
+          if (row) nextCount = asMemberCount(row.MemberCount);
+        } catch {
+          nextCount = null;
+        }
+        sessions.value = sessions.value.map(item => {
+          if (item.channelId !== channelId) return item;
+          if (nextCount != null) return { ...item, memberCount: nextCount };
+          return { ...item, memberCount: Math.max(0, item.memberCount - 1) };
+        });
+      }
+      return true;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      opening.value = false;
+    }
+  }
+
+  async function loadChannelMembers(channelId?: string): Promise<ChatChannelMemberItem[]> {
+    const id = asId(channelId || selectedChannelId.value);
+    if (!id) return [];
+    const self = selfId();
+    const memberStore = getChatChannelMemberStore(options.deps);
+    const rows = await memberStore.Search(
+      { And: [['ChannelId', '=', id]] },
+      { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
+    );
+    const members = (Array.isArray(rows) ? rows : [])
+      .map(row => {
+        const userId = asId(row.UserId);
+        const memberId = asId(row.Id);
+        if (!userId || !memberId) return null;
+        return {
+          memberId,
+          userId,
+          role: normalizeMemberRole(row.Role),
+          label: chatUserLabel(undefined, userId),
+        } satisfies ChatChannelMemberItem;
+      })
+      .filter((row): row is ChatChannelMemberItem => !!row);
+    const userIds = members.map(row => row.userId);
+    const usersById = await loadUsersByIdSafe(userIds);
+    return members.map(row => ({
+      ...row,
+      label: chatUserLabel(usersById.get(row.userId), row.userId),
+    })).filter(row => !self || row.userId !== self);
+  }
+
   return {
     sessions,
     messages,
@@ -1069,6 +1293,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     loadSuggestedPeers,
     cancelPeerSearch,
     openChatWithPeer,
+    createChannel,
+    inviteToChannel,
+    leaveChannel,
+    kickFromChannel,
+    loadChannelMembers,
     onPanelOpenChange,
   };
 }
