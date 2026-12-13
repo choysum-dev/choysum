@@ -161,6 +161,25 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
   }
 });
 
+test('NotificationListView bindInboxAuth tolerates missing auth store', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-inbox"]')).toBeTruthy();
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView activate on mount when message cap and auth are on', async () => {
   installChromeStubs();
   const inbox = makeInbox();
