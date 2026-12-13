@@ -128,14 +128,17 @@ test('listChannelMembers applies default fields and limit clamping', async () =>
   const channel = await Channel.CreateChannel({ Name: 'RosterLimit', ChannelType: 'group' }, ['Id'] as any);
   const channelId = String((channel as any).Id);
 
-  const rows = await ChannelMember.ListChannelMembers({ ChannelId: channelId, Limit: 1 }, [
-    'UserId',
-    'Role',
-  ] as any);
+  const rows = await ChannelMember.ListChannelMembers({ ChannelId: channelId, Limit: 1 });
   expect(rows.length).toBe(1);
   const row = rows[0] as Record<string, unknown>;
   expect(row.Id).toBeTruthy();
   expect(row.ChannelId).toBe(channelId);
   expect(row.UserId).toBeTruthy();
   expect(row.Role).toBeTruthy();
+
+  const projected = await ChannelMember.ListChannelMembers({ ChannelId: channelId }, ['UserId', 'Role'] as any);
+  expect(projected.length).toBeGreaterThan(0);
+  const narrow = projected[0] as Record<string, unknown>;
+  expect(narrow.UserId).toBeTruthy();
+  expect(narrow.Role).toBeTruthy();
 });
