@@ -4,7 +4,7 @@
 import { withUser } from '@/core/service/api/context';
 import Channel from '../models/channel';
 import ChannelMember from '../models/channel_member';
-import { listChannelMembers } from '../channel_member_roster';
+import { listChannelMembers, type ChannelMemberModelLike } from '../channel_member_roster';
 import { MessageErrCode, isMessageError } from '../error';
 
 const USER_A = 'usr_roster_a_________';
@@ -100,7 +100,7 @@ test('listChannelMembers helper is callable directly for coverage path', async (
   await ensureAuthUsers([USER_A]);
   const channel = await Channel.CreateChannel({ Name: 'DirectRoster', ChannelType: 'group' }, ['Id'] as any);
   const channelId = String((channel as any).Id);
-  const rows = await listChannelMembers(ChannelMember, { ChannelId: channelId });
+  const rows = await listChannelMembers(ChannelMember as ChannelMemberModelLike, { ChannelId: channelId });
   expect(rows.length).toBeGreaterThan(0);
 });
 

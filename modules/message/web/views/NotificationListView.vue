@@ -117,6 +117,7 @@ import {
   handleNotificationItemClick,
 } from '@/web/web/components/layout/notificationNavHelpers';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
+import { useAuthStore } from '@/auth/web/stores/auth';
 import { ChoyEmpty, ChoySpinner } from '@/web';
 
 defineOptions({ name: 'NotificationListView', inheritAttrs: true });
@@ -153,13 +154,10 @@ const sourceTabs = computed((): Array<{ value: NotificationInboxSourceFilter; la
   { value: 'chat', label: _t('Chat') },
 ]);
 
-async function bindInboxAuth(): Promise<void> {
+function bindInboxAuth(): void {
   if (!caps.value.message) return;
   const generation = ++authBindGeneration;
   try {
-    const { useAuthStore } = await import('@/auth/web/stores/auth');
-    // Post-await race: unmount/unbind or a newer bind may have superseded this flight.
-    if (generation !== authBindGeneration || !caps.value.message) return;
     const authStore = useAuthStore();
     isAuthenticated.value = !!authStore.isAuthenticated;
     stopAuthSubscribe?.();
@@ -171,7 +169,7 @@ async function bindInboxAuth(): Promise<void> {
       if (next) void activate();
       else deactivate();
     });
-    if (isAuthenticated.value) await activate();
+    if (isAuthenticated.value) void activate();
     if (generation !== authBindGeneration) {
       stopAuthSubscribe?.();
       stopAuthSubscribe = undefined;

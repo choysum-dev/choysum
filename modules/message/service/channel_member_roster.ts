@@ -13,12 +13,9 @@ export type ListChannelMembersReq = {
   Limit?: number;
 };
 
-type ChannelMemberModelLike = {
-  sudo: <T>(fn: () => Promise<T>, opts: { hint: string }) => Promise<T>;
-  Search: (
-    condition: { And: Array<[string, string, string | string[]]> },
-    opts?: { fields?: FieldSelection<ChannelMember>; limit?: number; orderBy?: { field: string; order: string } }
-  ) => Promise<Partial<ChannelMember>[]>;
+export type ChannelMemberModelLike = {
+  sudo: <R>(fn: () => R, opts?: { hint?: string }) => R;
+  Search: (condition: unknown, opts?: unknown) => Promise<Partial<ChannelMember>[]>;
 };
 
 /**

@@ -20,7 +20,11 @@ import {
   messageIsSameOrAfter,
   messageOnRecord,
 } from '../_thread_seen';
-import { listChannelMembers, type ListChannelMembersReq } from '../channel_member_roster';
+import {
+  listChannelMembers,
+  type ChannelMemberModelLike,
+  type ListChannelMembersReq,
+} from '../channel_member_roster';
 
 export type { ListChannelMembersReq };
 
@@ -331,7 +335,7 @@ export default class ChannelMember extends BaseModel {
     req: ListChannelMembersReq,
     fields?: FieldSelection<ChannelMember>
   ): Promise<Partial<ChannelMember>[]> {
-    return listChannelMembers(ChannelMember, req, fields);
+    return listChannelMembers(ChannelMember as ChannelMemberModelLike, req, fields);
   }
 
   /**

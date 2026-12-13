@@ -6,6 +6,8 @@
  */
 
 import { h, reactive, ref } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import { useAuthStore } from '@/auth/web/stores/auth';
 import { ChoyEmpty, ChoySpinner } from '@/web';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
@@ -151,6 +153,36 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
     mounted.click('[data-test="notification-source-chat"]');
     await flushPromises();
     expect(inbox.setSourceFilter.calls.some(call => call[0] === 'chat')).toBe(true);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView activate on mount when message cap and auth are on', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore() as any;
+  auth.tokens = {
+    accessToken: 'test-access',
+    refreshToken: 'test-refresh',
+    expiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 60_000,
+  };
+
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(inbox.activate.calls.length).toBeGreaterThan(0);
   } finally {
     mounted.unmount();
     restoreChromeStubs();

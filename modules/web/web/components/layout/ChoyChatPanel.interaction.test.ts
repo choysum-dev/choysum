@@ -2024,9 +2024,17 @@ describe('ChoyChatPanel interaction', () => {
       await state.selectSession('c1');
       await flushPromises();
       expect(state.hasOlder).toBe(true);
+      const listEl = wrapper.el.querySelector('[data-test="chat-message-list"]') as HTMLElement | null;
+      if (listEl) {
+        Object.defineProperty(listEl, 'scrollHeight', { configurable: true, value: 400 });
+        Object.defineProperty(listEl, 'scrollTop', { configurable: true, writable: true, value: 120 });
+      }
       await state.onLoadOlderMessages();
       await flushPromises();
       expect(state.messages?.length || 0).toBeGreaterThan(THREAD_PAGE_LIMIT);
+      if (listEl) {
+        expect(listEl.scrollTop).toBeGreaterThanOrEqual(120);
+      }
     } finally {
       wrapper.unmount();
       restore();
