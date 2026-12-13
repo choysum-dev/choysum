@@ -1104,12 +1104,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       await refreshSessions();
       await waitForSessionsRefresh();
       if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
-      let loaded = channelId ? await selectSession(channelId, isCurrent) : false;
+      // Prefer openChannel's retry: Create already succeeded, so do not leave the
+      // form in a state that would CreateChannel again on the next submit.
+      let loaded = channelId ? await openChannel(channelId, isCurrent) : false;
       if (!loaded && channelId && openPeerScopeUnchanged(scopeAtStart) && current()) {
-        await refreshSessions();
-        await waitForSessionsRefresh();
-        if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
-        loaded = await selectSession(channelId, isCurrent);
+        error.value = 'Channel created but could not open it; pick it from Channels';
       }
       return !!(loaded && channelId && selectedChannelId.value === channelId);
     } catch (err) {
@@ -1167,7 +1166,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (!current()) return false;
       if (selectedChannelId.value === channelId) clearSelectedSession();
       sessions.value = sessions.value.filter(item => item.channelId !== channelId);
-      await refreshSessions();
+      // Background reconcile keeps other sessions if the membership reload fails.
+      await refreshSessions({ background: true });
       return true;
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
@@ -1200,13 +1200,26 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const channelId = session.channelId;
     try {
       const channelStore = getChatChannelStore(options.deps);
-      await channelStore.Kick({ ChannelId: channelId, UserId: target });
+      const removed = await channelStore.Kick({ ChannelId: channelId, UserId: target });
       if (!current() || selectedChannelId.value !== channelId) return false;
-      sessions.value = sessions.value.map(item =>
-        item.channelId === channelId
-          ? { ...item, memberCount: Math.max(0, item.memberCount - 1) }
-          : item
-      );
+      // Prefer an authoritative MemberCount after Kick so a concurrent tip refresh
+      // cannot be decremented twice; skip the header update when Kick was a no-op.
+      if (Number(removed) > 0) {
+        let nextCount: number | null = null;
+        try {
+          const rows = await channelStore.BrowseMany([channelId], [...CHANNEL_FIELDS]);
+          if (!current() || selectedChannelId.value !== channelId) return false;
+          const row = Array.isArray(rows) ? rows[0] : undefined;
+          if (row) nextCount = asMemberCount(row.MemberCount);
+        } catch {
+          nextCount = null;
+        }
+        sessions.value = sessions.value.map(item => {
+          if (item.channelId !== channelId) return item;
+          if (nextCount != null) return { ...item, memberCount: nextCount };
+          return { ...item, memberCount: Math.max(0, item.memberCount - 1) };
+        });
+      }
       return true;
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);

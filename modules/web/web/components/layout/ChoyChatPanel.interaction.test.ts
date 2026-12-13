@@ -2118,6 +2118,8 @@ describe('ChoyChatPanel interaction', () => {
     try {
       await flushPromises();
       const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
       state.panelSection = 'channels';
       await flushPromises();
       expect(wrapper.q('[data-test="chat-create-channel"]')).not.toBeNull();
@@ -2177,6 +2179,8 @@ describe('ChoyChatPanel interaction', () => {
     try {
       await flushPromises();
       const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
       state.panelSection = 'channels';
       await state.selectSession('c2');
       await flushPromises();
@@ -2201,6 +2205,8 @@ describe('ChoyChatPanel interaction', () => {
     try {
       await flushPromises();
       const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
 
       state.onSelectPanelSection('channels');
       await state.openCreateChannel();
@@ -2263,8 +2269,9 @@ describe('ChoyChatPanel interaction', () => {
       };
       await state.toggleMembersPanel();
       await flushPromises();
-      expect(state.composerError).toContain('members-boom');
+      expect(state.membersLoadError).toContain('members-boom');
       expect(state.channelMembers).toEqual([]);
+      expect(wrapper.q('[data-test="chat-members-error"]')?.textContent || '').toContain('members-boom');
       memberStore.Search = originalSearch;
     } finally {
       wrapper.unmount();

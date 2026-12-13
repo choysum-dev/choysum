@@ -352,6 +352,23 @@ SPDX-License-Identifier: Apache-2.0
                   @update:model-value="onPeerQueryInput"
                 />
               </div>
+              <div
+                v-if="createMemberIds.length > 0"
+                class="flex flex-wrap gap-1 px-3 pb-2"
+                data-test="chat-create-selected"
+              >
+                <button
+                  v-for="id in createMemberIds"
+                  :key="id"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
+                  :data-test="`chat-create-selected-${id}`"
+                  @click="toggleCreateMember(id)"
+                >
+                  <bdi>{{ selectedPeerLabel(id) }}</bdi>
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
               <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2" data-test="chat-create-member-results">
                 <button
                   v-for="peer in peerCandidates"
@@ -976,6 +993,23 @@ SPDX-License-Identifier: Apache-2.0
                 :disabled="opening"
                 @update:model-value="onInviteQueryInput"
               />
+              <div
+                v-if="inviteMemberIds.length > 0"
+                class="flex flex-wrap gap-1"
+                data-test="chat-invite-selected"
+              >
+                <button
+                  v-for="id in inviteMemberIds"
+                  :key="id"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
+                  :data-test="`chat-invite-selected-${id}`"
+                  @click="toggleInviteMember(id)"
+                >
+                  <bdi>{{ selectedPeerLabel(id) }}</bdi>
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
               <div class="max-h-36 overflow-y-auto" data-test="chat-invite-results">
                 <button
                   v-for="peer in peerCandidates"
@@ -1021,12 +1055,19 @@ SPDX-License-Identifier: Apache-2.0
             </div>
             <div
               v-if="showMembersPanel && canKickMembers"
-              class="space-y-1 rounded-md border border-border/70 bg-muted/20 p-2"
+              class="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2"
               data-test="chat-members-panel"
             >
               <div v-if="loadingChannelMembers" class="flex justify-center py-3">
                 <ChoySpinner :label="_t('Loading...')" />
               </div>
+              <p
+                v-else-if="membersLoadError"
+                class="m-0 px-1 py-2 text-xs text-destructive"
+                data-test="chat-members-error"
+              >
+                {{ membersLoadError }}
+              </p>
               <div
                 v-else-if="channelMembers.length === 0"
                 class="px-1 py-2 text-xs text-muted-foreground"
@@ -1342,6 +1383,9 @@ const inviteMemberIds = ref<string[]>([]);
 const showMembersPanel = ref(false);
 const loadingChannelMembers = ref(false);
 const channelMembers = ref<ChatChannelMemberItem[]>([]);
+const membersLoadError = ref('');
+let membersLoadId = 0;
+let createFormGeneration = 0;
 
 function readCompanyScopeKey(authStore: {
   identity?: { metadata?: Record<string, unknown> } | null;
@@ -2208,6 +2252,7 @@ async function openCreateChannel(): Promise<void> {
   closePeoplePicker();
   closeInvitePanel();
   closeMembersPanel();
+  createFormGeneration += 1;
   showCreateChannel.value = true;
   createChannelName.value = '';
   createChannelType.value = 'channel';
@@ -2218,6 +2263,7 @@ async function openCreateChannel(): Promise<void> {
 }
 
 function closeCreateChannel(): void {
+  createFormGeneration += 1;
   showCreateChannel.value = false;
   createChannelName.value = '';
   createChannelType.value = 'channel';
@@ -2227,6 +2273,12 @@ function closeCreateChannel(): void {
   peerHitSelfOnly.value = false;
   cancelPeerSearch();
   if (peerSearchTimer) clearTimeout(peerSearchTimer);
+}
+
+function selectedPeerLabel(userId: string): string {
+  const id = String(userId || '').trim();
+  const peer = peerCandidates.value.find(row => row.id === id);
+  return peer?.label || id;
 }
 
 function toggleCreateMember(userId: string): void {
@@ -2242,13 +2294,22 @@ function toggleCreateMember(userId: string): void {
 async function onSubmitCreateChannel(): Promise<void> {
   const name = createChannelName.value.trim();
   if (!name || opening.value) return;
+  const generation = createFormGeneration;
+  const isCurrent = () => generation === createFormGeneration && showCreateChannel.value;
   try {
-    const ok = await createChannel({
-      name,
-      channelType: createChannelType.value,
-      memberUserIds: createMemberIds.value,
-    });
-    if (ok) closeCreateChannel();
+    const ok = await createChannel(
+      {
+        name,
+        channelType: createChannelType.value,
+        memberUserIds: createMemberIds.value,
+      },
+      isCurrent
+    );
+    if (ok && isCurrent()) closeCreateChannel();
+    else if (!isCurrent()) {
+      // Creation may have succeeded after navigation; keep the form dismissed.
+      showCreateChannel.value = false;
+    }
   } catch {
     // error ref already set by controller
   }
@@ -2314,20 +2375,27 @@ async function toggleMembersPanel(): Promise<void> {
   closeInvitePanel();
   showMembersPanel.value = true;
   loadingChannelMembers.value = true;
+  membersLoadError.value = '';
+  const requestId = ++membersLoadId;
   try {
-    channelMembers.value = await loadChannelMembers();
+    const members = await loadChannelMembers();
+    if (requestId !== membersLoadId) return;
+    channelMembers.value = members;
   } catch (err) {
+    if (requestId !== membersLoadId) return;
     channelMembers.value = [];
-    composerError.value = err instanceof Error ? err.message : String(err);
+    membersLoadError.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loadingChannelMembers.value = false;
+    if (requestId === membersLoadId) loadingChannelMembers.value = false;
   }
 }
 
 function closeMembersPanel(): void {
+  membersLoadId += 1;
   showMembersPanel.value = false;
   channelMembers.value = [];
   loadingChannelMembers.value = false;
+  membersLoadError.value = '';
 }
 
 async function onLeaveChannel(): Promise<void> {
