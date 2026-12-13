@@ -1922,7 +1922,7 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(page.map(row => row.Id));
 });
 
-test('useChatPanelController: background refresh preserves the loaded message window', async () => {
+test('useChatPanelController: background refresh reconciles newest into retained history', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: 50 }, (_, i) => ({
@@ -1938,6 +1938,7 @@ test('useChatPanelController: background refresh preserves the loaded message wi
     messages: page.slice(-THREAD_PAGE_LIMIT),
   });
   let lastLimit = 0;
+  let newestCalls = 0;
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -1952,8 +1953,18 @@ test('useChatPanelController: background refresh preserves the loaded message wi
       ) => {
         lastLimit = opts?.limit ?? 0;
         if (opts?.before) return page.slice(0, 10);
-        if ((opts?.limit ?? 0) > THREAD_PAGE_LIMIT) return page.slice(-(opts?.limit ?? 0));
-        return page.slice(-THREAD_PAGE_LIMIT);
+        newestCalls += 1;
+        if (newestCalls === 1) return page.slice(-THREAD_PAGE_LIMIT);
+        return [
+          ...page.slice(-THREAD_PAGE_LIMIT + 1),
+          {
+            Id: 'w-new',
+            Body: 'tip',
+            AuthorUid: 'u2',
+            CreatedAt: '2026-04-02T00:00:00.000Z',
+            Type: 'comment',
+          },
+        ];
       },
     };
   }) as any;
@@ -1962,8 +1973,12 @@ test('useChatPanelController: background refresh preserves the loaded message wi
   await ctrl.selectSession('c1');
   expect(lastLimit).toBe(THREAD_PAGE_LIMIT);
   await ctrl.loadOlderMessages();
+  const beforeIds = ctrl.messages.value.map(row => row.Id);
+  expect(beforeIds[0]).toBe('w0');
   expect(ctrl.messages.value.length).toBeGreaterThan(THREAD_PAGE_LIMIT);
   await ctrl.refreshThread({ background: true });
-  expect(lastLimit).toBe(ctrl.messages.value.length);
-  expect(ctrl.messages.value.length).toBeGreaterThan(THREAD_PAGE_LIMIT);
+  expect(lastLimit).toBe(THREAD_PAGE_LIMIT);
+  expect(ctrl.messages.value.map(row => row.Id)[0]).toBe('w0');
+  expect(ctrl.messages.value.map(row => row.Id).at(-1)).toBe('w-new');
+  expect(ctrl.messages.value.some(row => row.Id === 'w0')).toBe(true);
 });

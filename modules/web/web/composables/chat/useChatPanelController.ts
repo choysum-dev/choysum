@@ -23,6 +23,7 @@ import {
   THREAD_PAGE_LIMIT,
   beforeCursorFromRow,
   prependUniqueMessages,
+  reconcileNewestIntoHistory,
   roomForOlderMessages,
 } from './chatThreadPaging';
 
@@ -726,9 +727,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       error.value = '';
       loadMoreError.value = '';
     }
-    const fetchLimit = background
-      ? Math.min(Math.max(THREAD_PAGE_LIMIT, messages.value.length || THREAD_PAGE_LIMIT), THREAD_MAX_LIMIT)
-      : THREAD_PAGE_LIMIT;
+    // Background tips only need the newest page; reconcile into retained history.
+    const fetchLimit = THREAD_PAGE_LIMIT;
+    const previous = background ? messages.value.slice() : [];
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
@@ -736,10 +737,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       });
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       const nextRows = Array.isArray(rows) ? rows : [];
-      messages.value = nextRows;
-      hasOlder.value = nextRows.length >= fetchLimit;
+      if (background) {
+        messages.value = reconcileNewestIntoHistory(nextRows, previous);
+        if (!hasOlder.value) hasOlder.value = nextRows.length >= fetchLimit;
+      } else {
+        messages.value = nextRows;
+        hasOlder.value = nextRows.length >= fetchLimit;
+      }
       loadedThreadChannelId = channelId;
-      const labelsOk = await mergeAuthorLabels(nextRows, requestId, channelId);
+      const labelsOk = await mergeAuthorLabels(messages.value, requestId, channelId);
       if (!labelsOk) return false;
       await markSeenLatest(channelId, memberId, messages.value);
       if (background && threadRefreshError && error.value === threadRefreshError) error.value = '';

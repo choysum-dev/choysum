@@ -43,3 +43,39 @@ export function prependUniqueMessages(
 export function roomForOlderMessages(currentCount: number): number {
   return Math.max(0, THREAD_MAX_LIMIT - Math.max(0, currentCount));
 }
+
+function messageTimeMs(value: unknown): number {
+  if (value == null || value === '') return 0;
+  const date = value instanceof Date ? value : new Date(String(value));
+  const ms = date.getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function isStrictlyOlder(a: ChatMessageRow, b: ChatMessageRow): boolean {
+  const delta = messageTimeMs(a.CreatedAt) - messageTimeMs(b.CreatedAt);
+  if (delta !== 0) return delta < 0;
+  return asId(a.Id) < asId(b.Id);
+}
+
+/**
+ * Merge a newest SearchByRecord window into already-loaded history.
+ * Keeps older pages that fall before the newest window; drops overlapping ids;
+ * trims from the oldest end when over {@link THREAD_MAX_LIMIT}.
+ */
+export function reconcileNewestIntoHistory(
+  newest: ChatMessageRow[],
+  existing: ChatMessageRow[]
+): ChatMessageRow[] {
+  if (newest.length === 0) return existing;
+  if (existing.length === 0) return newest.slice();
+  const newestIds = new Set(newest.map(row => asId(row.Id)).filter(Boolean));
+  const oldestNew = newest[0]!;
+  const older = existing.filter(row => {
+    const id = asId(row.Id);
+    if (!id || newestIds.has(id)) return false;
+    return isStrictlyOlder(row, oldestNew);
+  });
+  const merged = [...older, ...newest];
+  if (merged.length <= THREAD_MAX_LIMIT) return merged;
+  return merged.slice(merged.length - THREAD_MAX_LIMIT);
+}

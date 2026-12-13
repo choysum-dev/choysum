@@ -6,6 +6,7 @@ import {
   THREAD_PAGE_LIMIT,
   beforeCursorFromRow,
   prependUniqueMessages,
+  reconcileNewestIntoHistory,
   roomForOlderMessages,
 } from './chatThreadPaging';
 
@@ -45,4 +46,38 @@ test('chatThreadPaging: roomForOlderMessages respects THREAD_MAX_LIMIT', () => {
   expect(roomForOlderMessages(THREAD_MAX_LIMIT)).toBe(0);
   expect(roomForOlderMessages(THREAD_MAX_LIMIT - 5)).toBe(5);
   expect(roomForOlderMessages(-1)).toBe(THREAD_MAX_LIMIT);
+});
+
+test('chatThreadPaging: reconcileNewestIntoHistory keeps older pages when tip refreshes', () => {
+  const existing = [
+    { Id: 'm1', CreatedAt: '2026-01-01T00:00:00.000Z' },
+    { Id: 'm2', CreatedAt: '2026-01-02T00:00:00.000Z' },
+    { Id: 'm3', CreatedAt: '2026-01-03T00:00:00.000Z' },
+  ];
+  const newest = [
+    { Id: 'm2', CreatedAt: '2026-01-02T00:00:00.000Z' },
+    { Id: 'm3', CreatedAt: '2026-01-03T00:00:00.000Z' },
+    { Id: 'm4', CreatedAt: '2026-01-04T00:00:00.000Z' },
+  ];
+  expect(reconcileNewestIntoHistory(newest, existing).map(row => row.Id)).toEqual([
+    'm1',
+    'm2',
+    'm3',
+    'm4',
+  ]);
+  expect(reconcileNewestIntoHistory([], existing)).toBe(existing);
+  expect(reconcileNewestIntoHistory(newest, []).map(row => row.Id)).toEqual(['m2', 'm3', 'm4']);
+
+  const hugeExisting = Array.from({ length: THREAD_MAX_LIMIT }, (_, i) => ({
+    Id: `h${i}`,
+    CreatedAt: new Date(Date.UTC(2026, 1, 1, 0, 0, i)).toISOString(),
+  }));
+  const tip = [
+    { Id: `h${THREAD_MAX_LIMIT - 1}`, CreatedAt: hugeExisting[THREAD_MAX_LIMIT - 1]!.CreatedAt },
+    { Id: 'h-new', CreatedAt: new Date(Date.UTC(2026, 1, 1, 0, 0, THREAD_MAX_LIMIT)).toISOString() },
+  ];
+  const merged = reconcileNewestIntoHistory(tip, hugeExisting);
+  expect(merged.length).toBe(THREAD_MAX_LIMIT);
+  expect(merged[merged.length - 1]?.Id).toBe('h-new');
+  expect(merged.some(row => row.Id === 'h0')).toBe(false);
 });

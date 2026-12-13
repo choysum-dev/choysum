@@ -1519,7 +1519,9 @@ async function loadOlderDiscussionMessages(): Promise<void> {
   }
   const request = discussionOpenId;
   const listEl = discussionMessageListEl.value;
+  const prevTop = listEl?.scrollTop ?? 0;
   const prevHeight = listEl?.scrollHeight ?? 0;
+  const beforeLen = discussionMessages.value.length;
   const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
   discussionLoadingOlder.value = true;
   discussionLoadMoreError.value = '';
@@ -1539,8 +1541,13 @@ async function loadOlderDiscussionMessages(): Promise<void> {
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
     discussionAuthorLabels.value = labels;
     await nextTick();
-    if (listEl && selectedDiscussion.value === item) {
-      listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+    if (
+      listEl &&
+      selectedDiscussion.value === item &&
+      discussionMessages.value.length > beforeLen &&
+      !discussionLoadMoreError.value
+    ) {
+      listEl.scrollTop = prevTop + (listEl.scrollHeight - prevHeight);
     }
   } catch (err) {
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
@@ -1550,12 +1557,23 @@ async function loadOlderDiscussionMessages(): Promise<void> {
   }
 }
 
+let suppressThreadScrollToBottom = false;
+
 async function onLoadOlderMessages(): Promise<void> {
   const listEl = messageListEl.value;
+  const prevTop = listEl?.scrollTop ?? 0;
   const prevHeight = listEl?.scrollHeight ?? 0;
-  await loadOlderMessages();
-  await nextTick();
-  if (listEl) listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+  const beforeLen = messages.value.length;
+  suppressThreadScrollToBottom = true;
+  try {
+    await loadOlderMessages();
+    await nextTick();
+    if (listEl && messages.value.length > beforeLen && !loadMoreError.value) {
+      listEl.scrollTop = prevTop + (listEl.scrollHeight - prevHeight);
+    }
+  } finally {
+    suppressThreadScrollToBottom = false;
+  }
 }
 
 function closeDiscussion(): void {
@@ -1700,6 +1718,7 @@ watch(selfUserId, (next, prev) => {
 watch(
   () => [messages.value.length, selectedChannelId.value, loadingThread.value] as const,
   async () => {
+    if (suppressThreadScrollToBottom) return;
     await nextTick();
     const el = messageListEl.value;
     if (el) el.scrollTop = el.scrollHeight;
