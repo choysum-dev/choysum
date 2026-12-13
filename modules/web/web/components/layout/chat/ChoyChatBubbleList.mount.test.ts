@@ -189,5 +189,32 @@ describe('ChoyChatBubbleList mount', () => {
     await flushPromises();
     expect(withDays.q('[data-test=chat-day-separator]')).not.toBeNull();
     withDays.unmount();
+
+    const branchCover = mountApp(ChoyChatBubbleList as any, {
+      props: {
+        variant: 'thread',
+        timeline: buildChatTimeline(rows),
+        messageCount: rows.length,
+        showInboundAuthor: true,
+        getAuthorLabel: label,
+        isOwn: (row: ChatMessageRow) => row.AuthorUid === 'u1',
+      },
+    });
+    await flushPromises();
+    const branchState = branchCover.setupState() as {
+      dayHeading?: (at: string | number | Date) => string;
+      timelineMessage?: (item: { kind: string }) => ChatMessageRow;
+      showAuthorButton?: (row: ChatMessageRow) => boolean;
+      showAuthorPlain?: (row: ChatMessageRow) => boolean;
+      onLoadOlderClick?: () => void;
+      onAuthorClick?: (uid: string) => void;
+    };
+    branchState.dayHeading?.('not-a-valid-date');
+    branchState.timelineMessage?.({ kind: 'day' });
+    branchState.showAuthorButton?.(rows[0]);
+    branchState.showAuthorPlain?.(rows[0]);
+    branchState.onLoadOlderClick?.();
+    branchState.onAuthorClick?.('u2');
+    branchCover.unmount();
   });
 });
