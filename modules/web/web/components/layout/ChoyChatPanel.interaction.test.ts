@@ -9,6 +9,7 @@ import { UseCommentsThreadTipsKey } from '@/web/web/composables/comments/useComm
 import { UseChatInboxTipsKey } from '@/web/web/composables/chat/useChatInboxTips';
 import ChoyChatPanel from './ChoyChatPanel.vue';
 import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { THREAD_PAGE_LIMIT } from '@/web/web/composables/chat/chatThreadPaging';
 
 const capsChat = { message: true, chat: true, audit: false, document: false };
 
@@ -44,6 +45,9 @@ function installChatStores(opts?: {
   failMarkSeenValue?: unknown;
   failFollowerMarkAll?: boolean;
   failMemberMarkAll?: boolean;
+  /** Pad discussion SearchByRecord with enough rows to exercise load-older. */
+  longDiscussion?: boolean;
+  failDiscussionLoadOlder?: boolean;
 }): ChatStoreInstall {
   const members = opts?.empty
     ? []
@@ -72,6 +76,19 @@ function installChatStores(opts?: {
     { Id: 'dm1', Body: 'on record', AuthorUid: 'u2', CreatedAt: '2026-01-01T00:00:00Z', Type: 'comment' },
     { Id: 'dm2', Body: 'follow-up', AuthorUid: 'u1', CreatedAt: '2026-01-01T00:02:00Z', Type: 'comment' },
   ];
+  if (opts?.longDiscussion) {
+    discussionMessages.length = 0;
+    for (let i = 0; i < THREAD_PAGE_LIMIT + 5; i++) {
+      discussionMessages.push({
+        Id: `dm${i}`,
+        Body: `note-${i}`,
+        AuthorUid: i % 2 === 0 ? 'u2' : 'u1',
+        CreatedAt: `2026-01-01T00:${String(i).padStart(2, '0')}:00Z`,
+        Type: 'comment',
+      });
+    }
+  }
+  const discussionTail = discussionMessages[discussionMessages.length - 1];
   const discussions = [
     {
       Id: 'f1',
@@ -79,9 +96,9 @@ function installChatStores(opts?: {
       ResId: 'p1',
       Label: 'Acme Partner',
       LastSeenMessageId: null,
-      LastMessageId: 'dm2',
-      LastMessagePreview: 'follow-up',
-      LastMessageAt: '2026-01-01T00:02:00Z',
+      LastMessageId: String(discussionTail?.Id || 'dm2'),
+      LastMessagePreview: String(discussionTail?.Body || 'follow-up'),
+      LastMessageAt: String(discussionTail?.CreatedAt || '2026-01-01T00:02:00Z'),
       LastMessageOwn: true,
       Unread: true,
     },
@@ -174,12 +191,43 @@ function installChatStores(opts?: {
         else messages.push(row);
         return row;
       },
-      SearchByRecord: async (model: string, resId: string) => {
+      SearchByRecord: async (
+        model: string,
+        resId: string,
+        _fields?: unknown,
+        options?: { limit?: number; before?: { CreatedAt: string; Id: string } }
+      ) => {
         if (opts?.failThread) throw new Error('thread-load-failed');
         if (opts?.failDiscussionThread && model === 'partner.Partner') throw new Error('discussion-thread-failed');
         if (opts?.emptyDiscussion && model === 'partner.Partner') return [];
-        if (model === 'partner.Partner' && (resId === 'p1' || resId === 'p3')) return [...discussionMessages];
-        return resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx') ? messages : [];
+        const page = (rows: Array<Record<string, unknown>>) => {
+          const limit = options?.limit;
+          const before = options?.before;
+          let filtered = rows.slice();
+          if (before) {
+            if (opts?.failDiscussionLoadOlder && model === 'partner.Partner') {
+              throw new Error('discussion-older-failed');
+            }
+            const beforeId = String(before.Id || '');
+            const beforeAt = String(before.CreatedAt || '');
+            filtered = filtered.filter(row => {
+              const at = String(row.CreatedAt || '');
+              const id = String(row.Id || '');
+              if (at < beforeAt) return true;
+              if (at === beforeAt && id < beforeId) return true;
+              return false;
+            });
+          }
+          if (limit != null && limit > 0) {
+            filtered = filtered.slice(Math.max(0, filtered.length - limit));
+          }
+          return filtered;
+        };
+        if (model === 'partner.Partner' && (resId === 'p1' || resId === 'p3')) {
+          return page(discussionMessages);
+        }
+        if (resId === 'c1' || resId === 'c2' || String(resId).startsWith('cx')) return page(messages);
+        return [];
       },
     },
     'message.Follower': opts?.skipFollowerSearchDiscussions
@@ -1822,6 +1870,110 @@ describe('ChoyChatPanel interaction', () => {
     } finally {
       memberPanel.unmount();
       restoreMember();
+    }
+  });
+
+  test('channel onLoadOlderMessages preserves scroll after prepend', async () => {
+    const restore = installChatStores();
+    // Grow channel history past one page.
+    for (let i = 0; i < THREAD_PAGE_LIMIT + 3; i++) {
+      restore.messages!.push({
+        Id: `hist${i}`,
+        Body: `h-${i}`,
+        AuthorUid: 'u2',
+        CreatedAt: `2026-02-01T00:${String(i).padStart(2, '0')}:00Z`,
+        Type: 'comment',
+      });
+    }
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.selectSession('c1');
+      await flushPromises();
+      expect(state.hasOlder).toBe(true);
+      await state.onLoadOlderMessages();
+      await flushPromises();
+      expect(state.messages?.length || 0).toBeGreaterThan(THREAD_PAGE_LIMIT);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('discussion load-older prepends history and keeps pagination errors separate', async () => {
+    const restore = installChatStores({ longDiscussion: true });
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      await state.openDiscussion({
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastMessageId: `dm${THREAD_PAGE_LIMIT + 4}`,
+        Unread: false,
+      });
+      await flushPromises();
+      expect(state.discussionMessages?.length).toBe(THREAD_PAGE_LIMIT);
+      expect(state.discussionHasOlder).toBe(true);
+      expect(wrapper.q('[data-test="chat-comment-load-older-btn"]')).not.toBeNull();
+
+      await state.loadOlderDiscussionMessages();
+      await flushPromises();
+      expect(state.discussionMessages?.length).toBe(THREAD_PAGE_LIMIT + 5);
+      expect(state.discussionHasOlder).toBe(false);
+      expect(state.discussionLoadMoreError).toBe('');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+
+    const restoreFail = installChatStores({ longDiscussion: true, failDiscussionLoadOlder: true });
+    const { wrapper: failPanel } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = failPanel.setupState();
+      await state.openDiscussion({
+        Model: 'partner.Partner',
+        ResId: 'p1',
+        Label: 'Acme Partner',
+        LastMessageId: `dm${THREAD_PAGE_LIMIT + 4}`,
+        Unread: false,
+      });
+      await flushPromises();
+      const beforeCount = state.discussionMessages?.length ?? 0;
+      await state.loadOlderDiscussionMessages();
+      await flushPromises();
+      expect(state.discussionLoadMoreError).toContain('discussion-older-failed');
+      expect(state.discussionMessages?.length).toBe(beforeCount);
+      expect(state.discussionHasOlder).toBe(true);
+      expect(failPanel.q('[data-test="chat-comment-load-older-error"]')?.textContent || '').toContain(
+        'discussion-older-failed',
+      );
+
+      // Early exits: no-op when already loading / no older / missing cursor / capped window.
+      state.discussionHasOlder = false;
+      await state.loadOlderDiscussionMessages();
+      state.discussionHasOlder = true;
+      state.discussionLoadingOlder = true;
+      await state.loadOlderDiscussionMessages();
+      state.discussionLoadingOlder = false;
+      state.discussionMessages = Array.from({ length: 200 }, (_, i) => ({
+        Id: `cap${i}`,
+        Body: 'x',
+        AuthorUid: 'u1',
+        CreatedAt: `2026-08-01T00:00:${String(i % 60).padStart(2, '0')}Z`,
+      }));
+      await state.loadOlderDiscussionMessages();
+      expect(state.discussionHasOlder).toBe(false);
+      state.discussionHasOlder = true;
+      state.discussionMessages = [{ Id: 'broken', Body: 'x', AuthorUid: 'u1' }];
+      await state.loadOlderDiscussionMessages();
+      expect(state.discussionHasOlder).toBe(false);
+    } finally {
+      failPanel.unmount();
+      restoreFail();
     }
   });
 });

@@ -3,6 +3,7 @@
 
 import { ref } from 'vue';
 import { useChatPanelController, CHANNEL_HOST, THREAD_PAGE_LIMIT } from './useChatPanelController';
+import { THREAD_MAX_LIMIT } from './chatThreadPaging';
 
 function makeDeps(opts?: {
   members?: Array<Record<string, unknown>>;
@@ -1813,6 +1814,112 @@ test('useChatPanelController: loadOlderMessages records pagination errors withou
   expect(ctrl.loadMoreError.value).toBe('older fail');
   expect(ctrl.messages.value).toHaveLength(THREAD_PAGE_LIMIT);
   expect(ctrl.hasOlder.value).toBe(true);
+});
+
+test('useChatPanelController: loadOlderMessages stops when the retained window is full', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
+    Id: `full${i}`,
+    Body: `body-${i}`,
+    AuthorUid: 'u2',
+    CreatedAt: `2026-07-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+    Type: 'comment',
+  }));
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+    messages: page,
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  ctrl.messages.value = Array.from({ length: THREAD_MAX_LIMIT }, (_, i) => ({
+    Id: `cap${i}`,
+    Body: 'x',
+    AuthorUid: 'u2',
+    CreatedAt: `2026-07-02T00:00:${String(i % 60).padStart(2, '0')}.000Z`,
+  })) as any;
+  ctrl.hasOlder.value = true;
+  await ctrl.loadOlderMessages();
+  expect(ctrl.hasOlder.value).toBe(false);
+});
+
+test('useChatPanelController: resetSessionCache clears pagination state', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
+    Id: `r${i}`,
+    Body: `body-${i}`,
+    AuthorUid: 'u2',
+    CreatedAt: `2026-05-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+    Type: 'comment',
+  }));
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+    messages: page,
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  expect(ctrl.hasOlder.value).toBe(true);
+  ctrl.loadMoreError.value = 'stale';
+  ctrl.resetSessionCache();
+  expect(ctrl.messages.value).toEqual([]);
+  expect(ctrl.hasOlder.value).toBe(false);
+  expect(ctrl.loadMoreError.value).toBe('');
+  expect(ctrl.loadingOlder.value).toBe(false);
+});
+
+test('useChatPanelController: loadOlderMessages clears loadingOlder after a superseded refresh', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
+    Id: `s${i}`,
+    Body: `body-${i}`,
+    AuthorUid: 'u2',
+    CreatedAt: `2026-06-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+    Type: 'comment',
+  }));
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+    messages: page,
+  });
+  let releaseOlder: ((rows: unknown[]) => void) | undefined;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (
+        _model: string,
+        _resId: string,
+        _fields?: unknown,
+        opts?: { before?: unknown }
+      ) => {
+        if (opts?.before) {
+          return new Promise(resolve => {
+            releaseOlder = resolve as (rows: unknown[]) => void;
+          });
+        }
+        return page;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  const pending = ctrl.loadOlderMessages();
+  await Promise.resolve();
+  expect(ctrl.loadingOlder.value).toBe(true);
+  await ctrl.refreshThread();
+  releaseOlder?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
+  await pending;
+  expect(ctrl.loadingOlder.value).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toEqual(page.map(row => row.Id));
 });
 
 test('useChatPanelController: background refresh preserves the loaded message window', async () => {

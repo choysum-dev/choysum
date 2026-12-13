@@ -942,10 +942,15 @@ import { createTranslate } from '@/web/web/i18n';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import {
   CHANNEL_HOST,
-  THREAD_PAGE_LIMIT,
   useChatPanelController,
   type ChatSessionItem,
 } from '@/web/web/composables/chat/useChatPanelController';
+import {
+  THREAD_PAGE_LIMIT,
+  beforeCursorFromRow,
+  prependUniqueMessages,
+  roomForOlderMessages,
+} from '@/web/web/composables/chat/chatThreadPaging';
 import {
   buildChatTimeline,
   classifyChatDay,
@@ -1452,28 +1457,6 @@ async function refreshDiscussionAuthors(rows: ChatMessageRow[]): Promise<Record<
   }
 }
 
-function discussionBeforeCursor(
-  row: ChatMessageRow | undefined
-): { CreatedAt: string | number | Date; Id: string } | null {
-  if (!row) return null;
-  const id = String(row.Id || '').trim();
-  if (!id || row.CreatedAt == null || row.CreatedAt === '') return null;
-  return { CreatedAt: row.CreatedAt as string | number | Date, Id: id };
-}
-
-function prependDiscussionMessages(older: ChatMessageRow[], existing: ChatMessageRow[]): ChatMessageRow[] {
-  if (older.length === 0) return existing;
-  const seen = new Set(existing.map(row => String(row.Id || '').trim()).filter(Boolean));
-  const prefix: ChatMessageRow[] = [];
-  for (const row of older) {
-    const id = String(row.Id || '').trim();
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    prefix.push(row);
-  }
-  return prefix.length === 0 ? existing : [...prefix, ...existing];
-}
-
 async function openDiscussion(item: DiscussionRow): Promise<void> {
   const request = ++discussionOpenId;
   const previous = selectedDiscussion.value;
@@ -1524,7 +1507,12 @@ async function loadOlderDiscussionMessages(): Promise<void> {
   if (!item || !discussionHasOlder.value || discussionLoadingOlder.value || loadingDiscussionThread.value) {
     return;
   }
-  const before = discussionBeforeCursor(discussionMessages.value[0]);
+  const room = roomForOlderMessages(discussionMessages.value.length);
+  if (room <= 0) {
+    discussionHasOlder.value = false;
+    return;
+  }
+  const before = beforeCursorFromRow(discussionMessages.value[0]);
   if (!before) {
     discussionHasOlder.value = false;
     return;
@@ -1532,6 +1520,7 @@ async function loadOlderDiscussionMessages(): Promise<void> {
   const request = discussionOpenId;
   const listEl = discussionMessageListEl.value;
   const prevHeight = listEl?.scrollHeight ?? 0;
+  const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
   discussionLoadingOlder.value = true;
   discussionLoadMoreError.value = '';
   try {
@@ -1539,22 +1528,25 @@ async function loadOlderDiscussionMessages(): Promise<void> {
       item.Model,
       item.ResId,
       ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'],
-      { limit: THREAD_PAGE_LIMIT, before }
+      { limit: pageLimit, before }
     );
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
     const older = Array.isArray(rows) ? rows : [];
-    discussionMessages.value = prependDiscussionMessages(older, discussionMessages.value);
-    discussionHasOlder.value = older.length >= THREAD_PAGE_LIMIT;
+    discussionMessages.value = prependUniqueMessages(older, discussionMessages.value);
+    discussionHasOlder.value =
+      older.length >= pageLimit && roomForOlderMessages(discussionMessages.value.length) > 0;
     const labels = await refreshDiscussionAuthors(discussionMessages.value);
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
     discussionAuthorLabels.value = labels;
     await nextTick();
-    if (listEl) listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+    if (listEl && selectedDiscussion.value === item) {
+      listEl.scrollTop = Math.max(0, listEl.scrollHeight - prevHeight);
+    }
   } catch (err) {
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
     discussionLoadMoreError.value = err instanceof Error ? err.message : String(err);
   } finally {
-    if (request === discussionOpenId) discussionLoadingOlder.value = false;
+    discussionLoadingOlder.value = false;
   }
 }
 

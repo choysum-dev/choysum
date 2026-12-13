@@ -18,7 +18,16 @@ import {
   peerIdFromChatPairKey,
   previewChatBody,
 } from './chatPanelLabels';
+import {
+  THREAD_MAX_LIMIT,
+  THREAD_PAGE_LIMIT,
+  beforeCursorFromRow,
+  prependUniqueMessages,
+  roomForOlderMessages,
+} from './chatThreadPaging';
+
 export const CHANNEL_HOST = 'message.Channel';
+export { THREAD_PAGE_LIMIT } from './chatThreadPaging';
 
 const MEMBER_FIELDS = [
   'Id',
@@ -33,9 +42,6 @@ const MESSAGE_FIELDS = ['Id', 'Body', 'AuthorUid', 'CreatedAt', 'Type'] as const
 const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
-/** Newest-window page size for channel threads (SearchByRecord clamps at 200). */
-export const THREAD_PAGE_LIMIT = 40;
-const THREAD_MAX_LIMIT = 200;
 
 export type ChatSessionItem = {
   memberId: string;
@@ -114,28 +120,6 @@ async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<vo
     }
   });
   await Promise.all(workers);
-}
-
-function beforeCursorFromRow(
-  row: ChatMessageRow | undefined
-): { CreatedAt: string | number | Date; Id: string } | null {
-  if (!row) return null;
-  const id = asId(row.Id);
-  if (!id || row.CreatedAt == null || row.CreatedAt === '') return null;
-  return { CreatedAt: row.CreatedAt as string | number | Date, Id: id };
-}
-
-function prependUniqueMessages(older: ChatMessageRow[], existing: ChatMessageRow[]): ChatMessageRow[] {
-  if (older.length === 0) return existing;
-  const seen = new Set(existing.map(row => asId(row.Id)).filter(Boolean));
-  const prefix: ChatMessageRow[] = [];
-  for (const row of older) {
-    const id = asId(row.Id);
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    prefix.push(row);
-  }
-  return prefix.length === 0 ? existing : [...prefix, ...existing];
 }
 
 function latestMessage(rows: ChatMessageRow[]): ChatMessageRow | undefined {
@@ -782,30 +766,38 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (!hasOlder.value || loadingOlder.value || loadingThread.value) return;
     const channelId = selectedChannelId.value;
     if (!channelId) return;
+    const room = roomForOlderMessages(messages.value.length);
+    if (room <= 0) {
+      hasOlder.value = false;
+      return;
+    }
     const before = beforeCursorFromRow(messages.value[0]);
     if (!before) {
       hasOlder.value = false;
       return;
     }
     const requestId = threadRequestId;
+    const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
     loadingOlder.value = true;
     loadMoreError.value = '';
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
-        limit: THREAD_PAGE_LIMIT,
+        limit: pageLimit,
         before,
       });
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
       const older = Array.isArray(rows) ? rows : [];
       messages.value = prependUniqueMessages(older, messages.value);
-      hasOlder.value = older.length >= THREAD_PAGE_LIMIT;
+      hasOlder.value =
+        older.length >= pageLimit && roomForOlderMessages(messages.value.length) > 0;
       await mergeAuthorLabels(older, requestId, channelId);
     } catch (err) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
       loadMoreError.value = err instanceof Error ? err.message : String(err);
     } finally {
-      if (requestId === threadRequestId) loadingOlder.value = false;
+      // Always clear: a concurrent refreshThread may bump threadRequestId mid-flight.
+      loadingOlder.value = false;
     }
   }
 
