@@ -66,6 +66,25 @@ export class MessageNotificationSourceMigration {
       afterId = page.afterId;
     }
 
+    const remainingNull = (await Notification.sudo(
+      () =>
+        Notification.Search(
+          {
+            Or: [
+              ['Source', '=', null],
+              ['Source', '=', ''],
+            ],
+          },
+          { fields: ['Id'], limit: 1 }
+        ),
+      { hint: 'message.migration.notificationSource.verify' }
+    )) as Array<{ Id?: string }>;
+    if (remainingNull.length > 0) {
+      throw new Error(
+        'notification_source_backfill: Source still null/blank after backfill; refusing setNotNull'
+      );
+    }
+
     const setNotNull = $choysum?.schema?.setNotNull;
     if (typeof setNotNull !== 'function') {
       throw new Error('notification_source_backfill requires $choysum.schema.setNotNull during upgrade');

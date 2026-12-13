@@ -341,23 +341,28 @@ test('message.Notification: SearchInbox source filter, before keyset, and Source
       expect(chats).toHaveLength(1);
       expect(chats[0].Source).toBe('chat');
 
-      const page1 = (
-        await Notification.SearchInbox({ source: 'comment', limit: 2 })
-      ).filter(onThread);
+      // Dedicated inbox user: comment rows for this thread are the full comment inbox.
+      const page1 = await Notification.SearchInbox({ source: 'comment', limit: 2 });
+      expect(page1.filter(onThread)).toHaveLength(2);
       expect(page1).toHaveLength(2);
-      const page1Ids = new Set(page1.map(row => String(row.Id)));
       const cursor = page1[page1.length - 1];
-      const page2Raw = (
-        await Notification.SearchInbox({
-          source: 'comment',
-          limit: 2,
-          before: { CreatedAt: cursor.CreatedAt as string | Date, Id: String(cursor.Id) },
-        })
-      ).filter(onThread);
-      const page2 = page2Raw.filter(row => !page1Ids.has(String(row.Id)));
-      expect(page2.length).toBeGreaterThanOrEqual(1);
-      expect(page1.length + page2.length).toBe(3);
-      expect(new Set([...page1, ...page2].map(row => String(row.Id))).size).toBe(3);
+      const cursorAt = cursor.CreatedAt as string | Date;
+      const cursorId = String(cursor.Id);
+      const page2 = await Notification.SearchInbox({
+        source: 'comment',
+        limit: 2,
+        before: { CreatedAt: cursorAt, Id: cursorId },
+      });
+      expect(page2.filter(onThread)).toHaveLength(1);
+      expect(page2).toHaveLength(1);
+      expect(page1.some(row => String(row.Id) === String(page2[0].Id))).toBe(false);
+      const cursorMs = new Date(cursorAt as string | number | Date).getTime();
+      for (const row of page2) {
+        const rowMs = new Date(row.CreatedAt as string | number | Date).getTime();
+        const beforeCursor =
+          rowMs < cursorMs || (rowMs === cursorMs && String(row.Id) < cursorId);
+        expect(beforeCursor).toBe(true);
+      }
 
       let badBefore: unknown;
       try {

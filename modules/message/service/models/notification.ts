@@ -27,6 +27,7 @@ export type SearchInboxBefore = {
 
 export type SearchInboxOptions = {
   unreadOnly?: boolean;
+  /** Omit = unbounded. Positive values are clamped to {@link SEARCH_INBOX_MAX_LIMIT}. */
   limit?: number;
   fields?: FieldSelection<Notification>;
   /** When set, only `comment` or `chat` inbox rows. */
@@ -104,9 +105,14 @@ export function resolveNotificationSourceForModel(model: string): NotificationSo
   return String(model || '').trim() === NOTIFICATION_CHANNEL_MODEL ? 'chat' : 'comment';
 }
 
+/**
+ * Normalize a before cursor timestamp toward the stored datetime form (ISO).
+ * Epoch-ms numbers from FE would otherwise mismatch ISO text columns (SQLite).
+ * Date instances are converted to ISO so the query value matches string columns.
+ */
 function normalizeSearchInboxBeforeAt(value: string | number | Date): string | number | Date | null {
   if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value;
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return null;
@@ -227,6 +233,7 @@ export default class Notification extends BaseModel {
       { value: 'chat', label: 'chat' },
     ],
     size: 16,
+    // Nullable in IMD so non-empty DB upgrades can auto-add the column; upgrade script tightens NOT NULL.
     notNull: false,
     default: () => 'comment',
     index: true,
