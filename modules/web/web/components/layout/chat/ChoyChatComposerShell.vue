@@ -26,7 +26,7 @@ SPDX-License-Identifier: Apache-2.0
           :disabled="posting"
           :aria-label="variant === 'thread' ? _t('Write a message…') : undefined"
           :data-test="draftTestId"
-          @update:model-value="value => emit('update:modelValue', String(value ?? ''))"
+          @update:model-value="onModelValueUpdate"
           @keydown="onDraftKeydown"
         />
         <Button
@@ -74,6 +74,10 @@ const emit = defineEmits<{
   'update:modelValue': [value: string];
   submit: [];
 }>();
+
+function onModelValueUpdate(value: string | number | null | undefined): void {
+  emit('update:modelValue', String(value ?? ''));
+}
 
 const { _t } = createTranslate('web', {
   scope: 'web/components/layout/chat/ChoyChatComposerShell',

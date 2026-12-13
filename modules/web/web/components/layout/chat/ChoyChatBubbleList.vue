@@ -43,7 +43,7 @@ SPDX-License-Identifier: Apache-2.0
           class="h-7 text-xs"
           :data-test="loadOlderBtnTestId"
           :disabled="loadingOlder"
-          @click="emit('loadOlder')"
+          @click="onLoadOlderClick"
         >
           {{
             loadingOlder
@@ -92,7 +92,7 @@ SPDX-License-Identifier: Apache-2.0
                 type="button"
                 class="mb-0.5 border-0 bg-transparent p-0 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
                 :data-test="`${authorTestPrefix}-${timelineMessage(item).AuthorUid}`"
-                @click="emit('authorClick', String(timelineMessage(item).AuthorUid || ''))"
+                        @click="onAuthorClick(String(timelineMessage(item).AuthorUid || ''))"
               >
                 <bdi>{{ getAuthorLabel(timelineMessage(item)) }}</bdi>
               </button>
@@ -152,6 +152,14 @@ const emit = defineEmits<{
   loadOlder: [];
   authorClick: [authorUid: string];
 }>();
+
+function onLoadOlderClick(): void {
+  emit('loadOlder');
+}
+
+function onAuthorClick(authorUid: string): void {
+  emit('authorClick', authorUid);
+}
 
 const { _t } = createTranslate('web', {
   scope: 'web/components/layout/chat/ChoyChatBubbleList',

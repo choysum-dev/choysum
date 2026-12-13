@@ -54,6 +54,25 @@ describe('ChoyChatComposerShell mount', () => {
       new Event('submit', { bubbles: true, cancelable: true })
     );
     expect(submitted).toBe(2);
+    const updState = tracked.setupState() as {
+      onModelValueUpdate?: (value: string | number | null | undefined) => void;
+    };
+    let next = '';
+    const modelTracked = mountApp(ChoyChatComposerShell as any, {
+      props: { variant: 'thread', modelValue: 'a' },
+      on: {
+        'onUpdate:modelValue': (v: string) => {
+          next = v;
+        },
+      },
+    });
+    await flushPromises();
+    const modelState = modelTracked.setupState() as typeof updState;
+    modelState.onModelValueUpdate?.('typed');
+    expect(next).toBe('typed');
+    modelState.onModelValueUpdate?.(null);
+    expect(next).toBe('');
+    modelTracked.unmount();
     tracked.unmount();
     wrapper.unmount();
   });

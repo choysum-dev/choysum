@@ -128,7 +128,50 @@ describe('ChoyChatBubbleList mount', () => {
     });
     await flushPromises();
     expect(withAuthorBtn.q('[data-test=chat-comment-author-u2]')).not.toBeNull();
+    let authorClicks = 0;
+    const authorHandler = mountApp(ChoyChatBubbleList as any, {
+      props: {
+        variant: 'discussion',
+        timeline: buildChatTimeline(rows),
+        messageCount: rows.length,
+        allowAuthorChat: true,
+        getAuthorLabel: label,
+        isOwn: own,
+      },
+      on: {
+        onAuthorClick: () => {
+          authorClicks += 1;
+        },
+      },
+    });
+    await flushPromises();
+    const authorState = authorHandler.setupState() as { onAuthorClick?: (uid: string) => void };
+    authorState.onAuthorClick?.('u2');
+    expect(authorClicks).toBe(1);
+    authorHandler.unmount();
     withAuthorBtn.unmount();
+
+    let loadOlder = 0;
+    const loadHandler = mountApp(ChoyChatBubbleList as any, {
+      props: {
+        variant: 'discussion',
+        timeline: buildChatTimeline(rows),
+        messageCount: rows.length,
+        hasOlder: true,
+        getAuthorLabel: label,
+        isOwn: own,
+      },
+      on: {
+        onLoadOlder: () => {
+          loadOlder += 1;
+        },
+      },
+    });
+    await flushPromises();
+    const olderState = loadHandler.setupState() as { onLoadOlderClick?: () => void };
+    olderState.onLoadOlderClick?.();
+    expect(loadOlder).toBe(1);
+    loadHandler.unmount();
 
     const dayRows = [
       { ...baseRow('d1', 'u2', 'older'), CreatedAt: '2020-01-01T10:00:00Z' },
