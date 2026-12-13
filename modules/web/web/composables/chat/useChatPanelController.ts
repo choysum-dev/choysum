@@ -19,7 +19,6 @@ import {
   previewChatBody,
 } from './chatPanelLabels';
 import {
-  THREAD_MAX_LIMIT,
   THREAD_PAGE_LIMIT,
   beforeCursorFromRow,
   prependUniqueMessages,
