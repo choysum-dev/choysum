@@ -14,7 +14,12 @@ import { resolveTargetDisplayName } from '../target_record';
 import Channel from './channel';
 import Message from './message';
 import { getUserId } from '@/core/service/api/context';
-import { latestMessageOnRecord, markThreadNotificationsRead } from '../_thread_seen';
+import {
+  latestMessageOnRecord,
+  markThreadNotificationsRead,
+  messageIsSameOrAfter,
+  messageOnRecord,
+} from '../_thread_seen';
 
 const CHAT_MEMBER_LIMIT = 2;
 
@@ -367,7 +372,12 @@ export default class ChannelMember extends BaseModel {
     return created;
   }
 
-  /** Rejects ChannelId/UserId mutation; validates LastSeenMessageId belongs to this channel. */
+  /**
+   * Rejects ChannelId/UserId mutation; validates LastSeenMessageId belongs to this channel.
+   * LastSeenMessageId is forward-only: a target earlier than the stored cursor is ignored
+   * (aligned with Follower.MarkSeen). Thread notifications clear only when the written
+   * cursor equals the channel's latest message.
+   */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     id: string,
@@ -381,7 +391,7 @@ export default class ChannelMember extends BaseModel {
         ChannelMember.Search(
           { And: [['Id', '=', id]] },
           {
-            fields: ['Id', 'ChannelId'],
+            fields: ['Id', 'ChannelId', 'LastSeenMessageId', 'UserId'],
             limit: 1,
             ...(options?.withDeleted ? { withDeleted: true } : {}),
           }
@@ -394,17 +404,33 @@ export default class ChannelMember extends BaseModel {
         message: 'ChannelMember not found',
       });
     }
+    const existingRow = existing[0] as ChannelMember;
     const channelId =
-      normalizeRefId((existing[0] as ChannelMember).ChannelId) ||
-      String((existing[0] as ChannelMember).ChannelId || '').trim();
+      normalizeRefId(existingRow.ChannelId) || String(existingRow.ChannelId || '').trim();
     await prepareMemberUpdatePayload(channelId, payload);
+
+    // Forward-only LastSeen: drop an older cursor so stale clients cannot rewind read state.
+    if (Object.prototype.hasOwnProperty.call(payload, 'LastSeenMessageId') && channelId) {
+      const nextId =
+        normalizeRefId(payload.LastSeenMessageId) || String(payload.LastSeenMessageId ?? '').trim();
+      if (nextId) {
+        const next = await messageOnRecord('message.Channel', channelId, nextId);
+        const currentId =
+          normalizeRefId(existingRow.LastSeenMessageId) ||
+          String(existingRow.LastSeenMessageId || '').trim();
+        if (next && currentId) {
+          const current = await messageOnRecord('message.Channel', channelId, currentId);
+          if (current && !messageIsSameOrAfter(next, current)) {
+            delete payload.LastSeenMessageId;
+          }
+        }
+      }
+    }
+
     const updated = await super.UpdateById<C, F>(id, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
     if (Object.prototype.hasOwnProperty.call(payload, 'LastSeenMessageId') && channelId) {
-      const owner = await ChannelMember.sudo(
-        () => ChannelMember.Search({ And: [['Id', '=', id]] }, { fields: ['UserId'], limit: 1 }),
-        { hint: 'message.ChannelMember.seenOwner' }
-      );
-      const ownerId = normalizeRefId((owner[0] as ChannelMember | undefined)?.UserId) || '';
+      const ownerId =
+        normalizeRefId(existingRow.UserId) || String(existingRow.UserId || '').trim();
       const seenId =
         normalizeRefId(payload.LastSeenMessageId) || String(payload.LastSeenMessageId || '').trim();
       const latest = await latestMessageOnRecord('message.Channel', channelId);
