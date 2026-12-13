@@ -19,6 +19,15 @@ test('chatThreadPaging: beforeCursorFromRow requires Id and CreatedAt', () => {
     Id: 'm1',
     CreatedAt: '2024-01-01T00:00:00.000Z',
   });
+  const epoch = Date.parse('2024-01-01T00:00:00.000Z');
+  expect(beforeCursorFromRow({ Id: 'm2', CreatedAt: epoch })).toEqual({
+    Id: 'm2',
+    CreatedAt: '2024-01-01T00:00:00.000Z',
+  });
+  expect(beforeCursorFromRow({ Id: 'm3', CreatedAt: new Date(epoch) })).toEqual({
+    Id: 'm3',
+    CreatedAt: '2024-01-01T00:00:00.000Z',
+  });
 });
 
 test('chatThreadPaging: prependUniqueMessages skips blanks, duplicates, and empty pages', () => {

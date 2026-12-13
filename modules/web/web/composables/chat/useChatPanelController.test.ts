@@ -1978,7 +1978,13 @@ test('useChatPanelController: background refresh reconciles newest into retained
   expect(ctrl.messages.value.length).toBeGreaterThan(THREAD_PAGE_LIMIT);
   await ctrl.refreshThread({ background: true });
   expect(lastLimit).toBe(THREAD_PAGE_LIMIT);
-  expect(ctrl.messages.value.map(row => row.Id)[0]).toBe('w0');
-  expect(ctrl.messages.value.map(row => row.Id).at(-1)).toBe('w-new');
-  expect(ctrl.messages.value.some(row => row.Id === 'w0')).toBe(true);
+  const ids = ctrl.messages.value.map(row => row.Id);
+  expect(ids[0]).toBe('w0');
+  expect(ids[ids.length - 1]).toBe('w-new');
+  expect(ids.includes('w0')).toBe(true);
+
+  // Reaching the start of history must stay sticky across tip refreshes.
+  ctrl.hasOlder.value = false;
+  await ctrl.refreshThread({ background: true });
+  expect(ctrl.hasOlder.value).toBe(false);
 });

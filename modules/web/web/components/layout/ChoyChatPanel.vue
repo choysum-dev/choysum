@@ -1541,13 +1541,15 @@ async function loadOlderDiscussionMessages(): Promise<void> {
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
     discussionAuthorLabels.value = labels;
     await nextTick();
+    const currentEl = discussionMessageListEl.value;
     if (
-      listEl &&
+      currentEl &&
+      currentEl === listEl &&
       selectedDiscussion.value === item &&
       discussionMessages.value.length > beforeLen &&
       !discussionLoadMoreError.value
     ) {
-      listEl.scrollTop = prevTop + (listEl.scrollHeight - prevHeight);
+      currentEl.scrollTop = prevTop + (currentEl.scrollHeight - prevHeight);
     }
   } catch (err) {
     if (request !== discussionOpenId || selectedDiscussion.value !== item) return;
@@ -1557,22 +1559,30 @@ async function loadOlderDiscussionMessages(): Promise<void> {
   }
 }
 
-let suppressThreadScrollToBottom = false;
+let suppressThreadScrollToBottomFor: string | null = null;
 
 async function onLoadOlderMessages(): Promise<void> {
   const listEl = messageListEl.value;
+  const channelId = selectedChannelId.value;
   const prevTop = listEl?.scrollTop ?? 0;
   const prevHeight = listEl?.scrollHeight ?? 0;
   const beforeLen = messages.value.length;
-  suppressThreadScrollToBottom = true;
+  suppressThreadScrollToBottomFor = channelId;
   try {
     await loadOlderMessages();
     await nextTick();
-    if (listEl && messages.value.length > beforeLen && !loadMoreError.value) {
+    if (
+      listEl &&
+      selectedChannelId.value === channelId &&
+      messages.value.length > beforeLen &&
+      !loadMoreError.value
+    ) {
       listEl.scrollTop = prevTop + (listEl.scrollHeight - prevHeight);
     }
   } finally {
-    suppressThreadScrollToBottom = false;
+    if (suppressThreadScrollToBottomFor === channelId) {
+      suppressThreadScrollToBottomFor = null;
+    }
   }
 }
 
@@ -1717,8 +1727,8 @@ watch(selfUserId, (next, prev) => {
 
 watch(
   () => [messages.value.length, selectedChannelId.value, loadingThread.value] as const,
-  async () => {
-    if (suppressThreadScrollToBottom) return;
+  async ([, channelId]) => {
+    if (suppressThreadScrollToBottomFor && suppressThreadScrollToBottomFor === channelId) return;
     await nextTick();
     const el = messageListEl.value;
     if (el) el.scrollTop = el.scrollHeight;

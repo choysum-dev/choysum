@@ -15,11 +15,31 @@ function asId(value: unknown): string {
 /** Keyset cursor from the oldest loaded row (CreatedAt asc threads). */
 export function beforeCursorFromRow(
   row: ChatMessageRow | undefined
-): { CreatedAt: string | number | Date; Id: string } | null {
+): { CreatedAt: string; Id: string } | null {
   if (!row) return null;
   const id = asId(row.Id);
   if (!id || row.CreatedAt == null || row.CreatedAt === '') return null;
-  return { CreatedAt: row.CreatedAt as string | number | Date, Id: id };
+  let createdAt: string;
+  if (row.CreatedAt instanceof Date) {
+    if (Number.isNaN(row.CreatedAt.getTime())) return null;
+    createdAt = row.CreatedAt.toISOString();
+  } else if (typeof row.CreatedAt === 'number') {
+    if (!Number.isFinite(row.CreatedAt)) return null;
+    const asDate = new Date(row.CreatedAt);
+    if (Number.isNaN(asDate.getTime())) return null;
+    createdAt = asDate.toISOString();
+  } else {
+    const text = String(row.CreatedAt).trim();
+    if (!text) return null;
+    if (/^-?\d+$/.test(text)) {
+      const asDate = new Date(Number(text));
+      if (Number.isNaN(asDate.getTime())) return null;
+      createdAt = asDate.toISOString();
+    } else {
+      createdAt = text;
+    }
+  }
+  return { CreatedAt: createdAt, Id: id };
 }
 
 /** Prepend older SearchByRecord rows without duplicating ids already in the thread. */

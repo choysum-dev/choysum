@@ -689,12 +689,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   async function mergeAuthorLabels(
     rows: ChatMessageRow[],
     requestId: number,
-    channelId: string
+    channelId: string,
+    opts?: { replace?: boolean }
   ): Promise<boolean> {
     const authorIds = [...new Set(rows.map(row => asId(row.AuthorUid)).filter(Boolean))];
     const usersById = await loadUsersByIdSafe(authorIds);
     if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
-    const next: Record<string, string> = { ...authorLabels.value };
+    const next: Record<string, string> = opts?.replace ? {} : { ...authorLabels.value };
     for (const id of authorIds) {
       next[id] = chatUserLabel(usersById.get(id), id);
       const user = usersById.get(id);
@@ -737,14 +738,17 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       const nextRows = Array.isArray(rows) ? rows : [];
       if (background) {
+        // Keep the caller's hasOlder: a full newest page must not re-enable load-older
+        // after the user already reached the start of the thread.
         messages.value = reconcileNewestIntoHistory(nextRows, previous);
-        if (!hasOlder.value) hasOlder.value = nextRows.length >= fetchLimit;
       } else {
         messages.value = nextRows;
         hasOlder.value = nextRows.length >= fetchLimit;
       }
       loadedThreadChannelId = channelId;
-      const labelsOk = await mergeAuthorLabels(messages.value, requestId, channelId);
+      const labelsOk = await mergeAuthorLabels(messages.value, requestId, channelId, {
+        replace: !background,
+      });
       if (!labelsOk) return false;
       await markSeenLatest(channelId, memberId, messages.value);
       if (background && threadRefreshError && error.value === threadRefreshError) error.value = '';
