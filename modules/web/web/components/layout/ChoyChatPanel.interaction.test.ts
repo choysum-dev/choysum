@@ -2308,23 +2308,28 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       const g = globalThis as any;
       const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+      const originalList = memberStore.ListChannelMembers?.bind(memberStore);
       let releaseList: (rows: unknown[]) => void = () => undefined;
-      memberStore.ListChannelMembers = async () =>
-        new Promise(resolve => {
-          releaseList = resolve;
-        });
-      const pending = state.toggleMembersPanel();
-      await flushPromises();
-      expect(state.loadingChannelMembers).toBe(true);
-      expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
-      releaseList([]);
-      await pending;
-      await flushPromises();
-      expect(state.loadingChannelMembers).toBe(false);
-      expect(state.channelMembers).toEqual([]);
-      expect(wrapper.q('[data-test="chat-members-error"]')).toBeNull();
-      const panelText = wrapper.q('[data-test="chat-members-panel"]')?.textContent || '';
-      expect(panelText).toMatch(/No members/i);
+      try {
+        memberStore.ListChannelMembers = async () =>
+          new Promise(resolve => {
+            releaseList = resolve;
+          });
+        const pending = state.toggleMembersPanel();
+        await flushPromises();
+        expect(state.loadingChannelMembers).toBe(true);
+        expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+        releaseList([]);
+        await pending;
+        await flushPromises();
+        expect(state.loadingChannelMembers).toBe(false);
+        expect(state.channelMembers).toEqual([]);
+        expect(wrapper.q('[data-test="chat-members-error"]')).toBeNull();
+        const panelText = wrapper.q('[data-test="chat-members-panel"]')?.textContent || '';
+        expect(panelText).toMatch(/No members/i);
+      } finally {
+        if (originalList) memberStore.ListChannelMembers = originalList;
+      }
     } finally {
       wrapper.unmount();
       restore();
