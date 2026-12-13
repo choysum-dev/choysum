@@ -11,7 +11,8 @@ export function resolveChatDraftFocusable(
   if (tag === 'INPUT' || tag === 'TEXTAREA') return host as HTMLElement;
   const el = host && typeof host === 'object' && 'querySelector' in host ? (host as HTMLElement) : null;
   const nested =
-    (el?.querySelector?.('input, textarea') as HTMLElement | null) ||
+    (el?.querySelector?.('textarea') as HTMLElement | null) ||
+    (el?.querySelector?.('input') as HTMLElement | null) ||
     (document.querySelector(fallbackSelector) as HTMLElement | null);
   return nested;
 }
