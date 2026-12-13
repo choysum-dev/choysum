@@ -7,9 +7,12 @@
  */
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { subscribeOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import ChoyCommentsEventItem from './ChoyCommentsEventItem.vue';
 import ChoyCommentItem from './ChoyCommentItem.vue';
 import ChoyCommentsTimeline from './ChoyCommentsTimeline.vue';
+
+const chatCaps = { message: true, chat: true, audit: true, document: true };
 
 describe('ChoyCommentsTimeline mount', () => {
   test('loading shows spinner; empty uses ChoyEmpty description', async () => {
@@ -64,6 +67,7 @@ describe('ChoyCommentsTimeline mount', () => {
           authorUid: 'u1',
         },
       },
+      provide: { [CollaborationCapsKey]: chatCaps },
     });
     await flushPromises();
     const opened: string[] = [];
@@ -83,6 +87,27 @@ describe('ChoyCommentsTimeline mount', () => {
     expect(msg.text()).toContain('Hello comments');
     expect(String(msg.q('[data-slot=message-avatar]')?.className || '')).toContain('self-start');
     msg.unmount();
+
+    const noChat = mountApp(ChoyCommentItem as any, {
+      props: {
+        authorLabel: 'Ada Lovelace',
+        entry: {
+          kind: 'message',
+          id: 'm1b',
+          at: Date.UTC(2024, 0, 2, 12, 0, 0),
+          type: 'comment',
+          body: 'No chat module',
+          authorUid: 'u1',
+        },
+      },
+      provide: {
+        [CollaborationCapsKey]: { message: true, chat: false, audit: false, document: false },
+      },
+    });
+    await flushPromises();
+    expect(noChat.q('[data-anchor="choy.comments.message.author"]')).toBeNull();
+    expect(noChat.text()).toContain('Ada Lovelace');
+    noChat.unmount();
 
     const change = mountApp(ChoyCommentsEventItem as any, {
       props: {

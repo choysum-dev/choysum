@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { inject, type InjectionKey } from 'vue';
+import type { SearchByRecordOptions } from '@/core/service';
 import { createModelStore as defaultCreateModelStore } from '@/web/web/stores/registry';
 import type { PostMessageReq } from '@/message/service/models/message';
 import type { GetOrCreateChatReq, CreateChannelReq, SearchChatPeersReq } from '@/message/service/models/channel';
+
+export type ChatSearchByRecordOptions = SearchByRecordOptions;
 
 type CreateModelStore = typeof defaultCreateModelStore;
 
@@ -81,7 +84,7 @@ type MessageStoreLike = {
     model: string,
     resId: string,
     fields: readonly string[],
-    options?: { limit?: number }
+    options?: ChatSearchByRecordOptions
   ) => Promise<ChatMessageRow[]>;
 };
 

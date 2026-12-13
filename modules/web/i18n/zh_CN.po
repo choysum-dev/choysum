@@ -1626,6 +1626,11 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr "刚刚"
 
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Load earlier messages"
+msgstr "加载更早消息"
+
 #: web/components/layout/ChoyChatPanel.vue:138 web/components/layout/ChoyChatPanel.vue:196 web/components/layout/ChoyChatPanel.vue:258 web/components/layout/ChoyChatPanel.vue:334
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Loading..."
@@ -1680,6 +1685,11 @@ msgstr "未找到其他同事"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr "打开记录"
+
+#: web/components/layout/ChoyChatPanel.vue
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Retry"
+msgstr "重试"
 
 #: web/components/layout/ChoyChatPanel.vue:336
 msgctxt "web/components/layout/ChoyChatPanel"
