@@ -25,6 +25,36 @@ describe('ChoyChatComposerShell mount', () => {
     expect(wrapper.q('[data-test=chat-send-hint]')).not.toBeNull();
     const exposed = wrapper.root as { focusDraft?: () => Promise<void> } | null;
     if (exposed?.focusDraft) await exposed.focusDraft();
+    const state = wrapper.setupState() as {
+      onDraftKeydown?: (e: {
+        key: string;
+        shiftKey: boolean;
+        isComposing: boolean;
+        preventDefault(): void;
+      }) => void;
+    };
+    let submitted = 0;
+    const tracked = mountApp(ChoyChatComposerShell as any, {
+      props: { variant: 'thread', modelValue: 'x' },
+      on: {
+        'onUpdate:modelValue': () => {},
+        onSubmit: () => {
+          submitted += 1;
+        },
+      },
+    });
+    await flushPromises();
+    const keyState = tracked.setupState() as typeof state;
+    keyState.onDraftKeydown?.({ key: 'a', shiftKey: false, isComposing: false, preventDefault() {} });
+    keyState.onDraftKeydown?.({ key: 'Enter', shiftKey: true, isComposing: false, preventDefault() {} });
+    keyState.onDraftKeydown?.({ key: 'Enter', shiftKey: false, isComposing: true, preventDefault() {} });
+    keyState.onDraftKeydown?.({ key: 'Enter', shiftKey: false, isComposing: false, preventDefault() {} });
+    expect(submitted).toBe(1);
+    (tracked.q('form') as HTMLFormElement | null)?.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true })
+    );
+    expect(submitted).toBe(2);
+    tracked.unmount();
     wrapper.unmount();
   });
 

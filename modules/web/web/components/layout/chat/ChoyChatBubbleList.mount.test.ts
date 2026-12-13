@@ -58,7 +58,6 @@ describe('ChoyChatBubbleList mount', () => {
         getAuthorLabel: label,
         isOwn: own,
       },
-      on: { onAuthorClick: () => {} },
     });
     await flushPromises();
     expect(populated.q('[data-test=chat-message-m1]')).not.toBeNull();
