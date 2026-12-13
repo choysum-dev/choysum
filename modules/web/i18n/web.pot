@@ -1913,23 +1913,47 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:29
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "All"
+msgstr ""
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Chat"
+msgstr ""
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Comments"
+msgstr ""
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Load more"
+msgstr ""
+
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Loading..."
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:25
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Mark all read"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:32
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "No notifications"
 msgstr ""
 
-#: web/components/layout/ChoyNotificationBell.vue:16
-#: web/components/layout/ChoyNotificationBell.vue:23
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Notification source"
+msgstr ""
+
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
 msgstr ""

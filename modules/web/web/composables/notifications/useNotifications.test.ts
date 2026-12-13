@@ -482,4 +482,81 @@ describe('useNotifications', () => {
     expect(onTips.calls.length).toBe(0);
     scope.stop();
   });
+
+  test('passes Source in fields and filters SearchInbox by source', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 2 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async () => [
+      { Id: 'n1', IsRead: false, Source: 'chat', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      { Id: 'n2', IsRead: true, Source: 'chat', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    await inbox.setSourceFilter('chat');
+    expect(inbox.sourceFilter.value).toBe('chat');
+    const opts = SearchInbox.calls[SearchInbox.calls.length - 1]?.[0] as any;
+    expect(opts.source).toBe('chat');
+    expect(opts.fields).toContain('Source');
+    expect(opts.limit).toBe(2);
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2']);
+    expect(inbox.hasMore.value).toBe(true);
+    scope.stop();
+  });
+
+  test('loadMore appends with before cursor and respects generation invalidation', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 2 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.before) {
+        return [{ Id: 'n3', IsRead: true, Source: 'comment', CreatedAt: '2024-01-01T00:00:00.000Z' }];
+      }
+      return [
+        { Id: 'n1', IsRead: false, Source: 'comment', CreatedAt: '2024-01-03T00:00:00.000Z' },
+        { Id: 'n2', IsRead: true, Source: 'comment', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      ];
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    await inbox.loadMore();
+    const loadOpts = SearchInbox.calls[SearchInbox.calls.length - 1]?.[0] as any;
+    expect(loadOpts.before).toEqual({ CreatedAt: '2024-01-02T00:00:00.000Z', Id: 'n2' });
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2', 'n3']);
+    expect(inbox.hasMore.value).toBe(false);
+
+    // Stale loadMore must not clobber a newer refresh.
+    let resolveMore: ((rows: unknown[]) => void) | undefined;
+    SearchInbox.mockImplementation((opts?: any) => {
+      if (opts?.before) {
+        return new Promise(resolve => {
+          resolveMore = resolve;
+        });
+      }
+      return Promise.resolve([
+        { Id: 'fresh', IsRead: false, Source: 'comment', CreatedAt: '2024-02-01T00:00:00.000Z' },
+        { Id: 'fresh2', IsRead: true, Source: 'comment', CreatedAt: '2024-01-31T00:00:00.000Z' },
+      ]);
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    const pendingMore = inbox.loadMore();
+    await inbox.refresh();
+    resolveMore?.([{ Id: 'stale', IsRead: true, CreatedAt: '2023-01-01T00:00:00.000Z' }]);
+    await pendingMore;
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['fresh', 'fresh2']);
+    expect(inbox.loadingMore.value).toBe(false);
+    scope.stop();
+  });
+
+  test('setSourceFilter is a no-op for the same filter and normalizes unknown values', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, tipDeps()));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockClear();
+    await inbox.setSourceFilter('all');
+    expect(SearchInbox.calls.length).toBe(0);
+    await inbox.setSourceFilter('mentions' as any);
+    expect(inbox.sourceFilter.value).toBe('all');
+    expect(SearchInbox.calls.length).toBe(0);
+    scope.stop();
+  });
 });

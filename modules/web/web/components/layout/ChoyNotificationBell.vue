@@ -40,7 +40,7 @@ SPDX-License-Identifier: Apache-2.0
           <span v-if="inboxUnreadCount > 0" class="absolute end-0 top-0 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 text-white">{{ inboxUnreadCount }}</span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="choy-notification-bell__menu">
+      <DropdownMenuContent align="end" class="choy-notification-bell__menu max-h-96 w-80 overflow-y-auto">
         <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm text-muted-foreground">
           <span>{{ _t('Notifications') }}</span>
           <ChoyAction
@@ -53,6 +53,29 @@ SPDX-License-Identifier: Apache-2.0
           >
             {{ _t('Mark all read') }}
           </ChoyAction>
+        </div>
+        <div
+          class="flex gap-1 border-b border-border px-2 py-1.5"
+          role="tablist"
+          :aria-label="_t('Notification source')"
+        >
+          <button
+            v-for="tab in sourceTabs"
+            :key="tab.value"
+            type="button"
+            role="tab"
+            class="rounded px-2 py-1 text-xs"
+            :class="
+              sourceFilter === tab.value
+                ? 'bg-muted font-medium text-foreground'
+                : 'text-muted-foreground hover:bg-muted/60'
+            "
+            :aria-selected="sourceFilter === tab.value"
+            :data-test="`notification-source-${tab.value}`"
+            @click="() => void setSourceFilter(tab.value)"
+          >
+            {{ tab.label }}
+          </button>
         </div>
         <div v-if="loading" class="flex justify-center p-3">
           <ChoySpinner :label="_t('Loading...')" />
@@ -80,6 +103,19 @@ SPDX-License-Identifier: Apache-2.0
               </ItemContent>
             </Item>
           </ChoyAction>
+          <div v-if="hasMore" class="border-t border-border p-2">
+            <ChoyAction
+              as="button"
+              size="sm"
+              variant="ghost"
+              class="w-full"
+              data-test="notification-load-more"
+              :disabled="loadingMore"
+              @execute="() => void loadMore()"
+            >
+              {{ loadingMore ? _t('Loading...') : _t('Load more') }}
+            </ChoyAction>
+          </div>
         </template>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -110,7 +146,8 @@ import {
 import { isChoyNotificationBellLiveMode } from './choyNotificationBellMode';
 import {
   useInjectedNotifications,
-  type NotificationRow
+  type NotificationInboxSourceFilter,
+  type NotificationRow,
 } from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import {
@@ -145,8 +182,28 @@ let stopAuthSubscribe: (() => void) | undefined;
 let disposed = false;
 
 const inbox = useInjectedNotifications(() => caps.value.message && isAuthenticated.value);
-const { rows, loading, error, unreadCount: inboxUnreadCount, refresh, markRead, markAllRead, activate, deactivate } =
-  inbox;
+const {
+  rows,
+  loading,
+  loadingMore,
+  hasMore,
+  error,
+  sourceFilter,
+  unreadCount: inboxUnreadCount,
+  refresh,
+  loadMore,
+  setSourceFilter,
+  markRead,
+  markAllRead,
+  activate,
+  deactivate,
+} = inbox;
+
+const sourceTabs: Array<{ value: NotificationInboxSourceFilter; label: string }> = [
+  { value: 'all', label: _t('All') },
+  { value: 'comment', label: _t('Comments') },
+  { value: 'chat', label: _t('Chat') },
+];
 
 async function bindInboxAuth(): Promise<void> {
   // Idempotent: skip when a subscription is already live (mount + caps race).

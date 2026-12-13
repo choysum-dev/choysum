@@ -1826,22 +1826,47 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr "菜单"
 
-#: web/components/layout/ChoyNotificationBell.vue:29
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "All"
+msgstr "全部"
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Chat"
+msgstr "聊天"
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Comments"
+msgstr "评论"
+
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Load more"
+msgstr "加载更多"
+
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Loading..."
 msgstr "加载中..."
 
-#: web/components/layout/ChoyNotificationBell.vue:25
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Mark all read"
 msgstr "全部标为已读"
 
-#: web/components/layout/ChoyNotificationBell.vue:32
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "No notifications"
 msgstr "暂无通知"
 
-#: web/components/layout/ChoyNotificationBell.vue:16 web/components/layout/ChoyNotificationBell.vue:23
+#: web/components/layout/ChoyNotificationBell.vue
+msgctxt "web/components/layout/ChoyNotificationBell"
+msgid "Notification source"
+msgstr "通知来源"
+
+#: web/components/layout/ChoyNotificationBell.vue
 msgctxt "web/components/layout/ChoyNotificationBell"
 msgid "Notifications"
 msgstr "通知"
