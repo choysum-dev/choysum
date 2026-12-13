@@ -1651,6 +1651,78 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "New chat"
 msgstr "新建聊天"
 
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "New channel"
+msgstr "新建频道"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel name"
+msgstr "频道名称"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel type"
+msgstr "频道类型"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Channel"
+msgstr "频道"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Group"
+msgstr "群组"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Direct"
+msgstr "私聊"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Add people (optional)…"
+msgstr "添加成员（可选）…"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Selected"
+msgstr "已选"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Creating…"
+msgstr "创建中…"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Create"
+msgstr "创建"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Invite"
+msgstr "邀请"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Leave"
+msgstr "离开"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Members"
+msgstr "成员"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Kick"
+msgstr "移除"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "1 member"
+msgstr "1 位成员"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "%s members"
+msgstr "%s 位成员"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Search people to invite…"
+msgstr "搜索要邀请的人…"
+
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No other members"
+msgstr "暂无其他成员"
+
 #: web/components/layout/ChoyChatPanel.vue:141
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No channels yet"

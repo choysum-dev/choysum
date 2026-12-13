@@ -100,7 +100,7 @@ SPDX-License-Identifier: Apache-2.0
               id="chat-section-tab-chats"
               :aria-label="sectionAriaLabel(_t('Chats'), unreadChatsCount)"
               data-test="chat-section-chats"
-              @click="panelSection = 'chats'"
+              @click="onSelectPanelSection('chats')"
             >
               <span class="relative inline-flex">
                 <MessageSquare class="size-4" aria-hidden="true" />
@@ -126,7 +126,7 @@ SPDX-License-Identifier: Apache-2.0
               id="chat-section-tab-channels"
               :aria-label="sectionAriaLabel(_t('Channels'), unreadChannelsCount)"
               data-test="chat-section-channels"
-              @click="panelSection = 'channels'"
+              @click="onSelectPanelSection('channels')"
             >
               <span class="relative inline-flex">
                 <Hash class="size-4" aria-hidden="true" />
@@ -167,7 +167,10 @@ SPDX-License-Identifier: Apache-2.0
             </button>
           </div>
           <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div v-if="panelSection === 'chats' && caps.chat && showOpenChat" class="flex items-center justify-between gap-2 px-3 py-2">
+          <div
+            v-if="panelSection === 'chats' && caps.chat && showOpenChat"
+            class="flex items-center justify-between gap-2 px-3 py-2"
+          >
             <span class="text-xs font-medium text-muted-foreground">{{ _t('New chat') }}</span>
             <Button
               type="button"
@@ -176,6 +179,22 @@ SPDX-License-Identifier: Apache-2.0
               class="h-7 rounded-full px-2.5 text-xs"
               data-test="chat-open-cancel"
               @click="closePeoplePicker"
+            >
+              {{ _t('Cancel') }}
+            </Button>
+          </div>
+          <div
+            v-else-if="panelSection === 'channels' && caps.chat && showCreateChannel"
+            class="flex items-center justify-between gap-2 px-3 py-2"
+          >
+            <span class="text-xs font-medium text-muted-foreground">{{ _t('New channel') }}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              class="h-7 rounded-full px-2.5 text-xs"
+              data-test="chat-create-cancel"
+              @click="closeCreateChannel"
             >
               {{ _t('Cancel') }}
             </Button>
@@ -267,6 +286,110 @@ SPDX-License-Identifier: Apache-2.0
             </p>
           </div>
 
+          <!-- Create channel / group -->
+          <div
+            v-else-if="showCreateChannel && panelSection === 'channels'"
+            id="chat-panel-section-body"
+            role="tabpanel"
+            aria-labelledby="chat-section-tab-channels"
+            class="flex min-h-0 flex-1 flex-col"
+            data-test="chat-create-form"
+          >
+            <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="onSubmitCreateChannel">
+              <div class="shrink-0 space-y-2 px-3 pb-2">
+                <Input
+                  id="chat-create-name"
+                  name="chat-create-name"
+                  v-model="createChannelName"
+                  class="[unicode-bidi:plaintext]"
+                  :placeholder="_t('Channel name')"
+                  data-test="chat-create-name"
+                  :disabled="opening"
+                />
+                <div
+                  class="flex items-center gap-1"
+                  role="group"
+                  :aria-label="_t('Channel type')"
+                  data-test="chat-create-type"
+                >
+                  <button
+                    type="button"
+                    class="rounded-full px-2.5 py-1 text-[11px]"
+                    :class="
+                      createChannelType === 'channel'
+                        ? 'bg-primary/10 font-medium text-primary'
+                        : 'text-muted-foreground hover:bg-muted/70'
+                    "
+                    data-test="chat-create-type-channel"
+                    :aria-pressed="createChannelType === 'channel'"
+                    @click="createChannelType = 'channel'"
+                  >
+                    {{ _t('Channel') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-full px-2.5 py-1 text-[11px]"
+                    :class="
+                      createChannelType === 'group'
+                        ? 'bg-primary/10 font-medium text-primary'
+                        : 'text-muted-foreground hover:bg-muted/70'
+                    "
+                    data-test="chat-create-type-group"
+                    :aria-pressed="createChannelType === 'group'"
+                    @click="createChannelType = 'group'"
+                  >
+                    {{ _t('Group') }}
+                  </button>
+                </div>
+                <Input
+                  id="chat-create-member-query"
+                  name="chat-create-member-query"
+                  v-model="peerQuery"
+                  class="[unicode-bidi:plaintext]"
+                  :placeholder="_t('Add people (optional)…')"
+                  data-test="chat-create-member-query"
+                  :disabled="opening"
+                  @update:model-value="onPeerQueryInput"
+                />
+              </div>
+              <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2" data-test="chat-create-member-results">
+                <button
+                  v-for="peer in peerCandidates"
+                  :key="peer.id"
+                  type="button"
+                  class="mb-0.5 flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-start hover:bg-muted/60"
+                  :class="createMemberIds.includes(peer.id) ? 'bg-primary/5' : ''"
+                  :data-test="`chat-create-member-${peer.id}`"
+                  :aria-pressed="createMemberIds.includes(peer.id)"
+                  @click="toggleCreateMember(peer.id)"
+                >
+                  <Avatar class="size-7 shrink-0">
+                    <AvatarFallback class="bg-muted text-[10px] font-medium">
+                      {{ initialsFromLabel(peer.label) }}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span class="min-w-0 flex-1 truncate text-sm"><bdi>{{ peer.label }}</bdi></span>
+                  <span
+                    v-if="createMemberIds.includes(peer.id)"
+                    class="shrink-0 text-[10px] font-medium text-primary"
+                  >
+                    {{ _t('Selected') }}
+                  </span>
+                </button>
+              </div>
+              <div class="shrink-0 border-t border-border/70 p-3">
+                <Button
+                  type="submit"
+                  class="w-full"
+                  :disabled="opening || !createChannelName.trim()"
+                  data-test="chat-create-submit"
+                >
+                  {{ opening ? _t('Creating…') : _t('Create') }}
+                </Button>
+              </div>
+            </form>
+          </div>
+
           <!-- Session list -->
           <div
             v-else-if="panelSection !== 'comments'"
@@ -295,6 +418,19 @@ SPDX-License-Identifier: Apache-2.0
                 :aria-label="_t('New chat')"
                 :title="_t('New chat')"
                 @click="openPeoplePicker"
+              >
+                <Plus class="size-4" />
+              </Button>
+              <Button
+                v-else-if="panelSection === 'channels'"
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                class="size-8 shrink-0 rounded-md"
+                data-test="chat-create-channel"
+                :aria-label="_t('New channel')"
+                :title="_t('New channel')"
+                @click="openCreateChannel"
               >
                 <Plus class="size-4" />
               </Button>
@@ -345,6 +481,17 @@ SPDX-License-Identifier: Apache-2.0
                 >
                   <Plus class="size-3.5" />
                   {{ _t('New chat') }}
+                </Button>
+                <Button
+                  v-else-if="panelSection === 'channels'"
+                  type="button"
+                  size="sm"
+                  class="gap-1"
+                  data-test="chat-empty-create-channel"
+                  @click="openCreateChannel"
+                >
+                  <Plus class="size-3.5" />
+                  {{ _t('New channel') }}
                 </Button>
               </div>
               <div
@@ -725,37 +872,187 @@ SPDX-License-Identifier: Apache-2.0
         <!-- Thread (full width after selection; replaces sheet title chrome) -->
         <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-thread">
           <div
-            class="flex items-center gap-2 border-b border-border/70 px-2 py-2"
+            class="flex flex-col gap-1 border-b border-border/70 px-2 py-2"
             data-test="chat-thread-header"
           >
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              class="rounded-full"
-              data-test="chat-thread-back"
-              :aria-label="_t('Back')"
-              @click="clearSelectedSession"
-            >
-              <ChevronLeft class="size-4 rtl:rotate-180" />
-            </Button>
-            <Avatar class="size-8">
-              <AvatarFallback class="bg-muted text-xs font-semibold">
-                {{ initialsFromLabel(selectedSession?.label) }}
-              </AvatarFallback>
-            </Avatar>
-            <div class="min-w-0 flex-1">
-              <p class="m-0 truncate text-sm font-semibold">
-                <bdi>{{ selectedSession?.label || _t('Conversation') }}</bdi>
-              </p>
+            <div class="flex items-center gap-2">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                class="rounded-full"
+                data-test="chat-thread-back"
+                :aria-label="_t('Back')"
+                @click="clearSelectedSession"
+              >
+                <ChevronLeft class="size-4 rtl:rotate-180" />
+              </Button>
+              <Avatar class="size-8">
+                <AvatarFallback class="bg-muted text-xs font-semibold">
+                  {{ initialsFromLabel(selectedSession?.label) }}
+                </AvatarFallback>
+              </Avatar>
+              <div class="min-w-0 flex-1">
+                <p class="m-0 truncate text-sm font-semibold">
+                  <bdi>{{ selectedSession?.label || _t('Conversation') }}</bdi>
+                </p>
+                <p
+                  class="m-0 truncate text-[11px] text-muted-foreground"
+                  data-test="chat-thread-meta"
+                >
+                  <span data-test="chat-thread-type">{{ channelTypeLabel(selectedSession?.channelType) }}</span>
+                  <template v-if="showThreadLifecycleActions && selectedSession">
+                    <span aria-hidden="true"> · </span>
+                    <span data-test="chat-thread-member-count">
+                      {{
+                        selectedSession.memberCount === 1
+                          ? _t('1 member')
+                          : _t('%s members', selectedSession.memberCount)
+                      }}
+                    </span>
+                  </template>
+                </p>
+              </div>
+              <ChoySheetClose
+                class="inline-flex size-control shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                :aria-label="_t('Close')"
+                data-test="chat-panel-close"
+              >
+                <X class="size-4" />
+              </ChoySheetClose>
             </div>
-            <ChoySheetClose
-              class="inline-flex size-control shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-              :aria-label="_t('Close')"
-              data-test="chat-panel-close"
+            <div
+              v-if="showThreadLifecycleActions"
+              class="flex flex-wrap items-center gap-1 ps-10"
+              data-test="chat-thread-actions"
             >
-              <X class="size-4" />
-            </ChoySheetClose>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                class="h-7 px-2 text-xs"
+                data-test="chat-thread-invite"
+                :disabled="opening"
+                @click="openInvitePanel"
+              >
+                {{ _t('Invite') }}
+              </Button>
+              <Button
+                v-if="canKickMembers"
+                type="button"
+                size="sm"
+                variant="ghost"
+                class="h-7 px-2 text-xs"
+                data-test="chat-thread-members"
+                :disabled="opening"
+                @click="toggleMembersPanel"
+              >
+                {{ _t('Members') }}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                data-test="chat-thread-leave"
+                :disabled="opening"
+                @click="() => void onLeaveChannel()"
+              >
+                {{ _t('Leave') }}
+              </Button>
+            </div>
+            <div
+              v-if="showInvitePanel && showThreadLifecycleActions"
+              class="space-y-2 rounded-md border border-border/70 bg-muted/20 p-2"
+              data-test="chat-invite-panel"
+            >
+              <Input
+                id="chat-invite-query"
+                name="chat-invite-query"
+                v-model="inviteQuery"
+                class="h-8 [unicode-bidi:plaintext]"
+                :placeholder="_t('Search people to invite…')"
+                data-test="chat-invite-query"
+                :disabled="opening"
+                @update:model-value="onInviteQueryInput"
+              />
+              <div class="max-h-36 overflow-y-auto" data-test="chat-invite-results">
+                <button
+                  v-for="peer in peerCandidates"
+                  :key="peer.id"
+                  type="button"
+                  class="mb-0.5 flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start hover:bg-muted/60"
+                  :class="inviteMemberIds.includes(peer.id) ? 'bg-primary/5' : ''"
+                  :data-test="`chat-invite-peer-${peer.id}`"
+                  :aria-pressed="inviteMemberIds.includes(peer.id)"
+                  @click="toggleInviteMember(peer.id)"
+                >
+                  <span class="min-w-0 flex-1 truncate text-sm"><bdi>{{ peer.label }}</bdi></span>
+                  <span
+                    v-if="inviteMemberIds.includes(peer.id)"
+                    class="shrink-0 text-[10px] font-medium text-primary"
+                  >
+                    {{ _t('Selected') }}
+                  </span>
+                </button>
+              </div>
+              <div class="flex items-center justify-end gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  class="h-7 text-xs"
+                  data-test="chat-invite-cancel"
+                  @click="closeInvitePanel"
+                >
+                  {{ _t('Cancel') }}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  class="h-7 text-xs"
+                  data-test="chat-invite-submit"
+                  :disabled="opening || inviteMemberIds.length === 0"
+                  @click="() => void onSubmitInvite()"
+                >
+                  {{ _t('Invite') }}
+                </Button>
+              </div>
+            </div>
+            <div
+              v-if="showMembersPanel && canKickMembers"
+              class="space-y-1 rounded-md border border-border/70 bg-muted/20 p-2"
+              data-test="chat-members-panel"
+            >
+              <div v-if="loadingChannelMembers" class="flex justify-center py-3">
+                <ChoySpinner :label="_t('Loading...')" />
+              </div>
+              <div
+                v-else-if="channelMembers.length === 0"
+                class="px-1 py-2 text-xs text-muted-foreground"
+              >
+                {{ _t('No other members') }}
+              </div>
+              <div
+                v-for="member in channelMembers"
+                :key="member.memberId"
+                class="flex items-center gap-2 px-1 py-1"
+                :data-test="`chat-member-row-${member.userId}`"
+              >
+                <span class="min-w-0 flex-1 truncate text-sm"><bdi>{{ member.label }}</bdi></span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                  :data-test="`chat-kick-${member.userId}`"
+                  :disabled="opening"
+                  @click="() => void onKickMember(member.userId)"
+                >
+                  {{ _t('Kick') }}
+                </Button>
+              </div>
+            </div>
           </div>
 
           <div
@@ -943,6 +1240,7 @@ import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCa
 import {
   CHANNEL_HOST,
   useChatPanelController,
+  type ChatChannelMemberItem,
   type ChatSessionItem,
 } from '@/web/web/composables/chat/useChatPanelController';
 import {
@@ -1034,6 +1332,16 @@ const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
 let peerSearchTimer: ReturnType<typeof setTimeout> | undefined;
 const companyScopeKey = ref('');
+const showCreateChannel = ref(false);
+const createChannelName = ref('');
+const createChannelType = ref<'channel' | 'group'>('channel');
+const createMemberIds = ref<string[]>([]);
+const showInvitePanel = ref(false);
+const inviteQuery = ref('');
+const inviteMemberIds = ref<string[]>([]);
+const showMembersPanel = ref(false);
+const loadingChannelMembers = ref(false);
+const channelMembers = ref<ChatChannelMemberItem[]>([]);
 
 function readCompanyScopeKey(authStore: {
   identity?: { metadata?: Record<string, unknown> } | null;
@@ -1067,6 +1375,9 @@ function resetPanelForCompanyScopeChange(): void {
   discussionDraft.value = '';
   panelSection.value = caps.value.chat ? 'chats' : 'comments';
   closePeoplePicker();
+  closeCreateChannel();
+  closeInvitePanel();
+  closeMembersPanel();
   sessionFilter.value = '';
   draft.value = '';
   draftsByChannel.clear();
@@ -1099,6 +1410,11 @@ const {
   selectSession,
   openChannel,
   openChatWithPeer,
+  createChannel,
+  inviteToChannel,
+  leaveChannel,
+  kickFromChannel,
+  loadChannelMembers,
   clearSelectedSession,
   postBody,
   searchPeers,
@@ -1110,6 +1426,20 @@ const {
   loadOlderMessages,
   resetSessionCache,
 } = useChatPanelController({ open, selfUserId, companyScopeKey });
+
+const showThreadLifecycleActions = computed(() => {
+  const type = selectedSession.value?.channelType;
+  return type === 'channel' || type === 'group';
+});
+const canKickMembers = computed(
+  () => showThreadLifecycleActions.value && selectedSession.value?.role === 'owner'
+);
+
+function channelTypeLabel(type: string | undefined): string {
+  if (type === 'chat') return _t('Direct');
+  if (type === 'group') return _t('Group');
+  return _t('Channel');
+}
 
 const chatSessions = computed(() => sessions.value.filter(item => item.channelType === 'chat'));
 const channelSessions = computed(() =>
@@ -1296,8 +1626,16 @@ async function refreshDiscussions(opts?: { background?: boolean }): Promise<bool
   }
 }
 
+function onSelectPanelSection(section: 'chats' | 'channels'): void {
+  panelSection.value = section;
+  if (section === 'chats') closeCreateChannel();
+  else closePeoplePicker();
+}
+
 async function showCommentsSection(): Promise<void> {
   panelSection.value = 'comments';
+  closePeoplePicker();
+  closeCreateChannel();
   if (discussionsLoaded.value && !discussionsDirty.value && !inboxStale.value) return;
   await refreshDiscussions({ background: discussionsLoaded.value });
 }
@@ -1711,6 +2049,10 @@ watch(selectedChannelId, (next, prev) => {
   draft.value = next ? (draftsByChannel.get(next) ?? '') : '';
   composerError.value = '';
   if (!next) lastFocusedChannelId = '';
+  if (next !== prev) {
+    closeInvitePanel();
+    closeMembersPanel();
+  }
 });
 
 // Re-resolve peer titles / unread badge once auth identity is known.
@@ -1812,6 +2154,19 @@ async function focusDraft(): Promise<void> {
 
 function onPanelKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return;
+  if (showInvitePanel.value || showMembersPanel.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeInvitePanel();
+    closeMembersPanel();
+    return;
+  }
+  if (showCreateChannel.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeCreateChannel();
+    return;
+  }
   if (showOpenChat.value) {
     event.preventDefault();
     event.stopPropagation();
@@ -1832,6 +2187,7 @@ function onPanelKeydown(event: KeyboardEvent): void {
 }
 
 async function openPeoplePicker(): Promise<void> {
+  closeCreateChannel();
   showOpenChat.value = true;
   peerQuery.value = '';
   peerHitSelfOnly.value = false;
@@ -1846,6 +2202,155 @@ function closePeoplePicker(): void {
   peerHitSelfOnly.value = false;
   cancelPeerSearch();
   if (peerSearchTimer) clearTimeout(peerSearchTimer);
+}
+
+async function openCreateChannel(): Promise<void> {
+  closePeoplePicker();
+  closeInvitePanel();
+  closeMembersPanel();
+  showCreateChannel.value = true;
+  createChannelName.value = '';
+  createChannelType.value = 'channel';
+  createMemberIds.value = [];
+  peerQuery.value = '';
+  peerHitSelfOnly.value = false;
+  await loadSuggestedPeers();
+}
+
+function closeCreateChannel(): void {
+  showCreateChannel.value = false;
+  createChannelName.value = '';
+  createChannelType.value = 'channel';
+  createMemberIds.value = [];
+  peerQuery.value = '';
+  peerCandidates.value = [];
+  peerHitSelfOnly.value = false;
+  cancelPeerSearch();
+  if (peerSearchTimer) clearTimeout(peerSearchTimer);
+}
+
+function toggleCreateMember(userId: string): void {
+  const id = String(userId || '').trim();
+  if (!id) return;
+  if (createMemberIds.value.includes(id)) {
+    createMemberIds.value = createMemberIds.value.filter(row => row !== id);
+  } else {
+    createMemberIds.value = [...createMemberIds.value, id];
+  }
+}
+
+async function onSubmitCreateChannel(): Promise<void> {
+  const name = createChannelName.value.trim();
+  if (!name || opening.value) return;
+  try {
+    const ok = await createChannel({
+      name,
+      channelType: createChannelType.value,
+      memberUserIds: createMemberIds.value,
+    });
+    if (ok) closeCreateChannel();
+  } catch {
+    // error ref already set by controller
+  }
+}
+
+async function openInvitePanel(): Promise<void> {
+  closeMembersPanel();
+  showInvitePanel.value = true;
+  inviteQuery.value = '';
+  inviteMemberIds.value = [];
+  peerQuery.value = '';
+  peerHitSelfOnly.value = false;
+  await loadSuggestedPeers();
+}
+
+function closeInvitePanel(): void {
+  showInvitePanel.value = false;
+  inviteQuery.value = '';
+  inviteMemberIds.value = [];
+  if (!showCreateChannel.value) {
+    peerQuery.value = '';
+    peerCandidates.value = [];
+    peerHitSelfOnly.value = false;
+    cancelPeerSearch();
+    if (peerSearchTimer) clearTimeout(peerSearchTimer);
+  }
+}
+
+function onInviteQueryInput(value: string | number): void {
+  const q = String(value ?? '');
+  inviteQuery.value = q;
+  if (peerSearchTimer) clearTimeout(peerSearchTimer);
+  peerSearchTimer = setTimeout(() => {
+    void searchPeers(q);
+  }, 220);
+}
+
+function toggleInviteMember(userId: string): void {
+  const id = String(userId || '').trim();
+  if (!id) return;
+  if (inviteMemberIds.value.includes(id)) {
+    inviteMemberIds.value = inviteMemberIds.value.filter(row => row !== id);
+  } else {
+    inviteMemberIds.value = [...inviteMemberIds.value, id];
+  }
+}
+
+async function onSubmitInvite(): Promise<void> {
+  if (opening.value || inviteMemberIds.value.length === 0) return;
+  try {
+    const ok = await inviteToChannel(inviteMemberIds.value);
+    if (ok) closeInvitePanel();
+  } catch {
+    // error ref already set by controller
+  }
+}
+
+async function toggleMembersPanel(): Promise<void> {
+  if (showMembersPanel.value) {
+    closeMembersPanel();
+    return;
+  }
+  closeInvitePanel();
+  showMembersPanel.value = true;
+  loadingChannelMembers.value = true;
+  try {
+    channelMembers.value = await loadChannelMembers();
+  } catch (err) {
+    channelMembers.value = [];
+    composerError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    loadingChannelMembers.value = false;
+  }
+}
+
+function closeMembersPanel(): void {
+  showMembersPanel.value = false;
+  channelMembers.value = [];
+  loadingChannelMembers.value = false;
+}
+
+async function onLeaveChannel(): Promise<void> {
+  try {
+    const ok = await leaveChannel();
+    if (ok) {
+      closeInvitePanel();
+      closeMembersPanel();
+    }
+  } catch {
+    // error ref already set by controller
+  }
+}
+
+async function onKickMember(userId: string): Promise<void> {
+  try {
+    const ok = await kickFromChannel(userId);
+    if (ok) {
+      channelMembers.value = channelMembers.value.filter(row => row.userId !== userId);
+    }
+  } catch {
+    // error ref already set by controller
+  }
 }
 
 async function onSubmitDraft(): Promise<void> {

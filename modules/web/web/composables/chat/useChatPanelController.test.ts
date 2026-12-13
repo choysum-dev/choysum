@@ -43,6 +43,13 @@ function makeDeps(opts?: {
     post: 0,
     updateMember: 0,
     getOrCreate: 0,
+    createChannel: 0,
+    invite: 0,
+    leave: 0,
+    kick: 0,
+    lastCreateChannel: null as unknown,
+    lastInvite: null as unknown,
+    lastKick: null as unknown,
     lastUserSearchCondition: null as unknown,
   };
 
@@ -60,10 +67,93 @@ function makeDeps(opts?: {
         DisplayName: 'Peer',
         ChannelType: 'chat',
         ChatPairKey: 'u1:u2',
+        MemberCount: 2,
       };
     },
-    CreateChannel: async () => {
-      throw new Error('CreateChannel not used in panel MVP');
+    CreateChannel: async (req: {
+      Name: string;
+      ChannelType: 'channel' | 'group';
+      MemberUserIds?: string[] | null;
+    }) => {
+      calls.createChannel += 1;
+      calls.lastCreateChannel = req;
+      const id = 'c-created';
+      const memberIds = Array.isArray(req.MemberUserIds) ? req.MemberUserIds.map(String) : [];
+      channels.push({
+        Id: id,
+        Name: req.Name,
+        DisplayName: req.Name,
+        ChannelType: req.ChannelType,
+        ChatPairKey: '',
+        MemberCount: 1 + memberIds.length,
+      });
+      members.push({
+        Id: 'm-created',
+        ChannelId: id,
+        UserId: 'u1',
+        Role: 'owner',
+        LastSeenMessageId: '',
+        DisplayName: req.Name,
+      });
+      for (const userId of memberIds) {
+        members.push({
+          Id: `m-${userId}`,
+          ChannelId: id,
+          UserId: userId,
+          Role: 'member',
+          LastSeenMessageId: '',
+          DisplayName: userId,
+        });
+      }
+      return channels[channels.length - 1]!;
+    },
+    Join: async () => {
+      throw new Error('Join not used in panel UI');
+    },
+    Leave: async (req: { ChannelId: string }) => {
+      calls.leave += 1;
+      const channelId = String(req.ChannelId);
+      for (let i = members.length - 1; i >= 0; i--) {
+        if (String(members[i]!.ChannelId) === channelId && String(members[i]!.UserId) === 'u1') {
+          members.splice(i, 1);
+        }
+      }
+      return 1;
+    },
+    Invite: async (req: { ChannelId: string; UserIds: string[] }) => {
+      calls.invite += 1;
+      calls.lastInvite = req;
+      const channel = channels.find(row => String(row.Id) === String(req.ChannelId));
+      for (const userId of req.UserIds) {
+        members.push({
+          Id: `m-inv-${userId}`,
+          ChannelId: req.ChannelId,
+          UserId: userId,
+          Role: 'member',
+          LastSeenMessageId: '',
+          DisplayName: userId,
+        });
+      }
+      if (channel) {
+        channel.MemberCount = Number(channel.MemberCount || 0) + req.UserIds.length;
+      }
+      return channel ?? { Id: req.ChannelId, MemberCount: req.UserIds.length };
+    },
+    Kick: async (req: { ChannelId: string; UserId: string }) => {
+      calls.kick += 1;
+      calls.lastKick = req;
+      const channelId = String(req.ChannelId);
+      const userId = String(req.UserId);
+      for (let i = members.length - 1; i >= 0; i--) {
+        if (String(members[i]!.ChannelId) === channelId && String(members[i]!.UserId) === userId) {
+          members.splice(i, 1);
+        }
+      }
+      const channel = channels.find(row => String(row.Id) === channelId);
+      if (channel && Number(channel.MemberCount || 0) > 0) {
+        channel.MemberCount = Number(channel.MemberCount) - 1;
+      }
+      return 1;
     },
     SearchChatPeers: async (req?: { Query?: string; Ids?: string[]; Limit?: number }) => {
       calls.searchUsers += 1;
@@ -188,6 +278,8 @@ test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=User
       label: 'Alice Chen',
       channelType: 'chat',
       peerUserId: 'u2',
+      role: 'member',
+      memberCount: 0,
       lastSeenMessageId: '',
       lastMessageId: 'msg2',
       lastMessagePreview: 'hi',
@@ -1340,6 +1432,8 @@ test('useChatPanelController: markSeenLatest skips cursor without signed-in user
       label: 'peer',
       channelType: 'chat',
       peerUserId: 'u2',
+      role: 'member',
+      memberCount: 2,
       lastSeenMessageId: '',
       lastMessageId: 'msg2',
       lastMessagePreview: 'hi',
@@ -1987,4 +2081,124 @@ test('useChatPanelController: background refresh reconciles newest into retained
   ctrl.hasOlder.value = false;
   await ctrl.refreshThread({ background: true });
   expect(ctrl.hasOlder.value).toBe(false);
+});
+
+test('useChatPanelController: createChannel opens the new channel thread as owner', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const { deps, calls } = makeDeps({
+    members: [],
+    channels: [],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+    ],
+  });
+  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ok = await ctrl.createChannel({
+    name: 'Ops',
+    channelType: 'group',
+    memberUserIds: ['u2'],
+  });
+  expect(ok).toBe(true);
+  expect(calls.createChannel).toBe(1);
+  expect(calls.lastCreateChannel).toEqual({
+    Name: 'Ops',
+    ChannelType: 'group',
+    MemberUserIds: ['u2'],
+  });
+  expect(ctrl.selectedChannelId.value).toBe('c-created');
+  expect(ctrl.selectedSession.value?.role).toBe('owner');
+  expect(ctrl.selectedSession.value?.memberCount).toBe(2);
+  expect(ctrl.selectedSession.value?.channelType).toBe('group');
+});
+
+test('useChatPanelController: invite/leave/kick gate on channel type and role', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      {
+        Id: 'm1',
+        ChannelId: 'c-group',
+        UserId: 'u1',
+        Role: 'owner',
+        LastSeenMessageId: '',
+        DisplayName: 'me',
+      },
+      {
+        Id: 'm2',
+        ChannelId: 'c-group',
+        UserId: 'u2',
+        Role: 'member',
+        LastSeenMessageId: '',
+        DisplayName: 'bob',
+      },
+      {
+        Id: 'm-chat',
+        ChannelId: 'c-chat',
+        UserId: 'u1',
+        Role: 'member',
+        LastSeenMessageId: '',
+        DisplayName: 'chat',
+      },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+      {
+        Id: 'c-chat',
+        Name: 'chat:u1:u2',
+        DisplayName: 'Bob',
+        ChannelType: 'chat',
+        ChatPairKey: 'u1:u2',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+      { Id: 'u3', Username: 'cara', DisplayName: 'Cara' },
+    ],
+  });
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c-chat');
+  expect(await ctrl.inviteToChannel(['u3'])).toBe(false);
+  expect(ctrl.error.value).toMatch(/direct chats/i);
+  expect(made.calls.invite).toBe(0);
+
+  await ctrl.selectSession('c-group');
+  expect(await ctrl.inviteToChannel(['u3'])).toBe(true);
+  expect(made.calls.invite).toBe(1);
+  expect(ctrl.selectedSession.value?.memberCount).toBe(3);
+
+  const listed = await ctrl.loadChannelMembers();
+  expect(listed.map(row => row.userId).sort()).toEqual(['u2', 'u3']);
+
+  expect(await ctrl.kickFromChannel('u2')).toBe(true);
+  expect(made.calls.kick).toBe(1);
+  expect(made.calls.lastKick).toEqual({ ChannelId: 'c-group', UserId: 'u2' });
+  expect(ctrl.selectedSession.value?.memberCount).toBe(2);
+
+  // Demote to member: Kick must be rejected client-side.
+  ctrl.sessions.value = ctrl.sessions.value.map(item =>
+    item.channelId === 'c-group' ? { ...item, role: 'member' } : item
+  );
+  expect(await ctrl.kickFromChannel('u3')).toBe(false);
+  expect(ctrl.error.value).toMatch(/owner/i);
+  expect(made.calls.kick).toBe(1);
+
+  expect(await ctrl.leaveChannel()).toBe(true);
+  expect(made.calls.leave).toBe(1);
+  expect(ctrl.selectedChannelId.value).toBe('');
+  expect(ctrl.sessions.value.some(item => item.channelId === 'c-group')).toBe(false);
 });

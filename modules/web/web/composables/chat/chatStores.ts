@@ -5,7 +5,14 @@ import { inject, type InjectionKey } from 'vue';
 import type { SearchByRecordOptions } from '@/core/service';
 import { createModelStore as defaultCreateModelStore } from '@/web/web/stores/registry';
 import type { PostMessageReq } from '@/message/service/models/message';
-import type { GetOrCreateChatReq, CreateChannelReq, SearchChatPeersReq } from '@/message/service/models/channel';
+import type {
+  GetOrCreateChatReq,
+  CreateChannelReq,
+  SearchChatPeersReq,
+  ChannelLifecycleIdReq,
+  InviteToChannelReq,
+  KickFromChannelReq,
+} from '@/message/service/models/channel';
 
 export type ChatSearchByRecordOptions = SearchByRecordOptions;
 
@@ -22,12 +29,14 @@ export type ChatChannelRow = {
   ChannelType?: string | null;
   ChatPairKey?: string | null;
   CompanyId?: string | null;
+  MemberCount?: number | null;
 };
 
 export type ChatMemberRow = {
   Id?: string | null;
   ChannelId?: string | null;
   UserId?: string | null;
+  Role?: string | null;
   LastSeenMessageId?: string | null;
   LastInterestAt?: string | Date | number | null;
   Folded?: boolean | null;
@@ -58,6 +67,10 @@ type ChannelStoreLike = {
   BrowseMany: (ids: string[], fields: readonly string[]) => Promise<ChatChannelRow[]>;
   GetOrCreateChat: (req: GetOrCreateChatReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
   CreateChannel: (req: CreateChannelReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  Join: (req: ChannelLifecycleIdReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  Leave: (req: ChannelLifecycleIdReq) => Promise<number>;
+  Invite: (req: InviteToChannelReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  Kick: (req: KickFromChannelReq) => Promise<number>;
   SearchChatPeers: (req?: SearchChatPeersReq) => Promise<ChatUserRow[]>;
 };
 
