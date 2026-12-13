@@ -195,6 +195,13 @@ function makeDeps(opts?: {
       }
       return rows;
     },
+    ListChannelMembers: async (req: { ChannelId: string; Limit?: number }) => {
+      calls.searchMembers += 1;
+      const channelId = String(req.ChannelId || '');
+      const rows = members.filter(row => String(row.ChannelId) === channelId);
+      const limit = typeof req.Limit === 'number' && req.Limit > 0 ? req.Limit : rows.length;
+      return rows.slice(0, limit);
+    },
     UpdateById: async (
       id: string,
       values: { LastSeenMessageId?: string | null; LastInterestAt?: string | null; Folded?: boolean }
@@ -1966,7 +1973,7 @@ test('useChatPanelController: resetSessionCache clears pagination state', async 
   expect(ctrl.loadingOlder.value).toBe(false);
 });
 
-test('useChatPanelController: loadOlderMessages clears loadingOlder after a superseded refresh', async () => {
+test('useChatPanelController: loadOlderMessages does not clear loadingOlder for a newer in-flight page', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1981,7 +1988,7 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
     channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
     messages: page,
   });
-  let releaseOlder: ((rows: unknown[]) => void) | undefined;
+  const olderReleases: Array<(rows: unknown[]) => void> = [];
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -1996,7 +2003,7 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
       ) => {
         if (opts?.before) {
           return new Promise(resolve => {
-            releaseOlder = resolve as (rows: unknown[]) => void;
+            olderReleases.push(resolve as (rows: unknown[]) => void);
           });
         }
         return page;
@@ -2006,15 +2013,27 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
-  const pending = ctrl.loadOlderMessages();
+  const pendingA = ctrl.loadOlderMessages();
   await Promise.resolve();
   expect(ctrl.loadingOlder.value).toBe(true);
-  // Foreground refresh invalidates in-flight loadOlder.
+  // Foreground refresh invalidates A and clears loadingOlder.
   await ctrl.refreshThread();
-  releaseOlder?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
-  await pending;
   expect(ctrl.loadingOlder.value).toBe(false);
-  expect(ctrl.messages.value.map(row => row.Id)).toEqual(page.map(row => row.Id));
+  // A newer older-page starts before A settles.
+  const pendingB = ctrl.loadOlderMessages();
+  await Promise.resolve();
+  expect(ctrl.loadingOlder.value).toBe(true);
+  expect(olderReleases.length).toBe(2);
+  olderReleases[0]?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
+  await pendingA;
+  // A's finally must not clear B's in-flight loading state.
+  expect(ctrl.loadingOlder.value).toBe(true);
+  olderReleases[1]?.([
+    { Id: 'older-ok', Body: 'ok', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' },
+  ]);
+  await pendingB;
+  expect(ctrl.loadingOlder.value).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-ok');
 });
 
 test('useChatPanelController: loadOlderMessages keeps results across background refresh', async () => {

@@ -838,8 +838,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       loadMoreError.value = err instanceof Error ? err.message : String(err);
     } finally {
-      // Always clear even when a foreground refresh bumps loadOlderGeneration mid-flight.
-      loadingOlder.value = false;
+      // Stale flights must not clear a newer loadOlder; refresh/reset paths already reset the flag.
+      if (generation === loadOlderGeneration) loadingOlder.value = false;
     }
   }
 
@@ -1243,10 +1243,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
     const memberStore = getChatChannelMemberStore(options.deps);
-    const rows = await memberStore.Search(
-      { And: [['ChannelId', '=', id]] },
-      { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
-    );
+    // ListChannelMembers enforces caller membership server-side (self-only RR cannot list peers).
+    const rows = memberStore.ListChannelMembers
+      ? await memberStore.ListChannelMembers({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
+      : await memberStore.Search(
+          { And: [['ChannelId', '=', id]] },
+          { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
+        );
     const members = (Array.isArray(rows) ? rows : [])
       .map(row => {
         const userId = asId(row.UserId);

@@ -40,4 +40,8 @@ export {
   type InviteToChannelReq,
   type KickFromChannelReq,
 } from './channel';
-export { default as ChannelMember } from './channel_member';
+export {
+  default as ChannelMember,
+  type ChannelMemberRole,
+  type ListChannelMembersReq,
+} from './channel_member';

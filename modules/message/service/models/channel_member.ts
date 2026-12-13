@@ -5,9 +5,9 @@ import { BaseModel, Compute, Field, Model, type ModelCtor, type RowOf } from '@/
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
-import { normalizeRefId } from '@/core/service/utils/normalization';
+import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
-import { MessageErrCode, newMessageError } from '../error';
+import { MessageErrCode, newMessageError, GrpcCode } from '../error';
 import { asPlainLabel, buildChannelMemberDisplayName } from '../display_label';
 import { _lt } from '../i18n';
 import { resolveTargetDisplayName } from '../target_record';
@@ -22,6 +22,12 @@ import {
 } from '../_thread_seen';
 
 const CHAT_MEMBER_LIMIT = 2;
+
+/** Request envelope for ListChannelMembers (channel roster for members panel). */
+export type ListChannelMembersReq = {
+  ChannelId: string;
+  Limit?: number;
+};
 
 type ChannelRow = { Id?: string; ChannelType?: string; CompanyId?: string | null };
 
@@ -318,6 +324,57 @@ export default class ChannelMember extends BaseModel {
     channelLabel = channelLabel || channelId;
 
     return buildChannelMemberDisplayName(userLabel, channelLabel);
+  }
+
+  /**
+   * Lists all ChannelMember rows for a channel the caller belongs to.
+   * Self-only read RR cannot express co-member roster; this RPC enforces membership under sudo.
+   */
+  public static async ListChannelMembers(
+    req: ListChannelMembersReq,
+    fields?: FieldSelection<ChannelMember>
+  ): Promise<Partial<ChannelMember>[]> {
+    const userId = normalizeLooseOptionalText(getUserId());
+    if (!userId) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'ListChannelMembers requires a user identity',
+      });
+    }
+    const channelId = normalizeLooseOptionalText(req?.ChannelId) ?? '';
+    if (!channelId) {
+      throw newMessageError({
+        code: MessageErrCode.INVALID_ARGUMENT,
+        message: 'ListChannelMembers requires ChannelId',
+      });
+    }
+    const selfRows = await ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId], ['UserId', '=', userId]] },
+          { fields: ['Id'], limit: 1 }
+        ),
+      { hint: 'message.ChannelMember.ListChannelMembers.assertMember' }
+    );
+    if (selfRows.length === 0) {
+      throw newMessageError({
+        code: MessageErrCode.PERMISSION_DENIED,
+        message: 'Caller is not a member of this Channel',
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
+    const limitRaw = typeof req.Limit === 'number' && Number.isFinite(req.Limit) ? Math.floor(req.Limit) : 200;
+    const limit = Math.min(Math.max(limitRaw, 1), 200);
+    const returnFields =
+      fields ??
+      (['Id', 'ChannelId', 'UserId', 'Role', 'LastSeenMessageId', 'DisplayName'] as FieldSelection<ChannelMember>);
+    return (await ChannelMember.sudo(
+      () =>
+        ChannelMember.Search(
+          { And: [['ChannelId', '=', channelId]] },
+          { fields: returnFields, limit, orderBy: { field: 'Id', order: 'asc' } }
+        ),
+      { hint: 'message.ChannelMember.ListChannelMembers.search' }
+    )) as Partial<ChannelMember>[];
   }
 
   /**

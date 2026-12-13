@@ -126,7 +126,8 @@ const caps = useReactiveCollaborationCaps();
 
 const isAuthenticated = ref(false);
 let stopAuthSubscribe: (() => void) | undefined;
-let disposed = false;
+/** Bumped on unbind/unmount so in-flight bindInboxAuth awaits discard stale work. */
+let authBindGeneration = 0;
 
 const inbox = useInjectedNotifications(() => caps.value.message && isAuthenticated.value);
 const {
@@ -153,14 +154,17 @@ const sourceTabs = computed((): Array<{ value: NotificationInboxSourceFilter; la
 ]);
 
 async function bindInboxAuth(): Promise<void> {
-  if (!caps.value.message || disposed || stopAuthSubscribe) return;
+  if (!caps.value.message) return;
+  const generation = ++authBindGeneration;
   try {
     const { useAuthStore } = await import('@/auth/web/stores/auth');
-    if (disposed || !caps.value.message || stopAuthSubscribe) return;
+    // Post-await race: unmount/unbind or a newer bind may have superseded this flight.
+    if (generation !== authBindGeneration || !caps.value.message) return;
     const authStore = useAuthStore();
     isAuthenticated.value = !!authStore.isAuthenticated;
+    stopAuthSubscribe?.();
     stopAuthSubscribe = (authStore as any).$subscribe?.(() => {
-      if (disposed || !caps.value.message) return;
+      if (generation !== authBindGeneration || !caps.value.message) return;
       const next = !!authStore.isAuthenticated;
       if (next === isAuthenticated.value) return;
       isAuthenticated.value = next;
@@ -168,17 +172,18 @@ async function bindInboxAuth(): Promise<void> {
       else deactivate();
     });
     if (isAuthenticated.value) await activate();
-    if (disposed) {
+    if (generation !== authBindGeneration) {
       stopAuthSubscribe?.();
       stopAuthSubscribe = undefined;
       deactivate();
     }
   } catch {
-    if (!disposed) isAuthenticated.value = false;
+    if (generation === authBindGeneration) isAuthenticated.value = false;
   }
 }
 
 function unbindInboxAuth(): void {
+  authBindGeneration += 1;
   stopAuthSubscribe?.();
   stopAuthSubscribe = undefined;
   isAuthenticated.value = false;
@@ -201,7 +206,7 @@ watch(
 );
 
 onUnmounted(() => {
-  disposed = true;
+  authBindGeneration += 1;
   stopAuthSubscribe?.();
   stopAuthSubscribe = undefined;
   deactivate();

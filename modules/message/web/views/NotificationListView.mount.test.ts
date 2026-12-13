@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * NotificationListView: source tabs + empty/loading/error/loadMore wiring via injected inbox.
+ */
+
+import { h, ref } from 'vue';
+import { ChoyEmpty, ChoySpinner } from '@/web';
+import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
+import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
+import {
+  UseNotificationsKey,
+  type NotificationInboxSourceFilter,
+  type UseNotificationsFn,
+} from '@/web/web/composables/notifications/useNotifications';
+import NotificationListView from './NotificationListView.vue';
+
+function makeInbox() {
+  const sourceFilter = ref<NotificationInboxSourceFilter>('all');
+  const setSourceFilter = fnRecorder(async (next: NotificationInboxSourceFilter) => {
+    sourceFilter.value = next;
+  });
+  const loadMore = fnRecorder(async () => undefined);
+  const markAllRead = fnRecorder(async () => undefined);
+  return {
+    rows: ref([] as Array<Record<string, unknown>>),
+    loading: ref(false),
+    loadingMore: ref(false),
+    hasMore: ref(false),
+    error: ref<string | null>(null),
+    loadMoreError: ref<string | null>(null),
+    sourceFilter,
+    unreadCount: ref(0),
+    refresh: async () => undefined,
+    loadMore,
+    setSourceFilter,
+    markRead: async () => undefined,
+    markAllRead,
+    activate: async () => undefined,
+    deactivate: () => undefined,
+  };
+}
+
+function installChromeStubs() {
+  stubSfc(ChoySpinner as any, {
+    name: 'ChoySpinner',
+    setup: () => () => h('div', { 'data-stub': 'ChoySpinner' }),
+  } as any);
+  stubSfc(ChoyEmpty as any, {
+    name: 'ChoyEmpty',
+    props: { description: { type: String, required: false } },
+    setup: (props: { description?: string }) => () =>
+      h('div', { 'data-stub': 'ChoyEmpty' }, props.description || ''),
+  } as any);
+}
+
+function restoreChromeStubs() {
+  restoreSfc(ChoySpinner as any);
+  restoreSfc(ChoyEmpty as any);
+}
+
+test('NotificationListView wires source tabs and empty/loading/error/loadMore states', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: {
+        message: true,
+        chat: true,
+        audit: false,
+        document: false,
+      },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+
+    expect(mounted.q('[data-test="notification-inbox"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-source-tabs"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-source-all"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-source-comment"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-source-chat"]')).toBeTruthy();
+    expect(mounted.q('[data-stub="ChoyEmpty"]')).toBeTruthy();
+
+    mounted.click('[data-test="notification-source-comment"]');
+    await flushPromises();
+    expect(inbox.setSourceFilter.calls.length).toBeGreaterThan(0);
+    expect(inbox.setSourceFilter.calls[0]?.[0]).toBe('comment');
+    expect(inbox.sourceFilter.value).toBe('comment');
+
+    inbox.loading.value = true;
+    await flushPromises();
+    expect(mounted.q('[data-stub="ChoySpinner"]')).toBeTruthy();
+    expect(mounted.q('[data-stub="ChoyEmpty"]')).toBeNull();
+
+    inbox.loading.value = false;
+    inbox.error.value = 'inbox failed';
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-inbox-error"]')?.textContent).toContain('inbox failed');
+
+    inbox.error.value = null;
+    inbox.rows.value = [
+      {
+        Id: 'n1',
+        BodyPreview: 'Hello',
+        IsRead: false,
+        Source: 'comment',
+        CreatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    inbox.hasMore.value = true;
+    inbox.unreadCount.value = 2;
+    await flushPromises();
+    expect(mounted.q('[data-test="notification-row-n1"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-load-more"]')).toBeTruthy();
+    expect(mounted.q('[data-test="notification-mark-all-read"]')).toBeTruthy();
+
+    const state = mounted.setupState() || {};
+    await state.loadMore?.();
+    await state.markAllRead?.();
+    expect(inbox.loadMore.calls.length).toBe(1);
+    expect(inbox.markAllRead.calls.length).toBe(1);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});

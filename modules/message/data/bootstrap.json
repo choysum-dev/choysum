@@ -1667,6 +1667,23 @@
       }
     },
     {
+      "name": "rma_base_user_message_channel_member_list_channel_members",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "message.ChannelMember/ListChannelMembers"
+        },
+        "Mode": "allow",
+        "LogicalModelName": null,
+        "MetaModelId": null,
+        "MetaApplicationId": null
+      }
+    },
+    {
       "name": "rrr_base_user_message_channel_member_create",
       "application": "auth",
       "model": "RoleRecordRule",

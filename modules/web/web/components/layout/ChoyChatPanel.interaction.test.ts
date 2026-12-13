@@ -294,6 +294,12 @@ function installChatStores(opts?: {
         }
         return rows;
       },
+      ListChannelMembers: async (req: { ChannelId: string; Limit?: number }) => {
+        const channelId = String(req.ChannelId || '');
+        const rows = members.filter(row => row.ChannelId === channelId);
+        const limit = typeof req.Limit === 'number' && req.Limit > 0 ? req.Limit : rows.length;
+        return rows.slice(0, limit);
+      },
       UpdateById: async (id: string, values: { LastSeenMessageId?: string }) => {
         if (opts?.failMemberUpdateValue !== undefined) throw opts.failMemberUpdateValue;
         if (opts?.failMemberUpdate) throw new Error('mark-session-failed');
@@ -2263,21 +2269,16 @@ describe('ChoyChatPanel interaction', () => {
       // Members load failure surfaces composer error.
       const g = globalThis as any;
       const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
-      const originalSearch = memberStore.Search.bind(memberStore);
-      memberStore.Search = async (condition: any, options?: any) => {
-        const onlyChannel =
-          Array.isArray(condition?.And) &&
-          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'ChannelId') &&
-          !condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId');
-        if (onlyChannel) throw new Error('members-boom');
-        return originalSearch(condition, options);
+      const originalList = memberStore.ListChannelMembers?.bind(memberStore);
+      memberStore.ListChannelMembers = async () => {
+        throw new Error('members-boom');
       };
       await state.toggleMembersPanel();
       await flushPromises();
       expect(state.membersLoadError).toContain('members-boom');
       expect(state.channelMembers).toEqual([]);
       expect(wrapper.q('[data-test="chat-members-error"]')?.textContent || '').toContain('members-boom');
-      memberStore.Search = originalSearch;
+      if (originalList) memberStore.ListChannelMembers = originalList;
     } finally {
       wrapper.unmount();
       restore();
