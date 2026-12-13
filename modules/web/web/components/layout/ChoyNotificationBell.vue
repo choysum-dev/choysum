@@ -40,7 +40,7 @@ SPDX-License-Identifier: Apache-2.0
           <span v-if="inboxUnreadCount > 0" class="absolute end-0 top-0 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 text-white">{{ inboxUnreadCount }}</span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="choy-notification-bell__menu">
+      <DropdownMenuContent align="end" class="choy-notification-bell__menu max-h-96 w-80 overflow-y-auto">
         <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-sm text-muted-foreground">
           <span>{{ _t('Notifications') }}</span>
           <ChoyAction
@@ -54,33 +54,90 @@ SPDX-License-Identifier: Apache-2.0
             {{ _t('Mark all read') }}
           </ChoyAction>
         </div>
-        <div v-if="loading" class="flex justify-center p-3">
-          <ChoySpinner :label="_t('Loading...')" />
-        </div>
-        <div v-else-if="error" class="p-3 text-sm text-destructive">{{ error }}</div>
-        <ChoyEmpty
-          v-else-if="rows.length === 0"
-          class="w-full border-none p-3"
-          :description="_t('No notifications')"
-        />
-        <template v-else>
-          <ChoyAction
-            v-for="row in rows"
-            :key="String(row.Id)"
-            as="menu-item"
-            :class="row.IsRead !== true ? 'is-unread bg-primary/10' : undefined"
-            @execute="() => handleItemClick(row)"
+        <div
+          class="flex gap-1 border-b border-border px-2 py-1.5"
+          role="tablist"
+          :aria-label="_t('Notification source')"
+        >
+          <button
+            v-for="tab in sourceTabs"
+            :key="tab.value"
+            :id="`notification-source-tab-${tab.value}`"
+            type="button"
+            role="tab"
+            class="rounded px-2 py-1 text-xs"
+            :class="
+              sourceFilter === tab.value
+                ? 'bg-muted font-medium text-foreground'
+                : 'text-muted-foreground hover:bg-muted/60'
+            "
+            :aria-selected="sourceFilter === tab.value"
+            aria-controls="notification-source-panel"
+            :data-test="`notification-source-${tab.value}`"
+            @click="() => void setSourceFilter(tab.value)"
           >
-            <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
-              <ItemContent>
-                <ItemTitle>{{ titleFor(row) }}</ItemTitle>
-                <ItemDescription>
-                  {{ metaFor(row) }}
-                </ItemDescription>
-              </ItemContent>
-            </Item>
-          </ChoyAction>
-        </template>
+            {{ tab.label }}
+          </button>
+        </div>
+        <div
+          id="notification-source-panel"
+          role="tabpanel"
+          :aria-labelledby="`notification-source-tab-${sourceFilter}`"
+        >
+          <div v-if="loading" class="flex justify-center p-3">
+            <ChoySpinner :label="_t('Loading...')" />
+          </div>
+          <div v-else-if="error" class="p-3 text-sm text-destructive">{{ error }}</div>
+          <ChoyEmpty
+            v-else-if="rows.length === 0"
+            class="w-full border-none p-3"
+            :description="_t('No notifications')"
+          />
+          <template v-else>
+            <ChoyAction
+              v-for="row in rows"
+              :key="String(row.Id)"
+              as="menu-item"
+              :class="row.IsRead !== true ? 'is-unread bg-primary/10' : undefined"
+              @execute="() => handleItemClick(row)"
+            >
+              <Item size="sm" class="min-w-64 border-none bg-transparent p-0 shadow-none">
+                <ItemContent>
+                  <ItemTitle>{{ titleFor(row) }}</ItemTitle>
+                  <ItemDescription>
+                    {{ metaFor(row) }}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            </ChoyAction>
+            <div v-if="hasMore || loadMoreError" class="border-t border-border p-2">
+              <div
+                v-if="loadMoreError"
+                class="mb-1 px-1 text-center text-xs text-destructive"
+                data-test="notification-load-more-error"
+              >
+                {{ loadMoreError }}
+              </div>
+              <ChoyAction
+                as="button"
+                size="sm"
+                variant="ghost"
+                class="w-full"
+                data-test="notification-load-more"
+                :disabled="loadingMore"
+                @execute="() => void loadMore()"
+              >
+                {{
+                  loadingMore
+                    ? _t('Loading...')
+                    : loadMoreError
+                      ? _t('Retry')
+                      : _t('Load more')
+                }}
+              </ChoyAction>
+            </div>
+          </template>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>
@@ -110,7 +167,8 @@ import {
 import { isChoyNotificationBellLiveMode } from './choyNotificationBellMode';
 import {
   useInjectedNotifications,
-  type NotificationRow
+  type NotificationInboxSourceFilter,
+  type NotificationRow,
 } from '@/web/web/composables/notifications/useNotifications';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import {
@@ -145,8 +203,29 @@ let stopAuthSubscribe: (() => void) | undefined;
 let disposed = false;
 
 const inbox = useInjectedNotifications(() => caps.value.message && isAuthenticated.value);
-const { rows, loading, error, unreadCount: inboxUnreadCount, refresh, markRead, markAllRead, activate, deactivate } =
-  inbox;
+const {
+  rows,
+  loading,
+  loadingMore,
+  hasMore,
+  error,
+  loadMoreError,
+  sourceFilter,
+  unreadCount: inboxUnreadCount,
+  refresh,
+  loadMore,
+  setSourceFilter,
+  markRead,
+  markAllRead,
+  activate,
+  deactivate,
+} = inbox;
+
+const sourceTabs: Array<{ value: NotificationInboxSourceFilter; label: string }> = [
+  { value: 'all', label: _t('All') },
+  { value: 'comment', label: _t('Comments') },
+  { value: 'chat', label: _t('Chat') },
+];
 
 async function bindInboxAuth(): Promise<void> {
   // Idempotent: skip when a subscription is already live (mount + caps race).

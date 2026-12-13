@@ -31,13 +31,20 @@ describe('NotificationBell', () => {
       AuthorUid?: string;
       BodyPreview?: string;
       IsRead?: boolean;
+      Source?: string;
       CreatedAt?: string;
     }>
   >([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
+  const hasMore = ref(false);
+  const sourceFilter = ref<'all' | 'comment' | 'chat'>('all');
   const error = ref<string | null>(null);
+  const loadMoreError = ref<string | null>(null);
   const unreadCount = ref(0);
   const refresh = fnRecorder(async () => undefined);
+  const loadMore = fnRecorder(async () => undefined);
+  const setSourceFilter = fnRecorder(async () => undefined);
   const markRead = fnRecorder(async () => undefined);
   const markAllRead = fnRecorder(async () => undefined);
   const activate = fnRecorder(async () => undefined);
@@ -149,14 +156,24 @@ describe('NotificationBell', () => {
 
     rows.value = [];
     loading.value = false;
+    loadingMore.value = false;
+    hasMore.value = false;
+    sourceFilter.value = 'all';
     error.value = null;
+    loadMoreError.value = null;
     unreadCount.value = 0;
     refresh.mockReset();
+    loadMore.mockReset();
+    setSourceFilter.mockReset();
     markRead.mockReset();
     markAllRead.mockReset();
     activate.mockReset();
     deactivate.mockReset();
     refresh.mockImplementation(async () => undefined);
+    loadMore.mockImplementation(async () => undefined);
+    setSourceFilter.mockImplementation(async next => {
+      sourceFilter.value = next;
+    });
     markRead.mockImplementation(async () => undefined);
     markAllRead.mockImplementation(async () => undefined);
     activate.mockImplementation(async () => undefined);
@@ -181,9 +198,15 @@ describe('NotificationBell', () => {
         return {
           rows,
           loading,
+          loadingMore,
+          hasMore,
           error,
+          loadMoreError,
+          sourceFilter,
           unreadCount,
           refresh,
+          loadMore,
+          setSourceFilter,
           markRead,
           markAllRead,
           activate,
@@ -423,6 +446,44 @@ describe('NotificationBell', () => {
     caps.message = false;
     await flushPromises();
     expect(deactivate.calls.length).toBe(0);
+    mounted.unmount();
+  });
+
+  test('filters by source and loads more from the footer action', async () => {
+    rows.value = [{ Id: 'n1', IsRead: true, BodyPreview: 'row one', CreatedAt: '2024-01-01T12:00:00.000Z' }];
+    hasMore.value = true;
+    const mounted = mountBell();
+    await flushPromises();
+    expect(mounted.q('[data-test=notification-source-all]')).not.toBeNull();
+    expect(mounted.q('[data-test=notification-source-comment]')).not.toBeNull();
+    expect(mounted.q('[data-test=notification-source-chat]')).not.toBeNull();
+    expect(mounted.q('#notification-source-panel')?.getAttribute('role')).toBe('tabpanel');
+    expect(mounted.q('[data-test=notification-source-all]')?.getAttribute('aria-controls')).toBe(
+      'notification-source-panel',
+    );
+
+    mounted.click('[data-test=notification-source-chat]');
+    await flushPromises();
+    expect(setSourceFilter.calls[0]?.[0]).toBe('chat');
+    expect(sourceFilter.value).toBe('chat');
+
+    loadMore.mockClear();
+    mounted.click('[data-test=notification-load-more]');
+    await flushPromises();
+    expect(loadMore.calls.length).toBe(1);
+
+    hasMore.value = false;
+    await nextTick();
+    expect(mounted.q('[data-test=notification-load-more]')).toBeNull();
+
+    loadMoreError.value = 'page fail';
+    await nextTick();
+    expect(mounted.q('[data-test=notification-load-more-error]')?.textContent).toContain('page fail');
+    expect(mounted.q('[data-test=notification-load-more]')?.textContent).toContain('Retry');
+    loadMore.mockClear();
+    mounted.click('[data-test=notification-load-more]');
+    await flushPromises();
+    expect(loadMore.calls.length).toBe(1);
     mounted.unmount();
   });
 });

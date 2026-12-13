@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineComponent, effectScope, h, onMounted } from 'vue';
+import { defineComponent, effectScope, h, onMounted, ref } from 'vue';
 
 import {
   getLoadingRegistryDebugState,
@@ -10,7 +10,11 @@ import {
   resetLoadingRegistryForTests,
 } from '@/core/web/client/loadingRegistry';
 import { fnRecorder, flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import { useNotifications } from './useNotifications';
+import {
+  UseNotificationsKey,
+  useInjectedNotifications,
+  useNotifications,
+} from './useNotifications';
 
 const POLL_MS = 25;
 
@@ -388,18 +392,24 @@ describe('useNotifications', () => {
     scope.stop();
   });
 
-  test('counts unread rows and ignores already-read entries', async () => {
+  test('counts unread via unfiltered unreadOnly SearchInbox', async () => {
     const scope = effectScope();
     const inbox = scope.run(() => useNotifications(() => true, tipDeps()));
     if (!inbox) throw new Error('inbox missing');
-    SearchInbox.mockImplementation(async () => [
-      { Id: 'n1', IsRead: false },
-      { Id: 'n2', IsRead: true },
-      { Id: 'n3' },
-      null,
-    ] as any);
-    await inbox.refresh();
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) {
+        return [{ Id: 'u1' }, { Id: 'u2' }, { Id: 'u3' }];
+      }
+      return [
+        { Id: 'n1', IsRead: true, Source: 'chat' },
+        { Id: 'n2', IsRead: true, Source: 'chat' },
+      ];
+    });
+    await inbox.setSourceFilter('chat');
+    expect(inbox.rows.value.every(row => row.IsRead === true)).toBe(true);
     expect(inbox.unreadCount.value).toBe(3);
+    const badgeOpts = SearchInbox.calls.find(call => (call[0] as any)?.unreadOnly)?.[0] as any;
+    expect(badgeOpts?.fields).toEqual(['Id']);
     scope.stop();
   });
 
@@ -481,5 +491,290 @@ describe('useNotifications', () => {
     await inbox.activate();
     expect(onTips.calls.length).toBe(0);
     scope.stop();
+  });
+
+  test('passes Source in fields and filters SearchInbox by source', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 2 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async () => [
+      { Id: 'n1', IsRead: false, Source: 'chat', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      { Id: 'n2', IsRead: true, Source: 'chat', CreatedAt: '2024-01-01T00:00:00.000Z' },
+    ]);
+    await inbox.setSourceFilter('chat');
+    expect(inbox.sourceFilter.value).toBe('chat');
+    const opts = SearchInbox.calls.find(call => !(call[0] as any)?.unreadOnly)?.[0] as any;
+    expect(opts.source).toBe('chat');
+    expect(opts.fields).toContain('Source');
+    expect(opts.limit).toBe(2);
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2']);
+    expect(inbox.hasMore.value).toBe(true);
+    scope.stop();
+  });
+
+  test('loadMore appends with before cursor and respects generation invalidation', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 2 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.before) {
+        return [{ Id: 'n3', IsRead: true, Source: 'comment', CreatedAt: '2024-01-01T00:00:00.000Z' }];
+      }
+      return [
+        { Id: 'n1', IsRead: false, Source: 'comment', CreatedAt: '2024-01-03T00:00:00.000Z' },
+        { Id: 'n2', IsRead: true, Source: 'comment', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      ];
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    await inbox.loadMore();
+    const loadOpts = SearchInbox.calls[SearchInbox.calls.length - 1]?.[0] as any;
+    expect(loadOpts.before).toEqual({ CreatedAt: '2024-01-02T00:00:00.000Z', Id: 'n2' });
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2', 'n3']);
+    expect(inbox.hasMore.value).toBe(false);
+
+    // Stale loadMore must not clobber a newer refresh.
+    let resolveMore: ((rows: unknown[]) => void) | undefined;
+    SearchInbox.mockImplementation((opts?: any) => {
+      if (opts?.before) {
+        return new Promise(resolve => {
+          resolveMore = resolve;
+        });
+      }
+      return Promise.resolve([
+        { Id: 'fresh', IsRead: false, Source: 'comment', CreatedAt: '2024-02-01T00:00:00.000Z' },
+        { Id: 'fresh2', IsRead: true, Source: 'comment', CreatedAt: '2024-01-31T00:00:00.000Z' },
+      ]);
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    const pendingMore = inbox.loadMore();
+    await inbox.refresh();
+    resolveMore?.([{ Id: 'stale', IsRead: true, CreatedAt: '2023-01-01T00:00:00.000Z' }]);
+    await pendingMore;
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['fresh', 'fresh2']);
+    expect(inbox.loadingMore.value).toBe(false);
+    scope.stop();
+  });
+
+  test('setSourceFilter is a no-op for the same filter and normalizes unknown values', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, tipDeps()));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockClear();
+    await inbox.setSourceFilter('all');
+    expect(SearchInbox.calls.length).toBe(0);
+    await inbox.setSourceFilter('mentions' as any);
+    expect(inbox.sourceFilter.value).toBe('all');
+    expect(SearchInbox.calls.length).toBe(0);
+    await inbox.setSourceFilter(null as any);
+    expect(inbox.sourceFilter.value).toBe('all');
+    scope.stop();
+  });
+
+  test('loadMore stops when the last row has no cursor and records pagination errors separately', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 1 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [];
+      if (opts?.before) throw new Error('page fail');
+      return [{ Id: 'n1', IsRead: false, Source: 'comment', CreatedAt: '2024-01-02T00:00:00.000Z' }];
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    await inbox.loadMore();
+    expect(inbox.error.value).toBeNull();
+    expect(inbox.loadMoreError.value).toBe('page fail');
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1']);
+    expect(inbox.hasMore.value).toBe(true);
+
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [];
+      if (opts?.before) throw 'page down';
+      return [{ Id: 'n1', IsRead: false, CreatedAt: '2024-01-02T00:00:00.000Z' }];
+    });
+    await inbox.loadMore();
+    expect(inbox.loadMoreError.value).toBe('page down');
+
+    inbox.rows.value = [{ Id: 'broken', IsRead: false } as any];
+    inbox.hasMore.value = true;
+    inbox.loadMoreError.value = null;
+    await inbox.loadMore();
+    expect(inbox.hasMore.value).toBe(false);
+    expect(inbox.loadMoreError.value).toBeNull();
+    scope.stop();
+  });
+
+  test('loadMore ignores stale pagination failures and dedupes empty append pages', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 1 }));
+    if (!inbox) throw new Error('inbox missing');
+
+    let rejectMore: ((err: unknown) => void) | undefined;
+    SearchInbox.mockImplementation((opts?: any) => {
+      if (opts?.unreadOnly) return Promise.resolve([]);
+      if (opts?.before) {
+        return new Promise((_resolve, reject) => {
+          rejectMore = reject;
+        });
+      }
+      return Promise.resolve([
+        { Id: 'n1', IsRead: false, Source: 'comment', CreatedAt: '2024-01-02T00:00:00.000Z' },
+      ]);
+    });
+    await inbox.refresh();
+    const pendingMore = inbox.loadMore();
+    await inbox.refresh();
+    rejectMore?.(new Error('stale page'));
+    await pendingMore;
+    expect(inbox.loadMoreError.value).toBeNull();
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1']);
+
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [];
+      if (opts?.before) {
+        return [
+          { Id: 'n1', IsRead: false, CreatedAt: '2024-01-01T00:00:00.000Z' },
+          { Id: '  ', IsRead: false, CreatedAt: '2024-01-01T00:00:00.000Z' },
+          { Id: 'n2', IsRead: true, CreatedAt: '2023-12-31T00:00:00.000Z' },
+        ];
+      }
+      return [{ Id: 'n1', IsRead: false, CreatedAt: '2024-01-02T00:00:00.000Z' }];
+    });
+    await inbox.refresh();
+    await inbox.loadMore();
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2']);
+    expect(inbox.hasMore.value).toBe(true);
+
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [];
+      if (opts?.before) return [];
+      return [
+        { Id: 'n1', IsRead: false, CreatedAt: '2024-01-02T00:00:00.000Z' },
+        { Id: 'n2', IsRead: true, CreatedAt: '2023-12-31T00:00:00.000Z' },
+      ];
+    });
+    await inbox.refresh();
+    expect(inbox.hasMore.value).toBe(true);
+    // Force a second page request against an empty append.
+    inbox.hasMore.value = true;
+    await inbox.loadMore();
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2']);
+    expect(inbox.hasMore.value).toBe(false);
+    scope.stop();
+  });
+
+  test('preserve-mode refresh keeps the loaded window size for tip sync', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 2 }));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [{ Id: 'u1' }];
+      if (opts?.before) {
+        return [
+          { Id: 'n3', IsRead: true, CreatedAt: '2024-01-01T00:00:00.000Z' },
+          { Id: 'n4', IsRead: true, CreatedAt: '2023-12-31T00:00:00.000Z' },
+        ];
+      }
+      const limit = opts?.limit ?? 2;
+      const all = [
+        { Id: 'n1', IsRead: false, CreatedAt: '2024-01-04T00:00:00.000Z' },
+        { Id: 'n2', IsRead: true, CreatedAt: '2024-01-03T00:00:00.000Z' },
+        { Id: 'n3', IsRead: true, CreatedAt: '2024-01-01T00:00:00.000Z' },
+        { Id: 'n4', IsRead: true, CreatedAt: '2023-12-31T00:00:00.000Z' },
+      ];
+      return all.slice(0, limit);
+    });
+    await inbox.refresh();
+    await inbox.loadMore();
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2', 'n3', 'n4']);
+    SearchInbox.mockClear();
+    await inbox.refresh({ mode: 'preserve' });
+    const listOpts = SearchInbox.calls.find(call => !(call[0] as any)?.unreadOnly)?.[0] as any;
+    expect(listOpts.limit).toBe(4);
+    expect(inbox.rows.value.map(row => row.Id)).toEqual(['n1', 'n2', 'n3', 'n4']);
+    expect(inbox.unreadCount.value).toBe(1);
+    scope.stop();
+  });
+
+  test('keeps the previous unread badge when the badge query fails', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, tipDeps()));
+    if (!inbox) throw new Error('inbox missing');
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) return [{ Id: 'u1' }, { Id: 'u2' }];
+      return [{ Id: 'n1', IsRead: false }];
+    });
+    await inbox.refresh();
+    expect(inbox.unreadCount.value).toBe(2);
+    SearchInbox.mockImplementation(async (opts?: any) => {
+      if (opts?.unreadOnly) throw new Error('badge down');
+      return [{ Id: 'n1', IsRead: false }];
+    });
+    await inbox.refresh();
+    expect(inbox.unreadCount.value).toBe(2);
+    scope.stop();
+  });
+
+  test('pageLimit <= 0 falls back to the default page size', async () => {
+    const scope = effectScope();
+    const inbox = scope.run(() => useNotifications(() => true, { ...tipDeps(), pageLimit: 0 }));
+    if (!inbox) throw new Error('inbox missing');
+    await inbox.refresh();
+    const listOpts = SearchInbox.calls.find(call => !(call[0] as any)?.unreadOnly)?.[0] as any;
+    expect(listOpts.limit).toBe(20);
+    scope.stop();
+  });
+
+  test('useInjectedNotifications uses the provided override factory', async () => {
+    const override = fnRecorder((_enabled: () => boolean) => {
+      return {
+        rows: ref([]),
+        loading: ref(false),
+        loadingMore: ref(false),
+        hasMore: ref(false),
+        error: ref(null),
+        loadMoreError: ref(null),
+        sourceFilter: ref('all'),
+        unreadCount: ref(7),
+        refresh: async () => undefined,
+        loadMore: async () => undefined,
+        setSourceFilter: async () => undefined,
+        markRead: async () => undefined,
+        markAllRead: async () => undefined,
+        activate: async () => undefined,
+        deactivate: () => undefined,
+      } as any;
+    });
+    let inbox: ReturnType<typeof useNotifications> | undefined;
+    const Host = defineComponent({
+      setup() {
+        inbox = useInjectedNotifications(() => true);
+        return () => h('div');
+      },
+    });
+    const mounted = mountApp(Host, {
+      provide: {
+        [UseNotificationsKey]: override,
+      },
+    });
+    expect(override.calls.length).toBe(1);
+    expect(inbox?.unreadCount.value).toBe(7);
+    mounted.unmount();
+  });
+
+  test('useInjectedNotifications falls back to useNotifications without an override', async () => {
+    let inbox: ReturnType<typeof useNotifications> | undefined;
+    const Host = defineComponent({
+      setup() {
+        inbox = useInjectedNotifications(() => false, tipDeps());
+        return () => h('div');
+      },
+    });
+    const mounted = mountApp(Host);
+    expect(inbox?.unreadCount.value).toBe(0);
+    expect(inbox?.sourceFilter.value).toBe('all');
+    mounted.unmount();
   });
 });
