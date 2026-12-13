@@ -44,17 +44,6 @@ const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
 
-type ChannelMemberRosterStore = {
-  ListChannelMembers?: (
-    req: { ChannelId: string; Limit?: number },
-    fields?: readonly string[]
-  ) => Promise<ChatMemberRow[]>;
-  Search: (
-    condition: { And: Array<[string, string, string]> },
-    opts?: { fields?: readonly string[]; limit?: number; orderBy?: { field: string; order: string } }
-  ) => Promise<ChatMemberRow[]>;
-};
-
 export type ChatMemberRole = 'owner' | 'member';
 
 export type ChatSessionItem = {
@@ -1254,11 +1243,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
     const memberStore = getChatChannelMemberStore(options.deps);
-    const rosterStore = memberStore as ChannelMemberRosterStore;
-    const listRoster = rosterStore.ListChannelMembers;
-    const rows = listRoster
-      ? await listRoster({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
-      : await rosterStore.Search(
+    const rosterStore = memberStore as any;
+    const rows = rosterStore.ListChannelMembers
+      ? await rosterStore.ListChannelMembers({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
+      : await memberStore.Search(
           { And: [['ChannelId', '=', id]] },
           { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
         );
