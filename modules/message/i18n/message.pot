@@ -212,6 +212,11 @@ msgctxt "message.model.Notification.fields"
 msgid "Read"
 msgstr ""
 
+#: service/models/notification.ts:233
+msgctxt "message.model.Notification.fields"
+msgid "Source"
+msgstr ""
+
 #: service/models/notification.ts:145
 msgctxt "message.model.Notification.fields"
 msgid "Record"

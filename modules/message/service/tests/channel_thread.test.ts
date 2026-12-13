@@ -292,6 +292,7 @@ test('message.Channel thread: Post fans out Notification + thread tip to peer fo
       expect(hits).toHaveLength(1);
       expect(String(hits[0].AuthorUid)).toBe(USER_FAN_A);
       expect(hits[0].IsRead).toBe(false);
+      expect(hits[0].Source).toBe('chat');
     });
 
     const threadTips = published.filter(item => item.topic === TOPIC_MESSAGE_THREAD_CHANGED);

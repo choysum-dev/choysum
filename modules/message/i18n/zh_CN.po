@@ -206,6 +206,11 @@ msgctxt "message.model.Notification.fields"
 msgid "Read"
 msgstr "已读"
 
+#: service/models/notification.ts:233
+msgctxt "message.model.Notification.fields"
+msgid "Source"
+msgstr "来源"
+
 #: service/models/notification.ts:145
 msgctxt "message.model.Notification.fields"
 msgid "Record"
