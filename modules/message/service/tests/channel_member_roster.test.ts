@@ -4,6 +4,7 @@
 import { withUser } from '@/core/service/api/context';
 import Channel from '../models/channel';
 import ChannelMember from '../models/channel_member';
+import { ChannelMember as ChannelMemberFromIndex } from '../models/index';
 import { listChannelMembers, type ChannelMemberModelLike } from '../channel_member_roster';
 import { MessageErrCode, isMessageError } from '../error';
 
@@ -42,6 +43,11 @@ function resetRequestContext(userId: string): void {
   jsCtx.identity = { userId };
   (globalThis as any).$choysum = root;
 }
+
+test('models index re-exports ChannelMember roster RPC', () => {
+  expect(ChannelMemberFromIndex).toBe(ChannelMember);
+  expect(typeof ChannelMemberFromIndex.ListChannelMembers).toBe('function');
+});
 
 test('listChannelMembers validates identity and channel id', async () => {
   resetRequestContext('');
@@ -102,6 +108,18 @@ test('listChannelMembers helper is callable directly for coverage path', async (
   const channelId = String((channel as any).Id);
   const rows = await listChannelMembers(ChannelMember as ChannelMemberModelLike, { ChannelId: channelId });
   expect(rows.length).toBeGreaterThan(0);
+});
+
+test('listChannelMembers clamps Limit to 200', async () => {
+  resetRequestContext(USER_A);
+  await ensureAuthUsers([USER_A, USER_B]);
+  const channel = await Channel.CreateChannel(
+    { Name: 'RosterCap', ChannelType: 'group', MemberUserIds: [USER_B] },
+    ['Id'] as any
+  );
+  const channelId = String((channel as any).Id);
+  const rows = await ChannelMember.ListChannelMembers({ ChannelId: channelId, Limit: 999 });
+  expect(rows.length).toBeLessThanOrEqual(200);
 });
 
 test('listChannelMembers applies default fields and limit clamping', async () => {
