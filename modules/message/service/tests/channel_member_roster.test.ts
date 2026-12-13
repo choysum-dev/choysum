@@ -44,7 +44,7 @@ function resetRequestContext(userId: string): void {
   (globalThis as any).$choysum = root;
 }
 
-test('models index re-exports ChannelMember roster RPC', () => {
+test('models index exports ChannelMember with ListChannelMembers RPC', () => {
   expect(ChannelMemberFromIndex).toBe(ChannelMember);
   expect(typeof ChannelMemberFromIndex.ListChannelMembers).toBe('function');
 });
