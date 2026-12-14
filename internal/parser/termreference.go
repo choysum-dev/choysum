@@ -15,6 +15,10 @@ var translateBindingsMatchIndicesFn = func(re *regexp.Regexp, s string) [][]int 
 	return re.FindAllStringSubmatchIndex(s, -1)
 }
 
+var splitTranslateDestructurePartsFn = func(destructure string) []string {
+	return strings.Split(destructure, ",")
+}
+
 var (
 	termReferenceCallPattern     = regexp.MustCompile(`(?s)^([A-Za-z_$][\w$]*)\s*\(\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|` + "`[^`]*`" + `)(?:\s*,\s*\{(.*?)\})?\s*\)$`)
 	referenceScopePattern        = regexp.MustCompile(`\bscope\s*:\s*("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|` + "`[^`]*`" + `)`)
@@ -121,7 +125,7 @@ func ParseTranslateBindings(source string) map[string]TranslateBinding {
 		}
 		defaultScope := parseCreateTranslateOptions(options)
 
-		for _, part := range strings.Split(destructure, ",") {
+		for _, part := range splitTranslateDestructurePartsFn(destructure) {
 			part = strings.TrimSpace(part)
 			if part == "" {
 				continue

@@ -231,7 +231,7 @@ func (p *TsParser) parseTSGoImportExportCtx() (*tsgoImportExportCtx, error) {
 
 	normalized := tspath.NormalizePath(p.Path)
 	if !filepath.IsAbs(normalized) {
-		absPath, err := filepath.Abs(normalized)
+		absPath, err := filepathAbsForParseTSTreeFn(normalized)
 		if err != nil {
 			return nil, err
 		}
@@ -243,6 +243,9 @@ func (p *TsParser) parseTSGoImportExportCtx() (*tsgoImportExportCtx, error) {
 		FileName: normalized,
 		Path:     tspath.ToPath(normalized, "", true),
 	}, p.Content, scriptKind)
+	if tsgoAfterParseSourceHookFn != nil {
+		tsgoAfterParseSourceHookFn(source)
+	}
 
 	ctx := &tsgoImportExportCtx{
 		path:      normalized,
@@ -253,7 +256,7 @@ func (p *TsParser) parseTSGoImportExportCtx() (*tsgoImportExportCtx, error) {
 		lineMap:   source.ECMALineMap(),
 	}
 
-	for _, stmt := range source.Statements.Nodes {
+	for _, stmt := range tsgoImportExportTopLevelStatements(source) {
 		if stmt == nil {
 			continue
 		}
@@ -262,7 +265,7 @@ func (p *TsParser) parseTSGoImportExportCtx() (*tsgoImportExportCtx, error) {
 		}
 	}
 
-	for _, stmt := range source.Statements.Nodes {
+	for _, stmt := range tsgoImportExportTopLevelStatements(source) {
 		if stmt == nil {
 			continue
 		}
@@ -746,6 +749,11 @@ func tsgoCollectReferenceIdents(expr *tsast.Node) []string {
 }
 
 func (p *TsParser) tsgoConvertLiteralToInterface(ctx *tsgoImportExportCtx, literal *tsast.Node) (interface{}, error) {
+	tsgoConvertCallDepth++
+	defer func() { tsgoConvertCallDepth-- }()
+	if injectTsgoConvertErr != nil && tsgoConvertCallDepth >= 1 {
+		return nil, injectTsgoConvertErr
+	}
 	vText := strings.TrimSpace(ctx.nodeText(literal))
 	vText = strings.Trim(vText, `"'`)
 	var value interface{}
@@ -757,6 +765,11 @@ func (p *TsParser) tsgoConvertLiteralToInterface(ctx *tsgoImportExportCtx, liter
 }
 
 func (p *TsParser) tsgoConvertArrayLiteralToArray(ctx *tsgoImportExportCtx, arrayLiteral *tsast.Node) ([]interface{}, error) {
+	tsgoConvertCallDepth++
+	defer func() { tsgoConvertCallDepth-- }()
+	if injectTsgoConvertErr != nil && tsgoConvertCallDepth > 1 {
+		return nil, injectTsgoConvertErr
+	}
 	arrayLiteralArray := make([]interface{}, 0)
 	if arrayLiteral == nil || arrayLiteral.Kind != tsast.KindArrayLiteralExpression {
 		return arrayLiteralArray, nil
@@ -793,6 +806,11 @@ func (p *TsParser) tsgoConvertArrayLiteralToArray(ctx *tsgoImportExportCtx, arra
 }
 
 func (p *TsParser) tsgoConvertObjectLiteralToMap(ctx *tsgoImportExportCtx, objectLiteral *tsast.Node) (map[string]interface{}, error) {
+	tsgoConvertCallDepth++
+	defer func() { tsgoConvertCallDepth-- }()
+	if injectTsgoConvertErr != nil && tsgoConvertCallDepth > 1 {
+		return nil, injectTsgoConvertErr
+	}
 	objectLiteralMap := make(map[string]interface{})
 	if objectLiteral == nil || objectLiteral.Kind != tsast.KindObjectLiteralExpression {
 		return objectLiteralMap, nil
@@ -943,7 +961,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshalForASTFn(value)
 			if err != nil {
 				return nil, err
 			}
@@ -953,7 +971,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshalForASTFn(value)
 			if err != nil {
 				return nil, err
 			}
@@ -963,7 +981,7 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 			if err != nil {
 				return nil, err
 			}
-			jsonValue, err := json.Marshal(value)
+			jsonValue, err := jsonMarshalForASTFn(value)
 			if err != nil {
 				return nil, err
 			}
@@ -984,6 +1002,11 @@ func (p *TsParser) tsgoParseDecorator(ctx *tsgoImportExportCtx, decoratorNode *t
 }
 
 func (p *TsParser) tsgoParseExtends(ctx *tsgoImportExportCtx, classNode *tsast.Node) (*Extends, error) {
+	if injectTsgoExtendsErr != nil {
+		err := injectTsgoExtendsErr
+		injectTsgoExtendsErr = nil
+		return nil, err
+	}
 	if ctx == nil || classNode == nil || classNode.Kind != tsast.KindClassDeclaration {
 		return nil, nil
 	}

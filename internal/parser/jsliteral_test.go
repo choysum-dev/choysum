@@ -30,3 +30,11 @@ func TestParseJSStringLiteralQuotesAndTemplates(t *testing.T) {
 		}
 	}
 }
+
+func TestUnquoteJSTemplateLiteral_EscapedDoubleQuote(t *testing.T) {
+	t.Parallel()
+	got, err := ParseJSStringLiteral("`say \"hi\"`")
+	if err != nil || got != `say "hi"` {
+		t.Fatalf("template quote = %q err=%v", got, err)
+	}
+}

@@ -169,3 +169,34 @@ const { _t } = createTranslate('web');
 		t.Fatalf("backtick literal = %q ok=%v", lit, ok)
 	}
 }
+
+func TestParseFactoryStringOption_UnquoteError(t *testing.T) {
+	t.Parallel()
+	if lit := parseFactoryStringOption(`scope: 'bad\z'`, referenceScopePattern); lit != "" {
+		t.Fatalf("invalid literal = %q", lit)
+	}
+}
+
+func TestParseTranslateBindings_EmptySource(t *testing.T) {
+	t.Parallel()
+	if got := ParseTranslateBindings("   "); len(got) != 0 {
+		t.Fatalf("bindings = %#v", got)
+	}
+}
+
+func TestParseResourceTitleExpr_NonCallPattern(t *testing.T) {
+	t.Parallel()
+	if _, _, ok := ParseResourceTitleExpr("_lt('Hi') + suffix", "auth", nil); ok {
+		t.Fatal("non-matching expression should fail")
+	}
+}
+
+func TestParseTranslateBindings_SkipsEmptyDestructurePart(t *testing.T) {
+	prev := splitTranslateDestructurePartsFn
+	t.Cleanup(func() { splitTranslateDestructurePartsFn = prev })
+	splitTranslateDestructurePartsFn = func(string) []string { return []string{"", "_lt: ok"} }
+	got := ParseTranslateBindings("const { ok: _lt } = createTranslate('auth')")
+	if _, ok := got["ok"]; !ok {
+		t.Fatalf("bindings = %#v", got)
+	}
+}

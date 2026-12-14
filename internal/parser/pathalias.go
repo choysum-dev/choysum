@@ -83,6 +83,8 @@ func ApplyPathAlias(pathAlias map[string]string, path string) string {
 	return path
 }
 
+var pathBaseForShouldSkipFn = path.Base
+
 func shouldSkipTypeOnlyAlias(alias string, target string) bool {
 	alias = strings.TrimSpace(alias)
 	target = strings.TrimSpace(target)
@@ -100,7 +102,7 @@ func shouldSkipTypeOnlyAlias(alias string, target string) bool {
 		trimmed = trimmed[:i]
 	}
 	trimmed = strings.ReplaceAll(trimmed, "\\", "/")
-	base := strings.ToLower(path.Base(trimmed))
+	base := strings.ToLower(pathBaseForShouldSkipFn(trimmed))
 	if base == "" {
 		return false
 	}

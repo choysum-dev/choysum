@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+var findVueChildrenWithSameNameFn = findVueChildrenWithSameName
+
 // cleanVuePath removes query parameters from Vue file paths.
 func cleanVuePath(path string) string {
 	if path == "" {
@@ -114,7 +116,7 @@ func FindVueComponentFinalChild(parserResults []*ParserResult, componentPath str
 	}
 
 	// 4. Return the last component in the inheritance chain for the same name.
-	sameNameComponents := findVueChildrenWithSameName(parserResults, originalComponent.VueComponent.Name)
+	sameNameComponents := findVueChildrenWithSameNameFn(parserResults, originalComponent.VueComponent.Name)
 	if len(sameNameComponents) > 0 {
 		return sameNameComponents[len(sameNameComponents)-1].Path
 	}

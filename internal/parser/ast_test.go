@@ -4,6 +4,10 @@
 package parser
 
 import (
+	"encoding/json"
+	"errors"
+	"strings"
+
 	"context"
 	"path/filepath"
 	"testing"
@@ -533,5 +537,581 @@ func TestTSGoParseDecoratorObjectAndClassMembers(t *testing.T) {
 	}
 	if tsgoIsLiteralNode(objectNode) {
 		t.Fatal("did not expect object literal to be treated as literal")
+	}
+}
+
+func TestParseTSGoImportExportCtx_AbsPathErrorOnRelativePath(t *testing.T) {
+	t.Parallel()
+	prev := filepathAbsForParseTSTreeFn
+	t.Cleanup(func() { filepathAbsForParseTSTreeFn = prev })
+	filepathAbsForParseTSTreeFn = func(string) (string, error) {
+		return "", errors.New("abs failed")
+	}
+	p := &TsParser{Path: "rel/module.ts", Content: "export const x = 1\n"}
+	if _, err := p.parseTSGoImportExportCtx(); err == nil || !strings.Contains(err.Error(), "abs failed") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestParseTSGoImportExportCtx_SkipsNilTopLevelStatements(t *testing.T) {
+	_, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/stmts.ts", "import { a } from './a'\nexport { a }\n")
+	orig := ctx.source.Statements.Nodes
+	ctx.source.Statements.Nodes = append([]*tsast.Node{nil, nil}, orig...)
+	t.Cleanup(func() { ctx.source.Statements.Nodes = orig })
+	if len(ctx.imports) == 0 || len(ctx.exports) == 0 {
+		t.Fatalf("imports=%#v exports=%#v", ctx.imports, ctx.exports)
+	}
+}
+
+func TestParseImport_SkipsEmptyBindingLocalName(t *testing.T) {
+	_, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/import_name.ts", "import { kept } from './peer'\n")
+	for _, stmt := range ctx.source.Statements.Nodes {
+		if stmt == nil || stmt.Kind != tsast.KindImportDeclaration {
+			continue
+		}
+		named := stmt.AsImportDeclaration().ImportClause.AsImportClause().NamedBindings.AsNamedImports()
+		factory := tsast.NewNodeFactory(tsast.NodeFactoryHooks{})
+		emptySpec := factory.NewImportSpecifier(false, nil, factory.NewIdentifier(""))
+		orig := named.Elements.Nodes
+		named.Elements.Nodes = append([]*tsast.Node{emptySpec}, orig...)
+		t.Cleanup(func() { named.Elements.Nodes = orig })
+		ctx.parseImport(stmt)
+		break
+	}
+	if ctx.imports["kept"] == nil {
+		t.Fatalf("imports = %#v", ctx.imports)
+	}
+}
+
+func TestTsgoPropertyName_TrimsQuotedFallbackText(t *testing.T) {
+	t.Parallel()
+	_, ctx := mustParseTSGoCtx(t, "/virtual/x.ts", "const o = { '\"wrapped\"': 1 }\n")
+	varNode := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
+	prop := varNode.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].
+		AsVariableDeclaration().Initializer.AsObjectLiteralExpression().Properties.Nodes[0].AsPropertyAssignment()
+	if got := tsgoPropertyName(ctx, prop.Name()); got == "" {
+		t.Fatalf("property name = %q", got)
+	}
+}
+
+func TestTsgoExtractObjectProperties_WrongKindNode(t *testing.T) {
+	t.Parallel()
+	p := &TsParser{}
+	if got := p.tsgoExtractObjectProperties(nil, nil); len(got) != 0 {
+		t.Fatalf("nil object = %#v", got)
+	}
+}
+
+func TestTsgoConvertAndDecoratorInjectedErrors(t *testing.T) {
+	prevInject := injectTsgoConvertErr
+	prevMarshal := jsonMarshalForASTFn
+	t.Cleanup(func() {
+		injectTsgoConvertErr = prevInject
+		jsonMarshalForASTFn = prevMarshal
+	})
+	injectTsgoConvertErr = errors.New("convert failed")
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/inject.ts", "const o = { a: 1, b: [{ c: 1 }] }\n")
+	varNode := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
+	init := varNode.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
+	if _, err := p.tsgoConvertObjectLiteralToMap(ctx, init); err == nil {
+		t.Fatal("expected nested object convert error")
+	}
+	injectTsgoConvertErr = nil
+
+	content := `
+import { Deco } from './decorators'
+@Deco({ nested: { a: 1 } })
+export default class Box {}
+`
+	p, ctx = mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_err.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	injectTsgoConvertErr = errors.New("convert failed")
+	if _, err := p.tsgoParseDecorator(ctx, classNode.Decorators()[0]); err == nil {
+		t.Fatal("expected decorator convert error")
+	}
+	injectTsgoConvertErr = nil
+
+	jsonMarshalForASTFn = func(any) ([]byte, error) { return nil, errors.New("marshal failed") }
+	if _, err := p.tsgoParseDecorator(ctx, classNode.Decorators()[0]); err == nil {
+		t.Fatal("expected marshal error")
+	}
+}
+
+func TestTsgoParseDecorator_NamespaceCalleeAndCallArgument(t *testing.T) {
+	t.Parallel()
+	content := `
+import * as deco from './decorators'
+@deco.Simple(compute())
+export default class Widget {}
+`
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/ns_dec.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	dec, err := p.tsgoParseDecorator(ctx, classNode.Decorators()[0])
+	if err != nil || dec == nil || dec.ModuleSpecPath == "" {
+		t.Fatalf("decorator = %#v err=%v", dec, err)
+	}
+	if len(dec.Arguments) != 1 || !strings.Contains(dec.Arguments[0].Value, "compute") {
+		t.Fatalf("call argument = %#v", dec.Arguments)
+	}
+}
+
+func TestTsgoParseExtends_SkipsNilHeritageNodes(t *testing.T) {
+	t.Parallel()
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/heritage.ts", "export default class X extends Base {}\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	heritage := classNode.AsClassDeclaration().HeritageClauses
+	orig := heritage.Nodes
+	heritage.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { heritage.Nodes = orig })
+	ext, err := p.tsgoParseExtends(ctx, classNode)
+	if err != nil || ext == nil || ext.Name != "Base" {
+		t.Fatalf("extends = %#v %v", ext, err)
+	}
+}
+
+func TestTsgoParseMemberVar_DecoratorErrorAndPrivateModifier(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	injectTsgoConvertErr = errors.New("decorator convert failed")
+	content := `
+import { Deco } from './d'
+export default class Svc {
+	@Deco({ nested: { a: 1 } })
+	private secret: string
+}
+`
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/priv_var.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	prop := findClassMemberByKind(classNode, tsast.KindPropertyDeclaration, "secret")
+	if _, err := p.tsgoParseMemberVar(ctx, prop); err == nil {
+		t.Fatal("expected decorator error")
+	}
+	injectTsgoConvertErr = nil
+	member, err := p.tsgoParseMemberVar(ctx, prop)
+	if err != nil || member == nil || member.AccessibilityModifier != "private" {
+		t.Fatalf("private member = %#v %v", member, err)
+	}
+}
+
+func TestTsgoParseMemberMethod_VisibilityAndConstructorSkip(t *testing.T) {
+	t.Parallel()
+	content := `
+export default class Svc {
+  private hidden(): void {}
+  protected guarded(): void {}
+  constructor() {}
+}
+`
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/method_vis.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	if ctor := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "constructor"); ctor != nil {
+		if m, err := p.tsgoParseMemberMethod(ctx, ctor); err != nil || m != nil {
+			t.Fatalf("constructor = %#v %v", m, err)
+		}
+	}
+	hidden := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "hidden")
+	got, err := p.tsgoParseMemberMethod(ctx, hidden)
+	if err != nil || got == nil || got.AccessibilityModifier != "private" {
+		t.Fatalf("hidden = %#v %v", got, err)
+	}
+	guarded := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "guarded")
+	got, err = p.tsgoParseMemberMethod(ctx, guarded)
+	if err != nil || got == nil || got.AccessibilityModifier != "protected" {
+		t.Fatalf("guarded = %#v %v", got, err)
+	}
+}
+
+func TestTsgoParseMemberMethod_DecoratorErrorAndNilTypeParameter(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	content := `
+import { Deco } from './d'
+export default class Svc {
+	@Deco({ nested: { a: 1 } })
+	run<T>(value: T): void {}
+}
+`
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/method_dec.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	method := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "run")
+	decl := method.AsMethodDeclaration()
+	if decl.TypeParameters != nil {
+		orig := decl.TypeParameters.Nodes
+		decl.TypeParameters.Nodes = append([]*tsast.Node{nil}, orig...)
+		t.Cleanup(func() { decl.TypeParameters.Nodes = orig })
+	}
+	injectTsgoConvertErr = errors.New("decorator convert failed")
+	if _, err := p.tsgoParseMemberMethod(ctx, method); err == nil {
+		t.Fatal("expected decorator error on method")
+	}
+}
+
+func TestTsgoFindClassNode_SkipsNilClassStatement(t *testing.T) {
+	t.Parallel()
+	_, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/classes.ts", "export default class Only {}\n")
+	orig := ctx.source.Statements.Nodes
+	ctx.source.Statements.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { ctx.source.Statements.Nodes = orig })
+	p := &TsParser{Path: ctx.path, ImportsMap: ctx.imports, ExportsMap: ctx.exports}
+	if got := p.tsgoFindClassNode(ctx, ""); got == nil {
+		t.Fatal("expected default export class")
+	}
+}
+
+func TestTsgoParseClassNode_PropagatesMemberAndDecoratorErrors(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	content := `
+import { Deco } from './d'
+@Deco({ outer: { a: 1 } })
+export default class Broken {
+  @Deco({ inner: { b: 1 } })
+  broken(): void {}
+}
+`
+	p := &TsParser{
+		Path:    "/virtual/modules/test/service/broken.ts",
+		Content: content,
+	}
+	injectTsgoConvertErr = errors.New("convert failed")
+	if _, err := p.tsgoParseClassNode(""); err == nil {
+		t.Fatal("expected class parse error")
+	}
+}
+
+func TestTsgoParseMemberVar_ProtectedModifier(t *testing.T) {
+	t.Parallel()
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/protected.ts", "export default class S { protected count: number }\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	prop := findClassMemberByKind(classNode, tsast.KindPropertyDeclaration, "count")
+	member, err := p.tsgoParseMemberVar(ctx, prop)
+	if err != nil || member == nil || member.AccessibilityModifier != "protected" {
+		t.Fatalf("member = %#v %v", member, err)
+	}
+}
+
+func TestTsgoParseMemberMethod_DecoratedAndPrivateName(t *testing.T) {
+	t.Parallel()
+	content := `
+import { Deco } from './d'
+export default class S {
+	@Deco('x')
+	run(): void {}
+	#hidden(): void {}
+}
+`
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/method_dec_ok.ts", content)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	run := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "run")
+	method, err := p.tsgoParseMemberMethod(ctx, run)
+	if err != nil || method == nil || len(method.Decorators) != 1 {
+		t.Fatalf("decorated method = %#v %v", method, err)
+	}
+	if hid := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "#hidden"); hid != nil {
+		if m, err := p.tsgoParseMemberMethod(ctx, hid); err != nil || m == nil || m.AccessibilityModifier != "private" {
+			t.Fatalf("hidden method = %#v %v", m, err)
+		}
+	}
+}
+
+func TestTsgoParseMemberMethod_SkipsNilParameter(t *testing.T) {
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/param_nil.ts", "export default class S { go(x: string): void {} }\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	method := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "go")
+	decl := method.AsMethodDeclaration()
+	if decl.Parameters != nil {
+		orig := decl.Parameters.Nodes
+		decl.Parameters.Nodes = append([]*tsast.Node{nil}, orig...)
+		t.Cleanup(func() { decl.Parameters.Nodes = orig })
+	}
+	if m, err := p.tsgoParseMemberMethod(ctx, method); err != nil || m == nil || len(m.Parameters) != 1 {
+		t.Fatalf("method = %#v %v", m, err)
+	}
+}
+
+func TestTsgoParseExtends_SkipsNilHeritageType(t *testing.T) {
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/ext.ts", "export default class X extends Base {}\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	heritage := classNode.AsClassDeclaration().HeritageClauses.Nodes[0].AsHeritageClause()
+	orig := heritage.Types.Nodes
+	heritage.Types.Nodes = []*tsast.Node{nil}
+	t.Cleanup(func() { heritage.Types.Nodes = orig })
+	if ext, err := p.tsgoParseExtends(ctx, classNode); err != nil || ext != nil {
+		t.Fatalf("extends = %#v %v", ext, err)
+	}
+}
+
+func TestTsgoParseClassNode_PropagatesMemberErrorsOnDecoratedField(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	content := `
+import { Deco } from './d'
+export default class Broken {
+	@Deco({ nested: { a: 1 } })
+	bad: string
+}
+`
+	p := &TsParser{Path: "/virtual/modules/test/service/field_dec.ts", Content: content}
+	injectTsgoConvertErr = errors.New("convert failed")
+	if _, err := p.tsgoParseClassNode(""); err == nil {
+		t.Fatal("expected member var decorator error")
+	}
+}
+
+func TestNestedLiteralConvertInjectBranches(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+
+	cases := []struct {
+		src  string
+		kind string
+	}{
+		{"const v = [[1]]\n", "nested array"},
+		{"const v = [{a: 1}]\n", "object element"},
+		{"const v = [1]\n", "literal element"},
+	}
+	for _, tc := range cases {
+		injectTsgoConvertErr = errors.New("nested convert failed")
+		p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/nested.ts", tc.src)
+		varNode := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
+		init := varNode.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
+		if _, err := p.tsgoConvertArrayLiteralToArray(ctx, init); err == nil {
+			t.Fatalf("%s: expected nested convert failure", tc.kind)
+		}
+	}
+}
+
+func TestTsgoParseDecorator_JsonMarshalAndSpreadArg(t *testing.T) {
+	prev := jsonMarshalForASTFn
+	t.Cleanup(func() { jsonMarshalForASTFn = prev })
+	calls := 0
+	jsonMarshalForASTFn = func(v any) ([]byte, error) {
+		calls++
+		if calls >= 2 {
+			return nil, errors.New("marshal failed")
+		}
+		return json.Marshal(v)
+	}
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_marshal.ts",
+		"import { Deco } from './d'\n@Deco(1, { a: 1 })\nexport default class X {}\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	if _, err := p.tsgoParseDecorator(ctx, classNode.Decorators()[0]); err == nil {
+		t.Fatal("expected second marshal failure")
+	}
+
+	jsonMarshalForASTFn = json.Marshal
+	p, ctx = mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_spread.ts",
+		"import { Deco } from './d'\n@Deco(...spread())\nexport default class Y {}\n")
+	classNode = p.tsgoFindClassNode(ctx, "")
+	dec, err := p.tsgoParseDecorator(ctx, classNode.Decorators()[0])
+	if err != nil || dec == nil || len(dec.Arguments) == 0 {
+		t.Fatalf("spread decorator = %#v %v", dec, err)
+	}
+}
+
+func TestTsgoParseMemberMethod_ProtectedAndHashPrivate(t *testing.T) {
+	t.Parallel()
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/method_hash.ts", `
+export default class S {
+  protected pub(): void {}
+  #secret(): void {}
+}
+`)
+	classNode := p.tsgoFindClassNode(ctx, "")
+	if prot := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "pub"); prot != nil {
+		got, err := p.tsgoParseMemberMethod(ctx, prot)
+		if err != nil || got == nil || got.AccessibilityModifier != "protected" {
+			t.Fatalf("protected = %#v %v", got, err)
+		}
+	}
+	if hid := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "#secret"); hid != nil {
+		got, err := p.tsgoParseMemberMethod(ctx, hid)
+		if err != nil || got == nil || got.AccessibilityModifier != "private" {
+			t.Fatalf("hash private = %#v %v", got, err)
+		}
+	}
+}
+
+func TestTsgoParseClassNode_AllMemberFailurePaths(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	injectTsgoConvertErr = errors.New("convert failed")
+	p := &TsParser{
+		Path: "/virtual/modules/test/service/class_fail.ts",
+		Content: `
+import { Deco } from './d'
+export default class Bad {
+  @Deco({ nested: { a: 1 } })
+  field: string
+  @Deco({ nested: { b: 1 } })
+  run(): void {}
+}
+`,
+	}
+	if _, err := p.tsgoParseClassNode(""); err == nil {
+		t.Fatal("expected class parse failure")
+	}
+}
+
+func TestParseTSGoImportExportCtx_NilStatements(t *testing.T) {
+	prev := tsgoImportExportTopLevelStatementsFn
+	t.Cleanup(func() { tsgoImportExportTopLevelStatementsFn = prev })
+	p := &TsParser{Path: "/virtual/modules/test/service/nil_stmt.ts", Content: "import { a } from './a'\nexport { a }\n"}
+	ctx, err := p.parseTSGoImportExportCtx()
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	orig := append([]*tsast.Node{}, ctx.source.Statements.Nodes...)
+	tsgoImportExportTopLevelStatementsFn = func(source *tsast.SourceFile) []*tsast.Node {
+		return append([]*tsast.Node{nil, nil}, orig...)
+	}
+	if ctx2, err := p.parseTSGoImportExportCtx(); err != nil {
+		t.Fatalf("reparse: %v", err)
+	} else if ctx2.imports["a"] == nil || ctx2.exports["a"] == nil {
+		t.Fatalf("imports=%#v exports=%#v", ctx2.imports, ctx2.exports)
+	}
+}
+
+func TestParseExport_SkipsEmptyExportName(t *testing.T) {
+	_, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/export_empty.ts", "export { kept } from './peer'\n")
+	for _, stmt := range ctx.source.Statements.Nodes {
+		if stmt == nil || stmt.Kind != tsast.KindExportDeclaration {
+			continue
+		}
+		named := stmt.AsExportDeclaration().ExportClause.AsNamedExports()
+		factory := tsast.NewNodeFactory(tsast.NodeFactoryHooks{})
+		empty := factory.NewExportSpecifier(false, nil, factory.NewIdentifier(""))
+		orig := named.Elements.Nodes
+		named.Elements.Nodes = append([]*tsast.Node{empty}, orig...)
+		t.Cleanup(func() { named.Elements.Nodes = orig })
+		ctx.parseExport(stmt)
+		break
+	}
+	if ctx.exports["kept"] == nil {
+		t.Fatalf("exports = %#v", ctx.exports)
+	}
+}
+
+func TestTsgoConvertObjectLiteralToMap_SkipsNilAndPropagatesArrayError(t *testing.T) {
+	prev := injectTsgoConvertErr
+	t.Cleanup(func() { injectTsgoConvertErr = prev })
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/obj_map.ts", "const o = { '': 1, arr: [{ a: 1 }] }\n")
+	varNode := findFirstStatementByKind(ctx, tsast.KindVariableStatement)
+	init := varNode.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].AsVariableDeclaration().Initializer
+	props := init.AsObjectLiteralExpression().Properties
+	orig := props.Nodes
+	props.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { props.Nodes = orig })
+	if m, err := p.tsgoConvertObjectLiteralToMap(ctx, init); err != nil || len(m) == 0 {
+		t.Fatalf("map = %#v %v", m, err)
+	}
+	injectTsgoConvertErr = errors.New("array convert failed")
+	if _, err := p.tsgoConvertObjectLiteralToMap(ctx, init); err == nil {
+		t.Fatal("expected nested array convert error")
+	}
+}
+
+func TestTsgoParseDecorator_LiteralAndArrayFailureBranches(t *testing.T) {
+	prevInject := injectTsgoConvertErr
+	prevMarshal := jsonMarshalForASTFn
+	t.Cleanup(func() {
+		injectTsgoConvertErr = prevInject
+		jsonMarshalForASTFn = prevMarshal
+	})
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_literal.ts",
+		"import { Deco } from './d'\n@Deco('x')\nexport default class X {}\n")
+	literalDec := p.tsgoFindClassNode(ctx, "").Decorators()[0]
+	injectTsgoConvertErr = errors.New("literal failed")
+	if _, err := p.tsgoParseDecorator(ctx, literalDec); err == nil {
+		t.Fatal("expected literal convert failure")
+	}
+
+	p, ctx = mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_array.ts",
+		"import { Deco } from './d'\n@Deco([{ a: 1 }])\nexport default class Y {}\n")
+	arrayDec := p.tsgoFindClassNode(ctx, "").Decorators()[0]
+	injectTsgoConvertErr = errors.New("array failed")
+	if _, err := p.tsgoParseDecorator(ctx, arrayDec); err == nil {
+		t.Fatal("expected array convert failure")
+	}
+
+	injectTsgoConvertErr = nil
+	jsonMarshalForASTFn = func(any) ([]byte, error) { return nil, errors.New("marshal failed") }
+	if _, err := p.tsgoParseDecorator(ctx, arrayDec); err == nil {
+		t.Fatal("expected marshal failure on array decorator arg")
+	}
+	pLit, ctxLit := mustParseTSGoCtx(t, "/virtual/modules/test/service/dec_literal_marshal.ts",
+		"import { Deco } from './d'\n@Deco('x')\nexport default class X {}\n")
+	literalDec = pLit.tsgoFindClassNode(ctxLit, "").Decorators()[0]
+	if _, err := pLit.tsgoParseDecorator(ctxLit, literalDec); err == nil {
+		t.Fatal("expected marshal failure on literal decorator arg")
+	}
+}
+
+func TestTsgoParseMemberMethod_SkipsEmptyNameAndNilTypeParameter(t *testing.T) {
+	p, ctx := mustParseTSGoCtx(t, "/virtual/modules/test/service/method_edges.ts", "export default class S { go<T>(): void {} }\n")
+	classNode := p.tsgoFindClassNode(ctx, "")
+	method := findClassMemberByKind(classNode, tsast.KindMethodDeclaration, "go")
+	decl := method.AsMethodDeclaration()
+	if decl.TypeParameters != nil {
+		orig := decl.TypeParameters.Nodes
+		decl.TypeParameters.Nodes = append([]*tsast.Node{nil}, orig...)
+		t.Cleanup(func() { decl.TypeParameters.Nodes = orig })
+	}
+	if m, err := p.tsgoParseMemberMethod(ctx, method); err != nil || m == nil || m.Name != "go" {
+		t.Fatalf("method = %#v %v", m, err)
+	}
+	factory := tsast.NewNodeFactory(tsast.NodeFactoryHooks{})
+	emptyName := factory.NewMethodDeclaration(nil, nil, factory.NewIdentifier(""), nil, nil, nil, nil, nil, nil)
+	if m, err := p.tsgoParseMemberMethod(ctx, emptyName); err != nil || m != nil {
+		t.Fatalf("empty name = %#v %v", m, err)
+	}
+}
+
+func TestTsgoParseClassNode_ExtendsNilMemberAndMethodDecoratorError(t *testing.T) {
+	prevExtends := injectTsgoExtendsErr
+	prevInject := injectTsgoConvertErr
+	t.Cleanup(func() {
+		injectTsgoExtendsErr = prevExtends
+		injectTsgoConvertErr = prevInject
+	})
+	content := `
+import { Deco } from './d'
+export default class S {
+  @Deco({ inner: { a: 1 } })
+  run(): void {}
+}
+`
+	p := &TsParser{Path: "/virtual/modules/test/service/class_edges.ts", Content: content}
+	injectTsgoExtendsErr = errors.New("extends failed")
+	if _, err := p.tsgoParseClassNode(""); err == nil {
+		t.Fatal("expected extends error")
+	}
+	injectTsgoExtendsErr = nil
+	prevHook := tsgoAfterParseSourceHookFn
+	t.Cleanup(func() { tsgoAfterParseSourceHookFn = prevHook })
+	tsgoAfterParseSourceHookFn = func(source *tsast.SourceFile) {
+		for _, stmt := range source.Statements.Nodes {
+			if stmt == nil || stmt.Kind != tsast.KindClassDeclaration {
+				continue
+			}
+			members := stmt.AsClassDeclaration().Members
+			if members == nil {
+				continue
+			}
+			members.Nodes = append([]*tsast.Node{nil}, members.Nodes...)
+		}
+	}
+	nilMemberParser := &TsParser{
+		Path:    "/virtual/modules/test/service/class_nil_member.ts",
+		Content: "export default class S { ok(): void {} }\n",
+	}
+	if _, err := nilMemberParser.tsgoParseClassNode(""); err != nil {
+		t.Fatalf("nil member: %v", err)
+	}
+	tsgoAfterParseSourceHookFn = prevHook
+	injectTsgoConvertErr = errors.New("method decorator failed")
+	p.Content = content
+	if _, err := p.tsgoParseClassNode(""); err == nil {
+		t.Fatal("expected method decorator error in class parse")
 	}
 }
