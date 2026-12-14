@@ -177,5 +177,13 @@ export function prepareUserUpdateWriteValues(
     };
   }
 
+  // Inbound HasUsablePassword alone must not flip the flag (hide or show the Set-password CTA).
+  // Only a password write may set it: Password side-channel above, or a trusted PasswordHash below.
+  delete next.HasUsablePassword;
+  const trustedHash = typeof next.PasswordHash === 'string' ? next.PasswordHash : '';
+  if (trustedHash.length > 0) {
+    next.HasUsablePassword = true;
+  }
+
   return { values: next };
 }
