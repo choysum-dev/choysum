@@ -60,6 +60,25 @@ func TestPrepareUpgradeSwitchGuards(t *testing.T) {
 	}
 }
 
+func TestUpgradeSwitchSnapshotTestHelpers(t *testing.T) {
+	t.Parallel()
+
+	snap := UpgradeSwitchSnapshotForTest("/modules/auth", "/tmp/backup", true)
+	if snap.modulePath != "/modules/auth" || snap.backupPath != "/tmp/backup" || !snap.hadModuleDir {
+		t.Fatalf("ForTest snapshot = %#v", snap)
+	}
+
+	errBoom := errors.New("rollback boom")
+	errCommit := errors.New("commit boom")
+	withErrs := UpgradeSwitchSnapshotWithTestErrors(errBoom, errCommit)
+	if err := withErrs.Rollback(); !errors.Is(err, errBoom) {
+		t.Fatalf("Rollback() = %v, want %v", err, errBoom)
+	}
+	if err := withErrs.Commit(); !errors.Is(err, errCommit) {
+		t.Fatalf("Commit() = %v, want %v", err, errCommit)
+	}
+}
+
 func TestUpgradeSwitchSnapshotCommitAndRollbackSafety(t *testing.T) {
 	t.Parallel()
 
