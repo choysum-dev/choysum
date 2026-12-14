@@ -187,9 +187,28 @@ globalThis.URL = undefined;
 	}
 }
 
+type loadCountStub struct {
+	n int
+}
+
+func (s *loadCountStub) Load([]*jsengine.JsScript) error {
+	s.n++
+	if s.n >= 2 {
+		return os.ErrInvalid
+	}
+	return nil
+}
+func (s *loadCountStub) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return nil, nil
+}
+func (s *loadCountStub) Close() error { return nil }
+
 func TestPrepareVueHostEngineBranches(t *testing.T) {
 	if err := PrepareVueHostEngine(stubJsEngine{loadErr: os.ErrInvalid}); err == nil || !strings.Contains(err.Error(), "InstallMinimalConsole") {
 		t.Fatalf("console load fail: %v", err)
+	}
+	if err := PrepareVueHostEngine(&loadCountStub{}); err == nil || !strings.Contains(err.Error(), "InstallMinimalDOM") {
+		t.Fatalf("dom load fail: %v", err)
 	}
 	if err := PrepareVueHostEngine(stubJsEngine{}); err != nil {
 		t.Fatalf("non-quickjs engine: %v", err)

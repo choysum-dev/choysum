@@ -29,8 +29,8 @@ func ReadGoModulePath(repoRoot string) (string, error) {
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "module ") {
-			modulePath := strings.TrimSpace(strings.TrimPrefix(line, "module "))
+		if line == "module" || strings.HasPrefix(line, "module ") {
+			modulePath := strings.TrimSpace(strings.TrimPrefix(line, "module"))
 			if modulePath == "" {
 				return "", xfmt.Errorf("empty module path in go.mod")
 			}

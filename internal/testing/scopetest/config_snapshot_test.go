@@ -45,6 +45,23 @@ func configSnapshotFixture() *config.Config {
 	}
 }
 
+func TestConfigFromSnapshotNilAndNilDb(t *testing.T) {
+	if got := ConfigFromSnapshot(nil); got != nil {
+		t.Fatalf("ConfigFromSnapshot(nil) = %#v, want nil", got)
+	}
+	snap := snapshot.New(&config.Config{ModulesPath: "/m"})
+	cfgCopy := ConfigFromSnapshot(snap)
+	if cfgCopy == nil {
+		t.Fatal("expected non-nil config copy")
+	}
+	if cfgCopy.Db != nil {
+		t.Fatalf("expected nil Db clone, got %#v", cfgCopy.Db)
+	}
+	if cloneConfigSnapshotDbConfig(nil) != nil {
+		t.Fatal("cloneConfigSnapshotDbConfig(nil) should be nil")
+	}
+}
+
 func TestConfigFromSnapshotReturnsDeepCopy(t *testing.T) {
 	snap := snapshot.New(configSnapshotFixture())
 	cfgCopy := ConfigFromSnapshot(snap)

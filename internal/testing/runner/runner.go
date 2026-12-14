@@ -18,6 +18,13 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Test seams for hard-to-reach orchestration branches.
+var (
+	findRepoRootFromCwd      = cov.FindRepoRootFromCwd
+	bindCLITestRuntimePaths  = testingpathing.BindCLITestRuntimePaths
+	resolveCoverageReportDir = cov.ResolveCoverageReportDirWithRunID
+)
+
 type ResolveAppsFunc func(runtimeScope scope.Scope, arg string, runBE bool, runFE bool) ([]string, error)
 
 type HasTestsFunc func(modulesPath string, app string) (bool, error)
@@ -136,7 +143,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 		return xfmt.Errorf("missing app")
 	}
 	if strings.TrimSpace(opts.RepoRoot) == "" {
-		opts.RepoRoot = cov.FindRepoRootFromCwd()
+		opts.RepoRoot = findRepoRootFromCwd()
 	}
 	testingRunID := testingpathing.TestingRunIDFromContext(ctx)
 	if testingRunID == "" {
@@ -147,7 +154,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 	if workspaceRoot == "" {
 		workspaceRoot = filepath.Dir(strings.TrimSpace(opts.ModulesPath))
 	}
-	boundCtx, testTmp, runHome, err := testingpathing.BindCLITestRuntimePaths(ctx, workspaceRoot)
+	boundCtx, testTmp, runHome, err := bindCLITestRuntimePaths(ctx, workspaceRoot)
 	if err != nil {
 		return xfmt.Errorf("bind CLI test runtime paths: %w", err)
 	}
@@ -160,7 +167,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 		}
 	}
 	if opts.Coverage && strings.TrimSpace(opts.CoverageReportDir) == "" {
-		defaultReportDir, err := cov.ResolveCoverageReportDirWithRunID(opts.RepoRoot, testTmp, testingRunID)
+		defaultReportDir, err := resolveCoverageReportDir(opts.RepoRoot, testTmp, testingRunID)
 		if err != nil {
 			return xfmt.Errorf("resolve default coverage report dir: %w", err)
 		}

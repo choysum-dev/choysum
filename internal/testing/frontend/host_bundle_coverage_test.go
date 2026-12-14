@@ -271,6 +271,14 @@ func TestBuildFrontendVueHostBundle_FEStubsAndExtras(t *testing.T) {
 	if err != nil || choyFormKeep.Path != "" {
 		t.Fatalf("child view skip for kit ChoyFormView: %#v err=%v", choyFormKeep, err)
 	}
+	domainSkipFromComponents, err := childViewCB(api.OnResolveArgs{Path: "./DomainFormView.vue", Importer: "/modules/web/web/components/view/Helper.ts"})
+	if err != nil || domainSkipFromComponents.Path != "" {
+		t.Fatalf("child view skip for /web/web/components importer: %#v err=%v", domainSkipFromComponents, err)
+	}
+	domainSkipFromSpec, err := childViewCB(api.OnResolveArgs{Path: "./DomainFormView.vue", Importer: "/modules/partner/web/views/form.spec.ts"})
+	if err != nil || domainSkipFromSpec.Path != "" {
+		t.Fatalf("child view skip for .spec.ts importer: %#v err=%v", domainSkipFromSpec, err)
+	}
 	var pathHit, pageFromPage, pageFromTest bool
 	for _, pathCB := range pathCBs {
 		pathRes, err := pathCB(api.OnResolveArgs{

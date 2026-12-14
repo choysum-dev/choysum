@@ -16,6 +16,7 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	testingpathing "github.com/choysum-dev/choysum/internal/testing/tmpdir"
+	pkgtypecheck "github.com/choysum-dev/choysum/internal/testing/typecheck"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -847,5 +848,332 @@ func TestRunWithDefaultsWithTypecheckNoNode(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("RunWithDefaults with typecheck (no Node): %v", err)
+	}
+}
+
+func TestRunNilContextAndOrchestrationEdges(t *testing.T) {
+	modulesPath := t.TempDir()
+	env := &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath, TmpPath: t.TempDir()}}
+
+	t.Run("nil context is replaced", func(t *testing.T) {
+		err := Run(nil, RunOptions{
+			Env:              env,
+			ModulesPath:      modulesPath,
+			Target:           "auth",
+			RepoRoot:         t.TempDir(),
+			RunBE:            true,
+			Stdout:           io.Discard,
+			Stderr:           io.Discard,
+			ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+			HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if err != nil {
+			t.Fatalf("Run(nil ctx) = %v", err)
+		}
+	})
+
+	t.Run("empty repo root falls back to modules parent", func(t *testing.T) {
+		prev := findRepoRootFromCwd
+		findRepoRootFromCwd = func() string { return "" }
+		t.Cleanup(func() { findRepoRootFromCwd = prev })
+		err := Run(context.Background(), RunOptions{
+			Env:              env,
+			ModulesPath:      modulesPath,
+			Target:           "auth",
+			RunBE:            true,
+			Stdout:           io.Discard,
+			Stderr:           io.Discard,
+			ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+			HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if err != nil {
+			t.Fatalf("Run(empty repo root) = %v", err)
+		}
+	})
+
+	t.Run("bind runtime paths error", func(t *testing.T) {
+		prev := bindCLITestRuntimePaths
+		bindCLITestRuntimePaths = func(context.Context, string) (context.Context, string, string, error) {
+			return context.Background(), "", "", errors.New("bind failed")
+		}
+		t.Cleanup(func() { bindCLITestRuntimePaths = prev })
+		err := Run(context.Background(), RunOptions{
+			Env:              env,
+			ModulesPath:      modulesPath,
+			Target:           "auth",
+			RepoRoot:         t.TempDir(),
+			RunBE:            true,
+			Stdout:           io.Discard,
+			Stderr:           io.Discard,
+			ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+			HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if err == nil || !strings.Contains(err.Error(), "bind CLI test runtime paths") {
+			t.Fatalf("expected bind error, got %v", err)
+		}
+	})
+
+	t.Run("coverage report dir resolve error", func(t *testing.T) {
+		prev := resolveCoverageReportDir
+		resolveCoverageReportDir = func(string, string, string) (string, error) {
+			return "", errors.New("report dir failed")
+		}
+		t.Cleanup(func() { resolveCoverageReportDir = prev })
+		err := Run(context.Background(), RunOptions{
+			Env:              env,
+			ModulesPath:      modulesPath,
+			Target:           "auth",
+			RepoRoot:         t.TempDir(),
+			RunBE:            true,
+			Coverage:         true,
+			Stdout:           io.Discard,
+			Stderr:           io.Discard,
+			ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+			HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if err == nil || !strings.Contains(err.Error(), "resolve default coverage report dir") {
+			t.Fatalf("expected report dir error, got %v", err)
+		}
+	})
+
+	t.Run("context canceled mid-loop", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		err := Run(ctx, RunOptions{
+			Env:         env,
+			ModulesPath: modulesPath,
+			Target:      "all",
+			RepoRoot:    t.TempDir(),
+			RunBE:       true,
+			Stdout:      io.Discard,
+			Stderr:      io.Discard,
+			ResolveApps: func(scope.Scope, string, bool, bool) ([]string, error) {
+				return []string{"auth", "partner"}, nil
+			},
+			HasBackendTests: func(string, string) (bool, error) {
+				cancel()
+				return true, nil
+			},
+			HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected canceled, got %v", err)
+		}
+	})
+
+	t.Run("frontend preflight fail fast", func(t *testing.T) {
+		err := Run(context.Background(), RunOptions{
+			Env:               env,
+			ModulesPath:       modulesPath,
+			Target:            "auth",
+			RepoRoot:          t.TempDir(),
+			RunFE:             true,
+			FailFast:          true,
+			Stdout:            io.Discard,
+			Stderr:            io.Discard,
+			ResolveApps:       func(scope.Scope, string, bool, bool) ([]string, error) { return []string{"auth"}, nil },
+			HasBackendTests:   func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests:  func(string, string) (bool, error) { return true, nil },
+			PreflightFrontend: func(string, string, bool) error { return errors.New("deps missing") },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: noopRunFrontend,
+		})
+		if err == nil || !strings.Contains(err.Error(), "unit preflight failed") {
+			t.Fatalf("expected preflight failfast, got %v", err)
+		}
+	})
+
+	t.Run("frontend fail fast after failed run", func(t *testing.T) {
+		calls := 0
+		err := Run(context.Background(), RunOptions{
+			Env:         env,
+			ModulesPath: modulesPath,
+			Target:      "all",
+			RepoRoot:    t.TempDir(),
+			RunFE:       true,
+			FailFast:    true,
+			Stdout:      io.Discard,
+			Stderr:      io.Discard,
+			ResolveApps: func(scope.Scope, string, bool, bool) ([]string, error) {
+				return []string{"auth", "partner"}, nil
+			},
+			HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+			HasFrontendTests: func(string, string) (bool, error) { return true, nil },
+			RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+				return false, nil
+			},
+			RunFrontend: func(context.Context, string, string, string, string, bool, bool, bool, bool, string, int, int, int, int) (bool, error) {
+				calls++
+				return true, nil
+			},
+		})
+		if err == nil || !strings.Contains(err.Error(), "tests failed") {
+			t.Fatalf("expected tests failed, got %v", err)
+		}
+		if calls != 1 {
+			t.Fatalf("expected one frontend call, got %d", calls)
+		}
+	})
+}
+
+func TestFormatPreflightAndJUnitHelpers(t *testing.T) {
+	if err := formatPreflightIssues("", nil); err == nil || !strings.Contains(err.Error(), "unit preflight failed for app") {
+		t.Fatalf("empty issues: %v", err)
+	}
+	err := formatPreflightIssues("auth", []preflightIssue{{stage: " ", err: errors.New("  ")}, {stage: "frontend", err: nil}})
+	if err == nil {
+		t.Fatal("expected preflight error")
+	}
+	text := err.Error()
+	if !strings.Contains(text, "- preflight:") || !strings.Contains(text, "unknown error") {
+		t.Fatalf("unexpected preflight formatting: %q", text)
+	}
+	if got := insertSuffixBeforeExt("", "x"); got != "" {
+		t.Fatalf("insertSuffixBeforeExt empty path = %q", got)
+	}
+	if got := insertSuffixBeforeExt("report", "backend"); got != "report.backend" {
+		t.Fatalf("insertSuffixBeforeExt no ext = %q", got)
+	}
+	if got := sanitizeJUnitReportToken("\t"); got != "app" {
+		t.Fatalf("sanitizeJUnitReportToken blank = %q", got)
+	}
+}
+
+func TestRunWithDefaultsFillsTypecheckAndFrontend(t *testing.T) {
+	modulesPath := t.TempDir()
+	env := &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath, TmpPath: t.TempDir()}}
+	typecheckCalled := false
+	frontendCalled := false
+
+	err := RunWithDefaults(context.Background(), RunOptions{
+		Env:              env,
+		ModulesPath:      modulesPath,
+		RepoRoot:         t.TempDir(),
+		Target:           "auth",
+		RunBE:            true,
+		RunFE:            true,
+		ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return []string{"auth"}, nil },
+		HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+		HasFrontendTests: func(string, string) (bool, error) { return true, nil },
+		RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+			return false, nil
+		},
+		RunFrontend: func(context.Context, string, string, string, string, bool, bool, bool, bool, string, int, int, int, int) (bool, error) {
+			frontendCalled = true
+			return false, nil
+		},
+		Typecheck: func(context.Context, scope.Scope, string, string) error {
+			typecheckCalled = true
+			return nil
+		},
+		WithTypecheck: true,
+	})
+	if err != nil {
+		t.Fatalf("RunWithDefaults: %v", err)
+	}
+	if !typecheckCalled || !frontendCalled {
+		t.Fatalf("expected injected callbacks, typecheck=%v frontend=%v", typecheckCalled, frontendCalled)
+	}
+
+	// Exercise default Typecheck/RunFrontend closures (stdout/stderr nil + env tmp path).
+	err = RunWithDefaults(context.Background(), RunOptions{
+		Env:              env,
+		ModulesPath:      modulesPath,
+		RepoRoot:         t.TempDir(),
+		Target:           "missing-app",
+		RunFE:            true,
+		ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+		HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+		HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+		RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+			return false, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("RunWithDefaults default FE callback path: %v", err)
+	}
+
+	opts := RunOptions{Env: env, WithTypecheck: true}
+	_ = RunWithDefaults
+	stdoutNil := RunOptions{
+		Env:              env,
+		ModulesPath:      modulesPath,
+		RepoRoot:         t.TempDir(),
+		Target:           "auth",
+		RunBE:            true,
+		ResolveApps:      func(scope.Scope, string, bool, bool) ([]string, error) { return nil, nil },
+		HasBackendTests:  func(string, string) (bool, error) { return false, nil },
+		HasFrontendTests: func(string, string) (bool, error) { return false, nil },
+		RunBackend: func(context.Context, scope.Scope, string, string, string, string, string, bool, string, string, bool, bool) (bool, error) {
+			return false, nil
+		},
+		RunFrontend: noopRunFrontend,
+	}
+	// Force default Typecheck closure creation with nil writers, then override before Run.
+	stdoutNil.Typecheck = nil
+	stdoutNil.Stdout = nil
+	stdoutNil.Stderr = nil
+	stdoutNil.RunFrontend = nil
+	err = RunWithDefaults(context.Background(), stdoutNil)
+	if err != nil {
+		t.Fatalf("RunWithDefaults nil writers: %v", err)
+	}
+	_ = opts
+}
+
+func TestDefaultTypecheckAndRunFrontendHelpers(t *testing.T) {
+	tc := defaultTypecheck(nil, nil, false)
+	if err := tc(context.Background(), nil, t.TempDir(), "auth"); err == nil || !strings.Contains(err.Error(), "typecheck: invalid scope") {
+		t.Fatalf("expected invalid scope, got %v", err)
+	}
+
+	prevTC := typecheckAppFn
+	typecheckAppFn = func(context.Context, pkgtypecheck.RunOptions, string) error { return nil }
+	t.Cleanup(func() { typecheckAppFn = prevTC })
+
+	modulesPath := t.TempDir()
+	env := &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath, TmpPath: t.TempDir()}}
+	if err := tc(context.Background(), env, t.TempDir(), "auth"); err != nil {
+		t.Fatalf("defaultTypecheck: %v", err)
+	}
+
+	prevFE := runOneAppFrontendTestsFn
+	runOneAppFrontendTestsFn = func(context.Context, string, string, string, string, bool, bool, bool, bool, string, int, int, int, int, string, bool) (bool, error) {
+		return false, nil
+	}
+	t.Cleanup(func() { runOneAppFrontendTestsFn = prevFE })
+
+	fe := defaultRunFrontend(env, true)
+	if failed, err := fe(context.Background(), t.TempDir(), "auth", "", "", false, false, false, false, "", 0, 0, 0, 0); err != nil || failed {
+		t.Fatalf("defaultRunFrontend with env: failed=%v err=%v", failed, err)
+	}
+	feNoEnv := defaultRunFrontend(nil, false)
+	if failed, err := feNoEnv(context.Background(), t.TempDir(), "auth", "", "", false, false, false, false, "", 0, 0, 0, 0); err != nil || failed {
+		t.Fatalf("defaultRunFrontend nil env: failed=%v err=%v", failed, err)
 	}
 }
