@@ -746,6 +746,11 @@ msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
 
+#: service/models/user/user.ts
+msgctxt "service/models/user"
+msgid "Client-hashed password cannot update multiple users"
+msgstr "客户端哈希密码不能用于批量更新多个用户"
+
 #: service/models/user/user.ts:444
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"

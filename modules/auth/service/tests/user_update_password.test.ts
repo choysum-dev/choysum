@@ -22,6 +22,54 @@ async function mainCompanyId(): Promise<string> {
   return String(companies?.[0]?.Id || '').trim();
 }
 
+test('User.Update: rejects $CH$ password when condition matches multiple users', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const u1 = uid('ch1');
+    const u2 = uid('ch2');
+    const a = (await User.Create(
+      {
+        Username: u1,
+        Email: `${u1}@example.com`,
+        FirstName: 'A',
+        LastName: 'User',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    const b = (await User.Create(
+      {
+        Username: u2,
+        Email: `${u2}@example.com`,
+        FirstName: 'B',
+        LastName: 'User',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    const idA = String(a.Id || '').trim();
+    const idB = String(b.Id || '').trim();
+    expect(idA && idB).toBeTruthy();
+    const transport = clientTransportPasswordHash('secret1', u1);
+    let err: any;
+    try {
+      await User.Update(
+        { And: [['Id', 'in', [idA, idB]]] } as any,
+        { Password: transport } as any,
+        ['Id'] as any,
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(String(err?.message || err || '')).toMatch(/Client-hashed password cannot update multiple users/i);
+  });
+});
+
 test('User.Update: password plus other fields when condition matches HasUsablePassword false', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();

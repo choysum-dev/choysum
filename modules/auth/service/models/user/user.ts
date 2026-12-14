@@ -623,6 +623,19 @@ export default class User extends AttachmentOwnerMixin {
 
     if (passwordWire) {
       const normalizedPassword = normalizeWirePassword(passwordWire);
+      // $CH$ embeds a single username; applying one transport hash to many users locks out all but one.
+      if (normalizedPassword.startsWith('$CH$')) {
+        const chTargets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
+        const chIds = (chTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
+        if (chIds.length > 1) {
+          throw newAuthError({
+            code: AuthErrCode.VALIDATION_FAILED,
+            message: _t('Client-hashed password cannot update multiple users', {
+              scope: 'service/models/user',
+            }),
+          }).withGrpcCode(GrpcCode.InvalidArgument);
+        }
+      }
       if (!normalizedPassword.startsWith('$CH$') && !usernameHint) {
         const targets = await User.Search(condition, { fields: ['Id', 'Username'] as any, ...(options || {}) });
         const rows = (targets || [])
