@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { getCurrentReq } from '@/core/service/api/context';
+import { getCurrentReq, getOrInitReqServiceState } from '@/core/service/api/context';
 import { isInstallModeContext } from '@/core/service/api/authz';
-import { getFieldRuleBypassDepth } from '@/core/service/orm/repository/authz';
 import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
@@ -18,8 +17,14 @@ const CLIENT_HASH_RE = /^\$CH\$[0-9a-f]{64}$/;
  */
 export function shouldTrustInboundPasswordHash(): boolean {
   if (isInstallModeContext()) return true;
-  if (getFieldRuleBypassDepth() > 0) return true;
-  const mode = String((getCurrentReq() as { fieldRuleMode?: unknown } | undefined)?.fieldRuleMode || '')
+  const req = getCurrentReq();
+  if (req) {
+    const depth = Number(
+      (getOrInitReqServiceState(req) as { fieldRuleBypassDepth?: unknown }).fieldRuleBypassDepth ?? 0,
+    );
+    if (Number.isFinite(depth) && depth > 0) return true;
+  }
+  const mode = String((req as { fieldRuleMode?: unknown } | undefined)?.fieldRuleMode || '')
     .trim()
     .toLowerCase();
   return mode === 'skip';

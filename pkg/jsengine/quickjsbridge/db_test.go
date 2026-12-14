@@ -435,6 +435,19 @@ func TestIsIndexDDLAndIsDDLStmt(t *testing.T) {
 	}
 }
 
+func TestDbErrorValueNilErr(t *testing.T) {
+	engine := newTestQuickjsEngine(t)
+	v := dbErrorValue(engine.Ctx, nil)
+	defer v.Free()
+	if !v.IsError() {
+		t.Fatal("expected error value for nil err")
+	}
+	msg := v.String()
+	if msg == "" || msg == "undefined" {
+		t.Fatalf("unexpected error string: %q", msg)
+	}
+}
+
 func TestWithDbExecuteUniqueViolationPreservesMessage(t *testing.T) {
 	logger := quickjsBridgeTestLogger()
 	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(quickjsBridgeTestConfig(t)), logger)

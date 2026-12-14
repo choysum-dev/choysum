@@ -292,7 +292,10 @@ function onCompanyTagClick(payload: RefTagClickPayload<Company>) {
   openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
 }
 
-function openSetPasswordDialog(formData: Partial<User> | undefined, slotRecordId: string | undefined): void {
+function openSetPasswordDialog(
+  formData: Record<string, unknown> | undefined,
+  slotRecordId: string | undefined,
+): void {
   const id = String(slotRecordId || effectiveRecordId.value).trim();
   const username = String(formData?.Username ?? setPasswordUsername.value).trim();
   if (!id || !username) return;

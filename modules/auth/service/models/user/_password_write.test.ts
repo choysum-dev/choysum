@@ -64,6 +64,24 @@ test('prepareUserCreateWriteValues: strips untrusted PasswordHash', () => {
   expect(got.passwordHashToWrite).not.toBe('attacker-supplied');
 });
 
+test('shouldTrustInboundPasswordHash: fieldRuleMode skip on active request', () => {
+  const prevRoot = (globalThis as any).$choysum;
+  const root: any = prevRoot ?? {};
+  if (!root.request) root.request = {};
+  if (!root.request.context) root.request.context = {};
+  const jsCtx = root.request.context;
+  const prevReq = jsCtx.req;
+  jsCtx.req = { fieldRuleMode: 'skip' };
+  (globalThis as any).$choysum = root;
+  try {
+    expect(shouldTrustInboundPasswordHash()).toBe(true);
+  } finally {
+    jsCtx.req = prevReq;
+    if (prevRoot === undefined) delete (globalThis as any).$choysum;
+    else (globalThis as any).$choysum = prevRoot;
+  }
+});
+
 test('prepareUserCreateWriteValues: install_mode leaves Password/PasswordHash for normalize', async () => {
   await withContext({ install_mode: true } as any, async () => {
     expect(shouldTrustInboundPasswordHash()).toBe(true);

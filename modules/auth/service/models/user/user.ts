@@ -23,7 +23,7 @@ import { formatPersonName } from '@/core/service/utils/person_name';
 import { createServiceByModel } from '@/core/service/rpc';
 import { buildAuthzContextCacheKey, buildMethodAccessCacheKey } from '../_request_cache_invalidation';
 import { withPermissionGraphBypass, sortStrings, getCompanyScopeFromRequestContext } from './_authz_shared';
-import { withFieldRuleBypass } from '@/core/service/orm/repository/authz';
+import { withFieldRuleBypass } from '@/core/service/api/authz_bypass';
 import {
   ensureUserIdentityUnique,
   identityTakenError,
