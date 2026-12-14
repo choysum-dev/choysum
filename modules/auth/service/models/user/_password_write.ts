@@ -177,5 +177,12 @@ export function prepareUserUpdateWriteValues(
     };
   }
 
+  // Interactive clients must not flip HasUsablePassword without writing a password hash
+  // (would hide the Set-password CTA while login still fails on the unusable placeholder).
+  const trustedHash = typeof next.PasswordHash === 'string' ? next.PasswordHash : '';
+  if (trustedHash.length === 0) {
+    delete next.HasUsablePassword;
+  }
+
   return { values: next };
 }

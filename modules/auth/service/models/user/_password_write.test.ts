@@ -147,3 +147,36 @@ test('prepareUserUpdateWriteValues: strips PasswordHash outside trust', () => {
   expect(got.values.FirstName).toBe('Ada');
   expect(got.passwordHashToWrite).toBeUndefined();
 });
+
+test('prepareUserUpdateWriteValues: strips inbound HasUsablePassword without a password write', () => {
+  const got = prepareUserUpdateWriteValues({
+    HasUsablePassword: true,
+    FirstName: 'Ada',
+  });
+  expect(got.values.HasUsablePassword).toBeUndefined();
+  expect(got.values.FirstName).toBe('Ada');
+  expect(got.passwordHashToWrite).toBeUndefined();
+});
+
+test('prepareUserUpdateWriteValues: strips HasUsablePassword when PasswordHash is also stripped', () => {
+  const got = prepareUserUpdateWriteValues({
+    PasswordHash: 'attacker-hash',
+    HasUsablePassword: true,
+  });
+  expect(got.values.PasswordHash).toBeUndefined();
+  expect(got.values.HasUsablePassword).toBeUndefined();
+  expect(got.passwordHashToWrite).toBeUndefined();
+});
+
+test('prepareUserUpdateWriteValues: keeps HasUsablePassword when trusted PasswordHash remains', async () => {
+  await withContext({ install_mode: true } as any, async () => {
+    const got = prepareUserUpdateWriteValues({
+      PasswordHash: 'seed-hash',
+      HasUsablePassword: true,
+      FirstName: 'Ada',
+    });
+    expect(got.values.PasswordHash).toBe('seed-hash');
+    expect(got.values.HasUsablePassword).toBe(true);
+    expect(got.values.FirstName).toBe('Ada');
+  });
+});
