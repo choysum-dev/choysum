@@ -90,17 +90,28 @@ type runtimeInfo struct {
 var scenarioNameRE = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
 
 var (
-	installForE2EHook         = installForE2E
-	applyScenarioFixturesHook = applyScenarioFixtures
-	seedModuleIndexHook       = seedModuleIndexForE2E
-	newE2ERuntimeScopeHook    = newE2ERuntimeScope
+	installForE2EHook          = installForE2E
+	applyScenarioFixturesHook  = applyScenarioFixtures
+	seedModuleIndexHook        = seedModuleIndexForE2E
+	newE2ERuntimeScopeHook     = newE2ERuntimeScope
 	newE2ECompilerExecutorHook = jsexecutor.NewCompilerExecutor
-	installModeORMCallerHook  = lifecycle.InstallModeORMCaller
-	startServerHook           = startServer
-	stopServerHook            = stopServer
-	waitForHTTP200Hook        = waitForHTTP200
-	runE2EHostHook            = runE2EHost
-	runOneScenarioHook        = runOneScenario
+	installModeORMCallerHook   = lifecycle.InstallModeORMCaller
+	ensureInitdataRuntimeHook  = lifecycle.EnsureInitdataRuntime
+	linkCLITestingPkgCacheHook = testingpathing.LinkCLITestingPkgCache
+	startServerHook            = startServer
+	stopServerHook             = stopServer
+	waitForHTTP200Hook         = waitForHTTP200
+	runE2EHostHook             = runE2EHost
+	runOneScenarioHook         = runOneScenario
+
+	e2eNetListen = net.Listen
+	e2eOsOpen    = os.Open
+	e2eOsArgs0   = func() string { return os.Args[0] }
+	e2eFileStat  = func(f *os.File) (os.FileInfo, error) { return f.Stat() }
+	e2eFileSeek  = func(f *os.File, offset int64, whence int) (int64, error) { return f.Seek(offset, whence) }
+
+	validateE2ERuntimeOptionsHook = func(o e2eRuntimeOptions) error { return o.Validate() }
+	e2eScopeNew                   = scope.NewScope
 )
 
 type e2eRuntimeOptions struct {
@@ -165,12 +176,12 @@ func newE2ERuntimeScope(ctx context.Context, configPath string) (scope.Scope, e2
 	runtimeInput := newRuntimeScopeInput(cfgSnapshot, e2eRuntimeOptions{})
 	pathOpts, hasPathOpts := scope.PathsRuntimeOptionsFromInput(runtimeInput)
 	runtimeOptions := newE2ERuntimeOptions(pathOpts, hasPathOpts)
-	if err := runtimeOptions.Validate(); err != nil {
+	if err := validateE2ERuntimeOptionsHook(runtimeOptions); err != nil {
 		return nil, e2eRuntimeOptions{}, err
 	}
 
 	l := logger.NewLogger(cfg.Log)
-	runtimeScope := scope.NewScope(ctx, newRuntimeScopeInput(cfgSnapshot, runtimeOptions), l)
+	runtimeScope := e2eScopeNew(ctx, newRuntimeScopeInput(cfgSnapshot, runtimeOptions), l)
 	if runtimeScope == nil {
 		return nil, e2eRuntimeOptions{}, xfmt.Errorf("failed to initialize scope")
 	}
@@ -349,12 +360,12 @@ func runOneScenario(ctx context.Context, opts RunOptions, packages map[string]*s
 		return xfmt.Errorf("resolve e2e tmp dir: %w", err)
 	}
 	rootTmp := workspaceTmpDir
-	if err := os.MkdirAll(rootTmp, 0o755); err != nil {
+	if err := e2eOsMkdirAll(rootTmp, 0o755); err != nil {
 		return xfmt.Errorf("create tmp dir: %w", err)
 	}
 	runID := randHex(3)
 	runDir := filepath.Join(rootTmp, opts.Module, scenario+"-"+runID)
-	if err := os.MkdirAll(runDir, 0o755); err != nil {
+	if err := e2eOsMkdirAll(runDir, 0o755); err != nil {
 		return xfmt.Errorf("create run dir: %w", err)
 	}
 	cleanup := func() {
@@ -388,16 +399,16 @@ func runOneScenario(ctx context.Context, opts RunOptions, packages map[string]*s
 	jwtKeysDir := filepath.Join(runDir, "jwtkeys")
 	privateKeyPath := filepath.Join(jwtKeysDir, "private.pem")
 	publicKeyPath := filepath.Join(jwtKeysDir, "public.pem")
-	if err := os.MkdirAll(distDir, 0o755); err != nil {
+	if err := e2eOsMkdirAll(distDir, 0o755); err != nil {
 		return xfmt.Errorf("create dist dir: %w", err)
 	}
-	if err := os.MkdirAll(jwtKeysDir, 0o755); err != nil {
+	if err := e2eOsMkdirAll(jwtKeysDir, 0o755); err != nil {
 		return xfmt.Errorf("create jwt keys dir: %w", err)
 	}
-	if err := os.MkdirAll(defaultChoysumPath, 0o755); err != nil {
+	if err := e2eOsMkdirAll(defaultChoysumPath, 0o755); err != nil {
 		return xfmt.Errorf("create default choysum path: %w", err)
 	}
-	if err := testingpathing.LinkCLITestingPkgCache(defaultChoysumPath, testingpathing.EffectiveCLITestTmpRoot(ctx, opts.TmpPath)); err != nil {
+	if err := linkCLITestingPkgCacheHook(defaultChoysumPath, testingpathing.EffectiveCLITestTmpRoot(ctx, opts.TmpPath)); err != nil {
 		return xfmt.Errorf("link e2e pkg cache: %w", err)
 	}
 
@@ -471,7 +482,7 @@ compile:
 	`, defaultChoysumPath, opts.ModulesPath, distDir, resolvedRuntimeLogLevel, sqliteDSN, authBlock, extraBackendEnv, port)
 	configYAML = strings.ReplaceAll(configYAML, "\t", "  ")
 
-	if err := os.WriteFile(configPath, []byte(configYAML), 0o644); err != nil {
+	if err := e2eOsWriteFile(configPath, []byte(configYAML), 0o644); err != nil {
 		return xfmt.Errorf("write config: %w", err)
 	}
 
@@ -574,7 +585,7 @@ func applyScenarioFixtures(
 	stderr io.Writer,
 	loadedFixtures *[]string,
 ) error {
-	runtimeScope, runtimeOptions, err := newE2ERuntimeScope(ctx, configPath)
+	runtimeScope, runtimeOptions, err := newE2ERuntimeScopeHook(ctx, configPath)
 	if err != nil {
 		return xfmt.Errorf("load temp config: %w", err)
 	}
@@ -591,7 +602,7 @@ func applyScenarioFixtures(
 		return xfmt.Errorf("start fixture compiler executor: %w", err)
 	}
 	defer compilerExecutor.Stop()
-	if err := lifecycle.EnsureInitdataRuntime(compilerExecutor, runtimeScope, nil); err != nil {
+	if err := ensureInitdataRuntimeHook(compilerExecutor, runtimeScope, nil); err != nil {
 		return xfmt.Errorf("prepare fixture ORM runtime: %w", err)
 	}
 	ormCaller := installModeORMCallerHook(compilerExecutor)
@@ -759,7 +770,7 @@ func shouldSkipModuleDir(name string) bool {
 }
 
 func readPackageVersion(path string) ([]byte, string, error) {
-	data, err := os.ReadFile(path)
+	data, err := e2eOsReadFile(path)
 	if err != nil {
 		return nil, "", err
 	}
@@ -789,7 +800,7 @@ func startServer(workDir, configPath, logPath string, choysumBinaryPath string) 
 	}
 	bin := strings.TrimSpace(choysumBinaryPath)
 	if bin == "" {
-		bin = os.Args[0]
+		bin = e2eOsArgs0()
 	}
 	cmd := exec.Command(bin, "--config", configPath, "run")
 	cmd.Dir = workDir
@@ -924,12 +935,12 @@ func includeLogTail(err error, logPath string) error {
 }
 
 func readLogTail(path string, maxBytes int64) string {
-	f, err := os.Open(path)
+	f, err := e2eOsOpen(path)
 	if err != nil {
 		return ""
 	}
 	defer f.Close()
-	st, err := f.Stat()
+	st, err := e2eFileStat(f)
 	if err != nil {
 		return ""
 	}
@@ -937,7 +948,7 @@ func readLogTail(path string, maxBytes int64) string {
 	if start < 0 {
 		start = 0
 	}
-	if _, err := f.Seek(start, 0); err != nil {
+	if _, err := e2eFileSeek(f, start, 0); err != nil {
 		return ""
 	}
 	b := strings.Builder{}
@@ -955,7 +966,7 @@ func writeRuntime(path string, info runtimeInfo) {
 }
 
 func pickFreePort() (int, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := e2eNetListen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, xfmt.Errorf("listen :0: %w", err)
 	}
@@ -1030,7 +1041,7 @@ func discoverSourcePackages(modulesPath string) (map[string]*sourceModulePackage
 		}
 		name := ent.Name()
 		packagePath := filepath.Join(modulesPath, name, "package.json")
-		b, err := os.ReadFile(packagePath)
+		b, err := e2eOsReadFile(packagePath)
 		if err != nil {
 			continue
 		}
