@@ -33,6 +33,18 @@ test('buildBrowseContext: withDeleted from one-shot flash', () => {
   expect(ctx2.options?.withDeleted).toBeUndefined();
 });
 
+test('buildBrowseContext: consumes flash even when softDeleteScope already withDeleted', () => {
+  const store = {
+    storeId: 'auth:User',
+    state: { queryState: { softDeleteScope: 'withDeleted' } },
+  } as any;
+  markBrowseWithDeleted('u4');
+  expect(buildBrowseContext(store, 'u4').options?.withDeleted).toBe(true);
+  // Scope cleared later; flash must already be gone.
+  store.state.queryState.softDeleteScope = null;
+  expect(buildBrowseContext(store, 'u4').options?.withDeleted).toBeUndefined();
+});
+
 test('buildBrowseContext: default has no withDeleted', () => {
   const store = {
     storeId: 'auth:User',

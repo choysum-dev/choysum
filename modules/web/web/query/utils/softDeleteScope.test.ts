@@ -103,6 +103,10 @@ test('isDeletedSideQuery: live-only vs deleted-side vs groupBy', () => {
   ).toBe(true);
   expect(isDeletedSideQuery({ condition: { Not: ['DeletedAt', 'is', null] } })).toBe(true);
   expect(isDeletedSideQuery({ condition: { Not: ['DeletedAt', 'is not', null] } })).toBe(false);
+  // Negated concrete comparisons stay deleted-side (fail closed for Restore UI).
+  expect(
+    isDeletedSideQuery({ condition: { Not: ['DeletedAt', '>=', '2024-01-01T00:00:00.000Z'] } })
+  ).toBe(true);
   expect(isDeletedSideQuery({ groups: ['DeletedAt:day'] })).toBe(true);
 });
 

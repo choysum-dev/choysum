@@ -118,10 +118,12 @@ export function buildBrowseContext(store: ModelStore<any>, recordId: string, ove
   // Lock model to store.storeId only
   const baseModel = modelNameFromStoreId(store.storeId);
   const qs = ((store.state as any)?.queryState || {}) as { softDeleteScope?: string | null };
+  // Always consume the one-shot mark so a later Browse cannot reuse a stale flash.
+  const browseMarked = consumeBrowseWithDeleted(recordId);
   const withDeleted =
     overrides.options?.withDeleted === true ||
     qs.softDeleteScope === 'withDeleted' ||
-    consumeBrowseWithDeleted(recordId);
+    browseMarked;
   return {
     shape: 'collection',
     model: baseModel,

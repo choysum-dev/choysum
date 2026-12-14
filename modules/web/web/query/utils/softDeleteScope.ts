@@ -149,7 +149,15 @@ function conditionHasDeletedSideLeaf(condition: unknown, negated: boolean): bool
     if (typeof condition[0] === 'string') {
       if (leafFieldName(condition) !== DELETED_AT) return false;
       const side = deletedAtLeafIsDeletedSide(condition[1], condition[2]);
-      return negated ? !side : side;
+      if (!negated) return side;
+      // Negated null-tests flip (Not(is null) → deleted-side). Negated concrete
+      // comparisons stay deleted-side so Restore UI does not hide for those rows.
+      const o = String(condition[1] ?? '')
+        .trim()
+        .toLowerCase();
+      const nullTest =
+        (o === 'is' || o === '=' || o === 'is not' || o === '!=') && isNullish(condition[2]);
+      return nullTest ? !side : true;
     }
     return condition.some(clause => conditionHasDeletedSideLeaf(clause, negated));
   }
