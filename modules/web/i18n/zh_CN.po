@@ -1636,7 +1636,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr "会话"
 
-#: web/components/layout/ChoyChatPanel.vue:1197
+#: web/components/layout/ChoyChatPanel.vue:1200
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr "会话不可用"
@@ -1676,10 +1676,10 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr "刚刚"
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:414
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Kick"
-msgstr "移除"
+msgstr "踢出"
 
 #: web/components/layout/ChoyChatPanel.vue:367
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1700,6 +1700,11 @@ msgstr "全部标为已读"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark as read"
 msgstr "标为已读"
+
+#: web/components/layout/ChoyChatPanel.vue:411
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Member"
+msgstr "成员"
 
 #: web/components/layout/ChoyChatPanel.vue:364
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1736,15 +1741,15 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No matching conversations"
 msgstr "无匹配会话"
 
-#: web/components/layout/ChoyChatPanel.vue:282 web/components/layout/ChoyChatPanel.vue:877
+#: web/components/layout/ChoyChatPanel.vue:403
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No members"
+msgstr "暂无成员"
+
+#: web/components/layout/ChoyChatPanel.vue:282 web/components/layout/ChoyChatPanel.vue:879
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No messages yet"
 msgstr "暂无消息"
-
-#: web/components/layout/ChoyChatPanel.vue:403
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "No other members"
-msgstr "暂无其他成员"
 
 #: web/components/layout/ChoyChatPanel.vue:118
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1755,6 +1760,11 @@ msgstr "未找到其他同事"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr "打开记录"
+
+#: web/components/layout/ChoyChatPanel.vue:411
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Owner"
+msgstr "所有者"
 
 #: web/components/layout/ChoyChatPanel.vue:371
 msgctxt "web/components/layout/ChoyChatPanel"
@@ -1776,6 +1786,11 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Selected"
 msgstr "已选"
 
+#: web/components/layout/ChoyChatPanel.vue:406
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Showing up to 200 members"
+msgstr "最多显示 200 名成员"
+
 #: web/components/layout/ChoyChatPanel.vue:200
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Start a new chat to message a teammate."
@@ -1796,7 +1811,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Type a name or username to find a teammate"
 msgstr "输入姓名或用户名查找同事"
 
-#: web/components/layout/ChoyChatPanel.vue:556 web/components/layout/ChoyChatPanel.vue:868
+#: web/components/layout/ChoyChatPanel.vue:556 web/components/layout/ChoyChatPanel.vue:870
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Unknown"
 msgstr "未知"
@@ -1816,7 +1831,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You cannot start a chat with yourself"
 msgstr "不能与自己发起聊天"
 
-#: web/components/layout/ChoyChatPanel.vue:880
+#: web/components/layout/ChoyChatPanel.vue:882
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You: "
 msgstr "我："

@@ -195,6 +195,13 @@ function makeDeps(opts?: {
       }
       return rows;
     },
+    ListChannelMembers: async (req: { ChannelId: string; Limit?: number }) => {
+      calls.searchMembers += 1;
+      const channelId = String(req.ChannelId || '');
+      const rows = members.filter(row => String(row.ChannelId) === channelId);
+      const limit = typeof req.Limit === 'number' && req.Limit > 0 ? req.Limit : rows.length;
+      return rows.slice(0, limit);
+    },
     UpdateById: async (
       id: string,
       values: { LastSeenMessageId?: string | null; LastInterestAt?: string | null; Folded?: boolean }
@@ -1966,7 +1973,7 @@ test('useChatPanelController: resetSessionCache clears pagination state', async 
   expect(ctrl.loadingOlder.value).toBe(false);
 });
 
-test('useChatPanelController: loadOlderMessages clears loadingOlder after a superseded refresh', async () => {
+test('useChatPanelController: loadOlderMessages does not clear loadingOlder for a newer in-flight page', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1981,7 +1988,7 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
     channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
     messages: page,
   });
-  let releaseOlder: ((rows: unknown[]) => void) | undefined;
+  const olderReleases: Array<(rows: unknown[]) => void> = [];
   const original = made.deps.createModelStore as any;
   made.deps.createModelStore = ((modelName: string) => {
     const store = original(modelName);
@@ -1996,7 +2003,7 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
       ) => {
         if (opts?.before) {
           return new Promise(resolve => {
-            releaseOlder = resolve as (rows: unknown[]) => void;
+            olderReleases.push(resolve as (rows: unknown[]) => void);
           });
         }
         return page;
@@ -2006,14 +2013,87 @@ test('useChatPanelController: loadOlderMessages clears loadingOlder after a supe
   const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
-  const pending = ctrl.loadOlderMessages();
+  const pendingA = ctrl.loadOlderMessages();
   await Promise.resolve();
   expect(ctrl.loadingOlder.value).toBe(true);
+  // Foreground refresh invalidates A and clears loadingOlder.
   await ctrl.refreshThread();
-  releaseOlder?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
-  await pending;
   expect(ctrl.loadingOlder.value).toBe(false);
-  expect(ctrl.messages.value.map(row => row.Id)).toEqual(page.map(row => row.Id));
+  // A newer older-page starts before A settles.
+  const pendingB = ctrl.loadOlderMessages();
+  await Promise.resolve();
+  expect(ctrl.loadingOlder.value).toBe(true);
+  expect(olderReleases.length).toBe(2);
+  olderReleases[0]?.([{ Id: 'stale', Body: 'x', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' }]);
+  await pendingA;
+  // A's finally must not clear B's in-flight loading state.
+  expect(ctrl.loadingOlder.value).toBe(true);
+  olderReleases[1]?.([
+    { Id: 'older-ok', Body: 'ok', AuthorUid: 'u2', CreatedAt: '2025-01-01T00:00:00.000Z' },
+  ]);
+  await pendingB;
+  expect(ctrl.loadingOlder.value).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-ok');
+});
+
+test('useChatPanelController: loadOlderMessages keeps results across background refresh', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
+    Id: `b${i}`,
+    Body: `body-${i}`,
+    AuthorUid: 'u2',
+    CreatedAt: `2026-07-01T00:${String(i).padStart(2, '0')}:00.000Z`,
+    Type: 'comment',
+  }));
+  const olderRow = {
+    Id: 'older-1',
+    Body: 'older',
+    AuthorUid: 'u2',
+    CreatedAt: '2026-06-01T00:00:00.000Z',
+    Type: 'comment',
+  };
+  const made = makeDeps({
+    members: [{ Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'Room' }],
+    channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
+    messages: page,
+  });
+  let releaseNewest: ((rows: unknown[]) => void) | undefined;
+  let holdNewestRefresh = false;
+  const original = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = original(modelName);
+    if (modelName !== 'message.Message') return store;
+    return {
+      ...store,
+      SearchByRecord: async (
+        _model: string,
+        _resId: string,
+        _fields?: unknown,
+        opts?: { before?: unknown }
+      ) => {
+        if (opts?.before) return [olderRow];
+        if (!holdNewestRefresh) return page;
+        return new Promise(resolve => {
+          releaseNewest = resolve as (rows: unknown[]) => void;
+        });
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c1');
+  const pendingOlder = ctrl.loadOlderMessages();
+  await pendingOlder;
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
+  holdNewestRefresh = true;
+  const pendingRefresh = ctrl.refreshThread({ background: true });
+  await Promise.resolve();
+  expect(ctrl.messages.value.map(row => row.Id)).toContain('older-1');
+  releaseNewest?.(page);
+  await pendingRefresh;
+  expect(ctrl.loadingOlder.value).toBe(false);
+  expect(ctrl.messages.value.map(row => row.Id)).toEqual(['older-1', ...page.map(row => row.Id)]);
 });
 
 test('useChatPanelController: background refresh reconciles newest into retained history', async () => {
@@ -2182,7 +2262,7 @@ test('useChatPanelController: invite/leave/kick gate on channel type and role', 
   expect(ctrl.selectedSession.value?.memberCount).toBe(3);
 
   const listed = await ctrl.loadChannelMembers();
-  expect(listed.map(row => row.userId).sort()).toEqual(['u2', 'u3']);
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2', 'u3']);
 
   expect(await ctrl.kickFromChannel('u2')).toBe(true);
   expect(made.calls.kick).toBe(1);
@@ -2452,4 +2532,84 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(2);
   expect(await kickCtrl.kickFromChannel('u2')).toBe(true);
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
+});
+
+test('useChatPanelController: loadChannelMembers prefers ListChannelMembers when present', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c-group', UserId: 'u1', Role: 'owner', DisplayName: 'me' },
+      { Id: 'm2', ChannelId: 'c-group', UserId: 'u2', Role: 'member', DisplayName: 'bob' },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+  });
+  let listCalls = 0;
+  const baseStore = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    return {
+      ...store,
+      ListChannelMembers: async () => {
+        listCalls += 1;
+        return made.members;
+      },
+    };
+  }) as any;
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const listed = await ctrl.loadChannelMembers('c-group');
+  expect(listCalls).toBe(1);
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2']);
+  expect(made.calls.searchMembers).toBe(0);
+});
+
+test('useChatPanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {
+  const open = ref(true);
+  const selfUserId = ref('u1');
+  const made = makeDeps({
+    members: [
+      { Id: 'm1', ChannelId: 'c-group', UserId: 'u1', Role: 'owner', DisplayName: 'me' },
+      { Id: 'm2', ChannelId: 'c-group', UserId: 'u2', Role: 'member', DisplayName: 'bob' },
+    ],
+    channels: [
+      {
+        Id: 'c-group',
+        Name: 'Ops',
+        DisplayName: 'Ops',
+        ChannelType: 'group',
+        ChatPairKey: '',
+        MemberCount: 2,
+      },
+    ],
+    messages: [],
+    users: [
+      { Id: 'u1', Username: 'admin', DisplayName: 'Admin' },
+      { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
+    ],
+  });
+  const baseStore = made.deps.createModelStore as any;
+  made.deps.createModelStore = ((modelName: string) => {
+    const store = baseStore(modelName);
+    if (modelName !== 'message.ChannelMember') return store;
+    const { ListChannelMembers: _drop, ...rest } = store as any;
+    return rest;
+  }) as any;
+
+  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.refreshSessions();
+  await ctrl.selectSession('c-group');
+  const listed = await ctrl.loadChannelMembers();
+  expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2']);
+  expect(made.calls.searchMembers).toBeGreaterThan(0);
 });

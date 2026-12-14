@@ -1697,7 +1697,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:1197
+#: web/components/layout/ChoyChatPanel.vue:1200
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr ""
@@ -1740,7 +1740,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:414
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Kick"
 msgstr ""
@@ -1768,6 +1768,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:293
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark as read"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:411
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Member"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:364
@@ -1810,15 +1815,15 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "No matching conversations"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:282
-#: web/components/layout/ChoyChatPanel.vue:877
-msgctxt "web/components/layout/ChoyChatPanel"
-msgid "No messages yet"
-msgstr ""
-
 #: web/components/layout/ChoyChatPanel.vue:403
 msgctxt "web/components/layout/ChoyChatPanel"
-msgid "No other members"
+msgid "No members"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:282
+#: web/components/layout/ChoyChatPanel.vue:879
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "No messages yet"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:118
@@ -1831,6 +1836,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:315
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:411
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Owner"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:371
@@ -1852,6 +1862,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:382
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Selected"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:406
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Showing up to 200 members"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:200
@@ -1876,7 +1891,7 @@ msgid "Type a name or username to find a teammate"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:556
-#: web/components/layout/ChoyChatPanel.vue:868
+#: web/components/layout/ChoyChatPanel.vue:870
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Unknown"
 msgstr ""
@@ -1900,7 +1915,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You cannot start a chat with yourself"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:880
+#: web/components/layout/ChoyChatPanel.vue:882
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "You: "
 msgstr ""
