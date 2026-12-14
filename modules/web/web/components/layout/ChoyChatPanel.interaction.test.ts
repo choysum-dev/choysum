@@ -294,6 +294,12 @@ function installChatStores(opts?: {
         }
         return rows;
       },
+      ListChannelMembers: async (req: { ChannelId: string; Limit?: number }) => {
+        const channelId = String(req.ChannelId || '');
+        const rows = members.filter(row => row.ChannelId === channelId);
+        const limit = typeof req.Limit === 'number' && req.Limit > 0 ? req.Limit : rows.length;
+        return rows.slice(0, limit);
+      },
       UpdateById: async (id: string, values: { LastSeenMessageId?: string }) => {
         if (opts?.failMemberUpdateValue !== undefined) throw opts.failMemberUpdateValue;
         if (opts?.failMemberUpdate) throw new Error('mark-session-failed');
@@ -2018,9 +2024,17 @@ describe('ChoyChatPanel interaction', () => {
       await state.selectSession('c1');
       await flushPromises();
       expect(state.hasOlder).toBe(true);
+      const listEl = wrapper.el.querySelector('[data-test="chat-message-list"]') as HTMLElement | null;
+      if (listEl) {
+        Object.defineProperty(listEl, 'scrollHeight', { configurable: true, value: 400 });
+        Object.defineProperty(listEl, 'scrollTop', { configurable: true, writable: true, value: 120 });
+      }
       await state.onLoadOlderMessages();
       await flushPromises();
       expect(state.messages?.length || 0).toBeGreaterThan(THREAD_PAGE_LIMIT);
+      if (listEl) {
+        expect(listEl.scrollTop).toBeGreaterThanOrEqual(120);
+      }
     } finally {
       wrapper.unmount();
       restore();
@@ -2141,6 +2155,10 @@ describe('ChoyChatPanel interaction', () => {
 
       await state.toggleMembersPanel();
       await flushPromises();
+      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/owner/i);
+      expect(wrapper.q('[data-test="chat-member-role-u2"]')?.textContent || '').toMatch(/member/i);
+      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
       expect(wrapper.q('[data-test="chat-kick-u2"]')).not.toBeNull();
       await state.onKickMember('u2');
       await flushPromises();
@@ -2157,7 +2175,7 @@ describe('ChoyChatPanel interaction', () => {
     }
   });
 
-  test('thread header hides kick for member role and lifecycle for chat', async () => {
+  test('thread header shows members for member role; hides kick; hides lifecycle for chat', async () => {
     const restore = installChatStores();
     // Demote Ops membership to member before mount refresh.
     const g = globalThis as any;
@@ -2176,7 +2194,13 @@ describe('ChoyChatPanel interaction', () => {
       await state.selectSession('c2');
       await flushPromises();
       expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-members"]')).toBeNull();
+      expect(wrapper.q('[data-test="chat-thread-members"]')).not.toBeNull();
+      await state.toggleMembersPanel();
+      await flushPromises();
+      expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/member/i);
+      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
       expect(wrapper.q('[data-test="chat-kick-u2"]')).toBeNull();
 
       await state.selectSession('c1');
@@ -2255,21 +2279,57 @@ describe('ChoyChatPanel interaction', () => {
       // Members load failure surfaces composer error.
       const g = globalThis as any;
       const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
-      const originalSearch = memberStore.Search.bind(memberStore);
-      memberStore.Search = async (condition: any, options?: any) => {
-        const onlyChannel =
-          Array.isArray(condition?.And) &&
-          condition.And.some((part: any) => Array.isArray(part) && part[0] === 'ChannelId') &&
-          !condition.And.some((part: any) => Array.isArray(part) && part[0] === 'UserId');
-        if (onlyChannel) throw new Error('members-boom');
-        return originalSearch(condition, options);
+      const originalList = memberStore.ListChannelMembers?.bind(memberStore);
+      memberStore.ListChannelMembers = async () => {
+        throw new Error('members-boom');
       };
       await state.toggleMembersPanel();
       await flushPromises();
       expect(state.membersLoadError).toContain('members-boom');
       expect(state.channelMembers).toEqual([]);
       expect(wrapper.q('[data-test="chat-members-error"]')?.textContent || '').toContain('members-boom');
-      memberStore.Search = originalSearch;
+      if (originalList) memberStore.ListChannelMembers = originalList;
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('members panel shows loading state then empty roster copy', async () => {
+    const restore = installChatStores();
+    const { wrapper } = await mountPanel();
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      state.panelSection = 'channels';
+      await state.selectSession('c2');
+      await flushPromises();
+      const g = globalThis as any;
+      const memberStore = g.__choysumFeCreateModelStore('message.ChannelMember');
+      const originalList = memberStore.ListChannelMembers?.bind(memberStore);
+      let releaseList: (rows: unknown[]) => void = () => undefined;
+      try {
+        memberStore.ListChannelMembers = async () =>
+          new Promise(resolve => {
+            releaseList = resolve;
+          });
+        const pending = state.toggleMembersPanel();
+        await flushPromises();
+        expect(state.loadingChannelMembers).toBe(true);
+        expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+        releaseList([]);
+        await pending;
+        await flushPromises();
+        expect(state.loadingChannelMembers).toBe(false);
+        expect(state.channelMembers).toEqual([]);
+        expect(wrapper.q('[data-test="chat-members-error"]')).toBeNull();
+        const panelText = wrapper.q('[data-test="chat-members-panel"]')?.textContent || '';
+        expect(panelText).toMatch(/No members/i);
+      } finally {
+        if (originalList) memberStore.ListChannelMembers = originalList;
+      }
     } finally {
       wrapper.unmount();
       restore();

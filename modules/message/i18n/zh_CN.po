@@ -41,42 +41,42 @@ msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/channel_member.ts:212
+#: service/models/channel_member.ts:222
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr "频道"
 
-#: service/models/channel_member.ts:270
+#: service/models/channel_member.ts:281
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/channel_member.ts:281
+#: service/models/channel_member.ts:292
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/channel_member.ts:261
+#: service/models/channel_member.ts:272
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr "折叠"
 
-#: service/models/channel_member.ts:253
+#: service/models/channel_member.ts:264
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr "最近关注时间"
 
-#: service/models/channel_member.ts:246
+#: service/models/channel_member.ts:257
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr "最近已读消息"
 
-#: service/models/channel_member.ts:237
+#: service/models/channel_member.ts:248
 msgctxt "message.model.ChannelMember.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/channel_member.ts:223
+#: service/models/channel_member.ts:233
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr "用户"
@@ -171,52 +171,52 @@ msgctxt "message.model.MessageSubtype.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/notification.ts:154
+#: service/models/notification.ts:209
 msgctxt "message.model.Notification.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/notification.ts:162
+#: service/models/notification.ts:217
 msgctxt "message.model.Notification.fields"
 msgid "Body preview"
 msgstr "正文预览"
 
-#: service/models/notification.ts:180
+#: service/models/notification.ts:250
 msgctxt "message.model.Notification.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/notification.ts:191
+#: service/models/notification.ts:261
 msgctxt "message.model.Notification.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/notification.ts:126
+#: service/models/notification.ts:181
 msgctxt "message.model.Notification.fields"
 msgid "Message"
 msgstr "消息"
 
-#: service/models/notification.ts:135
+#: service/models/notification.ts:190
 msgctxt "message.model.Notification.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/notification.ts:171
+#: service/models/notification.ts:226
 msgctxt "message.model.Notification.fields"
 msgid "Read"
 msgstr "已读"
 
-#: service/models/notification.ts:233
-msgctxt "message.model.Notification.fields"
-msgid "Source"
-msgstr "来源"
-
-#: service/models/notification.ts:145
+#: service/models/notification.ts:200
 msgctxt "message.model.Notification.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/notification.ts:116
+#: service/models/notification.ts:241
+msgctxt "message.model.Notification.fields"
+msgid "Source"
+msgstr "来源"
+
+#: service/models/notification.ts:171
 msgctxt "message.model.Notification.fields"
 msgid "User"
 msgstr "用户"
@@ -286,7 +286,7 @@ msgctxt "web/pages/MessageSubtypeList"
 msgid "Subtypes"
 msgstr "子类型"
 
-#: web/pages/NotificationList.vue:14
+#: web/pages/NotificationList.vue:9
 msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr "通知"
@@ -606,17 +606,72 @@ msgctxt "web/views/NotificationFormView"
 msgid "Notification"
 msgstr "通知"
 
-#: web/views/NotificationFormView.vue:39
+#: web/views/NotificationFormView.vue:42
 msgctxt "web/views/NotificationFormView"
 msgid "Preview"
 msgstr "预览"
 
-#: web/views/NotificationFormView.vue:31
+#: web/views/NotificationFormView.vue:34
 msgctxt "web/views/NotificationFormView"
 msgid "Related Record"
 msgstr "关联记录"
 
-#: web/views/NotificationFormView.vue:23
+#: web/views/NotificationFormView.vue:24
 msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr "必填"
+
+#: web/views/NotificationListView.vue:44
+msgctxt "web/views/NotificationListView"
+msgid "All"
+msgstr "全部"
+
+#: web/views/NotificationListView.vue:46
+msgctxt "web/views/NotificationListView"
+msgid "Chat"
+msgstr "聊天"
+
+#: web/views/NotificationListView.vue:45
+msgctxt "web/views/NotificationListView"
+msgid "Comments"
+msgstr "评论"
+
+#: web/views/NotificationListView.vue:41
+msgctxt "web/views/NotificationListView"
+msgid "Load more"
+msgstr "加载更多"
+
+#: web/views/NotificationListView.vue:20 web/views/NotificationListView.vue:38
+msgctxt "web/views/NotificationListView"
+msgid "Loading..."
+msgstr "加载中…"
+
+#: web/views/NotificationListView.vue:14
+msgctxt "web/views/NotificationListView"
+msgid "Mark all read"
+msgstr "全部标为已读"
+
+#: web/views/NotificationListView.vue:114
+msgctxt "web/views/NotificationListView"
+msgid "New notification"
+msgstr "新通知"
+
+#: web/views/NotificationListView.vue:25
+msgctxt "web/views/NotificationListView"
+msgid "No notifications"
+msgstr "暂无通知"
+
+#: web/views/NotificationListView.vue:4
+msgctxt "web/views/NotificationListView"
+msgid "Notification source"
+msgstr "通知来源"
+
+#: web/views/NotificationListView.vue:40
+msgctxt "web/views/NotificationListView"
+msgid "Retry"
+msgstr "重试"
+
+#: web/views/NotificationListView.vue:113
+msgctxt "web/views/NotificationListView"
+msgid "Update on %s (%s)"
+msgstr "更新于 %s（%s）"

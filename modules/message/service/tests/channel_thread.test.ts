@@ -493,6 +493,45 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
   }
 });
 
+test('message.ChannelMember ListChannelMembers returns co-members and denies strangers', async () => {
+  try {
+    resetRequestContext(USER_SCOPE_A);
+    await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    const channel = await Channel.CreateChannel(
+      { Name: 'MemberRoster', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
+      ['Id'] as any
+    );
+    const channelId = String((channel as any).Id);
+
+    await withUser(USER_SCOPE_B, async () => {
+      const asMember = await ChannelMember.ListChannelMembers(
+        { ChannelId: channelId },
+        ['Id', 'UserId', 'Role'] as any
+      );
+      const memberUserIds = asMember
+        .map(row => String((row as ChannelMember).UserId || '').trim())
+        .filter(Boolean)
+        .sort();
+      expect(memberUserIds).toEqual([USER_SCOPE_A, USER_SCOPE_B].sort());
+      expect(asMember.some(row => String((row as ChannelMember).Role || '') === 'owner')).toBe(true);
+    });
+
+    let denied: unknown;
+    try {
+      await withUser(USER_C, async () => {
+        await ChannelMember.ListChannelMembers({ ChannelId: channelId });
+      });
+    } catch (e) {
+      denied = e;
+    }
+    expect(isMessageError(denied)).toBe(true);
+    expect((denied as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
 test('message.ChannelMember: MarkAllSeen pages memberships and clears empty channels', async () => {
   const userId = 'usr_thr_page_________';
   try {

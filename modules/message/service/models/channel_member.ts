@@ -20,6 +20,14 @@ import {
   messageIsSameOrAfter,
   messageOnRecord,
 } from '../_thread_seen';
+import {
+  listChannelMembers,
+  type ChannelMemberModelLike,
+  type ChannelModelLike,
+  type ListChannelMembersReq,
+} from '../channel_member_roster';
+
+export type { ListChannelMembersReq };
 
 const CHAT_MEMBER_LIMIT = 2;
 
@@ -318,6 +326,22 @@ export default class ChannelMember extends BaseModel {
     channelLabel = channelLabel || channelId;
 
     return buildChannelMemberDisplayName(userLabel, channelLabel);
+  }
+
+  /**
+   * Lists all ChannelMember rows for a channel the caller belongs to.
+   * Self-only read RR cannot express co-member roster; this RPC enforces membership under sudo.
+   */
+  public static async ListChannelMembers(
+    req: ListChannelMembersReq,
+    fields?: FieldSelection<ChannelMember>
+  ): Promise<Partial<ChannelMember>[]> {
+    return listChannelMembers(
+      ChannelMember as ChannelMemberModelLike,
+      Channel as ChannelModelLike,
+      req,
+      fields
+    );
   }
 
   /**
