@@ -75,6 +75,59 @@ function installAuthenticatedPinia(): ReturnType<typeof createPinia> {
   return pinia;
 }
 
+test('NotificationListView shows spinner instead of empty before auth bind completes', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    provide: {
+      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    expect(mounted.q('[data-stub="ChoyEmpty"]')).toBeNull();
+    expect(mounted.q('[data-stub="ChoySpinner"]')).toBeTruthy();
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
+test('NotificationListView source tabs respond to arrow keys', async () => {
+  installChromeStubs();
+  const inbox = makeInbox();
+  const pinia = installAuthenticatedPinia();
+  const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
+  const mounted = mountApp(NotificationListView as any, {
+    plugins: [pinia],
+    provide: {
+      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [UseNotificationsKey as symbol]: factory,
+    },
+  });
+  try {
+    await flushPromises();
+    const state = mounted.setupState() || {};
+    state.onSourceTabsKeydown?.({
+      key: 'ArrowRight',
+      preventDefault: () => undefined,
+    } as KeyboardEvent);
+    await flushPromises();
+    expect(inbox.setSourceFilter.calls.some(call => call[0] === 'comment')).toBe(true);
+    state.onSourceTabsKeydown?.({
+      key: 'Home',
+      preventDefault: () => undefined,
+    } as KeyboardEvent);
+    await flushPromises();
+    expect(inbox.setSourceFilter.calls.some(call => call[0] === 'all')).toBe(true);
+  } finally {
+    mounted.unmount();
+    restoreChromeStubs();
+  }
+});
+
 test('NotificationListView source tabs expose aria-selected state', async () => {
   installChromeStubs();
   const inbox = makeInbox();

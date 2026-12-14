@@ -130,6 +130,7 @@ import {
   discardStaleInboxAuthBind,
   teardownNotificationInboxAuthBinding,
 } from './notificationInboxAuthBind';
+import { nextSourceTabAfterKey } from './notificationSourceTabKeyboard';
 
 defineOptions({ name: 'NotificationListView', inheritAttrs: true });
 
@@ -172,21 +173,11 @@ const SOURCE_TAB_ORDER: NotificationInboxSourceFilter[] = ['all', 'comment', 'ch
 const notificationNavRouter = tryResolveVueRouter();
 
 function onSourceTabsKeydown(event: KeyboardEvent): void {
-  const key = event.key;
-  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
+  const next = nextSourceTabAfterKey(sourceFilter.value, event.key, SOURCE_TAB_ORDER);
+  if (!next) return;
   event.preventDefault();
-  const currentIdx = SOURCE_TAB_ORDER.indexOf(sourceFilter.value);
-  if (currentIdx < 0) return;
-  let nextIdx = currentIdx;
-  if (key === 'Home') nextIdx = 0;
-  else if (key === 'End') nextIdx = SOURCE_TAB_ORDER.length - 1;
-  else if (key === 'ArrowRight') nextIdx = (currentIdx + 1) % SOURCE_TAB_ORDER.length;
-  else nextIdx = (currentIdx - 1 + SOURCE_TAB_ORDER.length) % SOURCE_TAB_ORDER.length;
-  const next = SOURCE_TAB_ORDER[nextIdx];
-  if (!next || next === sourceFilter.value) return;
   void setSourceFilter(next);
-  const el = document.getElementById(`notification-source-tab-${next}`);
-  el?.focus();
+  document.getElementById(`notification-source-tab-${next}`)?.focus();
 }
 
 function bindInboxAuth(): void {

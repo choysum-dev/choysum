@@ -1697,7 +1697,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:1199
+#: web/components/layout/ChoyChatPanel.vue:1200
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr ""
@@ -1740,7 +1740,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:411
+#: web/components/layout/ChoyChatPanel.vue:414
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Kick"
 msgstr ""
@@ -1770,7 +1770,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark as read"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:411
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Member"
 msgstr ""
@@ -1838,7 +1838,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr ""
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:411
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Owner"
 msgstr ""
@@ -1862,6 +1862,11 @@ msgstr ""
 #: web/components/layout/ChoyChatPanel.vue:382
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Selected"
+msgstr ""
+
+#: web/components/layout/ChoyChatPanel.vue:406
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Showing up to 200 members"
 msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:200

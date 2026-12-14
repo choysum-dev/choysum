@@ -1636,7 +1636,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation"
 msgstr "会话"
 
-#: web/components/layout/ChoyChatPanel.vue:1199
+#: web/components/layout/ChoyChatPanel.vue:1200
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Conversation is not available"
 msgstr "会话不可用"
@@ -1676,7 +1676,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Just now"
 msgstr "刚刚"
 
-#: web/components/layout/ChoyChatPanel.vue:411
+#: web/components/layout/ChoyChatPanel.vue:414
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Kick"
 msgstr "踢出"
@@ -1701,7 +1701,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Mark as read"
 msgstr "标为已读"
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:411
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Member"
 msgstr "成员"
@@ -1761,7 +1761,7 @@ msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Open record"
 msgstr "打开记录"
 
-#: web/components/layout/ChoyChatPanel.vue:408
+#: web/components/layout/ChoyChatPanel.vue:411
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Owner"
 msgstr "所有者"
@@ -1785,6 +1785,11 @@ msgstr "搜索中…"
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Selected"
 msgstr "已选"
+
+#: web/components/layout/ChoyChatPanel.vue:406
+msgctxt "web/components/layout/ChoyChatPanel"
+msgid "Showing up to 200 members"
+msgstr ""
 
 #: web/components/layout/ChoyChatPanel.vue:200
 msgctxt "web/components/layout/ChoyChatPanel"
