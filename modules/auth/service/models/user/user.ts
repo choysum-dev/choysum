@@ -1256,14 +1256,13 @@ export default class User extends AttachmentOwnerMixin {
     const password = normalizeWirePassword(req.Password);
     try {
       const { activeCompanyId } = getCompanyScopeFromRequestContext();
-      if (activeCompanyId) {
-        const methodAccess = await this.CheckMethodAccess(activeCompanyId, '/auth.User/SetPassword');
-        if (!methodAccess.allowed) {
-          throw newAuthError({
-            code: AuthErrCode.VALIDATION_FAILED,
-            message: _t('Not allowed to set password for this user', { scope: 'service/models/user' }),
-          }).withGrpcCode(GrpcCode.PermissionDenied);
-        }
+      // Fail closed: missing company scope yields CheckMethodAccess deny (missing_company_id).
+      const methodAccess = await this.CheckMethodAccess(activeCompanyId, '/auth.User/SetPassword');
+      if (!methodAccess.allowed) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('Not allowed to set password for this user', { scope: 'service/models/user' }),
+        }).withGrpcCode(GrpcCode.PermissionDenied);
       }
       // Record ACL: Browse under the caller's rules (visibility). UpdateById below still
       // applies record-rule write ACL; field-rule bypass is only for PasswordHash.
