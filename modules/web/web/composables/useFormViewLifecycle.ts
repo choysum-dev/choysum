@@ -423,6 +423,35 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       });
   }
 
+  function handleRestore() {
+    const currId = (opts.controller.vm.original as any)?.Id;
+    if (!currId) return;
+    // Literal _tFormRefresh so extract collects restore strings into FormView scope.
+    confirmChoyAction(
+      _tFormRefresh('Are you sure you want to restore the current record?'),
+      _tFormRefresh('Confirm restore'),
+      {
+        confirmText: _tFormRefresh('Restore'),
+        cancelText: _tFormRefresh('Cancel'),
+      }
+    )
+      .then(async () => {
+        const id = String(currId);
+        const ok = await opts.emitCancelable('before-restore', { id });
+        if (!ok) return;
+        await opts.controller.restore();
+        opts.resetOnchangeAgg();
+        ChoyMessage.success(_tFormRefresh('Record restored'));
+        opts.emit('restore-success', { id });
+      })
+      .catch((e: unknown) => {
+        if (e === 'cancel' || e === 'dismiss') return;
+        ChoyMessage.error(_tFormRefresh('Restore failed'));
+        const err = e instanceof Error ? e : new Error(String(e));
+        opts.emit('action-error', { action: 'restore', error: err });
+      });
+  }
+
   /** Route-owned identity only: explicit recordId must still load on a foreign route. */
   function shouldSkipForeignRouteReload(): boolean {
     if (!opts.resolvedResolveRecordIdFromRoute.value) return false;
@@ -489,6 +518,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
     handleRefresh,
     handleCopy,
     handleDelete,
+    handleRestore,
     watchFormIdentity,
   };
 }

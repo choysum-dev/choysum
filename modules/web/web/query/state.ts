@@ -71,6 +71,13 @@ export interface QueryState<T = any> {
    * so Form Browse can open soft-deleted rows without a separate toggle.
    */
   softDeleteScope?: 'withDeleted' | null;
+
+  /**
+   * True when the committed list query is on the deleted side
+   * (hide Delete / show Restore). Independent of softDeleteScope:
+   * `DeletedAt is null` lifts the soft layer but is not deleted-side.
+   */
+  deletedSideQuery?: boolean;
 }
 
 /**

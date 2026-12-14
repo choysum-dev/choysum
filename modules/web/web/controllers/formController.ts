@@ -1096,6 +1096,27 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
     }
   }
 
+  async function restore(): Promise<any> {
+    return await runWithLoading({ layer: 'control', target: formLoadingTarget() }, () => restoreImpl());
+  }
+
+  async function restoreImpl(): Promise<any> {
+    vm.loading = true;
+    vm.error = null;
+    try {
+      const id = vm.original?.Id;
+      if (id == null) return null;
+      const res = await store.RestoreById(String(id));
+      await beginDisplay(String(id));
+      return res;
+    } catch (e) {
+      vm.error = e;
+      throw e;
+    } finally {
+      vm.loading = false;
+    }
+  }
+
   function provideToChildren(key = 'form-root') {
     const api = {
       get mode() {
@@ -1131,6 +1152,7 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
     validate,
     submit,
     delete: remove,
+    restore,
     provideToChildren,
   };
   return api;

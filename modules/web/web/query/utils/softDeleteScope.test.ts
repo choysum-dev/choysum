@@ -5,9 +5,13 @@ import {
   clearBrowseWithDeletedFlash,
   conditionMentionsDeletedAt,
   consumeBrowseWithDeleted,
+  ensureDeletedAtInFieldSelection,
   groupsMentionDeletedAt,
+  isDeletedSideQuery,
+  isRecordSoftDeleted,
   markBrowseWithDeleted,
   resolveSoftDeleteOptions,
+  selectionIncludesSoftDeleted,
   softDeleteScopeFromOptions,
 } from './softDeleteScope';
 
@@ -63,4 +67,72 @@ test('browseWithDeleted flash is one-shot', () => {
   markBrowseWithDeleted('u1');
   expect(consumeBrowseWithDeleted('u1')).toBe(true);
   expect(consumeBrowseWithDeleted('u1')).toBe(false);
+});
+
+test('isDeletedSideQuery: live-only vs deleted-side vs groupBy', () => {
+  expect(isDeletedSideQuery({})).toBe(false);
+  expect(isDeletedSideQuery({ condition: ['Name', '=', 'x'] })).toBe(false);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', 'is', null] })).toBe(false);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', '=', null] })).toBe(false);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', 'is not', null] })).toBe(true);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', '!=', null] })).toBe(true);
+  expect(
+    isDeletedSideQuery({
+      condition: ['DeletedAt', '>=', '2024-01-01T00:00:00.000Z'],
+    })
+  ).toBe(true);
+  expect(
+    isDeletedSideQuery({
+      condition: {
+        And: [
+          ['IsActive', '=', true],
+          ['DeletedAt', 'is', null],
+        ],
+      },
+    })
+  ).toBe(false);
+  expect(
+    isDeletedSideQuery({
+      condition: {
+        And: [
+          ['Name', '=', 'a'],
+          ['DeletedAt', 'is not', null],
+        ],
+      },
+    })
+  ).toBe(true);
+  expect(isDeletedSideQuery({ condition: { Not: ['DeletedAt', 'is', null] } })).toBe(true);
+  expect(isDeletedSideQuery({ condition: { Not: ['DeletedAt', 'is not', null] } })).toBe(false);
+  expect(isDeletedSideQuery({ groups: ['DeletedAt:day'] })).toBe(true);
+});
+
+test('isRecordSoftDeleted and selectionIncludesSoftDeleted', () => {
+  expect(isRecordSoftDeleted(null)).toBe(false);
+  expect(isRecordSoftDeleted({ Id: '1' })).toBe(false);
+  expect(isRecordSoftDeleted({ Id: '1', DeletedAt: null })).toBe(false);
+  expect(isRecordSoftDeleted({ Id: '1', DeletedAt: '' })).toBe(false);
+  expect(isRecordSoftDeleted({ Id: '1', DeletedAt: '2024-01-01T00:00:00.000Z' })).toBe(true);
+  expect(isRecordSoftDeleted({ kind: 'record', payload: { Id: '1', DeletedAt: new Date() } })).toBe(
+    true
+  );
+  expect(selectionIncludesSoftDeleted([])).toBe(false);
+  expect(selectionIncludesSoftDeleted([{ Id: 'a' }, { Id: 'b', DeletedAt: null }])).toBe(false);
+  expect(
+    selectionIncludesSoftDeleted([{ Id: 'a' }, { type: 'record', record: { Id: 'b', DeletedAt: 1 } }])
+  ).toBe(true);
+});
+
+test('ensureDeletedAtInFieldSelection merges DeletedAt', () => {
+  expect(ensureDeletedAtInFieldSelection(undefined)).toEqual({ DeletedAt: true });
+  expect(ensureDeletedAtInFieldSelection(['Id', 'Name'])).toEqual(['Id', 'Name', 'DeletedAt']);
+  expect(ensureDeletedAtInFieldSelection(['Id', 'DeletedAt'])).toEqual(['Id', 'DeletedAt']);
+  expect(ensureDeletedAtInFieldSelection({ Id: true, Name: true })).toEqual({
+    Id: true,
+    Name: true,
+    DeletedAt: true,
+  });
+  expect(ensureDeletedAtInFieldSelection({ Id: true, DeletedAt: true })).toEqual({
+    Id: true,
+    DeletedAt: true,
+  });
 });

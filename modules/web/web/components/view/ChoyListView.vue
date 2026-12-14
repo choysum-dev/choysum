@@ -89,9 +89,21 @@ SPDX-License-Identifier: Apache-2.0
             {{ _t('Delete') }}
           </ChoyAction>
 
-          <!-- Platform Delete | domain bulk (Mark Open / …). -->
+          <ChoyAction
+            v-if="canRestore"
+            :busy="restoreLoading"
+            :action-id="actionIds?.restore"
+            :can-action="canAction"
+            data-testid="list-selection-restore"
+            @execute="handleRestore"
+          >
+            <Undo2 class="size-4" aria-hidden="true" />
+            {{ _t('Restore') }}
+          </ChoyAction>
+
+          <!-- Platform Delete/Restore | domain bulk (Mark Open / …). -->
           <Separator
-            v-if="deleteAction && canDelete && hasSelectionActionsSlot()"
+            v-if="(deleteAction && canDelete || canRestore) && hasSelectionActionsSlot()"
             orientation="vertical"
             class="mx-0 !h-4 w-px shrink-0"
             data-testid="list-selection-actions-sep"
@@ -333,6 +345,7 @@ import {
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
+import { selectionIncludesSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { createTranslate } from '@/web/web/i18n';
 import { FIELD_ERROR_SPACE_KEY } from '@/web/web/composables/fieldErrorSpace';
 import type { SelectionExpose, RowEventPayload, RowEventHandlerParams } from '@/web/web/components/view/listViewTypes';
@@ -357,7 +370,7 @@ import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyActionTray from '@/web/web/components/layout/ChoyActionTray.vue';
 import { isConnectivityUnreachable } from '@/web/web/stores/connectivityStore';
 import { Separator } from '@/web/web/components/vendor/ui/separator';
-import { Check, ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-vue-next';
+import { Check, ChevronDown, ChevronRight, Plus, Trash2, Undo2, X } from 'lucide-vue-next';
 import ChoyViewOverflowRefreshItem from '@/web/web/components/view/ChoyViewOverflowRefreshItem.vue';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import {
@@ -582,7 +595,7 @@ const firstFrame = useSearchFirstFrameHost(store, {
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
 const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
 const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
-const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
+const canDeleteByAcl = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
 const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
@@ -778,6 +791,26 @@ const selection = useTableSelection(selectionRowKey, props.selectionMode);
 // Selected items; bulk actions live in the actions cluster (Search hides while selected).
 const selectedItems = ref<any[]>([]);
 const hasSelection = computed(() => selectedItems.value.length > 0);
+const listDeletedSideQuery = computed(() => {
+  const qs = ((store.state as any)?.queryState || {}) as { deletedSideQuery?: boolean };
+  return !!qs.deletedSideQuery;
+});
+/** ACL + deleted-side query + mixed soft-deleted selection. */
+const canDelete = computed(() => {
+  if (!canDeleteByAcl.value) return false;
+  if (listDeletedSideQuery.value) return false;
+  if (selectionIncludesSoftDeleted(selectedItems.value as unknown[])) return false;
+  return true;
+});
+const canRestoreByAcl = computed(() =>
+  canShowDeclaredAction(props.actionIds?.restore, props.canAction)
+);
+/** Restore on deleted-side lists (or mixed selection containing soft-deleted rows). */
+const canRestore = computed(() => {
+  if (!canRestoreByAcl.value) return false;
+  if (listDeletedSideQuery.value) return true;
+  return selectionIncludesSoftDeleted(selectedItems.value as unknown[]);
+});
 
 function clearSelection() {
   selection.clear();
@@ -1134,19 +1167,20 @@ function onTableSortChange(payload: { field: string; direction?: 'asc' | 'desc' 
     });
 }
 
-const { deleteLoading, handleRefresh, handleCreate, handleDelete } = useListViewActions({
-  store,
-  controller,
-  router,
-  resolvedCreateTo,
-  selectedItems,
-  items,
-  selection,
-  emitCancelable,
-  emit: emit as (event: string, payload?: unknown) => void,
-  loadData,
-  afterLayoutRecompute,
-});
+const { deleteLoading, restoreLoading, handleRefresh, handleCreate, handleDelete, handleRestore } =
+  useListViewActions({
+    store,
+    controller,
+    router,
+    resolvedCreateTo,
+    selectedItems,
+    items,
+    selection,
+    emitCancelable,
+    emit: emit as (event: string, payload?: unknown) => void,
+    loadData,
+    afterLayoutRecompute,
+  });
 
 // =============================
 // Section 22: Row click interactions (groups & records)

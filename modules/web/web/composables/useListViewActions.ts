@@ -10,6 +10,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { createListController } from '@/web/web/controllers/listController';
 import { RELATION_PICKER_CLOSE_KEY } from '@/web/web/components/field/relationPickerContext';
 import { createTranslate } from '@/web/web/i18n';
+import { selectionIncludesSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 
 /** Same scope as ChoyListView so list action strings extract into ListView msgctxt. */
 const { _t } = createTranslate('web', { scope: 'web/components/view/ListView' });
@@ -32,8 +33,20 @@ export type UseListViewActionsOpts<T extends BaseModel> = {
 
 export function useListViewActions<T extends BaseModel>(opts: UseListViewActionsOpts<T>) {
   const deleteLoading = ref(false);
+  const restoreLoading = ref(false);
   // Search-more / Add-line hosts provide this so Create is not trapped under the picker dialog.
   const closeRelationPicker = inject(RELATION_PICKER_CLOSE_KEY, undefined);
+
+  function selectedIds(): string[] {
+    return (opts.selectedItems.value as any[])
+      .map((r: any) => {
+        if (r?.type === 'record') return r?.record?.Id;
+        if (r?.kind === 'record') return r?.payload?.Id;
+        const rec = r?.payload ?? r?.record ?? r;
+        return rec?.Id;
+      })
+      .filter((id: any) => id != null) as string[];
+  }
 
   async function handleRefresh() {
     const ok = await opts.emitCancelable('before-refresh');
@@ -66,6 +79,12 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
   async function handleDelete() {
     if (opts.selectedItems.value.length === 0) return;
+    if (selectionIncludesSoftDeleted(opts.selectedItems.value as unknown[])) {
+      ChoyMessage.warning(
+        _t('Selection includes soft-deleted records. Clear deleted rows from the selection before deleting.')
+      );
+      return;
+    }
     const count = opts.selectedItems.value.length;
     try {
       await confirmChoyAction(
@@ -77,14 +96,7 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
           destructive: true,
         }
       );
-      const ids = (opts.selectedItems.value as any[])
-        .map((r: any) => {
-          if (r?.type === 'record') return r?.record?.Id;
-          if (r?.kind === 'record') return r?.payload?.Id;
-          const rec = r?.payload ?? r?.record ?? r;
-          return rec?.Id;
-        })
-        .filter((id: any) => id != null) as string[];
+      const ids = selectedIds();
 
       // Refuse partial deletes: mixed selections would otherwise delete some rows and clear all.
       if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
@@ -113,10 +125,50 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
     }
   }
 
+  async function handleRestore() {
+    if (opts.selectedItems.value.length === 0) return;
+    const count = opts.selectedItems.value.length;
+    try {
+      await confirmChoyAction(
+        _t('Are you sure you want to restore the selected %s record(s)?', count),
+        _t('Confirm restore'),
+        {
+          confirmText: _t('Restore'),
+          cancelText: _t('Cancel'),
+        }
+      );
+      const ids = selectedIds();
+      if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
+        ChoyMessage.warning(_t('Selected records are missing valid IDs'));
+        return;
+      }
+
+      const ok = await opts.emitCancelable('before-restore', { ids });
+      if (!ok) return;
+
+      restoreLoading.value = true;
+      await opts.store.Restore(['Id', 'in', ids] as QueryCondition<T>);
+      ChoyMessage.success(_t('Successfully restored %s record(s)', ids.length));
+      opts.selection.clear();
+      opts.selectedItems.value = [];
+      await opts.loadData();
+      opts.emit('restore-success', { ids });
+    } catch (e) {
+      if (e === 'cancel' || e === 'dismiss') return;
+      const err = e instanceof Error ? e : new Error(String(e));
+      opts.emit('action-error', { action: 'restore', error: err });
+      ChoyMessage.error(_t('Restore failed'));
+    } finally {
+      restoreLoading.value = false;
+    }
+  }
+
   return {
     deleteLoading,
+    restoreLoading,
     handleRefresh,
     handleCreate,
     handleDelete,
+    handleRestore,
   };
 }

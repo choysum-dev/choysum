@@ -16,7 +16,14 @@ import { createModelStore } from '../stores/registry';
 import { getTokenProvider } from '@/core/web/rpc/providers';
 import { normalizeOptionalString } from '@/core/service/utils/normalization';
 import { toRpcOrderBy } from './orderBy';
-import { resolveSoftDeleteOptions } from './utils/softDeleteScope';
+import {
+  ensureDeletedAtInFieldSelection,
+  resolveSoftDeleteOptions,
+} from './utils/softDeleteScope';
+
+function storeHasDeletedAtField(store: ModelStore<any>): boolean {
+  return !!(store?.metadata?.fields && (store.metadata.fields as Record<string, unknown>).DeletedAt);
+}
 
 type CreateModelStore = typeof createModelStore;
 
@@ -616,9 +623,13 @@ async function call(plan: QueryPlan, store: ModelStore<any>): Promise<any> {
     case 'search': {
       const { condition, fields, orderBy, limit, offset, relationConditionSource } = plan.params || {};
       const soft = resolveSoftDeleteOptions({ condition });
+      const searchFields =
+        soft?.withDeleted || storeHasDeletedAtField(store)
+          ? ensureDeletedAtInFieldSelection(fields)
+          : fields;
       // FE OrderByState uses `direction`; repository Search expects `order`.
       const options = {
-        fields,
+        fields: searchFields,
         orderBy: toRpcOrderBy(orderBy) as any,
         limit,
         offset,
@@ -658,7 +669,10 @@ async function call(plan: QueryPlan, store: ModelStore<any>): Promise<any> {
     }
     case 'browse': {
       const { id, fields, withDeleted } = plan.params || {};
-      return await store.Browse!(id, fields, withDeleted ? { withDeleted: true } : undefined);
+      const browseFields = storeHasDeletedAtField(store)
+        ? ensureDeletedAtInFieldSelection(fields)
+        : fields;
+      return await store.Browse!(id, browseFields, withDeleted ? { withDeleted: true } : undefined);
     }
   }
 }

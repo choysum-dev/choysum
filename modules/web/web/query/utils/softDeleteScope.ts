@@ -104,3 +104,126 @@ export function softDeleteScopeFromOptions(
 ): SoftDeleteScope | null {
   return options?.withDeleted ? 'withDeleted' : null;
 }
+
+function isNullish(value: unknown): boolean {
+  return value == null;
+}
+
+/**
+ * Whether a DeletedAt leaf triple means "looking at deleted rows"
+ * (vs live-only `is`/`=` null).
+ */
+function deletedAtLeafIsDeletedSide(op: unknown, value: unknown): boolean {
+  const o = String(op ?? '')
+    .trim()
+    .toLowerCase();
+  if ((o === 'is' || o === '=') && isNullish(value)) return false;
+  if ((o === 'is not' || o === '!=') && isNullish(value)) return true;
+  // Comparisons / membership with a concrete value imply non-null DeletedAt.
+  if (
+    o === '>' ||
+    o === '>=' ||
+    o === '<' ||
+    o === '<=' ||
+    o === '=' ||
+    o === '!=' ||
+    o === 'in' ||
+    o === 'not in' ||
+    o === 'like' ||
+    o === 'not like'
+  ) {
+    return !isNullish(value);
+  }
+  // Unknown op on DeletedAt: treat as deleted-side (fail closed for delete UI).
+  return true;
+}
+
+/**
+ * True when the condition tree includes a DeletedAt predicate for the deleted side
+ * (after flipping through Not). Live-only `DeletedAt is null` returns false.
+ */
+function conditionHasDeletedSideLeaf(condition: unknown, negated: boolean): boolean {
+  if (condition == null) return false;
+  if (Array.isArray(condition)) {
+    if (condition.length === 0) return false;
+    if (typeof condition[0] === 'string') {
+      if (leafFieldName(condition) !== DELETED_AT) return false;
+      const side = deletedAtLeafIsDeletedSide(condition[1], condition[2]);
+      return negated ? !side : side;
+    }
+    return condition.some(clause => conditionHasDeletedSideLeaf(clause, negated));
+  }
+  if (typeof condition === 'object') {
+    const obj = condition as Record<string, unknown>;
+    if ('And' in obj) return conditionHasDeletedSideLeaf(obj.And, negated);
+    if ('Or' in obj) return conditionHasDeletedSideLeaf(obj.Or, negated);
+    if ('Not' in obj) return conditionHasDeletedSideLeaf(obj.Not, !negated);
+  }
+  return false;
+}
+
+/**
+ * List "deleted-side" query: hide Delete / show Restore.
+ * True for deleted-side DeletedAt filters, or any groupBy on DeletedAt.
+ * `DeletedAt is null` alone is not deleted-side (delete stays available).
+ */
+export function isDeletedSideQuery(args: {
+  condition?: unknown;
+  groups?: Array<string | GroupBySpec> | null;
+}): boolean {
+  if (groupsMentionDeletedAt(args.groups)) return true;
+  return conditionHasDeletedSideLeaf(args.condition, false);
+}
+
+/** Unwrap list selection / group node wrappers to the underlying record. */
+export function unwrapSelectionRecord(row: unknown): Record<string, unknown> | null {
+  if (row == null || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  if (r.type === 'record' || r.kind === 'record') {
+    const inner = (r.record ?? r.payload) as unknown;
+    if (inner && typeof inner === 'object') return inner as Record<string, unknown>;
+    return null;
+  }
+  const nested = (r.payload ?? r.record) as unknown;
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    return nested as Record<string, unknown>;
+  }
+  return r;
+}
+
+/** True when the record has a non-empty DeletedAt (soft-deleted). */
+export function isRecordSoftDeleted(row: unknown): boolean {
+  const rec = unwrapSelectionRecord(row);
+  if (!rec) return false;
+  const v = rec[DELETED_AT];
+  if (v == null) return false;
+  if (typeof v === 'string' && v.trim() === '') return false;
+  return true;
+}
+
+/** True when any selected list row is soft-deleted (mixed-selection delete guard). */
+export function selectionIncludesSoftDeleted(items: unknown[] | null | undefined): boolean {
+  if (!Array.isArray(items) || items.length === 0) return false;
+  return items.some(isRecordSoftDeleted);
+}
+
+/**
+ * When Search runs with withDeleted, ensure DeletedAt is in the field selection
+ * so selection rows can drive hide-delete / restore UI.
+ */
+export function ensureDeletedAtInFieldSelection(fields: unknown): unknown {
+  if (fields == null) {
+    return { [DELETED_AT]: true };
+  }
+  if (Array.isArray(fields)) {
+    const names = fields.map(f => String(f ?? '').trim()).filter(Boolean);
+    if (names.includes(DELETED_AT)) return fields;
+    return [...fields, DELETED_AT];
+  }
+  if (typeof fields === 'object') {
+    const obj = fields as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(obj, DELETED_AT)) return fields;
+    return { ...obj, [DELETED_AT]: true };
+  }
+  return fields;
+}

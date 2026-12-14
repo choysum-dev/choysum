@@ -244,5 +244,6 @@ export interface IFormViewController {
   validate(): Promise<{ valid: boolean; errors: any[] }>;
   submit(): Promise<any>;
   delete(): Promise<any>;
+  restore(): Promise<any>;
   provideToChildren(key?: string): { setField(path: string, value: any): void; getField(path: string): any; onChange(cb: (draft: any) => void): void };
 }

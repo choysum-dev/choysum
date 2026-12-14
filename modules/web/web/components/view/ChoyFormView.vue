@@ -152,6 +152,16 @@ SPDX-License-Identifier: Apache-2.0
         <Trash2 class="size-4" aria-hidden="true" />
         {{ _t('Delete') }}
       </ChoyAction>
+      <ChoyAction
+        v-if="showOverflowRestore"
+        data-testid="form-overflow-restore"
+        :action-id="actionIds?.restore"
+        :can-action="canAction"
+        @execute="handleRestore"
+      >
+        <Undo2 class="size-4" aria-hidden="true" />
+        {{ _t('Restore') }}
+      </ChoyAction>
       <slot name="title-menu" />
       <!-- Match List: separator before platform tools (Reset / Refresh). -->
       <DropdownMenuSeparator
@@ -315,6 +325,7 @@ import {
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
+import { isRecordSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { resolvePageStore, useHostPageTitleInView, useRegisterPageActionTarget } from '@/web/web/composables/usePageContext';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
 import {
@@ -352,7 +363,7 @@ import { runUnlessSessionUnreachable } from './formOfflineSaveGate';
 import ChoyViewOverflowRefreshItem from '@/web/web/components/view/ChoyViewOverflowRefreshItem.vue';
 import ChoyFormPager from '@/web/web/components/view/ChoyFormPager.vue';
 import ChoyViewSwitcher, { type ChoyViewSwitcherOption } from '@/web/web/components/view/ChoyViewSwitcher.vue';
-import { Plus, Pencil, Trash2, Check, X, Copy, RotateCcw } from 'lucide-vue-next';
+import { Plus, Pencil, Trash2, Check, X, Copy, RotateCcw, Undo2 } from 'lucide-vue-next';
 import { useViewTitleOverflow } from '@/web/web/components/view/useViewTitleOverflow';
 import type {
   FormSubmitHandler,
@@ -573,7 +584,7 @@ const formRef = ref<HTMLFormElement | null>(null);
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
 const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
 const canEdit = computed(() => canShowDeclaredAction(props.actionIds?.edit, props.canAction));
-const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
+const canDeleteByAcl = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
 const canCopy = computed(() => canShowDeclaredAction(props.actionIds?.copy, props.canAction));
 const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
 // Form controller.
@@ -946,6 +957,7 @@ const {
   handleRefresh,
   handleCopy,
   handleDelete,
+  handleRestore,
   watchFormIdentity,
 } = useFormViewLifecycle({
   ...lifecycleDeps,
@@ -1130,6 +1142,17 @@ const showOverflowCopy = computed(
     !!effectiveRecordId.value &&
     canCopy.value,
 );
+/** Soft-deleted Form records hide Delete (Restore swaps in later). */
+const formRecordSoftDeleted = computed(() => {
+  const draft = exposedFormData.value as Record<string, unknown> | null;
+  const original = controller.vm.original as Record<string, unknown> | null;
+  return isRecordSoftDeleted(draft) || isRecordSoftDeleted(original);
+});
+const canDelete = computed(() => canDeleteByAcl.value && !formRecordSoftDeleted.value);
+const canRestoreByAcl = computed(() =>
+  canShowDeclaredAction(props.actionIds?.restore, props.canAction)
+);
+const canRestore = computed(() => canRestoreByAcl.value && formRecordSoftDeleted.value);
 const showOverflowDelete = computed(
   () =>
     !isSettingsPresentation.value &&
@@ -1138,8 +1161,20 @@ const showOverflowDelete = computed(
     !!effectiveRecordId.value &&
     canDelete.value,
 );
+const showOverflowRestore = computed(
+  () =>
+    !isSettingsPresentation.value &&
+    resolvedShowActions.value &&
+    viewMode.value === 'display' &&
+    !!effectiveRecordId.value &&
+    canRestore.value,
+);
 const showFormLifecycleInOverflow = computed(
-  () => showOverflowNew.value || showOverflowCopy.value || showOverflowDelete.value,
+  () =>
+    showOverflowNew.value ||
+    showOverflowCopy.value ||
+    showOverflowDelete.value ||
+    showOverflowRestore.value,
 );
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,

@@ -112,6 +112,8 @@ type StoreReadGroupCount<T extends BaseModel> = (
 ) => Promise<number>;
 type StoreDelete<T extends BaseModel> = (condition: QueryCondition<T>, options?: SoftDeleteOptions) => Promise<number>;
 type StoreDeleteById<T extends BaseModel> = (id: string, options?: SoftDeleteOptions) => Promise<number>;
+type StoreRestore<T extends BaseModel> = (condition: QueryCondition<T>, options?: SoftDeleteOptions) => Promise<number>;
+type StoreRestoreById<T extends BaseModel> = (id: string, options?: SoftDeleteOptions) => Promise<number>;
 type StoreOnchange<T extends BaseModel> = (
   draft: OnchangeDraft,
   changed: OnchangeTrigger<T>[],
@@ -281,6 +283,8 @@ export interface ModelStore<TModel extends BaseModel> extends ScopedStore {
   ReadGroupCount: ClientModelService<StoreReadGroupCount<TModel>>;
   Delete: ClientModelService<StoreDelete<TModel>>;
   DeleteById: ClientModelService<StoreDeleteById<TModel>>;
+  Restore: ClientModelService<StoreRestore<TModel>>;
+  RestoreById: ClientModelService<StoreRestoreById<TModel>>;
   Onchange: ClientModelService<StoreOnchange<TModel>>;
   FieldsGet: ClientModelService<typeof BaseModel.FieldsGet>;
   GetFieldTranslations: ClientModelService<typeof BaseModel.GetFieldTranslations>;
