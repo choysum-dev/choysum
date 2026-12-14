@@ -65,6 +65,12 @@ export interface QueryState<T = any> {
 
   /** Optional order-by definitions. */
   orderBy?: OrderByState[];
+
+  /**
+   * When the active search references DeletedAt, list apply sets `withDeleted`
+   * so Form Browse can open soft-deleted rows without a separate toggle.
+   */
+  softDeleteScope?: 'withDeleted' | null;
 }
 
 /**

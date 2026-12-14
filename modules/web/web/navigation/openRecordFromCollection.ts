@@ -9,6 +9,7 @@ import {
   clearOpenRecordPageTitleIf,
   prepareOpenRecordPage,
 } from './prepareOpenRecordPage';
+import { markBrowseWithDeleted } from '@/web/web/query/utils/softDeleteScope';
 
 type RouterLike = {
   push: (to: string | Record<string, unknown>) => unknown;
@@ -83,6 +84,11 @@ export function openRecordFromCollection(args: OpenRecordFromCollectionArgs): vo
       pageTitle: args.pageTitle,
       handoff: args.handoff,
     });
+    // Soft-deleted list rows need Browse(withDeleted); DeletedAt on the row is the signal.
+    const deletedAt = args.record?.DeletedAt;
+    if (deletedAt != null && deletedAt !== '') {
+      markBrowseWithDeleted(recordId);
+    }
   }
 
   let generation = -1;

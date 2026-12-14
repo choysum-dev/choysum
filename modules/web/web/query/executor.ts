@@ -16,6 +16,7 @@ import { createModelStore } from '../stores/registry';
 import { getTokenProvider } from '@/core/web/rpc/providers';
 import { normalizeOptionalString } from '@/core/service/utils/normalization';
 import { toRpcOrderBy } from './orderBy';
+import { resolveSoftDeleteOptions } from './utils/softDeleteScope';
 
 type CreateModelStore = typeof createModelStore;
 
@@ -614,32 +615,50 @@ async function call(plan: QueryPlan, store: ModelStore<any>): Promise<any> {
   switch (plan.kind) {
     case 'search': {
       const { condition, fields, orderBy, limit, offset, relationConditionSource } = plan.params || {};
+      const soft = resolveSoftDeleteOptions({ condition });
       // FE OrderByState uses `direction`; repository Search expects `order`.
-      const options = { fields, orderBy: toRpcOrderBy(orderBy) as any, limit, offset, relationConditionSource };
+      const options = {
+        fields,
+        orderBy: toRpcOrderBy(orderBy) as any,
+        limit,
+        offset,
+        relationConditionSource,
+        ...soft,
+      };
       // `return await` so QuickJS adopts rejections (bare `return promise` can unhandle).
       return await store.Search!(condition ?? [], options);
     }
     case 'count': {
       const { condition, relationConditionSource } = plan.params || {};
-      return await store.Count!(condition ?? [], relationConditionSource ? { relationConditionSource } : undefined);
+      const soft = resolveSoftDeleteOptions({ condition });
+      const options = {
+        ...(relationConditionSource ? { relationConditionSource } : {}),
+        ...soft,
+      };
+      return await store.Count!(
+        condition ?? [],
+        Object.keys(options).length > 0 ? options : undefined
+      );
     }
     case 'readGroup': {
       const { groupby, condition, fields, orderBy, limit, offset } = plan.params || {};
-      const opts = { fields, orderBy: toRpcOrderBy(orderBy) as any, limit, offset };
       const gbArray: any[] = Array.isArray(groupby) ? groupby : groupby ? [groupby] : [];
       const cond = Array.isArray(condition) || !condition ? (condition ?? []) : condition;
+      const soft = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const opts = { fields, orderBy: toRpcOrderBy(orderBy) as any, limit, offset, ...soft };
       return await store.ReadGroup!(gbArray, cond, opts);
     }
     case 'readGroupCount': {
       const { groupby, condition, fields } = plan.params || {};
       const gbArray: any[] = Array.isArray(groupby) ? groupby : groupby ? [groupby] : [];
       const cond = Array.isArray(condition) || !condition ? (condition ?? []) : condition;
-      const opts = { fields };
+      const soft = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const opts = { fields, ...soft };
       return await store.ReadGroupCount!(gbArray, cond, opts);
     }
     case 'browse': {
-      const { id, fields } = plan.params || {};
-      return await store.Browse!(id, fields);
+      const { id, fields, withDeleted } = plan.params || {};
+      return await store.Browse!(id, fields, withDeleted ? { withDeleted: true } : undefined);
     }
   }
 }

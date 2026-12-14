@@ -9,6 +9,10 @@ import { peekOpenRecordPageTitle, clearOpenRecordPageTitle } from './prepareOpen
 import { snapshotFromListStore } from './snapshotFromListStore';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
+import {
+  clearBrowseWithDeletedFlash,
+  consumeBrowseWithDeleted,
+} from '@/web/web/query/utils/softDeleteScope';
 
 test('applyIdToPathTemplate replaces :id and appends bare prefixes', () => {
   expect(applyIdToPathTemplate('/base/countries/:id', 'c1')).toBe('/base/countries/c1');
@@ -112,6 +116,7 @@ test('snapshotFromListStore builds global index and page ids', () => {
 
 test('openRecordFromCollection seeds store and pushes route', async () => {
   setActivePinia(createPinia());
+  clearBrowseWithDeletedFlash();
   const pushed: unknown[] = [];
   openRecordFromCollection({
     router: { push: to => pushed.push(to) },
@@ -132,7 +137,25 @@ test('openRecordFromCollection seeds store and pushes route', async () => {
   // Collection open arms tip/title flash only — no beginDisplay handoff (Browse must run).
   expect(handoffCache.get('b')).toBeUndefined();
   expect(peekOpenRecordPageTitle('b')).toBe('Belgium');
+  expect(consumeBrowseWithDeleted('b')).toBe(false);
   clearOpenRecordPageTitle('b');
+
+  openRecordFromCollection({
+    router: { push: to => pushed.push(to) },
+    to: '/auth/users/del-1',
+    entry: {
+      key: 'k-del',
+      model: 'auth.User',
+      condition: {},
+      total: 1,
+      index: 0,
+      ids: ['del-1'],
+      windowStart: 0,
+    },
+    record: { Id: 'del-1', Username: 'gone', DeletedAt: '2026-12-01T00:00:00Z' },
+  });
+  expect(consumeBrowseWithDeleted('del-1')).toBe(true);
+  expect(consumeBrowseWithDeleted('del-1')).toBe(false);
 
   // Resolve id from named-route params when record/entry ids are unavailable.
   openRecordFromCollection({
