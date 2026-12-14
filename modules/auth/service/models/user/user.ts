@@ -622,12 +622,7 @@ export default class User extends AttachmentOwnerMixin {
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
     if (passwordWire) {
-      let normalizedPassword: string;
-      try {
-        normalizedPassword = normalizeWirePassword(passwordWire);
-      } catch {
-        normalizedPassword = passwordWire;
-      }
+      const normalizedPassword = normalizeWirePassword(passwordWire);
       if (!normalizedPassword.startsWith('$CH$') && !usernameHint) {
         const targets = await User.Search(condition, { fields: ['Id', 'Username'] as any, ...(options || {}) });
         const rows = (targets || [])
