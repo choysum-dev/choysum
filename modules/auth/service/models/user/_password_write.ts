@@ -177,11 +177,12 @@ export function prepareUserUpdateWriteValues(
     };
   }
 
-  // Interactive clients must not flip HasUsablePassword without writing a password hash
-  // (would hide the Set-password CTA while login still fails on the unusable placeholder).
+  // Inbound HasUsablePassword alone must not flip the flag (hide or show the Set-password CTA).
+  // Only a password write may set it: Password side-channel above, or a trusted PasswordHash below.
+  delete next.HasUsablePassword;
   const trustedHash = typeof next.PasswordHash === 'string' ? next.PasswordHash : '';
-  if (trustedHash.length === 0) {
-    delete next.HasUsablePassword;
+  if (trustedHash.length > 0) {
+    next.HasUsablePassword = true;
   }
 
   return { values: next };

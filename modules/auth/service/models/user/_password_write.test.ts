@@ -168,7 +168,7 @@ test('prepareUserUpdateWriteValues: strips HasUsablePassword when PasswordHash i
   expect(got.passwordHashToWrite).toBeUndefined();
 });
 
-test('prepareUserUpdateWriteValues: keeps HasUsablePassword when trusted PasswordHash remains', async () => {
+test('prepareUserUpdateWriteValues: trusted PasswordHash write forces HasUsablePassword true', async () => {
   await withContext({ install_mode: true } as any, async () => {
     const got = prepareUserUpdateWriteValues({
       PasswordHash: 'seed-hash',
@@ -178,5 +178,16 @@ test('prepareUserUpdateWriteValues: keeps HasUsablePassword when trusted Passwor
     expect(got.values.PasswordHash).toBe('seed-hash');
     expect(got.values.HasUsablePassword).toBe(true);
     expect(got.values.FirstName).toBe('Ada');
+  });
+});
+
+test('prepareUserUpdateWriteValues: trusted PasswordHash ignores inbound HasUsablePassword false', async () => {
+  await withContext({ install_mode: true } as any, async () => {
+    const got = prepareUserUpdateWriteValues({
+      PasswordHash: 'seed-hash',
+      HasUsablePassword: false,
+    });
+    expect(got.values.PasswordHash).toBe('seed-hash');
+    expect(got.values.HasUsablePassword).toBe(true);
   });
 });
