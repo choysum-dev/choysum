@@ -645,26 +645,28 @@ export default class User extends AttachmentOwnerMixin {
           ) {
             await User.assertIdentityUnique(identityRest, rows.map(row => row.id));
           }
-          for (const row of rows) {
-            const hashed = hashWirePassword(passwordWire, row.username);
-            await withFieldRuleBypass(() =>
-              super.UpdateById(
-                row.id,
-                { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
-                ['Id'] as any,
-                options
-              )
+          return await this.withSavepoint(async () => {
+            for (const row of rows) {
+              const hashed = hashWirePassword(passwordWire, row.username);
+              await withFieldRuleBypass(() =>
+                super.UpdateById(
+                  row.id,
+                  { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
+                  ['Id'] as any,
+                  options
+                )
+              );
+            }
+            if (Object.keys(preparedRest.values).length === 0) {
+              return rows.map(row => ({ Id: row.id }));
+            }
+            return super.Update(
+              User.conditionForUserIds(rows.map(row => row.id)),
+              preparedRest.values as Partial<Insertable<User>>,
+              returnFields,
+              options
             );
-          }
-          if (Object.keys(preparedRest.values).length === 0) {
-            return rows.map(row => ({ Id: row.id }));
-          }
-          return super.Update(
-            User.conditionForUserIds(rows.map(row => row.id)),
-            preparedRest.values as Partial<Insertable<User>>,
-            returnFields,
-            options
-          );
+          });
         }
       }
     }
@@ -693,13 +695,15 @@ export default class User extends AttachmentOwnerMixin {
       .map((row: any) => String(row?.Id || '').trim())
       .filter(Boolean);
     const writeCondition = targetIds.length > 0 ? User.conditionForUserIds(targetIds) : condition;
-    const passwordResult = await withFieldRuleBypass(() =>
-      super.Update(writeCondition, passwordPatch, returnFields, options)
-    );
-    if (Object.keys(other).length > 0) {
-      return super.Update(writeCondition, other as Partial<Insertable<User>>, returnFields, options);
-    }
-    return passwordResult;
+    return await this.withSavepoint(async () => {
+      const passwordResult = await withFieldRuleBypass(() =>
+        super.Update(writeCondition, passwordPatch, returnFields, options)
+      );
+      if (Object.keys(other).length > 0) {
+        return super.Update(writeCondition, other as Partial<Insertable<User>>, returnFields, options);
+      }
+      return passwordResult;
+    });
   }
 
   /**
@@ -730,10 +734,12 @@ export default class User extends AttachmentOwnerMixin {
     } as Partial<Insertable<User>>;
     const other = { ...prepared.values };
     delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
-    if (Object.keys(other).length > 0) {
-      await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
-    }
-    return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
+    return await this.withSavepoint(async () => {
+      if (Object.keys(other).length > 0) {
+        await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+      }
+      return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
+    });
   }
 
   /**
@@ -1236,7 +1242,18 @@ export default class User extends AttachmentOwnerMixin {
     // requireSessionEnvelope narrows to Record<string, unknown>; re-validate Password here.
     const password = normalizeWirePassword(req.Password);
     try {
-      // Record/write ACL: Browse the target under the caller's rules before hashing.
+      const { activeCompanyId } = getCompanyScopeFromRequestContext();
+      if (activeCompanyId) {
+        const methodAccess = await this.CheckMethodAccess(activeCompanyId, '/auth.User/SetPassword');
+        if (!methodAccess.allowed) {
+          throw newAuthError({
+            code: AuthErrCode.VALIDATION_FAILED,
+            message: _t('Not allowed to set password for this user', { scope: 'service/models/user' }),
+          }).withGrpcCode(GrpcCode.PermissionDenied);
+        }
+      }
+      // Record ACL: Browse under the caller's rules (visibility). UpdateById below still
+      // applies record-rule write ACL; field-rule bypass is only for PasswordHash.
       const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive'] as any);
       if (!user) {
         throw newAuthError({

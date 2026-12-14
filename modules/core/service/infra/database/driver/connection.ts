@@ -32,7 +32,7 @@ function dbOpFailureDetail(error: unknown, depth = 0): string {
     if (cause !== undefined) return dbOpFailureDetail(cause, depth + 1);
     return '';
   }
-  return String(error ?? '').trim();
+  return String(error).trim();
 }
 
 /** Keep driver/SQL detail (e.g. UNIQUE constraint text) on wrapped db errors. */

@@ -757,6 +757,11 @@ msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr ""
 
+#: service/models/user/user.ts
+msgctxt "service/models/user"
+msgid "Not allowed to set password for this user"
+msgstr ""
+
 #: service/models/user/user.ts:444
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
