@@ -18,6 +18,22 @@ import (
 	xfmt "golang.org/x/exp/errors/fmt"
 )
 
+// Test seams for hard-to-reach OS failure paths.
+var (
+	randRead    = rand.Read
+	osGetwd     = os.Getwd
+	osMkdirAll  = os.MkdirAll
+	filepathAbs = filepath.Abs
+	osRemove    = os.Remove
+	osRemoveAll = os.RemoveAll
+	osSymlink   = os.Symlink
+	osReadlink  = os.Readlink
+	osLstat     = os.Lstat
+	osRename    = os.Rename
+	osReadDir   = os.ReadDir
+	ioCopy      = io.Copy
+)
+
 type testingRunIDContextKey struct{}
 
 // ContextWithTestingRunID stores a testing run-id in context so callers in the
@@ -46,7 +62,7 @@ func TestingRunIDFromContext(ctx context.Context) string {
 func NewTestingRunID() string {
 	ts := time.Now().UTC().Format("060102-150405")
 	buf := make([]byte, 3)
-	if _, err := rand.Read(buf); err != nil {
+	if _, err := randRead(buf); err != nil {
 		return fmt.Sprintf("%s-r%x", ts, time.Now().Unix()%0x1000000)
 	}
 	return fmt.Sprintf("%s-r%s", ts, hex.EncodeToString(buf))
@@ -70,11 +86,11 @@ func normalizeTestingRunID(runID string) (string, error) {
 func normalizeWorkspaceRoot(workspaceRoot string) string {
 	workspaceRoot = strings.TrimSpace(workspaceRoot)
 	if workspaceRoot == "" || workspaceRoot == "." {
-		if cwd, err := os.Getwd(); err == nil {
+		if cwd, err := osGetwd(); err == nil {
 			workspaceRoot = cwd
 		}
 	}
-	if abs, err := filepath.Abs(workspaceRoot); err == nil {
+	if abs, err := filepathAbs(workspaceRoot); err == nil {
 		workspaceRoot = abs
 	}
 	if workspaceRoot == "" {
@@ -94,7 +110,7 @@ func normalizeTmpRoot(tmpRoot string) (string, error) {
 	if tmpRoot == "" {
 		return "", xfmt.Errorf("tmpRoot is required")
 	}
-	if absTmpRoot, err := filepath.Abs(tmpRoot); err == nil {
+	if absTmpRoot, err := filepathAbs(tmpRoot); err == nil {
 		tmpRoot = absTmpRoot
 	}
 	tmpRoot = filepath.Clean(tmpRoot)
@@ -183,7 +199,7 @@ func CLITestTmpRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(normalized, 0o755); err != nil {
+	if err := osMkdirAll(normalized, 0o755); err != nil {
 		return "", xfmt.Errorf("create CLI test tmp root: %w", err)
 	}
 	return normalized, nil
@@ -197,7 +213,7 @@ func ResolveCLITestingPkgCache(tmpRoot string) (string, error) {
 		return "", err
 	}
 	pkgCache := filepath.Join(normalizedTmpRoot, CLITestingPkgCacheDirName, CLITestingPkgName)
-	if err := os.MkdirAll(pkgCache, 0o755); err != nil {
+	if err := osMkdirAll(pkgCache, 0o755); err != nil {
 		return "", xfmt.Errorf("create CLI testing pkg cache: %w", err)
 	}
 	return pkgCache, nil
@@ -211,21 +227,21 @@ func EnsureCLITestingPkgLink(choysumHome, pkgCache string) error {
 	if choysumHome == "" || pkgCache == "" {
 		return nil
 	}
-	absCache, err := filepath.Abs(pkgCache)
+	absCache, err := filepathAbs(pkgCache)
 	if err != nil {
 		return xfmt.Errorf("abs pkg cache: %w", err)
 	}
-	if err := os.MkdirAll(absCache, 0o755); err != nil {
+	if err := osMkdirAll(absCache, 0o755); err != nil {
 		return xfmt.Errorf("create pkg cache: %w", err)
 	}
-	if err := os.MkdirAll(choysumHome, 0o755); err != nil {
+	if err := osMkdirAll(choysumHome, 0o755); err != nil {
 		return xfmt.Errorf("create choysum home: %w", err)
 	}
 
 	linkPath := filepath.Join(choysumHome, CLITestingPkgName)
-	if st, err := os.Lstat(linkPath); err == nil {
+	if st, err := osLstat(linkPath); err == nil {
 		if st.Mode()&os.ModeSymlink != 0 {
-			target, readErr := os.Readlink(linkPath)
+			target, readErr := osReadlink(linkPath)
 			if readErr == nil {
 				if !filepath.IsAbs(target) {
 					target = filepath.Join(filepath.Dir(linkPath), target)
@@ -234,18 +250,18 @@ func EnsureCLITestingPkgLink(choysumHome, pkgCache string) error {
 					return nil
 				}
 			}
-			if err := os.Remove(linkPath); err != nil {
+			if err := osRemove(linkPath); err != nil {
 				return xfmt.Errorf("replace pkg symlink: %w", err)
 			}
 		} else if st.IsDir() {
 			if err := mergeDirInto(linkPath, absCache); err != nil {
 				return xfmt.Errorf("migrate pkg dir into cache: %w", err)
 			}
-			if err := os.RemoveAll(linkPath); err != nil {
+			if err := osRemoveAll(linkPath); err != nil {
 				return xfmt.Errorf("replace pkg dir: %w", err)
 			}
 		} else {
-			if err := os.Remove(linkPath); err != nil {
+			if err := osRemove(linkPath); err != nil {
 				return xfmt.Errorf("replace pkg path: %w", err)
 			}
 		}
@@ -253,7 +269,7 @@ func EnsureCLITestingPkgLink(choysumHome, pkgCache string) error {
 		return xfmt.Errorf("stat pkg path: %w", err)
 	}
 
-	if err := os.Symlink(absCache, linkPath); err != nil {
+	if err := osSymlink(absCache, linkPath); err != nil {
 		return xfmt.Errorf("link %s -> %s: %w", linkPath, absCache, err)
 	}
 	return nil
@@ -279,14 +295,14 @@ func LinkCLITestingPkgCache(choysumHome, tmpRoot string) error {
 // (e.g. esm/, types/) are not skipped wholesale. Falls back to copy+remove when
 // os.Rename fails (e.g. EXDEV across filesystems).
 func mergeDirInto(src, dst string) error {
-	entries, err := os.ReadDir(src)
+	entries, err := osReadDir(src)
 	if err != nil {
 		return err
 	}
 	for _, entry := range entries {
 		from := filepath.Join(src, entry.Name())
 		to := filepath.Join(dst, entry.Name())
-		st, err := os.Lstat(to)
+		st, err := osLstat(to)
 		if err == nil {
 			if entry.IsDir() && st.IsDir() {
 				if err := mergeDirInto(from, to); err != nil {
@@ -297,7 +313,7 @@ func mergeDirInto(src, dst string) error {
 		} else if !os.IsNotExist(err) {
 			return err
 		}
-		if err := os.Rename(from, to); err != nil {
+		if err := osRename(from, to); err != nil {
 			if err := copyAndRemove(from, to); err != nil {
 				return err
 			}
@@ -311,26 +327,26 @@ func copyAndRemove(from, to string) error {
 	if err := copyPath(from, to); err != nil {
 		return err
 	}
-	return os.RemoveAll(from)
+	return osRemoveAll(from)
 }
 
 func copyPath(from, to string) error {
-	info, err := os.Lstat(from)
+	info, err := osLstat(from)
 	if err != nil {
 		return err
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		target, err := os.Readlink(from)
+		target, err := osReadlink(from)
 		if err != nil {
 			return err
 		}
-		return os.Symlink(target, to)
+		return osSymlink(target, to)
 	}
 	if info.IsDir() {
-		if err := os.MkdirAll(to, info.Mode().Perm()); err != nil {
+		if err := osMkdirAll(to, info.Mode().Perm()); err != nil {
 			return err
 		}
-		entries, err := os.ReadDir(from)
+		entries, err := osReadDir(from)
 		if err != nil {
 			return err
 		}
@@ -357,7 +373,7 @@ func copyFile(from, to string, perm os.FileMode) error {
 	}
 	defer func() { _ = out.Close() }()
 
-	if _, err := io.Copy(out, in); err != nil {
+	if _, err := ioCopy(out, in); err != nil {
 		return err
 	}
 	return out.Close()
@@ -371,7 +387,7 @@ func ResolveCLITestingRunHome(ctx context.Context, workspaceRoot string, tmpRoot
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(home, 0o755); err != nil {
+	if err := osMkdirAll(home, 0o755); err != nil {
 		return "", xfmt.Errorf("create CLI testing run home: %w", err)
 	}
 	if err := LinkCLITestingPkgCache(home, tmpRoot); err != nil {

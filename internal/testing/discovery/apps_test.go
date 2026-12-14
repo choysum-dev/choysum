@@ -166,6 +166,82 @@ func TestResolveTestApps(t *testing.T) {
 			t.Fatalf("expected read modules dir error, got %v", err)
 		}
 	})
+
+	t.Run("single app propagates backend walk errors", func(t *testing.T) {
+		blocked := filepath.Join(modulesPath, "auth", "service", "blocked")
+		if err := os.MkdirAll(blocked, 0o755); err != nil {
+			t.Fatalf("mkdir blocked: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(blocked, "x.test.ts"), []byte(""), 0o644); err != nil {
+			t.Fatalf("write blocked test: %v", err)
+		}
+		if err := os.Chmod(blocked, 0o000); err != nil {
+			t.Fatalf("chmod blocked: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+
+		_, err := ResolveTestApps(runtimeScope, "auth", true, false)
+		if err == nil {
+			t.Fatal("expected backend walk error")
+		}
+	})
+
+	t.Run("single app propagates frontend walk errors", func(t *testing.T) {
+		blocked := filepath.Join(modulesPath, "partner", "web", "blocked")
+		if err := os.MkdirAll(blocked, 0o755); err != nil {
+			t.Fatalf("mkdir blocked: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(blocked, "x.spec.ts"), []byte(""), 0o644); err != nil {
+			t.Fatalf("write blocked test: %v", err)
+		}
+		if err := os.Chmod(blocked, 0o000); err != nil {
+			t.Fatalf("chmod blocked: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(blocked, 0o755) })
+
+		_, err := ResolveTestApps(runtimeScope, "partner", false, true)
+		if err == nil {
+			t.Fatal("expected frontend walk error")
+		}
+	})
+
+	t.Run("all propagates backend and frontend walk errors", func(t *testing.T) {
+		// Use an app name that sorts before others so "all" hits the walk error
+		// before discovering apps that already have readable tests.
+		beBlocked := filepath.Join(modulesPath, "aaa_be_err", "service", "blocked-all")
+		if err := os.MkdirAll(beBlocked, 0o755); err != nil {
+			t.Fatalf("mkdir be blocked: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(beBlocked, "x.test.ts"), []byte(""), 0o644); err != nil {
+			t.Fatalf("write be blocked: %v", err)
+		}
+		if err := os.Chmod(beBlocked, 0o000); err != nil {
+			t.Fatalf("chmod be blocked: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(beBlocked, 0o755) })
+
+		_, err := ResolveTestApps(runtimeScope, "all", true, false)
+		if err == nil {
+			t.Fatal("expected all backend walk error")
+		}
+
+		feBlocked := filepath.Join(modulesPath, "aaa_fe_err", "web", "blocked-all")
+		if err := os.MkdirAll(feBlocked, 0o755); err != nil {
+			t.Fatalf("mkdir fe blocked: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(feBlocked, "x.spec.ts"), []byte(""), 0o644); err != nil {
+			t.Fatalf("write fe blocked: %v", err)
+		}
+		if err := os.Chmod(feBlocked, 0o000); err != nil {
+			t.Fatalf("chmod fe blocked: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(feBlocked, 0o755) })
+
+		_, err = ResolveTestApps(runtimeScope, "all", false, true)
+		if err == nil {
+			t.Fatal("expected all frontend walk error")
+		}
+	})
 }
 
 func TestHasAnyBackendTests(t *testing.T) {

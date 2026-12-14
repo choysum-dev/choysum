@@ -79,6 +79,18 @@ func TestRunOneAppFrontendTests_CanceledContext(t *testing.T) {
 	}
 }
 
+func TestRunOneAppFrontendTests_NilContext(t *testing.T) {
+	repoRoot := t.TempDir()
+	// No FE tests under the app → QJS path returns quickly after nil-context normalization.
+	failed, err := RunOneAppFrontendTests(nil, repoRoot, "empty_app", "", "", false, false, false, false, "", 0, 0, 0, 0, t.TempDir(), false)
+	if err != nil {
+		t.Fatalf("nil context should be normalized, got %v", err)
+	}
+	if failed {
+		t.Fatal("expected no failure for empty app")
+	}
+}
+
 func TestSanitizeFrontendAppToken(t *testing.T) {
 	if got := sanitizeFrontendAppToken("a/b c"); got != "a_b_c" {
 		t.Fatalf("got %q", got)

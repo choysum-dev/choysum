@@ -16,6 +16,9 @@ func TestMessages(t *testing.T) {
 		if got := PrefixForCommand("", "invalid runtime options"); got != "command: invalid runtime options" {
 			t.Fatalf("PrefixForCommand(empty command) = %q", got)
 		}
+		if got := PrefixForCommand("unit", "   "); got != "unit" {
+			t.Fatalf("PrefixForCommand(blank message) = %q, want unit", got)
+		}
 	})
 
 	t.Run("runtime options message", func(t *testing.T) {

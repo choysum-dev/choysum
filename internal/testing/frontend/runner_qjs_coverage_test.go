@@ -227,6 +227,19 @@ func TestEvalChoysumTestRunBranches(t *testing.T) {
 	if _, err := evalChoysumTestRun(context.Background(), engine, ""); err == nil || !strings.Contains(err.Error(), "no report") {
 		t.Fatalf("null report: %v", err)
 	}
+
+	// Bypass the JS JSON.stringify guard so the Go empty-report check runs.
+	v = qjs.Ctx.Eval(`
+globalThis.JSON.stringify = () => "undefined";
+globalThis.__choysum_test_run__ = async () => ({ ok: true });
+`)
+	if v.IsException() {
+		t.Fatal(qjs.Ctx.Exception())
+	}
+	v.Free()
+	if _, err := evalChoysumTestRun(context.Background(), engine, ""); err == nil || !strings.Contains(err.Error(), "no report") {
+		t.Fatalf("go-side empty report: %v", err)
+	}
 }
 
 func TestEvalChoysumTestRun_TimeoutInterrupts(t *testing.T) {
@@ -322,6 +335,16 @@ func TestRunFrontendQJS_ErrorSeams(t *testing.T) {
 		t.Cleanup(func() { discoverFrontendTestsQJS = prev })
 		if _, err := RunFrontendQJS(context.Background(), QJSRunOptions{RepoRoot: repo, App: "x", TmpRoot: t.TempDir()}); err == nil {
 			t.Fatal("discover")
+		}
+	})
+
+	t.Run("discover empty", func(t *testing.T) {
+		prev := discoverFrontendTestsQJS
+		discoverFrontendTestsQJS = func(string, string) ([]string, error) { return nil, nil }
+		t.Cleanup(func() { discoverFrontendTestsQJS = prev })
+		failed, err := RunFrontendQJS(context.Background(), QJSRunOptions{RepoRoot: repo, App: "empty", TmpRoot: t.TempDir()})
+		if err != nil || failed {
+			t.Fatalf("empty discover: failed=%v err=%v", failed, err)
 		}
 	})
 
