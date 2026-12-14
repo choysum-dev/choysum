@@ -64,7 +64,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users',
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
@@ -73,7 +73,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users/:id',
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {
@@ -82,7 +82,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users/new',
     name: 'UserCreate',
     component: () => import('../pages/User.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.User',},
   }),
 

@@ -81,12 +81,19 @@ describe('auth list views action wiring', () => {
     // so route mutations cannot leak across mounts.
     const cases: Array<{
       Comp: unknown;
-      actions: { create: any; delete: any };
+      actions: { create: any; delete: any; restore?: any };
       model: string;
       path: string;
       props?: Record<string, unknown>;
+      expectRestore?: boolean;
     }> = [
-      { Comp: UserListView, actions: userActions as any, model: 'auth.User', path: '/auth/users' },
+      {
+        Comp: UserListView,
+        actions: userActions as any,
+        model: 'auth.User',
+        path: '/auth/users',
+        expectRestore: true,
+      },
       { Comp: RoleListView, actions: roleActions as any, model: 'auth.Role', path: '/auth/roles' },
       {
         Comp: SessionListView,
@@ -103,7 +110,7 @@ describe('auth list views action wiring', () => {
       },
     ];
 
-    for (const { Comp, actions, model, path, props } of cases) {
+    for (const { Comp, actions, model, path, props, expectRestore } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
         const pinia = createPinia();
@@ -133,6 +140,9 @@ describe('auth list views action wiring', () => {
         expect(capture.actionIds).not.toBeUndefined();
         expect(capture.actionIds?.create).toBe(actions.create);
         expect(capture.actionIds?.delete).toBe(actions.delete);
+        if (expectRestore) {
+          expect(capture.actionIds?.restore).toBe(actions.restore);
+        }
         mounted.unmount();
         mounted = null;
       } finally {

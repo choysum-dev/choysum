@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :action-ids="{ create: userActions.create, delete: userActions.delete }"
+    :action-ids="{ create: userActions.create, delete: userActions.delete, restore: userActions.restore }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
