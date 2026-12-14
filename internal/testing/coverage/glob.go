@@ -106,7 +106,7 @@ func pathMatchesAnyGlob(path string, globs []string) bool {
 	return false
 }
 
-// defaultCoverageExcludes mirrors nycCommonArgs defaults.
+// defaultCoverageExcludes mirrors nycCommonArgs defaults, plus toolchain hosts.
 func defaultCoverageExcludes() []string {
 	return []string{
 		"**/*.test.ts",
@@ -114,6 +114,8 @@ func defaultCoverageExcludes() []string {
 		"**/.choysum/**",
 		"**/dist/**",
 		"**/node_modules/**",
+		// FE Vue mount / unit / e2e / rpc host scripts and generate dist sources.
+		"pkg/jsengine/scripts/**",
 	}
 }
 

@@ -48,6 +48,9 @@ ignore:
   - "**/*.pb.go"
   # go generate output (also stripped from CI coverprofiles before upload).
   - "pkg/jsengine/scripts/choysummount/vue_version.go"
+  # JS engine host/runtime + generate dist under pkg/jsengine/scripts
+  # (not modules product surface; Go coverprofiles never include these).
+  - "pkg/jsengine/scripts/**/*.js"
   - "**/*_test.go"
   - "**/*.spec.ts"
   - "**/*.test.ts"
