@@ -1789,7 +1789,7 @@ msgstr "已选"
 #: web/components/layout/ChoyChatPanel.vue:406
 msgctxt "web/components/layout/ChoyChatPanel"
 msgid "Showing up to 200 members"
-msgstr ""
+msgstr "最多显示 200 名成员"
 
 #: web/components/layout/ChoyChatPanel.vue:200
 msgctxt "web/components/layout/ChoyChatPanel"
