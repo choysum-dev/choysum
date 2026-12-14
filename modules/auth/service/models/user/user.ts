@@ -612,7 +612,7 @@ export default class User extends AttachmentOwnerMixin {
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
     if (passwordWire) {
-      let normalizedPassword = passwordWire;
+      let normalizedPassword: string;
       try {
         normalizedPassword = normalizeWirePassword(passwordWire);
       } catch {
@@ -642,7 +642,7 @@ export default class User extends AttachmentOwnerMixin {
           }
           const rest = { ...raw };
           delete rest.Password;
-          const preparedRest = prepareUserUpdateWriteValues(rest, usernameHint || undefined);
+          const preparedRest = prepareUserUpdateWriteValues(rest, undefined);
           const identityRest = preparedRest.values as Record<string, unknown>;
           if (
             identityRest.Username !== undefined ||
