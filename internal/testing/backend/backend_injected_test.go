@@ -12,18 +12,23 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	_ "github.com/choysum-dev/choysum/internal/defaultengine"
 	_ "github.com/choysum-dev/choysum/internal/defaultjsexecutor"
+	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/internal/module/lifecycle"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type failRunScope struct {
@@ -1280,6 +1285,604 @@ func TestStartInProcessGrpcHarnessErrorBranches(t *testing.T) {
 		}
 		if err == nil || !strings.Contains(err.Error(), "start runtime executor") || !strings.Contains(err.Error(), "runtime load fail") {
 			t.Fatalf("expected wrapped runtime start error, got %v", err)
+		}
+	})
+}
+
+func backendEchoServiceDesc(sawDialer *atomic.Bool) *grpc.ServiceDesc {
+	return &grpc.ServiceDesc{
+		ServiceName: "backendtest.Echo",
+		HandlerType: (*any)(nil),
+		Methods: []grpc.MethodDesc{{
+			MethodName: "Ping",
+			Handler: func(_ any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+				in := new(emptypb.Empty)
+				if err := dec(in); err != nil {
+					return nil, err
+				}
+				handler := func(ctx context.Context, _ any) (any, error) {
+					_, ok := client.ServiceDialerFromContext(ctx)
+					sawDialer.Store(ok)
+					return &emptypb.Empty{}, nil
+				}
+				if interceptor == nil {
+					return handler(ctx, in)
+				}
+				return interceptor(ctx, in, &grpc.UnaryServerInfo{FullMethod: "/backendtest.Echo/Ping"}, handler)
+			},
+		}},
+	}
+}
+
+func newHarnessTestScope(t *testing.T, mode string, dist string) *testStubScope {
+	t.Helper()
+	engineName := testEngineName(t, "harness-"+mode)
+	registerTestJsEngineFactory(engineName, func() (jsengine.JsEngine, error) {
+		return &testNoopJsEngine{}, nil
+	})
+	return &testStubScope{ctx: context.Background(), cfg: &config.Config{
+		ModulesPath: t.TempDir(),
+		DistPath:    dist,
+		Server:      &config.ServerConfig{JsEngineFactory: engineName},
+		Compile:     &config.CompileConfig{BundleMode: mode},
+	}}
+}
+
+func mkdirAllOrFatal(t *testing.T, paths ...string) {
+	t.Helper()
+	for _, p := range paths {
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatalf("mkdir %s: %v", p, err)
+		}
+	}
+}
+
+func writeFileOrFatal(t *testing.T, path string, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("mkdir %s: %v", filepath.Dir(path), err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
+}
+
+// newBundleHarnessDist lays out dist/bundles/index.js plus an api root holding a
+// stray file, an app without protos, and an app with protos.
+func newBundleHarnessDist(t *testing.T) (string, string) {
+	t.Helper()
+	dist := filepath.Join(t.TempDir(), "dist")
+	writeFileOrFatal(t, filepath.Join(dist, "bundles", "index.js"), "// bundle")
+	apiRoot := config.APIRootFromDist(dist)
+	writeFileOrFatal(t, filepath.Join(apiRoot, "README.txt"), "x")
+	mkdirAllOrFatal(t, filepath.Join(apiRoot, "noproto"), config.APIAppProtoDir(dist, "auth"))
+	return dist, apiRoot
+}
+
+func TestStartInProcessGrpcHarnessServesRegisteredServices(t *testing.T) {
+	oldNewHarnessService := newHarnessServiceHook
+	t.Cleanup(func() { newHarnessServiceHook = oldNewHarnessService })
+
+	t.Run("application mode registers descs and serves through shared dialer", func(t *testing.T) {
+		dist := t.TempDir()
+		writeFileOrFatal(t, filepath.Join(dist, "apps", "README.txt"), "x")
+		mkdirAllOrFatal(t, filepath.Join(dist, "apps", "auth"))
+		var sawDialer atomic.Bool
+		var names []string
+		newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+			names = append(names, name)
+			return &harnessStubService{name: name, descs: []*grpc.ServiceDesc{backendEchoServiceDesc(&sawDialer)}}, nil
+		}
+
+		h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, "application", dist))
+		if err != nil {
+			t.Fatalf("startInProcessGrpcHarness: %v", err)
+		}
+		defer h.Close()
+		if strings.Join(names, ",") != "auth,auth" {
+			t.Fatalf("expected only app dirs to create services, got %v", names)
+		}
+
+		cc, err := h.serviceDialer(context.Background(), "backendtest.Echo")
+		if err != nil || cc == nil {
+			t.Fatalf("serviceDialer: cc=%v err=%v", cc, err)
+		}
+		again, err := h.serviceDialer(context.Background(), "other")
+		if err != nil || again != cc {
+			t.Fatalf("expected cached conn, got %v err=%v", again, err)
+		}
+		if err := cc.Invoke(context.Background(), "/backendtest.Echo/Ping", &emptypb.Empty{}, &emptypb.Empty{}); err != nil {
+			t.Fatalf("Invoke: %v", err)
+		}
+		if !sawDialer.Load() {
+			t.Fatal("expected server interceptor to inject service dialer")
+		}
+		h.Close()
+		if h.conn != nil {
+			t.Fatal("expected Close to drop client conn")
+		}
+	})
+
+	t.Run("bundle mode registers only api apps with protos", func(t *testing.T) {
+		dist, _ := newBundleHarnessDist(t)
+		var sawDialer atomic.Bool
+		var names []string
+		newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+			names = append(names, name)
+			return &harnessStubService{name: name, descs: []*grpc.ServiceDesc{backendEchoServiceDesc(&sawDialer)}}, nil
+		}
+
+		h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, "bundle", dist))
+		if err != nil {
+			t.Fatalf("startInProcessGrpcHarness: %v", err)
+		}
+		h.Close()
+		if strings.Join(names, ",") != "auth,auth" {
+			t.Fatalf("expected bundle service and registration for auth only, got %v", names)
+		}
+	})
+
+	t.Run("auth enabled harness with nil context closes authenticator", func(t *testing.T) {
+		authType := testEngineName(t, "auth")
+		closed := false
+		auth.Register(authType, func(scope.Scope) (auth.Authenticator, error) {
+			return &closeTrackingAuthenticator{closed: &closed}, nil
+		})
+		newHarnessServiceHook = oldNewHarnessService
+		runtimeScope := newHarnessTestScope(t, "application", t.TempDir())
+		mkdirAllOrFatal(t, filepath.Join(runtimeScope.cfg.DistPath, "apps"))
+		runtimeScope.cfg.Auth = &config.AuthConfig{Enabled: true, Type: authType}
+
+		var nilCtx context.Context
+		h, err := startInProcessGrpcHarness(nilCtx, runtimeScope)
+		if err != nil {
+			t.Fatalf("startInProcessGrpcHarness: %v", err)
+		}
+		if h.authenticator == nil {
+			t.Fatal("expected authenticator on harness")
+		}
+		h.Close()
+		if !closed || h.authenticator != nil {
+			t.Fatalf("expected Close to close and drop authenticator, closed=%v", closed)
+		}
+	})
+
+	t.Run("dial error is cached", func(t *testing.T) {
+		prevDial := backendGrpcDialContext
+		t.Cleanup(func() { backendGrpcDialContext = prevDial })
+		dialCalls := 0
+		backendGrpcDialContext = func(context.Context, string, ...grpc.DialOption) (*grpc.ClientConn, error) {
+			dialCalls++
+			return nil, errors.New("dial boom")
+		}
+		newHarnessServiceHook = oldNewHarnessService
+		runtimeScope := newHarnessTestScope(t, "application", t.TempDir())
+		mkdirAllOrFatal(t, filepath.Join(runtimeScope.cfg.DistPath, "apps"))
+
+		h, err := startInProcessGrpcHarness(context.Background(), runtimeScope)
+		if err != nil {
+			t.Fatalf("startInProcessGrpcHarness: %v", err)
+		}
+		defer h.Close()
+		for i := 0; i < 2; i++ {
+			if _, err := h.serviceDialer(context.Background(), "x"); err == nil || !strings.Contains(err.Error(), "dial boom") {
+				t.Fatalf("serviceDialer call %d: want dial boom, got %v", i, err)
+			}
+		}
+		if dialCalls != 1 {
+			t.Fatalf("expected dial error cached after first attempt, dial calls = %d", dialCalls)
+		}
+	})
+}
+
+type closeTrackingAuthenticator struct {
+	fakeAuthenticator
+	closed *bool
+}
+
+func (a *closeTrackingAuthenticator) Close() error {
+	*a.closed = true
+	return nil
+}
+
+func TestStartInProcessGrpcHarnessRegistrationErrors(t *testing.T) {
+	oldNewHarnessService := newHarnessServiceHook
+	t.Cleanup(func() { newHarnessServiceHook = oldNewHarnessService })
+
+	t.Run("dedupe init scripts conflict is wrapped", func(t *testing.T) {
+		dist := t.TempDir()
+		mkdirAllOrFatal(t, filepath.Join(dist, "apps", "auth"))
+		newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+			return &harnessStubService{name: name, scripts: []*jsengine.JsScript{
+				{FileName: "dup.js", Content: "1"},
+				{FileName: "dup.js", Content: "2"},
+			}}, nil
+		}
+		h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, "application", dist))
+		if h != nil || err == nil || !strings.Contains(err.Error(), "dedupe init scripts") {
+			t.Fatalf("expected dedupe error, h=%v err=%v", h, err)
+		}
+	})
+
+	t.Run("application mode apps dir removed before registration", func(t *testing.T) {
+		dist := t.TempDir()
+		appsDir := filepath.Join(dist, "apps")
+		mkdirAllOrFatal(t, filepath.Join(appsDir, "auth"))
+		newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+			_ = os.RemoveAll(appsDir)
+			return &harnessStubService{name: name}, nil
+		}
+		h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, "application", dist))
+		if h != nil || err == nil || !strings.Contains(err.Error(), "read apps dist dir") {
+			t.Fatalf("expected second read apps dir error, h=%v err=%v", h, err)
+		}
+	})
+
+	t.Run("bundle mode api root removed before registration", func(t *testing.T) {
+		dist, apiRoot := newBundleHarnessDist(t)
+		newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+			_ = os.RemoveAll(apiRoot)
+			return &harnessStubService{name: name}, nil
+		}
+		h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, "bundle", dist))
+		if h != nil || err == nil || !strings.Contains(err.Error(), "read api root dir") {
+			t.Fatalf("expected second read api root error, h=%v err=%v", h, err)
+		}
+	})
+
+	for _, mode := range []string{"application", "bundle"} {
+		t.Run(mode+" mode registration create service error", func(t *testing.T) {
+			var dist string
+			if mode == "application" {
+				dist = t.TempDir()
+				mkdirAllOrFatal(t, filepath.Join(dist, "apps", "auth"))
+			} else {
+				dist, _ = newBundleHarnessDist(t)
+			}
+			calls := 0
+			newHarnessServiceHook = func(_ scope.Scope, name string, _ jsexecutor.JsExecutor, _ string) (harnessService, error) {
+				calls++
+				if calls == 1 {
+					return &harnessStubService{name: name}, nil
+				}
+				return nil, errors.New("register create boom")
+			}
+			h, err := startInProcessGrpcHarness(context.Background(), newHarnessTestScope(t, mode, dist))
+			if h != nil || err == nil || !strings.Contains(err.Error(), "create service auth") || !strings.Contains(err.Error(), "register create boom") {
+				t.Fatalf("expected registration create error, h=%v err=%v", h, err)
+			}
+		})
+	}
+}
+
+type funcUnitAppInstaller func(ctx context.Context, req lifecycle.InstallRequest) error
+
+func (f funcUnitAppInstaller) Install(ctx context.Context, req lifecycle.InstallRequest) error {
+	return f(ctx, req)
+}
+
+type callbackBundler struct {
+	onBundle      func() error
+	onBundleToDir func() error
+}
+
+func (b *callbackBundler) Bundle() (*module.BuildResult, error) {
+	if b.onBundle != nil {
+		return &module.BuildResult{}, b.onBundle()
+	}
+	return &module.BuildResult{}, nil
+}
+
+func (b *callbackBundler) BundleToDirCtx(context.Context, string) (*module.BuildResult, error) {
+	if b.onBundleToDir != nil {
+		return &module.BuildResult{}, b.onBundleToDir()
+	}
+	return &module.BuildResult{}, nil
+}
+
+type testCallbackLoadJsEngine struct {
+	testReportJsEngine
+	onLoad func()
+}
+
+func (e *testCallbackLoadJsEngine) Load(_ []*jsengine.JsScript) error {
+	if e.onLoad != nil {
+		e.onLoad()
+	}
+	return nil
+}
+
+func saveRunOneAppBackendHooks(t *testing.T) {
+	t.Helper()
+	oldMake := makeTestScopeHook
+	oldExec := newCompilerExecutorHook
+	oldStartHarness := startInProcessGrpcHarnessHook
+	oldPrepare := prepareBackendHook
+	oldExecute := executeBackendHook
+	oldInstaller := newUnitAppInstallerHook
+	oldPreflight := preflightCoverageHook
+	oldBuilder := newBackendBuilderHook
+	oldAPIRoot := backendAPIRootFromDist
+	t.Cleanup(func() {
+		makeTestScopeHook = oldMake
+		newCompilerExecutorHook = oldExec
+		startInProcessGrpcHarnessHook = oldStartHarness
+		prepareBackendHook = oldPrepare
+		executeBackendHook = oldExecute
+		newUnitAppInstallerHook = oldInstaller
+		preflightCoverageHook = oldPreflight
+		newBackendBuilderHook = oldBuilder
+		backendAPIRootFromDist = oldAPIRoot
+	})
+	newCompilerExecutorHook = func(scope.Scope) (jsexecutor.JsExecutor, error) { return nil, nil }
+	executeBackendHook = func(context.Context, scope.Scope, string, string, bool) (any, error) {
+		return map[string]any{"total": 0, "passed": 0, "failed": 0, "cases": []any{}}, nil
+	}
+}
+
+func useTestScope(runtimeScope scope.Scope) {
+	makeTestScopeHook = func(context.Context, scope.Scope, string, string, string, string, bool) (scope.Scope, func(), error) {
+		return runtimeScope, func() {}, nil
+	}
+}
+
+func TestRunOneAppBackendTestsEarlyReturnBranches(t *testing.T) {
+	saveRunOneAppBackendHooks(t)
+
+	t.Run("nil context defaults to background", func(t *testing.T) {
+		makeTestScopeHook = func(ctx context.Context, _ scope.Scope, _ string, _ string, _ string, _ string, _ bool) (scope.Scope, func(), error) {
+			if ctx == nil {
+				t.Fatal("expected non-nil context")
+			}
+			return nil, func() {}, errors.New("stop")
+		}
+		var nilCtx context.Context
+		if _, err := RunOneAppBackendTests(nilCtx, nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false); err == nil || err.Error() != "stop" {
+			t.Fatalf("expected stop error, got %v", err)
+		}
+	})
+
+	t.Run("coverage preflight error is returned", func(t *testing.T) {
+		prepareBackendHook = nil
+		preflightCoverageHook = func(string) error { return errors.New("preflight boom") }
+		failed, err := RunOneAppBackendTests(context.Background(), nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, true)
+		if failed || err == nil || err.Error() != "preflight boom" {
+			t.Fatalf("expected preflight error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("api root guard rejects filesystem root", func(t *testing.T) {
+		useTestScope(&testStubScope{ctx: context.Background(), cfg: &config.Config{DistPath: filepath.Join(t.TempDir(), "dist")}})
+		backendAPIRootFromDist = func(string) string { return string(filepath.Separator) }
+		failed, err := RunOneAppBackendTests(context.Background(), nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		backendAPIRootFromDist = config.APIRootFromDist
+		if failed || err == nil || !strings.Contains(err.Error(), "invalid api root for backend tests") {
+			t.Fatalf("expected invalid api root error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("api root reset error is wrapped", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("permission bits are ignored for root")
+		}
+		dist := filepath.Join(t.TempDir(), "dist")
+		apiRoot := config.APIRootFromDist(dist)
+		writeFileOrFatal(t, filepath.Join(apiRoot, "auth", "proto", "a.proto"), "syntax")
+		if err := os.Chmod(apiRoot, 0o555); err != nil {
+			t.Fatalf("chmod api root: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(apiRoot, 0o755) })
+		useTestScope(&testStubScope{ctx: context.Background(), cfg: &config.Config{DistPath: dist}})
+
+		failed, err := RunOneAppBackendTests(context.Background(), nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		if failed || err == nil || !strings.Contains(err.Error(), "reset runtime api root") {
+			t.Fatalf("expected reset api root error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("compiler executor is stopped when default prepare sees cancellation", func(t *testing.T) {
+		engineName := testEngineName(t, "compiler")
+		registerTestJsEngineFactory(engineName, func() (jsengine.JsEngine, error) { return &testNoopJsEngine{}, nil })
+		runtimeScope := &testStubScope{ctx: context.Background(), cfg: &config.Config{
+			DistPath: filepath.Join(t.TempDir(), "dist"),
+			Server:   &config.ServerConfig{JsEngineFactory: engineName},
+		}}
+		ctx, cancel := context.WithCancel(context.Background())
+		makeTestScopeHook = func(context.Context, scope.Scope, string, string, string, string, bool) (scope.Scope, func(), error) {
+			cancel()
+			return runtimeScope, func() {}, nil
+		}
+		newCompilerExecutorHook = newCompilerExecutor
+		prepareBackendHook = nil
+
+		failed, err := RunOneAppBackendTests(ctx, nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		newCompilerExecutorHook = func(scope.Scope) (jsexecutor.JsExecutor, error) { return nil, nil }
+		if failed || !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected canceled default prepare, failed=%v err=%v", failed, err)
+		}
+	})
+}
+
+func TestRunOneAppBackendTestsDefaultPrepareBranches(t *testing.T) {
+	saveRunOneAppBackendHooks(t)
+	prepareBackendHook = nil
+	preflightCoverageHook = func(string) error { return nil }
+
+	newScope := func(t *testing.T) *testStubScope {
+		t.Helper()
+		modulesPath := t.TempDir()
+		writeFileOrFatal(t, filepath.Join(modulesPath, "auth", "service", "index.ts"), "export {}")
+		writeFileOrFatal(t, filepath.Join(modulesPath, "auth", "service", "a.test.ts"), "test")
+		return &testStubScope{ctx: context.Background(), cfg: &config.Config{
+			ModulesPath: modulesPath,
+			DistPath:    filepath.Join(t.TempDir(), "dist"),
+			TmpPath:     filepath.Join(t.TempDir(), "tmp-root"),
+			Compile:     &config.CompileConfig{BundleMode: "bundle"},
+		}}
+	}
+	okInstaller := func(scope.Scope, jsexecutor.JsExecutor) unitAppInstaller {
+		return funcUnitAppInstaller(func(context.Context, lifecycle.InstallRequest) error { return nil })
+	}
+	useBundler := func(b *callbackBundler) {
+		newBackendBuilderHook = func(scope.Scope, jsexecutor.JsExecutor, *meta.Module, string, string, string) any { return b }
+	}
+	run := func(ctx context.Context, keep bool, coverage bool) (bool, error) {
+		return RunOneAppBackendTests(ctx, nil, "auth", t.TempDir(), "sqlite", "", "", keep, "", "", false, coverage)
+	}
+
+	t.Run("cancellation after install is returned from transaction", func(t *testing.T) {
+		useTestScope(newScope(t))
+		ctx, cancel := context.WithCancel(context.Background())
+		newUnitAppInstallerHook = func(scope.Scope, jsexecutor.JsExecutor) unitAppInstaller {
+			return funcUnitAppInstaller(func(context.Context, lifecycle.InstallRequest) error {
+				cancel()
+				return nil
+			})
+		}
+		if failed, err := run(ctx, false, false); failed || !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected canceled after install, failed=%v err=%v", failed, err)
+		}
+	})
+
+	newUnitAppInstallerHook = okInstaller
+
+	t.Run("missing service entry point", func(t *testing.T) {
+		runtimeScope := newScope(t)
+		_ = os.Remove(filepath.Join(runtimeScope.cfg.ModulesPath, "auth", "service", "index.ts"))
+		useTestScope(runtimeScope)
+		if failed, err := run(context.Background(), false, false); failed || err == nil || !strings.Contains(err.Error(), "manifest not found") {
+			t.Fatalf("expected missing entry error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("service bundle error", func(t *testing.T) {
+		useTestScope(newScope(t))
+		useBundler(&callbackBundler{onBundle: func() error { return errors.New("index boom") }})
+		if failed, err := run(context.Background(), false, false); failed || err == nil || !strings.Contains(err.Error(), "index boom") {
+			t.Fatalf("expected service bundle error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("cancellation after service bundle", func(t *testing.T) {
+		useTestScope(newScope(t))
+		ctx, cancel := context.WithCancel(context.Background())
+		useBundler(&callbackBundler{onBundle: func() error {
+			cancel()
+			return nil
+		}})
+		if failed, err := run(ctx, false, false); failed || !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected canceled after service bundle, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("missing test files", func(t *testing.T) {
+		runtimeScope := newScope(t)
+		_ = os.Remove(filepath.Join(runtimeScope.cfg.ModulesPath, "auth", "service", "a.test.ts"))
+		useTestScope(runtimeScope)
+		useBundler(&callbackBundler{})
+		if failed, err := run(context.Background(), false, false); failed || err == nil || !strings.Contains(err.Error(), "no test files found") {
+			t.Fatalf("expected no test files error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("tests bundle error", func(t *testing.T) {
+		useTestScope(newScope(t))
+		useBundler(&callbackBundler{onBundleToDir: func() error { return errors.New("tests boom") }})
+		if failed, err := run(context.Background(), false, false); failed || err == nil || !strings.Contains(err.Error(), "tests boom") {
+			t.Fatalf("expected tests bundle error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("coverage instrumentation error", func(t *testing.T) {
+		useTestScope(newScope(t))
+		useBundler(&callbackBundler{})
+		if failed, err := run(context.Background(), false, true); failed || err == nil || !strings.Contains(err.Error(), "instrument bundle for coverage") {
+			t.Fatalf("expected instrumentation error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("keep retains generated entry and succeeds", func(t *testing.T) {
+		runtimeScope := newScope(t)
+		useTestScope(runtimeScope)
+		useBundler(&callbackBundler{})
+		if failed, err := run(context.Background(), true, false); failed || err != nil {
+			t.Fatalf("expected success, failed=%v err=%v", failed, err)
+		}
+		genDir, err := backendTestsIndexTmpDir(context.Background(), runtimeScope.cfg.ModulesPath, runtimeScope.cfg.TmpPath, "auth")
+		if err != nil {
+			t.Fatalf("backendTestsIndexTmpDir: %v", err)
+		}
+		if entries, _ := os.ReadDir(genDir); len(entries) != 1 {
+			t.Fatalf("expected kept generated entry in %s, got %d entries", genDir, len(entries))
+		}
+	})
+}
+
+func TestRunOneAppBackendTestsDefaultExecuteBranches(t *testing.T) {
+	saveRunOneAppBackendHooks(t)
+	executeBackendHook = nil
+	startInProcessGrpcHarnessHook = func(context.Context, scope.Scope) (*inProcessGrpcHarness, error) {
+		return &inProcessGrpcHarness{}, nil
+	}
+	okReport := map[string]any{"total": 1, "passed": 1, "failed": 0, "cases": []any{map[string]any{"name": "ok", "ok": true, "durationMs": 1}}}
+
+	t.Run("engine factory error is wrapped", func(t *testing.T) {
+		engineName := testEngineName(t, "factory-err")
+		registerTestJsEngineFactory(engineName, func() (jsengine.JsEngine, error) { return nil, errors.New("factory boom") })
+		useTestScope(&testStubScope{ctx: context.Background(), cfg: &config.Config{
+			DistPath: filepath.Join(t.TempDir(), "dist"),
+			Server:   &config.ServerConfig{JsEngineFactory: engineName},
+		}})
+		prepareBackendHook = func(context.Context, scope.Scope, string, string, bool, jsexecutor.JsExecutor) (func(), error) {
+			return nil, nil
+		}
+		failed, err := RunOneAppBackendTests(context.Background(), nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		if failed || err == nil || !strings.Contains(err.Error(), "create js engine") {
+			t.Fatalf("expected create js engine error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("default bundle mode loads bundles index and tests", func(t *testing.T) {
+		engineName := testEngineName(t, "bundle-ok")
+		registerTestJsEngineFactory(engineName, func() (jsengine.JsEngine, error) { return &testReportJsEngine{result: okReport}, nil })
+		dist := filepath.Join(t.TempDir(), "dist")
+		useTestScope(&testStubScope{ctx: context.Background(), cfg: &config.Config{
+			DistPath: dist,
+			Server:   &config.ServerConfig{JsEngineFactory: engineName},
+			Compile:  &config.CompileConfig{},
+		}})
+		prepareBackendHook = func(context.Context, scope.Scope, string, string, bool, jsexecutor.JsExecutor) (func(), error) {
+			writeFileOrFatal(t, filepath.Join(dist, "bundles", "index.js"), "// bundle")
+			writeFileOrFatal(t, filepath.Join(dist, "bundles", "tests.js"), "// tests")
+			mkdirAllOrFatal(t, config.APIRootFromDist(dist))
+			return nil, nil
+		}
+		failed, err := RunOneAppBackendTests(context.Background(), nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		if failed || err != nil {
+			t.Fatalf("expected bundle mode success, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("cancellation after loading scripts", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		engineName := testEngineName(t, "cancel-load")
+		registerTestJsEngineFactory(engineName, func() (jsengine.JsEngine, error) {
+			return &testCallbackLoadJsEngine{testReportJsEngine: testReportJsEngine{result: okReport}, onLoad: cancel}, nil
+		})
+		dist := filepath.Join(t.TempDir(), "dist")
+		writeFileOrFatal(t, filepath.Join(dist, "apps", "auth", "index.js"), "// app")
+		writeFileOrFatal(t, filepath.Join(dist, "apps", "auth", "tests.js"), "// tests")
+		useTestScope(&testStubScope{ctx: context.Background(), cfg: &config.Config{
+			DistPath: dist,
+			Server:   &config.ServerConfig{JsEngineFactory: engineName},
+			Compile:  &config.CompileConfig{BundleMode: "application"},
+		}})
+		prepareBackendHook = func(context.Context, scope.Scope, string, string, bool, jsexecutor.JsExecutor) (func(), error) {
+			return nil, nil
+		}
+		failed, err := RunOneAppBackendTests(ctx, nil, "auth", t.TempDir(), "sqlite", "", "", false, "", "", false, false)
+		if !failed || !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected canceled after load, failed=%v err=%v", failed, err)
 		}
 	})
 }
