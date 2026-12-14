@@ -5,6 +5,8 @@ package parser
 
 import (
 	"testing"
+
+	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
 func TestCleanVuePath_Residuals(t *testing.T) {
@@ -102,5 +104,69 @@ func TestTsgoConvertLiterals_Residuals(t *testing.T) {
 	}
 	if text, _ := got[3].(string); text != "User.create()" {
 		t.Fatalf("non-literal element = %#v, want User.create()", got[3])
+	}
+}
+
+func TestFindVueChildrenWithSameName_StopsAtMissingParent(t *testing.T) {
+	t.Parallel()
+	results := []*ParserResult{
+		{
+			Path: "/app/child.vue",
+			VueComponent: &meta.Component{
+				Name:    "Chain",
+				Extends: "/app/missing.vue",
+			},
+		},
+	}
+	sorted := findVueChildrenWithSameName(results, "Chain")
+	if len(sorted) != 1 || sorted[0].Path != "/app/child.vue" {
+		t.Fatalf("sorted = %#v", sorted)
+	}
+}
+
+func TestFindVueChildrenWithSameName_WalksToExistingParent(t *testing.T) {
+	t.Parallel()
+	results := []*ParserResult{
+		{Path: "/app/root.vue", VueComponent: &meta.Component{Name: "Chain"}},
+		{Path: "/app/child.vue", VueComponent: &meta.Component{Name: "Chain", Extends: "/app/root.vue"}},
+	}
+	sorted := findVueChildrenWithSameName(results, "Chain")
+	if len(sorted) != 2 || sorted[0].Path != "/app/root.vue" {
+		t.Fatalf("sorted = %#v", sorted)
+	}
+}
+
+func TestFindVueComponentFinalChild_NoSameNameChain(t *testing.T) {
+	t.Parallel()
+	if got := FindVueComponentFinalChild(nil, "/app/importer.vue", "/app/only.vue"); got != "" {
+		t.Fatalf("empty results final child = %q", got)
+	}
+	if got := FindVueComponentFinalChild([]*ParserResult{}, "/app/importer.vue", "/app/missing.vue"); got != "" {
+		t.Fatalf("missing import final child = %q", got)
+	}
+}
+
+func TestFindVueComponentFinalChild_EmptySameNameSlice(t *testing.T) {
+	prev := findVueChildrenWithSameNameFn
+	t.Cleanup(func() { findVueChildrenWithSameNameFn = prev })
+	findVueChildrenWithSameNameFn = func([]*ParserResult, string) []*ParserResult { return nil }
+	results := []*ParserResult{{
+		Path:         "/app/x.vue",
+		VueComponent: &meta.Component{Name: "Solo", Path: "/app/x.vue"},
+	}}
+	if got := FindVueComponentFinalChild(results, "/app/other.vue", "/app/x.vue"); got != "" {
+		t.Fatalf("final = %q", got)
+	}
+}
+
+func TestFindVueChildrenWithSameName_ChildListedBeforeParent(t *testing.T) {
+	t.Parallel()
+	results := []*ParserResult{
+		{Path: "/app/child.vue", VueComponent: &meta.Component{Name: "Chain", Extends: "/app/root.vue"}},
+		{Path: "/app/root.vue", VueComponent: &meta.Component{Name: "Chain"}},
+	}
+	sorted := findVueChildrenWithSameName(results, "Chain")
+	if len(sorted) != 2 || sorted[0].Path != "/app/root.vue" {
+		t.Fatalf("sorted = %#v", sorted)
 	}
 }

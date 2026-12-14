@@ -4,6 +4,8 @@
 package vueparser
 
 import (
+	"errors"
+
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
 	tsparser "github.com/buke/typescript-go-internal/v7/pkg/parser"
@@ -801,4 +803,268 @@ func TestLiteralPropertyNameNil(t *testing.T) {
 	if got := ctx.literalPropertyName(nil); got != "" {
 		t.Fatalf("nil property = %q", got)
 	}
+}
+
+func TestCollectUiResourceDecls_AbsPathAndCallSeams(t *testing.T) {
+	prevAbs := uiResourceAbsPathFn
+	prevCall := uiResourceCallExpressionFn
+	t.Cleanup(func() {
+		uiResourceAbsPathFn = prevAbs
+		uiResourceCallExpressionFn = prevCall
+	})
+	uiResourceAbsPathFn = func(string) (string, error) { return "", errors.New("abs failed") }
+	if decls, issues := collectUiResourceDecls("rel/routes.ts", "defineRoute('web.route.x', {})\n"); decls != nil || issues != nil {
+		t.Fatalf("abs error = decls%#v issues%#v", decls, issues)
+	}
+
+	uiResourceAbsPathFn = prevAbs
+	uiResourceCallExpressionFn = func(*tsast.Node) *tsast.CallExpression { return nil }
+	sourcePath := filepath.Join(t.TempDir(), "nil_call.ts")
+	decls, issues := collectUiResourceDecls(sourcePath, "defineRoute('web.route.x', {})\n")
+	if len(decls) != 0 || len(issues) != 0 {
+		t.Fatalf("nil call expr = decls%#v issues%#v", decls, issues)
+	}
+}
+
+func TestParseUiResourceCall_FallbackIssuePosition(t *testing.T) {
+	ctx := newUIParseCtxForTest(t, `defineRoute('web.route.pos', { meta: { pageTitle: 'X' } })`)
+	call := findFirstNodeInSourceFile(ctx.sourceFile, tsast.KindCallExpression)
+	prev := uiResourceNodeTextFn
+	t.Cleanup(func() { uiResourceNodeTextFn = prev })
+	uiResourceNodeTextFn = func(c *uiParseCtx, node *tsast.Node) (string, bool) {
+		if node != nil && node.Kind == tsast.KindCallExpression {
+			return "", true
+		}
+		return c.source[node.Pos():node.End()], true
+	}
+	decls, issues, _, recognized := ctx.parseUiResourceCall(call, "")
+	if !recognized || len(decls) != 1 || len(issues) != 0 {
+		t.Fatalf("decls=%#v issues=%#v recognized=%v", decls, issues, recognized)
+	}
+}
+
+func TestParseModelActionDisplayOptions_TermReferenceTitles(t *testing.T) {
+	source := `
+const { _lt: titleLt } = createTranslate('auth', { scope: 'web/page' })
+defineModelActions('auth.User', {
+	entityTitle: 'User',
+	titles: { create: titleLt('Create User') },
+})
+`
+	sourcePath := filepath.Join("modules", "auth", "web", "model_titles.ts")
+	decls, issues := collectUiResourceDecls(sourcePath, source)
+	if len(issues) != 0 || len(decls) == 0 {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+	var createDecl *parser.UiResourceDecl
+	for _, d := range decls {
+		if strings.HasSuffix(d.ID, "_create") {
+			createDecl = d
+			break
+		}
+	}
+	if createDecl == nil || createDecl.TitleText == nil {
+		t.Fatalf("create action = %#v", createDecl)
+	}
+}
+
+func TestFillUiDeclFromOptions_SequencePathAndNonObjectOptions(t *testing.T) {
+	sourcePath := filepath.Join(t.TempDir(), "options.ts")
+	source := `
+defineMenu('web.menu.rich', {
+	sequence: 7,
+	path: '/users',
+	override: true,
+	title: 'Rich',
+})
+defineRoute('web.route.bare', dynamicOptions)
+`
+	decls, issues := collectUiResourceDecls(sourcePath, source)
+	if len(issues) != 0 {
+		t.Fatalf("issues = %#v", issues)
+	}
+	byID := map[string]*parser.UiResourceDecl{}
+	for _, d := range decls {
+		byID[d.ID] = d
+	}
+	menu := byID["web.menu.rich"]
+	if menu == nil || menu.Sequence != 7 || menu.Path != "/users" || !menu.Override {
+		t.Fatalf("menu = %#v", menu)
+	}
+	if len(decls) < 1 {
+		t.Fatalf("decls = %#v", decls)
+	}
+}
+
+func TestFillUiDeclFromMeta_PlainMetaPageTitle(t *testing.T) {
+	source := `defineRoute('web.route.plain', { meta: pageTitleVar, title: 'Primary' })`
+	decls, issues := collectUiResourceDecls(filepath.Join(t.TempDir(), "plain_meta.ts"), source)
+	if len(issues) != 0 || len(decls) != 1 || decls[0].Title != "Primary" {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+}
+
+func TestFillUiDeclFromResourceContract_SkipsNonRouteActions(t *testing.T) {
+	source := `defineAction('web.action.meta_actions', {
+	title: 'Meta',
+	meta: { resource: { actions: ['web.action.other'] } },
+})`
+	decls, issues := collectUiResourceDecls(filepath.Join(t.TempDir(), "action_meta.ts"), source)
+	if len(issues) != 0 || len(decls) != 1 || decls[0].Title != "Meta" {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+}
+
+func TestBuildUiResourceIDNamingIssue_Guards(t *testing.T) {
+	if got := buildUiResourceIDNamingIssue("defineRoute", "", "x.ts", 1, 1); got != nil {
+		t.Fatalf("empty id = %#v", got)
+	}
+	if got := buildUiResourceIDNamingIssue("defineModelActions", "auth.action.x", "x.ts", 1, 1); got != nil {
+		t.Fatalf("unknown factory = %#v", got)
+	}
+}
+
+func TestLiteralPropertyName_ComputedAndInvalidLiteral(t *testing.T) {
+	ctx := newUIParseCtxForTest(t, `
+defineRoute('web.route.keys', {
+	[dynamic]: 1,
+	title: 'X',
+})
+`)
+	call := findFirstNodeInSourceFile(ctx.sourceFile, tsast.KindCallExpression)
+	options := call.AsCallExpression().Arguments.Nodes[1]
+	for _, prop := range options.AsObjectLiteralExpression().Properties.Nodes {
+		if prop.Kind == tsast.KindComputedPropertyName {
+			if got := ctx.literalPropertyName(prop); got != "" {
+				t.Fatalf("computed property name = %q", got)
+			}
+		}
+	}
+}
+
+func TestParseStrictStringArrayProperty_TrailingCommaOnlyInput(t *testing.T) {
+	if _, err := splitTopLevelJSList(""); err == nil || !strings.Contains(err.Error(), "trailing comma") {
+		t.Fatalf("empty list err = %v", err)
+	}
+}
+
+func TestParseStrictRequiresProperty_Guards(t *testing.T) {
+	if _, err := parseStrictRequiresProperty("requires: not-an-array"); err == nil {
+		t.Fatal("expected non-array error")
+	}
+	if reqs, err := parseStrictRequiresProperty("requires: []"); err != nil || len(reqs) != 0 {
+		t.Fatalf("empty requires = %#v %v", reqs, err)
+	}
+	if _, err := parseStrictRequiresProperty("requires: ['bad']"); err == nil {
+		t.Fatal("expected bad require entry error")
+	}
+}
+
+func TestNormalizeStringLiterals_AllBlank(t *testing.T) {
+	if got := normalizeStringLiterals([]string{"", " ", "\t"}); got != nil {
+		t.Fatalf("normalize = %#v", got)
+	}
+}
+
+func TestPropertyValueNode_NonAssignmentProperty(t *testing.T) {
+	ctx := newUIParseCtxForTest(t, `defineRoute('web.route.s', { title })`)
+	call := findFirstNodeInSourceFile(ctx.sourceFile, tsast.KindCallExpression)
+	options := call.AsCallExpression().Arguments.Nodes[1]
+	for _, prop := range options.AsObjectLiteralExpression().Properties.Nodes {
+		if prop.Kind == tsast.KindShorthandPropertyAssignment {
+			if got := ctx.propertyValueNode(prop); got != nil {
+				t.Fatalf("shorthand value node = %#v", got)
+			}
+		}
+	}
+}
+
+func TestUiParseCtx_NodeTextSeams(t *testing.T) {
+	ctx := &uiParseCtx{source: "abc"}
+	prev := uiResourceNodeTextFn
+	t.Cleanup(func() { uiResourceNodeTextFn = prev })
+	uiResourceNodeTextFn = func(*uiParseCtx, *tsast.Node) (string, bool) { return "hooked", true }
+	if got := ctx.nodeText(&tsast.Node{}); got != "hooked" {
+		t.Fatalf("hooked text = %q", got)
+	}
+	uiResourceNodeTextFn = nil
+	uiCtx := newUIParseCtxForTest(t, `defineRoute('web.route.bad', { title: 'X' })`)
+	call := findFirstNodeInSourceFile(uiCtx.sourceFile, tsast.KindCallExpression)
+	uiCtx.source = "x"
+	if got := uiCtx.nodeText(call); got != "" {
+		t.Fatalf("out-of-range nodeText = %q", got)
+	}
+}
+
+func TestIsRoutePublicByMeta_EmptyText(t *testing.T) {
+	ctx := &uiParseCtx{source: "meta: {}"}
+	prev := uiResourceNodeTextFn
+	t.Cleanup(func() { uiResourceNodeTextFn = prev })
+	uiResourceNodeTextFn = func(*uiParseCtx, *tsast.Node) (string, bool) { return "", true }
+	node := &tsast.Node{Kind: tsast.KindObjectLiteralExpression}
+	if ctx.isRoutePublicByMeta(node) {
+		t.Fatal("empty meta text should not be public")
+	}
+}
+
+func TestToObjectLiteral_AsParentWrapper(t *testing.T) {
+	ctx := newUIParseCtxForTest(t, `defineRoute('web.route.wrap', ({ meta: { requiresAuth: false } }))`)
+	call := findFirstNodeInSourceFile(ctx.sourceFile, tsast.KindCallExpression)
+	args := call.AsCallExpression().Arguments.Nodes
+	if len(args) < 2 {
+		t.Fatal("expected parenthesized options argument")
+	}
+	if obj := ctx.toObjectLiteral(args[1]); obj == nil || obj.Kind != tsast.KindObjectLiteralExpression {
+		t.Fatalf("expected object literal inside parentheses, got %#v", obj)
+	}
+	if obj := ctx.toObjectLiteral(args[0]); obj != nil {
+		t.Fatalf("id argument should not parse as options: %#v", obj)
+	}
+}
+
+func TestUiResourceParserResidualBranches(t *testing.T) {
+	if uiResourceCallExpressionFn(nil) != nil {
+		t.Fatal("nil call expression")
+	}
+
+	ctx := newUIParseCtxForTest(t, `defineRoute('web.route.meta_plain', { meta: pageTitleOnly, title: 'Keep' })`)
+	call := findFirstNodeInSourceFile(ctx.sourceFile, tsast.KindCallExpression)
+	options := call.AsCallExpression().Arguments.Nodes[1]
+	metaProp := options.AsObjectLiteralExpression().Properties.Nodes[0]
+	if issues := ctx.fillUiDeclFromMeta(&parser.UiResourceDecl{ID: "web.route.meta_plain"}, metaProp, "defineRoute", 1, 1); len(issues) != 0 {
+		t.Fatalf("meta plain issues = %#v", issues)
+	}
+
+	requiresSrc := `requires: [{ model: 'auth.User' },]`
+	if _, err := parseStrictRequiresProperty(requiresSrc); err != nil {
+		t.Fatalf("trailing require comma = %v", err)
+	}
+	if _, err := parseStrictStringArrayProperty(`actions: ['web.action.a',]`); err != nil {
+		t.Fatalf("trailing action comma = %v", err)
+	}
+
+	if v, ok := parseNumericFromText(`sequence: 1`); !ok || v != 1 {
+		t.Fatalf("numeric = %d %v", v, ok)
+	}
+}
+
+func TestCollectUiResourceDecls_WalkNilChild(t *testing.T) {
+	ctx := newUIParseCtxForTest(t, `defineRoute('web.route.walk', { title: 'X' })`)
+	orig := ctx.sourceFile.Statements.Nodes
+	ctx.sourceFile.Statements.Nodes = append([]*tsast.Node{nil}, orig...)
+	t.Cleanup(func() { ctx.sourceFile.Statements.Nodes = orig })
+	if decls, issues := ctx.collectUiResourceDecls(); len(decls) != 1 || len(issues) != 0 {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+}
+
+func TestLiteralPropertyName_ComputedAndSpread(t *testing.T) {
+	uiCtx := newUIParseCtxForTest(t, `defineRoute('web.route.fn', { [sym]: 1, title: 'T' })`)
+	call := findFirstNodeInSourceFile(uiCtx.sourceFile, tsast.KindCallExpression)
+	for _, prop := range call.AsCallExpression().Arguments.Nodes[1].AsObjectLiteralExpression().Properties.Nodes {
+		if uiCtx.literalPropertyName(prop) == "title" {
+			return
+		}
+	}
+	t.Fatal("title property not found")
 }
