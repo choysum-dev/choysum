@@ -133,29 +133,32 @@ export function getMessagePanelMessageStore(deps?: MessagePanelStoreDeps): Messa
   return createStore('message.Message', deps) as unknown as MessageStoreLike;
 }
 
-export function getChatUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
+export function getMessagePanelUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
   return createStore('auth.User', deps) as unknown as UserStoreLike;
 }
 
-export const GetChatChannelStoreKey: InjectionKey<typeof getMessagePanelChannelStore> = Symbol('GetChatChannelStore');
-export const GetChatChannelMemberStoreKey: InjectionKey<typeof getMessagePanelChannelMemberStore> = Symbol(
-  'GetChatChannelMemberStore'
+export const GetMessagePanelChannelStoreKey: InjectionKey<typeof getMessagePanelChannelStore> =
+  Symbol('GetMessagePanelChannelStore');
+export const GetMessagePanelChannelMemberStoreKey: InjectionKey<typeof getMessagePanelChannelMemberStore> = Symbol(
+  'GetMessagePanelChannelMemberStore'
 );
-export const GetChatMessageStoreKey: InjectionKey<typeof getMessagePanelMessageStore> = Symbol('GetChatMessageStore');
-export const GetChatUserStoreKey: InjectionKey<typeof getChatUserStore> = Symbol('GetChatUserStore');
+export const GetMessagePanelMessageStoreKey: InjectionKey<typeof getMessagePanelMessageStore> =
+  Symbol('GetMessagePanelMessageStore');
+export const GetMessagePanelUserStoreKey: InjectionKey<typeof getMessagePanelUserStore> =
+  Symbol('GetMessagePanelUserStore');
 
-export function resolveChatChannelStore(deps?: MessagePanelStoreDeps): ChannelStoreLike {
-  return (inject(GetChatChannelStoreKey, null) ?? getMessagePanelChannelStore)(deps);
+export function resolveMessagePanelChannelStore(deps?: MessagePanelStoreDeps): ChannelStoreLike {
+  return (inject(GetMessagePanelChannelStoreKey, null) ?? getMessagePanelChannelStore)(deps);
 }
 
-export function resolveChatChannelMemberStore(deps?: MessagePanelStoreDeps): ChannelMemberStoreLike {
-  return (inject(GetChatChannelMemberStoreKey, null) ?? getMessagePanelChannelMemberStore)(deps);
+export function resolveMessagePanelChannelMemberStore(deps?: MessagePanelStoreDeps): ChannelMemberStoreLike {
+  return (inject(GetMessagePanelChannelMemberStoreKey, null) ?? getMessagePanelChannelMemberStore)(deps);
 }
 
-export function resolveChatMessageStore(deps?: MessagePanelStoreDeps): MessageStoreLike {
-  return (inject(GetChatMessageStoreKey, null) ?? getMessagePanelMessageStore)(deps);
+export function resolveMessagePanelMessageStore(deps?: MessagePanelStoreDeps): MessageStoreLike {
+  return (inject(GetMessagePanelMessageStoreKey, null) ?? getMessagePanelMessageStore)(deps);
 }
 
-export function resolveChatUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
-  return (inject(GetChatUserStoreKey, null) ?? getChatUserStore)(deps);
+export function resolveMessagePanelUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
+  return (inject(GetMessagePanelUserStoreKey, null) ?? getMessagePanelUserStore)(deps);
 }

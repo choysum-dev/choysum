@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
                 v-if="unreadThreadCount > 0"
                 type="button"
                 class="rounded-md border-0 bg-transparent px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
-                data-test="chat-mark-all-read"
+                data-test="message-panel-mark-all-read"
                 @click="markAllRead"
               >
                 {{ _t('Mark all read') }}
@@ -96,7 +96,7 @@ SPDX-License-Identifier: Apache-2.0
               :class="panelSection === 'chats' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'chats'"
               :tabindex="panelSection === 'chats' ? 0 : -1"
-              aria-controls="message-panel-section-body"
+              :aria-controls="sectionBodyPanelId"
               id="message-panel-section-tab-chats"
               :aria-label="sectionAriaLabel(_t('Chats'), unreadChatsCount)"
               data-test="message-panel-section-chats"
@@ -122,7 +122,7 @@ SPDX-License-Identifier: Apache-2.0
               :class="panelSection === 'channels' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'channels'"
               :tabindex="panelSection === 'channels' ? 0 : -1"
-              aria-controls="message-panel-section-body"
+              :aria-controls="sectionBodyPanelId"
               id="message-panel-section-tab-channels"
               :aria-label="sectionAriaLabel(_t('Channels'), unreadChannelsCount)"
               data-test="message-panel-section-channels"
@@ -147,7 +147,7 @@ SPDX-License-Identifier: Apache-2.0
               :class="panelSection === 'comments' ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
               :aria-selected="panelSection === 'comments'"
               :tabindex="panelSection === 'comments' ? 0 : -1"
-              aria-controls="message-panel-section-body"
+              :aria-controls="sectionBodyPanelId"
               id="message-panel-section-tab-comments"
               :aria-label="sectionAriaLabel(_t('Comments'), unreadCommentsCount)"
               data-test="message-panel-section-comments"
@@ -193,7 +193,7 @@ SPDX-License-Identifier: Apache-2.0
               size="sm"
               variant="ghost"
               class="h-7 rounded-full px-2.5 text-xs"
-              data-test="chat-create-cancel"
+              data-test="message-panel-create-cancel"
               @click="closeCreateChannel"
             >
               {{ _t('Cancel') }}
@@ -203,7 +203,7 @@ SPDX-License-Identifier: Apache-2.0
           <!-- People picker (mutually exclusive with session empty state) -->
           <div
             v-if="showOpenDirectMessage && panelSection === 'chats'"
-            id="message-panel-section-body"
+            id="message-panel-section-body-open"
             role="tabpanel"
             aria-labelledby="message-panel-section-tab-chats"
             class="flex min-h-0 flex-1 flex-col"
@@ -217,7 +217,7 @@ SPDX-License-Identifier: Apache-2.0
                 v-model="peerQuery"
                 class="[unicode-bidi:plaintext]"
                 :placeholder="_t('Search people…')"
-                data-test="chat-peer-query"
+                data-test="message-panel-peer-query"
                 :disabled="opening"
                 @update:model-value="onPeerQueryInput"
               />
@@ -228,7 +228,7 @@ SPDX-License-Identifier: Apache-2.0
             <div
               v-else-if="peerCandidates.length > 0"
               class="min-h-0 flex-1 overflow-y-auto border-t border-border/70 px-2 py-2"
-              data-test="chat-peer-results"
+              data-test="message-panel-peer-results"
             >
               <p
                 v-if="!peerQuery.trim()"
@@ -241,7 +241,7 @@ SPDX-License-Identifier: Apache-2.0
                 :key="peer.id"
                 type="button"
                 class="mb-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted/80"
-                :data-test="`chat-peer-${peer.id}`"
+                :data-test="`message-panel-peer-${peer.id}`"
                 :disabled="opening"
                 @click="onPickPeer(peer.id)"
               >
@@ -256,7 +256,7 @@ SPDX-License-Identifier: Apache-2.0
                     <span
                       v-if="peer.existingChat"
                       class="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                      data-test="chat-peer-existing"
+                      data-test="message-panel-peer-existing"
                     >
                       {{ _t('Already chatting') }}
                     </span>
@@ -273,7 +273,7 @@ SPDX-License-Identifier: Apache-2.0
             <p
               v-else-if="peerQuery.trim()"
               class="m-0 px-3 py-2 text-xs text-muted-foreground"
-              data-test="chat-peer-empty"
+              data-test="message-panel-peer-empty"
             >
               {{
                 peerHitSelfOnly
@@ -289,11 +289,11 @@ SPDX-License-Identifier: Apache-2.0
           <!-- Create channel / group -->
           <div
             v-else-if="showCreateChannel && panelSection === 'channels'"
-            id="message-panel-section-body"
+            id="message-panel-section-body-create"
             role="tabpanel"
             aria-labelledby="message-panel-section-tab-channels"
             class="flex min-h-0 flex-1 flex-col"
-            data-test="chat-create-form"
+            data-test="message-panel-create-form"
           >
             <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="onSubmitCreateChannel">
               <div class="shrink-0 space-y-2 px-3 pb-2">
@@ -303,14 +303,14 @@ SPDX-License-Identifier: Apache-2.0
                   v-model="createChannelName"
                   class="[unicode-bidi:plaintext]"
                   :placeholder="_t('Channel name')"
-                  data-test="chat-create-name"
+                  data-test="message-panel-create-name"
                   :disabled="opening"
                 />
                 <div
                   class="flex items-center gap-1"
                   role="group"
                   :aria-label="_t('Channel type')"
-                  data-test="chat-create-type"
+                  data-test="message-panel-create-type"
                 >
                   <button
                     type="button"
@@ -320,7 +320,7 @@ SPDX-License-Identifier: Apache-2.0
                         ? 'bg-primary/10 font-medium text-primary'
                         : 'text-muted-foreground hover:bg-muted/70'
                     "
-                    data-test="chat-create-type-channel"
+                    data-test="message-panel-create-type-channel"
                     :aria-pressed="createChannelType === 'channel'"
                     @click="createChannelType = 'channel'"
                   >
@@ -334,7 +334,7 @@ SPDX-License-Identifier: Apache-2.0
                         ? 'bg-primary/10 font-medium text-primary'
                         : 'text-muted-foreground hover:bg-muted/70'
                     "
-                    data-test="chat-create-type-group"
+                    data-test="message-panel-create-type-group"
                     :aria-pressed="createChannelType === 'group'"
                     @click="createChannelType = 'group'"
                   >
@@ -347,7 +347,7 @@ SPDX-License-Identifier: Apache-2.0
                   v-model="peerQuery"
                   class="[unicode-bidi:plaintext]"
                   :placeholder="_t('Add people (optional)…')"
-                  data-test="chat-create-member-query"
+                  data-test="message-panel-create-member-query"
                   :disabled="opening"
                   @update:model-value="onPeerQueryInput"
                 />
@@ -355,28 +355,28 @@ SPDX-License-Identifier: Apache-2.0
               <div
                 v-if="createMemberIds.length > 0"
                 class="flex flex-wrap gap-1 px-3 pb-2"
-                data-test="chat-create-selected"
+                data-test="message-panel-create-selected"
               >
                 <button
                   v-for="id in createMemberIds"
                   :key="id"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
-                  :data-test="`chat-create-selected-${id}`"
+                  :data-test="`message-panel-create-selected-${id}`"
                   @click="toggleCreateMember(id)"
                 >
                   <bdi>{{ selectedPeerLabel(id) }}</bdi>
                   <span aria-hidden="true">×</span>
                 </button>
               </div>
-              <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2" data-test="chat-create-member-results">
+              <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2" data-test="message-panel-create-member-results">
                 <button
                   v-for="peer in peerCandidates"
                   :key="peer.id"
                   type="button"
                   class="mb-0.5 flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-start hover:bg-muted/60"
                   :class="createMemberIds.includes(peer.id) ? 'bg-primary/5' : ''"
-                  :data-test="`chat-create-member-${peer.id}`"
+                  :data-test="`message-panel-create-member-${peer.id}`"
                   :aria-pressed="createMemberIds.includes(peer.id)"
                   @click="toggleCreateMember(peer.id)"
                 >
@@ -399,7 +399,7 @@ SPDX-License-Identifier: Apache-2.0
                   type="submit"
                   class="w-full"
                   :disabled="opening || !createChannelName.trim()"
-                  data-test="chat-create-submit"
+                  data-test="message-panel-create-submit"
                 >
                   {{ opening ? _t('Creating…') : _t('Create') }}
                 </Button>
@@ -410,20 +410,20 @@ SPDX-License-Identifier: Apache-2.0
           <!-- Session list -->
           <div
             v-else-if="panelSection !== 'comments'"
-            id="message-panel-section-body"
+            id="message-panel-section-body-sessions"
             role="tabpanel"
-            :aria-labelledby="panelSection === 'channels' ? 'message-panel-section-tab-channels' : 'message-panel-section-tab-chats'"
+            :aria-labelledby="sessionListTabpanelLabelId"
             class="flex min-h-0 flex-1 flex-col"
-            data-test="chat-session-list"
+            data-test="message-panel-session-list"
           >
-            <div class="flex shrink-0 items-center gap-1.5 px-2 pt-2" data-test="chat-session-filter-wrap">
+            <div class="flex shrink-0 items-center gap-1.5 px-2 pt-2" data-test="message-panel-session-filter-wrap">
               <Input
-                id="chat-session-filter"
-                name="chat-session-filter"
+                id="message-panel-session-filter"
+                name="message-panel-session-filter"
                 v-model="sessionFilter"
                 class="h-8 min-w-0 flex-1 [unicode-bidi:plaintext]"
                 :placeholder="_t('Filter conversations…')"
-                data-test="chat-session-filter"
+                data-test="message-panel-session-filter"
               />
               <Button
                 v-if="panelSection === 'chats'"
@@ -444,7 +444,7 @@ SPDX-License-Identifier: Apache-2.0
                 size="icon-sm"
                 variant="ghost"
                 class="size-8 shrink-0 rounded-md"
-                data-test="chat-create-channel"
+                data-test="message-panel-create-channel"
                 :aria-label="_t('New channel')"
                 :title="_t('New channel')"
                 @click="openCreateChannel"
@@ -457,7 +457,7 @@ SPDX-License-Identifier: Apache-2.0
                 type="button"
                 class="rounded-full px-2 py-0.5 text-[11px]"
                 :class="!unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
-                data-test="chat-filter-all"
+                data-test="message-panel-filter-all"
                 :aria-pressed="!unreadOnly"
                 @click="unreadOnly = false"
               >
@@ -467,7 +467,7 @@ SPDX-License-Identifier: Apache-2.0
                 type="button"
                 class="rounded-full px-2 py-0.5 text-[11px]"
                 :class="unreadOnly ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted/70'"
-                data-test="chat-unread-only"
+                data-test="message-panel-unread-only"
                 :aria-pressed="unreadOnly"
                 @click="unreadOnly = true"
               >
@@ -481,7 +481,7 @@ SPDX-License-Identifier: Apache-2.0
               <div
                 v-else-if="sectionSessions.length === 0"
                 class="flex flex-col items-center gap-4 px-4 py-10"
-                data-test="chat-session-empty"
+                data-test="message-panel-session-empty"
               >
                 <ChoyEmpty
                   class="w-full border-none p-0"
@@ -493,7 +493,7 @@ SPDX-License-Identifier: Apache-2.0
                   type="button"
                   size="sm"
                   class="gap-1"
-                  data-test="chat-empty-cta"
+                  data-test="message-panel-empty-cta"
                   @click="openPeoplePicker"
                 >
                   <Plus class="size-3.5" />
@@ -504,7 +504,7 @@ SPDX-License-Identifier: Apache-2.0
                   type="button"
                   size="sm"
                   class="gap-1"
-                  data-test="chat-empty-create-channel"
+                  data-test="message-panel-empty-create-channel"
                   @click="openCreateChannel"
                 >
                   <Plus class="size-3.5" />
@@ -514,7 +514,7 @@ SPDX-License-Identifier: Apache-2.0
               <div
                 v-else-if="filteredSessions.length === 0"
                 class="px-3 py-8 text-center text-xs text-muted-foreground"
-                data-test="chat-session-filter-empty"
+                data-test="message-panel-session-filter-empty"
               >
                 {{ _t('No matching conversations') }}
               </div>
@@ -527,7 +527,7 @@ SPDX-License-Identifier: Apache-2.0
               <button
                 type="button"
                 class="flex min-w-0 flex-1 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start"
-                :data-test="`chat-session-${item.channelId}`"
+                :data-test="`message-panel-session-${item.channelId}`"
                 @click="selectSession(item.channelId)"
               >
                 <Avatar class="size-8 shrink-0">
@@ -560,7 +560,7 @@ SPDX-License-Identifier: Apache-2.0
                     <span
                       v-if="item.unread"
                       class="size-2.5 shrink-0 rounded-full bg-danger group-hover:invisible group-focus-within:invisible"
-                      data-test="chat-session-unread-dot"
+                      data-test="message-panel-session-unread-dot"
                       :aria-label="_t('Unread')"
                     />
                   </span>
@@ -573,7 +573,7 @@ SPDX-License-Identifier: Apache-2.0
                 <button
                   type="button"
                   class="rounded-md border-0 bg-background/90 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
-                  :data-test="`chat-session-mark-read-${item.channelId}`"
+                  :data-test="`message-panel-session-mark-read-${item.channelId}`"
                   :aria-label="_t('Mark as read')"
                   :title="_t('Mark as read')"
                   @click.stop="markSessionRead(item)"
@@ -586,7 +586,7 @@ SPDX-License-Identifier: Apache-2.0
           </div>
           <div
             v-else
-            id="message-panel-section-body"
+            id="message-panel-section-body-comments"
             role="tabpanel"
             aria-labelledby="message-panel-section-tab-comments"
             class="flex min-h-0 flex-1 flex-col"
@@ -644,7 +644,7 @@ SPDX-License-Identifier: Apache-2.0
                 <button
                   type="button"
                   class="flex min-w-0 flex-1 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start"
-                  :data-test="`chat-comment-${item.Model}-${item.ResId}`"
+                  :data-test="`message-panel-comment-${item.Model}-${item.ResId}`"
                   @click="openDiscussion(item)"
                 >
                   <Avatar class="size-8 shrink-0">
@@ -677,7 +677,7 @@ SPDX-License-Identifier: Apache-2.0
                       <span
                         v-if="item.Unread"
                         class="size-2.5 shrink-0 rounded-full bg-danger group-hover:invisible group-focus-within:invisible"
-                        data-test="chat-comment-unread-dot"
+                        data-test="message-panel-comment-unread-dot"
                         :aria-label="_t('Unread')"
                       />
                     </span>
@@ -701,7 +701,7 @@ SPDX-License-Identifier: Apache-2.0
                     v-if="item.Unread && item.LastMessageId"
                     type="button"
                     class="rounded-md border-0 bg-background/90 px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
-                    :data-test="`chat-comment-mark-read-${item.Model}-${item.ResId}`"
+                    :data-test="`message-panel-comment-mark-read-${item.Model}-${item.ResId}`"
                     :aria-label="_t('Mark as read')"
                     :title="_t('Mark as read')"
                     @click.stop="markDiscussionRead(item)"
@@ -715,14 +715,14 @@ SPDX-License-Identifier: Apache-2.0
           </div>
         </div>
 
-        <div v-else-if="selectedDiscussion" class="flex min-h-0 flex-1 flex-col" data-test="chat-comment-thread">
+        <div v-else-if="selectedDiscussion" class="flex min-h-0 flex-1 flex-col" data-test="message-panel-comment-thread">
           <div class="flex items-start gap-2 border-b border-border/70 px-2 py-2">
             <Button
               type="button"
               size="icon-xs"
               variant="ghost"
               class="rounded-full"
-              data-test="chat-comment-back"
+              data-test="message-panel-comment-back"
               :aria-label="_t('Back')"
               @click="closeDiscussion"
             >
@@ -743,7 +743,7 @@ SPDX-License-Identifier: Apache-2.0
                 v-if="discussionHref(selectedDiscussion)"
                 class="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
                 :href="discussionHref(selectedDiscussion)"
-                data-test="chat-comment-record-link"
+                data-test="message-panel-comment-record-link"
                 @click="onOpenDiscussionRecord"
               >
                 {{ _t('Open record') }}
@@ -753,7 +753,7 @@ SPDX-License-Identifier: Apache-2.0
           <div
             ref="discussionMessageListEl"
             class="min-h-0 flex-1 overflow-y-auto px-3 py-3"
-            data-test="chat-comment-messages"
+            data-test="message-panel-comment-messages"
           >
             <ChoyMessageBubbleList
               variant="discussion"
@@ -779,10 +779,10 @@ SPDX-License-Identifier: Apache-2.0
         </div>
 
         <!-- Thread (full width after selection; replaces sheet title chrome) -->
-        <div v-else class="flex min-h-0 flex-1 flex-col" data-test="chat-thread">
+        <div v-else class="flex min-h-0 flex-1 flex-col" data-test="message-panel-thread">
           <div
             class="flex flex-col gap-1 border-b border-border/70 px-2 py-2"
-            data-test="chat-thread-header"
+            data-test="message-panel-thread-header"
           >
             <div class="flex items-center gap-2">
               <Button
@@ -790,7 +790,7 @@ SPDX-License-Identifier: Apache-2.0
                 size="icon-xs"
                 variant="ghost"
                 class="rounded-full"
-                data-test="chat-thread-back"
+                data-test="message-panel-thread-back"
                 :aria-label="_t('Back')"
                 @click="clearSelectedSession"
               >
@@ -807,12 +807,12 @@ SPDX-License-Identifier: Apache-2.0
                 </p>
                 <p
                   class="m-0 truncate text-[11px] text-muted-foreground"
-                  data-test="chat-thread-meta"
+                  data-test="message-panel-thread-meta"
                 >
-                  <span data-test="chat-thread-type">{{ channelTypeLabel(selectedSession?.channelType) }}</span>
+                  <span data-test="message-panel-thread-type">{{ channelTypeLabel(selectedSession?.channelType) }}</span>
                   <template v-if="showThreadLifecycleActions && selectedSession">
                     <span aria-hidden="true"> · </span>
-                    <span data-test="chat-thread-member-count">
+                    <span data-test="message-panel-thread-member-count">
                       {{
                         selectedSession.memberCount === 1
                           ? _t('1 member')
@@ -833,14 +833,14 @@ SPDX-License-Identifier: Apache-2.0
             <div
               v-if="showThreadLifecycleActions"
               class="flex flex-wrap items-center gap-1 ps-10"
-              data-test="chat-thread-actions"
+              data-test="message-panel-thread-actions"
             >
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 class="h-7 px-2 text-xs"
-                data-test="chat-thread-invite"
+                data-test="message-panel-thread-invite"
                 :disabled="opening"
                 @click="openInvitePanel"
               >
@@ -851,7 +851,7 @@ SPDX-License-Identifier: Apache-2.0
                 size="sm"
                 variant="ghost"
                 class="h-7 px-2 text-xs"
-                data-test="chat-thread-members"
+                data-test="message-panel-thread-members"
                 :disabled="opening"
                 @click="toggleMembersPanel"
               >
@@ -862,7 +862,7 @@ SPDX-License-Identifier: Apache-2.0
                 size="sm"
                 variant="ghost"
                 class="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                data-test="chat-thread-leave"
+                data-test="message-panel-thread-leave"
                 :disabled="opening"
                 @click="() => void onLeaveChannel()"
               >
@@ -872,7 +872,7 @@ SPDX-License-Identifier: Apache-2.0
             <div
               v-if="showInvitePanel && showThreadLifecycleActions"
               class="space-y-2 rounded-md border border-border/70 bg-muted/20 p-2"
-              data-test="chat-invite-panel"
+              data-test="message-panel-invite-panel"
             >
               <Input
                 id="chat-invite-query"
@@ -880,35 +880,35 @@ SPDX-License-Identifier: Apache-2.0
                 v-model="inviteQuery"
                 class="h-8 [unicode-bidi:plaintext]"
                 :placeholder="_t('Search people to invite…')"
-                data-test="chat-invite-query"
+                data-test="message-panel-invite-query"
                 :disabled="opening"
                 @update:model-value="onInviteQueryInput"
               />
               <div
                 v-if="inviteMemberIds.length > 0"
                 class="flex flex-wrap gap-1"
-                data-test="chat-invite-selected"
+                data-test="message-panel-invite-selected"
               >
                 <button
                   v-for="id in inviteMemberIds"
                   :key="id"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
-                  :data-test="`chat-invite-selected-${id}`"
+                  :data-test="`message-panel-invite-selected-${id}`"
                   @click="toggleInviteMember(id)"
                 >
                   <bdi>{{ selectedPeerLabel(id) }}</bdi>
                   <span aria-hidden="true">×</span>
                 </button>
               </div>
-              <div class="max-h-36 overflow-y-auto" data-test="chat-invite-results">
+              <div class="max-h-36 overflow-y-auto" data-test="message-panel-invite-results">
                 <button
                   v-for="peer in peerCandidates"
                   :key="peer.id"
                   type="button"
                   class="mb-0.5 flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-start hover:bg-muted/60"
                   :class="inviteMemberIds.includes(peer.id) ? 'bg-primary/5' : ''"
-                  :data-test="`chat-invite-peer-${peer.id}`"
+                  :data-test="`message-panel-invite-peer-${peer.id}`"
                   :aria-pressed="inviteMemberIds.includes(peer.id)"
                   @click="toggleInviteMember(peer.id)"
                 >
@@ -927,7 +927,7 @@ SPDX-License-Identifier: Apache-2.0
                   size="sm"
                   variant="ghost"
                   class="h-7 text-xs"
-                  data-test="chat-invite-cancel"
+                  data-test="message-panel-invite-cancel"
                   @click="closeInvitePanel"
                 >
                   {{ _t('Cancel') }}
@@ -936,7 +936,7 @@ SPDX-License-Identifier: Apache-2.0
                   type="button"
                   size="sm"
                   class="h-7 text-xs"
-                  data-test="chat-invite-submit"
+                  data-test="message-panel-invite-submit"
                   :disabled="opening || inviteMemberIds.length === 0"
                   @click="() => void onSubmitInvite()"
                 >
@@ -947,7 +947,7 @@ SPDX-License-Identifier: Apache-2.0
             <div
               v-if="showMembersPanel && showThreadLifecycleActions"
               class="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-2"
-              data-test="chat-members-panel"
+              data-test="message-panel-members-panel"
             >
               <div v-if="loadingChannelMembers" class="flex justify-center py-3">
                 <ChoySpinner :label="_t('Loading...')" />
@@ -955,7 +955,7 @@ SPDX-License-Identifier: Apache-2.0
               <p
                 v-else-if="membersLoadError"
                 class="m-0 px-1 py-2 text-xs text-destructive"
-                data-test="chat-members-error"
+                data-test="message-panel-members-error"
               >
                 {{ membersLoadError }}
               </p>
@@ -968,7 +968,7 @@ SPDX-License-Identifier: Apache-2.0
               <p
                 v-if="channelMembers.length >= 200"
                 class="m-0 px-1 pb-1 text-[10px] text-muted-foreground"
-                data-test="chat-members-truncation"
+                data-test="message-panel-members-truncation"
               >
                 {{ _t('Showing up to 200 members') }}
               </p>
@@ -976,12 +976,12 @@ SPDX-License-Identifier: Apache-2.0
                 v-for="member in channelMembers"
                 :key="member.memberId"
                 class="flex items-center gap-2 px-1 py-1"
-                :data-test="`chat-member-row-${member.userId}`"
+                :data-test="`message-panel-member-row-${member.userId}`"
               >
                 <span class="min-w-0 flex-1 truncate text-sm"><bdi>{{ member.label }}</bdi></span>
                 <span
                   class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-                  :data-test="`chat-member-role-${member.userId}`"
+                  :data-test="`message-panel-member-role-${member.userId}`"
                 >
                   {{ member.role === 'owner' ? _t('Owner') : _t('Member') }}
                 </span>
@@ -991,7 +991,7 @@ SPDX-License-Identifier: Apache-2.0
                   size="sm"
                   variant="ghost"
                   class="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                  :data-test="`chat-kick-${member.userId}`"
+                  :data-test="`message-panel-kick-${member.userId}`"
                   :disabled="opening"
                   @click="() => void onKickMember(member.userId)"
                 >
@@ -1004,7 +1004,7 @@ SPDX-License-Identifier: Apache-2.0
           <div
             ref="messageListEl"
             class="min-h-0 flex-1 overflow-y-auto px-3 py-3"
-            data-test="chat-message-list"
+            data-test="message-panel-message-list"
           >
             <ChoyMessageBubbleList
               variant="thread"
@@ -1254,6 +1254,19 @@ const {
   loadOlderMessages,
   resetSessionCache,
 } = useMessagePanelController({ open, selfUserId, companyScopeKey });
+
+const sessionListTabpanelLabelId = computed(() => {
+  if (!caps.value.channels) return 'message-panel-section-tab-comments';
+  if (panelSection.value === 'channels') return 'message-panel-section-tab-channels';
+  return 'message-panel-section-tab-chats';
+});
+
+const sectionBodyPanelId = computed(() => {
+  if (panelSection.value === 'comments') return 'message-panel-section-body-comments';
+  if (panelSection.value === 'channels' && showCreateChannel.value) return 'message-panel-section-body-create';
+  if (panelSection.value === 'chats' && showOpenDirectMessage.value) return 'message-panel-section-body-open';
+  return 'message-panel-section-body-sessions';
+});
 
 const showThreadLifecycleActions = computed(() => {
   const type = selectedSession.value?.channelType;

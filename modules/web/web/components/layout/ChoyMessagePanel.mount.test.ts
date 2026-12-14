@@ -4,7 +4,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
-import { UseChatInboxTipsKey } from '@/web/web/composables/message-panel/useMessagePanelInboxTips';
+import { UseMessagePanelInboxTipsKey } from '@/web/web/composables/message-panel/useMessagePanelInboxTips';
 import ChoyMessagePanel from './ChoyMessagePanel.vue';
 
 function mountPanel(opts: { props?: Record<string, unknown>; caps: Record<string, boolean> }) {
@@ -15,7 +15,7 @@ function mountPanel(opts: { props?: Record<string, unknown>; caps: Record<string
     plugins: [pinia],
     provide: {
       [CollaborationCapsKey]: opts.caps,
-      [UseChatInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
     },
   });
 }
