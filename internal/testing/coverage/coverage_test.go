@@ -242,10 +242,23 @@ func TestValidateCoverageReportersAndDefaultExcludes(t *testing.T) {
 
 	excludes := mergeExcludeGlobs([]string{"custom/**", "  ", "extra/**;other/**"})
 	joined := strings.Join(excludes, " ")
-	for _, want := range []string{"**/*.test.ts", "**/dist/**", "custom/**", "extra/**", "other/**"} {
+	for _, want := range []string{
+		"**/*.test.ts",
+		"**/dist/**",
+		"pkg/jsengine/scripts/**",
+		"custom/**",
+		"extra/**",
+		"other/**",
+	} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("mergeExcludeGlobs missing %q in %q", want, joined)
 		}
+	}
+	if coveragePathIncluded("pkg/jsengine/scripts/choysummount/choysummount.js", nil, excludes) {
+		t.Fatal("jsengine host scripts must be default-excluded from FE coverage reports")
+	}
+	if !coveragePathIncluded("modules/web/web/composables/chat/chatPanelBus.ts", nil, excludes) {
+		t.Fatal("modules product sources must stay coverage-eligible")
 	}
 }
 
