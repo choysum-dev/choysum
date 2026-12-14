@@ -2,23 +2,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import type { ChatMessageRow } from '@/web/web/composables/chat/chatStores';
-import { buildChatTimeline } from '@/web/web/composables/chat/chatPanelLabels';
-import ChoyChatBubbleList from './ChoyChatBubbleList.vue';
+import type { MessagePanelMessageRow } from '@/web/web/composables/message-panel/messagePanelStores';
+import { buildChatTimeline } from '@/web/web/composables/message-panel/messagePanelLabels';
+import ChoyMessageBubbleList from './ChoyMessageBubbleList.vue';
 
-const baseRow = (id: string, authorUid: string, body: string): ChatMessageRow => ({
+const baseRow = (id: string, authorUid: string, body: string): MessagePanelMessageRow => ({
   Id: id,
   AuthorUid: authorUid,
   Body: body,
   CreatedAt: '2026-12-13T10:00:00Z',
 });
 
-describe('ChoyChatBubbleList mount', () => {
+describe('ChoyMessageBubbleList mount', () => {
   test('thread empty, loading, and populated timelines', async () => {
-    const own = (row: ChatMessageRow) => row.AuthorUid === 'u1';
-    const label = (row: ChatMessageRow) => (row.AuthorUid === 'u2' ? 'Bob' : String(row.AuthorUid));
+    const own = (row: MessagePanelMessageRow) => row.AuthorUid === 'u1';
+    const label = (row: MessagePanelMessageRow) => (row.AuthorUid === 'u2' ? 'Bob' : String(row.AuthorUid));
 
-    const loading = mountApp(ChoyChatBubbleList as any, {
+    const loading = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'thread',
         timeline: [],
@@ -32,7 +32,7 @@ describe('ChoyChatBubbleList mount', () => {
     expect(loading.q('[data-testid=choy-spinner]')).not.toBeNull();
     loading.unmount();
 
-    const empty = mountApp(ChoyChatBubbleList as any, {
+    const empty = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'thread',
         timeline: [],
@@ -49,7 +49,7 @@ describe('ChoyChatBubbleList mount', () => {
       baseRow('m1', 'u2', 'hello'),
       baseRow('m2', 'u1', 'reply'),
     ];
-    const populated = mountApp(ChoyChatBubbleList as any, {
+    const populated = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'thread',
         timeline: buildChatTimeline(rows),
@@ -70,7 +70,7 @@ describe('ChoyChatBubbleList mount', () => {
     const label = () => 'Peer';
     const rows = [baseRow('dm1', 'u2', 'comment')];
 
-    const loading = mountApp(ChoyChatBubbleList as any, {
+    const loading = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
@@ -84,7 +84,7 @@ describe('ChoyChatBubbleList mount', () => {
     expect(loading.q('[data-test=chat-comment-message-dm1]')).toBeNull();
     loading.unmount();
 
-    const withOlder = mountApp(ChoyChatBubbleList as any, {
+    const withOlder = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
@@ -101,12 +101,12 @@ describe('ChoyChatBubbleList mount', () => {
     expect(withOlder.q('[data-test=chat-comment-load-older-btn]')).not.toBeNull();
     withOlder.unmount();
 
-    const plainAuthor = mountApp(ChoyChatBubbleList as any, {
+    const plainAuthor = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
         messageCount: rows.length,
-        allowAuthorChat: false,
+        allowPeerChannel: false,
         getAuthorLabel: label,
         isOwn: own,
       },
@@ -116,12 +116,12 @@ describe('ChoyChatBubbleList mount', () => {
     expect(plainAuthor.text()).toContain('Peer');
     plainAuthor.unmount();
 
-    const withAuthorBtn = mountApp(ChoyChatBubbleList as any, {
+    const withAuthorBtn = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
         messageCount: rows.length,
-        allowAuthorChat: true,
+        allowPeerChannel: true,
         getAuthorLabel: label,
         isOwn: own,
       },
@@ -129,12 +129,12 @@ describe('ChoyChatBubbleList mount', () => {
     await flushPromises();
     expect(withAuthorBtn.q('[data-test=chat-comment-author-u2]')).not.toBeNull();
     let authorClicks = 0;
-    const authorHandler = mountApp(ChoyChatBubbleList as any, {
+    const authorHandler = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
         messageCount: rows.length,
-        allowAuthorChat: true,
+        allowPeerChannel: true,
         getAuthorLabel: label,
         isOwn: own,
       },
@@ -152,7 +152,7 @@ describe('ChoyChatBubbleList mount', () => {
     withAuthorBtn.unmount();
 
     let loadOlder = 0;
-    const loadHandler = mountApp(ChoyChatBubbleList as any, {
+    const loadHandler = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'discussion',
         timeline: buildChatTimeline(rows),
@@ -177,7 +177,7 @@ describe('ChoyChatBubbleList mount', () => {
       { ...baseRow('d1', 'u2', 'older'), CreatedAt: '2020-01-01T10:00:00Z' },
       { ...baseRow('d2', 'u2', 'newer'), CreatedAt: new Date().toISOString() },
     ];
-    const withDays = mountApp(ChoyChatBubbleList as any, {
+    const withDays = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'thread',
         timeline: buildChatTimeline(dayRows),
@@ -190,22 +190,22 @@ describe('ChoyChatBubbleList mount', () => {
     expect(withDays.q('[data-test=chat-day-separator]')).not.toBeNull();
     withDays.unmount();
 
-    const branchCover = mountApp(ChoyChatBubbleList as any, {
+    const branchCover = mountApp(ChoyMessageBubbleList as any, {
       props: {
         variant: 'thread',
         timeline: buildChatTimeline(rows),
         messageCount: rows.length,
         showInboundAuthor: true,
         getAuthorLabel: label,
-        isOwn: (row: ChatMessageRow) => row.AuthorUid === 'u1',
+        isOwn: (row: MessagePanelMessageRow) => row.AuthorUid === 'u1',
       },
     });
     await flushPromises();
     const branchState = branchCover.setupState() as {
       dayHeading?: (at: string | number | Date) => string;
-      timelineMessage?: (item: { kind: string }) => ChatMessageRow;
-      showAuthorButton?: (row: ChatMessageRow) => boolean;
-      showAuthorPlain?: (row: ChatMessageRow) => boolean;
+      timelineMessage?: (item: { kind: string }) => MessagePanelMessageRow;
+      showAuthorButton?: (row: MessagePanelMessageRow) => boolean;
+      showAuthorPlain?: (row: MessagePanelMessageRow) => boolean;
       onLoadOlderClick?: () => void;
       onAuthorClick?: (uid: string) => void;
     };

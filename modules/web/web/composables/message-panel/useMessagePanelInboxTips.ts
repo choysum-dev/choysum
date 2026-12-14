@@ -44,7 +44,7 @@ export const UseChatInboxTipsKey: InjectionKey<UseChatInboxTipsFn> = Symbol('Use
  * Subscribe to the signed-in user's inbox tips while the chat panel is mounted.
  * Debounced tips refresh lists; poll and resubscribe run only after the stream ends or fails.
  */
-export function useChatInboxTips(
+export function useMessagePanelInboxTips(
   handlers: ChatInboxTipHandlers,
   deps?: UseChatInboxTipsDeps
 ): ChatInboxTipsController {
@@ -150,10 +150,10 @@ export function useChatInboxTips(
 }
 
 /** Resolve injected inbox tips, else the product default. */
-export function useInjectedChatInboxTips(
+export function useInjectedMessagePanelInboxTips(
   handlers: ChatInboxTipHandlers,
   deps?: UseChatInboxTipsDeps
 ): ChatInboxTipsController {
   const override = inject(UseChatInboxTipsKey, null);
-  return (override ?? useChatInboxTips)(handlers, deps);
+  return (override ?? useMessagePanelInboxTips)(handlers, deps);
 }

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <Xpath expr="//*[@data-anchor='choy.shell.header-actions']" position="inside">
-    <ChoyChatPanel v-if="collaborationCaps.message" />
+    <ChoyMessagePanel v-if="collaborationCaps.message" />
   </Xpath>
   <Xpath expr="//*[@data-anchor='choy.shell.sidebar-header']" position="inside">
     <SwitchCompany variant="sidebar" />
@@ -19,7 +19,7 @@ SPDX-License-Identifier: Apache-2.0
 <script lang="ts" _name="ChoyAppShell">
 import { defineComponent } from 'vue';
 import { Xpath } from '@/core/web';
-import { ChoyChatPanel } from '@/web';
+import { ChoyMessagePanel } from '@/web';
 import ChoyAppShell from '@/web/web/components/layout/ChoyAppShell.vue';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { reuseParentSetupState } from './reuse_parent_setup_state';
@@ -35,7 +35,7 @@ export default defineComponent({
   extends: ChoyAppShell,
   components: {
     Xpath,
-    ChoyChatPanel,
+    ChoyMessagePanel,
     SwitchCompany,
     AuthSidebarUserMenu,
   },

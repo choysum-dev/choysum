@@ -14,15 +14,15 @@ import type {
   KickFromChannelReq,
 } from '@/message/service/models/channel';
 
-export type ChatSearchByRecordOptions = SearchByRecordOptions;
+export type MessagePanelSearchByRecordOptions = SearchByRecordOptions;
 
 type CreateModelStore = typeof defaultCreateModelStore;
 
-export type ChatStoreDeps = {
+export type MessagePanelStoreDeps = {
   createModelStore?: CreateModelStore;
 };
 
-export type ChatChannelRow = {
+export type MessagePanelChannelRow = {
   Id?: string | null;
   Name?: string | null;
   DisplayName?: string | null;
@@ -32,7 +32,7 @@ export type ChatChannelRow = {
   MemberCount?: number | null;
 };
 
-export type ChatMemberRow = {
+export type MessagePanelMemberRow = {
   Id?: string | null;
   ChannelId?: string | null;
   UserId?: string | null;
@@ -43,7 +43,7 @@ export type ChatMemberRow = {
   DisplayName?: string | null;
 };
 
-export type ChatMessageRow = {
+export type MessagePanelMessageRow = {
   Id?: string | null;
   Body?: string | null;
   AuthorUid?: string | null;
@@ -53,7 +53,7 @@ export type ChatMessageRow = {
   ResId?: string | null;
 };
 
-export type ChatUserRow = {
+export type MessagePanelUserRow = {
   Id?: string | null;
   Username?: string | null;
   FullName?: string | null;
@@ -64,21 +64,21 @@ export type ChatUserRow = {
 };
 
 type ChannelStoreLike = {
-  BrowseMany: (ids: string[], fields: readonly string[]) => Promise<ChatChannelRow[]>;
-  GetOrCreateChat: (req: GetOrCreateChatReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
-  CreateChannel: (req: CreateChannelReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
-  Join: (req: ChannelLifecycleIdReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  BrowseMany: (ids: string[], fields: readonly string[]) => Promise<MessagePanelChannelRow[]>;
+  GetOrCreateChat: (req: GetOrCreateChatReq, fields?: readonly string[]) => Promise<MessagePanelChannelRow>;
+  CreateChannel: (req: CreateChannelReq, fields?: readonly string[]) => Promise<MessagePanelChannelRow>;
+  Join: (req: ChannelLifecycleIdReq, fields?: readonly string[]) => Promise<MessagePanelChannelRow>;
   Leave: (req: ChannelLifecycleIdReq) => Promise<number>;
-  Invite: (req: InviteToChannelReq, fields?: readonly string[]) => Promise<ChatChannelRow>;
+  Invite: (req: InviteToChannelReq, fields?: readonly string[]) => Promise<MessagePanelChannelRow>;
   Kick: (req: KickFromChannelReq) => Promise<number>;
-  SearchChatPeers: (req?: SearchChatPeersReq) => Promise<ChatUserRow[]>;
+  SearchChatPeers: (req?: SearchChatPeersReq) => Promise<MessagePanelUserRow[]>;
 };
 
 type ChannelMemberStoreLike = {
   Search: (
     condition: unknown,
     options?: { fields?: readonly string[]; limit?: number; orderBy?: unknown }
-  ) => Promise<ChatMemberRow[]>;
+  ) => Promise<MessagePanelMemberRow[]>;
   UpdateById: (
     id: string,
     values: {
@@ -87,75 +87,75 @@ type ChannelMemberStoreLike = {
       Folded?: boolean;
     },
     fields?: readonly string[]
-  ) => Promise<ChatMemberRow>;
+  ) => Promise<MessagePanelMemberRow>;
   MarkAllSeen?: () => Promise<number>;
 };
 
 /** Narrows the channel member store for optional ListChannelMembers RPC. */
 export function asChannelMemberRosterStore(store: ChannelMemberStoreLike) {
   return store as ChannelMemberStoreLike & {
-    ListChannelMembers?: (req: { ChannelId: string; Limit?: number }, fields?: readonly string[]) => Promise<ChatMemberRow[]>;
+    ListChannelMembers?: (req: { ChannelId: string; Limit?: number }, fields?: readonly string[]) => Promise<MessagePanelMemberRow[]>;
   };
 }
 
 type MessageStoreLike = {
-  Post: (req: PostMessageReq, fields?: readonly string[]) => Promise<ChatMessageRow>;
+  Post: (req: PostMessageReq, fields?: readonly string[]) => Promise<MessagePanelMessageRow>;
   SearchByRecord: (
     model: string,
     resId: string,
     fields: readonly string[],
-    options?: ChatSearchByRecordOptions
-  ) => Promise<ChatMessageRow[]>;
+    options?: MessagePanelSearchByRecordOptions
+  ) => Promise<MessagePanelMessageRow[]>;
 };
 
 type UserStoreLike = {
-  BrowseMany: (ids: string[], fields: readonly string[]) => Promise<ChatUserRow[]>;
+  BrowseMany: (ids: string[], fields: readonly string[]) => Promise<MessagePanelUserRow[]>;
   Search: (
     condition: unknown,
     options?: { fields?: readonly string[]; limit?: number; orderBy?: unknown }
-  ) => Promise<ChatUserRow[]>;
+  ) => Promise<MessagePanelUserRow[]>;
 };
 
-function createStore(modelName: string, deps?: ChatStoreDeps) {
+function createStore(modelName: string, deps?: MessagePanelStoreDeps) {
   const create = deps?.createModelStore ?? defaultCreateModelStore;
   return create(modelName);
 }
 
-export function getChatChannelStore(deps?: ChatStoreDeps): ChannelStoreLike {
+export function getMessagePanelChannelStore(deps?: MessagePanelStoreDeps): ChannelStoreLike {
   return createStore('message.Channel', deps) as unknown as ChannelStoreLike;
 }
 
-export function getChatChannelMemberStore(deps?: ChatStoreDeps): ChannelMemberStoreLike {
+export function getMessagePanelChannelMemberStore(deps?: MessagePanelStoreDeps): ChannelMemberStoreLike {
   return createStore('message.ChannelMember', deps) as unknown as ChannelMemberStoreLike;
 }
 
-export function getChatMessageStore(deps?: ChatStoreDeps): MessageStoreLike {
+export function getMessagePanelMessageStore(deps?: MessagePanelStoreDeps): MessageStoreLike {
   return createStore('message.Message', deps) as unknown as MessageStoreLike;
 }
 
-export function getChatUserStore(deps?: ChatStoreDeps): UserStoreLike {
+export function getChatUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
   return createStore('auth.User', deps) as unknown as UserStoreLike;
 }
 
-export const GetChatChannelStoreKey: InjectionKey<typeof getChatChannelStore> = Symbol('GetChatChannelStore');
-export const GetChatChannelMemberStoreKey: InjectionKey<typeof getChatChannelMemberStore> = Symbol(
+export const GetChatChannelStoreKey: InjectionKey<typeof getMessagePanelChannelStore> = Symbol('GetChatChannelStore');
+export const GetChatChannelMemberStoreKey: InjectionKey<typeof getMessagePanelChannelMemberStore> = Symbol(
   'GetChatChannelMemberStore'
 );
-export const GetChatMessageStoreKey: InjectionKey<typeof getChatMessageStore> = Symbol('GetChatMessageStore');
+export const GetChatMessageStoreKey: InjectionKey<typeof getMessagePanelMessageStore> = Symbol('GetChatMessageStore');
 export const GetChatUserStoreKey: InjectionKey<typeof getChatUserStore> = Symbol('GetChatUserStore');
 
-export function resolveChatChannelStore(deps?: ChatStoreDeps): ChannelStoreLike {
-  return (inject(GetChatChannelStoreKey, null) ?? getChatChannelStore)(deps);
+export function resolveChatChannelStore(deps?: MessagePanelStoreDeps): ChannelStoreLike {
+  return (inject(GetChatChannelStoreKey, null) ?? getMessagePanelChannelStore)(deps);
 }
 
-export function resolveChatChannelMemberStore(deps?: ChatStoreDeps): ChannelMemberStoreLike {
-  return (inject(GetChatChannelMemberStoreKey, null) ?? getChatChannelMemberStore)(deps);
+export function resolveChatChannelMemberStore(deps?: MessagePanelStoreDeps): ChannelMemberStoreLike {
+  return (inject(GetChatChannelMemberStoreKey, null) ?? getMessagePanelChannelMemberStore)(deps);
 }
 
-export function resolveChatMessageStore(deps?: ChatStoreDeps): MessageStoreLike {
-  return (inject(GetChatMessageStoreKey, null) ?? getChatMessageStore)(deps);
+export function resolveChatMessageStore(deps?: MessagePanelStoreDeps): MessageStoreLike {
+  return (inject(GetChatMessageStoreKey, null) ?? getMessagePanelMessageStore)(deps);
 }
 
-export function resolveChatUserStore(deps?: ChatStoreDeps): UserStoreLike {
+export function resolveChatUserStore(deps?: MessagePanelStoreDeps): UserStoreLike {
   return (inject(GetChatUserStoreKey, null) ?? getChatUserStore)(deps);
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ChatMessageRow } from './chatStores';
+import type { MessagePanelMessageRow } from './messagePanelStores';
 
 /** Newest-window page size for channel/discussion threads (SearchByRecord clamps at 200). */
 export const THREAD_PAGE_LIMIT = 40;
@@ -14,7 +14,7 @@ function asId(value: unknown): string {
 
 /** Keyset cursor from the oldest loaded row (CreatedAt asc threads). */
 export function beforeCursorFromRow(
-  row: ChatMessageRow | undefined
+  row: MessagePanelMessageRow | undefined
 ): { CreatedAt: string; Id: string } | null {
   if (!row) return null;
   const id = asId(row.Id);
@@ -44,12 +44,12 @@ export function beforeCursorFromRow(
 
 /** Prepend older SearchByRecord rows without duplicating ids already in the thread. */
 export function prependUniqueMessages(
-  older: ChatMessageRow[],
-  existing: ChatMessageRow[]
-): ChatMessageRow[] {
+  older: MessagePanelMessageRow[],
+  existing: MessagePanelMessageRow[]
+): MessagePanelMessageRow[] {
   if (older.length === 0) return existing;
   const seen = new Set(existing.map(row => asId(row.Id)).filter(Boolean));
-  const prefix: ChatMessageRow[] = [];
+  const prefix: MessagePanelMessageRow[] = [];
   for (const row of older) {
     const id = asId(row.Id);
     if (!id || seen.has(id)) continue;
@@ -71,7 +71,7 @@ function messageTimeMs(value: unknown): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
-function isStrictlyOlder(a: ChatMessageRow, b: ChatMessageRow): boolean {
+function isStrictlyOlder(a: MessagePanelMessageRow, b: MessagePanelMessageRow): boolean {
   const delta = messageTimeMs(a.CreatedAt) - messageTimeMs(b.CreatedAt);
   if (delta !== 0) return delta < 0;
   return asId(a.Id) < asId(b.Id);
@@ -83,9 +83,9 @@ function isStrictlyOlder(a: ChatMessageRow, b: ChatMessageRow): boolean {
  * trims from the oldest end when over {@link THREAD_MAX_LIMIT}.
  */
 export function reconcileNewestIntoHistory(
-  newest: ChatMessageRow[],
-  existing: ChatMessageRow[]
-): ChatMessageRow[] {
+  newest: MessagePanelMessageRow[],
+  existing: MessagePanelMessageRow[]
+): MessagePanelMessageRow[] {
   if (newest.length === 0) return existing;
   if (existing.length === 0) return newest.slice();
   const newestIds = new Set(newest.map(row => asId(row.Id)).filter(Boolean));

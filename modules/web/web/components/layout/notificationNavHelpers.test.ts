@@ -6,7 +6,7 @@ import {
   clearModelRouteIndex,
   rebuildModelRouteIndex,
 } from '@/web/web/navigation/modelRouteIndex';
-import { subscribeOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { subscribeOpenMessagePanel } from '@/web/web/composables/message-panel/messagePanelBus';
 import {
   formatNotificationMeta,
   formatNotificationTitle,
@@ -197,7 +197,7 @@ describe('notificationNavHelpers', () => {
 
   test('handleNotificationItemClick opens the chat panel for message.Channel', () => {
     const opened: string[] = [];
-    const stop = subscribeOpenChatPanel(req => {
+    const stop = subscribeOpenMessagePanel(req => {
       if (req.channelId) opened.push(req.channelId);
     });
     const pushes: unknown[] = [];

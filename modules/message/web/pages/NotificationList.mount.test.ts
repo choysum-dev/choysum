@@ -60,7 +60,7 @@ test('NotificationList page renders ChoyPage title and inbox view', async () => 
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const mounted = mountApp(NotificationListView as any, {
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: false, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: false, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });

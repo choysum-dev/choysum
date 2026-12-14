@@ -86,10 +86,10 @@ html {
  * Right sheet docks on the inline end, which is the physical left in RTL.
  * Slide from that edge instead of the physical right.
  */
-html[dir='rtl'] .choy-chat-panel.choy-chat-panel[data-state='open'] {
+html[dir='rtl'] .choy-message-panel.choy-message-panel[data-state='open'] {
   --tw-enter-translate-x: -100%;
 }
-html[dir='rtl'] .choy-chat-panel.choy-chat-panel[data-state='closed'] {
+html[dir='rtl'] .choy-message-panel.choy-message-panel[data-state='closed'] {
   --tw-exit-translate-x: -100%;
 }
 

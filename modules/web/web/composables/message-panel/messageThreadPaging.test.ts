@@ -8,7 +8,7 @@ import {
   prependUniqueMessages,
   reconcileNewestIntoHistory,
   roomForOlderMessages,
-} from './chatThreadPaging';
+} from './messageThreadPaging';
 
 test('chatThreadPaging: beforeCursorFromRow requires Id and CreatedAt', () => {
   expect(beforeCursorFromRow(undefined)).toBeNull();

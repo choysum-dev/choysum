@@ -4,7 +4,7 @@
 import { effectScope } from 'vue';
 
 import { asyncFnRecorder, fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
-import { useChatInboxTips } from './useChatInboxTips';
+import { useMessagePanelInboxTips } from './useMessagePanelInboxTips';
 
 const POLL_MS = 25;
 
@@ -12,7 +12,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-describe('useChatInboxTips', () => {
+describe('useMessagePanelInboxTips', () => {
   const onTips = fnRecorder(async () => undefined);
   const subscribeNotifications = fnRecorder(() => ({} as any));
 
@@ -40,7 +40,7 @@ describe('useChatInboxTips', () => {
     const onTip = asyncFnRecorder(async () => undefined);
     const scope = effectScope();
     try {
-      const tips = scope.run(() => useChatInboxTips({ onTip }, tipDeps()));
+      const tips = scope.run(() => useMessagePanelInboxTips({ onTip }, tipDeps()));
       tips?.activate();
       await flushPromises();
       expect(onTip.calls.length).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ describe('useChatInboxTips', () => {
     const scope = effectScope();
     try {
       const tips = scope.run(() =>
-        useChatInboxTips(
+        useMessagePanelInboxTips(
           { onTip },
           { ...tipDeps(), tipDebounceMs: 30, pollFallbackMs: 60_000 }
         )
@@ -82,7 +82,7 @@ describe('useChatInboxTips', () => {
     const scope = effectScope();
     try {
       const tips = scope.run(() =>
-        useChatInboxTips(
+        useMessagePanelInboxTips(
           {
             onTip,
             onFallback,
@@ -115,7 +115,7 @@ describe('useChatInboxTips', () => {
     const scope = effectScope();
     try {
       const tips = scope.run(() =>
-        useChatInboxTips(
+        useMessagePanelInboxTips(
           {
             onTip,
             onStreamReady: () => {
@@ -143,7 +143,7 @@ describe('useChatInboxTips', () => {
     const scope = effectScope();
     try {
       const tips = scope.run(() =>
-        useChatInboxTips({ onTip }, { ...tipDeps(), tipDebounceMs: 40, pollFallbackMs: 60_000 })
+        useMessagePanelInboxTips({ onTip }, { ...tipDeps(), tipDebounceMs: 40, pollFallbackMs: 60_000 })
       );
       tips?.activate();
       await flushPromises();
@@ -161,7 +161,7 @@ describe('useChatInboxTips', () => {
     const scope = effectScope();
     try {
       const tips = scope.run(() =>
-        useChatInboxTips({ onTip: async () => undefined, onFallback }, tipDeps())
+        useMessagePanelInboxTips({ onTip: async () => undefined, onFallback }, tipDeps())
       );
       tips?.activate();
       await flushPromises();

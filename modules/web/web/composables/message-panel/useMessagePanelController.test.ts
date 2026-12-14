@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ref } from 'vue';
-import { useChatPanelController, CHANNEL_HOST, THREAD_PAGE_LIMIT } from './useChatPanelController';
-import { THREAD_MAX_LIMIT } from './chatThreadPaging';
+import { useMessagePanelController, CHANNEL_HOST, THREAD_PAGE_LIMIT } from './useMessagePanelController';
+import { THREAD_MAX_LIMIT } from './messageThreadPaging';
 
 function makeDeps(opts?: {
   members?: Array<Record<string, unknown>>;
@@ -267,7 +267,7 @@ function makeDeps(opts?: {
   return { deps: { createModelStore: createModelStore as any }, calls, members, channels, messageRows };
 }
 
-test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=Username', async () => {
+test('useMessagePanelController: ChatPairKey prefers FullName over DisplayName=Username', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -276,7 +276,7 @@ test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=User
       { Id: 'u2', Username: 'alice', DisplayName: 'alice', FullName: 'Alice Chen' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value).toEqual([
     {
@@ -300,7 +300,7 @@ test('useChatPanelController: ChatPairKey prefers FullName over DisplayName=User
   expect(ctrl.unreadSessionCount.value).toBe(0);
 });
 
-test('useChatPanelController: unread when peer message is ahead of LastSeen', async () => {
+test('useMessagePanelController: unread when peer message is ahead of LastSeen', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -319,7 +319,7 @@ test('useChatPanelController: unread when peer message is ahead of LastSeen', as
       },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value[0]?.unread).toBe(true);
   expect(ctrl.sessions.value[0]?.lastMessagePreview).toBe('are you there?');
@@ -327,11 +327,11 @@ test('useChatPanelController: unread when peer message is ahead of LastSeen', as
   expect(ctrl.unreadSessionCount.value).toBe(1);
 });
 
-test('useChatPanelController: selectSession loads thread authors and LastSeen', async () => {
+test('useMessagePanelController: selectSession loads thread authors and LastSeen', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.selectedChannelId.value).toBe('c1');
@@ -342,11 +342,11 @@ test('useChatPanelController: selectSession loads thread authors and LastSeen', 
   expect(ctrl.sessions.value[0]?.unread).toBe(false);
 });
 
-test('useChatPanelController: clearSelectedSession returns to list', async () => {
+test('useMessagePanelController: clearSelectedSession returns to list', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   ctrl.clearSelectedSession();
@@ -354,7 +354,7 @@ test('useChatPanelController: clearSelectedSession returns to list', async () =>
   expect(ctrl.messages.value).toEqual([]);
 });
 
-test('useChatPanelController: postBody does not refresh a switched thread', async () => {
+test('useMessagePanelController: postBody does not refresh a switched thread', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -383,7 +383,7 @@ test('useChatPanelController: postBody does not refresh a switched thread', asyn
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const pending = ctrl.postBody('hold');
@@ -393,7 +393,7 @@ test('useChatPanelController: postBody does not refresh a switched thread', asyn
   expect(ctrl.selectedChannelId.value).toBe('c2');
 });
 
-test('useChatPanelController: postBody skips thread refresh when member selection changes', async () => {
+test('useMessagePanelController: postBody skips thread refresh when member selection changes', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -413,7 +413,7 @@ test('useChatPanelController: postBody skips thread refresh when member selectio
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const updatesBefore = made.calls.updateMember;
@@ -426,7 +426,7 @@ test('useChatPanelController: postBody skips thread refresh when member selectio
   expect(made.calls.updateMember).toBe(updatesBefore + 1);
 });
 
-test('useChatPanelController: postBody stamps interest for the posted membership', async () => {
+test('useMessagePanelController: postBody stamps interest for the posted membership', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -444,7 +444,7 @@ test('useChatPanelController: postBody stamps interest for the posted membership
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   await ctrl.postBody('stamp me');
@@ -456,7 +456,7 @@ test('useChatPanelController: postBody stamps interest for the posted membership
   expect(stamps.filter(row => typeof row.values.LastInterestAt === 'string').length).toBeGreaterThan(1);
 });
 
-test('useChatPanelController: openChannel retries when the session is still missing', async () => {
+test('useMessagePanelController: openChannel retries when the session is still missing', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -477,13 +477,13 @@ test('useChatPanelController: openChannel retries when the session is still miss
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(await ctrl.openChannel('c-retry')).toBe(false);
   expect(pinnedLookups).toBeGreaterThan(1);
 });
 
-test('useChatPanelController: openChannel stops if selection changes during the retry refresh', async () => {
+test('useMessagePanelController: openChannel stops if selection changes during the retry refresh', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -522,7 +522,7 @@ test('useChatPanelController: openChannel stops if selection changes during the 
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   const opening = ctrl.openChannel('c-retry');
   for (let i = 0; i < 40 && !releaseRetry; i++) await Promise.resolve();
@@ -532,7 +532,7 @@ test('useChatPanelController: openChannel stops if selection changes during the 
   expect(ctrl.selectedChannelId.value).toBe('c2');
 });
 
-test('useChatPanelController: openChannel does not override a newer selection', async () => {
+test('useMessagePanelController: openChannel does not override a newer selection', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -567,7 +567,7 @@ test('useChatPanelController: openChannel does not override a newer selection', 
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   armed = true;
   const opening = ctrl.openChannel('c1');
@@ -578,11 +578,11 @@ test('useChatPanelController: openChannel does not override a newer selection', 
   expect(ctrl.selectedChannelId.value).toBe('c2');
 });
 
-test('useChatPanelController: postBody posts and refreshes thread', async () => {
+test('useMessagePanelController: postBody posts and refreshes thread', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   await ctrl.postBody('  hi again  ');
@@ -590,7 +590,7 @@ test('useChatPanelController: postBody posts and refreshes thread', async () => 
   expect(ctrl.messages.value.some(row => row.Body === 'hi again')).toBe(true);
 });
 
-test('useChatPanelController: searchPeers + openChatWithPeer', async () => {
+test('useMessagePanelController: searchPeers + openDirectMessageWithPeer', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps({
@@ -612,25 +612,25 @@ test('useChatPanelController: searchPeers + openChatWithPeer', async () => {
     ],
     messages: [],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.searchPeers('bo');
   expect(calls.searchUsers).toBe(1);
   expect(calls.lastPeerSearch).toEqual({ Query: 'bo', Limit: 12 });
   expect(ctrl.peerCandidates.value.some(row => row.id === 'u2')).toBe(true);
   expect(ctrl.peerHitSelfOnly.value).toBe(false);
 
-  ctrl.showOpenChat.value = true;
-  await ctrl.openChatWithPeer('u2');
+  ctrl.showOpenDirectMessage.value = true;
+  await ctrl.openDirectMessageWithPeer('u2');
   expect(calls.getOrCreate).toBe(1);
-  expect(ctrl.showOpenChat.value).toBe(false);
+  expect(ctrl.showOpenDirectMessage.value).toBe(false);
   expect(ctrl.selectedChannelId.value).toBe('c-new');
 });
 
-test('useChatPanelController: loadSuggestedPeers excludes self and marks existing chats', async () => {
+test('useMessagePanelController: loadSuggestedPeers excludes self and marks existing chats', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   const searchesBefore = calls.searchUsers;
   await ctrl.loadSuggestedPeers();
@@ -640,11 +640,11 @@ test('useChatPanelController: loadSuggestedPeers excludes self and marks existin
   expect(ctrl.peerCandidates.value[0]?.existingChat).toBe(true);
 });
 
-test('useChatPanelController: closing panel keeps selected thread for resume', async () => {
+test('useMessagePanelController: closing panel keeps selected thread for resume', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.selectedChannelId.value).toBe('c1');
@@ -657,7 +657,7 @@ test('useChatPanelController: closing panel keeps selected thread for resume', a
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(['msg1', 'msg2']);
 });
 
-test('useChatPanelController: background session refresh keeps the list visible', async () => {
+test('useMessagePanelController: background session refresh keeps the list visible', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -679,7 +679,7 @@ test('useChatPanelController: background session refresh keeps the list visible'
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessionsLoaded.value).toBe(true);
   const before = ctrl.sessions.value.map(row => row.channelId);
@@ -693,7 +693,7 @@ test('useChatPanelController: background session refresh keeps the list visible'
   expect(ctrl.sessions.value.length).toBeGreaterThan(0);
 });
 
-test('useChatPanelController: background session refresh keeps rows when it fails', async () => {
+test('useMessagePanelController: background session refresh keeps rows when it fails', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -710,7 +710,7 @@ test('useChatPanelController: background session refresh keeps rows when it fail
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   const before = ctrl.sessions.value.map(row => row.channelId);
   fail = true;
@@ -721,7 +721,7 @@ test('useChatPanelController: background session refresh keeps rows when it fail
   expect(ctrl.sessionsLoaded.value).toBe(true);
 });
 
-test('useChatPanelController: background thread refresh keeps messages when it fails', async () => {
+test('useMessagePanelController: background thread refresh keeps messages when it fails', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -738,7 +738,7 @@ test('useChatPanelController: background thread refresh keeps messages when it f
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const before = ctrl.messages.value.map(row => row.Id);
@@ -750,29 +750,29 @@ test('useChatPanelController: background thread refresh keeps messages when it f
   expect(ctrl.loadingThread.value).toBe(false);
 });
 
-test('useChatPanelController: searchPeers marks self-only hits', async () => {
+test('useMessagePanelController: searchPeers marks self-only hits', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
     users: [{ Id: 'u1', Username: 'admin', DisplayName: 'Admin' }],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.searchPeers('admin');
   expect(ctrl.peerCandidates.value).toHaveLength(0);
   expect(ctrl.peerHitSelfOnly.value).toBe(true);
 });
 
-test('useChatPanelController: rejects opening chat with self', async () => {
+test('useMessagePanelController: rejects opening chat with self', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
-  await ctrl.openChatWithPeer('u1');
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
+  await ctrl.openDirectMessageWithPeer('u1');
   expect(calls.getOrCreate).toBe(0);
   expect(ctrl.error.value).toMatch(/yourself/i);
 });
 
-test('useChatPanelController: refreshSessions error clears sessions', async () => {
+test('useMessagePanelController: refreshSessions error clears sessions', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
@@ -788,13 +788,13 @@ test('useChatPanelController: refreshSessions error clears sessions', async () =
     }
     return store;
   })(deps.createModelStore)) as any;
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.error.value).toMatch(/member search failed/);
   expect(ctrl.sessions.value).toEqual([]);
 });
 
-test('useChatPanelController: refreshThread error clears messages', async () => {
+test('useMessagePanelController: refreshThread error clears messages', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -811,14 +811,14 @@ test('useChatPanelController: refreshThread error clears messages', async () => 
     }
     return store;
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.error.value).toMatch(/thread failed/);
   expect(ctrl.messages.value).toEqual([]);
 });
 
-test('useChatPanelController: postBody error sets error and rethrows', async () => {
+test('useMessagePanelController: postBody error sets error and rethrows', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -835,7 +835,7 @@ test('useChatPanelController: postBody error sets error and rethrows', async () 
     }
     return store;
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   let thrown = false;
@@ -848,7 +848,7 @@ test('useChatPanelController: postBody error sets error and rethrows', async () 
   expect(ctrl.error.value).toMatch(/post failed/);
 });
 
-test('useChatPanelController: openChatWithPeer keeps picker when selection misses', async () => {
+test('useMessagePanelController: openDirectMessageWithPeer keeps picker when selection misses', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -860,15 +860,15 @@ test('useChatPanelController: openChatWithPeer keeps picker when selection misse
       ChatPairKey: 'u1:u2',
     }),
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
-  ctrl.showOpenChat.value = true;
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
+  ctrl.showOpenDirectMessage.value = true;
   ctrl.peerQuery.value = 'bob';
-  await ctrl.openChatWithPeer('u2');
-  expect(ctrl.showOpenChat.value).toBe(true);
+  await ctrl.openDirectMessageWithPeer('u2');
+  expect(ctrl.showOpenDirectMessage.value).toBe(true);
   expect(ctrl.selectedChannelId.value).not.toBe('c-missing');
 });
 
-test('useChatPanelController: openChatWithPeer keeps picker when thread load fails', async () => {
+test('useMessagePanelController: openDirectMessageWithPeer keeps picker when thread load fails', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -899,14 +899,14 @@ test('useChatPanelController: openChatWithPeer keeps picker when thread load fai
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
-  ctrl.showOpenChat.value = true;
-  await ctrl.openChatWithPeer('u2');
-  expect(ctrl.showOpenChat.value).toBe(true);
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
+  ctrl.showOpenDirectMessage.value = true;
+  await ctrl.openDirectMessageWithPeer('u2');
+  expect(ctrl.showOpenDirectMessage.value).toBe(true);
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
-test('useChatPanelController: openChatWithPeer aborts after company scope change', async () => {
+test('useMessagePanelController: openDirectMessageWithPeer aborts after company scope change', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const companyScopeKey = ref('co-a|co-a');
@@ -932,9 +932,9 @@ test('useChatPanelController: openChatWithPeer aborts after company scope change
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
-  ctrl.showOpenChat.value = true;
-  const pending = ctrl.openChatWithPeer('u2');
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
+  ctrl.showOpenDirectMessage.value = true;
+  const pending = ctrl.openDirectMessageWithPeer('u2');
   companyScopeKey.value = 'co-b|co-b';
   releaseCreate?.();
   await pending;
@@ -942,7 +942,7 @@ test('useChatPanelController: openChatWithPeer aborts after company scope change
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
-test('useChatPanelController: touchInterest skips local reorder after company scope change', async () => {
+test('useMessagePanelController: touchInterest skips local reorder after company scope change', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const companyScopeKey = ref('co-a|co-a');
@@ -964,7 +964,7 @@ test('useChatPanelController: touchInterest skips local reorder after company sc
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId, companyScopeKey });
   await ctrl.refreshSessions();
   const before = ctrl.sessions.value[0]?.lastInterestAt ?? null;
   const pending = ctrl.selectSession('c1');
@@ -975,7 +975,7 @@ test('useChatPanelController: touchInterest skips local reorder after company sc
   expect(ctrl.sessions.value[0]?.lastInterestAt).toBe(before);
 });
 
-test('useChatPanelController: failed thread load does not stamp interest', async () => {
+test('useMessagePanelController: failed thread load does not stamp interest', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -990,7 +990,7 @@ test('useChatPanelController: failed thread load does not stamp interest', async
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   const interestBefore = ctrl.sessions.value[0]?.lastInterestAt ?? null;
   expect(await ctrl.selectSession('c1')).toBe(false);
@@ -998,11 +998,11 @@ test('useChatPanelController: failed thread load does not stamp interest', async
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
-test('useChatPanelController: stale open request does not replace a newer selection', async () => {
+test('useMessagePanelController: stale open request does not replace a newer selection', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   let current = true;
   const pending = ctrl.openChannel('c1', () => current);
@@ -1016,7 +1016,7 @@ test('useChatPanelController: stale open request does not replace a newer select
   await selecting;
 });
 
-test('useChatPanelController: postBody stamps the selected membership without opening first', async () => {
+test('useMessagePanelController: postBody stamps the selected membership without opening first', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1034,7 +1034,7 @@ test('useChatPanelController: postBody stamps the selected membership without op
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   ctrl.selectedChannelId.value = 'c1';
   ctrl.selectedMemberId.value = 'm1';
@@ -1042,7 +1042,7 @@ test('useChatPanelController: postBody stamps the selected membership without op
   expect(stamps.some(row => row.id === 'm1' && typeof row.values.LastInterestAt === 'string')).toBe(true);
 });
 
-test('useChatPanelController: stale peer search does not overwrite newer results', async () => {
+test('useMessagePanelController: stale peer search does not overwrite newer results', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1066,7 +1066,7 @@ test('useChatPanelController: stale peer search does not overwrite newer results
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   const first = ctrl.searchPeers('bo');
   const second = ctrl.searchPeers('bob');
   await second;
@@ -1075,7 +1075,7 @@ test('useChatPanelController: stale peer search does not overwrite newer results
   expect(ctrl.peerCandidates.value[0]?.label).toBe('Bobby');
 });
 
-test('useChatPanelController: label lookup failure keeps sessions', async () => {
+test('useMessagePanelController: label lookup failure keeps sessions', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1090,13 +1090,13 @@ test('useChatPanelController: label lookup failure keeps sessions', async () => 
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value).toHaveLength(1);
   expect(ctrl.sessions.value[0]?.label).toBeTruthy();
 });
 
-test('useChatPanelController: fallback labels, sort, and same-time messages', async () => {
+test('useMessagePanelController: fallback labels, sort, and same-time messages', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -1122,7 +1122,7 @@ test('useChatPanelController: fallback labels, sort, and same-time messages', as
       { Id: 'u4', Username: 'amy', DisplayName: 'Amy', FullName: 'Amy' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value.map(row => row.channelId).sort()).toEqual(['c1', 'c2', 'c3']);
   expect(ctrl.sessions.value.find(row => row.channelId === 'c3')?.label).toBe('Direct message');
@@ -1130,7 +1130,7 @@ test('useChatPanelController: fallback labels, sort, and same-time messages', as
   expect(ctrl.peerCandidates.value.map(row => row.id)).toEqual(['u4', 'u2', 'u3']);
 });
 
-test('useChatPanelController: membership rows supply peer when pair key is absent', async () => {
+test('useMessagePanelController: membership rows supply peer when pair key is absent', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1160,12 +1160,12 @@ test('useChatPanelController: membership rows supply peer when pair key is absen
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value[0]?.peerUserId).toBe('u2');
 });
 
-test('useChatPanelController: pinned membership without channel id clears selection', async () => {
+test('useMessagePanelController: pinned membership without channel id clears selection', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1194,7 +1194,7 @@ test('useChatPanelController: pinned membership without channel id clears select
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   ctrl.selectedChannelId.value = 'c-out';
   ctrl.selectedMemberId.value = 'm-out';
@@ -1202,7 +1202,7 @@ test('useChatPanelController: pinned membership without channel id clears select
   expect(ctrl.selectedChannelId.value).toBe('');
 });
 
-test('useChatPanelController: stale same-channel load ignores unrelated later errors', async () => {
+test('useMessagePanelController: stale same-channel load ignores unrelated later errors', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1235,7 +1235,7 @@ test('useChatPanelController: stale same-channel load ignores unrelated later er
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   const first = ctrl.selectSession('c1');
   await ctrl.selectSession('c1');
@@ -1245,7 +1245,7 @@ test('useChatPanelController: stale same-channel load ignores unrelated later er
   expect(ctrl.selectedChannelId.value).toBe('c1');
 });
 
-test('useChatPanelController: stale selectSession keeps a later selection', async () => {
+test('useMessagePanelController: stale selectSession keeps a later selection', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1279,7 +1279,7 @@ test('useChatPanelController: stale selectSession keeps a later selection', asyn
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   const slow = ctrl.selectSession('c1');
   await ctrl.selectSession('c2');
@@ -1288,7 +1288,7 @@ test('useChatPanelController: stale selectSession keeps a later selection', asyn
   expect(ctrl.selectedChannelId.value).toBe('c2');
 });
 
-test('useChatPanelController: membership supplement fills peer when pair key is missing', async () => {
+test('useMessagePanelController: membership supplement fills peer when pair key is missing', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -1298,13 +1298,13 @@ test('useChatPanelController: membership supplement fills peer when pair key is 
     ],
     channels: [{ Id: 'c1', Name: 'chat:legacy', ChannelType: 'chat', ChatPairKey: '' }],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value[0]?.peerUserId).toBe('u2');
   expect(ctrl.sessions.value[0]?.label).toBe('Bob Smith');
 });
 
-test('useChatPanelController: membership supplement failure keeps fallback label', async () => {
+test('useMessagePanelController: membership supplement failure keeps fallback label', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1325,17 +1325,17 @@ test('useChatPanelController: membership supplement failure keeps fallback label
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value).toHaveLength(1);
   expect(ctrl.sessions.value[0]?.label).toBe('Direct message');
 });
 
-test('useChatPanelController: refresh clears selection when channel disappears', async () => {
+test('useMessagePanelController: refresh clears selection when channel disappears', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   made.members.splice(0, made.members.length);
@@ -1344,21 +1344,21 @@ test('useChatPanelController: refresh clears selection when channel disappears',
   expect(ctrl.messages.value).toEqual([]);
 });
 
-test('useChatPanelController: refreshThread without selection clears thread', async () => {
+test('useMessagePanelController: refreshThread without selection clears thread', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshThread();
   expect(ctrl.messages.value).toEqual([]);
   expect(ctrl.authorLabels.value).toEqual({});
 });
 
-test('useChatPanelController: markSeenLatest skips write when already seen', async () => {
+test('useMessagePanelController: markSeenLatest skips write when already seen', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const writes = calls.updateMember;
@@ -1367,18 +1367,18 @@ test('useChatPanelController: markSeenLatest skips write when already seen', asy
   expect(ctrl.sessions.value[0]?.unread).toBe(false);
 });
 
-test('useChatPanelController: markSeenLatest skips write when panel closed', async () => {
+test('useMessagePanelController: markSeenLatest skips write when panel closed', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.messages.value.length).toBeGreaterThan(0);
   expect(calls.updateMember).toBe(0);
 });
 
-test('useChatPanelController: chat session uses name fallback when pair key missing', async () => {
+test('useMessagePanelController: chat session uses name fallback when pair key missing', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1394,21 +1394,21 @@ test('useChatPanelController: chat session uses name fallback when pair key miss
     ],
     messages: [],
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value[0]?.label).toBe('Display');
 });
 
-test('useChatPanelController: openChatWithPeer without self does not query membership', async () => {
+test('useMessagePanelController: openDirectMessageWithPeer without self does not query membership', async () => {
   const open = ref(true);
   const selfUserId = ref('');
   const made = makeDeps();
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
-  await ctrl.openChatWithPeer('u2');
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
+  await ctrl.openDirectMessageWithPeer('u2');
   expect(made.calls.searchMembers).toBe(0);
 });
 
-test('useChatPanelController: refreshSessions waits for signed-in user', async () => {
+test('useMessagePanelController: refreshSessions waits for signed-in user', async () => {
   const open = ref(true);
   const selfUserId = ref('');
   const made = makeDeps({
@@ -1417,7 +1417,7 @@ test('useChatPanelController: refreshSessions waits for signed-in user', async (
       { Id: 'm1', ChannelId: 'c1', UserId: 'u1', LastSeenMessageId: '', DisplayName: 'me' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value).toEqual([]);
   expect(made.calls.searchMembers).toBe(0);
@@ -1427,11 +1427,11 @@ test('useChatPanelController: refreshSessions waits for signed-in user', async (
   expect(ctrl.sessions.value[0]?.memberId).toBe('m1');
 });
 
-test('useChatPanelController: markSeenLatest skips cursor without signed-in user', async () => {
+test('useMessagePanelController: markSeenLatest skips cursor without signed-in user', async () => {
   const open = ref(true);
   const selfUserId = ref('');
   const { deps, calls } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   ctrl.sessions.value = [
     {
       memberId: 'm-peer',
@@ -1456,7 +1456,7 @@ test('useChatPanelController: markSeenLatest skips cursor without signed-in user
   expect(calls.updateMember).toBe(0);
 });
 
-test('useChatPanelController: markSeenLatest ignores update failure', async () => {
+test('useMessagePanelController: markSeenLatest ignores update failure', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1471,17 +1471,17 @@ test('useChatPanelController: markSeenLatest ignores update failure', async () =
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.messages.value.length).toBeGreaterThan(0);
 });
 
-test('useChatPanelController: peer search empty query, errors, and cancel', async () => {
+test('useMessagePanelController: peer search empty query, errors, and cancel', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.searchPeers('   ');
   expect(ctrl.peerCandidates.value.some(row => row.id === 'u2')).toBe(true);
   ctrl.cancelPeerSearch();
@@ -1500,7 +1500,7 @@ test('useChatPanelController: peer search empty query, errors, and cancel', asyn
       },
     };
   }) as any;
-  const bad = useChatPanelController({ open, deps: failing.deps, selfUserId });
+  const bad = useMessagePanelController({ open, deps: failing.deps, selfUserId });
   await bad.loadSuggestedPeers();
   expect(bad.error.value).toMatch(/suggest failed/);
   expect(bad.peerCandidates.value).toEqual([]);
@@ -1510,7 +1510,7 @@ test('useChatPanelController: peer search empty query, errors, and cancel', asyn
   expect(bad.peerHitSelfOnly.value).toBe(false);
 });
 
-test('useChatPanelController: pinned membership lookup ignores stale channel changes', async () => {
+test('useMessagePanelController: pinned membership lookup ignores stale channel changes', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1548,7 +1548,7 @@ test('useChatPanelController: pinned membership lookup ignores stale channel cha
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   ctrl.selectedChannelId.value = 'c-out';
   ctrl.selectedMemberId.value = 'm-out';
@@ -1562,7 +1562,7 @@ test('useChatPanelController: pinned membership lookup ignores stale channel cha
   expect(ctrl.selectedMemberId.value).toBe('m1');
 });
 
-test('useChatPanelController: refreshSessions keeps open thread outside membership window', async () => {
+test('useMessagePanelController: refreshSessions keeps open thread outside membership window', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1591,7 +1591,7 @@ test('useChatPanelController: refreshSessions keeps open thread outside membersh
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   ctrl.selectedChannelId.value = 'c-out';
   ctrl.selectedMemberId.value = 'm-out';
@@ -1602,7 +1602,7 @@ test('useChatPanelController: refreshSessions keeps open thread outside membersh
   expect(ctrl.sessions.value.some(item => item.channelId === 'c-out')).toBe(true);
 });
 
-test('useChatPanelController: openChatWithPeer inserts membership outside the session window', async () => {
+test('useMessagePanelController: openDirectMessageWithPeer inserts membership outside the session window', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -1638,15 +1638,15 @@ test('useChatPanelController: openChatWithPeer inserts membership outside the se
     ChannelType: 'chat',
     ChatPairKey: 'u1:u2',
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
-  ctrl.showOpenChat.value = true;
-  await ctrl.openChatWithPeer('u2');
+  ctrl.showOpenDirectMessage.value = true;
+  await ctrl.openDirectMessageWithPeer('u2');
   expect(ctrl.selectedChannelId.value).toBe('c-out');
-  expect(ctrl.showOpenChat.value).toBe(false);
+  expect(ctrl.showOpenDirectMessage.value).toBe(false);
 });
 
-test('useChatPanelController: preview failure still lists the session', async () => {
+test('useMessagePanelController: preview failure still lists the session', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1661,13 +1661,13 @@ test('useChatPanelController: preview failure still lists the session', async ()
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value).toHaveLength(1);
   expect(ctrl.sessions.value[0]?.lastMessagePreview).toBe('');
 });
 
-test('useChatPanelController: preview fetch uses one message per channel', async () => {
+test('useMessagePanelController: preview fetch uses one message per channel', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1684,12 +1684,12 @@ test('useChatPanelController: preview fetch uses one message per channel', async
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   expect(limits).toContain(1);
 });
 
-test('useChatPanelController: sessions sort by interest', async () => {
+test('useMessagePanelController: sessions sort by interest', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -1723,26 +1723,26 @@ test('useChatPanelController: sessions sort by interest', async () => {
     ],
     messages: [],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value.map(row => row.channelId)).toEqual(['c-later', 'c-new', 'c-old']);
 });
 
-test('useChatPanelController: select stamps interest', async () => {
+test('useMessagePanelController: select stamps interest', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.sessions.value[0]?.lastInterestAt).toBeTruthy();
 });
 
-test('useChatPanelController: openChannel selects a membership and rejects unknown', async () => {
+test('useMessagePanelController: openChannel selects a membership and rejects unknown', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps } = makeDeps();
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   expect(await ctrl.openChannel('')).toBe(false);
   expect(await ctrl.openChannel('c1')).toBe(true);
   expect(ctrl.selectedChannelId.value).toBe('c1');
@@ -1750,7 +1750,7 @@ test('useChatPanelController: openChannel selects a membership and rejects unkno
   expect(await ctrl.openChannel('missing')).toBe(false);
 });
 
-test('useChatPanelController: openChannel waits out a superseded session refresh', async () => {
+test('useMessagePanelController: openChannel waits out a superseded session refresh', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps();
@@ -1782,7 +1782,7 @@ test('useChatPanelController: openChannel waits out a superseded session refresh
       };
     }) as typeof made.deps.createModelStore,
   };
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   const opening = ctrl.openChannel('c1');
   await Promise.resolve();
   await Promise.resolve();
@@ -1797,7 +1797,7 @@ test('useChatPanelController: openChannel waits out a superseded session refresh
   expect(ctrl.sessions.value.find(row => row.channelId === 'c1')?.lastInterestAt).toBeTruthy();
 });
 
-test('useChatPanelController: chat without peer label uses a human DisplayName', async () => {
+test('useMessagePanelController: chat without peer label uses a human DisplayName', async () => {
   const open = ref(false);
   const selfUserId = ref('u1');
   const { deps } = makeDeps({
@@ -1808,12 +1808,12 @@ test('useChatPanelController: chat without peer label uses a human DisplayName',
     messages: [],
     users: [{ Id: 'u1', Username: 'admin', DisplayName: 'Admin' }],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   await ctrl.refreshSessions();
   expect(ctrl.sessions.value[0]?.label).toBe('Pat Lee');
 });
 
-test('useChatPanelController: loadOlderMessages prepends before cursor and keeps load errors separate', async () => {
+test('useMessagePanelController: loadOlderMessages prepends before cursor and keeps load errors separate', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1858,7 +1858,7 @@ test('useChatPanelController: loadOlderMessages prepends before cursor and keeps
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.hasOlder.value).toBe(true);
@@ -1875,7 +1875,7 @@ test('useChatPanelController: loadOlderMessages prepends before cursor and keeps
   expect(ctrl.hasOlder.value).toBe(false);
 });
 
-test('useChatPanelController: loadOlderMessages records pagination errors without clearing the thread', async () => {
+test('useMessagePanelController: loadOlderMessages records pagination errors without clearing the thread', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1907,7 +1907,7 @@ test('useChatPanelController: loadOlderMessages records pagination errors withou
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   await ctrl.loadOlderMessages();
@@ -1917,7 +1917,7 @@ test('useChatPanelController: loadOlderMessages records pagination errors withou
   expect(ctrl.hasOlder.value).toBe(true);
 });
 
-test('useChatPanelController: loadOlderMessages stops when the retained window is full', async () => {
+test('useMessagePanelController: loadOlderMessages stops when the retained window is full', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1932,7 +1932,7 @@ test('useChatPanelController: loadOlderMessages stops when the retained window i
     channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
     messages: page,
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   ctrl.messages.value = Array.from({ length: THREAD_MAX_LIMIT }, (_, i) => ({
@@ -1946,7 +1946,7 @@ test('useChatPanelController: loadOlderMessages stops when the retained window i
   expect(ctrl.hasOlder.value).toBe(false);
 });
 
-test('useChatPanelController: resetSessionCache clears pagination state', async () => {
+test('useMessagePanelController: resetSessionCache clears pagination state', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -1961,7 +1961,7 @@ test('useChatPanelController: resetSessionCache clears pagination state', async 
     channels: [{ Id: 'c1', Name: 'General', DisplayName: 'General', ChannelType: 'channel' }],
     messages: page,
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(ctrl.hasOlder.value).toBe(true);
@@ -1973,7 +1973,7 @@ test('useChatPanelController: resetSessionCache clears pagination state', async 
   expect(ctrl.loadingOlder.value).toBe(false);
 });
 
-test('useChatPanelController: loadOlderMessages does not clear loadingOlder for a newer in-flight page', async () => {
+test('useMessagePanelController: loadOlderMessages does not clear loadingOlder for a newer in-flight page', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -2010,7 +2010,7 @@ test('useChatPanelController: loadOlderMessages does not clear loadingOlder for 
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const pendingA = ctrl.loadOlderMessages();
@@ -2036,7 +2036,7 @@ test('useChatPanelController: loadOlderMessages does not clear loadingOlder for 
   expect(ctrl.messages.value.map(row => row.Id)).toContain('older-ok');
 });
 
-test('useChatPanelController: loadOlderMessages keeps results across background refresh', async () => {
+test('useMessagePanelController: loadOlderMessages keeps results across background refresh', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: THREAD_PAGE_LIMIT }, (_, i) => ({
@@ -2080,7 +2080,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   const pendingOlder = ctrl.loadOlderMessages();
@@ -2096,7 +2096,7 @@ test('useChatPanelController: loadOlderMessages keeps results across background 
   expect(ctrl.messages.value.map(row => row.Id)).toEqual(['older-1', ...page.map(row => row.Id)]);
 });
 
-test('useChatPanelController: background refresh reconciles newest into retained history', async () => {
+test('useMessagePanelController: background refresh reconciles newest into retained history', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const page = Array.from({ length: 50 }, (_, i) => ({
@@ -2142,7 +2142,7 @@ test('useChatPanelController: background refresh reconciles newest into retained
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c1');
   expect(lastLimit).toBe(THREAD_PAGE_LIMIT);
@@ -2163,7 +2163,7 @@ test('useChatPanelController: background refresh reconciles newest into retained
   expect(ctrl.hasOlder.value).toBe(false);
 });
 
-test('useChatPanelController: createChannel opens the new channel thread as owner', async () => {
+test('useMessagePanelController: createChannel opens the new channel thread as owner', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const { deps, calls } = makeDeps({
@@ -2175,7 +2175,7 @@ test('useChatPanelController: createChannel opens the new channel thread as owne
       { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps, selfUserId });
   const ok = await ctrl.createChannel({
     name: 'Ops',
     channelType: 'group',
@@ -2194,7 +2194,7 @@ test('useChatPanelController: createChannel opens the new channel thread as owne
   expect(ctrl.selectedSession.value?.channelType).toBe('group');
 });
 
-test('useChatPanelController: invite/leave/kick gate on channel type and role', async () => {
+test('useMessagePanelController: invite/leave/kick gate on channel type and role', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -2249,7 +2249,7 @@ test('useChatPanelController: invite/leave/kick gate on channel type and role', 
       { Id: 'u3', Username: 'cara', DisplayName: 'Cara' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c-chat');
   expect(await ctrl.inviteToChannel(['u3'])).toBe(false);
@@ -2283,7 +2283,7 @@ test('useChatPanelController: invite/leave/kick gate on channel type and role', 
   expect(ctrl.sessions.value.some(item => item.channelId === 'c-group')).toBe(false);
 });
 
-test('useChatPanelController: lifecycle edge cases cover guards and errors', async () => {
+test('useMessagePanelController: lifecycle edge cases cover guards and errors', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -2313,7 +2313,7 @@ test('useChatPanelController: lifecycle edge cases cover guards and errors', asy
       { Id: 'u2', Username: 'bob', DisplayName: 'Bob' },
     ],
   });
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
 
   expect(await ctrl.createChannel({ name: '   ', channelType: 'channel' })).toBe(false);
   expect(ctrl.error.value).toMatch(/name/i);
@@ -2359,7 +2359,7 @@ test('useChatPanelController: lifecycle edge cases cover guards and errors', asy
     }
     return store;
   }) as any;
-  const retryCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const retryCtrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   expect(await retryCtrl.createChannel({ name: 'Retry', channelType: 'channel' })).toBe(true);
   expect(retryCtrl.selectedChannelId.value).toBe('c-created');
 
@@ -2383,7 +2383,7 @@ test('useChatPanelController: lifecycle edge cases cover guards and errors', asy
       },
     };
   }) as any;
-  const boom = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const boom = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await boom.refreshSessions();
   await boom.selectSession('c-group');
   let createErr: unknown;
@@ -2422,7 +2422,7 @@ test('useChatPanelController: lifecycle edge cases cover guards and errors', asy
   expect(boom.error.value).toBe('kick-boom');
 });
 
-test('useChatPanelController: create open failure and Kick count reconciliation', async () => {
+test('useMessagePanelController: create open failure and Kick count reconciliation', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -2489,7 +2489,7 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
     }
     return store;
   }) as any;
-  const createCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const createCtrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   expect(await createCtrl.createChannel({ name: 'Ghost', channelType: 'channel' })).toBe(false);
   expect(createCtrl.error.value).toMatch(/could not open/i);
 
@@ -2502,7 +2502,7 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
       Kick: async () => 0,
     };
   }) as any;
-  const noopCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const noopCtrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await noopCtrl.refreshSessions();
   await noopCtrl.selectSession('c-group');
   const before = noopCtrl.selectedSession.value?.memberCount;
@@ -2526,7 +2526,7 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
       },
     };
   }) as any;
-  const kickCtrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const kickCtrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await kickCtrl.refreshSessions();
   await kickCtrl.selectSession('c-group');
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(2);
@@ -2534,7 +2534,7 @@ test('useChatPanelController: create open failure and Kick count reconciliation'
   expect(kickCtrl.selectedSession.value?.memberCount).toBe(1);
 });
 
-test('useChatPanelController: loadChannelMembers prefers ListChannelMembers when present', async () => {
+test('useMessagePanelController: loadChannelMembers prefers ListChannelMembers when present', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -2567,14 +2567,14 @@ test('useChatPanelController: loadChannelMembers prefers ListChannelMembers when
       },
     };
   }) as any;
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   const listed = await ctrl.loadChannelMembers('c-group');
   expect(listCalls).toBe(1);
   expect(listed.map(row => row.userId).sort()).toEqual(['u1', 'u2']);
   expect(made.calls.searchMembers).toBe(0);
 });
 
-test('useChatPanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {
+test('useMessagePanelController: loadChannelMembers falls back to Search without ListChannelMembers', async () => {
   const open = ref(true);
   const selfUserId = ref('u1');
   const made = makeDeps({
@@ -2606,7 +2606,7 @@ test('useChatPanelController: loadChannelMembers falls back to Search without Li
     return rest;
   }) as any;
 
-  const ctrl = useChatPanelController({ open, deps: made.deps, selfUserId });
+  const ctrl = useMessagePanelController({ open, deps: made.deps, selfUserId });
   await ctrl.refreshSessions();
   await ctrl.selectSession('c-group');
   const listed = await ctrl.loadChannelMembers();

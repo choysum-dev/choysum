@@ -123,18 +123,18 @@ import ChoySpinner from '../ChoySpinner.vue';
 import Button from '../../vendor/ui/button/Button.vue';
 import { Avatar, AvatarFallback } from '../../vendor/ui/avatar';
 import { createTranslate } from '@/web/web/i18n';
-import type { ChatMessageRow } from '@/web/web/composables/chat/chatStores';
+import type { MessagePanelMessageRow } from '@/web/web/composables/message-panel/messagePanelStores';
 import {
   classifyChatDay,
   formatChatDayOther,
   formatChatMessageTime,
   initialsFromLabel,
   type ChatTimelineItem,
-} from '@/web/web/composables/chat/chatPanelLabels';
+} from '@/web/web/composables/message-panel/messagePanelLabels';
 
 const props = defineProps<{
   variant: 'discussion' | 'thread';
-  timeline: ChatTimelineItem<ChatMessageRow>[];
+  timeline: ChatTimelineItem<MessagePanelMessageRow>[];
   messageCount: number;
   loading?: boolean;
   hasOlder?: boolean;
@@ -142,10 +142,10 @@ const props = defineProps<{
   loadMoreError?: string;
   /** Thread: show inbound author chip when not direct chat. */
   showInboundAuthor?: boolean;
-  /** Discussion: author chip is a button when chat caps allow. */
-  allowAuthorChat?: boolean;
-  getAuthorLabel: (row: ChatMessageRow) => string;
-  isOwn: (row: ChatMessageRow) => boolean;
+  /** Discussion: author chip is a button when channel caps allow. */
+  allowPeerChannel?: boolean;
+  getAuthorLabel: (row: MessagePanelMessageRow) => string;
+  isOwn: (row: MessagePanelMessageRow) => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -162,7 +162,7 @@ function onAuthorClick(authorUid: string): void {
 }
 
 const { _t } = createTranslate('web', {
-  scope: 'web/components/layout/chat/ChoyChatBubbleList',
+  scope: 'web/components/layout/message-panel/ChoyMessageBubbleList',
 });
 
 const showLoadingSpinner = computed(() => {
@@ -181,19 +181,19 @@ const daySeparatorTestId =
 const messageTestPrefix = props.variant === 'discussion' ? 'chat-comment-message' : 'chat-message';
 const authorTestPrefix = props.variant === 'discussion' ? 'chat-comment-author' : 'chat-author';
 
-function showAuthorButton(row: ChatMessageRow): boolean {
+function showAuthorButton(row: MessagePanelMessageRow): boolean {
   const uid = String(row.AuthorUid || '').trim();
   if (!uid || props.isOwn(row)) return false;
   if (props.variant === 'discussion') {
-    return Boolean(props.allowAuthorChat);
+    return Boolean(props.allowPeerChannel);
   }
   return Boolean(props.showInboundAuthor);
 }
 
-function showAuthorPlain(row: ChatMessageRow): boolean {
+function showAuthorPlain(row: MessagePanelMessageRow): boolean {
   if (props.variant !== 'discussion') return false;
   const uid = String(row.AuthorUid || '').trim();
-  return Boolean(uid && !props.isOwn(row) && !props.allowAuthorChat);
+  return Boolean(uid && !props.isOwn(row) && !props.allowPeerChannel);
 }
 
 function dayHeading(at: string | number | Date): string {
@@ -203,20 +203,20 @@ function dayHeading(at: string | number | Date): string {
   return formatChatDayOther(at) || _t('Today');
 }
 
-function timelineKey(item: ChatTimelineItem<ChatMessageRow>): string {
+function timelineKey(item: ChatTimelineItem<MessagePanelMessageRow>): string {
   if (item.kind === 'day') return `day:${item.key}`;
   return `msg:${String(item.row.Id ?? '')}`;
 }
 
-function timelineIsDay(item: ChatTimelineItem<ChatMessageRow>): boolean {
+function timelineIsDay(item: ChatTimelineItem<MessagePanelMessageRow>): boolean {
   return item.kind === 'day';
 }
 
-function timelineDayAt(item: ChatTimelineItem<ChatMessageRow>): string | number | Date {
+function timelineDayAt(item: ChatTimelineItem<MessagePanelMessageRow>): string | number | Date {
   return item.kind === 'day' ? item.at : '';
 }
 
-function timelineMessage(item: ChatTimelineItem<ChatMessageRow>): ChatMessageRow {
+function timelineMessage(item: ChatTimelineItem<MessagePanelMessageRow>): MessagePanelMessageRow {
   if (item.kind === 'message') return item.row;
   return {};
 }

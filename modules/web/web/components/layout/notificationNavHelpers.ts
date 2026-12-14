@@ -9,7 +9,7 @@ import {
 } from '@/web/web/navigation/modelRouteIndex';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { formatUtcIso } from '@/web/web/utils/datetime';
-import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { requestOpenMessagePanel } from '@/web/web/composables/message-panel/messagePanelBus';
 
 type RouterLike = {
   push: (to: string | Record<string, unknown>) => unknown;
@@ -62,7 +62,7 @@ export function handleNotificationItemClick(args: {
   const resId = row.ResId != null ? String(row.ResId).trim() : '';
   const opensChat = model === 'message.Channel' && !!resId;
   const canNavigate = opensChat || !!(router && model && resId);
-  if (opensChat) requestOpenChatPanel({ channelId: resId });
+  if (opensChat) requestOpenMessagePanel({ channelId: resId });
   else openNotificationRecord({ row, router, route });
   if (row.IsRead !== true) {
     void markNotificationReadBestEffort(markRead, String(row.Id));

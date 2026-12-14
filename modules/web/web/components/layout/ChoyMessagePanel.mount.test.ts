@@ -4,13 +4,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
-import { UseChatInboxTipsKey } from '@/web/web/composables/chat/useChatInboxTips';
-import ChoyChatPanel from './ChoyChatPanel.vue';
+import { UseChatInboxTipsKey } from '@/web/web/composables/message-panel/useMessagePanelInboxTips';
+import ChoyMessagePanel from './ChoyMessagePanel.vue';
 
 function mountPanel(opts: { props?: Record<string, unknown>; caps: Record<string, boolean> }) {
   const pinia = createPinia();
   setActivePinia(pinia);
-  return mountApp(ChoyChatPanel as any, {
+  return mountApp(ChoyMessagePanel as any, {
     props: opts.props,
     plugins: [pinia],
     provide: {
@@ -20,35 +20,35 @@ function mountPanel(opts: { props?: Record<string, unknown>; caps: Record<string
   });
 }
 
-const capsChat = { message: true, chat: true, audit: false, document: false };
-const capsNoChat = { message: true, chat: false, audit: false, document: false };
+const capsChat = { message: true, channels: true, audit: false, document: false };
+const capsNoChat = { message: true, channels: false, audit: false, document: false };
 
-describe('ChoyChatPanel mount', () => {
-  test('renders engine when caps.chat is true', async () => {
+describe('ChoyMessagePanel mount', () => {
+  test('renders engine when caps.channels is true', async () => {
     const wrapper = mountPanel({ props: { class: 'ms-1' }, caps: capsChat });
     await flushPromises();
-    const engine = wrapper.q('[data-testid="chat-panel-engine"]');
+    const engine = wrapper.q('[data-testid="message-panel-engine"]');
     expect(engine).not.toBeNull();
     expect(String(engine?.getAttribute('class') || '').includes('ms-1')).toBe(true);
-    expect(wrapper.q('[data-anchor="choy.chat-panel"]')).not.toBeNull();
+    expect(wrapper.q('[data-anchor="choy.message-panel"]')).not.toBeNull();
     wrapper.unmount();
   });
 
-  test('renders the bubble when caps.message is true and caps.chat is false', async () => {
+  test('renders the bubble when caps.message is true and caps.channels is false', async () => {
     const wrapper = mountPanel({ caps: capsNoChat });
     await flushPromises();
-    expect(wrapper.q('[data-testid="chat-panel-engine"]')).not.toBeNull();
-    expect(wrapper.q('[data-anchor="choy.chat-panel"]')).not.toBeNull();
+    expect(wrapper.q('[data-testid="message-panel-engine"]')).not.toBeNull();
+    expect(wrapper.q('[data-anchor="choy.message-panel"]')).not.toBeNull();
     wrapper.unmount();
   });
 
   test('renders nothing when caps.message is false', async () => {
     const wrapper = mountPanel({
-      caps: { message: false, chat: false, audit: false, document: false },
+      caps: { message: false, channels: false, audit: false, document: false },
     });
     await flushPromises();
-    expect(wrapper.q('[data-testid="chat-panel-engine"]')).toBeNull();
-    expect(wrapper.q('[data-anchor="choy.chat-panel"]')).toBeNull();
+    expect(wrapper.q('[data-testid="message-panel-engine"]')).toBeNull();
+    expect(wrapper.q('[data-anchor="choy.message-panel"]')).toBeNull();
     wrapper.unmount();
   });
 });

@@ -4,11 +4,11 @@
 import { h } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
-import ChoyChatComposerShell from './ChoyChatComposerShell.vue';
+import ChoyMessageComposerShell from './ChoyMessageComposerShell.vue';
 
-describe('ChoyChatComposerShell mount', () => {
+describe('ChoyMessageComposerShell mount', () => {
   test('thread variant shows draft chrome and exposes focus', async () => {
-    const wrapper = mountApp(ChoyChatComposerShell as any, {
+    const wrapper = mountApp(ChoyMessageComposerShell as any, {
       props: {
         variant: 'thread',
         modelValue: 'hi',
@@ -34,7 +34,7 @@ describe('ChoyChatComposerShell mount', () => {
       }) => void;
     };
     let submitted = 0;
-    const tracked = mountApp(ChoyChatComposerShell as any, {
+    const tracked = mountApp(ChoyMessageComposerShell as any, {
       props: { variant: 'thread', modelValue: 'x' },
       on: {
         'onUpdate:modelValue': () => {},
@@ -58,7 +58,7 @@ describe('ChoyChatComposerShell mount', () => {
       onModelValueUpdate?: (value: string | number | null | undefined) => void;
     };
     let next = '';
-    const modelTracked = mountApp(ChoyChatComposerShell as any, {
+    const modelTracked = mountApp(ChoyMessageComposerShell as any, {
       props: { variant: 'thread', modelValue: 'a' },
       on: {
         'onUpdate:modelValue': (v: string) => {
@@ -73,7 +73,7 @@ describe('ChoyChatComposerShell mount', () => {
     modelState.onModelValueUpdate?.(null);
     expect(next).toBe('');
     let submitClicks = 0;
-    const submitTracked = mountApp(ChoyChatComposerShell as any, {
+    const submitTracked = mountApp(ChoyMessageComposerShell as any, {
       props: { variant: 'discussion', modelValue: 'go' },
       on: {
         'onUpdate:modelValue': () => {},
@@ -92,7 +92,7 @@ describe('ChoyChatComposerShell mount', () => {
   });
 
   test('discussion hides attachment slot; thread shows it when document cap is on', async () => {
-    const discussion = mountApp(ChoyChatComposerShell as any, {
+    const discussion = mountApp(ChoyMessageComposerShell as any, {
       props: {
         variant: 'discussion',
         modelValue: '',
@@ -103,7 +103,7 @@ describe('ChoyChatComposerShell mount', () => {
         onSubmit: () => {},
       },
       provide: {
-        [CollaborationCapsKey]: { message: true, chat: true, audit: false, document: true },
+        [CollaborationCapsKey]: { message: true, channels: true, audit: false, document: true },
       },
       slots: {
         attachments: () => h('span', { 'data-testid': 'chat-attach-slot' }, 'attach'),
@@ -114,7 +114,7 @@ describe('ChoyChatComposerShell mount', () => {
     expect(discussion.q('[data-testid=chat-attach-slot]')).toBeNull();
     discussion.unmount();
 
-    const thread = mountApp(ChoyChatComposerShell as any, {
+    const thread = mountApp(ChoyMessageComposerShell as any, {
       props: {
         variant: 'thread',
         modelValue: '',
@@ -125,7 +125,7 @@ describe('ChoyChatComposerShell mount', () => {
         onSubmit: () => {},
       },
       provide: {
-        [CollaborationCapsKey]: { message: true, chat: true, audit: false, document: true },
+        [CollaborationCapsKey]: { message: true, channels: true, audit: false, document: true },
       },
       slots: {
         attachments: () => h('span', { 'data-testid': 'chat-attach-slot' }, 'attach'),
@@ -141,7 +141,7 @@ describe('ChoyChatComposerShell mount', () => {
   test('discussion and thread keydown submit rules', async () => {
     for (const variant of ['discussion', 'thread'] as const) {
       let submitted = 0;
-      const wrapper = mountApp(ChoyChatComposerShell as any, {
+      const wrapper = mountApp(ChoyMessageComposerShell as any, {
         props: { variant, modelValue: 'hi' },
         on: {
           'onUpdate:modelValue': () => {},

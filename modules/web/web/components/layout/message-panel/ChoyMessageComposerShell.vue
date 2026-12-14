@@ -85,7 +85,7 @@ function onSubmitClick(): void {
 }
 
 const { _t } = createTranslate('web', {
-  scope: 'web/components/layout/chat/ChoyChatComposerShell',
+  scope: 'web/components/layout/message-panel/ChoyMessageComposerShell',
 });
 
 const caps = useReactiveCollaborationCaps();
