@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
+import { reactive } from 'vue';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
@@ -2335,6 +2336,68 @@ describe('ChoyMessagePanel interaction', () => {
       } finally {
         if (originalList) memberStore.ListChannelMembers = originalList;
       }
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('section tab aria-controls and session tabpanel labels track section bodies', async () => {
+    const restore = installChatStores();
+    const caps = reactive({ ...capsChat });
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: caps,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      },
+    });
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-chats')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-sessions'
+      );
+      state.panelSection = 'channels';
+      await state.openCreateChannel();
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-channels')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-create'
+      );
+      state.panelSection = 'chats';
+      await state.openPeoplePicker();
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-chats')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-open'
+      );
+      state.closePeoplePicker();
+      state.panelSection = 'comments';
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-comments')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-comments'
+      );
+      state.panelSection = 'chats';
+      state.closeCreateChannel();
+      await flushPromises();
+      const listPanel = wrapper.q('#message-panel-section-body-sessions');
+      expect(listPanel?.getAttribute('aria-labelledby')).toBe('message-panel-section-tab-chats');
+      caps.channels = false;
+      await flushPromises();
+      expect(listPanel?.getAttribute('aria-labelledby')).toBe('message-panel-section-tab-comments');
     } finally {
       wrapper.unmount();
       restore();

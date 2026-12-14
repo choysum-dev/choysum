@@ -4,7 +4,7 @@
 import { effectScope } from 'vue';
 
 import { asyncFnRecorder, fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
-import { useMessagePanelInboxTips } from './useMessagePanelInboxTips';
+import { useInjectedMessagePanelInboxTips, useMessagePanelInboxTips } from './useMessagePanelInboxTips';
 
 const POLL_MS = 25;
 
@@ -13,6 +13,20 @@ function sleep(ms: number): Promise<void> {
 }
 
 describe('useMessagePanelInboxTips', () => {
+  test('useInjectedMessagePanelInboxTips uses the product default when not overridden', async () => {
+    const onTip = asyncFnRecorder(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useInjectedMessagePanelInboxTips({ onTip }, { ...tipDeps(), pollFallbackMs: 60_000 })
+      );
+      tips?.activate();
+      await flushPromises();
+      tips?.deactivate();
+    } finally {
+      scope.stop();
+    }
+  });
   const onTips = fnRecorder(async () => undefined);
   const subscribeNotifications = fnRecorder(() => ({} as any));
 
