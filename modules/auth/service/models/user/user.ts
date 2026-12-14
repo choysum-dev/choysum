@@ -84,7 +84,6 @@ import {
   type SwitchCompanyScopeReq,
 } from './_session_envelopes';
 import { buildChangedPasswordHash, normalizeChangePasswordInput } from './_change_password';
-import { hashWirePassword, normalizeWirePassword } from './_password_write';
 import { buildAclAggregation } from './_permission_state_acl';
 import { buildUiPermissionProjection } from './_permission_state_ui';
 import { evaluateFieldRules } from './_field_rule_eval';
