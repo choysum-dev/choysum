@@ -825,10 +825,8 @@ func (l *Loader) planBatchRecordOrder(tx *gorm.DB, owner *meta.Module, records [
 			rec := br.Rec
 			occ := collectRefOccurrences(rec.Values)
 			for _, o := range occ {
-				mod, localName, err := splitRef(o.Ref)
-				if err != nil {
-					continue
-				}
+				// Refs were validated in the edge-building pass above.
+				mod, localName, _ := splitRef(o.Ref)
 				key := mod + "." + localName
 				if _, ok := indexByKey[key]; ok {
 					continue
@@ -1167,10 +1165,8 @@ func (l *Loader) planRecordOrder(tx *gorm.DB, owner *meta.Module, filePath strin
 	for idx, rec := range records {
 		occ := collectRefOccurrences(rec.Values)
 		for _, o := range occ {
-			mod, localName, err := splitRef(o.Ref)
-			if err != nil {
-				continue
-			}
+			// Refs were validated in the edge-building pass above.
+			mod, localName, _ := splitRef(o.Ref)
 			key := mod + "." + localName
 			if _, ok := indexByKey[key]; ok {
 				continue
@@ -1267,13 +1263,11 @@ func findCycle(dep [][]int) []int {
 				continue
 			}
 			if color[to] == 1 {
+				// to is on the DFS stack whenever color[to] == visiting.
 				start := pos[to]
-				if start >= 0 && start < len(stack) {
-					cycle := append([]int{}, stack[start:]...)
-					cycle = append(cycle, to)
-					return cycle
-				}
-				return []int{to, to}
+				cycle := append([]int{}, stack[start:]...)
+				cycle = append(cycle, to)
+				return cycle
 			}
 		}
 		color[v] = 2
@@ -1504,10 +1498,7 @@ func normalizeSeedDBValue(v any) (any, error) {
 		}
 		return string(b), nil
 	case []string:
-		b, err := json.Marshal(t)
-		if err != nil {
-			return nil, err
-		}
+		b, _ := json.Marshal(t)
 		return string(b), nil
 	default:
 		return t, nil

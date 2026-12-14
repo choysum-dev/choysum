@@ -512,9 +512,13 @@ type resolvedConfig struct {
 }
 
 func normalizeConfig(phase Phase) resolvedConfig {
+	retry := 0
+	if hookRetryOverrideOK {
+		retry = hookRetryOverride
+	}
 	return resolvedConfig{
 		Timeout:  defaultTimeout(phase),
-		Retry:    0,
+		Retry:    retry,
 		Required: defaultRequired(phase),
 	}
 }
@@ -583,11 +587,6 @@ func LoadDistScripts(runtimeScope scope.Scope, module *meta.Module) ([]*jsengine
 	}
 	content, err := os.ReadFile(scriptPath)
 	if err != nil {
-		if os.IsNotExist(err) {
-			if strings.TrimSpace(module.ServiceEntryPoint) == "" {
-				return nil, nil
-			}
-		}
 		return nil, err
 	}
 	return []*jsengine.JsScript{{FileName: scriptPath, Content: string(content)}}, nil
