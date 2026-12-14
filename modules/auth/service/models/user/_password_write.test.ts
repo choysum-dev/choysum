@@ -55,6 +55,17 @@ test('prepareUserCreateWriteValues: placeholder when no password outside install
   expect(verifyPassword(clientTransportPasswordHash('anything', 'ccc'), got.passwordHashToWrite!)).toBe(false);
 });
 
+test('prepareUserCreateWriteValues: trustedPasswordHash used for Register without trusting client hash', () => {
+  const serverHash = '$2a$10$registration.server.hash';
+  const got = prepareUserCreateWriteValues(
+    { Username: 'ada', PasswordHash: 'client-supplied' },
+    { trustedPasswordHash: serverHash },
+  );
+  expect(got.passwordHashToWrite).toBe(serverHash);
+  expect(got.values.PasswordHash).toBeUndefined();
+  expect(got.values.HasUsablePassword).toBe(true);
+});
+
 test('prepareUserCreateWriteValues: strips untrusted PasswordHash', () => {
   const got = prepareUserCreateWriteValues({
     Username: 'ccc',

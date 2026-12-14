@@ -580,9 +580,13 @@ export default class User extends AttachmentOwnerMixin {
    * Username/Email/Phone uniqueness is checked including soft-deleted rows so conflicts
    * surface as USERNAME_TAKEN / EMAIL_TAKEN / PHONE_TAKEN instead of a raw DB error.
    */
-  static async Create(value: Partial<Insertable<User>> & { Password?: string }, returnFields?: any): Promise<any> {
+  static async Create(
+    value: Partial<Insertable<User>> & { Password?: string },
+    returnFields?: any,
+    internal?: { trustedPasswordHash?: string }
+  ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
-    const prepared = prepareUserCreateWriteValues(raw);
+    const prepared = prepareUserCreateWriteValues(raw, internal);
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
@@ -814,10 +818,7 @@ export default class User extends AttachmentOwnerMixin {
 
     try {
       // Create the user record first so follow-up provisioning has a stable id.
-      const created = await this.Create({
-        ...userData,
-        PasswordHash: passwordHash,
-      });
+      const created = await this.Create({ ...userData }, undefined, { trustedPasswordHash: passwordHash });
 
       const userId = ensureCreatedUserIdOrThrow(created?.Id);
       await provisionRegisteredUserBaseline(userId, {

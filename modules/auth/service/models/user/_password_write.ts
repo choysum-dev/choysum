@@ -97,7 +97,15 @@ export type PreparedUserWriteValues = {
 /**
  * Prepare User Create values: install normalize, or Password → hash / unusable placeholder.
  */
-export function prepareUserCreateWriteValues(value: Record<string, unknown> | null | undefined): PreparedUserWriteValues {
+export type PrepareUserCreateOptions = {
+  /** Server-side hash (e.g. Register); never set from interactive Create RPC payloads. */
+  trustedPasswordHash?: string;
+};
+
+export function prepareUserCreateWriteValues(
+  value: Record<string, unknown> | null | undefined,
+  options?: PrepareUserCreateOptions,
+): PreparedUserWriteValues {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { values: {}, passwordHashToWrite: buildUnusablePasswordHash() };
   }
@@ -118,6 +126,14 @@ export function prepareUserCreateWriteValues(value: Record<string, unknown> | nu
     return {
       values: { ...next, HasUsablePassword: true },
       passwordHashToWrite: hashWirePassword(password, username),
+    };
+  }
+
+  const trustedHash = String(options?.trustedPasswordHash ?? '').trim();
+  if (trustedHash.length > 0) {
+    return {
+      values: { ...next, HasUsablePassword: true },
+      passwordHashToWrite: trustedHash,
     };
   }
 
