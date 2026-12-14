@@ -88,6 +88,38 @@ test('buildPlan: fullGroupHierarchy keeps all groupby levels', () => {
   expect(bundle.main.params.groupby).toEqual(groups);
 });
 
+test('buildPlan: reduced root groupby still stamps withDeleted when later level is DeletedAt', () => {
+  const bundle = buildPlan(
+    baseCtx({
+      shape: 'groups',
+      queryState: {
+        pagination: { limit: 40, offset: 0 },
+        appliedGroups: [{ field: 'Status' }, { field: 'DeletedAt' }],
+      },
+      filters: [],
+    })
+  );
+  expect(bundle.main.params.groupby).toEqual([{ field: 'Status' }]);
+  expect(bundle.main.params.withDeleted).toBe(true);
+  expect(bundle.auxiliary[0].params.groupby).toEqual([{ field: 'Status' }]);
+  expect(bundle.auxiliary[0].params.withDeleted).toBe(true);
+});
+
+test('buildPlan: ordinary multi-level groups stay live-only', () => {
+  const bundle = buildPlan(
+    baseCtx({
+      shape: 'groups',
+      queryState: {
+        pagination: { limit: 40, offset: 0 },
+        appliedGroups: [{ field: 'Status' }, { field: 'Priority' }],
+      },
+      filters: [],
+    })
+  );
+  expect(bundle.main.params.withDeleted).toBeUndefined();
+  expect(bundle.auxiliary[0].params.withDeleted).toBeUndefined();
+});
+
 test('buildPlan: skipPagination clears limit and offset on readGroup', () => {
   const bundle = buildPlan(
     baseCtx({
