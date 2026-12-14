@@ -194,6 +194,7 @@ const CHANNEL_MEMBER_CLIENT_ALLOW = [
   'message.ChannelMember/Search',
   'message.ChannelMember/UpdateById',
   'message.ChannelMember/MarkAllSeen',
+  'message.ChannelMember/ListChannelMembers',
 ] as const;
 
 test('message bootstrap allows SearchByRecord/Post and denies bare Message RPCs for base_user', () => {
@@ -242,14 +243,19 @@ test('message bootstrap allows ChannelMember Search/UpdateById and denies bare C
   assertAllowDeny(baseUserRmaByService(), CHANNEL_MEMBER_CLIENT_ALLOW, BARE_CHANNEL_MEMBER_DENY);
 });
 
-test('message bootstrap ChannelMember read RR is self UserId for base_user', () => {
+test('message bootstrap ChannelMember read RR is self UserId; roster uses ListChannelMembers', () => {
   const memberRead = records.find(
     r => r.name === 'rrr_base_user_message_channel_member_read' && isBaseUserRole(r)
   );
   expect(memberRead).toBeTruthy();
   expect(memberRead?.values.MetaModelId?.modelRef).toBe('message.ChannelMember');
   expect(memberRead?.values.PermRead).toBe(true);
+  // Self-only RR cannot express co-member roster; ListChannelMembers enforces membership server-side.
   expect(memberRead?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
+  const byService = baseUserRmaByService();
+  expect(byService.get('message.ChannelMember/ListChannelMembers')?.some(r => r.values.Mode === 'allow')).toBe(
+    true
+  );
 });
 
 test('message bootstrap Channel read RR has no PermCreate; member create is self-only', () => {

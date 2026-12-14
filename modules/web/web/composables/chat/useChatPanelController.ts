@@ -3,6 +3,7 @@
 
 import { computed, ref, unref, type MaybeRef, type Ref } from 'vue';
 import {
+  asChannelMemberRosterStore,
   getChatChannelMemberStore,
   getChatChannelStore,
   getChatMessageStore,
@@ -274,6 +275,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const loadMoreError = ref('');
   let sessionsRequestId = 0;
   let threadRequestId = 0;
+  /** Independent of threadRequestId so background refresh does not drop in-flight older pages. */
+  let loadOlderGeneration = 0;
   let sessionsRefreshError = '';
   let threadRefreshError = '';
   let peerRequestId = 0;
@@ -591,6 +594,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   function resetSessionCache(): void {
     sessionsRequestId += 1;
     threadRequestId += 1;
+    loadOlderGeneration += 1;
     loadingSessions.value = false;
     loadingThread.value = false;
     loadingOlder.value = false;
@@ -706,6 +710,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     messages.value = [];
     hasOlder.value = false;
     loadMoreError.value = '';
+    loadOlderGeneration += 1;
     loadingOlder.value = false;
     loadedThreadChannelId = '';
   }
@@ -743,17 +748,20 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       loadMoreError.value = '';
       loadedThreadChannelId = '';
       loadingThread.value = false;
+      loadOlderGeneration += 1;
       loadingOlder.value = false;
       return true;
     }
-    if (!background) loadingThread.value = true;
     if (!background) {
+      // Foreground replace invalidates in-flight loadOlder; background merge does not.
+      loadOlderGeneration += 1;
+      loadingOlder.value = false;
+      loadingThread.value = true;
       error.value = '';
       loadMoreError.value = '';
     }
     // Background tips only need the newest page; reconcile into retained history.
     const fetchLimit = THREAD_PAGE_LIMIT;
-    const previous = background ? messages.value.slice() : [];
     try {
       const messageStore = getChatMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
@@ -762,9 +770,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
       const nextRows = Array.isArray(rows) ? rows : [];
       if (background) {
-        // Keep the caller's hasOlder: a full newest page must not re-enable load-older
-        // after the user already reached the start of the thread.
-        messages.value = reconcileNewestIntoHistory(nextRows, previous);
+        // Merge against live messages so rows prepended by loadOlder during this fetch stay loaded.
+        messages.value = reconcileNewestIntoHistory(nextRows, messages.value);
       } else {
         messages.value = nextRows;
         hasOlder.value = nextRows.length >= fetchLimit;
@@ -809,7 +816,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       hasOlder.value = false;
       return;
     }
-    const requestId = threadRequestId;
+    const generation = ++loadOlderGeneration;
+    const labelMergeRequestId = threadRequestId;
     const pageLimit = Math.min(THREAD_PAGE_LIMIT, room);
     loadingOlder.value = true;
     loadMoreError.value = '';
@@ -819,18 +827,18 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         limit: pageLimit,
         before,
       });
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       const older = Array.isArray(rows) ? rows : [];
       messages.value = prependUniqueMessages(older, messages.value);
       hasOlder.value =
         older.length >= pageLimit && roomForOlderMessages(messages.value.length) > 0;
-      await mergeAuthorLabels(older, requestId, channelId);
+      await mergeAuthorLabels(older, labelMergeRequestId, channelId);
     } catch (err) {
-      if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return;
+      if (generation !== loadOlderGeneration || selectedChannelId.value !== channelId) return;
       loadMoreError.value = err instanceof Error ? err.message : String(err);
     } finally {
-      // Always clear: a concurrent refreshThread may bump threadRequestId mid-flight.
-      loadingOlder.value = false;
+      // Stale flights must not clear a newer loadOlder; refresh/reset paths already reset the flag.
+      if (generation === loadOlderGeneration) loadingOlder.value = false;
     }
   }
 
@@ -1051,6 +1059,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (options.open.value !== next) options.open.value = next;
     if (!next) {
       threadRequestId += 1;
+      loadOlderGeneration += 1;
       loadingThread.value = false;
       loadingOlder.value = false;
       showOpenChat.value = false;
@@ -1232,12 +1241,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   async function loadChannelMembers(channelId?: string): Promise<ChatChannelMemberItem[]> {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
-    const self = selfId();
     const memberStore = getChatChannelMemberStore(options.deps);
-    const rows = await memberStore.Search(
-      { And: [['ChannelId', '=', id]] },
-      { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
-    );
+    const rosterStore = asChannelMemberRosterStore(memberStore);
+    const rows = rosterStore.ListChannelMembers
+      ? await rosterStore.ListChannelMembers({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
+      : await rosterStore.Search(
+          { And: [['ChannelId', '=', id]] },
+          { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
+        );
     const members = (Array.isArray(rows) ? rows : [])
       .map(row => {
         const userId = asId(row.UserId);
@@ -1256,7 +1267,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return members.map(row => ({
       ...row,
       label: chatUserLabel(usersById.get(row.userId), row.userId),
-    })).filter(row => !self || row.userId !== self);
+    }));
   }
 
   return {
