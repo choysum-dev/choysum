@@ -652,18 +652,26 @@ async function call(plan: QueryPlan, store: ModelStore<any>): Promise<any> {
       );
     }
     case 'readGroup': {
-      const { groupby, condition, fields, orderBy, limit, offset } = plan.params || {};
+      const { groupby, condition, fields, orderBy, limit, offset, withDeleted } = plan.params || {};
       const gbArray: any[] = Array.isArray(groupby) ? groupby : groupby ? [groupby] : [];
       const cond = Array.isArray(condition) || !condition ? (condition ?? []) : condition;
-      const soft = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const softFromGroups = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const soft =
+        withDeleted === true || softFromGroups?.withDeleted
+          ? { withDeleted: true as const }
+          : undefined;
       const opts = { fields, orderBy: toRpcOrderBy(orderBy) as any, limit, offset, ...soft };
       return await store.ReadGroup!(gbArray, cond, opts);
     }
     case 'readGroupCount': {
-      const { groupby, condition, fields } = plan.params || {};
+      const { groupby, condition, fields, withDeleted } = plan.params || {};
       const gbArray: any[] = Array.isArray(groupby) ? groupby : groupby ? [groupby] : [];
       const cond = Array.isArray(condition) || !condition ? (condition ?? []) : condition;
-      const soft = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const softFromGroups = resolveSoftDeleteOptions({ condition: cond, groups: gbArray });
+      const soft =
+        withDeleted === true || softFromGroups?.withDeleted
+          ? { withDeleted: true as const }
+          : undefined;
       const opts = { fields, ...soft };
       return await store.ReadGroupCount!(gbArray, cond, opts);
     }

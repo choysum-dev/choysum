@@ -101,6 +101,48 @@ test('execute readGroup inject withDeleted when grouping by DeletedAt', async ()
   expect(rgCalls[0]?.options?.withDeleted).toBe(true);
 });
 
+test('execute readGroup honors plan withDeleted when reduced groupby omits DeletedAt', async () => {
+  const rgCalls: any[] = [];
+  const rgcCalls: any[] = [];
+  const store = makeStore({
+    ReadGroup: async (groupby: any, condition: any, options: any) => {
+      rgCalls.push({ groupby, condition, options });
+      return [];
+    },
+    ReadGroupCount: async (groupby: any, condition: any, options: any) => {
+      rgcCalls.push({ groupby, condition, options });
+      return 0;
+    },
+  });
+  const bundle: PlanBundle = {
+    main: {
+      kind: 'readGroup',
+      params: {
+        groupby: [{ field: 'Status' }],
+        condition: [],
+        fields: [],
+        withDeleted: true,
+      },
+      hash: 'rg',
+    },
+    auxiliary: [
+      {
+        kind: 'readGroupCount',
+        params: {
+          groupby: [{ field: 'Status' }],
+          condition: [],
+          fields: [],
+          withDeleted: true,
+        },
+        hash: 'rgc',
+      },
+    ],
+  };
+  await execute(bundle, store, 'list');
+  expect(rgCalls[0]?.options?.withDeleted).toBe(true);
+  expect(rgcCalls[0]?.options?.withDeleted).toBe(true);
+});
+
 test('execute browse passes withDeleted from plan params', async () => {
   const browseCalls: any[] = [];
   const store = makeStore({

@@ -3,6 +3,7 @@
 
 import { QueryContext } from './context';
 import type { GroupBySpec } from './types';
+import { resolveSoftDeleteOptions } from './utils/softDeleteScope';
 
 /**
  * Query execution plan kinds produced from a query context.
@@ -111,20 +112,31 @@ export function buildPlan(ctx: QueryContext): PlanBundle {
     const useFull = !!ctx.options?.fullGroupHierarchy;
     const groupbyToUse: GroupBySpec<any>[] = useFull ? fullGroupby : fullGroupby.length > 1 ? [fullGroupby[0]] : fullGroupby;
     const skipPg = !!ctx.options?.skipPagination;
+    const condition = mergeConditions(ctx) ?? [];
+    // Soft-delete visibility must use the full grouping before root reduction
+    // (e.g. [Status, DeletedAt] → root only Status still needs withDeleted).
+    const soft = resolveSoftDeleteOptions({ condition, groups: fullGroupby });
+    const withDeleted = soft?.withDeleted ? { withDeleted: true as const } : {};
     const params = {
       groupby: groupbyToUse,
-      condition: mergeConditions(ctx) ?? [],
+      condition,
       orderBy: g.orderBy,
       limit: skipPg ? undefined : ctx.range?.limit,
       offset: skipPg ? undefined : ctx.range?.offset,
       fields: undefined,
+      ...withDeleted,
     };
     const main = {
       kind: 'readGroup' as const,
       params,
       hash: stableHash(['rg', ctx.model, params, useFull ? 'full' : 'top', skipPg ? 'nopg' : 'pg']),
     };
-    const countParams = { groupby: groupbyToUse, condition: params.condition, fields: undefined };
+    const countParams = {
+      groupby: groupbyToUse,
+      condition: params.condition,
+      fields: undefined,
+      ...withDeleted,
+    };
     const count = {
       kind: 'readGroupCount' as const,
       params: countParams,
