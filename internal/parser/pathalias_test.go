@@ -32,7 +32,6 @@ func TestShouldSkipTypeOnlyAlias_EmptyBasePath(t *testing.T) {
 }
 
 func TestShouldSkipTypeOnlyAlias_EmptyPathBaseHook(t *testing.T) {
-	t.Parallel()
 	prev := pathBaseForShouldSkipFn
 	t.Cleanup(func() { pathBaseForShouldSkipFn = prev })
 	pathBaseForShouldSkipFn = func(string) string { return "" }

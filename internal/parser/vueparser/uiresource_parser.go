@@ -39,6 +39,14 @@ var uiResourceCallExpressionFn = func(node *tsast.Node) *tsast.CallExpression {
 
 var uiResourceNodeTextFn func(c *uiParseCtx, node *tsast.Node) (string, bool)
 
+var splitTopLevelJSListFn = splitTopLevelJSList
+
+var uiResourceForEachChildFn = func(node *tsast.Node, visit func(child *tsast.Node) bool) {
+	if node != nil {
+		node.ForEachChild(visit)
+	}
+}
+
 type uiParseCtx struct {
 	sourcePath  string
 	source      string
@@ -889,7 +897,7 @@ func parseStrictRequiresProperty(propertyText string) ([]string, error) {
 		return nil, nil
 	}
 
-	items, err := splitTopLevelJSList(inner)
+	items, err := splitTopLevelJSListFn(inner)
 	if err != nil {
 		return nil, err
 	}
@@ -1168,7 +1176,7 @@ func (c *uiParseCtx) toObjectLiteral(options *tsast.Node) *tsast.Node {
 	}
 
 	var objectLiteral *tsast.Node
-	options.ForEachChild(func(child *tsast.Node) bool {
+	uiResourceForEachChildFn(options, func(child *tsast.Node) bool {
 		if child != nil && child.Kind == tsast.KindObjectLiteralExpression {
 			objectLiteral = child
 			return true
