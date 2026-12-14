@@ -10,8 +10,8 @@ import {
 /** Runtime availability of optional collaboration / attachment models. */
 export type CollaborationCaps = {
   message: boolean;
-  /** Channel + ChannelMember registered — Top bar Chat panel may dial lifecycle RPCs. */
-  chat: boolean;
+  /** Channel + ChannelMember registered — message panel may dial channel lifecycle RPCs. */
+  channels: boolean;
   audit: boolean;
   document: boolean;
 };
@@ -38,7 +38,7 @@ export function resolveCollaborationCaps(
   const set = new Set(registered);
   return {
     message: MESSAGE_MODELS.every(name => set.has(name)),
-    chat: CHAT_MODELS.every(name => set.has(name)),
+    channels: CHAT_MODELS.every(name => set.has(name)),
     audit: set.has('audit.RecordEvent'),
     document: set.has('document.AttachmentBinding'),
   };

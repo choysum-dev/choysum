@@ -2,44 +2,44 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  CHAT_PANEL_OPEN_EVENT,
-  readChatPanelQuery,
-  requestOpenChatPanel,
-  subscribeOpenChatPanel,
-} from './chatPanelBus';
+  MESSAGE_PANEL_OPEN_EVENT,
+  readMessagePanelQuery,
+  requestOpenMessagePanel,
+  subscribeOpenMessagePanel,
+} from './messagePanelBus';
 
-test('readChatPanelQuery reads chat and chatPeer', () => {
-  expect(readChatPanelQuery('')).toBeNull();
-  expect(readChatPanelQuery('?chat=c1')).toEqual({ channelId: 'c1', peerUserId: '' });
-  expect(readChatPanelQuery('chatPeer=u2')).toEqual({ channelId: '', peerUserId: 'u2' });
-  expect(readChatPanelQuery('?chat=c1&chatPeer=u2')).toEqual({ channelId: 'c1', peerUserId: 'u2' });
+test('readMessagePanelQuery reads messageChannel and messagePeer', () => {
+  expect(readMessagePanelQuery('')).toBeNull();
+  expect(readMessagePanelQuery('?messageChannel=c1')).toEqual({ channelId: 'c1', peerUserId: '' });
+  expect(readMessagePanelQuery('messagePeer=u2')).toEqual({ channelId: '', peerUserId: 'u2' });
+  expect(readMessagePanelQuery('?messageChannel=c1&messagePeer=u2')).toEqual({ channelId: 'c1', peerUserId: 'u2' });
   const discussionSeen: unknown[] = [];
-  const stopDiscussion = subscribeOpenChatPanel(req => {
+  const stopDiscussion = subscribeOpenMessagePanel(req => {
     discussionSeen.push(req);
   });
-  requestOpenChatPanel({ model: 'base.Company', resId: 'cmp1' });
+  requestOpenMessagePanel({ model: 'base.Company', resId: 'cmp1' });
   stopDiscussion();
   expect(discussionSeen).toEqual([{ channelId: '', peerUserId: '', model: 'base.Company', resId: 'cmp1' }]);
 });
 
-test('requestOpenChatPanel notifies subscribers and ignores empty requests', () => {
+test('requestOpenMessagePanel notifies subscribers and ignores empty requests', () => {
   const seen: Array<{ channelId?: string; peerUserId?: string }> = [];
-  const stop = subscribeOpenChatPanel(req => {
+  const stop = subscribeOpenMessagePanel(req => {
     seen.push(req);
   });
-  requestOpenChatPanel({});
-  requestOpenChatPanel({ channelId: ' c9 ' });
-  requestOpenChatPanel({ peerUserId: 'u8' });
+  requestOpenMessagePanel({});
+  requestOpenMessagePanel({ channelId: ' c9 ' });
+  requestOpenMessagePanel({ peerUserId: 'u8' });
   stop();
-  requestOpenChatPanel({ channelId: 'later' });
+  requestOpenMessagePanel({ channelId: 'later' });
   expect(seen).toEqual([
     { channelId: 'c9', peerUserId: '', model: '', resId: '' },
     { channelId: '', peerUserId: 'u8', model: '', resId: '' },
   ]);
-  expect(CHAT_PANEL_OPEN_EVENT).toBe('choysum:chat-panel-open');
+  expect(MESSAGE_PANEL_OPEN_EVENT).toBe('choysum:message-panel-open');
 });
 
-test('requestOpenChatPanel dispatches when CustomEvent is available', () => {
+test('requestOpenMessagePanel dispatches when CustomEvent is available', () => {
   const g = globalThis as any;
   const prev = g.CustomEvent;
   const seen: unknown[] = [];
@@ -57,7 +57,7 @@ test('requestOpenChatPanel dispatches when CustomEvent is available', () => {
     return true;
   }) as typeof window.dispatchEvent;
   try {
-    requestOpenChatPanel({ channelId: 'c-event' });
+    requestOpenMessagePanel({ channelId: 'c-event' });
   } finally {
     if (prevDispatch) window.dispatchEvent = prevDispatch;
     else delete (window as any).dispatchEvent;
@@ -66,7 +66,7 @@ test('requestOpenChatPanel dispatches when CustomEvent is available', () => {
   expect(seen.length).toBe(1);
 });
 
-test('requestOpenChatPanel skips window dispatch when CustomEvent is unavailable', () => {
+test('requestOpenMessagePanel skips window dispatch when CustomEvent is unavailable', () => {
   const g = globalThis as any;
   const prevCE = g.CustomEvent;
   const prevDispatch = window.dispatchEvent;
@@ -75,11 +75,11 @@ test('requestOpenChatPanel skips window dispatch when CustomEvent is unavailable
     throw new Error('dispatch should not run');
   }) as typeof window.dispatchEvent);
   const seen: unknown[] = [];
-  const stop = subscribeOpenChatPanel(req => {
+  const stop = subscribeOpenMessagePanel(req => {
     seen.push(req);
   });
   try {
-    requestOpenChatPanel({ channelId: 'c-no-ce' });
+    requestOpenMessagePanel({ channelId: 'c-no-ce' });
   } finally {
     stop();
     g.CustomEvent = prevCE;
@@ -88,15 +88,15 @@ test('requestOpenChatPanel skips window dispatch when CustomEvent is unavailable
   expect(seen).toEqual([{ channelId: 'c-no-ce', peerUserId: '', model: '', resId: '' }]);
 });
 
-test('requestOpenChatPanel skips window dispatch when dispatchEvent is missing', () => {
+test('requestOpenMessagePanel skips window dispatch when dispatchEvent is missing', () => {
   const prevDispatch = window.dispatchEvent;
   delete (window as { dispatchEvent?: unknown }).dispatchEvent;
   const seen: unknown[] = [];
-  const stop = subscribeOpenChatPanel(req => {
+  const stop = subscribeOpenMessagePanel(req => {
     seen.push(req);
   });
   try {
-    requestOpenChatPanel({ peerUserId: 'u9' });
+    requestOpenMessagePanel({ peerUserId: 'u9' });
   } finally {
     stop();
     window.dispatchEvent = prevDispatch;

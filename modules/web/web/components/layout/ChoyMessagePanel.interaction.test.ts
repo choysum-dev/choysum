@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createPinia, setActivePinia } from 'pinia';
+import { reactive } from 'vue';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import { UseCommentsThreadTipsKey } from '@/web/web/composables/comments/useCommentsThreadTips';
-import { UseChatInboxTipsKey } from '@/web/web/composables/chat/useChatInboxTips';
-import ChoyChatPanel from './ChoyChatPanel.vue';
-import { requestOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
-import { THREAD_PAGE_LIMIT } from '@/web/web/composables/chat/chatThreadPaging';
+import { UseMessagePanelInboxTipsKey } from '@/web/web/composables/message-panel/useMessagePanelInboxTips';
+import ChoyMessagePanel from './ChoyMessagePanel.vue';
+import { requestOpenMessagePanel } from '@/web/web/composables/message-panel/messagePanelBus';
+import { THREAD_PAGE_LIMIT } from '@/web/web/composables/message-panel/messageThreadPaging';
 
-const capsChat = { message: true, chat: true, audit: false, document: false };
+const capsChat = { message: true, channels: true, audit: false, document: false };
 
 type ChatStoreInstall = (() => void) & {
   releasePendingMemberSearch?: () => void;
@@ -447,14 +448,14 @@ async function mountPanel() {
   let inboxTip: (() => void | Promise<void>) | undefined;
   let inboxLost: (() => void) | undefined;
   let inboxReady: (() => void) | undefined;
-  const wrapper = mountApp(ChoyChatPanel as any, {
+  const wrapper = mountApp(ChoyMessagePanel as any, {
     plugins: [pinia],
     provide: {
       [CollaborationCapsKey]: capsChat,
       [UseCommentsThreadTipsKey]: (_model: unknown, _res: unknown, refresh: () => void | Promise<void>) => {
         tipRefresh = refresh;
       },
-      [UseChatInboxTipsKey]: (handlers: {
+      [UseMessagePanelInboxTipsKey]: (handlers: {
         onTip: () => void | Promise<void>;
         onStreamLost?: () => void;
         onStreamReady?: () => void;
@@ -478,19 +479,19 @@ async function mountPanel() {
   };
 }
 
-describe('ChoyChatPanel interaction', () => {
+describe('ChoyMessagePanel interaction', () => {
   test('opens sessions, filters, chats, and sends', async () => {
     const restore = installChatStores();
     const { wrapper, auth, tipRefresh } = await mountPanel();
     try {
-      expect(wrapper.q('[data-test="chat-panel-trigger"]')).not.toBeNull();
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      expect(wrapper.q('[data-test="message-panel-trigger"]')).not.toBeNull();
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
 
-      const opened = wrapper.q('.choy-chat-panel') as HTMLElement | null;
+      const opened = wrapper.q('.choy-message-panel') as HTMLElement | null;
       expect(opened?.className || '').toContain('sm:max-w-[30rem]');
-      expect(wrapper.q('[data-test="chat-panel-close"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-close"]')).not.toBeNull();
 
       const state = wrapper.setupState() || {};
       expect(state.triggerAriaLabel).toBeTruthy();
@@ -503,9 +504,9 @@ describe('ChoyChatPanel interaction', () => {
       state.sessionFilter = '';
       void state.filteredSessions;
 
-      if (wrapper.q('[data-test="chat-unread-only"]')) wrapper.click('[data-test="chat-unread-only"]');
+      if (wrapper.q('[data-test="message-panel-unread-only"]')) wrapper.click('[data-test="message-panel-unread-only"]');
       await flushPromises();
-      if (wrapper.q('[data-test="chat-filter-all"]')) wrapper.click('[data-test="chat-filter-all"]');
+      if (wrapper.q('[data-test="message-panel-filter-all"]')) wrapper.click('[data-test="message-panel-filter-all"]');
       await flushPromises();
       if (typeof state.sessionTimeText === 'function') {
         state.sessionTimeText(new Date().toISOString());
@@ -518,7 +519,7 @@ describe('ChoyChatPanel interaction', () => {
         state.sectionAriaLabel('Chats', 0);
         state.sectionAriaLabel('Chats', 2);
       }
-      const markRead = wrapper.q('[data-test^="chat-session-mark-read-"]') as HTMLElement | null;
+      const markRead = wrapper.q('[data-test^="message-panel-session-mark-read-"]') as HTMLElement | null;
       if (markRead) {
         const sel = markRead.getAttribute('data-test');
         if (sel) wrapper.click(`[data-test="${sel}"]`);
@@ -530,9 +531,9 @@ describe('ChoyChatPanel interaction', () => {
         await flushPromises();
       }
 
-      const filter = wrapper.q('[data-test="chat-session-filter"]') as HTMLInputElement | null;
-      expect(filter?.getAttribute('id')).toBe('chat-session-filter');
-      expect(filter?.getAttribute('name')).toBe('chat-session-filter');
+      const filter = wrapper.q('[data-test="message-panel-session-filter"]') as HTMLInputElement | null;
+      expect(filter?.getAttribute('id')).toBe('message-panel-session-filter');
+      expect(filter?.getAttribute('name')).toBe('message-panel-session-filter');
       if (filter) {
         filter.value = 'bob';
         filter.dispatchEvent(new Event('input'));
@@ -586,7 +587,7 @@ describe('ChoyChatPanel interaction', () => {
       const escape = new Event('keydown', { bubbles: true }) as Event & { key: string };
       escape.key = 'Escape';
       wrapper.el.dispatchEvent(escape);
-      const sheet = wrapper.q('.choy-chat-panel') as HTMLElement | null;
+      const sheet = wrapper.q('.choy-message-panel') as HTMLElement | null;
       const escape2 = new Event('keydown', { bubbles: true }) as Event & { key: string };
       escape2.key = 'Escape';
       sheet?.dispatchEvent(escape2);
@@ -595,22 +596,22 @@ describe('ChoyChatPanel interaction', () => {
         state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
       }
 
-      if (wrapper.q('[data-test="chat-thread-back"]')) wrapper.click('[data-test="chat-thread-back"]');
+      if (wrapper.q('[data-test="message-panel-thread-back"]')) wrapper.click('[data-test="message-panel-thread-back"]');
       await flushPromises();
 
-      if (wrapper.q('[data-test="chat-session-c2"]')) {
-        wrapper.click('[data-test="chat-session-c2"]');
+      if (wrapper.q('[data-test="message-panel-session-c2"]')) {
+        wrapper.click('[data-test="message-panel-session-c2"]');
         await flushPromises();
       }
       if (typeof state.onPanelKeydown === 'function') {
         state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
       }
 
-      if (wrapper.q('[data-test="chat-open-new"]')) wrapper.click('[data-test="chat-open-new"]');
+      if (wrapper.q('[data-test="message-panel-open-new"]')) wrapper.click('[data-test="message-panel-open-new"]');
       else if (typeof state.openPeoplePicker === 'function') await state.openPeoplePicker();
       await flushPromises();
 
-      const query = wrapper.q('[data-test="chat-peer-query"]') as HTMLInputElement | null;
+      const query = wrapper.q('[data-test="message-panel-peer-query"]') as HTMLInputElement | null;
       if (query) {
         query.value = 'bo';
         query.dispatchEvent(new Event('input'));
@@ -618,7 +619,7 @@ describe('ChoyChatPanel interaction', () => {
         await new Promise(resolve => setTimeout(resolve, 250));
         await flushPromises();
       }
-      if (wrapper.q('[data-test="chat-peer-u2"]')) wrapper.click('[data-test="chat-peer-u2"]');
+      if (wrapper.q('[data-test="message-panel-peer-u2"]')) wrapper.click('[data-test="message-panel-peer-u2"]');
       else if (typeof state.onPickPeer === 'function') await state.onPickPeer('u2');
       await flushPromises();
 
@@ -627,7 +628,7 @@ describe('ChoyChatPanel interaction', () => {
       if (typeof state.onPanelKeydown === 'function') {
         state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
       }
-      if (wrapper.q('[data-test="chat-open-cancel"]')) wrapper.click('[data-test="chat-open-cancel"]');
+      if (wrapper.q('[data-test="message-panel-open-cancel"]')) wrapper.click('[data-test="message-panel-open-cancel"]');
 
       if (typeof state.sessionPreviewText === 'function') {
         state.sessionPreviewText({ lastMessagePreview: '', lastMessageOwn: false });
@@ -694,11 +695,11 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ empty: true });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
-      if (wrapper.q('[data-test="chat-empty-cta"]')) {
-        wrapper.click('[data-test="chat-empty-cta"]');
+      if (wrapper.q('[data-test="message-panel-empty-cta"]')) {
+        wrapper.click('[data-test="message-panel-empty-cta"]');
         await flushPromises();
       }
       const state = wrapper.setupState();
@@ -719,7 +720,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failPost: true });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       expect(typeof state.selectSession).toBe('function');
@@ -741,7 +742,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failPostValue: 'chat-create-denied' });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       await state.selectSession('c1');
@@ -761,7 +762,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failThread: true });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       state.open = true;
@@ -770,7 +771,7 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       await state.onPickPeer('u2');
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-open-form"]')).toBeTruthy();
+      expect(wrapper.q('[data-test="message-panel-open-form"]')).toBeTruthy();
       expect(state.selectedChannelId).toBe('');
     } finally {
       wrapper.unmount();
@@ -782,7 +783,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failCreate: true });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       await state.openPeoplePicker();
@@ -800,7 +801,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failCreateValue: 'peer-denied' });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       await state.openPeoplePicker();
@@ -817,7 +818,7 @@ describe('ChoyChatPanel interaction', () => {
   test('missing auth store hides the chat trigger', async () => {
     const restore = installChatStores();
     setActivePinia(undefined as any);
-    const wrapper = mountApp(ChoyChatPanel as any, {
+    const wrapper = mountApp(ChoyMessagePanel as any, {
       provide: {
         [CollaborationCapsKey]: capsChat,
       },
@@ -838,7 +839,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper, auth } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       state.open = true;
@@ -867,7 +868,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ sessionListRefreshControl });
     const { wrapper, auth } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       state.open = true;
@@ -901,7 +902,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper, auth } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       state.open = true;
@@ -929,7 +930,7 @@ describe('ChoyChatPanel interaction', () => {
     const { wrapper } = await mountPanel();
     try {
       const state = wrapper.setupState();
-      await state.applyChatOpenRequest({ channelId: 'c1' });
+      await state.applyMessagePanelOpenRequest({ channelId: 'c1' });
       await flushPromises();
       expect(state.open).toBe(true);
       expect(state.selectedChannelId).toBe('c1');
@@ -937,28 +938,28 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.panelSection = 'channels';
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-fold-c2"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-panel-sections"]')?.getAttribute('aria-orientation')).toBe('vertical');
-      await state.applyChatOpenRequest({ channelId: 'missing-channel' });
+      expect(wrapper.q('[data-test="message-panel-session-fold-c2"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-sections"]')?.getAttribute('aria-orientation')).toBe('vertical');
+      await state.applyMessagePanelOpenRequest({ channelId: 'missing-channel' });
       await flushPromises();
       expect(String(state.error || '')).toContain('Conversation is not available');
-      await state.openAuthorChat('');
-      await state.openAuthorChat('u1');
-      await state.openAuthorChat('u2');
+      await state.openPeerChannel('');
+      await state.openPeerChannel('u1');
+      await state.openPeerChannel('u2');
       state.isAuthenticated = false;
-      await state.openAuthorChat('u2');
+      await state.openPeerChannel('u2');
       state.isAuthenticated = true;
       await flushPromises();
-      await state.applyChatOpenRequest({ peerUserId: 'u1' });
+      await state.applyMessagePanelOpenRequest({ peerUserId: 'u1' });
       await flushPromises();
-      await state.applyChatOpenRequest({ peerUserId: 'u2' });
+      await state.applyMessagePanelOpenRequest({ peerUserId: 'u2' });
       await flushPromises();
-      requestOpenChatPanel({ channelId: 'c2' });
+      requestOpenMessagePanel({ channelId: 'c2' });
       await new Promise(resolve => setTimeout(resolve, 450));
       await flushPromises();
       expect(state.selectedChannelId).toBe('c2');
-      const first = state.applyChatOpenRequest({ channelId: 'c1' });
-      const second = state.applyChatOpenRequest({ channelId: 'c2' });
+      const first = state.applyMessagePanelOpenRequest({ channelId: 'c1' });
+      const second = state.applyMessagePanelOpenRequest({ channelId: 'c2' });
       await Promise.all([first, second]);
       await flushPromises();
       expect(state.selectedChannelId).toBe('c2');
@@ -972,7 +973,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const prevHistory = (window as any).history;
     const prevHref = window.location?.href;
-    let href = 'http://localhost/web/?chat=c1&chatPeer=u2';
+    let href = 'http://localhost/web/?messageChannel=c1&messagePeer=u2';
     const history = {
       state: null as unknown,
       replaceState(_state: unknown, _title: string, next: string) {
@@ -986,10 +987,10 @@ describe('ChoyChatPanel interaction', () => {
       try {
         (window.location as any).href = href;
       } catch {
-        // Location may be read-only; clearChatPanelQuery still reads href.
+        // Location may be read-only; clearMessagePanelQuery still reads href.
       }
       try {
-        (window.location as any).search = '?chat=c1&chatPeer=u2';
+        (window.location as any).search = '?messageChannel=c1&messagePeer=u2';
       } catch {
         // Search may be read-only.
       }
@@ -1001,14 +1002,15 @@ describe('ChoyChatPanel interaction', () => {
       const state = wrapper.setupState();
       if (window.location) {
         try {
-          (window.location as any).href = 'http://localhost/web/?chat=c1&chatPeer=u2#top';
+          (window.location as any).href = 'http://localhost/web/?messageChannel=c1&messagePeer=u2#top';
         } catch {
           // ignore
         }
       }
-      state.clearChatPanelQuery();
-      expect(href.includes('chat=')).toBe(false);
-      href = 'http://localhost/web/?keep=a%26b&chat=c1#top';
+      state.clearMessagePanelQuery();
+      expect(href.includes('messageChannel=')).toBe(false);
+      expect(href.includes('messagePeer=')).toBe(false);
+      href = 'http://localhost/web/?keep=a%26b&messageChannel=c1#top';
       if (window.location) {
         try {
           (window.location as any).href = href;
@@ -1016,9 +1018,9 @@ describe('ChoyChatPanel interaction', () => {
           // ignore
         }
       }
-      state.clearChatPanelQuery();
+      state.clearMessagePanelQuery();
       expect(href).toBe('http://localhost/web/?keep=a%26b#top');
-      href = 'http://localhost/web/?keep=a%3Db&chat=c1';
+      href = 'http://localhost/web/?keep=a%3Db&messageChannel=c1';
       if (window.location) {
         try {
           (window.location as any).href = href;
@@ -1026,9 +1028,9 @@ describe('ChoyChatPanel interaction', () => {
           // ignore
         }
       }
-      state.clearChatPanelQuery();
+      state.clearMessagePanelQuery();
       expect(href).toBe('http://localhost/web/?keep=a%3Db');
-      href = 'http://localhost/web/?%=1&chat=c1';
+      href = 'http://localhost/web/?%=1&messageChannel=c1';
       if (window.location) {
         try {
           (window.location as any).href = href;
@@ -1036,10 +1038,10 @@ describe('ChoyChatPanel interaction', () => {
           // ignore
         }
       }
-      state.clearChatPanelQuery();
+      state.clearMessagePanelQuery();
       expect(href).toBe('http://localhost/web/?%=1');
       (window as any).history = undefined;
-      state.clearChatPanelQuery();
+      state.clearMessagePanelQuery();
       (window as any).history = history;
       href = 'http://localhost/web/';
       if (window.location) {
@@ -1049,7 +1051,7 @@ describe('ChoyChatPanel interaction', () => {
           // ignore
         }
       }
-      state.clearChatPanelQuery();
+      state.clearMessagePanelQuery();
     } finally {
       wrapper.unmount();
       restore();
@@ -1077,7 +1079,7 @@ describe('ChoyChatPanel interaction', () => {
       expect(state.sessions?.length || 0).toBeGreaterThan(99);
       expect(state.unreadSessionCount).toBeGreaterThan(99);
       expect(String(state.triggerAriaLabel)).toContain('unread');
-      expect(wrapper.q('[data-test="chat-panel-unread-badge"]')?.textContent || '').toContain('99+');
+      expect(wrapper.q('[data-test="message-panel-unread-badge"]')?.textContent || '').toContain('99+');
     } finally {
       wrapper.unmount();
       restore();
@@ -1092,27 +1094,27 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       const state = wrapper.setupState();
       expect(state.unreadCommentsCount).toBeGreaterThanOrEqual(1);
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-comments-list"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-comments-filter"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-comments-filter"]')?.getAttribute('id')).toBe('chat-comments-filter');
-      expect(wrapper.q('[data-test="chat-comments-filter"]')?.getAttribute('name')).toBe('chat-comments-filter');
+      expect(wrapper.q('[data-test="message-panel-comments-list"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comments-filter"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comments-filter"]')?.getAttribute('id')).toBe('message-panel-comments-filter');
+      expect(wrapper.q('[data-test="message-panel-comments-filter"]')?.getAttribute('name')).toBe('message-panel-comments-filter');
       state.sessionFilter = 'acme';
       void state.filteredDiscussions;
       state.unreadOnly = true;
       void state.filteredDiscussions;
       state.unreadOnly = false;
       state.sessionFilter = '';
-      if (wrapper.q('[data-test="chat-comments-unread-only"]')) wrapper.click('[data-test="chat-comments-unread-only"]');
+      if (wrapper.q('[data-test="message-panel-comments-unread-only"]')) wrapper.click('[data-test="message-panel-comments-unread-only"]');
       await flushPromises();
-      if (wrapper.q('[data-test="chat-comments-filter-all"]')) wrapper.click('[data-test="chat-comments-filter-all"]');
+      if (wrapper.q('[data-test="message-panel-comments-filter-all"]')) wrapper.click('[data-test="message-panel-comments-filter-all"]');
       await flushPromises();
-      if (wrapper.q('[data-test="chat-comment-mark-read-partner.Partner-p1"]')) {
-        wrapper.click('[data-test="chat-comment-mark-read-partner.Partner-p1"]');
+      if (wrapper.q('[data-test="message-panel-comment-mark-read-partner.Partner-p1"]')) {
+        wrapper.click('[data-test="message-panel-comment-mark-read-partner.Partner-p1"]');
         await flushPromises();
         await state.refreshDiscussions();
         await flushPromises();
@@ -1130,10 +1132,10 @@ describe('ChoyChatPanel interaction', () => {
           { button: 0, metaKey: true, ctrlKey: false, shiftKey: false, altKey: false }
         );
       }
-      expect(wrapper.q('[data-test="chat-comment-partner.Partner-p1"]')).not.toBeNull();
-      wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
+      expect(wrapper.q('[data-test="message-panel-comment-partner.Partner-p1"]')).not.toBeNull();
+      wrapper.click('[data-test="message-panel-comment-partner.Partner-p1"]');
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-comment-thread"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comment-thread"]')).not.toBeNull();
       expect(wrapper.q('[data-test="chat-comment-message-dm1"]')).not.toBeNull();
       expect(wrapper.q('[data-test="chat-comment-author-u2"]')?.textContent || '').toContain('Bob');
       expect(state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' })).toBe('');
@@ -1163,10 +1165,10 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       await state.refreshDiscussions();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-comments-empty"]')?.textContent || '').toContain('No matching');
+      expect(wrapper.q('[data-test="message-panel-comments-empty"]')?.textContent || '').toContain('No matching');
       state.sessionFilter = '';
       await flushPromises();
-      wrapper.click('[data-test="chat-comment-partner.Partner-p1"]');
+      wrapper.click('[data-test="message-panel-comment-partner.Partner-p1"]');
       await flushPromises();
       state.discussionDraft = 'panel reply';
       await state.submitDiscussionReply();
@@ -1177,8 +1179,8 @@ describe('ChoyChatPanel interaction', () => {
       await state.submitDiscussionReply();
       state.onPanelKeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-comment-thread"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-mark-all-read"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comment-thread"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-mark-all-read"]')).not.toBeNull();
       await state.markAllRead();
       await flushPromises();
       expect(String(state.error || '')).toBe('');
@@ -1193,13 +1195,13 @@ describe('ChoyChatPanel interaction', () => {
     const { wrapper } = await mountPanel();
     try {
       const state = wrapper.setupState();
-      await state.applyChatOpenRequest({ model: 'partner.Partner', resId: 'p3' });
+      await state.applyMessagePanelOpenRequest({ model: 'partner.Partner', resId: 'p3' });
       await flushPromises();
       await flushPromises();
       expect(state.open).toBe(true);
       expect(state.selectedDiscussion?.ResId).toBe('p3');
-      expect(wrapper.q('[data-test="chat-comment-thread"]')).not.toBeNull();
-      requestOpenChatPanel({ model: 'partner.Partner', resId: 'p1' });
+      expect(wrapper.q('[data-test="message-panel-comment-thread"]')).not.toBeNull();
+      requestOpenMessagePanel({ model: 'partner.Partner', resId: 'p1' });
       await new Promise(resolve => setTimeout(resolve, 450));
       await flushPromises();
       expect(state.selectedDiscussion?.ResId).toBe('p1');
@@ -1377,7 +1379,7 @@ describe('ChoyChatPanel interaction', () => {
     };
     const waitForSession = async () => {
       for (let i = 0; i < 30; i++) {
-        if (wrapper.q('[data-test="chat-session-c1"]')) return;
+        if (wrapper.q('[data-test="message-panel-session-c1"]')) return;
         await flushPromises();
         await new Promise(resolve => setTimeout(resolve, 10));
       }
@@ -1386,23 +1388,23 @@ describe('ChoyChatPanel interaction', () => {
       await settleSearches();
       const loaded = restore.counts?.memberListSearches ?? 0;
       expect(loaded).toBeGreaterThan(0);
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await settleSearches();
       await new Promise(resolve => setTimeout(resolve, 450));
       if (wrapper.setupState().selectedChannelId) wrapper.setupState().clearSelectedSession();
       if (wrapper.setupState().selectedDiscussion) wrapper.setupState().closeDiscussion();
       await flushPromises();
       await waitForSession();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       const afterOpen = restore.counts?.memberListSearches ?? 0;
-      wrapper.click('[data-test="chat-panel-close"]');
+      wrapper.click('[data-test="message-panel-close"]');
       await flushPromises();
       wrapper.setupState().open = true;
       await settleSearches();
       if (wrapper.setupState().selectedChannelId) wrapper.setupState().clearSelectedSession();
       await waitForSession();
       expect(wrapper.setupState().open).toBe(true);
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       expect(restore.counts?.memberListSearches ?? 0).toBe(afterOpen);
     } finally {
       wrapper.unmount();
@@ -1433,20 +1435,20 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ sessionListRefreshControl: control });
     const { wrapper, inboxTip } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       control.paused = true;
       const pending = inboxTip()?.();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       expect(wrapper.setupState().loadingSessions).toBe(false);
       control.paused = false;
       restore.releasePendingMemberSearch?.();
       await pending;
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
     } finally {
       control.paused = false;
       restore.releasePendingMemberSearch?.();
@@ -1460,15 +1462,15 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failSessionList });
     const { wrapper, inboxTip } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       failSessionList.value = true;
       await inboxTip()?.();
       await flushPromises();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
       expect(String(wrapper.setupState().error || '')).toMatch(/session-list-failed/);
     } finally {
       wrapper.unmount();
@@ -1480,10 +1482,10 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper, inboxLost } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
-      wrapper.click('[data-test="chat-panel-close"]');
+      wrapper.click('[data-test="message-panel-close"]');
       await flushPromises();
       const before = restore.counts?.memberListSearches ?? 0;
       inboxLost()?.();
@@ -1493,7 +1495,7 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       expect(state.open).toBe(true);
       expect(restore.counts?.memberListSearches ?? 0).toBeGreaterThan(before);
-      expect(wrapper.q('[data-test="chat-session-c1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-session-c1"]')).not.toBeNull();
     } finally {
       wrapper.unmount();
       restore();
@@ -1504,20 +1506,20 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       await flushPromises();
       const afterFirst = restore.counts?.discussionSearches ?? 0;
       expect(afterFirst).toBeGreaterThan(0);
-      wrapper.click('[data-test="chat-section-chats"]');
+      wrapper.click('[data-test="message-panel-section-chats"]');
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       await flushPromises();
       expect(restore.counts?.discussionSearches ?? 0).toBe(afterFirst);
-      expect(wrapper.q('[data-test="chat-comment-partner.Partner-p1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comment-partner.Partner-p1"]')).not.toBeNull();
     } finally {
       wrapper.unmount();
       restore();
@@ -1528,7 +1530,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
       const sessionsBefore = restore.counts?.memberListSearches ?? 0;
@@ -1572,7 +1574,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ sessionListRefreshControl: control });
     const { wrapper, inboxTip, inboxLost, inboxReady } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       await flushPromises();
       wrapper.setupState().open = true;
@@ -1615,7 +1617,7 @@ describe('ChoyChatPanel interaction', () => {
 
       wrapper.setupState().clearSelectedSession();
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       inboxLost()?.();
       wrapper.setupState().panelSection = 'comments';
@@ -1628,12 +1630,12 @@ describe('ChoyChatPanel interaction', () => {
       expect(restore.counts?.discussionSearches ?? 0).toBeGreaterThan(before);
 
       inboxLost()?.();
-      wrapper.click('[data-test="chat-section-chats"]');
+      wrapper.click('[data-test="message-panel-section-chats"]');
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-comments-list"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-comments-list"]')).not.toBeNull();
     } finally {
       control.paused = false;
       restore.releasePendingMemberSearch?.();
@@ -1646,7 +1648,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ failMemberUpdate: true, markSeenResult: false });
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       state.onSectionKeydown({ key: 'Enter', preventDefault() {} });
@@ -1658,8 +1660,8 @@ describe('ChoyChatPanel interaction', () => {
       state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
       await flushPromises();
       expect(state.panelSection).toBe('comments');
-      expect(wrapper.q('#chat-section-tab-comments')?.getAttribute('tabindex')).toBe('0');
-      expect(wrapper.q('#chat-section-tab-chats')?.getAttribute('tabindex')).toBe('-1');
+      expect(wrapper.q('#message-panel-section-tab-comments')?.getAttribute('tabindex')).toBe('0');
+      expect(wrapper.q('#message-panel-section-tab-chats')?.getAttribute('tabindex')).toBe('-1');
       state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
       expect(state.panelSection).toBe('chats');
       state.panelSection = 'chats';
@@ -1667,19 +1669,19 @@ describe('ChoyChatPanel interaction', () => {
       state.onSectionKeydown({
         key: 'ArrowDown',
         preventDefault() {},
-        target: { id: 'chat-section-tab-channels', closest() { return this; } },
+        target: { id: 'message-panel-section-tab-channels', closest() { return this; } },
       });
       expect(state.panelSection).toBe('comments');
       state.onSectionKeydown({
         key: 'ArrowDown',
         preventDefault() {},
-        target: { id: 'chat-section-tab-comments' },
+        target: { id: 'message-panel-section-tab-comments' },
       });
       expect(state.panelSection).toBe('chats');
       state.onSectionKeydown({
         key: 'ArrowUp',
         preventDefault() {},
-        target: { id: 'chat-section-tab-chats' },
+        target: { id: 'message-panel-section-tab-chats' },
       });
       expect(state.panelSection).toBe('comments');
       state.onSectionKeydown({ key: 'ArrowUp', preventDefault() {} });
@@ -1791,21 +1793,21 @@ describe('ChoyChatPanel interaction', () => {
     } as any;
     auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
     auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
-    const wrapper = mountApp(ChoyChatPanel as any, {
+    const wrapper = mountApp(ChoyMessagePanel as any, {
       plugins: [pinia, router as any],
       provide: {
         [CollaborationCapsKey]: capsChat,
         [UseCommentsThreadTipsKey]: () => undefined,
-        [UseChatInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+        [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
       },
     });
     await flushPromises();
     await flushPromises();
     try {
       const state = wrapper.setupState();
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
-      wrapper.click('[data-test="chat-section-comments"]');
+      wrapper.click('[data-test="message-panel-section-comments"]');
       await flushPromises();
       await flushPromises();
       const href = state.discussionHref({ Model: 'partner.Partner', ResId: 'p1' });
@@ -1874,12 +1876,12 @@ describe('ChoyChatPanel interaction', () => {
     const auth = useAuthStore();
     auth.tokens = null as any;
     auth.currentUser = null as any;
-    const wrapper = mountApp(ChoyChatPanel as any, {
+    const wrapper = mountApp(ChoyMessagePanel as any, {
       plugins: [pinia],
       provide: {
         [CollaborationCapsKey]: capsChat,
         [UseCommentsThreadTipsKey]: () => undefined,
-        [UseChatInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+        [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
       },
     });
     await flushPromises();
@@ -1911,7 +1913,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       const state = wrapper.setupState();
       await state.selectSession('c1');
@@ -1931,7 +1933,7 @@ describe('ChoyChatPanel interaction', () => {
       });
       await flushPromises();
       expect(state.selectedDiscussion?.ResId).toBe('p1');
-      await state.openAuthorChat('u2');
+      await state.openPeerChannel('u2');
       await flushPromises();
       expect(state.selectedChannelId).toBe('c1');
       expect(state.selectedDiscussion).toBeNull();
@@ -1939,7 +1941,11 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.clearSelectedSession();
       await flushPromises();
-      expect(wrapper.q('#chat-panel-section-body')?.getAttribute('role')).toBe('tabpanel');
+      const sectionTabpanel =
+        wrapper.q('#message-panel-section-body-open') ??
+        wrapper.q('#message-panel-section-body-sessions') ??
+        wrapper.q('#message-panel-section-body-comments');
+      expect(sectionTabpanel?.getAttribute('role')).toBe('tabpanel');
       state.panelSection = 'chats';
       state.onSectionKeydown({ key: 'ArrowDown', preventDefault() {} });
       await flushPromises();
@@ -1955,7 +1961,7 @@ describe('ChoyChatPanel interaction', () => {
     const restore = installChatStores({ sessionListRefreshControl: control });
     const { wrapper, auth, inboxTip } = await mountPanel();
     try {
-      wrapper.click('[data-test="chat-panel-trigger"]');
+      wrapper.click('[data-test="message-panel-trigger"]');
       await flushPromises();
       control.paused = true;
       const first = inboxTip()?.();
@@ -2024,7 +2030,7 @@ describe('ChoyChatPanel interaction', () => {
       await state.selectSession('c1');
       await flushPromises();
       expect(state.hasOlder).toBe(true);
-      const listEl = wrapper.el.querySelector('[data-test="chat-message-list"]') as HTMLElement | null;
+      const listEl = wrapper.el.querySelector('[data-test="message-panel-message-list"]') as HTMLElement | null;
       if (listEl) {
         Object.defineProperty(listEl, 'scrollHeight', { configurable: true, value: 400 });
         Object.defineProperty(listEl, 'scrollTop', { configurable: true, writable: true, value: 120 });
@@ -2127,10 +2133,10 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       state.panelSection = 'channels';
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-create-channel"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-create-channel"]')).not.toBeNull();
       await state.openCreateChannel();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-create-form"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-create-form"]')).not.toBeNull();
       state.createChannelName = 'Launch';
       state.createChannelType = 'group';
       state.createMemberIds = ['u2'];
@@ -2138,9 +2144,9 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       expect(restore.lifecycle?.create).toBe(1);
       expect(state.selectedChannelId).toBe('c-new-group');
-      expect(wrapper.q('[data-test="chat-thread-type"]')?.textContent || '').toContain('Group');
-      expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-members"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-type"]')?.textContent || '').toContain('Group');
+      expect(wrapper.q('[data-test="message-panel-thread-invite"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-members"]')).not.toBeNull();
 
       await state.openInvitePanel();
       await flushPromises();
@@ -2155,11 +2161,11 @@ describe('ChoyChatPanel interaction', () => {
 
       await state.toggleMembersPanel();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/owner/i);
-      expect(wrapper.q('[data-test="chat-member-role-u2"]')?.textContent || '').toMatch(/member/i);
-      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-kick-u2"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-member-role-u1"]')?.textContent || '').toMatch(/owner/i);
+      expect(wrapper.q('[data-test="message-panel-member-role-u2"]')?.textContent || '').toMatch(/member/i);
+      expect(wrapper.q('[data-test="message-panel-kick-u1"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-kick-u2"]')).not.toBeNull();
       await state.onKickMember('u2');
       await flushPromises();
       expect(restore.lifecycle?.kick).toBe(1);
@@ -2193,21 +2199,21 @@ describe('ChoyChatPanel interaction', () => {
       state.panelSection = 'channels';
       await state.selectSession('c2');
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-thread-invite"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-members"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-invite"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-members"]')).not.toBeNull();
       await state.toggleMembersPanel();
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-member-row-u1"]')).not.toBeNull();
-      expect(wrapper.q('[data-test="chat-member-role-u1"]')?.textContent || '').toMatch(/member/i);
-      expect(wrapper.q('[data-test="chat-kick-u1"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-kick-u2"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-members-panel"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-member-row-u1"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-member-role-u1"]')?.textContent || '').toMatch(/member/i);
+      expect(wrapper.q('[data-test="message-panel-kick-u1"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-kick-u2"]')).toBeNull();
 
       await state.selectSession('c1');
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-thread-invite"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-leave"]')).toBeNull();
-      expect(wrapper.q('[data-test="chat-thread-type"]')?.textContent || '').toContain('Direct');
+      expect(wrapper.q('[data-test="message-panel-thread-invite"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-leave"]')).toBeNull();
+      expect(wrapper.q('[data-test="message-panel-thread-type"]')?.textContent || '').toContain('Direct');
     } finally {
       wrapper.unmount();
       restore();
@@ -2230,7 +2236,7 @@ describe('ChoyChatPanel interaction', () => {
       state.toggleCreateMember('u2');
       expect(state.createMemberIds).toEqual(['u2']);
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-create-selected-u2"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-create-selected-u2"]')).not.toBeNull();
       expect(state.selectedPeerLabel('u2')).toBeTruthy();
       expect(state.selectedPeerLabel('missing-user')).toBe('missing-user');
       state.toggleCreateMember('u2');
@@ -2262,7 +2268,7 @@ describe('ChoyChatPanel interaction', () => {
       state.toggleInviteMember('u2');
       expect(state.inviteMemberIds).toEqual(['u2']);
       await flushPromises();
-      expect(wrapper.q('[data-test="chat-invite-selected-u2"]')).not.toBeNull();
+      expect(wrapper.q('[data-test="message-panel-invite-selected-u2"]')).not.toBeNull();
       state.toggleInviteMember('u2');
       expect(state.inviteMemberIds).toEqual([]);
       state.toggleInviteMember('');
@@ -2287,7 +2293,7 @@ describe('ChoyChatPanel interaction', () => {
       await flushPromises();
       expect(state.membersLoadError).toContain('members-boom');
       expect(state.channelMembers).toEqual([]);
-      expect(wrapper.q('[data-test="chat-members-error"]')?.textContent || '').toContain('members-boom');
+      expect(wrapper.q('[data-test="message-panel-members-error"]')?.textContent || '').toContain('members-boom');
       if (originalList) memberStore.ListChannelMembers = originalList;
     } finally {
       wrapper.unmount();
@@ -2318,18 +2324,80 @@ describe('ChoyChatPanel interaction', () => {
         const pending = state.toggleMembersPanel();
         await flushPromises();
         expect(state.loadingChannelMembers).toBe(true);
-        expect(wrapper.q('[data-test="chat-members-panel"]')).not.toBeNull();
+        expect(wrapper.q('[data-test="message-panel-members-panel"]')).not.toBeNull();
         releaseList([]);
         await pending;
         await flushPromises();
         expect(state.loadingChannelMembers).toBe(false);
         expect(state.channelMembers).toEqual([]);
-        expect(wrapper.q('[data-test="chat-members-error"]')).toBeNull();
-        const panelText = wrapper.q('[data-test="chat-members-panel"]')?.textContent || '';
+        expect(wrapper.q('[data-test="message-panel-members-error"]')).toBeNull();
+        const panelText = wrapper.q('[data-test="message-panel-members-panel"]')?.textContent || '';
         expect(panelText).toMatch(/No members/i);
       } finally {
         if (originalList) memberStore.ListChannelMembers = originalList;
       }
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('section tab aria-controls and session tabpanel labels track section bodies', async () => {
+    const restore = installChatStores();
+    const caps = reactive({ ...capsChat });
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: caps,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      },
+    });
+    try {
+      await flushPromises();
+      const state = wrapper.setupState();
+      state.open = true;
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-chats')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-sessions'
+      );
+      state.panelSection = 'channels';
+      await state.openCreateChannel();
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-channels')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-create'
+      );
+      state.panelSection = 'chats';
+      await state.openPeoplePicker();
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-chats')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-open'
+      );
+      state.closePeoplePicker();
+      state.panelSection = 'comments';
+      await flushPromises();
+      expect(wrapper.q('#message-panel-section-tab-comments')?.getAttribute('aria-controls')).toBe(
+        'message-panel-section-body-comments'
+      );
+      state.panelSection = 'chats';
+      state.closeCreateChannel();
+      await flushPromises();
+      const listPanel = wrapper.q('#message-panel-section-body-sessions');
+      expect(listPanel?.getAttribute('aria-labelledby')).toBe('message-panel-section-tab-chats');
+      caps.channels = false;
+      await flushPromises();
+      expect(listPanel?.getAttribute('aria-labelledby')).toBe('message-panel-section-tab-comments');
     } finally {
       wrapper.unmount();
       restore();

@@ -119,7 +119,7 @@ export function formatChatSessionTime(value: unknown, now = new Date()): string 
 }
 
 /** One-line preview for the session list (whitespace collapsed). */
-export function previewChatBody(body: unknown, maxLen = 72): string {
+export function previewMessageBody(body: unknown, maxLen = 72): string {
   const text = String(body ?? '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -159,7 +159,7 @@ export function previewChatBody(body: unknown, maxLen = 72): string {
  * Human label for auth.User rows in chat chrome.
  * Prefer FullName / name parts over DisplayName when DisplayName merely mirrors Username.
  */
-export function chatUserLabel(
+export function messagePanelUserLabel(
   row:
     | {
         DisplayName?: unknown;

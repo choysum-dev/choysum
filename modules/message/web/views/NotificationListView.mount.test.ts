@@ -81,7 +81,7 @@ test('NotificationListView shows spinner instead of empty before auth bind compl
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const mounted = mountApp(NotificationListView as any, {
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: true, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });
@@ -103,7 +103,7 @@ test('NotificationListView source tabs respond to arrow keys', async () => {
   const mounted = mountApp(NotificationListView as any, {
     plugins: [pinia],
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: true, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });
@@ -136,7 +136,7 @@ test('NotificationListView source tabs expose aria-selected state', async () => 
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -168,7 +168,7 @@ test('NotificationListView wires source tabs and empty/loading/error/loadMore st
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -269,7 +269,7 @@ test('NotificationListView action buttons invoke inbox handlers', async () => {
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -310,7 +310,7 @@ test('NotificationListView skips bind when message cap is off', async () => {
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: false,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -345,7 +345,7 @@ test('NotificationListView titleFor uses model and resId when preview is empty',
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -382,7 +382,7 @@ test('NotificationListView unmount deactivates the inbox', async () => {
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -416,7 +416,7 @@ test('NotificationListView titleFor ignores whitespace-only preview', async () =
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -443,7 +443,7 @@ test('NotificationListView titleFor falls back to generic label without preview'
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -466,7 +466,7 @@ test('NotificationListView bindInboxAuth tolerates missing auth store', async ()
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const mounted = mountApp(NotificationListView as any, {
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: true, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });
@@ -496,7 +496,7 @@ test('NotificationListView activate on mount when message cap and auth are on', 
   const mounted = mountApp(NotificationListView as any, {
     plugins: [pinia],
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: true, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });
@@ -531,7 +531,7 @@ test('NotificationListView auth subscribe toggles activate and deactivate', asyn
   const mounted = mountApp(NotificationListView as any, {
     plugins: [pinia],
     provide: {
-      [CollaborationCapsKey as symbol]: { message: true, chat: true, audit: false, document: false },
+      [CollaborationCapsKey as symbol]: { message: true, channels: true, audit: false, document: false },
       [UseNotificationsKey as symbol]: factory,
     },
   });
@@ -563,7 +563,7 @@ test('NotificationListView bindInboxAuth discards stale bind when caps drop duri
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const caps = reactive({
     message: true,
-    chat: true,
+    channels: true,
     audit: false,
     document: false,
   });
@@ -603,7 +603,7 @@ test('NotificationListView auth subscribe ignores events after unbind and when a
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const caps = reactive({
     message: true,
-    chat: true,
+    channels: true,
     audit: false,
     document: false,
   });
@@ -669,7 +669,7 @@ test('NotificationListView load more button respects loadingMore via loadMoreDis
     provide: {
       [CollaborationCapsKey as symbol]: {
         message: true,
-        chat: true,
+        channels: true,
         audit: false,
         document: false,
       },
@@ -694,7 +694,7 @@ test('NotificationListView binds inbox auth when message cap turns on', async ()
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const caps = reactive({
     message: false,
-    chat: true,
+    channels: true,
     audit: false,
     document: false,
   });
@@ -732,7 +732,7 @@ test('NotificationListView deactivates inbox when message cap turns off', async 
   const factory: UseNotificationsFn = (() => inbox) as unknown as UseNotificationsFn;
   const caps = reactive({
     message: true,
-    chat: true,
+    channels: true,
     audit: false,
     document: false,
   });

@@ -4,7 +4,7 @@
 import {
   buildChatTimeline,
   channelTypeLabel,
-  chatUserLabel,
+  messagePanelUserLabel,
   classifyChatDay,
   formatChatDayOther,
   chatSessionTimeLabel,
@@ -15,9 +15,9 @@ import {
   initialsFromLabel,
   isOwnChatMessage,
   peerIdFromChatPairKey,
-  previewChatBody,
+  previewMessageBody,
   shouldShowPeerUsername,
-} from './chatPanelLabels';
+} from './messagePanelLabels';
 
 test('humanizeSessionLabel: chat pair name → Direct message', () => {
   expect(humanizeSessionLabel('chat:admin:dcd10snhsa6cq8d9rvm0', 'chat')).toBe('Direct message');
@@ -91,42 +91,42 @@ test('chatSessionTimeLabel: relative today and absolute older days', () => {
   expect(chatSessionTimeLabel('2026-03-09T23:50:00', justAfterMidnight).kind).toBe('absolute');
 });
 
-test('previewChatBody: collapses and truncates', () => {
-  expect(previewChatBody('  hello\nworld  ')).toBe('hello world');
-  expect(previewChatBody('')).toBe('');
-  expect(previewChatBody('short', 20)).toBe('short');
-  expect(previewChatBody('x'.repeat(80)).endsWith('…')).toBe(true);
-  expect(previewChatBody('x'.repeat(72), 72)).toBe('x'.repeat(72));
+test('previewMessageBody: collapses and truncates', () => {
+  expect(previewMessageBody('  hello\nworld  ')).toBe('hello world');
+  expect(previewMessageBody('')).toBe('');
+  expect(previewMessageBody('short', 20)).toBe('short');
+  expect(previewMessageBody('x'.repeat(80)).endsWith('…')).toBe(true);
+  expect(previewMessageBody('x'.repeat(72), 72)).toBe('x'.repeat(72));
 });
 
-test('previewChatBody: grapheme truncation, fallback, and segmenter errors', () => {
+test('previewMessageBody: grapheme truncation, fallback, and segmenter errors', () => {
   const intl = Intl as unknown as { Segmenter?: unknown };
   const original = intl.Segmenter;
   try {
     intl.Segmenter = undefined;
-    expect(previewChatBody('x'.repeat(80)).endsWith('…')).toBe(true);
+    expect(previewMessageBody('x'.repeat(80)).endsWith('…')).toBe(true);
 
     intl.Segmenter = class {
       segment() {
         throw new Error('segment failed');
       }
     };
-    expect(previewChatBody('y'.repeat(80)).endsWith('…')).toBe(true);
+    expect(previewMessageBody('y'.repeat(80)).endsWith('…')).toBe(true);
 
     intl.Segmenter = class {
       segment(text: string) {
         return [...text].map(segment => ({ segment }));
       }
     };
-    expect(previewChatBody('z'.repeat(80)).endsWith('…')).toBe(true);
-    expect(previewChatBody('abcdefghij', 4).endsWith('…')).toBe(true);
+    expect(previewMessageBody('z'.repeat(80)).endsWith('…')).toBe(true);
+    expect(previewMessageBody('abcdefghij', 4).endsWith('…')).toBe(true);
 
     intl.Segmenter = class {
       segment() {
         return [{ segment: 'longgrapheme' }];
       }
     };
-    expect(previewChatBody('anything-longer', 4)).toBe('…');
+    expect(previewMessageBody('anything-longer', 4)).toBe('…');
 
     intl.Segmenter = class {
       *segment() {
@@ -134,21 +134,21 @@ test('previewChatBody: grapheme truncation, fallback, and segmenter errors', () 
       }
     };
     // Empty graphemes keep the original string when nothing is dropped... loop appends empty.
-    expect(typeof previewChatBody('abcdef', 4)).toBe('string');
+    expect(typeof previewMessageBody('abcdef', 4)).toBe('string');
   } finally {
     intl.Segmenter = original;
   }
 });
 
-test('chatUserLabel: FullName wins over DisplayName=Username', () => {
+test('messagePanelUserLabel: FullName wins over DisplayName=Username', () => {
   expect(
-    chatUserLabel({ Username: 'alice', DisplayName: 'alice', FullName: 'Alice Chen' })
+    messagePanelUserLabel({ Username: 'alice', DisplayName: 'alice', FullName: 'Alice Chen' })
   ).toBe('Alice Chen');
-  expect(chatUserLabel({ Username: 'alice', DisplayName: 'alice' })).toBe('alice');
-  expect(chatUserLabel({ Username: 'alice', DisplayName: 'A. Chen' })).toBe('A. Chen');
-  expect(chatUserLabel(undefined, 'fallback')).toBe('fallback');
-  expect(chatUserLabel({ Id: 'u9' })).toBe('u9');
-  expect(chatUserLabel({ FirstName: 'Ada', LastName: 'Lovelace' })).toBe('Ada Lovelace');
+  expect(messagePanelUserLabel({ Username: 'alice', DisplayName: 'alice' })).toBe('alice');
+  expect(messagePanelUserLabel({ Username: 'alice', DisplayName: 'A. Chen' })).toBe('A. Chen');
+  expect(messagePanelUserLabel(undefined, 'fallback')).toBe('fallback');
+  expect(messagePanelUserLabel({ Id: 'u9' })).toBe('u9');
+  expect(messagePanelUserLabel({ FirstName: 'Ada', LastName: 'Lovelace' })).toBe('Ada Lovelace');
 });
 
 test('shouldShowPeerUsername: hide when identical to label', () => {

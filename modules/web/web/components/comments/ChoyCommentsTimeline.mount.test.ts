@@ -6,13 +6,13 @@
  * and MessageScroller when the timeline has entries.
  */
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import { subscribeOpenChatPanel } from '@/web/web/composables/chat/chatPanelBus';
+import { subscribeOpenMessagePanel } from '@/web/web/composables/message-panel/messagePanelBus';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import ChoyCommentsEventItem from './ChoyCommentsEventItem.vue';
 import ChoyCommentItem from './ChoyCommentItem.vue';
 import ChoyCommentsTimeline from './ChoyCommentsTimeline.vue';
 
-const chatCaps = { message: true, chat: true, audit: true, document: true };
+const chatCaps = { message: true, channels: true, audit: true, document: true };
 
 describe('ChoyCommentsTimeline mount', () => {
   test('loading shows spinner; empty uses ChoyEmpty description', async () => {
@@ -71,7 +71,7 @@ describe('ChoyCommentsTimeline mount', () => {
     });
     await flushPromises();
     const opened: string[] = [];
-    const stop = subscribeOpenChatPanel(req => {
+    const stop = subscribeOpenMessagePanel(req => {
       if (req.peerUserId) opened.push(req.peerUserId);
     });
     const authorBtn = msg.q('[data-anchor="choy.comments.message.author"]') as HTMLButtonElement | null;
@@ -101,7 +101,7 @@ describe('ChoyCommentsTimeline mount', () => {
         },
       },
       provide: {
-        [CollaborationCapsKey]: { message: true, chat: false, audit: false, document: false },
+        [CollaborationCapsKey]: { message: true, channels: false, audit: false, document: false },
       },
     });
     await flushPromises();

@@ -4,31 +4,31 @@
 import { computed, ref, unref, type MaybeRef, type Ref } from 'vue';
 import {
   asChannelMemberRosterStore,
-  getChatChannelMemberStore,
-  getChatChannelStore,
-  getChatMessageStore,
-  type ChatChannelRow,
-  type ChatMemberRow,
-  type ChatMessageRow,
-  type ChatStoreDeps,
-  type ChatUserRow,
-} from './chatStores';
+  getMessagePanelChannelMemberStore,
+  getMessagePanelChannelStore,
+  getMessagePanelMessageStore,
+  type MessagePanelChannelRow,
+  type MessagePanelMemberRow,
+  type MessagePanelMessageRow,
+  type MessagePanelStoreDeps,
+  type MessagePanelUserRow,
+} from './messagePanelStores';
 import {
-  chatUserLabel,
+  messagePanelUserLabel,
   humanizeSessionLabel,
   peerIdFromChatPairKey,
-  previewChatBody,
-} from './chatPanelLabels';
+  previewMessageBody,
+} from './messagePanelLabels';
 import {
   THREAD_PAGE_LIMIT,
   beforeCursorFromRow,
   prependUniqueMessages,
   reconcileNewestIntoHistory,
   roomForOlderMessages,
-} from './chatThreadPaging';
+} from './messageThreadPaging';
 
 export const CHANNEL_HOST = 'message.Channel';
-export { THREAD_PAGE_LIMIT } from './chatThreadPaging';
+export { THREAD_PAGE_LIMIT } from './messageThreadPaging';
 
 const MEMBER_FIELDS = [
   'Id',
@@ -45,15 +45,15 @@ const SESSION_MESSAGE_LIMIT = 1;
 const SESSION_PREVIEW_CONCURRENCY = 6;
 const SUGGESTED_PEER_LIMIT = 8;
 
-export type ChatMemberRole = 'owner' | 'member';
+export type MessagePanelMemberRole = 'owner' | 'member';
 
-export type ChatSessionItem = {
+export type MessagePanelSessionItem = {
   memberId: string;
   channelId: string;
   label: string;
   channelType: string;
   peerUserId: string;
-  role: ChatMemberRole;
+  role: MessagePanelMemberRole;
   memberCount: number;
   lastSeenMessageId: string;
   lastMessageId: string;
@@ -64,14 +64,14 @@ export type ChatSessionItem = {
   lastInterestAt: string | number | Date | null;
 };
 
-export type ChatChannelMemberItem = {
+export type MessagePanelChannelMemberItem = {
   memberId: string;
   userId: string;
-  role: ChatMemberRole;
+  role: MessagePanelMemberRole;
   label: string;
 };
 
-export type ChatPeerCandidate = {
+export type MessagePanelPeerCandidate = {
   id: string;
   label: string;
   username: string;
@@ -83,7 +83,7 @@ function asId(value: unknown): string {
   return String(value ?? '').trim();
 }
 
-function normalizeMemberRole(value: unknown): ChatMemberRole {
+function normalizeMemberRole(value: unknown): MessagePanelMemberRole {
   return asId(value) === 'owner' ? 'owner' : 'member';
 }
 
@@ -100,7 +100,7 @@ function messageTimeMs(value: unknown): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
-function fallbackChannelLabel(channel: ChatChannelRow | undefined, member: ChatMemberRow): string {
+function fallbackChannelLabel(channel: MessagePanelChannelRow | undefined, member: MessagePanelMemberRow): string {
   const channelType = asId(channel?.ChannelType) || 'channel';
   // Prefer Name over Channel.DisplayName for chat — DisplayName can briefly mirror the
   // session user when peer membership is not visible to the client yet.
@@ -112,19 +112,19 @@ function fallbackChannelLabel(channel: ChatChannelRow | undefined, member: ChatM
 }
 
 function mapPeerRows(
-  rows: ChatUserRow[],
+  rows: MessagePanelUserRow[],
   self: string,
   existingPeerIds: Set<string>
-): ChatPeerCandidate[] {
+): MessagePanelPeerCandidate[] {
   return (Array.isArray(rows) ? rows : [])
     .map(row => {
       const id = asId(row.Id);
       return {
         id,
         username: asId(row.Username),
-        label: chatUserLabel(row, id),
+        label: messagePanelUserLabel(row, id),
         existingChat: existingPeerIds.has(id),
-      } satisfies ChatPeerCandidate;
+      } satisfies MessagePanelPeerCandidate;
     })
     .filter(row => row.id && (!self || row.id !== self))
     .sort((a, b) => {
@@ -145,7 +145,7 @@ async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<vo
   await Promise.all(workers);
 }
 
-function latestMessage(rows: ChatMessageRow[]): ChatMessageRow | undefined {
+function latestMessage(rows: MessagePanelMessageRow[]): MessagePanelMessageRow | undefined {
   if (rows.length === 0) return undefined;
   return [...rows].sort((a, b) => {
     const delta = messageTimeMs(a.CreatedAt) - messageTimeMs(b.CreatedAt);
@@ -168,12 +168,12 @@ function isUnreadLatest(opts: {
 }
 
 function buildSessionItem(
-  member: ChatMemberRow,
-  channel: ChatChannelRow | undefined,
+  member: MessagePanelMemberRow,
+  channel: MessagePanelChannelRow | undefined,
   peer: { peerUserId: string; label: string } | undefined,
-  latest: ChatMessageRow | undefined,
+  latest: MessagePanelMessageRow | undefined,
   self: string
-): ChatSessionItem | null {
+): MessagePanelSessionItem | null {
   const channelId = asId(member.ChannelId);
   const memberId = asId(member.Id);
   if (!channelId || !memberId) return null;
@@ -208,7 +208,7 @@ function buildSessionItem(
     memberCount: asMemberCount(channel?.MemberCount),
     lastSeenMessageId,
     lastMessageId,
-    lastMessagePreview: previewChatBody(latest?.Body),
+    lastMessagePreview: previewMessageBody(latest?.Body),
     lastMessageAt: latest?.CreatedAt ?? null,
     lastMessageOwn,
     unread: isUnreadLatest({
@@ -221,25 +221,25 @@ function buildSessionItem(
   };
 }
 
-function sessionSortTime(item: ChatSessionItem): number {
+function sessionSortTime(item: MessagePanelSessionItem): number {
   const interest = messageTimeMs(item.lastInterestAt);
   if (interest) return interest;
   return messageTimeMs(item.lastMessageAt);
 }
 
-function compareSessions(a: ChatSessionItem, b: ChatSessionItem): number {
+function compareSessions(a: MessagePanelSessionItem, b: MessagePanelSessionItem): number {
   const delta = sessionSortTime(b) - sessionSortTime(a);
   if (delta !== 0) return delta;
   return a.label.localeCompare(b.label);
 }
 
-export type ChatRefreshOptions = {
+export type MessagePanelRefreshOptions = {
   /** Keep the current list or thread visible and leave it in place if the refresh fails. */
   background?: boolean;
 };
 
-export type UseChatPanelControllerOptions = {
-  deps?: ChatStoreDeps;
+export type UseMessagePanelControllerOptions = {
+  deps?: MessagePanelStoreDeps;
   open: Ref<boolean>;
   /** Signed-in user id — scopes session rows and resolves chat peer titles. */
   selfUserId?: MaybeRef<string>;
@@ -251,9 +251,9 @@ export type UseChatPanelControllerOptions = {
  * Chat panel data controller: sessions via ChannelMember, thread via Message.*,
  * open-chat via Channel lifecycle RPCs, LastSeen via ChannelMember.UpdateById.
  */
-export function useChatPanelController(options: UseChatPanelControllerOptions) {
-  const sessions = ref<ChatSessionItem[]>([]);
-  const messages = ref<ChatMessageRow[]>([]);
+export function useMessagePanelController(options: UseMessagePanelControllerOptions) {
+  const sessions = ref<MessagePanelSessionItem[]>([]);
+  const messages = ref<MessagePanelMessageRow[]>([]);
   const authorLabels = ref<Record<string, string>>({});
   const selectedChannelId = ref('');
   const selectedMemberId = ref('');
@@ -265,11 +265,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const opening = ref(false);
   const error = ref('');
   const peerQuery = ref('');
-  const peerCandidates = ref<ChatPeerCandidate[]>([]);
+  const peerCandidates = ref<MessagePanelPeerCandidate[]>([]);
   /** True when Search hits only the signed-in user (filtered out of candidates). */
   const peerHitSelfOnly = ref(false);
   const searchingPeers = ref(false);
-  const showOpenChat = ref(false);
+  const showOpenDirectMessage = ref(false);
   const hasOlder = ref(false);
   const loadingOlder = ref(false);
   const loadMoreError = ref('');
@@ -288,9 +288,9 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   const localInterest = new Map<string, { seq: number; at: string }>();
 
   function rememberLocalSessionState(
-    items: ChatSessionItem[],
+    items: MessagePanelSessionItem[],
     startedAt: number
-  ): ChatSessionItem[] {
+  ): MessagePanelSessionItem[] {
     for (const item of items) {
       const interest = localInterest.get(item.memberId);
       if (interest && interest.seq >= startedAt) item.lastInterestAt = interest.at;
@@ -343,11 +343,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return companyScope() === scopeAtStart;
   }
 
-  async function loadUsersById(ids: string[]): Promise<Map<string, ChatUserRow>> {
+  async function loadUsersById(ids: string[]): Promise<Map<string, MessagePanelUserRow>> {
     const unique = [...new Set(ids.map(asId).filter(Boolean))];
     if (unique.length === 0) return new Map();
-    const channelStore = getChatChannelStore(options.deps);
-    const out = new Map<string, ChatUserRow>();
+    const channelStore = getMessagePanelChannelStore(options.deps);
+    const out = new Map<string, MessagePanelUserRow>();
     const chunkSize = 80;
     for (let offset = 0; offset < unique.length; offset += chunkSize) {
       const chunk = unique.slice(offset, offset + chunkSize);
@@ -360,7 +360,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     return out;
   }
 
-  async function loadUsersByIdSafe(ids: string[]): Promise<Map<string, ChatUserRow>> {
+  async function loadUsersByIdSafe(ids: string[]): Promise<Map<string, MessagePanelUserRow>> {
     try {
       return await loadUsersById(ids);
     } catch {
@@ -370,11 +370,11 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
   async function loadLatestMessagesByChannel(
     channelIds: string[]
-  ): Promise<Map<string, ChatMessageRow>> {
+  ): Promise<Map<string, MessagePanelMessageRow>> {
     const unique = [...new Set(channelIds.map(asId).filter(Boolean))];
-    const out = new Map<string, ChatMessageRow>();
+    const out = new Map<string, MessagePanelMessageRow>();
     if (unique.length === 0) return out;
-    const messageStore = getChatMessageStore(options.deps);
+    const messageStore = getMessagePanelMessageStore(options.deps);
     await mapPool(unique, SESSION_PREVIEW_CONCURRENCY, async channelId => {
       try {
         const rows = await messageStore.SearchByRecord(
@@ -393,8 +393,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   }
 
   async function resolvePeerLabels(
-    channels: ChatChannelRow[],
-    memberRows: ChatMemberRow[],
+    channels: MessagePanelChannelRow[],
+    memberRows: MessagePanelMemberRow[],
     self: string
   ): Promise<Map<string, { peerUserId: string; label: string }>> {
     const out = new Map<string, { peerUserId: string; label: string }>();
@@ -420,7 +420,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
 
     if (peerIdsByChannel.size === 0 && channels.some(c => asId(c.ChannelType) === 'chat')) {
       try {
-        const memberStore = getChatChannelMemberStore(options.deps);
+        const memberStore = getMessagePanelChannelMemberStore(options.deps);
         const chatIds = channels
           .filter(c => asId(c.ChannelType) === 'chat')
           .map(c => asId(c.Id))
@@ -447,13 +447,13 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       if (!peerUserId || peerUserId === self) continue;
       out.set(channelId, {
         peerUserId,
-        label: chatUserLabel(usersById.get(peerUserId), peerUserId),
+        label: messagePanelUserLabel(usersById.get(peerUserId), peerUserId),
       });
     }
     return out;
   }
 
-  async function refreshSessions(opts?: ChatRefreshOptions): Promise<boolean> {
+  async function refreshSessions(opts?: MessagePanelRefreshOptions): Promise<boolean> {
     const background = !!opts?.background && sessionsLoaded.value;
     const requestId = ++sessionsRequestId;
     sessionsRefreshInflight += 1;
@@ -478,8 +478,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         sessionsLoaded.value = false;
         return true;
       }
-      const memberStore = getChatChannelMemberStore(options.deps);
-      const channelStore = getChatChannelStore(options.deps);
+      const memberStore = getMessagePanelChannelMemberStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const membersRaw = await memberStore.Search({ And: [['UserId', '=', self]] }, {
         fields: [...MEMBER_FIELDS],
         limit: 200,
@@ -491,7 +491,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
         return !userId || userId === self;
       });
 
-      const byChannel = new Map<string, ChatMemberRow>();
+      const byChannel = new Map<string, MessagePanelMemberRow>();
       for (const row of mine) {
         const channelId = asId(row.ChannelId);
         if (!channelId || byChannel.has(channelId)) continue;
@@ -519,14 +519,14 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             self
           );
         })
-        .filter((item): item is ChatSessionItem => !!item?.memberId && !!item.channelId);
+        .filter((item): item is MessagePanelSessionItem => !!item?.memberId && !!item.channelId);
 
       if (requestId !== sessionsRequestId) return false;
       let nextList = rememberLocalSessionState(nextSessions, mutationAtStart);
 
       const pinnedChannelId = selectedChannelId.value;
       if (pinnedChannelId && !nextList.some(item => item.channelId === pinnedChannelId)) {
-        const memberStore = getChatChannelMemberStore(options.deps);
+        const memberStore = getMessagePanelChannelMemberStore(options.deps);
         const found = await memberStore.Search(
           {
             And: [
@@ -658,7 +658,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     const scopeAtStart = companyScope();
     const now = new Date().toISOString();
     try {
-      const memberStore = getChatChannelMemberStore(options.deps);
+      const memberStore = getMessagePanelChannelMemberStore(options.deps);
       await memberStore.UpdateById(id, { LastInterestAt: now }, ['Id', 'LastInterestAt']);
       if (companyScope() !== scopeAtStart) return;
       sessionMutationSeq += 1;
@@ -716,7 +716,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   }
 
   async function mergeAuthorLabels(
-    rows: ChatMessageRow[],
+    rows: MessagePanelMessageRow[],
     requestId: number,
     channelId: string,
     opts?: { replace?: boolean }
@@ -726,16 +726,16 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (requestId !== threadRequestId || selectedChannelId.value !== channelId) return false;
     const next: Record<string, string> = opts?.replace ? {} : { ...authorLabels.value };
     for (const id of authorIds) {
-      next[id] = chatUserLabel(usersById.get(id), id);
+      next[id] = messagePanelUserLabel(usersById.get(id), id);
       const user = usersById.get(id);
       const username = asId(user?.Username);
-      if (username) next[username] = chatUserLabel(user, username);
+      if (username) next[username] = messagePanelUserLabel(user, username);
     }
     authorLabels.value = next;
     return true;
   }
 
-  async function refreshThread(opts?: ChatRefreshOptions): Promise<boolean> {
+  async function refreshThread(opts?: MessagePanelRefreshOptions): Promise<boolean> {
     const channelId = selectedChannelId.value;
     const memberId = selectedMemberId.value;
     const requestId = ++threadRequestId;
@@ -763,7 +763,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     // Background tips only need the newest page; reconcile into retained history.
     const fetchLimit = THREAD_PAGE_LIMIT;
     try {
-      const messageStore = getChatMessageStore(options.deps);
+      const messageStore = getMessagePanelMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
         limit: fetchLimit,
       });
@@ -822,7 +822,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     loadingOlder.value = true;
     loadMoreError.value = '';
     try {
-      const messageStore = getChatMessageStore(options.deps);
+      const messageStore = getMessagePanelMessageStore(options.deps);
       const rows = await messageStore.SearchByRecord(CHANNEL_HOST, channelId, [...MESSAGE_FIELDS], {
         limit: pageLimit,
         before,
@@ -845,7 +845,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
   async function markSeenLatest(
     channelId: string,
     memberId: string,
-    rows: ChatMessageRow[]
+    rows: MessagePanelMessageRow[]
   ): Promise<void> {
     if (!options.open.value) return;
     if (selectedChannelId.value !== channelId || selectedMemberId.value !== memberId) return;
@@ -860,18 +860,18 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (session && session.lastSeenMessageId === messageId) {
       session.unread = false;
       session.lastMessageId = messageId;
-      session.lastMessagePreview = previewChatBody(latest?.Body);
+      session.lastMessagePreview = previewMessageBody(latest?.Body);
       session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
       session.lastMessageOwn = !!(self && authorUid && authorUid === self);
       return;
     }
     try {
-      const memberStore = getChatChannelMemberStore(options.deps);
+      const memberStore = getMessagePanelChannelMemberStore(options.deps);
       await memberStore.UpdateById(memberId, { LastSeenMessageId: messageId }, ['Id', 'LastSeenMessageId']);
       if (session) {
         session.lastSeenMessageId = messageId;
         session.lastMessageId = messageId;
-        session.lastMessagePreview = previewChatBody(latest?.Body);
+        session.lastMessagePreview = previewMessageBody(latest?.Body);
         session.lastMessageAt = latest?.CreatedAt ?? session.lastMessageAt;
         session.lastMessageOwn = !!(self && authorUid && authorUid === self);
         session.unread = false;
@@ -889,7 +889,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     posting.value = true;
     error.value = '';
     try {
-      const messageStore = getChatMessageStore(options.deps);
+      const messageStore = getMessagePanelMessageStore(options.deps);
       await messageStore.Post({
         Model: CHANNEL_HOST,
         ResId: channelId,
@@ -926,7 +926,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     searchingPeers.value = true;
     error.value = '';
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const self = selfId();
       const rows = await channelStore.SearchChatPeers({ Limit: SUGGESTED_PEER_LIMIT });
       if (requestId !== peerRequestId) return;
@@ -956,7 +956,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     searchingPeers.value = true;
     error.value = '';
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const self = selfId();
       const rows = await channelStore.SearchChatPeers({ Query: q, Limit: 12 });
       if (requestId !== peerRequestId) return;
@@ -976,7 +976,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function openChatWithPeer(peerUserId: string, isCurrent?: () => boolean): Promise<boolean> {
+  async function openDirectMessageWithPeer(peerUserId: string, isCurrent?: () => boolean): Promise<boolean> {
     const current = () => !isCurrent || isCurrent();
     const peer = String(peerUserId || '').trim();
     if (!peer || !current()) return false;
@@ -989,7 +989,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     const scopeAtStart = companyScope();
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const created = await channelStore.GetOrCreateChat({ PeerUserId: peer }, [...CHANNEL_FIELDS]);
       if (!openPeerScopeUnchanged(scopeAtStart)) return false;
       const channelId = asId(created.Id);
@@ -997,7 +997,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       await waitForSessionsRefresh();
       if (!openPeerScopeUnchanged(scopeAtStart)) return false;
       if (channelId && self && !sessions.value.some(item => item.channelId === channelId)) {
-        const memberStore = getChatChannelMemberStore(options.deps);
+        const memberStore = getMessagePanelChannelMemberStore(options.deps);
         const found = await memberStore.Search(
           {
             And: [
@@ -1014,7 +1014,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
             {
               memberId: asId(member.Id),
               channelId,
-              label: chatUserLabel(undefined, peer) || asId(created.DisplayName) || channelId,
+              label: messagePanelUserLabel(undefined, peer) || asId(created.DisplayName) || channelId,
               channelType: asId(created.ChannelType) || 'chat',
               peerUserId: peer,
               role: normalizeMemberRole(member.Role),
@@ -1041,7 +1041,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       }
       if (!openPeerScopeUnchanged(scopeAtStart) || !current()) return false;
       if (loaded && channelId && selectedChannelId.value === channelId) {
-        showOpenChat.value = false;
+        showOpenDirectMessage.value = false;
         peerQuery.value = '';
         peerCandidates.value = [];
         return true;
@@ -1062,7 +1062,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
       loadOlderGeneration += 1;
       loadingThread.value = false;
       loadingOlder.value = false;
-      showOpenChat.value = false;
+      showOpenDirectMessage.value = false;
       peerQuery.value = '';
       peerCandidates.value = [];
       peerHitSelfOnly.value = false;
@@ -1070,7 +1070,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  function assertLifecycleChannel(action: string): ChatSessionItem | null {
+  function assertLifecycleChannel(action: string): MessagePanelSessionItem | null {
     const session = selectedSession.value;
     if (!session?.channelId) {
       error.value = `${action} requires an open channel`;
@@ -1099,7 +1099,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     const scopeAtStart = companyScope();
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const created = await channelStore.CreateChannel(
         {
           Name: name,
@@ -1141,7 +1141,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     const channelId = session.channelId;
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const updated = await channelStore.Invite(
         { ChannelId: channelId, UserIds: ids },
         [...CHANNEL_FIELDS]
@@ -1170,7 +1170,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     const channelId = session.channelId;
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       await channelStore.Leave({ ChannelId: channelId });
       if (!current()) return false;
       if (selectedChannelId.value === channelId) clearSelectedSession();
@@ -1208,7 +1208,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     error.value = '';
     const channelId = session.channelId;
     try {
-      const channelStore = getChatChannelStore(options.deps);
+      const channelStore = getMessagePanelChannelStore(options.deps);
       const removed = await channelStore.Kick({ ChannelId: channelId, UserId: target });
       if (!current() || selectedChannelId.value !== channelId) return false;
       // Prefer an authoritative MemberCount after Kick so a concurrent tip refresh
@@ -1238,10 +1238,10 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     }
   }
 
-  async function loadChannelMembers(channelId?: string): Promise<ChatChannelMemberItem[]> {
+  async function loadChannelMembers(channelId?: string): Promise<MessagePanelChannelMemberItem[]> {
     const id = asId(channelId || selectedChannelId.value);
     if (!id) return [];
-    const memberStore = getChatChannelMemberStore(options.deps);
+    const memberStore = getMessagePanelChannelMemberStore(options.deps);
     const rosterStore = asChannelMemberRosterStore(memberStore);
     const rows = rosterStore.ListChannelMembers
       ? await rosterStore.ListChannelMembers({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
@@ -1258,15 +1258,15 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
           memberId,
           userId,
           role: normalizeMemberRole(row.Role),
-          label: chatUserLabel(undefined, userId),
-        } satisfies ChatChannelMemberItem;
+          label: messagePanelUserLabel(undefined, userId),
+        } satisfies MessagePanelChannelMemberItem;
       })
-      .filter((row): row is ChatChannelMemberItem => !!row);
+      .filter((row): row is MessagePanelChannelMemberItem => !!row);
     const userIds = members.map(row => row.userId);
     const usersById = await loadUsersByIdSafe(userIds);
     return members.map(row => ({
       ...row,
-      label: chatUserLabel(usersById.get(row.userId), row.userId),
+      label: messagePanelUserLabel(usersById.get(row.userId), row.userId),
     }));
   }
 
@@ -1291,7 +1291,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     peerCandidates,
     peerHitSelfOnly,
     searchingPeers,
-    showOpenChat,
+    showOpenDirectMessage,
     refreshSessions,
     resetSessionCache,
     selectSession,
@@ -1303,7 +1303,7 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     searchPeers,
     loadSuggestedPeers,
     cancelPeerSearch,
-    openChatWithPeer,
+    openDirectMessageWithPeer,
     createChannel,
     inviteToChannel,
     leaveChannel,

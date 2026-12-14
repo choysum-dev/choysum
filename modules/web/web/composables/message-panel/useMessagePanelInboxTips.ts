@@ -11,14 +11,14 @@ const POLL_FALLBACK_MS = 30_000;
 /** Coalesce burst inbox tips into one list refresh. */
 const TIP_DEBOUNCE_MS = 200;
 
-export type ChatInboxTipHandlers = {
+export type MessagePanelInboxTipHandlers = {
   onTip: () => void | Promise<void>;
   onStreamLost?: () => void;
   onStreamReady?: () => void;
   onFallback?: () => void | Promise<void>;
 };
 
-export type UseChatInboxTipsDeps = {
+export type UseMessagePanelInboxTipsDeps = {
   onTips?: typeof defaultOnTips;
   subscribeNotifications?: typeof defaultSubscribeNotifications;
   /** Override poll interval (default 30s); tests pass a short value with real timers. */
@@ -27,27 +27,28 @@ export type UseChatInboxTipsDeps = {
   tipDebounceMs?: number;
 };
 
-export type ChatInboxTipsController = {
+export type MessagePanelInboxTipsController = {
   activate: () => void;
   deactivate: () => void;
 };
 
-export type UseChatInboxTipsFn = (
-  handlers: ChatInboxTipHandlers,
-  deps?: UseChatInboxTipsDeps
-) => ChatInboxTipsController;
+export type UseMessagePanelInboxTipsFn = (
+  handlers: MessagePanelInboxTipHandlers,
+  deps?: UseMessagePanelInboxTipsDeps
+) => MessagePanelInboxTipsController;
 
 /** Optional override for inbox tips (unit harness). */
-export const UseChatInboxTipsKey: InjectionKey<UseChatInboxTipsFn> = Symbol('UseChatInboxTips');
+export const UseMessagePanelInboxTipsKey: InjectionKey<UseMessagePanelInboxTipsFn> =
+  Symbol('UseMessagePanelInboxTips');
 
 /**
- * Subscribe to the signed-in user's inbox tips while the chat panel is mounted.
+ * Subscribe to the signed-in user's inbox tips while the message panel is mounted.
  * Debounced tips refresh lists; poll and resubscribe run only after the stream ends or fails.
  */
-export function useChatInboxTips(
-  handlers: ChatInboxTipHandlers,
-  deps?: UseChatInboxTipsDeps
-): ChatInboxTipsController {
+export function useMessagePanelInboxTips(
+  handlers: MessagePanelInboxTipHandlers,
+  deps?: UseMessagePanelInboxTipsDeps
+): MessagePanelInboxTipsController {
   const onTips = deps?.onTips ?? defaultOnTips;
   const subscribeNotifications = deps?.subscribeNotifications ?? defaultSubscribeNotifications;
   const pollFallbackMs = deps?.pollFallbackMs ?? POLL_FALLBACK_MS;
@@ -150,10 +151,10 @@ export function useChatInboxTips(
 }
 
 /** Resolve injected inbox tips, else the product default. */
-export function useInjectedChatInboxTips(
-  handlers: ChatInboxTipHandlers,
-  deps?: UseChatInboxTipsDeps
-): ChatInboxTipsController {
-  const override = inject(UseChatInboxTipsKey, null);
-  return (override ?? useChatInboxTips)(handlers, deps);
+export function useInjectedMessagePanelInboxTips(
+  handlers: MessagePanelInboxTipHandlers,
+  deps?: UseMessagePanelInboxTipsDeps
+): MessagePanelInboxTipsController {
+  const override = inject(UseMessagePanelInboxTipsKey, null);
+  return (override ?? useMessagePanelInboxTips)(handlers, deps);
 }

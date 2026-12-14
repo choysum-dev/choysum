@@ -172,9 +172,9 @@ describe('ChoyComments', () => {
     setCommentsAvatarDisplaySrcResolverForTest(null);
   });
 
-  function storeProvide(caps?: { message: boolean; chat: boolean; audit: boolean; document: boolean }) {
+  function storeProvide(caps?: { message: boolean; channels: boolean; audit: boolean; document: boolean }) {
     return {
-      [CollaborationCapsKey]: caps ?? { message: true, chat: true, audit: true, document: true },
+      [CollaborationCapsKey]: caps ?? { message: true, channels: true, audit: true, document: true },
       [UseCommentsTimelineKey]: () => ({
         entries,
         loading,
@@ -242,14 +242,14 @@ describe('ChoyComments', () => {
         bindStore: true,
       },
       plugins: [pinia],
-      provide: storeProvide({ message: false, chat: false, audit: false, document: false }),
+      provide: storeProvide({ message: false, channels: false, audit: false, document: false }),
     });
     expect(mounted.q('[data-anchor="choy.comments"]')).toBeNull();
     mounted.unmount();
   });
 
   test('bindStore: refreshes followers when caps.message becomes available and clears on removal', async () => {
-    const caps = reactive({ message: false, chat: false, audit: false, document: true });
+    const caps = reactive({ message: false, channels: false, audit: false, document: true });
     SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }]);
     const mounted = mountApp(ChoyComments as any, {
       props: {
@@ -299,7 +299,7 @@ describe('ChoyComments', () => {
         currentUserName: 'Tester',
       },
       plugins: [pinia],
-      provide: storeProvide({ message: false, chat: false, audit: false, document: false }),
+      provide: storeProvide({ message: false, channels: false, audit: false, document: false }),
     });
     expect(mounted.q('[data-anchor="choy.comments"]')).not.toBeNull();
     expect(mounted.q('.timeline-count')?.textContent).toBe('1');
