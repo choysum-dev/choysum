@@ -137,7 +137,10 @@ export function prepareUserCreateWriteValues(value: Record<string, unknown> | nu
 /**
  * Split Update values into non-password patch + optional PasswordHash write.
  */
-export function prepareUserUpdateWriteValues(value: Record<string, unknown> | null | undefined): PreparedUserWriteValues {
+export function prepareUserUpdateWriteValues(
+  value: Record<string, unknown> | null | undefined,
+  usernameHint?: string,
+): PreparedUserWriteValues {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { values: {} };
   }
@@ -151,9 +154,10 @@ export function prepareUserUpdateWriteValues(value: Record<string, unknown> | nu
   }
 
   if (typeof password === 'string' && password.length > 0) {
+    const username = String(usernameHint ?? next.Username ?? '').trim();
     return {
       values: { ...next, HasUsablePassword: true },
-      passwordHashToWrite: hashWirePassword(password),
+      passwordHashToWrite: hashWirePassword(password, username || undefined),
     };
   }
 

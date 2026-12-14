@@ -121,6 +121,12 @@ test('prepareUserUpdateWriteValues: Password only', () => {
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
+test('prepareUserUpdateWriteValues: plaintext password uses username hint for Login hash', () => {
+  const transport = clientTransportPasswordHash('secret1', 'ada');
+  const got = prepareUserUpdateWriteValues({ Password: 'secret1' }, 'ada');
+  expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
+});
+
 test('prepareUserUpdateWriteValues: strips PasswordHash outside trust', () => {
   const got = prepareUserUpdateWriteValues({
     PasswordHash: 'nope',

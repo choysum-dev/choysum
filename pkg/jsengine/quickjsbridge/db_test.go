@@ -452,6 +452,11 @@ func TestWithDbExecuteUniqueViolationPreservesMessage(t *testing.T) {
 	logger := quickjsBridgeTestLogger()
 	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(quickjsBridgeTestConfig(t)), logger)
 	session := runtimeScope.Session()
+	sqlDB, sqlErr := session.DB.DB()
+	if sqlErr != nil {
+		t.Fatalf("sql db: %v", sqlErr)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	if err := session.Exec(`CREATE TABLE uniq_msg_t (id INTEGER PRIMARY KEY, c TEXT UNIQUE)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}

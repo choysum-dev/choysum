@@ -201,6 +201,7 @@ const canWriteUser = computed(() => canAction(userActions.edit));
 /** Local mirror of HasUsablePassword so we can omit #statusbar-buttons when true. */
 const hasUsablePassword = ref<boolean | null>(null);
 const setPasswordUsername = ref('');
+let passwordLookupSeq = 0;
 const pickerLoadError = defineComponent({
   name: 'PickerLoadError',
   setup() {
@@ -251,6 +252,7 @@ const showSetPasswordSlot = computed(
 );
 
 async function refreshPasswordProvisionFlag(): Promise<void> {
+  const requestSeq = ++passwordLookupSeq;
   const id = effectiveRecordId.value;
   const path = String(route.path || '');
   const createMode =
@@ -265,11 +267,13 @@ async function refreshPasswordProvisionFlag(): Promise<void> {
       | Partial<User>
       | null
       | undefined;
+    if (requestSeq !== passwordLookupSeq) return;
     const flag = (row as { HasUsablePassword?: boolean } | null)?.HasUsablePassword;
     // Strict true/false only — missing field must not open the Set-password CTA.
     hasUsablePassword.value = flag === true ? true : flag === false ? false : null;
     setPasswordUsername.value = String((row as { Username?: string } | null)?.Username ?? '').trim();
   } catch {
+    if (requestSeq !== passwordLookupSeq) return;
     hasUsablePassword.value = true;
     setPasswordUsername.value = '';
   }
@@ -305,7 +309,7 @@ function openSetPasswordDialog(
       recordId: id,
       username,
       onSuccess: () => {
-        hasUsablePassword.value = true;
+        if (effectiveRecordId.value === id) hasUsablePassword.value = true;
       },
     },
   });

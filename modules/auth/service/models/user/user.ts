@@ -29,7 +29,12 @@ import {
   identityTakenError,
   isUniqueConstraintError,
 } from './_identity_unique';
-import { prepareUserCreateWriteValues, prepareUserUpdateWriteValues } from './_password_write';
+import {
+  prepareUserCreateWriteValues,
+  prepareUserUpdateWriteValues,
+  hashWirePassword,
+  normalizeWirePassword,
+} from './_password_write';
 import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
 
@@ -602,7 +607,59 @@ export default class User extends AttachmentOwnerMixin {
    * Hash writes use field-rule bypass (record rules still apply).
    */
   static async Update(condition: any, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
-    const prepared = prepareUserUpdateWriteValues((values || {}) as Record<string, unknown>);
+    const raw = (values || {}) as Record<string, unknown>;
+    const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
+    let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
+
+    if (passwordWire) {
+      let normalizedPassword = passwordWire;
+      try {
+        normalizedPassword = normalizeWirePassword(passwordWire);
+      } catch {
+        normalizedPassword = passwordWire;
+      }
+      if (!normalizedPassword.startsWith('$CH$') && !usernameHint) {
+        const targets = await User.Search(condition, { fields: ['Id', 'Username'] as any, ...(options || {}) });
+        const rows = (targets || [])
+          .map((row: any) => ({
+            id: String(row?.Id || '').trim(),
+            username: String(row?.Username || '').trim(),
+          }))
+          .filter((row: { id: string }) => row.id);
+        if (rows.length === 1) {
+          usernameHint = rows[0].username;
+        } else if (rows.length > 1) {
+          for (const row of rows) {
+            const hashed = hashWirePassword(passwordWire, row.username);
+            await withFieldRuleBypass(() =>
+              super.UpdateById(
+                row.id,
+                { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
+                ['Id'] as any,
+                options
+              )
+            );
+          }
+          const rest = { ...raw };
+          delete rest.Password;
+          const preparedRest = prepareUserUpdateWriteValues(rest, usernameHint || undefined);
+          const identityRest = preparedRest.values as Record<string, unknown>;
+          if (
+            identityRest.Username !== undefined ||
+            identityRest.Email !== undefined ||
+            identityRest.Phone !== undefined
+          ) {
+            await User.assertIdentityUnique(identityRest, rows.map(row => row.id));
+          }
+          if (Object.keys(preparedRest.values).length === 0) {
+            return rows.map(row => ({ Id: row.id }));
+          }
+          return super.Update(condition, preparedRest.values as Partial<Insertable<User>>, returnFields, options);
+        }
+      }
+    }
+
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -620,20 +677,28 @@ export default class User extends AttachmentOwnerMixin {
       PasswordHash: prepared.passwordHashToWrite,
       HasUsablePassword: true,
     } as Partial<Insertable<User>>;
-    // HasUsablePassword is not field-rule denied; keep it in the same write as PasswordHash.
     const other = { ...prepared.values };
     delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+    const passwordResult = await withFieldRuleBypass(() =>
+      super.Update(condition, passwordPatch, returnFields, options)
+    );
     if (Object.keys(other).length > 0) {
-      await super.Update(condition, other as Partial<Insertable<User>>, ['Id'] as any, options);
+      return super.Update(condition, other as Partial<Insertable<User>>, returnFields, options);
     }
-    return await withFieldRuleBypass(() => super.Update(condition, passwordPatch, returnFields, options));
+    return passwordResult;
   }
 
   /**
    * Update one user by Id. Optional Password side-channel sets PasswordHash under field-rule bypass.
    */
   static async UpdateById(id: string, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
-    const prepared = prepareUserUpdateWriteValues((values || {}) as Record<string, unknown>);
+    const raw = (values || {}) as Record<string, unknown>;
+    let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
+    if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
+      const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
+      usernameHint = String(row?.Username ?? '').trim();
+    }
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
