@@ -66,6 +66,7 @@ test('NotificationList page renders ChoyPage title and inbox view', async () => 
   });
   try {
     await flushPromises();
+    expect(mounted.q('[data-test="notification-inbox"]')).toBeTruthy();
     inbox.rows.value = [
       {
         Id: 'n1',
@@ -76,7 +77,6 @@ test('NotificationList page renders ChoyPage title and inbox view', async () => 
       },
     ];
     await flushPromises();
-    expect(mounted.q('[data-test="notification-inbox"]')).toBeTruthy();
     expect(mounted.q('[data-test="notification-row-n1"]')).toBeTruthy();
     expect(mounted.q('[data-test="notification-row-n1"]')?.textContent || '').toContain('Hello inbox');
   } finally {

@@ -14,7 +14,7 @@ export function nextSourceTabAfterKey(
   if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return undefined;
   const currentIdx = order.indexOf(current);
   if (currentIdx < 0) return undefined;
-  let nextIdx = currentIdx;
+  let nextIdx: number;
   if (key === 'Home') nextIdx = 0;
   else if (key === 'End') nextIdx = order.length - 1;
   else if (key === 'ArrowRight') nextIdx = (currentIdx + 1) % order.length;

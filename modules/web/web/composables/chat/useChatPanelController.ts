@@ -1243,9 +1243,8 @@ export function useChatPanelController(options: UseChatPanelControllerOptions) {
     if (!id) return [];
     const memberStore = getChatChannelMemberStore(options.deps);
     const rosterStore = asChannelMemberRosterStore(memberStore);
-    const listRoster = rosterStore.ListChannelMembers;
-    const rows = listRoster
-      ? await listRoster({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
+    const rows = rosterStore.ListChannelMembers
+      ? await rosterStore.ListChannelMembers({ ChannelId: id, Limit: 200 }, [...MEMBER_FIELDS])
       : await rosterStore.Search(
           { And: [['ChannelId', '=', id]] },
           { fields: [...MEMBER_FIELDS], limit: 200, orderBy: { field: 'Id', order: 'asc' } }
