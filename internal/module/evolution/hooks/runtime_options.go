@@ -33,6 +33,9 @@ func newRuntimeOptions(pathOpts scope.PathsRuntimeOptions, hasPathOpts bool, com
 	if hasAuthOpts {
 		opts.authInternalKey = authOpts.InternalKey
 	}
+	if runtimeCompileBundleModeOK {
+		opts.compileBundleMode = runtimeCompileBundleMode
+	}
 	return opts
 }
 
