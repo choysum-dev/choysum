@@ -79,20 +79,20 @@ describe('auth list views action wiring', () => {
   test('User/Role/Session/Token list views pass create/delete action ids', async () => {
     // TokenListView needs useChoyViewRouteSwitch; fresh router+pinia per case
     // so route mutations cannot leak across mounts.
+    // Restore is platform-derived inside ChoyListView when delete + DeletedAt;
+    // list views only pass create/delete (no explicit restore action id).
     const cases: Array<{
       Comp: unknown;
-      actions: { create: any; delete: any; restore?: any };
+      actions: { create: any; delete: any };
       model: string;
       path: string;
       props?: Record<string, unknown>;
-      expectRestore?: boolean;
     }> = [
       {
         Comp: UserListView,
         actions: userActions as any,
         model: 'auth.User',
         path: '/auth/users',
-        expectRestore: true,
       },
       { Comp: RoleListView, actions: roleActions as any, model: 'auth.Role', path: '/auth/roles' },
       {
@@ -110,7 +110,7 @@ describe('auth list views action wiring', () => {
       },
     ];
 
-    for (const { Comp, actions, model, path, props, expectRestore } of cases) {
+    for (const { Comp, actions, model, path, props } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
         const pinia = createPinia();
@@ -140,9 +140,7 @@ describe('auth list views action wiring', () => {
         expect(capture.actionIds).not.toBeUndefined();
         expect(capture.actionIds?.create).toBe(actions.create);
         expect(capture.actionIds?.delete).toBe(actions.delete);
-        if (expectRestore) {
-          expect(capture.actionIds?.restore).toBe(actions.restore);
-        }
+        expect(capture.actionIds?.restore).toBeUndefined();
         mounted.unmount();
         mounted = null;
       } finally {

@@ -81,7 +81,7 @@ SPDX-License-Identifier: Apache-2.0
             v-if="deleteAction && canDelete"
             variant="soft-destructive"
             :busy="deleteLoading"
-            :action-id="actionIds?.delete"
+            :action-id="resolvedActionIds.delete"
             :can-action="canAction"
             @execute="handleDelete"
           >
@@ -92,7 +92,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyAction
             v-if="canRestore"
             :busy="restoreLoading"
-            :action-id="actionIds?.restore"
+            :action-id="resolvedActionIds.restore"
             :can-action="canAction"
             data-testid="list-selection-restore"
             @execute="handleRestore"
@@ -129,7 +129,7 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyAction
           v-if="resolvedCreateTo && canCreate"
           type="button"
-          :action-id="actionIds?.create"
+          :action-id="resolvedActionIds.create"
           :can-action="canAction"
           @execute="handleCreate"
         >
@@ -252,7 +252,7 @@ SPDX-License-Identifier: Apache-2.0
                       type="button"
                       size="default"
                       variant="soft-primary"
-                      :action-id="actionIds?.create"
+                      :action-id="resolvedActionIds.create"
                       :can-action="canAction"
                       @execute="handleCreate"
                     >
@@ -345,6 +345,10 @@ import {
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
+import {
+  resolveViewActionIds,
+  storeHasDeletedAtField,
+} from '@/web/web/components/view/resolveViewActionIds';
 import { selectionIncludesSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { createTranslate } from '@/web/web/i18n';
 import { FIELD_ERROR_SPACE_KEY } from '@/web/web/composables/fieldErrorSpace';
@@ -592,10 +596,18 @@ const firstFrame = useSearchFirstFrameHost(store, {
       canonicalSearchView: ChoySearchView,
     }),
 });
+/** Soft-delete Restore is auto-filled when delete is declared and model has DeletedAt. */
+const resolvedActionIds = computed(() =>
+  resolveViewActionIds({
+    actionIds: props.actionIds,
+    modelQualifiedName: modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
+    hasDeletedAt: storeHasDeletedAtField(store as { metadata?: { fields?: Record<string, unknown> } }),
+  })
+);
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
-const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
-const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
-const canDeleteByAcl = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
+const canCreate = computed(() => canShowDeclaredAction(resolvedActionIds.value.create, props.canAction));
+const canRefresh = computed(() => canShowAction(resolvedActionIds.value.refresh, props.canAction));
+const canDeleteByAcl = computed(() => canShowDeclaredAction(resolvedActionIds.value.delete, props.canAction));
 const sessionUnreachable = computed(() => isConnectivityUnreachable());
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
@@ -803,7 +815,7 @@ const canDelete = computed(() => {
   return true;
 });
 const canRestoreByAcl = computed(() =>
-  canShowDeclaredAction(props.actionIds?.restore, props.canAction)
+  canShowDeclaredAction(resolvedActionIds.value.restore, props.canAction)
 );
 /** Restore on deleted-side lists (or mixed selection containing soft-deleted rows). */
 const canRestore = computed(() => {

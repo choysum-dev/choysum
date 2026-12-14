@@ -93,7 +93,7 @@ SPDX-License-Identifier: Apache-2.0
           v-if="showPrimaryEdit"
           type="button"
           data-testid="form-primary-edit"
-          :action-id="actionIds?.edit"
+          :action-id="resolvedActionIds.edit"
           :can-action="canAction"
           @execute="handleEdit"
         >
@@ -124,7 +124,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="showOverflowNew"
         data-testid="form-overflow-new"
-        :action-id="actionIds?.create"
+        :action-id="resolvedActionIds.create"
         :can-action="canAction"
         @execute="handleCreate"
       >
@@ -134,7 +134,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="showOverflowCopy"
         data-testid="form-overflow-copy"
-        :action-id="actionIds?.copy"
+        :action-id="resolvedActionIds.copy"
         :can-action="canAction"
         @execute="handleCopy"
       >
@@ -145,7 +145,7 @@ SPDX-License-Identifier: Apache-2.0
         v-if="showOverflowDelete"
         data-testid="form-overflow-delete"
         class="text-destructive focus:text-destructive"
-        :action-id="actionIds?.delete"
+        :action-id="resolvedActionIds.delete"
         :can-action="canAction"
         @execute="handleDelete"
       >
@@ -155,7 +155,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="showOverflowRestore"
         data-testid="form-overflow-restore"
-        :action-id="actionIds?.restore"
+        :action-id="resolvedActionIds.restore"
         :can-action="canAction"
         @execute="handleRestore"
       >
@@ -325,6 +325,10 @@ import {
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
+import {
+  resolveViewActionIds,
+  storeHasDeletedAtField,
+} from '@/web/web/components/view/resolveViewActionIds';
 import { isRecordSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { resolvePageStore, useHostPageTitleInView, useRegisterPageActionTarget } from '@/web/web/composables/usePageContext';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
@@ -581,12 +585,19 @@ const { emitCancelable } = useCancelableEmit(emit as any);
 // Section 8: Controller & view context provisioning
 // =============================
 const formRef = ref<HTMLFormElement | null>(null);
+const resolvedActionIds = computed(() =>
+  resolveViewActionIds({
+    actionIds: props.actionIds,
+    modelQualifiedName: modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
+    hasDeletedAt: storeHasDeletedAtField(store as { metadata?: { fields?: Record<string, unknown> } }),
+  })
+);
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
-const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
-const canEdit = computed(() => canShowDeclaredAction(props.actionIds?.edit, props.canAction));
-const canDeleteByAcl = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
-const canCopy = computed(() => canShowDeclaredAction(props.actionIds?.copy, props.canAction));
-const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
+const canCreate = computed(() => canShowDeclaredAction(resolvedActionIds.value.create, props.canAction));
+const canEdit = computed(() => canShowDeclaredAction(resolvedActionIds.value.edit, props.canAction));
+const canDeleteByAcl = computed(() => canShowDeclaredAction(resolvedActionIds.value.delete, props.canAction));
+const canCopy = computed(() => canShowDeclaredAction(resolvedActionIds.value.copy, props.canAction));
+const canRefresh = computed(() => canShowAction(resolvedActionIds.value.refresh, props.canAction));
 // Form controller.
 const controller = createFormController(store as any);
 const viewMode = computed<ViewMode>(() => {
@@ -1162,7 +1173,7 @@ const showPrimaryEdit = computed(
 );
 const canDelete = computed(() => canDeleteByAcl.value && !formRecordSoftDeleted.value);
 const canRestoreByAcl = computed(() =>
-  canShowDeclaredAction(props.actionIds?.restore, props.canAction)
+  canShowDeclaredAction(resolvedActionIds.value.restore, props.canAction)
 );
 const canRestore = computed(() => canRestoreByAcl.value && formRecordSoftDeleted.value);
 const showOverflowDelete = computed(
