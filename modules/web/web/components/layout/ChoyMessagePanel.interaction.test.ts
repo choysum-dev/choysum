@@ -1007,7 +1007,8 @@ describe('ChoyMessagePanel interaction', () => {
         }
       }
       state.clearMessagePanelQuery();
-      expect(href.includes('chat=')).toBe(false);
+      expect(href.includes('messageChannel=')).toBe(false);
+      expect(href.includes('messagePeer=')).toBe(false);
       href = 'http://localhost/web/?keep=a%26b&messageChannel=c1#top';
       if (window.location) {
         try {
