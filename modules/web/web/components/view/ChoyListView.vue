@@ -1146,7 +1146,6 @@ const { deleteLoading, handleRefresh, handleCreate, handleDelete } = useListView
   emit: emit as (event: string, payload?: unknown) => void,
   loadData,
   afterLayoutRecompute,
-  _t,
 });
 
 // =============================

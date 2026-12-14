@@ -11,8 +11,8 @@ import type { createListController } from '@/web/web/controllers/listController'
 import { RELATION_PICKER_CLOSE_KEY } from '@/web/web/components/field/relationPickerContext';
 import { createTranslate } from '@/web/web/i18n';
 
-/** Same scope as ChoyListView so refresh toasts extract into ListView msgctxt. */
-const { _t: _tListRefresh } = createTranslate('web', { scope: 'web/components/view/ListView' });
+/** Same scope as ChoyListView so list action strings extract into ListView msgctxt. */
+const { _t } = createTranslate('web', { scope: 'web/components/view/ListView' });
 
 type ListController = ReturnType<typeof createListController>;
 
@@ -28,7 +28,6 @@ export type UseListViewActionsOpts<T extends BaseModel> = {
   emit: (event: string, payload?: any) => void;
   loadData: () => Promise<void>;
   afterLayoutRecompute: () => Promise<unknown>;
-  _t: (key: string, ...args: any[]) => string;
 };
 
 export function useListViewActions<T extends BaseModel>(opts: UseListViewActionsOpts<T>) {
@@ -42,14 +41,14 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
     try {
       await opts.controller.apply();
-      ChoyMessage.success(_tListRefresh('List data refreshed'));
+      ChoyMessage.success(_t('List data refreshed'));
       const total = Number(((opts.store.state as any).result?.total ?? 0) as any) || 0;
       opts.emit('refresh-success', { items: (opts.items.value as any) || [], total });
       await opts.afterLayoutRecompute();
     } catch (e: unknown) {
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'refresh', error: err });
-      ChoyMessage.error(_tListRefresh('Failed to refresh list'));
+      ChoyMessage.error(_t('Failed to refresh list'));
     }
   }
 
@@ -70,11 +69,11 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
     const count = opts.selectedItems.value.length;
     try {
       await confirmChoyAction(
-        opts._t('Are you sure you want to delete the selected %s record(s)? This action cannot be undone.', count),
-        opts._t('Confirm delete'),
+        _t('Are you sure you want to delete the selected %s record(s)? This action cannot be undone.', count),
+        _t('Confirm delete'),
         {
-          confirmText: opts._t('Delete'),
-          cancelText: opts._t('Cancel'),
+          confirmText: _t('Delete'),
+          cancelText: _t('Cancel'),
           destructive: true,
         }
       );
@@ -89,7 +88,7 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
       // Refuse partial deletes: mixed selections would otherwise delete some rows and clear all.
       if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
-        ChoyMessage.warning(opts._t('Selected records are missing valid IDs'));
+        ChoyMessage.warning(_t('Selected records are missing valid IDs'));
         return;
       }
 
@@ -99,7 +98,7 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
       deleteLoading.value = true;
 
       await opts.store.Delete(['Id', 'in', ids] as QueryCondition<T>);
-      ChoyMessage.success(opts._t('Successfully deleted %s record(s)', ids.length));
+      ChoyMessage.success(_t('Successfully deleted %s record(s)', ids.length));
       opts.selection.clear();
       opts.selectedItems.value = [];
       await opts.loadData();
@@ -108,7 +107,7 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
       if (e === 'cancel' || e === 'dismiss') return;
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'delete', error: err });
-      ChoyMessage.error(opts._t('Delete failed'));
+      ChoyMessage.error(_t('Delete failed'));
     } finally {
       deleteLoading.value = false;
     }

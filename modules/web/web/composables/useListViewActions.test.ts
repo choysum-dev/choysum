@@ -56,7 +56,6 @@ function mountListActions(opts?: {
         emit,
         loadData,
         afterLayoutRecompute,
-        _t: (k: string, ...args: any[]) => (args.length ? `${k}:${args.join(',')}` : k),
       });
       return () => h('div');
     },

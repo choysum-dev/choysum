@@ -1601,7 +1601,7 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr "菜单"
 
-#: web/components/layout/ChoyMessagePanel.vue:499
+#: web/components/layout/ChoyMessagePanel.vue:512
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s h ago"
 msgstr "%s 小时前"
@@ -1611,12 +1611,12 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s members"
 msgstr "%s 位成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:498
+#: web/components/layout/ChoyMessagePanel.vue:511
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s min ago"
 msgstr "%s 分钟前"
 
-#: web/components/layout/ChoyMessagePanel.vue:241
+#: web/components/layout/ChoyMessagePanel.vue:254
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s unread"
 msgstr "%s 条未读"
@@ -1651,7 +1651,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/layout/ChoyMessagePanel.vue:137 web/components/layout/ChoyMessagePanel.vue:222
+#: web/components/layout/ChoyMessagePanel.vue:137 web/components/layout/ChoyMessagePanel.vue:235
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Channel"
 msgstr "频道"
@@ -1696,7 +1696,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation"
 msgstr "会话"
 
-#: web/components/layout/ChoyMessagePanel.vue:1200
+#: web/components/layout/ChoyMessagePanel.vue:1213
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation is not available"
 msgstr "会话不可用"
@@ -1711,7 +1711,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Creating…"
 msgstr "创建中…"
 
-#: web/components/layout/ChoyMessagePanel.vue:220
+#: web/components/layout/ChoyMessagePanel.vue:233
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Direct"
 msgstr "私聊"
@@ -1721,7 +1721,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Filter conversations…"
 msgstr "筛选会话…"
 
-#: web/components/layout/ChoyMessagePanel.vue:144 web/components/layout/ChoyMessagePanel.vue:221
+#: web/components/layout/ChoyMessagePanel.vue:144 web/components/layout/ChoyMessagePanel.vue:234
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Group"
 msgstr "群组"
@@ -1731,7 +1731,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Invite"
 msgstr "邀请"
 
-#: web/components/layout/ChoyMessagePanel.vue:497
+#: web/components/layout/ChoyMessagePanel.vue:510
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Just now"
 msgstr "刚刚"
@@ -1771,7 +1771,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Members"
 msgstr "成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:15 web/components/layout/ChoyMessagePanel.vue:240
+#: web/components/layout/ChoyMessagePanel.vue:15 web/components/layout/ChoyMessagePanel.vue:253
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Messages"
 msgstr "消息"
@@ -1811,7 +1811,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No members"
 msgstr "暂无成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:282 web/components/layout/ChoyMessagePanel.vue:879
+#: web/components/layout/ChoyMessagePanel.vue:282 web/components/layout/ChoyMessagePanel.vue:892
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No messages yet"
 msgstr "暂无消息"
@@ -1876,7 +1876,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Type a name or username to find a teammate"
 msgstr "输入姓名或用户名查找同事"
 
-#: web/components/layout/ChoyMessagePanel.vue:556 web/components/layout/ChoyMessagePanel.vue:870
+#: web/components/layout/ChoyMessagePanel.vue:569 web/components/layout/ChoyMessagePanel.vue:883
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Unknown"
 msgstr "未知"
@@ -1896,7 +1896,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You cannot start a chat with yourself"
 msgstr "不能与自己发起聊天"
 
-#: web/components/layout/ChoyMessagePanel.vue:882
+#: web/components/layout/ChoyMessagePanel.vue:895
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
 msgstr "我："
@@ -2381,6 +2381,16 @@ msgctxt "web/components/view/ListView"
 msgid "%s selected"
 msgstr "已选 %s"
 
+#: web/composables/useListViewActions.ts:71
+msgctxt "web/components/view/ListView"
+msgid "Are you sure you want to delete the selected %s record(s)? This action cannot be undone."
+msgstr "确定要删除选中的 %s 条记录吗？此操作无法撤销。"
+
+#: web/composables/useListViewActions.ts:76
+msgctxt "web/components/view/ListView"
+msgid "Cancel"
+msgstr "取消"
+
 #: web/components/view/ChoyListView.vue:21
 msgctxt "web/components/view/ListView"
 msgid "Clear selection"
@@ -2391,10 +2401,20 @@ msgctxt "web/components/view/ListView"
 msgid "Click to load more (%s remaining)"
 msgstr "点击加载更多（剩余 %s 条）"
 
-#: web/components/view/ChoyListView.vue:30
+#: web/composables/useListViewActions.ts:72
+msgctxt "web/components/view/ListView"
+msgid "Confirm delete"
+msgstr "确认删除"
+
+#: web/components/view/ChoyListView.vue:30 web/composables/useListViewActions.ts:75
 msgctxt "web/components/view/ListView"
 msgid "Delete"
 msgstr "删除"
+
+#: web/composables/useListViewActions.ts:110
+msgctxt "web/components/view/ListView"
+msgid "Delete failed"
+msgstr "删除失败"
 
 #: web/components/view/ChoyListView.vue:12
 msgctxt "web/components/view/ListView"
@@ -2416,7 +2436,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr "重排后刷新失败"
 
-#: web/composables/useListViewActions.ts:52
+#: web/composables/useListViewActions.ts:51
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr "列表刷新失败"
@@ -2426,7 +2446,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr "行重排失败"
 
-#: web/composables/useListViewActions.ts:45
+#: web/composables/useListViewActions.ts:44
 msgctxt "web/components/view/ListView"
 msgid "List data refreshed"
 msgstr "列表数据已刷新"
@@ -2446,10 +2466,20 @@ msgctxt "web/components/view/ListView"
 msgid "Save"
 msgstr "保存"
 
+#: web/composables/useListViewActions.ts:91
+msgctxt "web/components/view/ListView"
+msgid "Selected records are missing valid IDs"
+msgstr "所选记录缺少有效 ID"
+
 #: web/components/view/ChoyListView.vue:16
 msgctxt "web/components/view/ListView"
 msgid "Selection actions"
 msgstr "选择操作"
+
+#: web/composables/useListViewActions.ts:101
+msgctxt "web/components/view/ListView"
+msgid "Successfully deleted %s record(s)"
+msgstr "已成功删除 %s 条记录"
 
 #: web/components/view/ChoyListView.vue:84
 msgctxt "web/components/view/ListView"
@@ -4693,18 +4723,6 @@ msgstr "用户"
 #~ msgstr "用户操作"
 
 #~ msgctxt "web/components/view/ListView"
-#~ msgid "Are you sure you want to delete the selected %s record(s)? This action cannot be undone."
-#~ msgstr "确定要删除选中的 %s 条记录吗？此操作无法撤销。"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "Cancel"
-#~ msgstr "取消"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "Confirm delete"
-#~ msgstr "确认删除"
-
-#~ msgctxt "web/components/view/ListView"
 #~ msgid "Contextual actions"
 #~ msgstr "上下文操作"
 
@@ -4713,20 +4731,8 @@ msgstr "用户"
 #~ msgstr "删除（%s）"
 
 #~ msgctxt "web/components/view/ListView"
-#~ msgid "Delete failed"
-#~ msgstr "删除失败"
-
-#~ msgctxt "web/components/view/ListView"
 #~ msgid "Refresh"
 #~ msgstr "刷新"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "Selected records are missing valid IDs"
-#~ msgstr "所选记录缺少有效 ID"
-
-#~ msgctxt "web/components/view/ListView"
-#~ msgid "Successfully deleted %s record(s)"
-#~ msgstr "已成功删除 %s 条记录"
 
 #~ msgctxt "web/components/view/ListView"
 #~ msgid "System actions"
