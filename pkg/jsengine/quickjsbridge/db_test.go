@@ -435,6 +435,79 @@ func TestIsIndexDDLAndIsDDLStmt(t *testing.T) {
 	}
 }
 
+func TestDbErrorValueNilErr(t *testing.T) {
+	engine := newTestQuickjsEngine(t)
+	v := dbErrorValue(engine.Ctx, nil)
+	defer v.Free()
+	if !v.IsError() {
+		t.Fatal("expected error value for nil err")
+	}
+	msg := v.String()
+	if msg == "" || msg == "undefined" {
+		t.Fatalf("unexpected error string: %q", msg)
+	}
+}
+
+func TestWithDbExecuteUniqueViolationPreservesMessage(t *testing.T) {
+	logger := quickjsBridgeTestLogger()
+	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(quickjsBridgeTestConfig(t)), logger)
+	session := runtimeScope.Session()
+	sqlDB, sqlErr := session.DB.DB()
+	if sqlErr != nil {
+		t.Fatalf("sql db: %v", sqlErr)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := session.Exec(`CREATE TABLE uniq_msg_t (id INTEGER PRIMARY KEY, c TEXT UNIQUE)`).Error; err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	if err := session.Exec(`INSERT INTO uniq_msg_t (id, c) VALUES (1, 'taken')`).Error; err != nil {
+		t.Fatalf("seed row: %v", err)
+	}
+
+	engine := newTestQuickjsEngine(t, WithDb("sqlite", logger))
+	if err := engine.Load([]*jsengine.JsScript{{
+		FileName: "db-uniq-msg.js",
+		Content: `
+			globalThis.$choysum.__rpc__ = async function(req) {
+				let message = '';
+				try {
+					await $choysum.db.execute(
+						'INSERT INTO uniq_msg_t (id, c) VALUES (2, ?)',
+						JSON.stringify(['taken'])
+					);
+				} catch (err) {
+					message = String(err && err.message ? err.message : err);
+				}
+				return { id: req.id, result: { message }, context: {} };
+			};
+		`,
+	}}); err != nil {
+		t.Fatalf("engine.Load: %v", err)
+	}
+
+	err := runtimeScope.Transactor().Required(context.Background(), func(txScope scope.Scope, tx scope.Transaction) error {
+		resp, err := engine.Execute(tx.Context(), &jsengine.JsRequest{Id: "uniq-msg", Service: "db"})
+		if err != nil {
+			return err
+		}
+		result, ok := resp.Result.(map[string]interface{})
+		if !ok {
+			t.Fatalf("result type = %T", resp.Result)
+		}
+		message, _ := result["message"].(string)
+		if message == "" || message == "[uninitialized]" {
+			t.Fatalf("unique violation message lost: %q", message)
+		}
+		if !strings.Contains(strings.ToLower(message), "unique") {
+			t.Fatalf("message = %q, want unique constraint detail", message)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Transactor.Required: %v", err)
+	}
+}
+
 func TestWithDbCreateUniqueIndexDuplicateRowsLogsError(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))

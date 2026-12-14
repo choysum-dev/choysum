@@ -3,7 +3,7 @@
 
 import { getJsCtxAndReq, getOrInitReqServiceState, withBypassDepths } from './context';
 
-export { withRecordRuleAndFieldRuleBypass } from '../orm/repository/authz';
+export { withRecordRuleAndFieldRuleBypass, withFieldRuleBypass } from '../orm/repository/authz';
 
 /**
  * Execute fn with RecordRule and FieldRule bypass.

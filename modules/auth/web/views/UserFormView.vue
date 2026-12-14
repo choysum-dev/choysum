@@ -9,6 +9,20 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
     v-on="$attrs"
   >
+    <!-- Only mount the statusbar slot when the CTA is needed (avoids empty min-height strip). -->
+    <template
+      v-if="showSetPasswordSlot"
+      #statusbar-buttons="{ formData, recordId: slotRecordId, loading }"
+    >
+      <ChoyAction
+        v-if="!loading"
+        data-testid="user-form-set-password"
+        @execute="openSetPasswordDialog(formData, slotRecordId)"
+      >
+        {{ _t('Set password') }}
+      </ChoyAction>
+    </template>
+
     <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <ChoySection :title="_t('Account Information')">
@@ -141,12 +155,12 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { createTranslate } from '@/web/web/i18n';
-import type { ClientModel, BaseModel } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions } from './user_actions';
+import { usePermission } from '@/auth/web/composables/usePermission';
 
 import type User from '@/auth/service/models/user/user';
 import type Company from '@/base/service/models/company';
@@ -154,14 +168,40 @@ import type Company from '@/base/service/models/company';
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyComments, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyImageField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySection, ChoySelectionField, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneIdField, ChoyManyToManyIdsTagsField} from '@/web';
+import {
+  ChoyAction,
+  ChoyBooleanField,
+  ChoyComments,
+  ChoyCol,
+  ChoyDatetimeField,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyImageField,
+  ChoyManyToManyField,
+  ChoyOneToManyField,
+  ChoySection,
+  ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
+  ChoyVarcharField,
+  ChoyManyToOneIdField,
+  ChoyManyToManyIdsTagsField,
+  openDialog,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
+import AdminSetPasswordDialog from '../dialogs/admin-set-password/AdminSetPasswordDialog.vue';
 
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
+const { canAction } = usePermission();
+const canWriteUser = computed(() => canAction(userActions.edit));
+/** Local mirror of HasUsablePassword so we can omit #statusbar-buttons when true. */
+const hasUsablePassword = ref<boolean | null>(null);
+const setPasswordUsername = ref('');
+let passwordLookupSeq = 0;
 const pickerLoadError = defineComponent({
   name: 'PickerLoadError',
   setup() {
@@ -195,7 +235,57 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'UserFormView');
 const { recordId, viewMode } = props;
 
+const route = useRoute();
 const router = useRouter();
+
+/** Page hosts often omit recordId props; align with ChoyFormView chrome (props ?? route). */
+const effectiveRecordId = computed(() =>
+  String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim(),
+);
+
+const showSetPasswordSlot = computed(
+  () =>
+    canWriteUser.value &&
+    hasUsablePassword.value === false &&
+    !!effectiveRecordId.value &&
+    !!setPasswordUsername.value,
+);
+
+async function refreshPasswordProvisionFlag(): Promise<void> {
+  const requestSeq = ++passwordLookupSeq;
+  const id = effectiveRecordId.value;
+  const path = String(route.path || '');
+  const createMode =
+    props.viewMode === 'create' || (!props.viewMode && (path.endsWith('/new') || !id));
+  if (!id || createMode) {
+    hasUsablePassword.value = null;
+    setPasswordUsername.value = '';
+    return;
+  }
+  try {
+    const row = (await (store as any).Browse(id, ['Id', 'Username', 'HasUsablePassword'])) as
+      | Partial<User>
+      | null
+      | undefined;
+    if (requestSeq !== passwordLookupSeq) return;
+    const flag = (row as { HasUsablePassword?: boolean } | null)?.HasUsablePassword;
+    // Strict true/false only — missing field must not open the Set-password CTA.
+    hasUsablePassword.value = flag === true ? true : flag === false ? false : null;
+    setPasswordUsername.value = String((row as { Username?: string } | null)?.Username ?? '').trim();
+  } catch {
+    if (requestSeq !== passwordLookupSeq) return;
+    hasUsablePassword.value = true;
+    setPasswordUsername.value = '';
+  }
+}
+
+watch(
+  () => [effectiveRecordId.value, props.viewMode, route.path] as const,
+  () => {
+    void refreshPasswordProvisionFlag();
+  },
+  { immediate: true },
+);
 
 /**
  * Open a company record from the accessible-company tag list.
@@ -204,6 +294,25 @@ function onCompanyTagClick(payload: RefTagClickPayload<Company>) {
   const id = String(payload?.id || '').trim();
   if (!id) return;
   openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
+}
+
+function openSetPasswordDialog(
+  formData: Record<string, unknown> | undefined,
+  slotRecordId: string | undefined,
+): void {
+  const id = String(slotRecordId || effectiveRecordId.value).trim();
+  const username = String(formData?.Username ?? setPasswordUsername.value).trim();
+  if (!id || !username) return;
+  openDialog({
+    component: AdminSetPasswordDialog,
+    props: {
+      recordId: id,
+      username,
+      onSuccess: () => {
+        if (effectiveRecordId.value === id) hasUsablePassword.value = true;
+      },
+    },
+  });
 }
 </script>
 

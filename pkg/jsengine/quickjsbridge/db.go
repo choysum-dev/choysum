@@ -107,19 +107,29 @@ func decodeBase64DBParam(input string) ([]byte, error) {
 	return nil, fmt.Errorf("invalid $bytesBase64 parameter")
 }
 
+// dbErrorValue builds a rejectable JS Error with a stable message.
+// Prefer NewError over ThrowError: rejecting a ThrowError result from NewPromise
+// can surface message "[uninitialized]" to TypeScript (see grpc unary reject path).
+func dbErrorValue(ctx *quickjs.Context, err error) *quickjs.Value {
+	if err == nil {
+		return ctx.NewError(fmt.Errorf("unknown db error"))
+	}
+	return ctx.NewError(err)
+}
+
 func getExecSession(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, logger *slog.Logger) (*scope.Session, *quickjs.Value) {
 	execCtx := engine.ExecContext()
 	session, ok := scope.SessionFromContext(execCtx)
 	if !ok {
 		logger.Error("missing db session in exec context")
-		return nil, ctx.ThrowError(fmt.Errorf("missing db session in exec context"))
+		return nil, dbErrorValue(ctx, fmt.Errorf("missing db session in exec context"))
 	}
 	return session, nil
 }
 
 func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, args []*quickjs.Value, logger *slog.Logger) *quickjs.Value {
 	if len(args) < 2 {
-		return ctx.ThrowError(fmt.Errorf("need 2 args: sql, parametersJSON"))
+		return dbErrorValue(ctx, fmt.Errorf("need 2 args: sql, parametersJSON"))
 	}
 	session, errValue := getExecSession(ctx, engine, logger)
 	if errValue != nil {
@@ -133,12 +143,12 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 	var params []interface{}
 	if err := json.Unmarshal([]byte(paramsJSON), &params); err != nil {
 		logger.Error("db params unmarshal failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 	params, err := normalizeDBParams(params)
 	if err != nil {
 		logger.Error("db params normalize failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	var results []map[string]interface{}
@@ -150,13 +160,13 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 		}
 		if !isDeadlockErr(err, dialect) || attempt == maxDeadlockRetries-1 {
 			logDBOpFailure(logger, "db query failed", err, sql)
-			return ctx.ThrowError(err)
+			return dbErrorValue(ctx, err)
 		}
 		sleep := deadlockRetrySleep(dialect, attempt)
 		logger.Warn("db query deadlock retry", "error", err, "attempt", attempt+1, "sleep", sleep)
 		if waitErr := dbWaitForDeadlockRetry(session, sleep); waitErr != nil {
 			logger.Warn("db query deadlock retry canceled", "error", waitErr, "attempt", attempt+1)
-			return ctx.ThrowError(waitErr)
+			return dbErrorValue(ctx, waitErr)
 		}
 	}
 	if results == nil {
@@ -167,28 +177,32 @@ func performQuery(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, arg
 	jsonData, err := dbJSONMarshal(results)
 	if err != nil {
 		logger.Error("db query result marshal failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	return ctx.String(string(jsonData))
 }
 
+func settleDBPromise(resolve, reject func(*quickjs.Value), ret *quickjs.Value) {
+	defer ret.Free()
+	if ret.IsError() || ret.IsException() {
+		reject(ret)
+		return
+	}
+	resolve(ret)
+}
+
 func queryAsyncFactory(engine *quickjsengine.QuickjsEngine, logger *slog.Logger) func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
-			ret := performQuery(ctx, engine, args, logger)
-			if ret.IsError() || ret.IsException() {
-				reject(ret)
-			} else {
-				resolve(ret)
-			}
+			settleDBPromise(resolve, reject, performQuery(ctx, engine, args, logger))
 		})
 	}
 }
 
 func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, args []*quickjs.Value, logger *slog.Logger) *quickjs.Value {
 	if len(args) < 2 {
-		return ctx.ThrowError(fmt.Errorf("need 2 args: sql, parametersJSON"))
+		return dbErrorValue(ctx, fmt.Errorf("need 2 args: sql, parametersJSON"))
 	}
 	session, errValue := getExecSession(ctx, engine, logger)
 	if errValue != nil {
@@ -201,12 +215,12 @@ func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, a
 	var params []interface{}
 	if err := json.Unmarshal([]byte(paramsJSON), &params); err != nil {
 		logger.Error("db params unmarshal failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 	params, err := normalizeDBParams(params)
 	if err != nil {
 		logger.Error("db params normalize failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	var rowsAffected int64
@@ -219,20 +233,20 @@ func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, a
 		}
 		if !isDeadlockErr(tx.Error, dialect) || attempt == maxDeadlockRetries-1 {
 			logDBOpFailure(logger, "db execute failed", tx.Error, sql)
-			return ctx.ThrowError(tx.Error)
+			return dbErrorValue(ctx, tx.Error)
 		}
 		sleep := deadlockRetrySleep(dialect, attempt)
 		logger.Warn("db execute deadlock retry", "error", tx.Error, "attempt", attempt+1, "sleep", sleep)
 		if waitErr := dbWaitForDeadlockRetry(session, sleep); waitErr != nil {
 			logger.Warn("db execute deadlock retry canceled", "error", waitErr, "attempt", attempt+1)
-			return ctx.ThrowError(waitErr)
+			return dbErrorValue(ctx, waitErr)
 		}
 	}
 
 	jsonData, err := dbJSONMarshal(map[string]interface{}{"LastInsertId": nil, "RowsAffected": rowsAffected})
 	if err != nil {
 		logger.Error("db execute result marshal failed", "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	return ctx.String(string(jsonData))
@@ -241,12 +255,7 @@ func performExecute(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, a
 func executeAsyncFactory(engine *quickjsengine.QuickjsEngine, logger *slog.Logger) func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
-			ret := performExecute(ctx, engine, args, logger)
-			if ret.IsError() || ret.IsException() {
-				reject(ret)
-			} else {
-				resolve(ret)
-			}
+			settleDBPromise(resolve, reject, performExecute(ctx, engine, args, logger))
 		})
 	}
 }
@@ -388,7 +397,7 @@ func waitForDeadlockRetry(session *scope.Session, sleep time.Duration) error {
 
 func performSavepoint(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, args []*quickjs.Value, logger *slog.Logger) *quickjs.Value {
 	if len(args) < 1 {
-		return ctx.ThrowError(fmt.Errorf("savepoint requires a name"))
+		return dbErrorValue(ctx, fmt.Errorf("savepoint requires a name"))
 	}
 	session, errValue := getExecSession(ctx, engine, logger)
 	if errValue != nil {
@@ -398,7 +407,7 @@ func performSavepoint(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine,
 	savepointName := args[0].String()
 	if err := session.Savepoint(savepointName); err != nil {
 		logger.Error("savepoint creation failed", "name", savepointName, "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	return ctx.String(savepointName)
@@ -407,19 +416,14 @@ func performSavepoint(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine,
 func savepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngine, logger *slog.Logger) func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
-			ret := performSavepoint(ctx, engine, args, logger)
-			if ret.IsError() || ret.IsException() {
-				reject(ret)
-			} else {
-				resolve(ret)
-			}
+			settleDBPromise(resolve, reject, performSavepoint(ctx, engine, args, logger))
 		})
 	}
 }
 
 func performRollbackToSavepoint(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, args []*quickjs.Value, logger *slog.Logger) *quickjs.Value {
 	if len(args) < 1 {
-		return ctx.ThrowError(fmt.Errorf("rollbackToSavepoint requires a name"))
+		return dbErrorValue(ctx, fmt.Errorf("rollbackToSavepoint requires a name"))
 	}
 	session, errValue := getExecSession(ctx, engine, logger)
 	if errValue != nil {
@@ -429,7 +433,7 @@ func performRollbackToSavepoint(ctx *quickjs.Context, engine *quickjsengine.Quic
 	savepointName := args[0].String()
 	if err := session.RollbackToSavepoint(savepointName); err != nil {
 		logger.Error("savepoint rollback failed", "name", savepointName, "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	return ctx.Null()
@@ -438,19 +442,14 @@ func performRollbackToSavepoint(ctx *quickjs.Context, engine *quickjsengine.Quic
 func rollbackToSavepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngine, logger *slog.Logger) func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
-			ret := performRollbackToSavepoint(ctx, engine, args, logger)
-			if ret.IsError() || ret.IsException() {
-				reject(ret)
-			} else {
-				resolve(ret)
-			}
+			settleDBPromise(resolve, reject, performRollbackToSavepoint(ctx, engine, args, logger))
 		})
 	}
 }
 
 func performReleaseSavepoint(ctx *quickjs.Context, engine *quickjsengine.QuickjsEngine, args []*quickjs.Value, logger *slog.Logger) *quickjs.Value {
 	if len(args) < 1 {
-		return ctx.ThrowError(fmt.Errorf("releaseSavepoint requires a name"))
+		return dbErrorValue(ctx, fmt.Errorf("releaseSavepoint requires a name"))
 	}
 	session, errValue := getExecSession(ctx, engine, logger)
 	if errValue != nil {
@@ -460,7 +459,7 @@ func performReleaseSavepoint(ctx *quickjs.Context, engine *quickjsengine.Quickjs
 	savepointName := args[0].String()
 	if err := session.ReleaseSavepoint(savepointName); err != nil {
 		logger.Error("savepoint release failed", "name", savepointName, "dialect", session.Dialector.Name(), "error", err)
-		return ctx.ThrowError(err)
+		return dbErrorValue(ctx, err)
 	}
 
 	return ctx.Null()
@@ -469,12 +468,7 @@ func performReleaseSavepoint(ctx *quickjs.Context, engine *quickjsengine.Quickjs
 func releaseSavepointAsyncFactoryWithEngine(engine *quickjsengine.QuickjsEngine, logger *slog.Logger) func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 	return func(ctx *quickjs.Context, this *quickjs.Value, args []*quickjs.Value) *quickjs.Value {
 		return ctx.NewPromise(func(resolve, reject func(*quickjs.Value)) {
-			ret := performReleaseSavepoint(ctx, engine, args, logger)
-			if ret.IsError() || ret.IsException() {
-				reject(ret)
-			} else {
-				resolve(ret)
-			}
+			settleDBPromise(resolve, reject, performReleaseSavepoint(ctx, engine, args, logger))
 		})
 	}
 }

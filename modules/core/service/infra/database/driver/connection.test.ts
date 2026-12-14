@@ -166,8 +166,7 @@ test('connection executeQuery wraps select failure as execution error', async ()
       err = e;
     }
 
-    expectDbError(err, DbErrCode.EXECUTION_FAILED);
-    expect(err?.cause?.code).toBe(DbErrCode.QUERY_FAILED);
+    expectDbError(err, DbErrCode.QUERY_FAILED);
   } finally {
     restore();
   }

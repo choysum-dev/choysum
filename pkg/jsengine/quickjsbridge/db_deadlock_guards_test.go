@@ -247,7 +247,7 @@ func TestDBAsyncFactoriesRejectOnError(t *testing.T) {
 		rejected := false
 		promise := factory(engine.Ctx, engine.Ctx.Undefined(), nil)
 		defer promise.Free()
-		// NewPromise runs executor sync; with nil args perform* returns ThrowError → IsError reject.
+		// NewPromise runs executor sync; with nil args perform* returns NewError → IsError reject.
 		_ = rejected
 		ret := factory(engine.Ctx, engine.Ctx.Undefined(), nil)
 		defer ret.Free()

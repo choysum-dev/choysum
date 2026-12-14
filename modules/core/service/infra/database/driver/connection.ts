@@ -3,7 +3,7 @@
 
 import { CompiledQuery, DatabaseConnection, QueryResult } from 'kysely';
 import { isResultSetQuery } from './is-result-set-query';
-import { newDbError, wrapDbError, DbErrCode } from '../error';
+import { newDbError, wrapDbError, isDbError, DbErrCode } from '../error';
 
 declare module 'kysely' {
   export interface DatabaseConnection {
@@ -14,16 +14,33 @@ declare module 'kysely' {
   }
 }
 
+/** Extract a usable driver/SQL message; walk cause when the leaf is opaque. */
+function dbOpFailureDetail(error: unknown, depth = 0): string {
+  if (!error || depth > 4) return '';
+  if (error instanceof Error) {
+    const msg = String(error.message || '').trim();
+    // QuickJS used to surface Go ThrowError rejects as "[uninitialized]".
+    if (msg && msg !== '[uninitialized]') return msg;
+    const cause = (error as Error & { cause?: unknown }).cause;
+    if (cause !== undefined) return dbOpFailureDetail(cause, depth + 1);
+    return '';
+  }
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const msg = String((error as { message: unknown }).message || '').trim();
+    if (msg && msg !== '[uninitialized]') return msg;
+    const cause = (error as { cause?: unknown }).cause;
+    if (cause !== undefined) return dbOpFailureDetail(cause, depth + 1);
+    return '';
+  }
+  return String(error).trim();
+}
+
 /** Keep driver/SQL detail (e.g. UNIQUE constraint text) on wrapped db errors. */
 function dbOpFailureMessage(fallback: string, error: unknown): string {
-  const detail =
-    error instanceof Error
-      ? String(error.message || '').trim()
-      : typeof error === 'object' && error !== null && 'message' in error
-        ? String((error as { message: unknown }).message || '').trim()
-        : String(error ?? '').trim();
-  // QuickJS may surface Go ThrowError as the placeholder "[uninitialized]".
-  if (!detail || detail === fallback || detail === '[uninitialized]') return fallback;
+  const detail = dbOpFailureDetail(error);
+  if (!detail || detail === fallback) return fallback;
+  // Avoid "Failed to execute query: Failed to execute query: …" on re-wrap.
+  if (detail.startsWith(`${fallback}:`)) return detail;
   return `${fallback}: ${detail}`;
 }
 
@@ -122,6 +139,8 @@ export class ChoysumConnection implements DatabaseConnection {
         }
       }
     } catch (error) {
+      // Inner query/execute already wrap as core.db; do not replace their message.
+      if (isDbError(error)) throw error;
       throw wrapDbError(error, {
         code: DbErrCode.EXECUTION_FAILED,
         message: dbOpFailureMessage('Failed to execute query', error),

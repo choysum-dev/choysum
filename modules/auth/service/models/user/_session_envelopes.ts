@@ -157,6 +157,20 @@ export type ChangePasswordResp = {
   Ok: boolean;
 };
 
+/**
+ * Admin (or privileged) set of another user's login password.
+ * Password is client-hashed (`$CH$…`) the same way as Login / ChangePassword.
+ * Identity of the actor comes from the session; target is UserId.
+ */
+export type SetPasswordReq = {
+  UserId: string;
+  Password: string;
+};
+
+export type SetPasswordResp = {
+  Ok: boolean;
+};
+
 /** Keep only anonymous-callable Register string fields (runtime over-posting guard). */
 export function pickRegisterUserInput(raw: Record<string, unknown>): RegisterUserInput {
   const out: Record<string, unknown> = {};
