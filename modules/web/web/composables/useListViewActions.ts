@@ -80,22 +80,24 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
   async function handleDelete() {
     if (opts.selectedItems.value.length === 0) return;
     if (selectionIncludesSoftDeleted(opts.selectedItems.value as unknown[])) {
-      ChoyMessage.warning(
-        _t('Selection includes soft-deleted records. Clear deleted rows from the selection before deleting.')
+      const softDeletedWarn = _t(
+        'Selection includes soft-deleted records. Clear deleted rows from the selection before deleting.'
       );
+      ChoyMessage.warning(softDeletedWarn);
       return;
     }
     const count = opts.selectedItems.value.length;
+    const deleteConfirmBody = _t(
+      'Are you sure you want to delete the selected %s record(s)? This action cannot be undone.',
+      count
+    );
+    const deleteConfirmTitle = _t('Confirm delete');
     try {
-      await confirmChoyAction(
-        _t('Are you sure you want to delete the selected %s record(s)? This action cannot be undone.', count),
-        _t('Confirm delete'),
-        {
-          confirmText: _t('Delete'),
-          cancelText: _t('Cancel'),
-          destructive: true,
-        }
-      );
+      await confirmChoyAction(deleteConfirmBody, deleteConfirmTitle, {
+        confirmText: _t('Delete'),
+        cancelText: _t('Cancel'),
+        destructive: true,
+      });
       const ids = selectedIds();
 
       // Refuse partial deletes: mixed selections would otherwise delete some rows and clear all.
@@ -128,15 +130,13 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
   async function handleRestore() {
     if (opts.selectedItems.value.length === 0) return;
     const count = opts.selectedItems.value.length;
+    const restoreConfirmBody = _t('Are you sure you want to restore the selected %s record(s)?', count);
+    const restoreConfirmTitle = _t('Confirm restore');
     try {
-      await confirmChoyAction(
-        _t('Are you sure you want to restore the selected %s record(s)?', count),
-        _t('Confirm restore'),
-        {
-          confirmText: _t('Restore'),
-          cancelText: _t('Cancel'),
-        }
-      );
+      await confirmChoyAction(restoreConfirmBody, restoreConfirmTitle, {
+        confirmText: _t('Restore'),
+        cancelText: _t('Cancel'),
+      });
       const ids = selectedIds();
       if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
         ChoyMessage.warning(_t('Selected records are missing valid IDs'));

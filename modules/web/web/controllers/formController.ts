@@ -1096,8 +1096,8 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
     }
   }
 
-  async function restore(): Promise<any> {
-    return await runWithLoading({ layer: 'control', target: formLoadingTarget() }, () => restoreImpl());
+  function restore(): Promise<any> {
+    return runWithLoading({ layer: 'control', target: formLoadingTarget() }, restoreImpl);
   }
 
   async function restoreImpl(): Promise<any> {
@@ -1143,6 +1143,8 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
     return api;
   }
 
+  const restoreAction = restore;
+
   const api: IFormViewController = {
     vm,
     beginDisplay,
@@ -1152,7 +1154,7 @@ export function createFormController(store: ModelStore<any>, deps: FormControlle
     validate,
     submit,
     delete: remove,
-    restore,
+    restore: restoreAction,
     provideToChildren,
   };
   return api;

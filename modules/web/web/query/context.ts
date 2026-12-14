@@ -120,10 +120,12 @@ export function buildBrowseContext(store: ModelStore<any>, recordId: string, ove
   const qs = ((store.state as any)?.queryState || {}) as { softDeleteScope?: string | null };
   // Always consume the one-shot mark so a later Browse cannot reuse a stale flash.
   const browseMarked = consumeBrowseWithDeleted(recordId);
-  const withDeleted =
-    overrides.options?.withDeleted === true ||
-    qs.softDeleteScope === 'withDeleted' ||
-    browseMarked;
+  const optsWithDeleted = overrides.options?.withDeleted === true;
+  const scopeWithDeleted = qs.softDeleteScope === 'withDeleted';
+  const withDeleted = optsWithDeleted || scopeWithDeleted || browseMarked;
+  const browseOptions = withDeleted
+    ? { ...(overrides.options || {}), withDeleted: true as const }
+    : overrides.options;
   return {
     shape: 'collection',
     model: baseModel,
@@ -133,7 +135,7 @@ export function buildBrowseContext(store: ModelStore<any>, recordId: string, ove
     },
     recordId,
     filters: overrides.filters,
-    options: withDeleted ? { ...(overrides.options || {}), withDeleted: true } : overrides.options,
+    options: browseOptions,
   };
 }
 

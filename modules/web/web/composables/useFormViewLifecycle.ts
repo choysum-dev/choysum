@@ -433,15 +433,13 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
   function handleRestore() {
     const currId = (opts.controller.vm.original as any)?.Id;
     if (!currId) return;
-    // Literal _tFormRefresh so extract collects restore strings into FormView scope.
-    confirmChoyAction(
-      _tFormRefresh('Are you sure you want to restore the current record?'),
-      _tFormRefresh('Confirm restore'),
-      {
-        confirmText: _tFormRefresh('Restore'),
-        cancelText: _tFormRefresh('Cancel'),
-      }
-    )
+    const restoreConfirmBody = _tFormRefresh('Are you sure you want to restore the current record?');
+    const restoreConfirmTitle = _tFormRefresh('Confirm restore');
+    const restoreConfirmOpts = {
+      confirmText: _tFormRefresh('Restore'),
+      cancelText: _tFormRefresh('Cancel'),
+    };
+    confirmChoyAction(restoreConfirmBody, restoreConfirmTitle, restoreConfirmOpts)
       .then(async () => {
         const id = String(currId);
         const ok = await opts.emitCancelable('before-restore', { id });
@@ -495,7 +493,9 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
           return;
         }
         await initializeForm();
-        if ((opts.identity.viewMode as any) === 'edit' && canEnterEdit()) {
+        const shouldAutoEdit =
+          (opts.identity.viewMode as any) === 'edit' && canEnterEdit();
+        if (shouldAutoEdit) {
           opts.controller.beginEdit();
         }
         onAfterInit?.();

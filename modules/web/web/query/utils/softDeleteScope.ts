@@ -35,8 +35,16 @@ export function clearBrowseWithDeletedFlash(): void {
 function leafFieldName(node: unknown): string {
   if (!Array.isArray(node) || node.length < 1) return '';
   const head = node[0];
-  if (typeof head === 'string') return head.trim();
-  return '';
+  return typeof head === 'string' ? head.trim() : '';
+}
+
+/** True for [field, op, value] leaves; false when the head is a nested And/Or/Not list or object. */
+function isConditionLeafTriple(condition: unknown[]): boolean {
+  if (condition.length < 1) return false;
+  const head = condition[0];
+  if (Array.isArray(head)) return false;
+  if (head !== null && typeof head === 'object') return false;
+  return true;
 }
 
 /**
@@ -47,8 +55,7 @@ export function conditionMentionsDeletedAt(condition: unknown): boolean {
   if (condition == null) return false;
   if (Array.isArray(condition)) {
     if (condition.length === 0) return false;
-    // Leaf triple: [field, op, value]
-    if (typeof condition[0] === 'string') {
+    if (isConditionLeafTriple(condition)) {
       return leafFieldName(condition) === DELETED_AT;
     }
     // Nested list of clauses (implicit And) or mixed.
@@ -146,7 +153,7 @@ function conditionHasDeletedSideLeaf(condition: unknown, negated: boolean): bool
   if (condition == null) return false;
   if (Array.isArray(condition)) {
     if (condition.length === 0) return false;
-    if (typeof condition[0] === 'string') {
+    if (isConditionLeafTriple(condition)) {
       if (leafFieldName(condition) !== DELETED_AT) return false;
       const side = deletedAtLeafIsDeletedSide(condition[1], condition[2]);
       if (!negated) return side;

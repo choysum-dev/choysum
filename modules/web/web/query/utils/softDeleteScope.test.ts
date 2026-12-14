@@ -144,7 +144,8 @@ test('ensureDeletedAtInFieldSelection merges DeletedAt', () => {
 });
 
 test('softDeleteScope edge leaves: non-string field heads, blank groups, unknown ops', () => {
-  expect(conditionMentionsDeletedAt([[42, '=', true] as any])).toBe(false);
+  expect(conditionMentionsDeletedAt([42, '=', true] as any)).toBe(false);
+  expect(conditionMentionsDeletedAt([{ And: [['DeletedAt', 'is not', null]] }])).toBe(true);
   expect(conditionMentionsDeletedAt({ Foo: 1 } as any)).toBe(false);
   expect(groupsMentionDeletedAt(['   '])).toBe(false);
   expect(groupsMentionDeletedAt([{ field: '' }])).toBe(false);
@@ -152,6 +153,8 @@ test('softDeleteScope edge leaves: non-string field heads, blank groups, unknown
   expect(isDeletedSideQuery({ condition: ['DeletedAt', 'like', '%2024%'] })).toBe(true);
   expect(isDeletedSideQuery({ condition: ['DeletedAt', 'weird-op', null] })).toBe(true);
   expect(isDeletedSideQuery({ condition: { Or: [['DeletedAt', 'is not', null]] } })).toBe(true);
+  expect(isDeletedSideQuery({ condition: { OnlyFoo: true } as any })).toBe(false);
+  expect(conditionMentionsDeletedAt([[null as any, '=', 1] as any])).toBe(false);
   expect(isRecordSoftDeleted({ type: 'record', record: null })).toBe(false);
   expect(isRecordSoftDeleted({ payload: { Id: '1', DeletedAt: 'x' } })).toBe(true);
 });
