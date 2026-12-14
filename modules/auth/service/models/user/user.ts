@@ -23,6 +23,13 @@ import { formatPersonName } from '@/core/service/utils/person_name';
 import { createServiceByModel } from '@/core/service/rpc';
 import { buildAuthzContextCacheKey, buildMethodAccessCacheKey } from '../_request_cache_invalidation';
 import { withPermissionGraphBypass, sortStrings, getCompanyScopeFromRequestContext } from './_authz_shared';
+import { withFieldRuleBypass } from '@/core/service/orm/repository/authz';
+import {
+  ensureUserIdentityUnique,
+  identityTakenError,
+  isUniqueConstraintError,
+} from './_identity_unique';
+import { prepareUserCreateWriteValues, prepareUserUpdateWriteValues } from './_password_write';
 import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
 
@@ -67,9 +74,12 @@ import {
   type RefreshTokensReq,
   type RegisterReq,
   type RegisterResp,
+  type SetPasswordReq,
+  type SetPasswordResp,
   type SwitchCompanyScopeReq,
 } from './_session_envelopes';
 import { buildChangedPasswordHash, normalizeChangePasswordInput } from './_change_password';
+import { hashWirePassword, normalizeWirePassword } from './_password_write';
 import { buildAclAggregation } from './_permission_state_acl';
 import { buildUiPermissionProjection } from './_permission_state_ui';
 import { evaluateFieldRules } from './_field_rule_eval';
@@ -91,6 +101,8 @@ export type {
   RegisterReq,
   RegisterResp,
   RegisterUserInput,
+  SetPasswordReq,
+  SetPasswordResp,
   SwitchCompanyScopeReq,
 } from './_session_envelopes';
 
@@ -162,6 +174,19 @@ export default class User extends AttachmentOwnerMixin {
     string: _lt('Password Hash', { scope: 'auth.model.User.fields' }),
   })
   PasswordHash: string;
+
+  /**
+   * Whether a usable local login password is provisioned (not the Create placeholder).
+   * False after admin Create without Password; true after set-password / Register / install.
+   * Inverse of an admin "Set password" CTA; extensible beside future invite/SSO flags.
+   */
+  @Field({
+    type: 'boolean',
+    default: () => true,
+    copy: false,
+    string: _lt('Has Usable Password', { scope: 'auth.model.User.fields' }),
+  })
+  HasUsablePassword: boolean;
 
   /**
    * Given name used in profile and display contexts.
@@ -508,12 +533,128 @@ export default class User extends AttachmentOwnerMixin {
     this.LanguageId = languageId;
   }
 
+  /** Search including soft-deleted rows (Username/Email/Phone UNIQUE spans them). */
+  private static searchIdentityIncludingDeleted(
+    condition: unknown,
+    options?: { fields?: string[]; withDeleted?: boolean; limit?: number }
+  ) {
+    return User.Search(condition as any, options as any) as Promise<Array<{ Id?: string }>>;
+  }
+
+  private static async assertIdentityUnique(
+    values: Record<string, unknown>,
+    excludeIds?: Iterable<string>
+  ): Promise<void> {
+    await ensureUserIdentityUnique(values, User.searchIdentityIncludingDeleted, { excludeIds });
+  }
+
+  private static async createWithIdentityGuard(
+    payload: Partial<Insertable<User>>,
+    returnFields: any,
+    useFieldRuleBypass: boolean
+  ): Promise<any> {
+    await User.assertIdentityUnique(payload as Record<string, unknown>);
+    try {
+      if (useFieldRuleBypass) {
+        return await withFieldRuleBypass(() => super.Create(payload, returnFields));
+      }
+      return await super.Create(payload, returnFields);
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        await User.assertIdentityUnique(payload as Record<string, unknown>);
+        throw identityTakenError();
+      }
+      throw err;
+    }
+  }
+
   /**
-   * Create a user row. Under install_mode, plain Password is hashed to PasswordHash
-   * with the web $CH$ transport contract before the base ORM Create runs.
+   * Create a user row.
+   * install_mode: plain Password → PasswordHash (web $CH$ contract).
+   * Otherwise: Password → hash, or an unusable placeholder when neither Password nor a
+   * trusted PasswordHash is present. PasswordHash writes use field-rule bypass.
+   * Username/Email/Phone uniqueness is checked including soft-deleted rows so conflicts
+   * surface as USERNAME_TAKEN / EMAIL_TAKEN / PHONE_TAKEN instead of a raw DB error.
    */
   static async Create(value: Partial<Insertable<User>> & { Password?: string }, returnFields?: any): Promise<any> {
-    return super.Create(normalizeInstallUserCreateValues(value as Record<string, unknown>) as Partial<Insertable<User>>, returnFields);
+    const raw = (value || {}) as Record<string, unknown>;
+    const prepared = prepareUserCreateWriteValues(raw);
+    if (!prepared.passwordHashToWrite) {
+      const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
+      if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
+        normalized.HasUsablePassword = true;
+      }
+      return await User.createWithIdentityGuard(
+        normalized as Partial<Insertable<User>>,
+        returnFields,
+        false
+      );
+    }
+    const payload = {
+      ...prepared.values,
+      PasswordHash: prepared.passwordHashToWrite,
+    } as Partial<Insertable<User>>;
+    return await User.createWithIdentityGuard(payload, returnFields, true);
+  }
+
+  /**
+   * Update matching users. Optional Password side-channel; interactive PasswordHash is stripped.
+   * Hash writes use field-rule bypass (record rules still apply).
+   */
+  static async Update(condition: any, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
+    const prepared = prepareUserUpdateWriteValues((values || {}) as Record<string, unknown>);
+    const identity = prepared.values as Record<string, unknown>;
+    if (
+      identity.Username !== undefined ||
+      identity.Email !== undefined ||
+      identity.Phone !== undefined
+    ) {
+      const targets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
+      const excludeIds = (targets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
+      await User.assertIdentityUnique(identity, excludeIds);
+    }
+    if (!prepared.passwordHashToWrite) {
+      return super.Update(condition, prepared.values as Partial<Insertable<User>>, returnFields, options);
+    }
+    const passwordPatch = {
+      PasswordHash: prepared.passwordHashToWrite,
+      HasUsablePassword: true,
+    } as Partial<Insertable<User>>;
+    // HasUsablePassword is not field-rule denied; keep it in the same write as PasswordHash.
+    const other = { ...prepared.values };
+    delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+    if (Object.keys(other).length > 0) {
+      await super.Update(condition, other as Partial<Insertable<User>>, ['Id'] as any, options);
+    }
+    return await withFieldRuleBypass(() => super.Update(condition, passwordPatch, returnFields, options));
+  }
+
+  /**
+   * Update one user by Id. Optional Password side-channel sets PasswordHash under field-rule bypass.
+   */
+  static async UpdateById(id: string, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
+    const prepared = prepareUserUpdateWriteValues((values || {}) as Record<string, unknown>);
+    const identity = prepared.values as Record<string, unknown>;
+    if (
+      identity.Username !== undefined ||
+      identity.Email !== undefined ||
+      identity.Phone !== undefined
+    ) {
+      await User.assertIdentityUnique(identity, [id]);
+    }
+    if (!prepared.passwordHashToWrite) {
+      return super.UpdateById(id, prepared.values as Partial<Insertable<User>>, returnFields, options);
+    }
+    const passwordPatch = {
+      PasswordHash: prepared.passwordHashToWrite,
+      HasUsablePassword: true,
+    } as Partial<Insertable<User>>;
+    const other = { ...prepared.values };
+    delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+    if (Object.keys(other).length > 0) {
+      await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+    }
+    return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
   }
 
   /**
@@ -600,8 +741,11 @@ export default class User extends AttachmentOwnerMixin {
     const password = req.Password;
     const passwordHash = validateAndHashRegistrationInput(userData, password);
     await ensureRegistrationIdentityUnique(userData, {
-      searchByUsername: async (username: string) => await this.Search(['Username', '=', username]),
-      searchByEmail: async (email: string) => await this.Search(['Email', '=', email]),
+      // UNIQUE spans soft-deleted rows; include them so conflicts are USERNAME_TAKEN / EMAIL_TAKEN.
+      searchByUsername: async (username: string) =>
+        await this.Search(['Username', '=', username], { withDeleted: true } as any),
+      searchByEmail: async (email: string) =>
+        await this.Search(['Email', '=', email], { withDeleted: true } as any),
     });
 
     try {
@@ -996,6 +1140,49 @@ export default class User extends AttachmentOwnerMixin {
       throw wrapAuthError(error, {
         code: AuthErrCode.VALIDATION_FAILED,
         message: _t('Failed to change password', { scope: 'service/models/user' }),
+      });
+    }
+  }
+
+  /**
+   * Set a target user's login password (admin / privileged). Does not require the current password.
+   * Password must not travel via UpdateById values (not a model field; breaks gRPC wire encoding).
+   */
+  static async SetPassword(req: SetPasswordReq): Promise<SetPasswordResp> {
+    requireSessionEnvelope(req, 'SetPassword');
+    const targetId = String((req as { UserId?: unknown }).UserId || '').trim();
+    if (!targetId) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SetPassword requires UserId', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    // requireSessionEnvelope narrows to Record<string, unknown>; re-validate Password here.
+    const password = normalizeWirePassword(req.Password);
+    try {
+      // Record/write ACL: Browse the target under the caller's rules before hashing.
+      const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive'] as any);
+      if (!user) {
+        throw newAuthError({
+          code: AuthErrCode.USER_NOT_FOUND,
+          message: _t('User not found', { scope: 'service/models/user' }),
+        }).withGrpcCode(GrpcCode.NotFound);
+      }
+      const username = String((user as { Username?: string }).Username || '').trim();
+      const hashed = hashWirePassword(password, username);
+      await withFieldRuleBypass(() =>
+        super.UpdateById(
+          targetId,
+          { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
+          ['Id'] as any
+        )
+      );
+      return { Ok: true };
+    } catch (error) {
+      if (error instanceof ChoysumError) throw error;
+      throw wrapAuthError(error, {
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Failed to set password', { scope: 'service/models/user' }),
       });
     }
   }

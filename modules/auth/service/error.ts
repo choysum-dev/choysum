@@ -29,6 +29,7 @@ export namespace AuthErrCode {
   // User errors.
   export const USERNAME_TAKEN = 'USERNAME_TAKEN';
   export const EMAIL_TAKEN = 'EMAIL_TAKEN';
+  export const PHONE_TAKEN = 'PHONE_TAKEN';
   export const USER_NOT_FOUND = 'USER_NOT_FOUND';
   export const USER_CREATION_FAILED = 'USER_CREATION_FAILED';
   export const INVALID_PASSWORD = 'INVALID_PASSWORD';

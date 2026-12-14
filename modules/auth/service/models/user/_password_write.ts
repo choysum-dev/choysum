@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { getCurrentReq } from '@/core/service/api/context';
+import { isInstallModeContext } from '@/core/service/api/authz';
+import { getFieldRuleBypassDepth } from '@/core/service/orm/repository/authz';
+import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
+import { _t } from '../../i18n';
+import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
+import { hashInstallPassword, hashPassword } from './_authz_shared';
+
+const MIN_PASSWORD_LENGTH = 6;
+const CLIENT_HASH_RE = /^\$CH\$[0-9a-f]{64}$/;
+
+/**
+ * Whether inbound PasswordHash may be kept (install, field-rule skip, or nested bypass).
+ * Interactive Create must not trust a client-supplied hash.
+ */
+export function shouldTrustInboundPasswordHash(): boolean {
+  if (isInstallModeContext()) return true;
+  if (getFieldRuleBypassDepth() > 0) return true;
+  const mode = String((getCurrentReq() as { fieldRuleMode?: unknown } | undefined)?.fieldRuleMode || '')
+    .trim()
+    .toLowerCase();
+  return mode === 'skip';
+}
+
+/**
+ * Build a bcrypt PasswordHash that no client Login transport can match.
+ * Uses crypto.generateToken (32 random bytes as hex); never log or return the secret.
+ */
+export function buildUnusablePasswordHash(): string {
+  const crypto = resolveChoysum()?.crypto as { generateToken?: () => string } | undefined;
+  if (typeof crypto?.generateToken !== 'function') {
+    throw new Error('Choysum crypto.generateToken is not initialized');
+  }
+  return hashPassword(String(crypto.generateToken()));
+}
+
+/**
+ * Validate a wire Password ($CH$ client hash or plaintext) for admin set / Create.
+ */
+export function normalizeWirePassword(password: unknown): string {
+  const raw = typeof password === 'string' ? password : '';
+  if (!raw) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Password is required', { scope: 'service/models/user' }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  if (raw.startsWith('$CH$')) {
+    if (!CLIENT_HASH_RE.test(raw)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Password is not a valid client hash', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    return raw;
+  }
+  if (raw.length < MIN_PASSWORD_LENGTH) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Password must be at least 6 characters', { scope: 'service/models/user' }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  return raw;
+}
+
+/**
+ * Hash a validated wire Password for storage (Login-compatible).
+ * Plaintext uses the web $CH$ contract when username is known.
+ */
+export function hashWirePassword(password: string, username?: string): string {
+  const wire = normalizeWirePassword(password);
+  if (wire.startsWith('$CH$')) {
+    return hashPassword(wire);
+  }
+  const user = String(username || '').trim();
+  if (user) {
+    return hashInstallPassword(wire, user);
+  }
+  return hashPassword(wire);
+}
+
+export type PreparedUserWriteValues = {
+  /** Values safe to pass to ORM Create/Update (Password removed; PasswordHash only when set). */
+  values: Record<string, unknown>;
+  /** When set, caller must write PasswordHash under field-rule bypass. */
+  passwordHashToWrite?: string;
+};
+
+/**
+ * Prepare User Create values: install normalize, or Password → hash / unusable placeholder.
+ */
+export function prepareUserCreateWriteValues(value: Record<string, unknown> | null | undefined): PreparedUserWriteValues {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { values: {}, passwordHashToWrite: buildUnusablePasswordHash() };
+  }
+
+  if (isInstallModeContext()) {
+    // Caller runs normalizeInstallUserCreateValues on these values.
+    return { values: { ...value } };
+  }
+
+  const next: Record<string, unknown> = { ...value };
+  const password = next.Password;
+  delete next.Password;
+  const inboundHash = typeof next.PasswordHash === 'string' ? next.PasswordHash : '';
+  delete next.PasswordHash;
+
+  if (typeof password === 'string' && password.length > 0) {
+    const username = String(next.Username || '').trim();
+    return {
+      values: { ...next, HasUsablePassword: true },
+      passwordHashToWrite: hashWirePassword(password, username),
+    };
+  }
+
+  if (inboundHash.length > 0 && shouldTrustInboundPasswordHash()) {
+    return {
+      values: { ...next, HasUsablePassword: true },
+      passwordHashToWrite: inboundHash,
+    };
+  }
+
+  return {
+    values: { ...next, HasUsablePassword: false },
+    passwordHashToWrite: buildUnusablePasswordHash(),
+  };
+}
+
+/**
+ * Split Update values into non-password patch + optional PasswordHash write.
+ */
+export function prepareUserUpdateWriteValues(value: Record<string, unknown> | null | undefined): PreparedUserWriteValues {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { values: {} };
+  }
+
+  const next: Record<string, unknown> = { ...value };
+  const password = next.Password;
+  delete next.Password;
+
+  if (!isInstallModeContext() && !shouldTrustInboundPasswordHash()) {
+    delete next.PasswordHash;
+  }
+
+  if (typeof password === 'string' && password.length > 0) {
+    return {
+      values: { ...next, HasUsablePassword: true },
+      passwordHashToWrite: hashWirePassword(password),
+    };
+  }
+
+  return { values: next };
+}
