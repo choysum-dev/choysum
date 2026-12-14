@@ -41,13 +41,13 @@ func NormalizePath(path string) string {
 	if abs, err := filepath.Abs(trimmed); err == nil {
 		trimmed = abs
 	}
-	if resolved, err := filepath.EvalSymlinks(trimmed); err == nil {
+	if resolved, err := evalSymlinksFn(trimmed); err == nil {
 		trimmed = resolved
 	} else {
 		ancestor := filepath.Dir(trimmed)
 		remainder := []string{filepath.Base(trimmed)}
 		for {
-			if resolvedAncestor, ancestorErr := filepath.EvalSymlinks(ancestor); ancestorErr == nil {
+			if resolvedAncestor, ancestorErr := evalSymlinksFn(ancestor); ancestorErr == nil {
 				candidate := resolvedAncestor
 				for i := len(remainder) - 1; i >= 0; i-- {
 					candidate = filepath.Join(candidate, remainder[i])
@@ -77,7 +77,7 @@ func PathWithinRoot(path string, root string) bool {
 	if normalizedPath == normalizedRoot {
 		return true
 	}
-	rel, err := filepath.Rel(normalizedRoot, normalizedPath)
+	rel, err := filepathRelFn(normalizedRoot, normalizedPath)
 	if err != nil {
 		return false
 	}
@@ -237,7 +237,7 @@ func (p *BasePlugin) rebuildNormalizedTsExports() {
 		if key == "" {
 			continue
 		}
-		normalizedKey := NormalizeModuleSpecPath(key)
+		normalizedKey := normalizeModuleSpecPathFn(key)
 		if normalizedKey == "" {
 			continue
 		}
@@ -319,7 +319,7 @@ func (p *BasePlugin) resolveTsExports(moduleSpec string) map[string]*parser.Expo
 		return exports
 	}
 
-	normalizedModuleSpec := NormalizeModuleSpecPath(moduleSpec)
+	normalizedModuleSpec := normalizeModuleSpecPathFn(moduleSpec)
 	if normalizedModuleSpec == "" {
 		return nil
 	}
