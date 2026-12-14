@@ -197,6 +197,7 @@ test('resource declaration helpers: defineModelActions accepts display config an
   expect(actions.create).toBe('auth.action.user_role_create');
   expect(actions.edit).toBe('auth.action.user_role_edit');
   expect(actions.copy).toBe('auth.action.user_role_copy');
+  expect(actions.restore).toBe('auth.action.user_role_restore');
   expect(actions.delete).toBeUndefined();
   expect(getResourceDeclaration('auth.action.user_role_create')).toMatchObject({
     id: 'auth.action.user_role_create',

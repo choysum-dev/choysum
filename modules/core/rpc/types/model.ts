@@ -129,6 +129,8 @@ type CrudService<C extends ModelConstructor> = {
   };
   Delete: (condition: QueryCondition<Row<C>>, options?: SoftDeleteOptions) => Promise<number>;
   DeleteById: (id: string, options?: SoftDeleteOptions) => Promise<number>;
+  Restore: (condition: QueryCondition<Row<C>>, options?: SoftDeleteOptions) => Promise<number>;
+  RestoreById: (id: string, options?: SoftDeleteOptions) => Promise<number>;
 };
 
 /**

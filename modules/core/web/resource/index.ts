@@ -82,12 +82,14 @@ export type ResourceMeta = ObjectRecord & {
   resource: ResourceDeclaration;
 };
 
-export type DefineModelActionTitles = Partial<Record<'create' | 'edit' | 'delete' | 'copy', ResourceTitle>>;
+export type DefineModelActionTitles = Partial<
+  Record<'create' | 'edit' | 'delete' | 'copy' | 'restore', ResourceTitle>
+>;
 
 export type DefineModelActionsOptions = {
   entityTitle?: ResourceTitle;
   titles?: DefineModelActionTitles;
-  exclude?: Array<'create' | 'edit' | 'delete' | 'copy'>;
+  exclude?: Array<'create' | 'edit' | 'delete' | 'copy' | 'restore'>;
 };
 
 export type ModelActions = {
@@ -95,6 +97,7 @@ export type ModelActions = {
   edit?: string;
   delete?: string;
   copy?: string;
+  restore?: string;
 };
 
 const resourceDeclarations = new Map<ResourceId, ResourceDeclaration>();
@@ -347,16 +350,19 @@ export function defineModelActions(model: string, options: DefineModelActionsOpt
     Object.entries(options.titles ?? {})
       .map(([op, title]) => [op, normalizeResourceTitle(title)] as const)
       .filter(([, normalized]) => Boolean(normalized.title))
-  ) as Partial<Record<'create' | 'edit' | 'delete' | 'copy', ReturnType<typeof normalizeResourceTitle>>>;
-  const prefixes: Record<'create' | 'edit' | 'delete' | 'copy', string> = {
+  ) as Partial<
+    Record<'create' | 'edit' | 'delete' | 'copy' | 'restore', ReturnType<typeof normalizeResourceTitle>>
+  >;
+  const prefixes: Record<'create' | 'edit' | 'delete' | 'copy' | 'restore', string> = {
     create: 'Create ',
     edit: 'Edit ',
     delete: 'Delete ',
     copy: 'Copy ',
+    restore: 'Restore ',
   };
   const result: ModelActions = {};
 
-  for (const op of ['create', 'edit', 'delete', 'copy'] as const) {
+  for (const op of ['create', 'edit', 'delete', 'copy', 'restore'] as const) {
     if (excludes.has(op)) continue;
     const id = `${app}.action.${modelSnake}_${op}`;
     result[op] = id;

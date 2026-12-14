@@ -278,7 +278,7 @@ func (c *uiParseCtx) parseModelActionsDecls(args []*tsast.Node, line int, column
 		excludes = c.parseExcludeMap(args[1])
 	}
 
-	ops := []string{"create", "edit", "delete", "copy"}
+	ops := []string{"create", "edit", "delete", "copy", "restore"}
 	decls := make([]*parser.UiResourceDecl, 0, len(ops))
 	for _, op := range ops {
 		if excludes[op] {
@@ -378,7 +378,7 @@ func parseStrictModelActionTitlesProperty(propertyText string, ownerModule strin
 		return nil, nil, err
 	}
 
-	allowed := map[string]bool{"create": true, "edit": true, "delete": true, "copy": true}
+	allowed := map[string]bool{"create": true, "edit": true, "delete": true, "copy": true, "restore": true}
 	out := make(map[string]string, len(fields))
 	titleTexts := make(map[string]*meta.TermReference, len(fields))
 	seen := make(map[string]bool, len(fields))
@@ -431,10 +431,11 @@ func resolveModelActionTitleParts(op string, entityTitle string, entityTitleText
 	}
 
 	prefix := map[string]string{
-		"create": "Create ",
-		"edit":   "Edit ",
-		"delete": "Delete ",
-		"copy":   "Copy ",
+		"create":  "Create ",
+		"edit":    "Edit ",
+		"delete":  "Delete ",
+		"copy":    "Copy ",
+		"restore": "Restore ",
 	}[op]
 	if prefix == "" {
 		return "", nil
@@ -460,6 +461,8 @@ func requiresForModelAction(app string, modelName string, op string) []string {
 		method = "Update"
 	case "delete":
 		method = "Delete"
+	case "restore":
+		method = "Restore"
 	default:
 		return nil
 	}

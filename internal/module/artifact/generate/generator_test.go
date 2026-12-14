@@ -103,7 +103,7 @@ func seedAbstractBaseModel(t *testing.T, runtimeScope *generatorTestScope, names
 	if names == nil {
 		names = []string{
 			"Browse", "BrowseMany", "Search", "NameSearch", "Copy", "Count",
-			"Create", "CreateMany", "Update", "UpdateById", "Delete", "DeleteById",
+			"Create", "CreateMany", "Update", "UpdateById", "Delete", "DeleteById", "Restore", "RestoreById",
 			"DefaultGet", "FieldsGet", "GetFieldTranslations", "UpdateFieldTranslations",
 			"Onchange", "ReadGroup", "ReadGroupCount",
 		}

@@ -44,6 +44,8 @@ export const DRAFT_FORBIDDEN_PERSISTENCE_METHODS = new Set(
     'UpdateById',
     'Delete',
     'DeleteById',
+    'Restore',
+    'RestoreById',
     'Count',
     'hydrate',
     // Common Odoo / ORM persistence aliases (may appear as helpers on models).
