@@ -358,17 +358,13 @@ func appendEndpointIfNew(endpoints *[]*registry.Endpoint, seen map[string]struct
 	*endpoints = append(*endpoints, endpoint)
 }
 
-// resetBrowseTimer stops and drains t before Reset, matching Go's Timer.Reset contract.
+// resetBrowseTimer stops t before Reset. Go 1.23+ Timer.Stop/Reset no longer
+// require draining t.C after a fired timer.
 func resetBrowseTimer(t *time.Timer, d time.Duration) {
 	if t == nil {
 		return
 	}
-	if !t.Stop() {
-		select {
-		case <-t.C:
-		default:
-		}
-	}
+	_ = t.Stop()
 	t.Reset(d)
 }
 

@@ -168,12 +168,8 @@ func drainWatchDebounceTimer(timer *time.Timer) {
 	if timer == nil {
 		return
 	}
-	if !timer.Stop() {
-		select {
-		case <-timer.C:
-		default:
-		}
-	}
+	// Go 1.23+ Timer.Stop no longer requires draining timer.C after expiry.
+	_ = timer.Stop()
 }
 
 func (s *GRPCWebServer) waitForWatchDebounce(file string) error {
