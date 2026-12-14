@@ -145,3 +145,172 @@ test('UserFormView: refreshPasswordProvisionFlag and openSetPasswordDialog', asy
     restoreSfc(ChoyFormView as any);
   }
 });
+
+async function mountUserFormView(options: {
+  route: { path: string; fullPath: string; params: Record<string, string> };
+  store: Record<string, unknown>;
+  recordId?: string;
+  viewMode?: string;
+}): Promise<MountAppResult> {
+  const pinia = createPinia();
+  seedAuthEditPermission(pinia);
+  const { router } = createFeStubRouter({
+    route: { ...options.route, meta: { model: 'auth.User', pageKind: 'record' } },
+  });
+  for (const Comp of stubTargets) {
+    stubSfc(Comp, {
+      name: Comp.name || 'Stub',
+      setup: () => () => h('div', { 'data-stub': Comp.name || 'Stub' }),
+    });
+  }
+  stubSfc(ChoyFormView as any, {
+    name: 'ChoyFormView',
+    props: ['store', 'recordId', 'viewMode', 'actionIds'],
+    setup: () => () => h('div', { 'data-stub': 'ChoyFormView' }),
+  });
+  const mounted = mountApp(UserFormView as any, {
+    props: {
+      store: options.store,
+      recordId: options.recordId,
+      viewMode: options.viewMode as any,
+    },
+    plugins: [pinia, router as any],
+    provide: {
+      [CollaborationCapsKey as any]: { document: true },
+    },
+  });
+  await flushPromises();
+  return mounted;
+}
+
+function readShowSetPasswordSlot(ss: Record<string, unknown>): boolean {
+  const v = ss.showSetPasswordSlot;
+  if (typeof v === 'object' && v != null && 'value' in (v as object)) {
+    return Boolean((v as { value: boolean }).value);
+  }
+  return Boolean(v);
+}
+
+test('UserFormView: Browse failure treats password as provisioned (hides CTA)', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-browse-err',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => {
+          throw new Error('browse failed');
+        },
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: create mode skips password provision lookup', async () => {
+  let browseCalls = 0;
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/new', fullPath: '/auth/users/new', params: {} },
+      viewMode: 'create',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-create',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => {
+          browseCalls += 1;
+          return {};
+        },
+      },
+    });
+    expect(browseCalls).toBe(0);
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: openSetPasswordDialog no-ops without id or username', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    closeAllDialogs();
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/new', fullPath: '/auth/users/new', params: {} },
+      viewMode: 'create',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-open-guard',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+      },
+    });
+    const ss = mounted.setupState() as {
+      openSetPasswordDialog: (
+        formData: Record<string, unknown> | undefined,
+        slotRecordId: string | undefined,
+      ) => void;
+    };
+    ss.openSetPasswordDialog({ Username: 'ada' }, undefined);
+    await flushPromises();
+    expect(useDialogStack().value.length).toBe(0);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: stale Browse result does not overwrite newer selection', async () => {
+  let resolveFirst: ((row: unknown) => void) | null = null;
+  let call = 0;
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-stale',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => {
+          call += 1;
+          if (call === 1) {
+            return await new Promise(resolve => {
+              resolveFirst = resolve;
+            });
+          }
+          return { Id: 'u2', Username: 'bob', HasUsablePassword: false };
+        },
+      },
+    });
+    const ss = mounted.setupState() as {
+      refreshPasswordProvisionFlag: () => Promise<void>;
+    };
+    void ss.refreshPasswordProvisionFlag();
+    const second = ss.refreshPasswordProvisionFlag();
+    await flushPromises();
+    resolveFirst?.({ Id: 'u1', Username: 'stale', HasUsablePassword: true });
+    await second;
+    await flushPromises();
+    expect(readShowSetPasswordSlot(ss as Record<string, unknown>)).toBe(true);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
