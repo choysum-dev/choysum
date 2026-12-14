@@ -609,6 +609,13 @@ export default class User extends AttachmentOwnerMixin {
    * Update matching users. Optional Password side-channel; interactive PasswordHash is stripped.
    * Hash writes use field-rule bypass (record rules still apply).
    */
+  private static conditionForUserIds(ids: string[]): any {
+    const normalized = ids.map(id => String(id || '').trim()).filter(Boolean);
+    if (normalized.length === 0) return ['Id', '=', ''];
+    if (normalized.length === 1) return ['Id', '=', normalized[0]];
+    return ['Id', 'in', normalized];
+  }
+
   static async Update(condition: any, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
@@ -632,17 +639,6 @@ export default class User extends AttachmentOwnerMixin {
         if (rows.length === 1) {
           usernameHint = rows[0].username;
         } else if (rows.length > 1) {
-          for (const row of rows) {
-            const hashed = hashWirePassword(passwordWire, row.username);
-            await withFieldRuleBypass(() =>
-              super.UpdateById(
-                row.id,
-                { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
-                ['Id'] as any,
-                options
-              )
-            );
-          }
           const rest = { ...raw };
           delete rest.Password;
           const preparedRest = prepareUserUpdateWriteValues(rest, undefined);
@@ -654,10 +650,26 @@ export default class User extends AttachmentOwnerMixin {
           ) {
             await User.assertIdentityUnique(identityRest, rows.map(row => row.id));
           }
+          for (const row of rows) {
+            const hashed = hashWirePassword(passwordWire, row.username);
+            await withFieldRuleBypass(() =>
+              super.UpdateById(
+                row.id,
+                { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
+                ['Id'] as any,
+                options
+              )
+            );
+          }
           if (Object.keys(preparedRest.values).length === 0) {
             return rows.map(row => ({ Id: row.id }));
           }
-          return super.Update(condition, preparedRest.values as Partial<Insertable<User>>, returnFields, options);
+          return super.Update(
+            User.conditionForUserIds(rows.map(row => row.id)),
+            preparedRest.values as Partial<Insertable<User>>,
+            returnFields,
+            options
+          );
         }
       }
     }
@@ -682,11 +694,15 @@ export default class User extends AttachmentOwnerMixin {
     } as Partial<Insertable<User>>;
     const other = { ...prepared.values };
     delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+    const targetIds = (await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) }))
+      .map((row: any) => String(row?.Id || '').trim())
+      .filter(Boolean);
+    const writeCondition = targetIds.length > 0 ? User.conditionForUserIds(targetIds) : condition;
     const passwordResult = await withFieldRuleBypass(() =>
-      super.Update(condition, passwordPatch, returnFields, options)
+      super.Update(writeCondition, passwordPatch, returnFields, options)
     );
     if (Object.keys(other).length > 0) {
-      return super.Update(condition, other as Partial<Insertable<User>>, returnFields, options);
+      return super.Update(writeCondition, other as Partial<Insertable<User>>, returnFields, options);
     }
     return passwordResult;
   }
