@@ -76,6 +76,8 @@ export type UseFormViewLifecycleOpts<T extends BaseModel> = {
    * model's detail does not Browse the foreign id on this store.
    */
   formModel?: () => string | undefined;
+  /** When false, Edit / auto-enter-edit are no-ops (e.g. soft-deleted display). */
+  allowEnterEdit?: () => boolean;
 };
 
 function normalizeRecordId(raw: unknown): string | undefined {
@@ -254,7 +256,12 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
     initializeSeq += 1;
   }
 
+  function canEnterEdit(): boolean {
+    return opts.allowEnterEdit?.() !== false;
+  }
+
   function handleEdit() {
+    if (!canEnterEdit()) return;
     opts.controller.beginEdit();
     opts.onchangeCtrl.reset();
     opts.resetOnchangeAgg();
@@ -423,6 +430,33 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       });
   }
 
+  function handleRestore() {
+    const currId = (opts.controller.vm.original as any)?.Id;
+    if (!currId) return;
+    const restoreConfirmBody = _tFormRefresh('Are you sure you want to restore the current record?');
+    const restoreConfirmTitle = _tFormRefresh('Confirm restore');
+    const restoreConfirmOpts = {
+      confirmText: _tFormRefresh('Restore'),
+      cancelText: _tFormRefresh('Cancel'),
+    };
+    confirmChoyAction(restoreConfirmBody, restoreConfirmTitle, restoreConfirmOpts)
+      .then(async () => {
+        const id = String(currId);
+        const ok = await opts.emitCancelable('before-restore', { id });
+        if (!ok) return;
+        await opts.controller.restore();
+        opts.resetOnchangeAgg();
+        ChoyMessage.success(_tFormRefresh('Record restored'));
+        opts.emit('restore-success', { id });
+      })
+      .catch((e: unknown) => {
+        if (e === 'cancel' || e === 'dismiss') return;
+        ChoyMessage.error(_tFormRefresh('Restore failed'));
+        const err = e instanceof Error ? e : new Error(String(e));
+        opts.emit('action-error', { action: 'restore', error: err });
+      });
+  }
+
   /** Route-owned identity only: explicit recordId must still load on a foreign route. */
   function shouldSkipForeignRouteReload(): boolean {
     if (!opts.resolvedResolveRecordIdFromRoute.value) return false;
@@ -459,7 +493,11 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
           return;
         }
         await initializeForm();
-        if ((opts.identity.viewMode as any) === 'edit') opts.controller.beginEdit();
+        const shouldAutoEdit =
+          (opts.identity.viewMode as any) === 'edit' && canEnterEdit();
+        if (shouldAutoEdit) {
+          opts.controller.beginEdit();
+        }
         onAfterInit?.();
       },
       { immediate: true, flush: 'sync' }
@@ -489,6 +527,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
     handleRefresh,
     handleCopy,
     handleDelete,
+    handleRestore,
     watchFormIdentity,
   };
 }

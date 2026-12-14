@@ -1652,7 +1652,7 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:499
+#: web/components/layout/ChoyMessagePanel.vue:512
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s h ago"
 msgstr ""
@@ -1662,12 +1662,12 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s members"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:498
+#: web/components/layout/ChoyMessagePanel.vue:511
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s min ago"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:241
+#: web/components/layout/ChoyMessagePanel.vue:254
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s unread"
 msgstr ""
@@ -1707,7 +1707,7 @@ msgid "Cancel"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:137
-#: web/components/layout/ChoyMessagePanel.vue:222
+#: web/components/layout/ChoyMessagePanel.vue:235
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Channel"
 msgstr ""
@@ -1758,7 +1758,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:1200
+#: web/components/layout/ChoyMessagePanel.vue:1213
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation is not available"
 msgstr ""
@@ -1773,7 +1773,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Creating…"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:220
+#: web/components/layout/ChoyMessagePanel.vue:233
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Direct"
 msgstr ""
@@ -1785,7 +1785,7 @@ msgid "Filter conversations…"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:144
-#: web/components/layout/ChoyMessagePanel.vue:221
+#: web/components/layout/ChoyMessagePanel.vue:234
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Group"
 msgstr ""
@@ -1796,7 +1796,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Invite"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:497
+#: web/components/layout/ChoyMessagePanel.vue:510
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Just now"
 msgstr ""
@@ -1842,7 +1842,7 @@ msgid "Members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:15
-#: web/components/layout/ChoyMessagePanel.vue:240
+#: web/components/layout/ChoyMessagePanel.vue:253
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Messages"
 msgstr ""
@@ -1888,7 +1888,7 @@ msgid "No members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:282
-#: web/components/layout/ChoyMessagePanel.vue:879
+#: web/components/layout/ChoyMessagePanel.vue:892
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No messages yet"
 msgstr ""
@@ -1957,8 +1957,8 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Type a name or username to find a teammate"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:556
-#: web/components/layout/ChoyMessagePanel.vue:870
+#: web/components/layout/ChoyMessagePanel.vue:569
+#: web/components/layout/ChoyMessagePanel.vue:883
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Unknown"
 msgstr ""
@@ -1982,7 +1982,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You cannot start a chat with yourself"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:882
+#: web/components/layout/ChoyMessagePanel.vue:895
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
 msgstr ""
@@ -2326,9 +2326,20 @@ msgctxt "web/components/view/ChoySearchFit"
 msgid "Show search"
 msgstr ""
 
+#: web/composables/useFormViewLifecycle.ts:430
+msgctxt "web/components/view/FormView"
+msgid "Are you sure you want to restore the current record?"
+msgstr ""
+
 #: web/components/view/ChoyFormView.vue:36
+#: web/composables/useFormViewLifecycle.ts:435
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:431
+msgctxt "web/components/view/FormView"
+msgid "Confirm restore"
 msgstr ""
 
 #: web/components/view/ChoyFormView.vue:63
@@ -2347,17 +2358,17 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:84
+#: web/components/view/ChoyFormView.vue:85
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:735
+#: web/components/view/ChoyFormView.vue:737
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:103
+#: web/components/view/ChoyFormView.vue:107
 msgctxt "web/components/view/FormView"
 msgid "Document actions"
 msgstr ""
@@ -2388,6 +2399,11 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr ""
 
+#: web/composables/useFormViewLifecycle.ts:444
+msgctxt "web/components/view/FormView"
+msgid "Record restored"
+msgstr ""
+
 #: web/composables/useFormViewLifecycle.ts:358
 msgctxt "web/components/view/FormView"
 msgid "Refresh failed"
@@ -2398,13 +2414,24 @@ msgctxt "web/components/view/FormView"
 msgid "Refreshed"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:77
+#: web/components/view/ChoyFormView.vue:81
 msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:726
-#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:71
+#: web/composables/useFormViewLifecycle.ts:434
+msgctxt "web/components/view/FormView"
+msgid "Restore"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:449
+msgctxt "web/components/view/FormView"
+msgid "Restore failed"
+msgstr ""
+
+#: web/components/view/ChoyFormView.vue:728
+#: web/components/view/ChoyFormView.vue:735
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2415,18 +2442,18 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:726
-#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:728
+#: web/components/view/ChoyFormView.vue:735
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:102
+#: web/components/view/ChoyFormView.vue:106
 msgctxt "web/components/view/FormView"
 msgid "Status bar"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:116
+#: web/components/view/ChoyFormView.vue:120
 msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr ""
@@ -2485,19 +2512,51 @@ msgctxt "web/components/view/ListView"
 msgid "%s selected"
 msgstr ""
 
+#: web/composables/useListViewActions.ts:90
+msgctxt "web/components/view/ListView"
+msgid "Are you sure you want to delete the selected %s record(s)? This action cannot be undone."
+msgstr ""
+
+#: web/composables/useListViewActions.ts:132
+msgctxt "web/components/view/ListView"
+msgid "Are you sure you want to restore the selected %s record(s)?"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:137
+#: web/composables/useListViewActions.ts:95
+msgctxt "web/components/view/ListView"
+msgid "Cancel"
+msgstr ""
+
 #: web/components/view/ChoyListView.vue:21
 msgctxt "web/components/view/ListView"
 msgid "Clear selection"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:91
+#: web/components/view/ChoyListView.vue:96
 msgctxt "web/components/view/ListView"
 msgid "Click to load more (%s remaining)"
 msgstr ""
 
+#: web/composables/useListViewActions.ts:91
+msgctxt "web/components/view/ListView"
+msgid "Confirm delete"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:133
+msgctxt "web/components/view/ListView"
+msgid "Confirm restore"
+msgstr ""
+
 #: web/components/view/ChoyListView.vue:30
+#: web/composables/useListViewActions.ts:94
 msgctxt "web/components/view/ListView"
 msgid "Delete"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:122
+msgctxt "web/components/view/ListView"
+msgid "Delete failed"
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:12
@@ -2505,46 +2564,57 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:407
+#: web/components/view/ChoyListView.vue:408
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:2
-#: web/components/view/ChoyListView.vue:766
+#: web/components/view/ChoyListView.vue:787
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:473
+#: web/components/view/ChoyListView.vue:474
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:52
+#: web/composables/useListViewActions.ts:64
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:473
+#: web/components/view/ChoyListView.vue:474
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:45
+#: web/composables/useListViewActions.ts:57
 msgctxt "web/components/view/ListView"
 msgid "List data refreshed"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:105
-#: web/components/view/ChoyListView.vue:43
+#: web/components/view/ChoyListView.vue:110
+#: web/components/view/ChoyListView.vue:48
 msgctxt "web/components/view/ListView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:100
+#: web/components/view/ChoyListView.vue:105
 msgctxt "web/components/view/ListView"
 msgid "No data"
+msgstr ""
+
+#: web/components/view/ChoyListView.vue:35
+#: web/composables/useListViewActions.ts:136
+msgctxt "web/components/view/ListView"
+msgid "Restore"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:160
+msgctxt "web/components/view/ListView"
+msgid "Restore failed"
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:7
@@ -2552,12 +2622,33 @@ msgctxt "web/components/view/ListView"
 msgid "Save"
 msgstr ""
 
+#: web/composables/useListViewActions.ts:103
+#: web/composables/useListViewActions.ts:142
+msgctxt "web/components/view/ListView"
+msgid "Selected records are missing valid IDs"
+msgstr ""
+
 #: web/components/view/ChoyListView.vue:16
 msgctxt "web/components/view/ListView"
 msgid "Selection actions"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:84
+#: web/composables/useListViewActions.ts:83
+msgctxt "web/components/view/ListView"
+msgid "Selection includes soft-deleted records. Clear deleted rows from the selection before deleting."
+msgstr ""
+
+#: web/composables/useListViewActions.ts:113
+msgctxt "web/components/view/ListView"
+msgid "Successfully deleted %s record(s)"
+msgstr ""
+
+#: web/composables/useListViewActions.ts:151
+msgctxt "web/components/view/ListView"
+msgid "Successfully restored %s record(s)"
+msgstr ""
+
+#: web/components/view/ChoyListView.vue:89
 msgctxt "web/components/view/ListView"
 msgid "Toggle group %s"
 msgstr ""

@@ -96,8 +96,12 @@ function mergeConditions(ctx: QueryContext) {
  */
 export function buildPlan(ctx: QueryContext): PlanBundle {
   if (ctx.recordId != null) {
-    const params = { id: ctx.recordId, fields: undefined };
-    const main = { kind: 'browse' as const, params, hash: stableHash(['b', ctx.model, params.id]) };
+    const params = {
+      id: ctx.recordId,
+      fields: undefined,
+      ...(ctx.options?.withDeleted ? { withDeleted: true as const } : {}),
+    };
+    const main = { kind: 'browse' as const, params, hash: stableHash(['b', ctx.model, params]) };
     return { main, auxiliary: [] };
   }
 

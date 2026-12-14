@@ -37,7 +37,6 @@ export function sortSearchFieldOptions<T extends { prop: string; label: string; 
 
 /** Fields shown in the custom-filter field picker (scalar + many-to-one / ref). */
 export function isFilterableSearchField(prop: string, meta: Partial<WebFieldMetadata> | undefined): boolean {
-  if (prop === 'DeletedAt') return false;
   if (prop === 'Id') return true;
   const view = getFieldMetadataView(meta as any);
   if (!view.isRelation) return true;
@@ -47,7 +46,6 @@ export function isFilterableSearchField(prop: string, meta: Partial<WebFieldMeta
 
 /** Fields eligible for Group by (excludes collections / json blobs). */
 export function isGroupableSearchField(prop: string, meta: Partial<WebFieldMetadata> | undefined): boolean {
-  if (prop === 'DeletedAt') return false;
   const t = String(meta?.type || '').toLowerCase();
   if (t === 'onetomany' || t === 'manytomany' || t === 'jsonobject') return false;
   return true;

@@ -19,6 +19,11 @@ import { awaitFieldSelection } from '@/web/web/query/utils/registry/fieldReady';
 import { filtersToQuery } from '@/web/web/query/utils/condition/builder';
 import { combineFilters, combinePresentConditions } from '@/web/web/query/utils/condition/absent';
 import { filterOrderByForGroupKeys, metadataOrderByToState } from '@/web/web/query/orderBy';
+import {
+  resolveSoftDeleteOptions,
+  softDeleteScopeFromOptions,
+  isDeletedSideQuery,
+} from '@/web/web/query/utils/softDeleteScope';
 
 // ListViewModel & GroupBySpec now centralized in query/types.ts
 
@@ -379,6 +384,23 @@ export function createListController(store: ModelStore<any>): IListController {
           effectiveOverrides.pagination = { limit, offset: 0 };
         }
       }
+
+      const groupSpecsForSoft =
+        gbStrings ??
+        (shape !== 'collection' && Array.isArray(existingGroups)
+          ? normalizeGroupbyToStrings(existingGroups as any)
+          : undefined);
+      const softOpts = resolveSoftDeleteOptions({
+        condition: finalCondition,
+        groups: groupSpecsForSoft,
+      });
+      writeQs({
+        softDeleteScope: softDeleteScopeFromOptions(softOpts),
+        deletedSideQuery: isDeletedSideQuery({
+          condition: finalCondition,
+          groups: groupSpecsForSoft,
+        }),
+      });
 
       const ctx = buildSearchOrGroupContext(store, {
         shape,

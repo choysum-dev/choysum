@@ -66,6 +66,7 @@ function makeController() {
     }),
     reset: fnRecorder(() => {}),
     delete: fnRecorder(async () => {}),
+    restore: fnRecorder(async () => {}),
   };
   return ctrl;
 }
@@ -89,6 +90,7 @@ type MountOpts = {
   cancelHandler?: () => void | Promise<void>;
   /** When set, foreign route.meta.model must not trigger Browse. */
   formModel?: string;
+  allowEnterEdit?: () => boolean;
 };
 
 function mountLifecycle(opts: MountOpts = {}) {
@@ -144,6 +146,7 @@ function mountLifecycle(opts: MountOpts = {}) {
         _t: (k: string) => k,
         cancelHandler: opts.cancelHandler,
         formModel: opts.formModel ? () => opts.formModel : undefined,
+        allowEnterEdit: opts.allowEnterEdit,
       });
       if (opts.watchIdentity !== false) {
         api.watchFormIdentity(opts.onAfterInit);
@@ -442,6 +445,82 @@ describe('useFormViewLifecycle', () => {
     m.api().handleEdit();
     expect(m.onchangeCtrl.reset.calls.length).toBe(1);
     expect(m.emit.calls.some(c => c[0] === 'mode-change' && (c[1] as any)?.mode === 'edit')).toBe(true);
+    m.unmount();
+  });
+
+  test('handleEdit and identity edit no-op when allowEnterEdit is false', async () => {
+    const m = mountLifecycle({
+      watchIdentity: false,
+      allowEnterEdit: () => false,
+    });
+    m.api().handleEdit();
+    expect(m.controller.beginEdit.calls.length).toBe(0);
+    m.unmount();
+
+    const blocked = mountLifecycle({
+      onAfterInit: () => {},
+      identity: { viewMode: 'edit' },
+      allowEnterEdit: () => false,
+    });
+    await flushPromises();
+    expect(blocked.controller.beginEdit.calls.length).toBe(0);
+    blocked.unmount();
+  });
+
+  test('handleRestore no-ops without original Id', async () => {
+    const m = mountLifecycle({ watchIdentity: false });
+    m.controller.vm.original = null;
+    m.api().handleRestore();
+    expect(m.controller.restore.calls.length).toBe(0);
+    m.unmount();
+  });
+
+  test('handleRestore confirms, restores, and emits restore-success', async () => {
+    const m = mountLifecycle({ watchIdentity: false });
+    m.controller.vm.original = { Id: 'rec-9', DeletedAt: '2024-01-01T00:00:00.000Z' };
+    m.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await flushPromises();
+    expect(m.emitCancelable.calls.some(c => c[0] === 'before-restore')).toBe(true);
+    expect(m.controller.restore.calls.length).toBe(1);
+    expect(m.resetOnchangeAgg.calls.length).toBeGreaterThan(0);
+    expect(m.emit.calls.some(c => c[0] === 'restore-success')).toBe(true);
+    expect((ChoyMessage.success as any).calls.length).toBeGreaterThan(0);
+    m.unmount();
+  });
+
+  test('handleRestore respects before-restore cancel and restore failure', async () => {
+    const blocked = mountLifecycle({ watchIdentity: false });
+    blocked.controller.vm.original = { Id: 'rec-b' };
+    blocked.emitCancelable.mockImplementation(async () => false);
+    blocked.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await flushPromises();
+    expect(blocked.controller.restore.calls.length).toBe(0);
+    blocked.unmount();
+
+    const failed = mountLifecycle({ watchIdentity: false });
+    failed.controller.vm.original = { Id: 'rec-f' };
+    failed.controller.restore = fnRecorder(async () => {
+      throw new Error('restore failed');
+    }) as any;
+    failed.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await flushPromises();
+    expect(
+      failed.emit.calls.some(c => c[0] === 'action-error' && (c[1] as any)?.action === 'restore')
+    ).toBe(true);
+    expect((ChoyMessage.error as any).calls.length).toBeGreaterThan(0);
+    failed.unmount();
+  });
+
+  test('handleRestore dismiss/cancel is silent', async () => {
+    const m = mountLifecycle({ watchIdentity: false });
+    m.controller.vm.original = { Id: 'rec-d' };
+    m.api().handleRestore();
+    resolveConfirmChoy('dismiss');
+    await flushPromises();
+    expect(m.controller.restore.calls.length).toBe(0);
     m.unmount();
   });
 

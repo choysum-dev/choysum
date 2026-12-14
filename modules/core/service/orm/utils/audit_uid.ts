@@ -92,4 +92,17 @@ export class AuditUidUtils {
     }
     return value;
   }
+
+  /**
+   * Clear DeletedUid and refresh UpdatedUid on a restore SET payload when actor present.
+   * Mutates `value` in place and returns it.
+   */
+  static applyOnRestore(value: Record<string, unknown>): Record<string, unknown> {
+    value.DeletedUid = null;
+    const actor = resolveActorUid();
+    if (actor) {
+      value.UpdatedUid = actor;
+    }
+    return value;
+  }
 }

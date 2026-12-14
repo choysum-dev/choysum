@@ -67,6 +67,7 @@ import { pool as poolModel, dial as dialService } from './model_pool';
 import type { ModelConstructor, ModelCtorOrMissingSentinel, ModelService } from '../../../rpc/types';
 import { runDefaultGetPipeline } from './model_default_get_pipeline';
 import { deleteModels, deleteModelById } from './model_delete_service_facade';
+import { restoreModels, restoreModelById } from './model_restore_service_facade';
 import { createModel, createManyModels } from './model_create_service_facade';
 import { copyModel, type CopyOptions } from './model_copy';
 import { nameSearchModels } from './model_namesearch';
@@ -848,6 +849,24 @@ class BaseModel {
    */
   static async DeleteById<C extends ModelCtor>(this: C, id: string, options?: SoftDeleteOptions): Promise<number> {
     return await deleteModelById(asCollectionCtor(this), id, options);
+  }
+
+  /**
+   * Restores soft-deleted records matching a condition (clears DeletedAt).
+   */
+  static async Restore<C extends ModelCtor>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions
+  ): Promise<number> {
+    return await restoreModels(asCollectionCtor(this), condition as never, options);
+  }
+
+  /**
+   * Restores a single soft-deleted record by Id.
+   */
+  static async RestoreById<C extends ModelCtor>(this: C, id: string, options?: SoftDeleteOptions): Promise<number> {
+    return await restoreModelById(asCollectionCtor(this), id, options);
   }
 
   /**

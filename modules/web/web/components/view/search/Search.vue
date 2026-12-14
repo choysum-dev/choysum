@@ -411,8 +411,8 @@ import SearchFilter from './SearchFilter.vue';
 import { useDebouncedFnCancelable } from '@/web/web/composables/useDebouncedFnCancelable';
 import type { GroupBySpec } from '@/core/service/api/query';
 import type { ConditionGroup, QueryUpdatePayload, NamedFilter } from '@/web/web/query/types';
-import { formatGroupItemForDisplay } from '@/web/web/query/utils/grouping/format';
 import { normalizeGroupby } from '@/web/web/query/utils/grouping/normalize';
+import { resolveSearchFieldLabel } from '@/web/web/composables/search/useSearchFieldOptions';
 import { buildQueryUpdatePayload } from '@/web/web/query/utils/search/payload';
 import { useFilterPresets } from '@/web/web/composables/search/useFilterPresets';
 import {
@@ -617,10 +617,22 @@ function ensureLockedGroups(
   return next;
 }
 
+/** Chip text uses translated field titles (same as custom filter / menu), not raw props. */
 const groupingSummary = computed(() => {
   const arr = userFacingGroups.value;
   if (!arr.length) return '';
-  return arr.map(x => formatGroupItemForDisplay(x, granLabelMap.value)).join(' > ');
+  return arr
+    .map((x) => {
+      const field = String(x.field || '').trim();
+      if (!field) return '';
+      const title = resolveSearchFieldLabel(store as any, field);
+      const gran = x.granularity
+        ? ` · ${granLabelMap.value[x.granularity as keyof typeof granLabelMap.value] || x.granularity}`
+        : '';
+      return `${title}${gran}`;
+    })
+    .filter(Boolean)
+    .join(' > ');
 });
 const groupingTooltip = computed(() => groupingSummary.value);
 
@@ -960,14 +972,15 @@ const {
 
 const flatGroupOptions = computed(() => {
   const out: Array<{ id: string; label: string }> = [];
+  // Match temporalComboLabel / formatGroupItemForDisplay (`Field · Day`), not `/`.
   const walk = (nodes: any[], prefix = '') => {
     for (const n of nodes || []) {
       const label = String(n.label ?? n.id ?? '');
       const id = String(n.id ?? '');
       if (id && !(n.children && n.children.length)) {
-        out.push({ id, label: prefix ? `${prefix} / ${label}` : label });
+        out.push({ id, label: prefix ? `${prefix} · ${label}` : label });
       }
-      if (n.children?.length) walk(n.children, prefix ? `${prefix} / ${label}` : label);
+      if (n.children?.length) walk(n.children, prefix ? `${prefix} · ${label}` : label);
     }
   };
   walk(groupTreeData.value as any[]);

@@ -7,6 +7,7 @@ import type { PaginationState, OrderByState } from './state';
 import type { GroupBySpec } from './types';
 import { filtersToQuery } from '@/web/web/query/utils/condition/builder';
 import { combinePresentConditions } from '@/web/web/query/utils/condition/absent';
+import { consumeBrowseWithDeleted } from '@/web/web/query/utils/softDeleteScope';
 
 export interface QueryContext {
   shape: 'collection' | 'groups'; // query execution shape
@@ -24,6 +25,8 @@ export interface QueryContext {
     skipPagination?: boolean;
     skipCount?: boolean;
     relationConditionSource?: { model: string; field: string };
+    /** Soft-delete visibility for Browse (and optional plan-level override). */
+    withDeleted?: boolean;
   };
 }
 
@@ -40,6 +43,7 @@ export interface BuildContextOverrides {
     skipPagination?: boolean;
     skipCount?: boolean;
     relationConditionSource?: { model: string; field: string };
+    withDeleted?: boolean;
   };
 }
 
@@ -113,6 +117,15 @@ export function buildSearchOrGroupContext(store: ModelStore<any>, overrides: Bui
 export function buildBrowseContext(store: ModelStore<any>, recordId: string, overrides: BuildContextOverrides = {}): QueryContext {
   // Lock model to store.storeId only
   const baseModel = modelNameFromStoreId(store.storeId);
+  const qs = ((store.state as any)?.queryState || {}) as { softDeleteScope?: string | null };
+  // Always consume the one-shot mark so a later Browse cannot reuse a stale flash.
+  const browseMarked = consumeBrowseWithDeleted(recordId);
+  const optsWithDeleted = overrides.options?.withDeleted === true;
+  const scopeWithDeleted = qs.softDeleteScope === 'withDeleted';
+  const withDeleted = optsWithDeleted || scopeWithDeleted || browseMarked;
+  const browseOptions = withDeleted
+    ? { ...(overrides.options || {}), withDeleted: true as const }
+    : overrides.options;
   return {
     shape: 'collection',
     model: baseModel,
@@ -122,6 +135,7 @@ export function buildBrowseContext(store: ModelStore<any>, recordId: string, ove
     },
     recordId,
     filters: overrides.filters,
+    options: browseOptions,
   };
 }
 

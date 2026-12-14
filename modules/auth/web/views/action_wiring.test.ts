@@ -10,6 +10,7 @@ test('auth view action wiring: defineModelActions yields ids for User', () => {
   expect(userActions.create).toBeTruthy();
   expect(userActions.delete).toBeTruthy();
   expect(userActions.edit).toBeTruthy();
+  expect(userActions.restore).toBe('auth.action.user_restore');
 });
 
 test('auth view action wiring: defineModelActions yields ids for Role', () => {

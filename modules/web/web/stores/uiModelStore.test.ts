@@ -173,6 +173,8 @@ test('createUiModelStore covers helpers, context, and remaining RPC stubs', asyn
     'ReadGroupCount',
     'Delete',
     'DeleteById',
+    'Restore',
+    'RestoreById',
     'GetFieldTranslations',
     'UpdateFieldTranslations',
     'GetFieldCompanyValues',

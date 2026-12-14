@@ -93,6 +93,8 @@
           "UpdateById",
           "Delete",
           "DeleteById",
+          "Restore",
+          "RestoreById",
           "Search",
           "Browse",
           "Count"
@@ -137,7 +139,9 @@
           "Update",
           "UpdateById",
           "Delete",
-          "DeleteById"
+          "DeleteById",
+          "Restore",
+          "RestoreById"
         ],
         "Mode": "allow"
       }
@@ -209,6 +213,8 @@
           "UpdateById",
           "Delete",
           "DeleteById",
+          "Restore",
+          "RestoreById",
           "Search",
           "Browse",
           "Count"

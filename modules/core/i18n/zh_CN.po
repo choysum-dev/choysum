@@ -1,42 +1,42 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/orm/model/model.ts:455
+#: service/orm/model/model.ts:456
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
 msgstr "创建时间"
 
-#: service/orm/model/model.ts:491
+#: service/orm/model/model.ts:492
 msgctxt "core.model.BaseModel.fields"
 msgid "Created By"
 msgstr "创建人"
 
-#: service/orm/model/model.ts:477
+#: service/orm/model/model.ts:478
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted At"
 msgstr "删除时间"
 
-#: service/orm/model/model.ts:519
+#: service/orm/model/model.ts:520
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted By"
 msgstr "删除人"
 
-#: service/orm/model/model.ts:433
+#: service/orm/model/model.ts:434
 msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/orm/metadata/storage.ts:575
+#: service/orm/metadata/storage.ts:599
 msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr "父级路径"
 
-#: service/orm/model/model.ts:466
+#: service/orm/model/model.ts:467
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated At"
 msgstr "更新时间"
 
-#: service/orm/model/model.ts:505
+#: service/orm/model/model.ts:506
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr "更新人"
@@ -86,82 +86,87 @@ msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr "目标模型"
 
-#: service/orm/model/translation_term_base_model.ts:320
+#: service/orm/model/translation_term_base_model.ts:363
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/orm/model/translation_term_base_model.ts:385
+#: service/orm/model/translation_term_base_model.ts:430
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr "注释"
 
-#: service/orm/model/translation_term_base_model.ts:370
+#: service/orm/model/translation_term_base_model.ts:414
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr "类型"
 
-#: service/orm/model/translation_term_base_model.ts:338
+#: service/orm/model/translation_term_base_model.ts:381
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/orm/model/translation_term_base_model.ts:329
+#: service/orm/model/translation_term_base_model.ts:372
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/orm/model/translation_term_base_model.ts:347
+#: service/orm/model/translation_term_base_model.ts:390
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr "作用域"
 
-#: service/orm/model/translation_term_base_model.ts:379
+#: service/orm/model/translation_term_base_model.ts:424
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/orm/model/translation_term_base_model.ts:354
+#: service/orm/model/translation_term_base_model.ts:397
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr "源文"
 
-#: service/orm/model/translation_term_base_model.ts:360
+#: service/orm/model/translation_term_base_model.ts:403
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr "译文"
 
-#: service/orm/model/model.ts:308
+#: service/orm/model/model.ts:309
 msgctxt "service/orm/model/model"
 msgid "current company is required"
 msgstr "需要当前公司"
 
-#: service/orm/model/model.ts:297
+#: service/orm/model/model.ts:298
 msgctxt "service/orm/model/model"
 msgid "current user is required"
 msgstr "需要当前用户"
 
-#: service/orm/model/model_instance.ts:197
+#: service/orm/model/model_instance.ts:209
 msgctxt "service/orm/model/model_instance"
 msgid "Delete failed: Record with Id %s not found or could not be deleted"
 msgstr "删除失败：未找到 Id 为 %s 的记录，或无法删除"
 
-#: service/orm/model/model_instance.ts:238 service/orm/model/model_instance.ts:92
+#: service/orm/model/model_instance.ts:250 service/orm/model/model_instance.ts:96
 msgctxt "service/orm/model/model_instance"
 msgid "Record with Id %s no longer exists"
 msgstr "Id 为 %s 的记录已不存在"
 
-#: service/orm/model/model_read.ts:324
+#: service/orm/model/model_read.ts:409
 msgctxt "service/orm/model/model_read"
 msgid "%s not found"
 msgstr "未找到 %s"
+
+#: service/orm/model/model_restore.ts:40
+msgctxt "service/orm/model/model_restore"
+msgid "Restore is only available on soft-delete models"
+msgstr "仅软删除模型支持恢复"
 
 #: service/orm/model/model_soft_delete_scope.ts:23
 msgctxt "service/orm/model/model_soft_delete_scope"
 msgid "withDeleted and onlyDeleted cannot both be true"
 msgstr "withDeleted 与 onlyDeleted 不能同时为 true"
 
-#: service/orm/model/model_update.ts:667
+#: service/orm/model/model_update.ts:674
 msgctxt "service/orm/model/model_update"
 msgid "Update failed: Record %s not found."
 msgstr "更新失败：未找到记录 %s。"
@@ -176,7 +181,7 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "companyField model is missing ownership field"
 msgstr "companyField 模型缺少 ownership 字段"
 
-#: service/orm/repository/authz/company_scope.ts:242
+#: service/orm/repository/authz/company_scope.ts:243
 msgctxt "service/orm/repository/authz/company_scope"
 msgid "missing ctx.activeCompanyId for company scoped create"
 msgstr "公司范围创建缺少 ctx.activeCompanyId"
@@ -196,17 +201,17 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "ownership field cannot be null on private company-isolated model"
 msgstr "私有公司隔离模型上 ownership 字段不能为空"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:165
+#: service/orm/repository/authz/field_rule_helpers.ts:184
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "failed to fetch field rule spec"
 msgstr "获取字段规则规格失败"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:219
+#: service/orm/repository/authz/field_rule_helpers.ts:237
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "field rule readonly violation"
 msgstr "字段规则只读约束冲突"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:176
+#: service/orm/repository/authz/field_rule_helpers.ts:195
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "invalid field rule spec"
 msgstr "字段规则规格无效"
@@ -226,42 +231,42 @@ msgctxt "service/orm/repository/authz/record_rule"
 msgid "target set violates record rule"
 msgstr "目标集合违反记录规则"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:98
+#: service/orm/repository/authz/record_rule_helpers.ts:96
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "entry record rule allowlist miss"
 msgstr "记录规则白名单未命中"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:133
+#: service/orm/repository/authz/record_rule_helpers.ts:131
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "failed to fetch record rule condition"
 msgstr "获取记录规则条件失败"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:214
+#: service/orm/repository/authz/record_rule_helpers.ts:212
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid JSON in record rule condition"
 msgstr "记录规则条件中的 JSON 无效"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:239
+#: service/orm/repository/authz/record_rule_helpers.ts:237
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid record rule condition shape (type=%s, isArray=%s, preview=%s)"
 msgstr "记录规则条件形状无效（type=%s, isArray=%s, preview=%s）"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:165
+#: service/orm/repository/authz/record_rule_helpers.ts:163
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.activeCompanyId for $companyId token"
 msgstr "$companyId 令牌缺少 ctx.activeCompanyId"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:177
+#: service/orm/repository/authz/record_rule_helpers.ts:175
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.enabledCompanyIds for $companyIds token"
 msgstr "$companyIds 令牌缺少 ctx.enabledCompanyIds"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:263
+#: service/orm/repository/authz/record_rule_helpers.ts:261
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing identity.userId for $userId token"
 msgstr "$userId 令牌缺少 identity.userId"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:277
+#: service/orm/repository/authz/record_rule_helpers.ts:275
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "unknown token in record rule condition"
 msgstr "记录规则条件中存在未知令牌"

@@ -50,8 +50,8 @@ defineModelActions('auth.User', {
 `
 
 	decls, issues := collectUiResourceDecls(sourcePath, source)
-	if len(decls) != 5 {
-		t.Fatalf("collectUiResourceDecls() decl count = %d, want 5", len(decls))
+	if len(decls) != 6 {
+		t.Fatalf("collectUiResourceDecls() decl count = %d, want 6", len(decls))
 	}
 
 	declByID := make(map[string]*parser.UiResourceDecl, len(decls))
@@ -106,6 +106,13 @@ defineModelActions('auth.User', {
 	}
 	if declByID["auth.action.user_delete"] != nil || declByID["auth.action.user_copy"] != nil {
 		t.Fatalf("exclude should skip delete/copy model actions: %#v", declByID)
+	}
+	restoreAction := declByID["auth.action.user_restore"]
+	if restoreAction == nil || restoreAction.Title != "Restore User" {
+		t.Fatalf("unexpected restore model action: %#v", restoreAction)
+	}
+	if len(restoreAction.Requires) != 1 || restoreAction.Requires[0] != "rpc:/auth.User/Restore" {
+		t.Fatalf("unexpected restore model action requires: %#v", restoreAction.Requires)
 	}
 
 	issueCodes := make(map[parser.UiResourceIssueCode]int, len(issues))
@@ -268,8 +275,8 @@ defineModelActions('auth.User', {
 `
 
 	decls, issues := collectUiResourceDecls(sourcePath, source)
-	if len(decls) != 5 {
-		t.Fatalf("collectUiResourceDecls() decl count = %d, want 5", len(decls))
+	if len(decls) != 6 {
+		t.Fatalf("collectUiResourceDecls() decl count = %d, want 6", len(decls))
 	}
 
 	var invalidRoute *parser.UiResourceDecl

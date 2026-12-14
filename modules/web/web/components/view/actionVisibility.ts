@@ -9,7 +9,9 @@ import {
 /**
  * Standard action slots supported by common web views.
  */
-export type ActionIdMap = Partial<Record<'create' | 'edit' | 'delete' | 'copy' | 'refresh', string>>;
+export type ActionIdMap = Partial<
+  Record<'create' | 'edit' | 'delete' | 'copy' | 'restore' | 'refresh', string>
+>;
 
 /**
  * Optional ACL override; when omitted, {@link resolveActionAclChecker} uses ambient.

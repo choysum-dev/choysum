@@ -7,42 +7,42 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/orm/model/model.ts:455
+#: service/orm/model/model.ts:456
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
 msgstr ""
 
-#: service/orm/model/model.ts:491
+#: service/orm/model/model.ts:492
 msgctxt "core.model.BaseModel.fields"
 msgid "Created By"
 msgstr ""
 
-#: service/orm/model/model.ts:477
+#: service/orm/model/model.ts:478
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted At"
 msgstr ""
 
-#: service/orm/model/model.ts:519
+#: service/orm/model/model.ts:520
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted By"
 msgstr ""
 
-#: service/orm/model/model.ts:433
+#: service/orm/model/model.ts:434
 msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/orm/metadata/storage.ts:575
+#: service/orm/metadata/storage.ts:599
 msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr ""
 
-#: service/orm/model/model.ts:466
+#: service/orm/model/model.ts:467
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated At"
 msgstr ""
 
-#: service/orm/model/model.ts:505
+#: service/orm/model/model.ts:506
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr ""
@@ -92,75 +92,80 @@ msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:320
+#: service/orm/model/translation_term_base_model.ts:363
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:385
+#: service/orm/model/translation_term_base_model.ts:430
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:370
+#: service/orm/model/translation_term_base_model.ts:414
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:338
+#: service/orm/model/translation_term_base_model.ts:381
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:329
+#: service/orm/model/translation_term_base_model.ts:372
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:347
+#: service/orm/model/translation_term_base_model.ts:390
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:379
+#: service/orm/model/translation_term_base_model.ts:424
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:354
+#: service/orm/model/translation_term_base_model.ts:397
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:360
+#: service/orm/model/translation_term_base_model.ts:403
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr ""
 
-#: service/orm/model/model.ts:308
+#: service/orm/model/model.ts:309
 msgctxt "service/orm/model/model"
 msgid "current company is required"
 msgstr ""
 
-#: service/orm/model/model.ts:297
+#: service/orm/model/model.ts:298
 msgctxt "service/orm/model/model"
 msgid "current user is required"
 msgstr ""
 
-#: service/orm/model/model_instance.ts:197
+#: service/orm/model/model_instance.ts:209
 msgctxt "service/orm/model/model_instance"
 msgid "Delete failed: Record with Id %s not found or could not be deleted"
 msgstr ""
 
-#: service/orm/model/model_instance.ts:238
-#: service/orm/model/model_instance.ts:92
+#: service/orm/model/model_instance.ts:250
+#: service/orm/model/model_instance.ts:96
 msgctxt "service/orm/model/model_instance"
 msgid "Record with Id %s no longer exists"
 msgstr ""
 
-#: service/orm/model/model_read.ts:324
+#: service/orm/model/model_read.ts:409
 msgctxt "service/orm/model/model_read"
 msgid "%s not found"
+msgstr ""
+
+#: service/orm/model/model_restore.ts:40
+msgctxt "service/orm/model/model_restore"
+msgid "Restore is only available on soft-delete models"
 msgstr ""
 
 #: service/orm/model/model_soft_delete_scope.ts:23
@@ -168,7 +173,7 @@ msgctxt "service/orm/model/model_soft_delete_scope"
 msgid "withDeleted and onlyDeleted cannot both be true"
 msgstr ""
 
-#: service/orm/model/model_update.ts:667
+#: service/orm/model/model_update.ts:674
 msgctxt "service/orm/model/model_update"
 msgid "Update failed: Record %s not found."
 msgstr ""
@@ -183,7 +188,7 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "companyField model is missing ownership field"
 msgstr ""
 
-#: service/orm/repository/authz/company_scope.ts:242
+#: service/orm/repository/authz/company_scope.ts:243
 msgctxt "service/orm/repository/authz/company_scope"
 msgid "missing ctx.activeCompanyId for company scoped create"
 msgstr ""
@@ -203,17 +208,17 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "ownership field cannot be null on private company-isolated model"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:165
+#: service/orm/repository/authz/field_rule_helpers.ts:184
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "failed to fetch field rule spec"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:219
+#: service/orm/repository/authz/field_rule_helpers.ts:237
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "field rule readonly violation"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:176
+#: service/orm/repository/authz/field_rule_helpers.ts:195
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "invalid field rule spec"
 msgstr ""
@@ -235,42 +240,42 @@ msgctxt "service/orm/repository/authz/record_rule"
 msgid "target set violates record rule"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:98
+#: service/orm/repository/authz/record_rule_helpers.ts:96
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "entry record rule allowlist miss"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:133
+#: service/orm/repository/authz/record_rule_helpers.ts:131
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "failed to fetch record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:214
+#: service/orm/repository/authz/record_rule_helpers.ts:212
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid JSON in record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:239
+#: service/orm/repository/authz/record_rule_helpers.ts:237
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid record rule condition shape (type=%s, isArray=%s, preview=%s)"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:165
+#: service/orm/repository/authz/record_rule_helpers.ts:163
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.activeCompanyId for $companyId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:177
+#: service/orm/repository/authz/record_rule_helpers.ts:175
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.enabledCompanyIds for $companyIds token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:263
+#: service/orm/repository/authz/record_rule_helpers.ts:261
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing identity.userId for $userId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:277
+#: service/orm/repository/authz/record_rule_helpers.ts:275
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "unknown token in record rule condition"
 msgstr ""

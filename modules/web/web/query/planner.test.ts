@@ -40,6 +40,12 @@ test('buildPlan: recordId produces browse plan without auxiliary', () => {
   expect(bundle.auxiliary).toEqual([]);
 });
 
+test('buildPlan: browse plan carries withDeleted when context requests it', () => {
+  const bundle = buildPlan(baseCtx({ recordId: 'rec-del', options: { withDeleted: true } }));
+  expect(bundle.main.kind).toBe('browse');
+  expect(bundle.main.params).toEqual({ id: 'rec-del', fields: undefined, withDeleted: true });
+});
+
 test('buildPlan: collection search includes count auxiliary by default', () => {
   const bundle = buildPlan(baseCtx({ filters: { Status: 'open' } }));
   expect(bundle.main.kind).toBe('search');

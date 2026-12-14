@@ -45,13 +45,13 @@ describe('useSearchFieldOptions', () => {
     expect(isFilterableSearchField('Lines', store.metadata.fields.Lines)).toBe(false);
     expect(isFilterableSearchField('PartnerId', store.metadata.fields.PartnerId)).toBe(true);
     expect(isFilterableSearchField('Id', undefined)).toBe(true);
-    expect(isFilterableSearchField('DeletedAt', store.metadata.fields.DeletedAt)).toBe(false);
+    expect(isFilterableSearchField('DeletedAt', store.metadata.fields.DeletedAt)).toBe(true);
     expect(isGroupableSearchField('Lines', store.metadata.fields.Lines)).toBe(false);
     expect(isGroupableSearchField('Status', store.metadata.fields.Status)).toBe(true);
-    expect(isGroupableSearchField('DeletedAt', store.metadata.fields.DeletedAt)).toBe(false);
+    expect(isGroupableSearchField('DeletedAt', store.metadata.fields.DeletedAt)).toBe(true);
 
     const filterable = listSearchFieldOptions(store, isFilterableSearchField);
-    expect(filterable.map(f => f.prop)).toEqual(['Status', 'PartnerId']);
+    expect(filterable.map(f => f.prop)).toEqual(['Status', 'PartnerId', 'DeletedAt']);
     expect(filterable[0]?.label).toBe('状态');
   });
 

@@ -42,7 +42,7 @@ describe('useGroupingOptions field labels', () => {
 
     expect(status?.label).toBe('状态');
     expect(code?.label).toBe('Code');
-    expect(availableGroupFields.value.some(f => f.prop === 'DeletedAt')).toBe(false);
+    expect(availableGroupFields.value.some(f => f.prop === 'DeletedAt')).toBe(true);
 
     const statusNode = groupTreeData.value.find(n => n.id === 'f:Status');
     expect(statusNode?.label).toBe('状态');

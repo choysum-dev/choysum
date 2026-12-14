@@ -312,6 +312,8 @@ export function createUiModelStore(options: CreateUiModelStoreOptions): UiModelS
     ReadGroupCount: unsupported('ReadGroupCount'),
     Delete: unsupported('Delete'),
     DeleteById: unsupported('DeleteById'),
+    Restore: unsupported('Restore'),
+    RestoreById: unsupported('RestoreById'),
     GetFieldTranslations: unsupported('GetFieldTranslations'),
     UpdateFieldTranslations: unsupported('UpdateFieldTranslations'),
     GetFieldCompanyValues: unsupported('GetFieldCompanyValues'),

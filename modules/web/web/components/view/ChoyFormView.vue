@@ -90,10 +90,10 @@ SPDX-License-Identifier: Apache-2.0
       <!-- Display: platform Edit inherits primary soft-primary; domain CTAs use #statusbar-buttons. -->
       <template v-else-if="resolvedShowActions">
         <ChoyAction
-          v-if="viewMode === 'display' && effectiveRecordId && canEdit"
+          v-if="showPrimaryEdit"
           type="button"
           data-testid="form-primary-edit"
-          :action-id="actionIds?.edit"
+          :action-id="resolvedActionIds.edit"
           :can-action="canAction"
           @execute="handleEdit"
         >
@@ -124,7 +124,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="showOverflowNew"
         data-testid="form-overflow-new"
-        :action-id="actionIds?.create"
+        :action-id="resolvedActionIds.create"
         :can-action="canAction"
         @execute="handleCreate"
       >
@@ -134,7 +134,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="showOverflowCopy"
         data-testid="form-overflow-copy"
-        :action-id="actionIds?.copy"
+        :action-id="resolvedActionIds.copy"
         :can-action="canAction"
         @execute="handleCopy"
       >
@@ -145,12 +145,22 @@ SPDX-License-Identifier: Apache-2.0
         v-if="showOverflowDelete"
         data-testid="form-overflow-delete"
         class="text-destructive focus:text-destructive"
-        :action-id="actionIds?.delete"
+        :action-id="resolvedActionIds.delete"
         :can-action="canAction"
         @execute="handleDelete"
       >
         <Trash2 class="size-4" aria-hidden="true" />
         {{ _t('Delete') }}
+      </ChoyAction>
+      <ChoyAction
+        v-if="showOverflowRestore"
+        data-testid="form-overflow-restore"
+        :action-id="resolvedActionIds.restore"
+        :can-action="canAction"
+        @execute="handleRestore"
+      >
+        <Undo2 class="size-4" aria-hidden="true" />
+        {{ _t('Restore') }}
       </ChoyAction>
       <slot name="title-menu" />
       <!-- Match List: separator before platform tools (Reset / Refresh). -->
@@ -315,6 +325,11 @@ import {
   canShowDeclaredAction,
   type ActionIdMap,
 } from '@/web/web/components/view/actionVisibility';
+import {
+  resolveViewActionIds,
+  storeHasDeletedAtField,
+} from '@/web/web/components/view/resolveViewActionIds';
+import { isRecordSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { resolvePageStore, useHostPageTitleInView, useRegisterPageActionTarget } from '@/web/web/composables/usePageContext';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
 import {
@@ -352,7 +367,7 @@ import { runUnlessSessionUnreachable } from './formOfflineSaveGate';
 import ChoyViewOverflowRefreshItem from '@/web/web/components/view/ChoyViewOverflowRefreshItem.vue';
 import ChoyFormPager from '@/web/web/components/view/ChoyFormPager.vue';
 import ChoyViewSwitcher, { type ChoyViewSwitcherOption } from '@/web/web/components/view/ChoyViewSwitcher.vue';
-import { Plus, Pencil, Trash2, Check, X, Copy, RotateCcw } from 'lucide-vue-next';
+import { Plus, Pencil, Trash2, Check, X, Copy, RotateCcw, Undo2 } from 'lucide-vue-next';
 import { useViewTitleOverflow } from '@/web/web/components/view/useViewTitleOverflow';
 import type {
   FormSubmitHandler,
@@ -570,12 +585,19 @@ const { emitCancelable } = useCancelableEmit(emit as any);
 // Section 8: Controller & view context provisioning
 // =============================
 const formRef = ref<HTMLFormElement | null>(null);
+const resolvedActionIds = computed(() =>
+  resolveViewActionIds({
+    actionIds: props.actionIds,
+    modelQualifiedName: modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }),
+    hasDeletedAt: storeHasDeletedAtField(store as { metadata?: { fields?: Record<string, unknown> } }),
+  })
+);
 // Mutating slots are opt-in (empty action id → hidden). Refresh stays ungated by default.
-const canCreate = computed(() => canShowDeclaredAction(props.actionIds?.create, props.canAction));
-const canEdit = computed(() => canShowDeclaredAction(props.actionIds?.edit, props.canAction));
-const canDelete = computed(() => canShowDeclaredAction(props.actionIds?.delete, props.canAction));
-const canCopy = computed(() => canShowDeclaredAction(props.actionIds?.copy, props.canAction));
-const canRefresh = computed(() => canShowAction(props.actionIds?.refresh, props.canAction));
+const canCreate = computed(() => canShowDeclaredAction(resolvedActionIds.value.create, props.canAction));
+const canEdit = computed(() => canShowDeclaredAction(resolvedActionIds.value.edit, props.canAction));
+const canDeleteByAcl = computed(() => canShowDeclaredAction(resolvedActionIds.value.delete, props.canAction));
+const canCopy = computed(() => canShowDeclaredAction(resolvedActionIds.value.copy, props.canAction));
+const canRefresh = computed(() => canShowAction(resolvedActionIds.value.refresh, props.canAction));
 // Form controller.
 const controller = createFormController(store as any);
 const viewMode = computed<ViewMode>(() => {
@@ -946,10 +968,16 @@ const {
   handleRefresh,
   handleCopy,
   handleDelete,
+  handleRestore,
   watchFormIdentity,
 } = useFormViewLifecycle({
   ...lifecycleDeps,
   formModel: () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }) || undefined,
+  allowEnterEdit: () => {
+    const draft = exposedFormData.value as Record<string, unknown> | null;
+    const original = controller.vm.original as Record<string, unknown> | null;
+    return !isRecordSoftDeleted(draft) && !isRecordSoftDeleted(original);
+  },
   get cancelHandler() {
     return props.cancelHandler;
   },
@@ -1130,6 +1158,24 @@ const showOverflowCopy = computed(
     !!effectiveRecordId.value &&
     canCopy.value,
 );
+/** Soft-deleted Form records are read-only until Restore (hide Edit/Delete). */
+const formRecordSoftDeleted = computed(() => {
+  const draft = exposedFormData.value as Record<string, unknown> | null;
+  const original = controller.vm.original as Record<string, unknown> | null;
+  return isRecordSoftDeleted(draft) || isRecordSoftDeleted(original);
+});
+const showPrimaryEdit = computed(
+  () =>
+    viewMode.value === 'display' &&
+    !!effectiveRecordId.value &&
+    canEdit.value &&
+    !formRecordSoftDeleted.value,
+);
+const canDelete = computed(() => canDeleteByAcl.value && !formRecordSoftDeleted.value);
+const canRestoreByAcl = computed(() =>
+  canShowDeclaredAction(resolvedActionIds.value.restore, props.canAction)
+);
+const canRestore = computed(() => canRestoreByAcl.value && formRecordSoftDeleted.value);
 const showOverflowDelete = computed(
   () =>
     !isSettingsPresentation.value &&
@@ -1138,8 +1184,20 @@ const showOverflowDelete = computed(
     !!effectiveRecordId.value &&
     canDelete.value,
 );
+const showOverflowRestore = computed(
+  () =>
+    !isSettingsPresentation.value &&
+    resolvedShowActions.value &&
+    viewMode.value === 'display' &&
+    !!effectiveRecordId.value &&
+    canRestore.value,
+);
 const showFormLifecycleInOverflow = computed(
-  () => showOverflowNew.value || showOverflowCopy.value || showOverflowDelete.value,
+  () =>
+    showOverflowNew.value ||
+    showOverflowCopy.value ||
+    showOverflowDelete.value ||
+    showOverflowRestore.value,
 );
 const { showRefreshInOverflow, showTitleOverflow } = useViewTitleOverflow({
   pageTitleActionsIo,
@@ -1225,7 +1283,8 @@ async function onFormSurfaceRetry(): Promise<void> {
   if (
     (props.viewMode as any) === 'edit' &&
     controller.vm.error != null &&
-    controller.vm.original
+    controller.vm.original &&
+    !formRecordSoftDeleted.value
   ) {
     controller.beginEdit();
   }

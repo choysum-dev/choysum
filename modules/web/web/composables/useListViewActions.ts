@@ -10,9 +10,10 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { createListController } from '@/web/web/controllers/listController';
 import { RELATION_PICKER_CLOSE_KEY } from '@/web/web/components/field/relationPickerContext';
 import { createTranslate } from '@/web/web/i18n';
+import { selectionIncludesSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 
-/** Same scope as ChoyListView so refresh toasts extract into ListView msgctxt. */
-const { _t: _tListRefresh } = createTranslate('web', { scope: 'web/components/view/ListView' });
+/** Same scope as ChoyListView so list action strings extract into ListView msgctxt. */
+const { _t } = createTranslate('web', { scope: 'web/components/view/ListView' });
 
 type ListController = ReturnType<typeof createListController>;
 
@@ -28,13 +29,24 @@ export type UseListViewActionsOpts<T extends BaseModel> = {
   emit: (event: string, payload?: any) => void;
   loadData: () => Promise<void>;
   afterLayoutRecompute: () => Promise<unknown>;
-  _t: (key: string, ...args: any[]) => string;
 };
 
 export function useListViewActions<T extends BaseModel>(opts: UseListViewActionsOpts<T>) {
   const deleteLoading = ref(false);
+  const restoreLoading = ref(false);
   // Search-more / Add-line hosts provide this so Create is not trapped under the picker dialog.
   const closeRelationPicker = inject(RELATION_PICKER_CLOSE_KEY, undefined);
+
+  function selectedIds(): string[] {
+    return (opts.selectedItems.value as any[])
+      .map((r: any) => {
+        if (r?.type === 'record') return r?.record?.Id;
+        if (r?.kind === 'record') return r?.payload?.Id;
+        const rec = r?.payload ?? r?.record ?? r;
+        return rec?.Id;
+      })
+      .filter((id: any) => id != null) as string[];
+  }
 
   async function handleRefresh() {
     const ok = await opts.emitCancelable('before-refresh');
@@ -42,14 +54,14 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
     try {
       await opts.controller.apply();
-      ChoyMessage.success(_tListRefresh('List data refreshed'));
+      ChoyMessage.success(_t('List data refreshed'));
       const total = Number(((opts.store.state as any).result?.total ?? 0) as any) || 0;
       opts.emit('refresh-success', { items: (opts.items.value as any) || [], total });
       await opts.afterLayoutRecompute();
     } catch (e: unknown) {
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'refresh', error: err });
-      ChoyMessage.error(_tListRefresh('Failed to refresh list'));
+      ChoyMessage.error(_t('Failed to refresh list'));
     }
   }
 
@@ -67,29 +79,30 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
 
   async function handleDelete() {
     if (opts.selectedItems.value.length === 0) return;
-    const count = opts.selectedItems.value.length;
-    try {
-      await confirmChoyAction(
-        opts._t('Are you sure you want to delete the selected %s record(s)? This action cannot be undone.', count),
-        opts._t('Confirm delete'),
-        {
-          confirmText: opts._t('Delete'),
-          cancelText: opts._t('Cancel'),
-          destructive: true,
-        }
+    if (selectionIncludesSoftDeleted(opts.selectedItems.value as unknown[])) {
+      const softDeletedWarn = _t(
+        'Selection includes soft-deleted records. Clear deleted rows from the selection before deleting.'
       );
-      const ids = (opts.selectedItems.value as any[])
-        .map((r: any) => {
-          if (r?.type === 'record') return r?.record?.Id;
-          if (r?.kind === 'record') return r?.payload?.Id;
-          const rec = r?.payload ?? r?.record ?? r;
-          return rec?.Id;
-        })
-        .filter((id: any) => id != null) as string[];
+      ChoyMessage.warning(softDeletedWarn);
+      return;
+    }
+    const count = opts.selectedItems.value.length;
+    const deleteConfirmBody = _t(
+      'Are you sure you want to delete the selected %s record(s)? This action cannot be undone.',
+      count
+    );
+    const deleteConfirmTitle = _t('Confirm delete');
+    try {
+      await confirmChoyAction(deleteConfirmBody, deleteConfirmTitle, {
+        confirmText: _t('Delete'),
+        cancelText: _t('Cancel'),
+        destructive: true,
+      });
+      const ids = selectedIds();
 
       // Refuse partial deletes: mixed selections would otherwise delete some rows and clear all.
       if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
-        ChoyMessage.warning(opts._t('Selected records are missing valid IDs'));
+        ChoyMessage.warning(_t('Selected records are missing valid IDs'));
         return;
       }
 
@@ -99,7 +112,7 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
       deleteLoading.value = true;
 
       await opts.store.Delete(['Id', 'in', ids] as QueryCondition<T>);
-      ChoyMessage.success(opts._t('Successfully deleted %s record(s)', ids.length));
+      ChoyMessage.success(_t('Successfully deleted %s record(s)', ids.length));
       opts.selection.clear();
       opts.selectedItems.value = [];
       await opts.loadData();
@@ -108,16 +121,54 @@ export function useListViewActions<T extends BaseModel>(opts: UseListViewActions
       if (e === 'cancel' || e === 'dismiss') return;
       const err = e instanceof Error ? e : new Error(String(e));
       opts.emit('action-error', { action: 'delete', error: err });
-      ChoyMessage.error(opts._t('Delete failed'));
+      ChoyMessage.error(_t('Delete failed'));
     } finally {
       deleteLoading.value = false;
     }
   }
 
+  async function handleRestore() {
+    if (opts.selectedItems.value.length === 0) return;
+    const count = opts.selectedItems.value.length;
+    const restoreConfirmBody = _t('Are you sure you want to restore the selected %s record(s)?', count);
+    const restoreConfirmTitle = _t('Confirm restore');
+    try {
+      await confirmChoyAction(restoreConfirmBody, restoreConfirmTitle, {
+        confirmText: _t('Restore'),
+        cancelText: _t('Cancel'),
+      });
+      const ids = selectedIds();
+      if (ids.length === 0 || ids.length !== opts.selectedItems.value.length) {
+        ChoyMessage.warning(_t('Selected records are missing valid IDs'));
+        return;
+      }
+
+      const ok = await opts.emitCancelable('before-restore', { ids });
+      if (!ok) return;
+
+      restoreLoading.value = true;
+      await opts.store.Restore(['Id', 'in', ids] as QueryCondition<T>);
+      ChoyMessage.success(_t('Successfully restored %s record(s)', ids.length));
+      opts.selection.clear();
+      opts.selectedItems.value = [];
+      await opts.loadData();
+      opts.emit('restore-success', { ids });
+    } catch (e) {
+      if (e === 'cancel' || e === 'dismiss') return;
+      const err = e instanceof Error ? e : new Error(String(e));
+      opts.emit('action-error', { action: 'restore', error: err });
+      ChoyMessage.error(_t('Restore failed'));
+    } finally {
+      restoreLoading.value = false;
+    }
+  }
+
   return {
     deleteLoading,
+    restoreLoading,
     handleRefresh,
     handleCreate,
     handleDelete,
+    handleRestore,
   };
 }
