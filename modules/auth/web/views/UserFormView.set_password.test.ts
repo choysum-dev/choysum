@@ -169,6 +169,7 @@ async function mountUserFormView(options: {
     setup: () => () => h('div', { 'data-stub': 'ChoyFormView' }),
   });
   const mounted = mountApp(UserFormView as any, {
+    reactiveProps: true,
     props: {
       store: options.store,
       recordId: options.recordId,
@@ -334,6 +335,52 @@ test('UserFormView: stale Browse result does not overwrite newer selection', asy
     await flushPromises();
     expect(readShowSetPasswordSlot(ss as Record<string, unknown>)).toBe(true);
   } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+function readHasUsablePassword(ss: Record<string, unknown>): boolean | null {
+  const hp = ss.hasUsablePassword;
+  if (typeof hp === 'object' && hp != null && 'value' in (hp as object)) {
+    return (hp as { value: boolean | null }).value;
+  }
+  return hp as boolean | null;
+}
+
+test('UserFormView: set-password onSuccess updates flag when record still matches', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    closeAllDialogs();
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-onsuccess',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: false }),
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown> & {
+      openSetPasswordDialog: (
+        formData: Record<string, unknown> | undefined,
+        slotRecordId: string | undefined,
+      ) => void;
+    };
+    expect(readHasUsablePassword(ss)).toBe(false);
+    ss.openSetPasswordDialog({ Username: 'ada' }, 'u1');
+    const onSuccess = (
+      useDialogStack().value[0]?.props as { onSuccess?: () => void } | undefined
+    )?.onSuccess;
+    expect(typeof onSuccess).toBe('function');
+    onSuccess?.();
+    expect(readHasUsablePassword(ss)).toBe(true);
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+  } finally {
+    closeAllDialogs();
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyFormView as any);
