@@ -61,7 +61,17 @@ var (
 	newBackendBuilderHook                   = defaultNewBackendBuilder
 	newHarnessServiceHook                   = defaultNewHarnessService
 	newQuickJSAuthenticatorHook             = defaultNewQuickJSAuthenticator
+	newUnitAppInstallerHook                 = defaultNewUnitAppInstaller
+	preflightCoverageHook                   = cov.PreflightInstrumentationPrerequisites
+	unitTestDBTmpDirHook                    = unitTestDBTmpDir
+	setPostgresDatabaseInDSNHook            = setPostgresDatabaseInDSN
+	openPostgresAdminDBHook                 = defaultOpenPostgresAdminDB
 	backendProgressWriter         io.Writer = os.Stderr
+
+	backendAPIRootFromDist  = config.APIRootFromDist
+	backendFilepathAbs      = filepath.Abs
+	backendGrpcDialContext  = grpc.DialContext
+	backendXMLMarshalIndent = xml.MarshalIndent
 )
 
 type backendPrepareHook func(ctx context.Context, testRuntimeScope scope.Scope, repoRoot, app string, coverage bool, jsExec jsexecutor.JsExecutor) (func(), error)
@@ -179,6 +189,14 @@ func defaultNewHarnessService(runtimeScope scope.Scope, name string, jsExec jsex
 
 func defaultNewQuickJSAuthenticator(runtimeScope scope.Scope) (auth.Authenticator, error) {
 	return auth.NewAuthenticator(runtimeScope)
+}
+
+func defaultNewUnitAppInstaller(runtimeScope scope.Scope, jsExec jsexecutor.JsExecutor) unitAppInstaller {
+	return lifecycle.NewService(runtimeScope, jsExec)
+}
+
+func defaultOpenPostgresAdminDB(dsn string) (*gorm.DB, error) {
+	return gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
 }
 
 func shouldSkipTestScanDir(name string) bool {
@@ -374,7 +392,7 @@ func startInProcessGrpcHarness(ctx context.Context, runtimeScope scope.Scope) (*
 		}
 		// Use passthrough resolver to avoid DNS lookup on logical target names.
 		// The actual connection is provided by bufconn.
-		cc, err := grpc.DialContext(
+		cc, err := backendGrpcDialContext(
 			ctx,
 			"passthrough:///bufnet",
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -460,8 +478,9 @@ func startInProcessGrpcHarness(ctx context.Context, runtimeScope scope.Scope) (*
 		}
 	}
 
+	server, listener := h.server, h.listener
 	go func() {
-		_ = h.server.Serve(h.listener)
+		_ = server.Serve(listener)
 	}()
 
 	return h, nil
@@ -563,7 +582,7 @@ func RunOneAppBackendTests(
 		return true, err
 	}
 	if coverage && prepareBackendHook == nil {
-		if err := cov.PreflightInstrumentationPrerequisites(repoRoot); err != nil {
+		if err := preflightCoverageHook(repoRoot); err != nil {
 			return false, err
 		}
 	}
@@ -586,7 +605,7 @@ func RunOneAppBackendTests(
 		if distRoot != "" {
 			// Safe because makeTestScope isolates DistPath under a temp runRoot;
 			// APIRootFromDist is the sibling <runRoot>/api, not developer ~/.choysum/api.
-			apiRoot := filepath.Clean(config.APIRootFromDist(distRoot))
+			apiRoot := filepath.Clean(backendAPIRootFromDist(distRoot))
 			if apiRoot == "." || apiRoot == string(filepath.Separator) {
 				return false, xfmt.Errorf("invalid api root for backend tests: %s", apiRoot)
 			}
@@ -628,7 +647,7 @@ func RunOneAppBackendTests(
 		// Always SkipWebShell for domain shards (do not pull SPA deps). Installing
 		// app "web" itself still runs global web build (web ∈ ModuleOrder).
 		// BE suites seed any needed MetaUiResource rows themselves.
-		moduleLifecycle := lifecycle.NewService(testScope, jsExec)
+		moduleLifecycle := newUnitAppInstallerHook(testScope, jsExec)
 		// Auth backend tests rely on meta gRPC services (Model/Application).
 		// Web backend tests need meta for FieldDefault/AppSetting and authz ModelData seeds.
 		if err := installUnitAppModules(ctx, moduleLifecycle, app); err != nil {
@@ -927,7 +946,7 @@ func listTestFiles(serviceDir string) ([]string, error) {
 			return nil
 		}
 		if strings.HasSuffix(d.Name(), ".test.ts") {
-			abs, err := filepath.Abs(path)
+			abs, err := backendFilepathAbs(path)
 			if err != nil {
 				return err
 			}
@@ -1058,7 +1077,7 @@ func makeTestScope(ctx context.Context, baseScope scope.Scope, app string, dbDia
 	case "sqlite", "":
 		sqlitePath := strings.TrimSpace(dbFile)
 		if sqlitePath == "" {
-			tmpDir, err := unitTestDBTmpDir(ctx, baseOpts.modulesPath, tmpRoot, app)
+			tmpDir, err := unitTestDBTmpDirHook(ctx, baseOpts.modulesPath, tmpRoot, app)
 			if err != nil {
 				_ = os.RemoveAll(runRoot)
 				return nil, func() {}, xfmt.Errorf("resolve tmp dir: %w", err)
@@ -1081,7 +1100,7 @@ func makeTestScope(ctx context.Context, baseScope scope.Scope, app string, dbDia
 			return nil, func() {}, xfmt.Errorf("--db=postgres requires --db-dsn or env CHOYSUM_TEST_POSTGRES_DSN")
 		}
 
-		adminDSN, err := setPostgresDatabaseInDSN(dsn, "postgres")
+		adminDSN, err := setPostgresDatabaseInDSNHook(dsn, "postgres")
 		if err != nil {
 			_ = os.RemoveAll(runRoot)
 			return nil, func() {}, xfmt.Errorf("invalid postgres dsn: %w", err)
@@ -1089,13 +1108,13 @@ func makeTestScope(ctx context.Context, baseScope scope.Scope, app string, dbDia
 
 		// Create a dedicated DB per run for isolation.
 		testDBName := makePostgresTestDBName(app)
-		testDSN, err := setPostgresDatabaseInDSN(dsn, testDBName)
+		testDSN, err := setPostgresDatabaseInDSNHook(dsn, testDBName)
 		if err != nil {
 			_ = os.RemoveAll(runRoot)
 			return nil, func() {}, xfmt.Errorf("invalid postgres dsn: %w", err)
 		}
 
-		adminDB, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
+		adminDB, err := openPostgresAdminDBHook(adminDSN)
 		if err != nil {
 			_ = os.RemoveAll(runRoot)
 			return nil, func() {}, xfmt.Errorf("connect postgres (admin): %w", err)
@@ -1147,8 +1166,12 @@ func makeTestScope(ctx context.Context, baseScope scope.Scope, app string, dbDia
 }
 
 func makePostgresTestDBName(app string) string {
-	// Postgres identifiers are limited to 63 bytes.
-	// We keep a stable prefix and a timestamp suffix for uniqueness.
+	return postgresTestDBNameWithSuffix(app, fmt.Sprintf("%d", time.Now().UnixNano()))
+}
+
+// postgresTestDBNameWithSuffix builds "choysum_test_<app>_<suffix>" within the
+// 63-byte Postgres identifier limit, shortening the app part first.
+func postgresTestDBNameWithSuffix(app string, suffix string) string {
 	safe := strings.ToLower(strings.TrimSpace(app))
 	if safe == "" {
 		safe = "app"
@@ -1169,7 +1192,6 @@ func makePostgresTestDBName(app string) string {
 	if namePart == "" {
 		namePart = "app"
 	}
-	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	base := "choysum_test_" + namePart + "_" + suffix
 	if len(base) <= 63 {
 		return base
@@ -1178,11 +1200,8 @@ func makePostgresTestDBName(app string) string {
 	if over >= len(namePart) {
 		namePart = "app"
 	} else {
-		namePart = namePart[:len(namePart)-over]
-		namePart = strings.Trim(namePart, "_")
-		if namePart == "" {
-			namePart = "app"
-		}
+		// namePart never starts with '_', so the shortened part stays non-empty.
+		namePart = strings.TrimRight(namePart[:len(namePart)-over], "_")
 	}
 	base = "choysum_test_" + namePart + "_" + suffix
 	if len(base) > 63 {
@@ -1272,7 +1291,7 @@ func dropPostgresDatabase(ctx context.Context, adminDSN string, dbName string) e
 	if !strings.HasPrefix(dbName, "choysum_test_") {
 		return xfmt.Errorf("refuse to drop non-test database: %s", dbName)
 	}
-	adminDB, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
+	adminDB, err := openPostgresAdminDBHook(adminDSN)
 	if err != nil {
 		return err
 	}
@@ -1451,7 +1470,7 @@ func writeJUnitIfNeeded(app string, report parsedReport, junitPath string) (bool
 		TestSuites: []junitTestSuite{suite},
 	}
 
-	out, err := xml.MarshalIndent(doc, "", "  ")
+	out, err := backendXMLMarshalIndent(doc, "", "  ")
 	if err != nil {
 		return true, xfmt.Errorf("marshal junit: %w", err)
 	}

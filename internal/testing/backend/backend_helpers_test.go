@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
@@ -24,6 +25,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 )
 
 type testNoopJsEngine struct{}
@@ -1112,4 +1116,473 @@ func TestBuildAppBundleFallbackApplicationWithoutPackageJSON(t *testing.T) {
 	if captured.ApplicationStr != "custom_app" {
 		t.Fatalf("ApplicationStr = %q, want custom_app", captured.ApplicationStr)
 	}
+}
+
+func TestWriteBackendProgressNilWriter(t *testing.T) {
+	prev := backendProgressWriter
+	t.Cleanup(func() { backendProgressWriter = prev })
+	backendProgressWriter = nil
+	writeBackendProgress("# ignored %s\n", "line")
+}
+
+func TestUnitTestRuntimeLogHandlerGuards(t *testing.T) {
+	ctx := context.Background()
+	record := slog.NewRecord(time.Now(), slog.LevelWarn, "msg", 0)
+
+	for name, h := range map[string]*unitTestRuntimeLogHandler{"nil handler": nil, "nil next": {}} {
+		t.Run(name, func(t *testing.T) {
+			if h.Enabled(ctx, slog.LevelError) {
+				t.Fatal("Enabled() = true, want false")
+			}
+			if err := h.Handle(ctx, record); err != nil {
+				t.Fatalf("Handle() = %v, want nil", err)
+			}
+			if got := h.WithAttrs([]slog.Attr{slog.String("k", "v")}); got != slog.Handler(h) {
+				t.Fatalf("WithAttrs() = %#v, want receiver", got)
+			}
+			if got := h.WithGroup("g"); got != slog.Handler(h) {
+				t.Fatalf("WithGroup() = %#v, want receiver", got)
+			}
+		})
+	}
+
+	if shouldDropUnitTestRuntimeRecord(ctx, nil, record) {
+		t.Fatal("shouldDropUnitTestRuntimeRecord(nil next) = true, want false")
+	}
+	if unitTestRuntimeLogger(nil) == nil {
+		t.Fatal("unitTestRuntimeLogger(nil) = nil, want default-backed logger")
+	}
+}
+
+func TestUnitTestRuntimeLogHandlerWithAttrsAndGroup(t *testing.T) {
+	var buf bytes.Buffer
+	baseLogger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	handler := unitTestRuntimeLogger(baseLogger).Handler()
+
+	derived := handler.WithAttrs([]slog.Attr{slog.String("app", "auth")}).WithGroup("grp")
+	if _, ok := derived.(*unitTestRuntimeLogHandler); !ok {
+		t.Fatalf("derived handler type = %T, want *unitTestRuntimeLogHandler", derived)
+	}
+	logger := slog.New(derived)
+
+	logger.Warn("js console message", "console_text", "boom", "emitter", jsConsoleEmitter, "passthrough", true)
+	if got := buf.String(); got != "" {
+		t.Fatalf("expected passthrough js console record dropped through derived handler, got %q", got)
+	}
+
+	logger.Warn("js console message", "emitter", "other", "passthrough", true)
+	got := buf.String()
+	if !strings.Contains(got, "app=auth") || !strings.Contains(got, "grp.emitter=other") {
+		t.Fatalf("expected non-js-console emitter kept with attrs/group, got %q", got)
+	}
+}
+
+func TestBackendTmpDirHelperEdges(t *testing.T) {
+	sysTmp := t.TempDir()
+	t.Setenv("TMPDIR", sysTmp)
+	ctx := context.Background()
+
+	if got, err := backendTmpDir(ctx, "", ""); err != nil || !strings.HasPrefix(got, sysTmp) {
+		t.Fatalf("backendTmpDir with empty tmp root = %q, %v; want under %q", got, err, sysTmp)
+	}
+	if got, err := unitTestDBTmpDir(ctx, "", "", "auth"); err != nil || !strings.HasPrefix(got, sysTmp) {
+		t.Fatalf("unitTestDBTmpDir with empty tmp root = %q, %v; want under %q", got, err, sysTmp)
+	}
+	if got, err := unitTestRunRoot(ctx, "", "", "auth"); err != nil || !strings.HasPrefix(got, sysTmp) {
+		t.Fatalf("unitTestRunRoot with empty tmp root = %q, %v; want under %q", got, err, sysTmp)
+	}
+
+	badCtx := testingpathing.ContextWithTestingRunID(ctx, "a/b")
+	tmpRoot := t.TempDir()
+	if _, err := backendTestsIndexTmpDir(badCtx, "", tmpRoot, "auth"); err == nil {
+		t.Fatal("backendTestsIndexTmpDir with invalid run id: want error")
+	}
+	if _, err := unitTestDBTmpDir(badCtx, "", tmpRoot, "auth"); err == nil {
+		t.Fatal("unitTestDBTmpDir with invalid run id: want error")
+	}
+	if _, err := unitTestRunRoot(badCtx, "", tmpRoot, "auth"); err == nil {
+		t.Fatal("unitTestRunRoot with invalid run id: want error")
+	}
+
+	if got := sanitizeUnitAppToken("\t"); got != "app" {
+		t.Fatalf("sanitizeUnitAppToken(blank) = %q, want app", got)
+	}
+}
+
+func TestResolveOrGenerateTestsEntryPointErrorBranches(t *testing.T) {
+	newScope := func(t *testing.T) (*testStubScope, string) {
+		t.Helper()
+		modulesPath := t.TempDir()
+		serviceRoot := filepath.Join(modulesPath, "auth", "service")
+		if err := os.MkdirAll(serviceRoot, 0o755); err != nil {
+			t.Fatalf("mkdir service root: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(serviceRoot, "one.test.ts"), []byte("test"), 0o644); err != nil {
+			t.Fatalf("write test file: %v", err)
+		}
+		return &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath, TmpPath: filepath.Join(t.TempDir(), "tmp-root")}}, serviceRoot
+	}
+
+	t.Run("walk error is wrapped as scan error", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("permission bits are ignored for root")
+		}
+		runtimeScope, serviceRoot := newScope(t)
+		locked := filepath.Join(serviceRoot, "locked")
+		if err := os.MkdirAll(locked, 0o755); err != nil {
+			t.Fatalf("mkdir locked: %v", err)
+		}
+		if err := os.Chmod(locked, 0o000); err != nil {
+			t.Fatalf("chmod locked: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+
+		_, cleanup, err := resolveOrGenerateTestsEntryPoint(context.Background(), runtimeScope, "auth")
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "scan test files") {
+			t.Fatalf("expected scan test files error, got %v", err)
+		}
+	})
+
+	t.Run("abs path error is wrapped as scan error", func(t *testing.T) {
+		runtimeScope, _ := newScope(t)
+		prev := backendFilepathAbs
+		t.Cleanup(func() { backendFilepathAbs = prev })
+		backendFilepathAbs = func(string) (string, error) { return "", errors.New("abs boom") }
+
+		_, cleanup, err := resolveOrGenerateTestsEntryPoint(context.Background(), runtimeScope, "auth")
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "scan test files") || !strings.Contains(err.Error(), "abs boom") {
+			t.Fatalf("expected wrapped abs error, got %v", err)
+		}
+	})
+
+	t.Run("tests index tmp dir error is wrapped", func(t *testing.T) {
+		runtimeScope, _ := newScope(t)
+		badCtx := testingpathing.ContextWithTestingRunID(context.Background(), "a/b")
+		_, cleanup, err := resolveOrGenerateTestsEntryPoint(badCtx, runtimeScope, "auth")
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "resolve tests index tmp dir") {
+			t.Fatalf("expected tests index tmp dir error, got %v", err)
+		}
+	})
+
+	t.Run("mkdir error is wrapped", func(t *testing.T) {
+		runtimeScope, _ := newScope(t)
+		genDir, err := backendTestsIndexTmpDir(context.Background(), runtimeScope.cfg.ModulesPath, runtimeScope.cfg.TmpPath, "auth")
+		if err != nil {
+			t.Fatalf("backendTestsIndexTmpDir: %v", err)
+		}
+		if err := os.MkdirAll(filepath.Dir(filepath.Dir(genDir)), 0o755); err != nil {
+			t.Fatalf("mkdir backend tmp: %v", err)
+		}
+		if err := os.WriteFile(filepath.Dir(genDir), []byte("file blocks dir"), 0o644); err != nil {
+			t.Fatalf("write blocker: %v", err)
+		}
+
+		_, cleanup, err := resolveOrGenerateTestsEntryPoint(context.Background(), runtimeScope, "auth")
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "mkdir ") {
+			t.Fatalf("expected mkdir error, got %v", err)
+		}
+	})
+
+	t.Run("write error is wrapped", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("permission bits are ignored for root")
+		}
+		runtimeScope, _ := newScope(t)
+		genDir, err := backendTestsIndexTmpDir(context.Background(), runtimeScope.cfg.ModulesPath, runtimeScope.cfg.TmpPath, "auth")
+		if err != nil {
+			t.Fatalf("backendTestsIndexTmpDir: %v", err)
+		}
+		if err := os.MkdirAll(genDir, 0o755); err != nil {
+			t.Fatalf("mkdir gen dir: %v", err)
+		}
+		if err := os.Chmod(genDir, 0o555); err != nil {
+			t.Fatalf("chmod gen dir: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(genDir, 0o755) })
+
+		_, cleanup, err := resolveOrGenerateTestsEntryPoint(context.Background(), runtimeScope, "auth")
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "write generated tests entry") {
+			t.Fatalf("expected write error, got %v", err)
+		}
+	})
+}
+
+func TestPostgresDSNHelperEdges(t *testing.T) {
+	if _, err := setPostgresDatabaseInDSN("postgres://user@[::1/olddb", "newdb"); err == nil {
+		t.Fatal("expected url parse error for malformed URL dsn")
+	}
+
+	got, err := setPostgresDatabaseInDSN("host=localhost stray dbname=olddb", "newdb")
+	if err != nil {
+		t.Fatalf("setPostgresDatabaseInDSN: %v", err)
+	}
+	if got != "host=localhost stray dbname=newdb" {
+		t.Fatalf("setPostgresDatabaseInDSN kept tokens = %q", got)
+	}
+
+	tokens := splitPostgresKVDSN("a=1   b=2 ")
+	if strings.Join(tokens, "|") != "a=1|b=2" {
+		t.Fatalf("splitPostgresKVDSN collapsed spaces = %#v", tokens)
+	}
+}
+
+func TestPostgresTestDBNameWithSuffix(t *testing.T) {
+	cases := []struct {
+		app  string
+		want string
+	}{
+		{app: "  ", want: "choysum_test_app_1"},
+		{app: "---", want: "choysum_test_app_1"},
+		{app: "aé1", want: "choysum_test_a_1_1"},
+	}
+	for _, tc := range cases {
+		if got := postgresTestDBNameWithSuffix(tc.app, "1"); got != tc.want {
+			t.Fatalf("postgresTestDBNameWithSuffix(%q) = %q, want %q", tc.app, got, tc.want)
+		}
+	}
+
+	longSuffix := strings.Repeat("9", 60)
+	got := postgresTestDBNameWithSuffix("auth", longSuffix)
+	if len(got) != 63 || !strings.HasPrefix(got, "choysum_test_app_") {
+		t.Fatalf("long suffix name = %q (len %d), want truncated choysum_test_app_ prefix", got, len(got))
+	}
+
+	got = postgresTestDBNameWithSuffix("abc_"+strings.Repeat("x", 40), "1")
+	if len(got) > 63 || strings.Contains(got, "__") {
+		t.Fatalf("shortened name = %q (len %d)", got, len(got))
+	}
+}
+
+func dryRunPostgresDB(t *testing.T, dryRun bool) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(postgres.Open("host=127.0.0.1 port=1 user=choysum dbname=postgres sslmode=disable connect_timeout=1"), &gorm.Config{
+		DryRun:               dryRun,
+		DisableAutomaticPing: true,
+		Logger:               gormlogger.Default.LogMode(gormlogger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open postgres gorm without ping: %v", err)
+	}
+	return db
+}
+
+func TestDropPostgresDatabaseWithInjectedOpener(t *testing.T) {
+	prev := openPostgresAdminDBHook
+	t.Cleanup(func() { openPostgresAdminDBHook = prev })
+
+	var nilCtx context.Context
+	if err := dropPostgresDatabase(nilCtx, "", "choysum_test_app"); err != nil {
+		t.Fatalf("dropPostgresDatabase(nil ctx, empty dsn) = %v, want nil", err)
+	}
+
+	openPostgresAdminDBHook = func(string) (*gorm.DB, error) { return dryRunPostgresDB(t, true), nil }
+	if err := dropPostgresDatabase(context.Background(), "postgres://admin", "choysum_test_app"); err != nil {
+		t.Fatalf("dropPostgresDatabase(dry run) = %v, want nil", err)
+	}
+
+	openPostgresAdminDBHook = func(string) (*gorm.DB, error) { return nil, errors.New("open boom") }
+	if err := dropPostgresDatabase(context.Background(), "postgres://admin", "choysum_test_app"); err == nil || !strings.Contains(err.Error(), "open boom") {
+		t.Fatalf("dropPostgresDatabase(open error) = %v, want open boom", err)
+	}
+}
+
+func TestMakeTestScopeEdgeBranches(t *testing.T) {
+	const envName = "unitest-backend-edge"
+	scope.Register(envName, func(ctx context.Context, input scope.FactoryInput, logger *slog.Logger) scope.Scope {
+		testInput, _ := input.(testRuntimeScopeInput)
+		return &testStubScope{ctx: ctx, cfg: scopetest.ConfigFromSnapshot(testInput.cfg)}
+	})
+	newBase := func(t *testing.T) *testStubScope {
+		t.Helper()
+		return &testStubScope{ctx: context.Background(), cfg: &config.Config{
+			ModulesPath: filepath.Join(t.TempDir(), "modules"),
+			DistPath:    filepath.Join(t.TempDir(), "dist"),
+			TmpPath:     filepath.Join(t.TempDir(), "tmp-root"),
+			Db:          &config.DbConfig{Dialect: "sqlite", DSN: "file:base.sqlite"},
+			Server:      &config.ServerConfig{Environment: envName},
+		}}
+	}
+
+	t.Run("base scope without config is rejected", func(t *testing.T) {
+		_, cleanup, err := makeTestScope(context.Background(), &testStubScope{ctx: context.Background()}, "auth", "sqlite", "", "", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "invalid base scope") {
+			t.Fatalf("expected invalid base scope, got %v", err)
+		}
+	})
+
+	t.Run("nil context defaults to background", func(t *testing.T) {
+		var nilCtx context.Context
+		childScope, cleanup, err := makeTestScope(nilCtx, newBase(t), "auth", "", "", "", false)
+		if err != nil || childScope == nil {
+			t.Fatalf("makeTestScope(nil ctx) = %v, %v", childScope, err)
+		}
+		cleanup()
+	})
+
+	t.Run("run root resolution error is wrapped", func(t *testing.T) {
+		badCtx := testingpathing.ContextWithTestingRunID(context.Background(), "a/b")
+		_, cleanup, err := makeTestScope(badCtx, newBase(t), "auth", "sqlite", "", "", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "resolve unit run root") {
+			t.Fatalf("expected run root error, got %v", err)
+		}
+	})
+
+	t.Run("isolated dist mkdir error is wrapped", func(t *testing.T) {
+		base := newBase(t)
+		tmpFile := filepath.Join(t.TempDir(), "tmp-file")
+		if err := os.WriteFile(tmpFile, []byte("x"), 0o644); err != nil {
+			t.Fatalf("write tmp file: %v", err)
+		}
+		base.cfg.TmpPath = tmpFile
+		_, cleanup, err := makeTestScope(context.Background(), base, "auth", "sqlite", "", "", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "create isolated dist dir") {
+			t.Fatalf("expected isolated dist mkdir error, got %v", err)
+		}
+	})
+
+	t.Run("sqlite tmp dir error removes run root", func(t *testing.T) {
+		prev := unitTestDBTmpDirHook
+		t.Cleanup(func() { unitTestDBTmpDirHook = prev })
+		unitTestDBTmpDirHook = func(context.Context, string, string, string) (string, error) {
+			return "", errors.New("tmp dir boom")
+		}
+		_, cleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "sqlite", "", "", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "resolve tmp dir") {
+			t.Fatalf("expected sqlite tmp dir error, got %v", err)
+		}
+	})
+
+	t.Run("postgres admin dsn error is wrapped", func(t *testing.T) {
+		_, cleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "postgres", "", "postgres://user@[::1/db", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "invalid postgres dsn") {
+			t.Fatalf("expected invalid postgres dsn error, got %v", err)
+		}
+	})
+
+	t.Run("postgres test dsn error is wrapped", func(t *testing.T) {
+		prev := setPostgresDatabaseInDSNHook
+		t.Cleanup(func() { setPostgresDatabaseInDSNHook = prev })
+		setPostgresDatabaseInDSNHook = func(dsn string, dbName string) (string, error) {
+			if dbName == "postgres" {
+				return prev(dsn, dbName)
+			}
+			return "", errors.New("test dsn boom")
+		}
+		_, cleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "postgres", "", "host=localhost", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "invalid postgres dsn") || !strings.Contains(err.Error(), "test dsn boom") {
+			t.Fatalf("expected test dsn error, got %v", err)
+		}
+	})
+
+	t.Run("postgres create database paths", func(t *testing.T) {
+		prev := openPostgresAdminDBHook
+		t.Cleanup(func() { openPostgresAdminDBHook = prev })
+
+		openPostgresAdminDBHook = func(string) (*gorm.DB, error) { return dryRunPostgresDB(t, false), nil }
+		_, cleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "postgres", "", "host=127.0.0.1 port=1", false)
+		cleanup()
+		if err == nil || !strings.Contains(err.Error(), "create postgres test database") {
+			t.Fatalf("expected create database error, got %v", err)
+		}
+
+		openCalls := 0
+		openPostgresAdminDBHook = func(string) (*gorm.DB, error) {
+			openCalls++
+			return dryRunPostgresDB(t, true), nil
+		}
+		childScope, cleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "postgres", "", "host=127.0.0.1 port=1", false)
+		if err != nil {
+			t.Fatalf("makeTestScope(postgres dry run) error: %v", err)
+		}
+		dbOpts, ok := scope.DatabaseRuntimeOptionsFromScope(childScope)
+		if !ok || dbOpts.Dialect != "postgres" || !strings.Contains(dbOpts.DSN, "dbname=choysum_test_auth_") {
+			t.Fatalf("child db options = %#v ok=%v", dbOpts, ok)
+		}
+		cleanup()
+		if openCalls != 2 {
+			t.Fatalf("expected admin open for create and drop, got %d", openCalls)
+		}
+
+		_, keepCleanup, err := makeTestScope(context.Background(), newBase(t), "auth", "postgres", "", "host=127.0.0.1 port=1", true)
+		if err != nil {
+			t.Fatalf("makeTestScope(postgres keep) error: %v", err)
+		}
+		keepCleanup()
+		if openCalls != 3 {
+			t.Fatalf("expected keep to skip drop, open calls = %d", openCalls)
+		}
+	})
+
+	t.Run("keep with CLI shared home reports retained paths", func(t *testing.T) {
+		t.Setenv(testingpathing.EnvCLITestTMP, filepath.Join(t.TempDir(), "cli-test-tmp"))
+		base := newBase(t)
+		ctx, _, runHome, err := testingpathing.BindCLITestRuntimePaths(context.Background(), filepath.Dir(base.cfg.ModulesPath))
+		if err != nil {
+			t.Fatalf("BindCLITestRuntimePaths: %v", err)
+		}
+		childScope, cleanup, err := makeTestScope(ctx, base, "auth", "sqlite", "", "", true)
+		if err != nil {
+			t.Fatalf("makeTestScope(keep, cli home) error: %v", err)
+		}
+		cleanup()
+		pathOpts, _ := scope.PathsRuntimeOptionsFromScope(childScope)
+		if pathOpts.DefaultChoysumPath != runHome {
+			t.Fatalf("DefaultChoysumPath = %q, want %q", pathOpts.DefaultChoysumPath, runHome)
+		}
+		_ = os.RemoveAll(filepath.Dir(pathOpts.DistPath))
+	})
+}
+
+func TestBuildAppBundleModeAndBuilderFallbacks(t *testing.T) {
+	entry := filepath.Join(t.TempDir(), "entry.ts")
+	if err := os.WriteFile(entry, []byte("export default {};"), 0o644); err != nil {
+		t.Fatalf("write entry file: %v", err)
+	}
+	oldBuilder := newBackendBuilderHook
+	t.Cleanup(func() { newBackendBuilderHook = oldBuilder })
+
+	newScope := func(mode string) *testStubScope {
+		return &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: t.TempDir(), DistPath: t.TempDir(), Compile: &config.CompileConfig{BundleMode: mode}}}
+	}
+
+	t.Run("empty bundle mode defaults to bundle for tests.js", func(t *testing.T) {
+		stub := &bundleStub{}
+		newBackendBuilderHook = func(scope.Scope, jsexecutor.JsExecutor, *meta.Module, string, string, string) any { return stub }
+		if err := buildAppBundle(context.Background(), newScope(""), nil, "auth", "tests.js", "__tests__", entry); err != nil {
+			t.Fatalf("buildAppBundle error: %v", err)
+		}
+		if stub.called != "dir" {
+			t.Fatalf("expected BundleToDirCtx path for default bundle mode, got %q", stub.called)
+		}
+	})
+
+	t.Run("bundler success returns nil", func(t *testing.T) {
+		stub := &bundleStub{}
+		newBackendBuilderHook = func(scope.Scope, jsexecutor.JsExecutor, *meta.Module, string, string, string) any { return stub }
+		if err := buildAppBundle(context.Background(), newScope("application"), nil, "auth", "index.js", "auth", entry); err != nil {
+			t.Fatalf("buildAppBundle error: %v", err)
+		}
+		if stub.called != "bundle" {
+			t.Fatalf("expected Bundle path, got %q", stub.called)
+		}
+	})
+
+	t.Run("builder without Build support is rejected", func(t *testing.T) {
+		newBackendBuilderHook = func(scope.Scope, jsexecutor.JsExecutor, *meta.Module, string, string, string) any { return struct{}{} }
+		err := buildAppBundle(context.Background(), newScope("application"), nil, "auth", "index.js", "auth", entry)
+		if err == nil || !strings.Contains(err.Error(), "does not support Build") {
+			t.Fatalf("expected unsupported Build error, got %v", err)
+		}
+	})
 }

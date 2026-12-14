@@ -5,6 +5,7 @@ package backend
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -152,5 +153,61 @@ func TestWriteTAPAndJUnit(t *testing.T) {
 		if !strings.Contains(xmlText, s) {
 			t.Fatalf("junit output missing %q: %s", s, xmlText)
 		}
+	}
+}
+
+func TestWriteTAPSkipsBlankErrorLines(t *testing.T) {
+	tapPath := filepath.Join(t.TempDir(), "out.tap")
+	f, err := os.Create(tapPath)
+	if err != nil {
+		t.Fatalf("create tap file: %v", err)
+	}
+	writeTAP(f, parsedReport{cases: []parsedCase{{name: "fail", errMsg: "first\n\nsecond", errStack: "frame1\n  \nframe2"}}})
+	if err := f.Close(); err != nil {
+		t.Fatalf("close tap file: %v", err)
+	}
+	raw, err := os.ReadFile(tapPath)
+	if err != nil {
+		t.Fatalf("read tap file: %v", err)
+	}
+	want := "TAP version 13\nnot ok 1 - fail\n# first\n# second\n# frame1\n# frame2\n1..1\n"
+	if string(raw) != want {
+		t.Fatalf("tap output = %q, want %q", raw, want)
+	}
+}
+
+func TestWriteJUnitIfNeededErrorBranches(t *testing.T) {
+	report := parsedReport{total: 1, failed: 1, cases: []parsedCase{{name: "fail"}}}
+
+	t.Run("marshal error", func(t *testing.T) {
+		prev := backendXMLMarshalIndent
+		t.Cleanup(func() { backendXMLMarshalIndent = prev })
+		backendXMLMarshalIndent = func(any, string, string) ([]byte, error) { return nil, errors.New("marshal boom") }
+
+		failed, err := writeJUnitIfNeeded("auth", report, filepath.Join(t.TempDir(), "report.xml"))
+		if !failed || err == nil || !strings.Contains(err.Error(), "marshal junit") {
+			t.Fatalf("expected marshal junit error, failed=%v err=%v", failed, err)
+		}
+	})
+
+	t.Run("mkdir error", func(t *testing.T) {
+		blocker := filepath.Join(t.TempDir(), "blocker")
+		if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+			t.Fatalf("write blocker: %v", err)
+		}
+		failed, err := writeJUnitIfNeeded("auth", report, filepath.Join(blocker, "sub", "report.xml"))
+		if !failed || err == nil || !strings.Contains(err.Error(), "mkdir junit dir") {
+			t.Fatalf("expected mkdir junit dir error, failed=%v err=%v", failed, err)
+		}
+	})
+}
+
+func TestParseReportIgnoresNonNumericCounts(t *testing.T) {
+	report, err := parseReport(map[string]any{"total": "3", "passed": nil, "failed": true})
+	if err != nil {
+		t.Fatalf("parseReport error: %v", err)
+	}
+	if report.total != 0 || report.passed != 0 || report.failed != 0 {
+		t.Fatalf("expected non-numeric counts to parse as zero, got %#v", report)
 	}
 }
