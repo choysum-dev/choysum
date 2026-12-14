@@ -1870,8 +1870,8 @@ const userActions = defineModelActions('auth.User', {
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
-	if len(r.UiResourceDecls) != 4 {
-		t.Fatalf("expected 4 ui resource decls (1 menu + 3 actions), got %d", len(r.UiResourceDecls))
+	if len(r.UiResourceDecls) != 5 {
+		t.Fatalf("expected 5 ui resource decls (1 menu + 4 actions), got %d", len(r.UiResourceDecls))
 	}
 
 	declByID := make(map[string]*parser.UiResourceDecl)
@@ -1890,9 +1890,10 @@ const userActions = defineModelActions('auth.User', {
 		requires []string
 		title    string
 	}{
-		"auth.action.user_create": {requires: []string{"rpc:/auth.User/Create"}, title: "Create User"},
-		"auth.action.user_edit":   {requires: []string{"rpc:/auth.User/Update"}, title: "Edit User"},
-		"auth.action.user_delete": {requires: []string{"rpc:/auth.User/Delete"}, title: "Deactivate User"},
+		"auth.action.user_create":  {requires: []string{"rpc:/auth.User/Create"}, title: "Create User"},
+		"auth.action.user_edit":    {requires: []string{"rpc:/auth.User/Update"}, title: "Edit User"},
+		"auth.action.user_delete":  {requires: []string{"rpc:/auth.User/Delete"}, title: "Deactivate User"},
+		"auth.action.user_restore": {requires: []string{"rpc:/auth.User/Restore"}, title: "Restore User"},
 	}
 	for id, expectedDecl := range expected {
 		decl, ok := declByID[id]
@@ -2347,8 +2348,8 @@ export const userActions = defineModelActions('auth.User', {
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
-	if len(r.UiResourceDecls) != 5 {
-		t.Fatalf("expected 5 ui resource decls (1 menu + 1 route + 3 actions), got %d", len(r.UiResourceDecls))
+	if len(r.UiResourceDecls) != 6 {
+		t.Fatalf("expected 6 ui resource decls (1 menu + 1 route + 4 actions), got %d", len(r.UiResourceDecls))
 	}
 
 	module := &meta.Module{
@@ -2362,8 +2363,8 @@ export const userActions = defineModelActions('auth.User', {
 	if len(warnings) != 0 {
 		t.Fatalf("expected no warnings, got %d", len(warnings))
 	}
-	if len(resources) != 5 {
-		t.Fatalf("expected 5 extracted ui resources (1 menu + 1 route + 3 actions), got %d", len(resources))
+	if len(resources) != 6 {
+		t.Fatalf("expected 6 extracted ui resources (1 menu + 1 route + 4 actions), got %d", len(resources))
 	}
 
 	resourceIDs := []string{}
@@ -2376,8 +2377,8 @@ export const userActions = defineModelActions('auth.User', {
 			actionCount++
 		}
 	}
-	if actionCount != 3 {
-		t.Fatalf("expected 3 action resources, got %d", actionCount)
+	if actionCount != 4 {
+		t.Fatalf("expected 4 action resources, got %d", actionCount)
 	}
 	if !slices.Contains(resourceIDs, "auth.menu.user_list") {
 		t.Fatalf("expected parent menu resource present, got IDs: %v", resourceIDs)
@@ -2385,10 +2386,14 @@ export const userActions = defineModelActions('auth.User', {
 
 	if !slices.Contains(resourceIDs, "auth.action.user_create") ||
 		!slices.Contains(resourceIDs, "auth.action.user_edit") ||
-		!slices.Contains(resourceIDs, "auth.action.user_delete") {
+		!slices.Contains(resourceIDs, "auth.action.user_delete") ||
+		!slices.Contains(resourceIDs, "auth.action.user_restore") {
 		t.Fatalf("unexpected resource IDs: %v", resourceIDs)
 	}
-	if titleByName["auth.action.user_create"] != "Create User" || titleByName["auth.action.user_edit"] != "Edit User" || titleByName["auth.action.user_delete"] != "Deactivate User" {
+	if titleByName["auth.action.user_create"] != "Create User" ||
+		titleByName["auth.action.user_edit"] != "Edit User" ||
+		titleByName["auth.action.user_delete"] != "Deactivate User" ||
+		titleByName["auth.action.user_restore"] != "Restore User" {
 		t.Fatalf("unexpected model action titles: %#v", titleByName)
 	}
 }
@@ -3179,7 +3184,7 @@ export default {
 	mustWrite(filepath.Join(viewsPath, "SessionListView.vue"), `<template><div>list</div></template>
 <script setup lang="ts">
 const listActions = defineModelActions('auth.Session', {
-	exclude: ['create', 'edit', 'delete']
+	exclude: ['create', 'edit', 'delete', 'restore']
 });
 </script>
 `)
@@ -3187,7 +3192,7 @@ const listActions = defineModelActions('auth.Session', {
 	mustWrite(filepath.Join(viewsPath, "SessionFormView.vue"), `<template><div>form</div></template>
 <script setup lang="ts">
 const formActions = defineModelActions('auth.Session', {
-	exclude: ['create', 'edit', 'delete']
+	exclude: ['create', 'edit', 'delete', 'restore']
 });
 </script>
 `)

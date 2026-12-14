@@ -77,6 +77,25 @@ test('resolveViewActionIds: no auto without delete or without DeletedAt', () => 
   ).toBeUndefined();
 });
 
+test('resolveViewActionIds: skips auto when model id cannot derive restore', () => {
+  expect(
+    resolveViewActionIds({
+      actionIds: { delete: 'auth.action.user_delete' },
+      modelQualifiedName: 'auth.',
+      hasDeletedAt: true,
+    }).restore
+  ).toBeUndefined();
+  expect(
+    resolveViewActionIds({
+      actionIds: { delete: 'auth.action.user_delete' },
+      modelQualifiedName: '.User',
+      hasDeletedAt: true,
+    }).restore
+  ).toBeUndefined();
+  expect(deriveModelOpActionId('auth.', 'restore')).toBeUndefined();
+  expect(deriveModelOpActionId('.User', 'restore')).toBeUndefined();
+});
+
 test('storeHasDeletedAtField', () => {
   expect(storeHasDeletedAtField(null)).toBe(false);
   expect(storeHasDeletedAtField({})).toBe(false);

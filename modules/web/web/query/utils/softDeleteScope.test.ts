@@ -135,4 +135,19 @@ test('ensureDeletedAtInFieldSelection merges DeletedAt', () => {
     Id: true,
     DeletedAt: true,
   });
+  // Non-array / non-object selections pass through unchanged.
+  expect(ensureDeletedAtInFieldSelection('Id' as any)).toBe('Id');
+});
+
+test('softDeleteScope edge leaves: non-string field heads, blank groups, unknown ops', () => {
+  expect(conditionMentionsDeletedAt([[42, '=', true] as any])).toBe(false);
+  expect(conditionMentionsDeletedAt({ Foo: 1 } as any)).toBe(false);
+  expect(groupsMentionDeletedAt(['   '])).toBe(false);
+  expect(groupsMentionDeletedAt([{ field: '' }])).toBe(false);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', 'in', ['2024-01-01']] })).toBe(true);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', 'like', '%2024%'] })).toBe(true);
+  expect(isDeletedSideQuery({ condition: ['DeletedAt', 'weird-op', null] })).toBe(true);
+  expect(isDeletedSideQuery({ condition: { Or: [['DeletedAt', 'is not', null]] } })).toBe(true);
+  expect(isRecordSoftDeleted({ type: 'record', record: null })).toBe(false);
+  expect(isRecordSoftDeleted({ payload: { Id: '1', DeletedAt: 'x' } })).toBe(true);
 });

@@ -55,7 +55,11 @@ export class RestoreOperations {
   ): Promise<number> {
     RestoreOperations.assertSoftDeleteEnabled(ModelCtor);
     const repository = RestoreOperations.resolveRepository(ModelCtor);
-    const result = await repository.update({ DeletedAt: null }, condition as unknown);
+    // Clear both markers; repository applyOnUpdate also clears DeletedUid when DeletedAt is null.
+    const result = await repository.update(
+      { DeletedAt: null, DeletedUid: null },
+      condition as unknown
+    );
     return Array.isArray(result) ? result.length : 0;
   }
 

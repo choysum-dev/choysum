@@ -20,6 +20,7 @@ function mountListActions(opts?: {
   selectedItems?: any[];
   applyImpl?: () => Promise<void>;
   deleteImpl?: () => Promise<void>;
+  restoreImpl?: () => Promise<void>;
 }) {
   const { router } = createFeStubRouter({
     route: { path: '/list', fullPath: '/list', params: {}, query: {}, meta: {} },
@@ -30,6 +31,7 @@ function mountListActions(opts?: {
   const store = {
     state: { result: { total: 2 } },
     Delete: fnRecorder(opts?.deleteImpl ?? (async () => {})),
+    Restore: fnRecorder((opts as { restoreImpl?: () => Promise<void> } | undefined)?.restoreImpl ?? (async () => {})),
   };
   const controller = {
     apply: fnRecorder(opts?.applyImpl ?? (async () => {})),
@@ -216,6 +218,87 @@ describe('useListViewActions', () => {
     expect(m.emit.calls.some(c => c[0] === 'action-error' && (c[1] as any)?.action === 'delete')).toBe(true);
     expect((ChoyMessage.error as any).calls.length).toBe(1);
     expect(m.api().deleteLoading.value).toBe(false);
+    m.unmount();
+  });
+
+  test('handleDelete warns when selection includes soft-deleted rows', async () => {
+    const m = mountListActions({
+      selectedItems: [
+        { Id: 'live' },
+        { Id: 'gone', DeletedAt: '2024-01-01T00:00:00.000Z' },
+      ],
+    });
+    await m.api().handleDelete();
+    expect(m.store.Delete.calls.length).toBe(0);
+    expect((ChoyMessage.warning as any).calls.length).toBe(1);
+    m.unmount();
+  });
+
+  test('handleRestore empty selection is no-op', async () => {
+    const m = mountListActions({ selectedItems: [] });
+    await m.api().handleRestore();
+    expect((m.store as any).Restore.calls.length).toBe(0);
+    m.unmount();
+  });
+
+  test('handleRestore cancel/dismiss and missing ids warning', async () => {
+    const m = mountListActions({ selectedItems: [{ Name: 'no-id' }] });
+    const pending = m.api().handleRestore();
+    resolveConfirmChoy('dismiss');
+    await pending;
+
+    const pending2 = m.api().handleRestore();
+    resolveConfirmChoy('cancel');
+    await pending2;
+
+    const pending3 = m.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await pending3;
+    expect((ChoyMessage.warning as any).calls.length).toBe(1);
+    m.unmount();
+  });
+
+  test('handleRestore maps selection shapes and succeeds', async () => {
+    const m = mountListActions({
+      selectedItems: [
+        { type: 'record', record: { Id: 'r1', DeletedAt: '2024-01-01T00:00:00.000Z' } },
+        { kind: 'record', payload: { Id: 'r2', DeletedAt: '2024-01-01T00:00:00.000Z' } },
+        { Id: 'r3', DeletedAt: '2024-01-01T00:00:00.000Z' },
+      ],
+    });
+    m.emitCancelable.mockImplementation(async () => false);
+    let pending = m.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await pending;
+    expect((m.store as any).Restore.calls.length).toBe(0);
+
+    m.emitCancelable.mockImplementation(async () => true);
+    pending = m.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await pending;
+    expect((m.store as any).Restore.calls.length).toBe(1);
+    expect(m.selection.clear.calls.length).toBe(1);
+    expect(m.loadData.calls.length).toBe(1);
+    expect(m.emit.calls.some(c => c[0] === 'restore-success')).toBe(true);
+    expect((ChoyMessage.success as any).calls.length).toBeGreaterThan(0);
+    m.unmount();
+  });
+
+  test('handleRestore failure emits action-error', async () => {
+    const m = mountListActions({
+      selectedItems: [{ Id: 'x', DeletedAt: '2024-01-01T00:00:00.000Z' }],
+      restoreImpl: async () => {
+        throw new Error('restore boom');
+      },
+    });
+    const pending = m.api().handleRestore();
+    resolveConfirmChoy('confirm');
+    await pending;
+    expect(m.emit.calls.some(c => c[0] === 'action-error' && (c[1] as any)?.action === 'restore')).toBe(
+      true
+    );
+    expect((ChoyMessage.error as any).calls.length).toBe(1);
+    expect(m.api().restoreLoading.value).toBe(false);
     m.unmount();
   });
 });

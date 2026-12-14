@@ -349,6 +349,7 @@ import {
   resolveViewActionIds,
   storeHasDeletedAtField,
 } from '@/web/web/components/view/resolveViewActionIds';
+import { resolveListSoftDeleteActionFlags } from '@/web/web/components/view/listSoftDeleteActionFlags';
 import { selectionIncludesSoftDeleted } from '@/web/web/query/utils/softDeleteScope';
 import { createTranslate } from '@/web/web/i18n';
 import { FIELD_ERROR_SPACE_KEY } from '@/web/web/composables/fieldErrorSpace';
@@ -807,22 +808,20 @@ const listDeletedSideQuery = computed(() => {
   const qs = ((store.state as any)?.queryState || {}) as { deletedSideQuery?: boolean };
   return !!qs.deletedSideQuery;
 });
-/** ACL + deleted-side query + mixed soft-deleted selection. */
-const canDelete = computed(() => {
-  if (!canDeleteByAcl.value) return false;
-  if (listDeletedSideQuery.value) return false;
-  if (selectionIncludesSoftDeleted(selectedItems.value as unknown[])) return false;
-  return true;
-});
 const canRestoreByAcl = computed(() =>
   canShowDeclaredAction(resolvedActionIds.value.restore, props.canAction)
 );
-/** Restore on deleted-side lists (or mixed selection containing soft-deleted rows). */
-const canRestore = computed(() => {
-  if (!canRestoreByAcl.value) return false;
-  if (listDeletedSideQuery.value) return true;
-  return selectionIncludesSoftDeleted(selectedItems.value as unknown[]);
-});
+/** ACL + deleted-side query + mixed soft-deleted selection. */
+const listSoftDeleteActionFlags = computed(() =>
+  resolveListSoftDeleteActionFlags({
+    canDeleteByAcl: canDeleteByAcl.value,
+    canRestoreByAcl: canRestoreByAcl.value,
+    deletedSideQuery: listDeletedSideQuery.value,
+    selectionIncludesSoftDeleted: selectionIncludesSoftDeleted(selectedItems.value as unknown[]),
+  })
+);
+const canDelete = computed(() => listSoftDeleteActionFlags.value.canDelete);
+const canRestore = computed(() => listSoftDeleteActionFlags.value.canRestore);
 
 function clearSelection() {
   selection.clear();

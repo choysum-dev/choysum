@@ -11,6 +11,7 @@ const recordActions = [
   'sandbox.action.sandbox_record_create',
   'sandbox.action.sandbox_record_edit',
   'sandbox.action.sandbox_record_delete',
+  'sandbox.action.sandbox_record_restore',
   'sandbox.action.sandbox_record_copy',
   'sandbox.action.sandbox_record_open_detail',
 ];
@@ -19,6 +20,7 @@ const tagActions = [
   'sandbox.action.sandbox_tag_create',
   'sandbox.action.sandbox_tag_edit',
   'sandbox.action.sandbox_tag_delete',
+  'sandbox.action.sandbox_tag_restore',
   'sandbox.action.sandbox_tag_copy',
 ];
 
@@ -52,6 +54,7 @@ test('sandbox resource wiring: shared sandbox_record_actions matches route actio
   expect(sandboxRecordActions.edit).toBe('sandbox.action.sandbox_record_edit');
   expect(sandboxRecordActions.copy).toBe('sandbox.action.sandbox_record_copy');
   expect(sandboxRecordActions.delete).toBe('sandbox.action.sandbox_record_delete');
+  expect(sandboxRecordActions.restore).toBe('sandbox.action.sandbox_record_restore');
 });
 
 test('sandbox resource wiring: shared sandbox_tag_actions matches route actions', () => {
@@ -59,6 +62,7 @@ test('sandbox resource wiring: shared sandbox_tag_actions matches route actions'
   expect(sandboxTagActions.edit).toBe('sandbox.action.sandbox_tag_edit');
   expect(sandboxTagActions.copy).toBe('sandbox.action.sandbox_tag_copy');
   expect(sandboxTagActions.delete).toBe('sandbox.action.sandbox_tag_delete');
+  expect(sandboxTagActions.restore).toBe('sandbox.action.sandbox_tag_restore');
 });
 
 test('sandbox resource wiring: list/kanban/chart routes expose view switcher meta', () => {

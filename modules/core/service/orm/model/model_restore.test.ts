@@ -10,13 +10,13 @@ import { ChoysumError, GrpcCode } from '@/core/service/error';
 
 @Model('RestoreOpsSoft', { application: 'core' })
 class RestoreOpsSoft extends BaseModel {
-  @Field({ type: 'Char' })
+  @Field({ type: 'varchar', size: 64 })
   Name!: string;
 }
 
 @Model('RestoreOpsHard', { application: 'core', softDelete: false })
 class RestoreOpsHard extends BaseModel {
-  @Field({ type: 'Char' })
+  @Field({ type: 'varchar', size: 64 })
   Name!: string;
 }
 
@@ -45,7 +45,10 @@ test('Restore updates DeletedAt null under onlyDeleted repository', async () => 
     );
     expect(count).toBe(2);
     expect(calls.update).toEqual([
-      { vals: { DeletedAt: null }, condition: ['Id', 'in', ['r1', 'r2']] },
+      {
+        vals: { DeletedAt: null, DeletedUid: null },
+        condition: ['Id', 'in', ['r1', 'r2']],
+      },
     ]);
   } finally {
     RepositoryFactory.setRepository(RestoreOpsSoft as any, null as any);

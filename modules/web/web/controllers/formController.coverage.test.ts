@@ -90,3 +90,71 @@ test('formController > remove runs under control loading and clears the record',
   expect(controller.vm.original).toBeNull();
   expect(controller.vm.draft).toBeNull();
 });
+
+test('formController > restore calls RestoreById then beginDisplay', async () => {
+  const RestoreById = asyncFnRecorder(async () => 1);
+  let flashPayload: Record<string, unknown> = {
+    Id: 'rst-1',
+    Name: 'gone',
+    DeletedAt: '2024-01-01T00:00:00.000Z',
+  };
+  const store = {
+    fullModelName: 'demo.Widget',
+    storeId: 'demo.Widget',
+    metadata: { fields: { Name: { type: 'varchar' }, DeletedAt: { type: 'datetime' } } },
+    state: {},
+    getContext: () => ({}),
+    RestoreById,
+  } as any;
+
+  const controller = createFormController(store, {
+    exportFieldSelection: (() => ['Name', 'DeletedAt']) as any,
+    flashRead: (() => flashPayload) as any,
+  });
+  await controller.beginDisplay('rst-1');
+  expect(controller.vm.original).toMatchObject({ Id: 'rst-1', DeletedAt: '2024-01-01T00:00:00.000Z' });
+
+  flashPayload = { Id: 'rst-1', Name: 'alive', DeletedAt: null };
+  const res = await controller.restore();
+  expect(RestoreById.calls.length).toBe(1);
+  expect(RestoreById.calls[0]?.[0]).toBe('rst-1');
+  expect(res).toBe(1);
+  expect(controller.vm.original).toMatchObject({ Id: 'rst-1', Name: 'alive', DeletedAt: null });
+  expect(controller.vm.loading).toBe(false);
+});
+
+test('formController > restore no-ops without original Id and surfaces RestoreById errors', async () => {
+  const RestoreById = asyncFnRecorder(async () => {
+    throw new Error('restore denied');
+  });
+  const store = {
+    fullModelName: 'demo.Widget',
+    storeId: 'demo.Widget',
+    metadata: { fields: { Name: { type: 'varchar' } } },
+    state: {},
+    getContext: () => ({}),
+    RestoreById,
+  } as any;
+
+  const empty = createFormController(store, {
+    exportFieldSelection: (() => ['Name']) as any,
+  });
+  expect(await empty.restore()).toBeNull();
+  expect(RestoreById.calls.length).toBe(0);
+
+  const controller = createFormController(store, {
+    exportFieldSelection: (() => ['Name']) as any,
+    flashRead: (() => ({ Id: 'bad-1', Name: 'x' })) as any,
+  });
+  await controller.beginDisplay('bad-1');
+  let err: unknown;
+  try {
+    await controller.restore();
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof Error).toBe(true);
+  expect((err as Error).message).toBe('restore denied');
+  expect(controller.vm.error).toBe(err);
+  expect(controller.vm.loading).toBe(false);
+});
