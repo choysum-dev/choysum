@@ -76,6 +76,8 @@ export type UseFormViewLifecycleOpts<T extends BaseModel> = {
    * model's detail does not Browse the foreign id on this store.
    */
   formModel?: () => string | undefined;
+  /** When false, Edit / auto-enter-edit are no-ops (e.g. soft-deleted display). */
+  allowEnterEdit?: () => boolean;
 };
 
 function normalizeRecordId(raw: unknown): string | undefined {
@@ -254,7 +256,12 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
     initializeSeq += 1;
   }
 
+  function canEnterEdit(): boolean {
+    return opts.allowEnterEdit?.() !== false;
+  }
+
   function handleEdit() {
+    if (!canEnterEdit()) return;
     opts.controller.beginEdit();
     opts.onchangeCtrl.reset();
     opts.resetOnchangeAgg();
@@ -488,7 +495,9 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
           return;
         }
         await initializeForm();
-        if ((opts.identity.viewMode as any) === 'edit') opts.controller.beginEdit();
+        if ((opts.identity.viewMode as any) === 'edit' && canEnterEdit()) {
+          opts.controller.beginEdit();
+        }
         onAfterInit?.();
       },
       { immediate: true, flush: 'sync' }

@@ -89,6 +89,7 @@ type MountOpts = {
   cancelHandler?: () => void | Promise<void>;
   /** When set, foreign route.meta.model must not trigger Browse. */
   formModel?: string;
+  allowEnterEdit?: () => boolean;
 };
 
 function mountLifecycle(opts: MountOpts = {}) {
@@ -144,6 +145,7 @@ function mountLifecycle(opts: MountOpts = {}) {
         _t: (k: string) => k,
         cancelHandler: opts.cancelHandler,
         formModel: opts.formModel ? () => opts.formModel : undefined,
+        allowEnterEdit: opts.allowEnterEdit,
       });
       if (opts.watchIdentity !== false) {
         api.watchFormIdentity(opts.onAfterInit);
@@ -443,6 +445,25 @@ describe('useFormViewLifecycle', () => {
     expect(m.onchangeCtrl.reset.calls.length).toBe(1);
     expect(m.emit.calls.some(c => c[0] === 'mode-change' && (c[1] as any)?.mode === 'edit')).toBe(true);
     m.unmount();
+  });
+
+  test('handleEdit and identity edit no-op when allowEnterEdit is false', async () => {
+    const m = mountLifecycle({
+      watchIdentity: false,
+      allowEnterEdit: () => false,
+    });
+    m.api().handleEdit();
+    expect(m.controller.beginEdit.calls.length).toBe(0);
+    m.unmount();
+
+    const blocked = mountLifecycle({
+      onAfterInit: () => {},
+      identity: { viewMode: 'edit' },
+      allowEnterEdit: () => false,
+    });
+    await flushPromises();
+    expect(blocked.controller.beginEdit.calls.length).toBe(0);
+    blocked.unmount();
   });
 
   test('handleCancel prefers cancelHandler over router.back', async () => {

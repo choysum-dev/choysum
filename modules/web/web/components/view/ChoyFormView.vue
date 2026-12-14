@@ -90,7 +90,7 @@ SPDX-License-Identifier: Apache-2.0
       <!-- Display: platform Edit inherits primary soft-primary; domain CTAs use #statusbar-buttons. -->
       <template v-else-if="resolvedShowActions">
         <ChoyAction
-          v-if="viewMode === 'display' && effectiveRecordId && canEdit"
+          v-if="showPrimaryEdit"
           type="button"
           data-testid="form-primary-edit"
           :action-id="actionIds?.edit"
@@ -962,6 +962,11 @@ const {
 } = useFormViewLifecycle({
   ...lifecycleDeps,
   formModel: () => modelRouteKeyFromStore(store as { fullModelName?: string; modelName?: string }) || undefined,
+  allowEnterEdit: () => {
+    const draft = exposedFormData.value as Record<string, unknown> | null;
+    const original = controller.vm.original as Record<string, unknown> | null;
+    return !isRecordSoftDeleted(draft) && !isRecordSoftDeleted(original);
+  },
   get cancelHandler() {
     return props.cancelHandler;
   },
@@ -1142,12 +1147,19 @@ const showOverflowCopy = computed(
     !!effectiveRecordId.value &&
     canCopy.value,
 );
-/** Soft-deleted Form records hide Delete (Restore swaps in later). */
+/** Soft-deleted Form records are read-only until Restore (hide Edit/Delete). */
 const formRecordSoftDeleted = computed(() => {
   const draft = exposedFormData.value as Record<string, unknown> | null;
   const original = controller.vm.original as Record<string, unknown> | null;
   return isRecordSoftDeleted(draft) || isRecordSoftDeleted(original);
 });
+const showPrimaryEdit = computed(
+  () =>
+    viewMode.value === 'display' &&
+    !!effectiveRecordId.value &&
+    canEdit.value &&
+    !formRecordSoftDeleted.value,
+);
 const canDelete = computed(() => canDeleteByAcl.value && !formRecordSoftDeleted.value);
 const canRestoreByAcl = computed(() =>
   canShowDeclaredAction(props.actionIds?.restore, props.canAction)
@@ -1260,7 +1272,8 @@ async function onFormSurfaceRetry(): Promise<void> {
   if (
     (props.viewMode as any) === 'edit' &&
     controller.vm.error != null &&
-    controller.vm.original
+    controller.vm.original &&
+    !formRecordSoftDeleted.value
   ) {
     controller.beginEdit();
   }
