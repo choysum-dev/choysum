@@ -244,6 +244,29 @@ test('UserFormView: create mode skips password provision lookup', async () => {
   }
 });
 
+test('UserFormView: missing HasUsablePassword keeps set-password CTA hidden', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-missing-flag',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => ({ Id: 'u1', Username: 'ada' }),
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('UserFormView: openSetPasswordDialog no-ops without id or username', async () => {
   let mounted: MountAppResult | null = null;
   try {
@@ -275,7 +298,7 @@ test('UserFormView: openSetPasswordDialog no-ops without id or username', async 
 });
 
 test('UserFormView: stale Browse result does not overwrite newer selection', async () => {
-  let resolveFirst: ((row: unknown) => void) | null = null;
+  let resolveFirst: ((row: unknown) => void) | undefined;
   let call = 0;
   let mounted: MountAppResult | null = null;
   try {
@@ -304,7 +327,9 @@ test('UserFormView: stale Browse result does not overwrite newer selection', asy
     void ss.refreshPasswordProvisionFlag();
     const second = ss.refreshPasswordProvisionFlag();
     await flushPromises();
-    resolveFirst?.({ Id: 'u1', Username: 'stale', HasUsablePassword: true });
+    if (resolveFirst) {
+      resolveFirst({ Id: 'u1', Username: 'stale', HasUsablePassword: true });
+    }
     await second;
     await flushPromises();
     expect(readShowSetPasswordSlot(ss as Record<string, unknown>)).toBe(true);
