@@ -8,6 +8,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 )
 
+// newConfigSnapshot builds a config snapshot; overridden in tests for nil-snap branches.
+var newConfigSnapshot = snapshot.New
+
 type runtimeScopeInputOptions struct {
 	ModulesPath           string
 	DistPath              string
@@ -153,7 +156,7 @@ func cloneRuntimeScopeAuthConfig(authCfg *config.AuthConfig) *config.AuthConfig 
 	if authCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Auth: authCfg})
+	snap := newConfigSnapshot(&config.Config{Auth: authCfg})
 	if snap == nil {
 		return nil
 	}
@@ -164,7 +167,7 @@ func cloneRuntimeScopeServerConfig(serverCfg *config.ServerConfig) *config.Serve
 	if serverCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Server: serverCfg})
+	snap := newConfigSnapshot(&config.Config{Server: serverCfg})
 	if snap == nil {
 		return nil
 	}
@@ -175,7 +178,7 @@ func cloneRuntimeScopeTaskConfig(taskCfg *config.TaskConfig) *config.TaskConfig 
 	if taskCfg == nil {
 		return nil
 	}
-	snap := snapshot.New(&config.Config{Task: taskCfg})
+	snap := newConfigSnapshot(&config.Config{Task: taskCfg})
 	if snap == nil {
 		return nil
 	}
@@ -183,7 +186,7 @@ func cloneRuntimeScopeTaskConfig(taskCfg *config.TaskConfig) *config.TaskConfig 
 }
 
 func cloneRuntimeScopeFrontendEnv(frontendEnv map[string]any) map[string]any {
-	snap := snapshot.New(&config.Config{FrontendEnv: frontendEnv})
+	snap := newConfigSnapshot(&config.Config{FrontendEnv: frontendEnv})
 	if snap == nil {
 		return nil
 	}
@@ -191,7 +194,7 @@ func cloneRuntimeScopeFrontendEnv(frontendEnv map[string]any) map[string]any {
 }
 
 func cloneRuntimeScopeBackendEnv(backendEnv map[string]any) map[string]any {
-	snap := snapshot.New(&config.Config{BackendEnv: backendEnv})
+	snap := newConfigSnapshot(&config.Config{BackendEnv: backendEnv})
 	if snap == nil {
 		return nil
 	}
