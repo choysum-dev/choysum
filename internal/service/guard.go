@@ -327,7 +327,11 @@ func (g serviceGuard) checkMethodAccess(ctx context.Context, runtimeScope scope.
 			Id:      fmt.Sprintf("%s:acl", trace.SpanFromContext(ctx).SpanContext().SpanID().String()),
 			Service: "auth.User.CheckMethodAccess",
 			Context: jsCtx,
-			Args:    []any{companyID, fullMethod},
+			// Single Req envelope (CompanyId + ServiceFullName); matches auth.User.CheckMethodAccess.
+			Args: []any{map[string]any{
+				"CompanyId":        companyID,
+				"ServiceFullName":  fullMethod,
+			}},
 		}
 		aclResp, err := g.jsExecutor.Execute(execCtx, aclReq)
 		if err != nil {
