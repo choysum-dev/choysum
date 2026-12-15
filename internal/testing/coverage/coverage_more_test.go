@@ -628,6 +628,22 @@ func TestRelativizeAndRenderHelpers(t *testing.T) {
 	if got := relativizeCoveragePath("", "/abs/x.ts"); got != "/abs/x.ts" {
 		t.Fatalf("abs fallback = %q", got)
 	}
+	// Temp workspace mirror (BE coverage): not under repoRoot, but under .../modules/.
+	tmpMirror := "/var/folders/xx/choysum-testing/testing/hash/choysum/modules/audit/service/error.ts"
+	if got := relativizeCoveragePath("/Users/dev/choysum", tmpMirror); got != "modules/audit/service/error.ts" {
+		t.Fatalf("temp modules mirror = %q", got)
+	}
+	if got := relativizeCoveragePath("/repo", "modules/core/service/i18n.ts"); got != "modules/core/service/i18n.ts" {
+		t.Fatalf("already relative modules path = %q", got)
+	}
+	// Nested absolute path that embeds the real checkout modules tree (FE SFC style).
+	sfc := "/tmp/fe/sfc-style:/Users/dev/choysum/modules/web/web/pages/Home.vue"
+	if got := relativizeCoveragePath("/Users/dev/choysum", sfc); got != "modules/web/web/pages/Home.vue" {
+		t.Fatalf("embedded modules path = %q", got)
+	}
+	if got := coveragePathUnderModules("/tmp/home/generated/service/audit/index.ts"); got != "" {
+		t.Fatalf("generated path should not map to modules, got %q", got)
+	}
 	stats := []fileCoverageStats{{
 		Path:       "a.ts",
 		Statements: hitCount{Covered: 1, Total: 2},

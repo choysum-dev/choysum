@@ -487,7 +487,28 @@ func relativizeCoveragePath(repoRoot, path string) string {
 			return strings.ReplaceAll(rel, "\\", "/")
 		}
 	}
+	// BE unit coverage often keys Istanbul paths under a temp workspace mirror
+	// (.../choysum-testing/.../choysum/modules/<app>/service/...), which is not
+	// under the checkout repoRoot. Map those to repo-relative modules/… so
+	// Codecov can match GitHub tree paths (same as FE remaps).
+	if mapped := coveragePathUnderModules(path); mapped != "" {
+		return mapped
+	}
 	return path
+}
+
+// coveragePathUnderModules returns a repo-relative modules/... path when path
+// points into a modules tree outside repoRoot (temp workspace, nested mirrors).
+func coveragePathUnderModules(path string) string {
+	path = strings.ReplaceAll(path, "\\", "/")
+	if strings.HasPrefix(path, "modules/") {
+		return path
+	}
+	const marker = "/modules/"
+	if i := strings.Index(path, marker); i >= 0 {
+		return path[i+1:]
+	}
+	return ""
 }
 
 type sourceLineRef struct {
