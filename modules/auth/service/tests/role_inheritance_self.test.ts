@@ -59,31 +59,31 @@ test('RoleInheritance: UpdateById rejects self-inclusion when both sides are set
   resetRequestContext();
   await withPermissionGraphBypass(async () => {
     allowAuthzWrites();
-  const parent = await createRole('INH_P');
-  const child = await createRole('INH_C');
-  const edge = await RoleInheritance.Create(
-    {
-      ParentRoleId: { Id: parent } as any,
-      ChildRoleId: { Id: child } as any,
-    } as any,
-    ['Id'] as any,
-  );
-  const edgeId = String((edge as any)?.Id || '').trim();
-  expect(edgeId).toBeTruthy();
-
-  let err: unknown;
-  try {
-    await RoleInheritance.UpdateById(
-      edgeId,
+    const parent = await createRole('INH_P');
+    const child = await createRole('INH_C');
+    const edge = await RoleInheritance.Create(
       {
-        ParentRoleId: { Id: child } as any,
+        ParentRoleId: { Id: parent } as any,
         ChildRoleId: { Id: child } as any,
       } as any,
       ['Id'] as any,
     );
-  } catch (e) {
-    err = e;
-  }
+    const edgeId = String((edge as any)?.Id || '').trim();
+    expect(edgeId).toBeTruthy();
+
+    let err: unknown;
+    try {
+      await RoleInheritance.UpdateById(
+        edgeId,
+        {
+          ParentRoleId: { Id: child } as any,
+          ChildRoleId: { Id: child } as any,
+        } as any,
+        ['Id'] as any,
+      );
+    } catch (e) {
+      err = e;
+    }
     expect(isAuthError(err)).toBe(true);
     expect((err as { code?: string }).code).toBe(AuthErrCode.VALIDATION_FAILED);
   });
@@ -93,23 +93,23 @@ test('RoleInheritance: UpdateById rejects self when only ChildRoleId is patched 
   resetRequestContext();
   await withPermissionGraphBypass(async () => {
     allowAuthzWrites();
-  const parent = await createRole('INH_P2');
-  const child = await createRole('INH_C2');
-  const edge = await RoleInheritance.Create(
-    {
-      ParentRoleId: { Id: parent } as any,
-      ChildRoleId: { Id: child } as any,
-    } as any,
-    ['Id'] as any,
-  );
-  const edgeId = String((edge as any)?.Id || '').trim();
+    const parent = await createRole('INH_P2');
+    const child = await createRole('INH_C2');
+    const edge = await RoleInheritance.Create(
+      {
+        ParentRoleId: { Id: parent } as any,
+        ChildRoleId: { Id: child } as any,
+      } as any,
+      ['Id'] as any,
+    );
+    const edgeId = String((edge as any)?.Id || '').trim();
 
-  let err: unknown;
-  try {
-    await RoleInheritance.UpdateById(edgeId, { ChildRoleId: { Id: parent } as any } as any, ['Id'] as any);
-  } catch (e) {
-    err = e;
-  }
+    let err: unknown;
+    try {
+      await RoleInheritance.UpdateById(edgeId, { ChildRoleId: { Id: parent } as any } as any, ['Id'] as any);
+    } catch (e) {
+      err = e;
+    }
     expect(isAuthError(err)).toBe(true);
     expect((err as { code?: string }).code).toBe(AuthErrCode.VALIDATION_FAILED);
   });
