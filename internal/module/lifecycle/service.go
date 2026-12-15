@@ -46,7 +46,7 @@ func NewService(runtimeScope scope.Scope, compilerExecutor jsexecutor.ScriptExec
 	return &service{manager: NewModuleManager(runtimeScope, compilerExecutor, opts...)}
 }
 
-func (s *service) Install(ctx context.Context, req InstallRequest) error {
+func withInstallRequestOptions(ctx context.Context, req InstallRequest) context.Context {
 	name := strings.TrimSpace(req.Name)
 	opts := OperationOptions{
 		WithDemo:        req.WithDemo,
@@ -56,8 +56,12 @@ func (s *service) Install(ctx context.Context, req InstallRequest) error {
 	if rel := strings.TrimSpace(req.UnitTestServiceEntryRel); rel != "" && name != "" {
 		opts.UnitTestServiceEntryOverrides = map[string]string{name: rel}
 	}
-	ctx = WithOperationOptions(ctx, opts)
-	return s.manager.Install(ctx, name)
+	return WithOperationOptions(ctx, opts)
+}
+
+func (s *service) Install(ctx context.Context, req InstallRequest) error {
+	ctx = withInstallRequestOptions(ctx, req)
+	return s.manager.Install(ctx, strings.TrimSpace(req.Name))
 }
 
 func (s *service) Upgrade(ctx context.Context, req UpgradeRequest) error {

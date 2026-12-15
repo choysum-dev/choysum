@@ -5,6 +5,7 @@ import User from '@/auth/service/models/user/user';
 import { createServiceByModel } from '@/core/service/rpc';
 import { withContext } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import { clientTransportPasswordHash, verifyPassword } from '@/auth/service/models/user/_authz_shared';
 import { uid } from '@/auth/service/tests/_request_context_fixtures';
@@ -83,6 +84,28 @@ test('User.Create: password path rejects CompanyIds entry outside enabled compan
     }
     expect(err instanceof ChoysumError).toBe(true);
     expect((err as ChoysumError).code).toBe('company_scope_violation');
+  });
+});
+
+test('User.Create: password path keeps caller-provided Id', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    const username = uid('pw_id');
+    const customId = uid('uid');
+    const transport = clientTransportPasswordHash('secret1', username);
+    const created = (await User.Create(
+      {
+        Id: customId,
+        Username: username,
+        Email: `${username}@example.com`,
+        Password: transport,
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    expect(String(created.Id || '').trim()).toBe(customId);
   });
 });
 

@@ -145,6 +145,23 @@ test('auth.Role: non-system roles remain deletable', async () => {
     ['Id'] as any
   );
   const id = String((created as any).Id);
+  const deletedByCond = await Role.Delete(['Id', '=', id] as any);
+  expect(deletedByCond).toBe(1);
+});
+
+test('auth.Role: DeleteById removes non-system roles', async () => {
+  allowRoleWrites();
+  const code = `dby_${uid('lock').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 34)}`.slice(0, 50);
+  const created = await Role.Create(
+    {
+      Name: uid('DelById'),
+      Code: code,
+      IsActive: true,
+      IsSystem: false,
+    } as any,
+    ['Id'] as any,
+  );
+  const id = String((created as any).Id);
   const deleted = await Role.DeleteById(id);
   expect(deleted).toBe(1);
 });

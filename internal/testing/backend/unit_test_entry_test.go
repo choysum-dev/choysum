@@ -13,7 +13,8 @@ import (
 func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing.T) {
 	modulesPath := t.TempDir()
 	app := "auth"
-	if err := os.MkdirAll(filepath.Join(modulesPath, app, "service", "unit_test"), 0o755); err != nil {
+	entryRel := "service/tests/unit_test_service_entry.ts"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app, "service", "tests"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
 	pkg := `{
@@ -23,14 +24,14 @@ func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing
     "moduleName": "auth",
     "application": "auth",
     "entryPoints": {"service": "./service/index.ts"},
-    "unitTest": {"serviceEntry": "./service/unit_test/index.ts"}
+    "unitTest": {"serviceEntry": "./service/tests/unit_test_service_entry.ts"}
   }
 }`
 	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
 		t.Fatalf("write package.json: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(modulesPath, app, "service", "unit_test", "index.ts"), []byte("export {}"), 0o644); err != nil {
-		t.Fatalf("write unit_test entry: %v", err)
+	if err := os.WriteFile(filepath.Join(modulesPath, app, entryRel), []byte("export {}"), 0o644); err != nil {
+		t.Fatalf("write unit test entry: %v", err)
 	}
 	inst := &recordingInstaller{}
 	if err := installUnitAppModules(context.Background(), inst, app, modulesPath); err != nil {
@@ -39,7 +40,7 @@ func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing
 	if len(inst.calls) != 1 {
 		t.Fatalf("calls=%+v", inst.calls)
 	}
-	if inst.calls[0].UnitTestServiceEntryRel != "service/unit_test/index.ts" {
+	if inst.calls[0].UnitTestServiceEntryRel != entryRel {
 		t.Fatalf("UnitTestServiceEntryRel=%q", inst.calls[0].UnitTestServiceEntryRel)
 	}
 }

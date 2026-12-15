@@ -31,7 +31,31 @@ function setIdentity(userId: string, companyId: string): void {
   };
 }
 
-test('User.Create without Password uses install-style createWithIdentityGuard path', async () => {
+test('User.Create in install_mode hashes plaintext Password on single insert path', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    const username = uid('instpw');
+    const created = (await withContext({ install_mode: true } as any, () =>
+      User.Create(
+        {
+          Username: username,
+          Email: `${username}@example.com`,
+          Password: 'bootstrap-plain-pass',
+          FirstName: 'Install',
+          LastName: 'Password',
+          CompanyId: companyId,
+          CompanyIds: [companyId],
+          IsActive: true,
+        } as any,
+        ['Id', 'Username', 'HasUsablePassword'] as any,
+      ),
+    )) as { Id?: string; HasUsablePassword?: boolean };
+    expect(String(created.Id || '').trim()).toBeTruthy();
+    expect(created.HasUsablePassword).toBe(true);
+  });
+});
+
+test('User.Create without Password uses unusable-hash two-phase path', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();
     const username = uid('nopw');

@@ -4,6 +4,7 @@
 package lifecycle
 
 import (
+	"context"
 	"slices"
 	"strings"
 
@@ -205,4 +206,12 @@ func (c *opContext) popUpgrade(name string) {
 		c.upgradeStack = c.upgradeStack[:len(c.upgradeStack)-1]
 	}
 	c.upgrading[name] = false
+}
+
+func (c *opContext) mergeInstallOperationOptions(ctx context.Context) {
+	installOp := OperationOptionsFromContext(ctx)
+	c.withDemo = installOp.WithDemo
+	if len(installOp.UnitTestServiceEntryOverrides) > 0 {
+		c.unitTestServiceEntryOverrides = installOp.UnitTestServiceEntryOverrides
+	}
 }
