@@ -126,7 +126,7 @@
         "RoleId": {
           "ref": "auth.e2e_role_base_user"
         },
-        "CompanyId": {
+        "GrantCompanyId": {
           "ref": "base.company_main"
         }
       }

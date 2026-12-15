@@ -1,10 +1,21 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { getRouteActionsFromMeta } from '@/core/web/resource';
+import { appRoutes } from '../route/routes';
+import { fieldRuleActions } from './role_field_rule_actions';
+import { methodAccessActions } from './role_method_access_actions';
+import { recordRuleActions } from './role_record_rule_actions';
 import { roleActions } from './role_actions';
+import { uiResourceGrantActions } from './role_ui_resource_actions';
 import { sessionActions } from './session_actions';
-import { tokenActions } from './token_actions';
-import { userActions } from './user_actions';
+import {
+  tokenActions,
+  tokenChartActionIds,
+  tokenCollectionActionIds,
+  tokenFormActionIds,
+} from './token_actions';
+import { userActions, userSetPasswordAction } from './user_actions';
 
 test('auth view action wiring: defineModelActions yields ids for User', () => {
   expect(userActions.create).toBeTruthy();
@@ -26,4 +37,134 @@ test('auth view action wiring: defineModelActions yields ids for Session', () =>
 test('auth view action wiring: defineModelActions yields ids for Token', () => {
   expect(tokenActions.create).toBeTruthy();
   expect(tokenActions.delete).toBeTruthy();
+  expect(tokenActions.copy).toBeUndefined();
+  expect(sessionActions.copy).toBeUndefined();
+  expect(sessionActions.restore).toBe('auth.action.session_restore');
+  expect(tokenActions.restore).toBe('auth.action.token_restore');
+});
+
+test('auth view action wiring: Token view presets share create/delete without restore', () => {
+  expect(tokenCollectionActionIds).toEqual({
+    create: tokenActions.create,
+    delete: tokenActions.delete,
+  });
+  expect(tokenChartActionIds).toEqual({ create: tokenActions.create });
+  expect(tokenFormActionIds).toEqual({
+    create: tokenActions.create,
+    edit: tokenActions.edit,
+    delete: tokenActions.delete,
+  });
+  expect('restore' in tokenCollectionActionIds).toBe(false);
+  expect('restore' in tokenChartActionIds).toBe(false);
+  expect('restore' in tokenFormActionIds).toBe(false);
+});
+
+test('auth resource wiring: soft-delete routes include restore', () => {
+  const byName = Object.fromEntries(appRoutes.map(route => [String(route.name), route]));
+  const groups: Array<{ names: string[]; actions: string[]; restore: string | undefined }> = [
+    {
+      names: ['UserList', 'UserDetail', 'UserCreate'],
+      actions: [
+        'auth.action.user_create',
+        'auth.action.user_edit',
+        'auth.action.user_delete',
+        'auth.action.user_copy',
+        'auth.action.user_restore',
+        userSetPasswordAction,
+      ],
+      restore: userActions.restore,
+    },
+    {
+      names: ['RoleList', 'RoleDetail', 'RoleCreate'],
+      actions: [
+        'auth.action.role_create',
+        'auth.action.role_edit',
+        'auth.action.role_delete',
+        'auth.action.role_restore',
+        'auth.action.role_copy',
+      ],
+      restore: roleActions.restore,
+    },
+    {
+      names: ['SessionList', 'SessionDetail', 'SessionCreate'],
+      actions: [
+        'auth.action.session_create',
+        'auth.action.session_edit',
+        'auth.action.session_delete',
+        'auth.action.session_restore',
+      ],
+      restore: sessionActions.restore,
+    },
+    {
+      names: ['TokenList', 'TokenDetail', 'TokenCreate', 'TokenKanban', 'TokenChart'],
+      actions: [
+        'auth.action.token_create',
+        'auth.action.token_edit',
+        'auth.action.token_delete',
+        'auth.action.token_restore',
+      ],
+      restore: tokenActions.restore,
+    },
+    {
+      names: ['RecordRuleList', 'RecordRuleDetail', 'RecordRuleCreate'],
+      actions: [
+        'auth.action.role_record_rule_create',
+        'auth.action.role_record_rule_edit',
+        'auth.action.role_record_rule_delete',
+        'auth.action.role_record_rule_restore',
+        'auth.action.role_record_rule_copy',
+      ],
+      restore: recordRuleActions.restore,
+    },
+    {
+      names: ['FieldRuleList', 'FieldRuleDetail', 'FieldRuleCreate'],
+      actions: [
+        'auth.action.role_field_rule_create',
+        'auth.action.role_field_rule_edit',
+        'auth.action.role_field_rule_delete',
+        'auth.action.role_field_rule_restore',
+        'auth.action.role_field_rule_copy',
+      ],
+      restore: fieldRuleActions.restore,
+    },
+    {
+      names: ['MethodAccessList', 'MethodAccessDetail', 'MethodAccessCreate'],
+      actions: [
+        'auth.action.role_method_access_create',
+        'auth.action.role_method_access_edit',
+        'auth.action.role_method_access_delete',
+        'auth.action.role_method_access_restore',
+        'auth.action.role_method_access_copy',
+      ],
+      restore: methodAccessActions.restore,
+    },
+    {
+      names: ['UiResourceGrantList', 'UiResourceGrantDetail', 'UiResourceGrantCreate'],
+      actions: [
+        'auth.action.role_ui_resource_create',
+        'auth.action.role_ui_resource_edit',
+        'auth.action.role_ui_resource_delete',
+        'auth.action.role_ui_resource_restore',
+        'auth.action.role_ui_resource_copy',
+      ],
+      restore: uiResourceGrantActions.restore,
+    },
+  ];
+
+  for (const group of groups) {
+    expect(group.restore).toBeTruthy();
+    for (const name of group.names) {
+      const actions = getRouteActionsFromMeta(byName[name]?.meta as any) ?? [];
+      expect(actions).toEqual(group.actions);
+      expect(actions.includes(group.restore!)).toBe(true);
+    }
+  }
+  expect(userActions.restore).toBe('auth.action.user_restore');
+  expect(roleActions.restore).toBe('auth.action.role_restore');
+  expect(recordRuleActions.restore).toBe('auth.action.role_record_rule_restore');
+  expect(fieldRuleActions.restore).toBe('auth.action.role_field_rule_restore');
+  expect(methodAccessActions.restore).toBe('auth.action.role_method_access_restore');
+  expect(uiResourceGrantActions.restore).toBe('auth.action.role_ui_resource_restore');
+  expect(getRouteActionsFromMeta(byName.SessionList?.meta as any)).not.toContain('auth.action.session_copy');
+  expect(getRouteActionsFromMeta(byName.TokenList?.meta as any)).not.toContain('auth.action.token_copy');
 });

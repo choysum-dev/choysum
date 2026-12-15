@@ -17,7 +17,7 @@ SPDX-License-Identifier: Apache-2.0
       class="min-h-0 flex-1"
       :store="store"
       :show-header="showHeader"
-      :action-ids="{ create: tokenActions.create }"
+      :action-ids="tokenChartActionIds"
       :create-label="_t('New')"
       :default-groups="defaultGroups"
       :format-label="formatChartLabel"
@@ -37,7 +37,7 @@ SPDX-License-Identifier: Apache-2.0
         />
       </template>
 
-      <template v-if="showHeader" #trailing>
+      <template v-if="showHeader !== false" #trailing>
         <ChoyViewSwitcher
           :aria-label="_t('View switcher')"
           :active="activeView"
@@ -54,7 +54,7 @@ import { computed } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import { tokenActions } from './token_actions';
+import { tokenChartActionIds } from './token_actions';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -71,11 +71,9 @@ import { formatTokenRevokedChartLabel } from './token_chart_labels';
 defineOptions({ name: 'TokenChartView' });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
 
-const props = withDefaults(defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(), {
-  showHeader: true,
-});
+const props = defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>();
 const store = resolvePageStore(props.store, 'TokenChartView');
-const { showHeader } = props;
+const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });

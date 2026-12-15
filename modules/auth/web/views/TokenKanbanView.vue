@@ -17,6 +17,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyKanbanView
       :store="store"
       :show-header="showHeader"
+      :action-ids="tokenCollectionActionIds"
       :create-label="_t('New')"
       :flat-lane-label="_t('All')"
       :lane-label="laneLabel"
@@ -34,7 +35,7 @@ SPDX-License-Identifier: Apache-2.0
       </template>
 
       <!-- View-mode toggles on the trailing edge (same as TokenListView). -->
-      <template v-if="showHeader" #trailing>
+      <template v-if="showHeader !== false" #trailing>
         <ChoyViewSwitcher
           :aria-label="_t('View switcher')"
           :active="activeView"
@@ -104,6 +105,7 @@ import {
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
+import { tokenCollectionActionIds } from './token_actions';
 import {
   resolveTokenKanbanCardId,
   resolveTokenKanbanRowPayload,
@@ -115,9 +117,9 @@ import {
 defineOptions({ name: 'TokenKanbanView' });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenKanbanView' });
 
-const props = withDefaults(defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(), { showHeader: true });
+const props = defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>();
 const store = resolvePageStore(props.store, 'TokenKanbanView');
-const { showHeader } = props;
+const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });

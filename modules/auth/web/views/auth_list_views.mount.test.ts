@@ -24,7 +24,7 @@ import { roleActions } from './role_actions';
 import RoleListView from './RoleListView.vue';
 import { sessionActions } from './session_actions';
 import SessionListView from './SessionListView.vue';
-import { tokenActions } from './token_actions';
+import { tokenCollectionActionIds } from './token_actions';
 import TokenListView from './TokenListView.vue';
 import { userActions } from './user_actions';
 import UserListView from './UserListView.vue';
@@ -103,7 +103,7 @@ describe('auth list views action wiring', () => {
       },
       {
         Comp: TokenListView,
-        actions: tokenActions as any,
+        actions: tokenCollectionActionIds as any,
         model: 'auth.Token',
         path: '/auth/tokens',
         props: { showHeader: false },

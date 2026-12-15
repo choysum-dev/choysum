@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import SessionListView from '@/auth/web/views/SessionListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,9 +25,8 @@ import { ChoyPage } from '@/web';
 const { _t } = createTranslate('auth', { scope: 'web/pages/SessionList' });
 const pageTitle = _t('Session List');
 
-const route = useRoute();
 const sessionStore = createModelStore<typeof Session>('auth.Session', {
-  storeId: `Session_${route.fullPath}`,
+  storeId: 'Session_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

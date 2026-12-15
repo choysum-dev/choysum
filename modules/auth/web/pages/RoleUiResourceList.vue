@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import RoleUiResourceListView from '@/auth/web/views/RoleUiResourceListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,9 +25,8 @@ import { ChoyPage } from '@/web';
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleUiResourceList' });
 const pageTitle = _t('UI Resource Grant List');
 
-const route = useRoute();
 const uiResourceGrantStore = createModelStore<typeof RoleUiResource>('auth.RoleUiResource', {
-  storeId: `RoleUiResource_${route.fullPath}`,
+  storeId: 'RoleUiResource_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

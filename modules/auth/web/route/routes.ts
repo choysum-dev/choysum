@@ -64,7 +64,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users',
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
@@ -73,7 +73,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users/:id',
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {
@@ -82,7 +82,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/users/new',
     name: 'UserCreate',
     component: () => import('../pages/User.vue'),
-    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore'],
+    actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.User',},
   }),
 
@@ -120,7 +120,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/sessions',
     name: 'SessionList',
     component: () => import('../pages/SessionList.vue'),
-    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore', 'auth.action.session_copy'],
+    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Session', viewKind: 'list',},
   }),
   defineRoute('auth.route.session_detail', {
@@ -129,7 +129,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/sessions/:id',
     name: 'SessionDetail',
     component: () => import('../pages/Session.vue'),
-    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore', 'auth.action.session_copy'],
+    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Session',},
   }),
   defineRoute('auth.route.session_create', {
@@ -138,7 +138,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/sessions/new',
     name: 'SessionCreate',
     component: () => import('../pages/Session.vue'),
-    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore', 'auth.action.session_copy'],
+    actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Session',},
   }),
 
@@ -149,7 +149,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/tokens',
     name: 'TokenList',
     component: () => import('../pages/TokenList.vue'),
-    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore', 'auth.action.token_copy'],
+    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -164,7 +164,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/tokens/:id',
     name: 'TokenDetail',
     component: () => import('../pages/Token.vue'),
-    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore', 'auth.action.token_copy'],
+    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_create', {
@@ -173,7 +173,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/tokens/new',
     name: 'TokenCreate',
     component: () => import('../pages/Token.vue'),
-    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore', 'auth.action.token_copy'],
+    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_kanban', {
@@ -182,7 +182,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/tokens/kanban',
     name: 'TokenKanban',
     component: () => import('../pages/TokenKanban.vue'),
-    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore', 'auth.action.token_copy'],
+    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -197,7 +197,7 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'auth/tokens/chart',
     name: 'TokenChart',
     component: () => import('../pages/TokenChart.vue'),
-    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore', 'auth.action.token_copy'],
+    actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
     meta: {
       requiresAuth: true,
       viewKind: 'chart',
@@ -207,7 +207,7 @@ export const appRoutes: RouteRecordRaw[] = [
     },
   }),
 
-  // Access Rules (PR-C-5): flat paths under /auth/* — no /auth/access-rules prefix.
+  // Access-rule routes use flat paths under /auth/*.
   defineRoute('auth.route.record_rule_list', {
     sequence: 10,
     title: _lt('Record Rule List'),

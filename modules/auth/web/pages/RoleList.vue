@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,9 +25,8 @@ import { ChoyPage } from '@/web';
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleList' });
 const pageTitle = _t('Role List');
 
-const route = useRoute();
 const roleStore = createModelStore<typeof Role>('auth.Role', {
-  storeId: `Role_${route.fullPath}`,
+  storeId: 'Role_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

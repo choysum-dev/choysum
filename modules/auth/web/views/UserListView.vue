@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     ref="listRef"
     v-bind="$attrs"
     :store="store"
-    :searchView="ChoySearchView"
+    :searchView="UserSearchView"
     :action-ids="{ create: userActions.create, delete: userActions.delete }"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -30,19 +30,17 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
+import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField } from '@/web';
+import UserSearchView from './UserSearchView.vue';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 import { userActions } from './user_actions';
 
-
 defineOptions({ name: 'UserListView', inheritAttrs: true });
-const { _t } = createTranslate('auth', { scope: 'web/views/UserListView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 
 const props = defineProps<{ store?: ModelStore<User> }>();

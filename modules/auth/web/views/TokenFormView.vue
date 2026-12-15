@@ -6,71 +6,64 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
-    :action-ids="{ create: tokenActions.create, edit: tokenActions.edit, copy: tokenActions.copy, delete: tokenActions.delete }"
+    title-prop="DisplayName"
+    :action-ids="tokenFormActionIds"
     v-on="$attrs"
   >
-    <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
-    <div data-anchor="choy.form.sheet" class="min-h-full">
-      <section class="space-y-4">
-        <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('Token Information') }}</h3>
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="6">
-            <ChoyManyToOneField
-              :store="store"
-              prop="UserId"
-              :search-view="UserListView"
-              :search-view-title="_t('Select User')"
-            />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyVarcharField :store="store" prop="DisplayName" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyVarcharField :store="store" prop="TokenType" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyVarcharField :store="store" prop="TokenId" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="ExpiresAt" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyBooleanField :store="store" prop="Revoked" widget="checkbox" />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyVarcharField :store="store" prop="RevocationReason" />
-          </ChoyCol>
-        </ChoyGrid>
-      </section>
+    <ChoySection :title="_t('Token')">
+      <ChoyGrid>
+        <ChoyCol>
+          <ChoyManyToOneField
+            :store="store"
+            prop="UserId"
+            :search-view="UserListView"
+            :search-view-title="_t('Select User')"
+          />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoySelectionField :store="store" prop="TokenType" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyVarcharField :store="store" prop="TokenId" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyDatetimeField :store="store" prop="ExpiresAt" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
+        </ChoyCol>
+        <ChoyCol :span="12">
+          <ChoyVarcharField :store="store" prop="RevocationReason" />
+        </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
 
-      <section class="mt-8 space-y-4 border-t border-border pt-6">
-        <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('System Information') }}</h3>
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="RevokedAt" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="CreatedAt" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-          </ChoyCol>
-        </ChoyGrid>
-      </section>
-    </div>
+    <ChoySection :title="_t('System')">
+      <ChoyGrid>
+        <ChoyCol>
+          <ChoyDatetimeField :store="store" prop="RevokedAt" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyDatetimeField :store="store" prop="CreatedAt" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyDatetimeField :store="store" prop="UpdatedAt" />
+        </ChoyCol>
+      </ChoyGrid>
+    </ChoySection>
   </ChoyFormView>
 </template>
 
 <script setup lang="ts">
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import { tokenActions } from './token_actions';
+import { tokenFormActionIds } from './token_actions';
 
 import type Token from '@/auth/service/models/token';
 
 import UserListView from '@/auth/web/views/UserListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyVarcharField } from '@/web';
+import { ChoyBooleanField, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySection, ChoySelectionField, ChoyVarcharField } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'TokenFormView', inheritAttrs: true });

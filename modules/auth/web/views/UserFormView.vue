@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="Username"
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
     v-on="$attrs"
   >
@@ -17,44 +18,50 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyAction
         v-if="!loading"
         data-testid="user-form-set-password"
+        :action-id="userSetPasswordAction"
+        :can-action="canAction"
         @execute="openSetPasswordDialog(formData, slotRecordId)"
       >
         {{ _t('Set password') }}
       </ChoyAction>
     </template>
 
-    <!-- Form sections on the shared view-body sheet (no nested Card / bg-card). -->
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <ChoySection :title="_t('Account Information')">
-        <ChoyGrid :cols="12">
-          <ChoyCol v-if="isUserAvatarFieldVisible(collaborationCaps)" :span="6" data-testid="user-form-avatar">
+      <ChoySection :title="_t('Account')">
+        <ChoyGrid>
+          <ChoyCol v-if="isUserAvatarFieldVisible(collaborationCaps)" data-testid="user-form-avatar">
             <ChoyImageField :store="store" prop="Avatar" />
           </ChoyCol>
-          <ChoyCol :span="isUserAvatarFieldVisible(collaborationCaps) ? 6 : 12">
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="Username" :rules="requiredRules" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="Email" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="Phone" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
           </ChoyCol>
-          <ChoyCol :span="6">
+        </ChoyGrid>
+      </ChoySection>
+
+      <ChoySection :title="_t('Profile')">
+        <ChoyGrid>
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="FirstName" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="LastName" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyVarcharField :store="store" prop="FullName" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="LanguageId" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoySelectionField
               :store="store"
               prop="Timezone"
@@ -62,38 +69,28 @@ SPDX-License-Identifier: Apache-2.0
               :select-props="{ filterable: true, allowCreate: false }"
             />
           </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyManyToOneIdField :store="store" prop="CompanyId" />
-          </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoySelectionField :store="store" prop="Theme" />
           </ChoyCol>
-          <ChoyCol :span="6">
+          <ChoyCol>
             <ChoySelectionField :store="store" prop="Density" />
           </ChoyCol>
-          <ChoyCol :span="6">
+        </ChoyGrid>
+      </ChoySection>
+
+      <ChoySection :title="_t('Companies')">
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="CompanyId" />
+          </ChoyCol>
+          <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="ActiveCompanyId" />
           </ChoyCol>
-        </ChoyGrid>
-
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="LastLogin" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="CreatedAt" />
-          </ChoyCol>
-          <ChoyCol :span="6">
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-          </ChoyCol>
-        </ChoyGrid>
-
-        <ChoyGrid :cols="12">
           <ChoyCol :span="12">
             <ChoyManyToManyIdsTagsField
               :store="store"
               prop="CompanyIds"
-              :label="_t('Accessible Companies')"
+              :label="_t('Additional Companies')"
               :search-list="CompanyListView"
               :search-view-title="_t('Select Company')"
               :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
@@ -114,33 +111,48 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoyTabs v-model="userDetailTab" class="mt-8">
-        <ChoyTab :label="_t('Roles')" value="roles">
-          <ChoyManyToManyField :store="store" prop="Roles" label="" :search-list="RoleListView" :search-view-title="_t('Select Role')">
-            <ChoyVarcharField :store="store" prop="Roles.Id" />
-            <ChoyVarcharField :store="store" prop="Roles.Name" />
-            <ChoyDatetimeField :store="store" prop="Roles.CreatedAt" />
-          </ChoyManyToManyField>
-        </ChoyTab>
+      <ChoySection :title="_t('System')">
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="LastLogin" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="CreatedAt" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="UpdatedAt" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
 
-        <ChoyTab :label="_t('Sessions')" value="sessions">
-          <ChoyOneToManyField :store="store" prop="Sessions" label="">
-            <ChoyVarcharField :store="store" prop="Sessions.Id" />
-            <ChoyVarcharField :store="store" prop="Sessions.Status" />
-            <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
-            <ChoyDatetimeField :store="store" prop="Sessions.CreatedAt" />
-          </ChoyOneToManyField>
-        </ChoyTab>
+      <ChoySection :title="_t('Related')">
+        <ChoyTabs v-model="userDetailTab">
+          <ChoyTab :label="_t('Roles')" value="roles">
+            <ChoyManyToManyField :store="store" prop="Roles" label="" :search-list="RoleListView" :search-view-title="_t('Select Role')">
+              <ChoyVarcharField :store="store" prop="Roles.Name" />
+              <ChoyVarcharField :store="store" prop="Roles.Code" />
+              <ChoyDatetimeField :store="store" prop="Roles.CreatedAt" />
+            </ChoyManyToManyField>
+          </ChoyTab>
 
-        <ChoyTab :label="_t('Tokens')" value="tokens">
-          <ChoyOneToManyField :store="store" prop="Tokens" label="">
-            <ChoyVarcharField :store="store" prop="Tokens.Id" />
-            <ChoyVarcharField :store="store" prop="Tokens.TokenType" />
-            <ChoyDatetimeField :store="store" prop="Tokens.CreatedAt" />
-          </ChoyOneToManyField>
-        </ChoyTab>
-      </ChoyTabs>
+          <ChoyTab :label="_t('Sessions')" value="sessions">
+            <ChoyOneToManyField :store="store" prop="Sessions" label="">
+              <ChoyVarcharField :store="store" prop="Sessions.Id" />
+              <ChoySelectionField :store="store" prop="Sessions.Status" />
+              <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
+              <ChoyDatetimeField :store="store" prop="Sessions.CreatedAt" />
+            </ChoyOneToManyField>
+          </ChoyTab>
 
+          <ChoyTab :label="_t('Tokens')" value="tokens">
+            <ChoyOneToManyField :store="store" prop="Tokens" label="">
+              <ChoyVarcharField :store="store" prop="Tokens.Id" />
+              <ChoySelectionField :store="store" prop="Tokens.TokenType" />
+              <ChoyDatetimeField :store="store" prop="Tokens.CreatedAt" />
+            </ChoyOneToManyField>
+          </ChoyTab>
+        </ChoyTabs>
+      </ChoySection>
     </div>
 
     <template v-if="props.recordId" #footer>
@@ -159,7 +171,7 @@ import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from '
 import { useRoute, useRouter } from 'vue-router';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import { userActions } from './user_actions';
+import { userActions, userSetPasswordAction } from './user_actions';
 import { usePermission } from '@/auth/web/composables/usePermission';
 
 import type User from '@/auth/service/models/user/user';
@@ -197,7 +209,7 @@ defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 const { canAction } = usePermission();
-const canWriteUser = computed(() => canAction(userActions.edit));
+const canWriteUser = computed(() => canAction(userSetPasswordAction));
 /** Local mirror of HasUsablePassword so we can omit #statusbar-buttons when true. */
 const hasUsablePassword = ref<boolean | null>(null);
 const setPasswordUsername = ref('');
@@ -315,4 +327,3 @@ function openSetPasswordDialog(
   });
 }
 </script>
-
