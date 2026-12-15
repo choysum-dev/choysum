@@ -545,6 +545,31 @@ func TestWaitForResponseContextExtraCancel(t *testing.T) {
 	}
 }
 
+// Distinct wait ctx stays open so only case <-p.ctx.Done() can fire (not the
+// shared-channel race when WaitForResponseContext uses p.ctx as wait ctx).
+func TestWaitForResponseContextPageCancelDistinctCtx(t *testing.T) {
+	session := startPrivateTestSession(t)
+	page, err := session.NewPage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitCtx, waitCancel := context.WithCancel(context.Background())
+	defer waitCancel()
+
+	done := make(chan struct{})
+	defer func() { <-done }()
+	go func() {
+		defer close(done)
+		time.Sleep(50 * time.Millisecond)
+		page.Close()
+		session.Close()
+	}()
+	_, err = page.WaitForResponseContext(waitCtx, ResponseMatch{URLIncludes: "/never"}, 5*time.Second)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected page context cancellation, got %v", err)
+	}
+}
+
 func TestWaitForResponseMatchAndTimeout(t *testing.T) {
 	session := startTestSession(t)
 	page, err := session.NewPage()
