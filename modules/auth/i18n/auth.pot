@@ -7,16 +7,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/tests/models/company_scoped_resource.ts:29
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Company"
-msgstr ""
-
-#: service/tests/models/company_scoped_resource.ts:41
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Name"
-msgstr ""
-
 #: service/models/role.ts:123
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
