@@ -64,6 +64,38 @@ rg -n 'static async (Login|Register|EnqueueJob|CreateSchedule|RequestInstall)\('
 6. **Codec honesty** — authors `assert*` / `parseDecimalInput` / `toDate` at the boundary; do not assume inbound `Date`/`Decimal`/`BaseModel`.
 7. **Same-app model merge** — re-`@Model('Name')` with the same `choysum.application`; cross-app use `dial` / `createServiceByModel`, never value-import.
 
+## Same-app IMD vs cross-app dial (P8)
+
+| Need | Do |
+| --- | --- |
+| Add fields / OneToMany onto an existing model in **another module** but the **same logical app** | Same `choysum.application`; subclass + re-`@Model('ShortName')`; value-import the base class is OK ([model-and-imd](./model-and-imd.md) IMD extend). Example: `partner_bank` → `application: "partner"`. |
+| Call a model that lives in a **different** `choysum.application` | `dial` / `createServiceByModel` (or the module’s established cross-app helper). **Never** value-import that model class into your app’s bundle. |
+| Share only a string / enum literal across apps | Tiny side-effect-free constant under the caller, or dial a read — do not import the `@Model` file for constants. |
+
+```ts
+// Same app (IMD) — OK
+import PartnerBase from '@/partner/service/models/partner';
+@Model('Partner', { companyField: 'CompanyId' })
+export default class Partner extends PartnerBase { /* … */ }
+
+// Cross app — OK pattern (illustrative)
+const Other = createServiceByModel('other.Thing');
+await Other.Browse(id, ['Id', 'Name']);
+
+// Cross app — fail
+import Thing from '@/other/service/models/thing'; // value-import across applications
+```
+
+## Worker / background verbs (P5)
+
+| Check | Guidance |
+| --- | --- |
+| Naming | Interactive entry = `Request*` (or a domain command on the session model). Worker body = `Execute*` / `FanOut*` / `CleanExpired*` / similar — **not** gifted on end-user RoleMethodAccess packs ([initdata](./initdata.md)). |
+| Discoverability | Prefer keeping worker methods non-`public` PascalCase async when nothing interactive should dial them; if they must stay public for the job runner, ACL + docs must treat them as worker-only. |
+| Placement | Own the verb on the model that owns the duty (job row, document, token cleaner) — do not hang `Execute*` on `auth.User` for convenience. |
+| UI | No menu / `defineAction` / List button that calls worker verbs directly. |
+| Tests | Unit the worker path with an internal/sudo style harness; add a **negative** ACL test if the method remains discoverable. |
+
 ## Boundary helpers (representation vs domain)
 
 Platform **does** normalize representation (outbound Model→plain, Date→ISO,
@@ -150,7 +182,8 @@ Per model:
 | --- | --- |
 | Inbound assert | Are passwords / enums / money / dates asserted at the boundary? |
 | Internal third args | Are install-only / trusted-hash knobs off the public RPC signature? |
-| Cross-app (P8) | Same logical model ⇒ same `choysum.application`; cross-app via dial, not value-import |
+| Cross-app (P8) | Same logical model ⇒ same `choysum.application` (IMD); different app ⇒ dial / `createServiceByModel`, not value-import |
+| Workers (P5) | `Execute*` / cleaners off interactive roles and menus; negative ACL if still discoverable |
 
 ## Review output
 

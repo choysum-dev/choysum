@@ -43,6 +43,27 @@ the reference that owns the question.
 5. **Web (if UI)** — prefer `Choy*`; register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
 6. **i18n + tests** — dual-track translators; place tests correctly; cover BE + FE axes → [i18n-and-tests](./references/i18n-and-tests.md).
 
+## Full module review pipeline
+
+Use this order for a whole-module review (or a large change set). Stop and fix
+earlier layers before spending time on UI polish.
+
+```text
+1 Manifest / depends / application          → module-layout
+2 Fields (relations → naming)               → model-and-imd
+3 Backend behavior (Constraint/CRUD/authz)  → model-and-imd
+4 Public RPC (P1–P8) + workers / dial       → service-api
+5 Initdata ownership + verb/RMA/Restore     → initdata
+6 Optional platform hooks (settings, …)     → web-resources + initdata
+7 Web Action → … → dialog (+ shells)        → web-resources
+8 i18n extract/sync + BE/FE/e2e coverage    → i18n-and-tests
+```
+
+Watch-outs that cut across references: soft-delete needs model + RMA + action +
+UI restore together; guard ≠ menu roles ≠ action ACL; FE must `import type`
+only from `@Model` files; route `actions` are string literals; do not put `web`
+in domain `depends`.
+
 Do **not** put `web` in domain `depends` (planner auto-includes the shell when
 `entryPoints.web` is set). Do **not** duplicate ownership rules or P1–P8 outside
 their authoritative references.

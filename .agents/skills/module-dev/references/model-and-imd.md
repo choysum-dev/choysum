@@ -196,6 +196,14 @@ Platform contract when soft delete is on:
 Modules that surface domain failures own `service/error.ts` via
 `ErrorFactory.createDomainHandlers` (exemplars: `auth`, `document`, `message`).
 
+**When to add `service/error.ts`:**
+
+| Situation | Guidance |
+| --- | --- |
+| New module with custom validation / command verbs / user-visible rejects | Add domain `*ErrCode` + `newXxxError` / `wrapXxxError` from the first user-visible throw — do not start with bare `Error` and “migrate later”. |
+| Thin CRUD-only module that only relies on ORM/platform errors | May defer until the first domain-specific message/code is needed; once you throw business text from models, introduce the helper in the same change. |
+| Extender under an existing app | Prefer the owning module’s error domain when the failure is about that app’s model; do not invent a second code space for the same logical model. |
+
 | Use | When |
 | --- | --- |
 | `newXxxError({ code, message, … })` | Domain validation / business reject the caller caused (bad password, XOR scope, enum, unique identity). |

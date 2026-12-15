@@ -85,6 +85,22 @@ Prefer tests that lock:
 Do not require one file per layer — extend `resourceWiring`, `*.mount.test.ts`, or
 `*.behavior.test.ts` next to the unit. Same ban on campaign tokens in filenames.
 
+## E2E content (what to cover)
+
+Module e2e is for **browser smoke through real chrome**, not a second unit
+suite. Prefer:
+
+| Cover | Skip / leave to unit |
+| --- | --- |
+| Login (or fixture session) → open primary List → open detail → one happy edit/create | Exhaustive Constraint matrix, every XOR fail |
+| Soft-delete → trash filter → Restore when the product exposes it | Authz cache invalidate spies |
+| One Settings / dialog path if the module owns it (optional) | Pixel-perfect layout; vendor/ui internals |
+| ResourceIds / routes that users actually click | Worker `Execute*` paths |
+
+Keep fixtures minimal and deterministic under `e2e/`; declare specs in
+`choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors
+([web-resources](./web-resources.md)).
+
 ## Wiring + e2e notes
 
 - Keep `resourceWiring.test.ts` in sync when ResourceIds change

@@ -326,6 +326,32 @@ ChangePassword / AdminSetPassword follow the same pattern (see special shells).
 
 ---
 
+## Optional platform hooks (settings, chatter, properties)
+
+When a domain module opts into platform catalogs or attachments, wire them the
+sandbox / partner way — do not invent a parallel settings app.
+
+| Capability | Typical wiring | Notes |
+| --- | --- | --- |
+| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus |
+| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
+| Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
+| Message / followers / subtypes | Depend on `message`; embed chatter on Form via established host patterns | Do not fork message List/Form into the domain module |
+| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
+| Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
+
+Initdata for LogicalModel defaults / cross-app packs stays under the ownership
+rules in [initdata](./initdata.md) (often auth for platform logical packs).
+
+## Copy, import, export (UI)
+
+| Concern | Guidance |
+| --- | --- |
+| Copy | Use `defineModelActions` `copy` when the model supports Copy; route `actions` and List/Form `actionIds` must include it deliberately — omit when copy is unsafe (tokens, secrets, audit rows). |
+| Import / export | Page-level `ChoyPage` flags / hints (sandbox List) are OK; column expectations must match **real model fields** (and i18n labels), not a parallel FE schema. |
+| ACL | Copy/import/export need Method Access like any other verb; do not expose Import on a role that cannot Create. |
+| Workers | Heavy `ExecuteImport` / `ExecuteExport` stay worker-only ([service-api](./service-api.md) P5); UI should `Request*` or equivalent if the product splits interactive vs worker. |
+
 ## Special shells (auth + platform)
 
 For Login / Register / Setup, guards, AppShell, and session stores — still prefer
@@ -356,6 +382,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
 | Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; IMD extenders = XPath only |
+| Platform hooks | Settings/chatter/attachments wired via platform hosts; Copy/import match model + ACL |
 
 ### Review output
 

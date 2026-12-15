@@ -44,6 +44,21 @@ covered in [module-layout](./module-layout.md).
 - `record.model` is the **short** name only (not `app.Model`).
 - Prefer `modelRef` / `ref` / `refBy` for stable links; do not hardcode row ids.
 
+## Bootstrap vs demo
+
+| Pack | `package.json` | Load when | Put here |
+| --- | --- | --- | --- |
+| Bootstrap | `choysum.data` → `data/**/*.json` | Every install/upgrade | Roles needed for the product to run, master rows the app assumes exist, domain RR/RFR/RMA, platform-required xml_ids |
+| Demo | `choysum.demo` → `demo/**/*.json` | Only with `--with-demo` | Sample partners/orders/sandbox kitchen-sink rows that illustrate UI — safe to omit in production-like installs |
+
+- Do **not** put demo-only sample noise in `data/bootstrap.json`.
+- Do **not** put required authz / admin Method Access only in `demo/` (fresh
+  install without `--with-demo` would be broken).
+- Demo rows may `ref` bootstrap xml_ids; bootstrap must not depend on demo ids.
+- Known footgun: some demo company seeds omit required fields (e.g. Currency) —
+  prefer fixing the seed or documenting “do not `--with-demo` for that module”
+  over shipping a broken pack (see AGENTS.md `base` note).
+
 ## Model / verb alignment (review after ownership)
 
 Ownership says **where** seeds live. Also check that authz rows **match the
@@ -69,3 +84,5 @@ When reviewing a change, report:
 - Alignment gaps: missing RMA for new verbs / Restore, RR company mismatch,
   RFR forcing over-broad bypass, UI action id drift, worker methods on
   interactive roles.
+- Bootstrap vs demo mistakes (required authz in `demo/`, or demo noise in
+  `data/bootstrap.json`).
