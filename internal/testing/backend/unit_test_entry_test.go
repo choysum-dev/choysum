@@ -113,6 +113,29 @@ func TestInstallUnitAppModulesFromTestScope(t *testing.T) {
 	}
 }
 
+func TestUnitTestServiceEntryRelEmptyWhenServiceEntryBlank(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "unitTest": {"serviceEntry": "  ./  "}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	if got := unitTestServiceEntryRel(modulesPath, app); got != "" {
+		t.Fatalf("got %q, want empty when serviceEntry trims empty", got)
+	}
+}
+
 func TestUnitTestServiceEntryRelIgnoresMissingEntryFile(t *testing.T) {
 	modulesPath := t.TempDir()
 	app := "auth"
