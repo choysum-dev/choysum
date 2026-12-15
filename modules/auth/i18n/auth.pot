@@ -2663,7 +2663,7 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:59
 msgctxt "web/views/RoleFormView"
-msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only."
+msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Data rules → UI Resource Details is a manual bypass only."
 msgstr ""
 
 #: web/views/RoleFormView.vue:153

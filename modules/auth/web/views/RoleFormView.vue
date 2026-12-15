@@ -81,7 +81,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mb-3 text-sm leading-relaxed text-foreground/70">
             {{
               _t(
-                'Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only.'
+                'Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Data rules → UI Resource Details is a manual bypass only.'
               )
             }}
           </p>

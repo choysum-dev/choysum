@@ -2618,8 +2618,8 @@ msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色
 
 #: web/views/RoleFormView.vue:59
 msgctxt "web/views/RoleFormView"
-msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only."
-msgstr "主路径：在此树中勾选资源。勾选资源会对其 Requires 一律派生 Method allow（UI-Option-A；不分读写）。高级模式 → UI 资源明细仅为手动旁路。"
+msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Data rules → UI Resource Details is a manual bypass only."
+msgstr "主路径：在此树中勾选资源。勾选后会统一为其 Requires 派生 Method allow（UI-Option-A；无读写拆分）。「数据规则 → UI 资源明细」仅作手动旁路。"
 
 #: web/views/RoleFormView.vue:153
 msgctxt "web/views/RoleFormView"
@@ -3678,6 +3678,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
 #~ msgstr "在 deny-default 下配置记录/字段/RPC 授权。UI 资源树不会派生 Record/Field 规则；高级模式是数据权与方法权的主配置面。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only."
+#~ msgstr "主路径：在此树中勾选资源。勾选资源会对其 Requires 一律派生 Method allow（UI-Option-A；不分读写）。高级模式 → UI 资源明细仅为手动旁路。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Related Data"
