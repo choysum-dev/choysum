@@ -6,5 +6,3 @@ export * from './mixins';
 export * from './error';
 
 import './hook/post_upgrade';
-// Test-only probe: register for schema/install; not re-exported from the product models barrel.
-import './models/company_scoped_resource';
