@@ -55,6 +55,7 @@ rg -n 'static async (Login|Register|EnqueueJob|CreateSchedule|RequestInstall)\('
 5. **Async ops** — `Request*` for interactive users; `Execute*` / `FanOut*` / `RunGarbageCollection` for workers only (or non-discoverable shape).
 6. **Codec honesty** — authors `assert*` / `parseDecimalInput` / `toDate` at the boundary; do not assume inbound `Date`/`Decimal`/`BaseModel`.
 7. **Same-app model merge** — re-`@Model('Name')` with the same `choysum.application`; cross-app use `dial` / `createServiceByModel`, never value-import.
+8. **Core import surface (CI)** — non-`core` modules must not deep-import engine paths under `@/core/service/orm/repository/{types,query,read,write,authz,projection,validation}` or `@/core/service/orm/relation`. Prefer `@/core/service`, `@/core/service/api/*`, `@/core/service/rpc`, `@/core/service/utils/*`, or the exact `@/core/service/orm/repository` Factory barrel. Authz bypass helpers: `@/core/service/api/authz_bypass` (`withFieldRuleBypass`, `withRecordRuleBypass`, `withRecordRuleAndFieldRuleBypass`). Gate: `python3 scripts/ci/forbid_core_engine_imports.py`.
 
 ## Same-app IMD vs cross-app dial (P8)
 
@@ -124,6 +125,7 @@ public Req types.
 - Dual auth façades: clients use `auth.User` only; not `auth.Token.*` as a public session API.
 - ≥3 business positional parameters on a public method.
 - Entity DTO packages or CreateXxxDto + Mapper layers.
+- Import `@/core/service/orm/repository/authz` (or other forbidden deep engine paths) from `modules/auth|document|…` — re-export or call through `api/*` instead.
 
 ## Review order (RPC after fields)
 
