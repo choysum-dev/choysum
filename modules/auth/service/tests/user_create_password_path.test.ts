@@ -86,6 +86,36 @@ test('User.Create: password path rejects CompanyIds entry outside enabled compan
   });
 });
 
+test('User.Create: without password rejects CompanyId outside enabled companies', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const outOfScope = uid('c_out_nopw');
+    const username = uid('nopwscope');
+    let err: unknown;
+    try {
+      await withContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, () =>
+        User.Create(
+          {
+            Username: username,
+            Email: `${username}@example.com`,
+            FirstName: 'No',
+            LastName: 'Password',
+            CompanyId: outOfScope,
+            CompanyIds: [outOfScope],
+            IsActive: true,
+          } as any,
+          ['Id'] as any,
+        ),
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect((err as ChoysumError).code).toBe('company_scope_violation');
+  });
+});
+
 test('User.Create: password path rejects CompanyId outside enabled companies', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();

@@ -1,12 +1,12 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/unit_test/models/company_scoped_resource.ts:29
+#: service/tests/models/company_scoped_resource.ts:29
 msgctxt "auth.model.CompanyScopedResource.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/unit_test/models/company_scoped_resource.ts:41
+#: service/tests/models/company_scoped_resource.ts:41
 msgctxt "auth.model.CompanyScopedResource.fields"
 msgid "Name"
 msgstr "名称"

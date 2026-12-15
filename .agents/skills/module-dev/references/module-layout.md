@@ -16,7 +16,7 @@ Declared under `package.json` → `"choysum": { … }`:
 | `depends` | Other **moduleName**s that must install first. Never list `web` here for domain modules. |
 | `entryPoints.service` | Path to service bootstrap (almost always `./service/index.ts`). |
 | `entryPoints.web` | Optional UI entry (`./web/index.ts`). Presence triggers shell auto-include. |
-| `unitTest.serviceEntry` | Optional unit-harness service entry (e.g. `./service/unit_test/index.ts`) that may register test-only probe models. Product install keeps `entryPoints.service`. |
+| `unitTest.serviceEntry` | Optional unit-harness service entry (e.g. `./service/tests/unit_test_service_entry.ts`) that may register test-only probe models under `service/tests/`. Product install keeps `entryPoints.service`. |
 | `data` | Ordered list of install JSON files (e.g. `data/bootstrap.json`). |
 | `demo` | Optional demo JSON loaded with `--with-demo`. |
 | `e2e` | Specs / scenarios / fixtures for `./choysum test e2e <module>`. |

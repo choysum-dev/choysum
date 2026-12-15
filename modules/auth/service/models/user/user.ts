@@ -632,6 +632,9 @@ export default class User extends AttachmentOwnerMixin {
     const insert = async () => {
       // Install skips field rules, so one insert can include PasswordHash.
       if (!passwordHash || isInstallModeContext()) {
+        if (!isInstallModeContext()) {
+          User.assertCreatePayloadCompanyScope(payload as Record<string, unknown>);
+        }
         return await super.Create(payload, returnFields);
       }
       User.assertCreatePayloadCompanyScope(source);

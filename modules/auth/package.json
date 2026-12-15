@@ -31,7 +31,7 @@
       "web": "./web/index.ts"
     },
     "unitTest": {
-      "serviceEntry": "./service/unit_test/index.ts"
+      "serviceEntry": "./service/tests/unit_test_service_entry.ts"
     },
     "data": [
       "data/bootstrap.json"

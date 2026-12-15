@@ -46,7 +46,7 @@ type ChoysumMeta struct {
 // ChoysumUnitTest declares module paths used only by `choysum test unit`.
 type ChoysumUnitTest struct {
 	// ServiceEntry is a module-relative service bootstrap that may register
-	// test-only models (e.g. ./service/unit_test/index.ts). Product
+	// test-only models (e.g. ./service/tests/unit_test_service_entry.ts). Product
 	// entryPoints.service stays the install/runtime entry.
 	ServiceEntry string `json:"serviceEntry,omitempty"`
 }
