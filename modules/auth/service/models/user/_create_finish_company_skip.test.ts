@@ -4,6 +4,12 @@
 import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
 import { AuthErrCode } from '../../error';
 
+test('beginUserCreateFinishCompanySkip: undefined request is a no-op', () => {
+  const release = beginUserCreateFinishCompanySkip(undefined);
+  expect(typeof release).toBe('function');
+  release();
+});
+
 test('beginUserCreateFinishCompanySkip: nested depth decrements before restoring companyMode', () => {
   const req: Record<string, unknown> = { companyMode: 'default' };
   const releaseOuter = beginUserCreateFinishCompanySkip(req);
