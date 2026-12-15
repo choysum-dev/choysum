@@ -320,6 +320,35 @@ test('MetaUiResource.Childs returns one-level sorted projection without recursio
   });
 });
 
+test('Role.Update with AccessUiResourceIds rejects multi-record conditions', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+
+  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+    const roleA = await createRole(`ROLE_MULTI_A_${uid('R')}`);
+    const roleB = await createRole(`ROLE_MULTI_B_${uid('R')}`);
+    const resource = await createUiResource({
+      resourceId: `auth.route.access_multi_${uid('X')}`,
+      type: 'ROUTE',
+    });
+
+    let err: unknown;
+    try {
+      await Role.Update(
+        { And: [['Id', 'in', [roleA.id, roleB.id]]] } as any,
+        { AccessUiResourceIds: [resource] } as any,
+        ['Id'] as any,
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+    expect(String((err as { message?: string }).message || '')).toMatch(/single record/i);
+    expect(roleA.id).toBeTruthy();
+    expect(roleB.id).toBeTruthy();
+  });
+});
+
 test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope only', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();

@@ -18,6 +18,8 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
+  ChoyChartView,
+  ChoyKanbanView,
 } from '@/web';
 import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { roleActions } from './role_actions';
@@ -25,6 +27,8 @@ import RoleListView from './RoleListView.vue';
 import { sessionActions } from './session_actions';
 import SessionListView from './SessionListView.vue';
 import { tokenCollectionActionIds } from './token_actions';
+import TokenChartView from './TokenChartView.vue';
+import TokenKanbanView from './TokenKanbanView.vue';
 import TokenListView from './TokenListView.vue';
 import { userActions } from './user_actions';
 import UserListView from './UserListView.vue';
@@ -71,11 +75,80 @@ function restoreListStubs() {
   restoreSfc(ChoyImageField as any);
   restoreSfc(ChoyManyToOneIdField as any);
   restoreSfc(ChoyViewSwitcher as any);
+  restoreSfc(ChoyChartView as any);
+  restoreSfc(ChoyKanbanView as any);
+}
+
+function installChartKanbanStubs(capture: Captured) {
+  stubSfc(ChoyChartView as any, {
+    name: 'ChoyChartView',
+    props: { store: { type: Object }, showHeader: { type: Boolean } },
+    setup(props: any) {
+      capture.showHeader = props.showHeader;
+      return () => h('div', { 'data-stub': 'ChoyChartView' });
+    },
+  });
+  stubSfc(ChoyKanbanView as any, {
+    name: 'ChoyKanbanView',
+    props: { store: { type: Object }, showHeader: { type: Boolean } },
+    setup(props: any) {
+      capture.showHeader = props.showHeader;
+      return () => h('div', { 'data-stub': 'ChoyKanbanView' });
+    },
+  });
+  stubSfc(ChoySearchView as any, { name: 'ChoySearchView', setup: () => () => null });
+  stubSfc(ChoyViewSwitcher as any, { name: 'ChoyViewSwitcher', setup: () => () => null });
 }
 
 describe('auth list views action wiring', () => {
   afterEach(() => {
     restoreListStubs();
+  });
+
+  test('TokenChartView and TokenKanbanView default showHeader to true', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const store = {
+      id: 'auth-token-collection-header',
+      modelName: 'auth.Token',
+      storeId: 'auth-token-collection-header',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    for (const [Comp, path] of [
+      [TokenChartView, '/auth/tokens/chart'],
+      [TokenKanbanView, '/auth/tokens/kanban'],
+    ] as const) {
+      const { router } = createFeStubRouter({
+        route: {
+          path,
+          fullPath: path,
+          meta: {
+            model: 'auth.Token',
+            pageKind: 'collection',
+            viewKind: path.endsWith('chart') ? 'chart' : 'kanban',
+            viewPaths: {
+              list: '/auth/tokens',
+              kanban: '/auth/tokens/kanban',
+              chart: '/auth/tokens/chart',
+            },
+          },
+        },
+      });
+      const capture: Captured = {};
+      installChartKanbanStubs(capture);
+      const mounted = mountApp(Comp as any, {
+        props: { store },
+        plugins: [pinia, router as any],
+      });
+      await flushPromises();
+      expect(capture.showHeader).toBe(true);
+      mounted.unmount();
+      restoreSfc(ChoyChartView as any);
+      restoreSfc(ChoyKanbanView as any);
+      restoreSfc(ChoySearchView as any);
+      restoreSfc(ChoyViewSwitcher as any);
+    }
   });
 
   test('TokenListView defaults showHeader to true', async () => {

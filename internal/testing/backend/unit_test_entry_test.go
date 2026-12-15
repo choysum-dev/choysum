@@ -10,6 +10,34 @@ import (
 	"testing"
 )
 
+func TestPatchPackageJSONServiceEntryRejectsEmptyPath(t *testing.T) {
+	_, err := patchPackageJSONServiceEntry([]byte(`{}`), "  ")
+	if err == nil || !strings.Contains(err.Error(), "service entry path is empty") {
+		t.Fatalf("expected empty entry error, got %v", err)
+	}
+}
+
+func TestPatchPackageJSONServiceEntryRejectsInvalidJSON(t *testing.T) {
+	_, err := patchPackageJSONServiceEntry([]byte(`{`), "./service/x.ts")
+	if err == nil || !strings.Contains(err.Error(), "decode package.json") {
+		t.Fatalf("expected decode error, got %v", err)
+	}
+}
+
+func TestWithUnitTestServiceEntryIfPresentNoOpWithoutEntryFile(t *testing.T) {
+	modulesPath := t.TempDir()
+	called := false
+	if err := withUnitTestServiceEntryIfPresent(modulesPath, "auth", func() error {
+		called = true
+		return nil
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !called {
+		t.Fatal("expected callback without unit_test_entry.ts")
+	}
+}
+
 func TestPatchPackageJSONServiceEntry(t *testing.T) {
 	raw := []byte(`{
   "name": "@choysum-dev/auth",

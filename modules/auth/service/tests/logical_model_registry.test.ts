@@ -53,6 +53,7 @@ test('assertLogicalMethods canonicalizes PascalCase and dedupes case-insensitive
   expect(assertLogicalMethods('  ')).toBe(null);
   expect(assertLogicalMethods(['Search', '  '])).toEqual(['Search']);
   expectValidationFailed(() => assertLogicalMethods('not-json'), /must be a JSON string array/);
+  expectValidationFailed(() => assertLogicalMethods('["Search",'), /must be a JSON string array/);
   expectValidationFailed(() => assertLogicalMethods('{}'), /must be a JSON string array/);
   expectValidationFailed(() => assertLogicalMethods(42 as any), /must be a string array/);
   expectValidationFailed(() => assertLogicalMethods([1 as any]), /each entry must be a string/);

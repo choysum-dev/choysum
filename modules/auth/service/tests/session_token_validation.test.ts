@@ -43,6 +43,35 @@ async function seedUserId(): Promise<string> {
   return userId;
 }
 
+test('Session: normalizes allowed Status on CreateMany and Update', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const rows = await Session.CreateMany(
+      [
+        {
+          UserId: { Id: userId } as any,
+          AccessTokenId: uid('jti_a'),
+          Status: '  active  ',
+          DeviceInfo: 'test',
+          IpAddress: '127.0.0.1',
+          ExpiresAt: expiresAt,
+        },
+      ] as any,
+      ['Id', 'Status'] as any,
+    );
+    expect((rows as any)?.[0]?.Status).toBe('active');
+
+    const sessionId = String((rows as any)?.[0]?.Id || '').trim();
+    const updated = await Session.Update(
+      ['Id', '=', sessionId] as any,
+      { Status: 'expired' } as any,
+      ['Id', 'Status'] as any,
+    );
+    expect((updated as any)?.[0]?.Status).toBe('expired');
+  });
+});
+
 test('Session: rejects Status outside active/expired/revoked on Create and Update', async () => {
   await withPermissionGraphBypass(async () => {
     const userId = await seedUserId();
@@ -81,11 +110,44 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
 
     err = undefined;
     try {
+      await Session.Update(['Id', '=', sessionId] as any, { Status: 'not-a-status' as any } as any, ['Id'] as any);
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+
+    err = undefined;
+    try {
       await Session.UpdateById(sessionId, { Status: 'not-a-status' as any } as any, ['Id'] as any);
     } catch (e) {
       err = e;
     }
     expect(err).toBeTruthy();
+  });
+});
+
+test('Token: CreateMany and Update accept allowlisted TokenType values', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const created = await Token.CreateMany(
+      [
+        {
+          UserId: { Id: userId } as any,
+          TokenId: uid('tok_a'),
+          TokenType: 'access',
+          ExpiresAt: expiresAt,
+        },
+      ] as any,
+      ['Id', 'TokenType'] as any,
+    );
+    const tokenId = String((created as any)?.[0]?.Id || '').trim();
+    const updated = await Token.Update(
+      ['Id', '=', tokenId] as any,
+      { TokenType: 'refresh' } as any,
+      ['Id', 'TokenType'] as any,
+    );
+    expect((updated as any)?.[0]?.TokenType).toBe('refresh');
   });
 });
 

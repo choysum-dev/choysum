@@ -77,6 +77,19 @@ test('auth.Role: Delete blocks when condition matches a system role', async () =
   expect((err as any).code).toBe(AuthErrCode.VALIDATION_FAILED);
 });
 
+test('auth.Role: Update blocks Code rename on system roles matched by condition', async () => {
+  allowRoleWrites();
+  const { id, code } = await createSystemRole();
+  let err: unknown;
+  try {
+    await Role.Update(['Id', '=', id] as any, { Code: `${code}_renamed` } as any, ['Id'] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(isAuthError(err)).toBe(true);
+  expect((err as any).code).toBe(AuthErrCode.VALIDATION_FAILED);
+});
+
 test('auth.Role: UpdateById blocks Code rename on system roles', async () => {
   allowRoleWrites();
   const { id, code } = await createSystemRole();
