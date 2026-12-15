@@ -17,7 +17,7 @@ import RoleFieldRule from './role_field_rule';
 import RoleUiResource from './role_ui_resource';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import type MetaUiResource from '@/meta/service/models/ui_resource';
-import { withRecordRuleBypass } from '@/core/service/orm/repository/authz/authz_runtime';
+import { withRecordRuleBypass } from '@/core/service/api/authz_bypass';
 import {
   applyAccessWriteTransformOnCreate,
   applyAccessWriteTransformOnUpdate,
