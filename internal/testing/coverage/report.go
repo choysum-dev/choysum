@@ -438,7 +438,7 @@ func computeCoverageStats(repoRoot string, merged map[string]*coverageFileData, 
 		}
 		for sourcePath, fileStats := range perFile {
 			rel := relativizeCoveragePath(repoRoot, sourcePath)
-			// Exclude wins on either path form; includes OR across rel/abs.
+			// Exclude against the report path (and abs only when still absolute).
 			if coveragePathExcluded(rel, sourcePath, excludes) {
 				continue
 			}

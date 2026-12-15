@@ -142,10 +142,22 @@ func coveragePathIncluded(path string, includes, excludes []string) bool {
 	return pathMatchesAnyGlob(path, includes)
 }
 
-// coveragePathExcluded is true when either the repo-relative or absolute path
-// matches an exclude glob (exclude wins before include OR semantics).
+// coveragePathExcluded is true when the path used for reporting matches an
+// exclude glob (exclude wins before include OR semantics).
+//
+// When rel is already repo-relative (e.g. modules/audit/service/x.ts after
+// remapping a temp-workspace Istanbul key), only rel is checked. Absolute
+// keys often live under ~/.choysum/tmp or .choysum/tmp; matching
+// **/.choysum/** against those abs paths would drop all BE hits even after a
+// successful modules/ remap (CI empty lcov.info).
 func coveragePathExcluded(rel, abs string, excludes []string) bool {
 	rel = strings.ReplaceAll(rel, "\\", "/")
 	abs = strings.ReplaceAll(abs, "\\", "/")
-	return pathMatchesAnyGlob(rel, excludes) || pathMatchesAnyGlob(abs, excludes)
+	if pathMatchesAnyGlob(rel, excludes) {
+		return true
+	}
+	if rel != "" && !strings.HasPrefix(rel, "/") {
+		return false
+	}
+	return abs != "" && pathMatchesAnyGlob(abs, excludes)
 }

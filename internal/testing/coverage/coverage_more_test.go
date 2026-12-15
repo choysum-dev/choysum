@@ -479,12 +479,19 @@ func TestCheckCoverageEmptyFilterFails(t *testing.T) {
 }
 
 func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
-	excludes := []string{"**/dist/**"}
+	excludes := []string{"**/dist/**", "**/.choysum/**"}
 	if !coveragePathExcluded("dist/x.js", "/repo/dist/x.js", excludes) {
 		t.Fatal("expected exclude on rel")
 	}
-	if !coveragePathExcluded("other.js", "/repo/dist/x.js", excludes) {
-		t.Fatal("expected exclude on abs even when rel differs")
+	// Still-absolute report paths: abs exclude applies.
+	if !coveragePathExcluded("/repo/dist/x.js", "/repo/dist/x.js", excludes) {
+		t.Fatal("expected exclude on absolute report path")
+	}
+	// Repo-relative remap must not be dropped because the Istanbul key lived
+	// under a .choysum temp root (CI BE empty-report bug).
+	tmpKey := "/home/runner/.choysum/tmp/testing/hash/choysum/modules/audit/service/error.ts"
+	if coveragePathExcluded("modules/audit/service/error.ts", tmpKey, excludes) {
+		t.Fatal("remapped modules path must not match **/.choysum/** via abs")
 	}
 	if coveragePathExcluded("modules/a.ts", "/repo/modules/a.ts", excludes) {
 		t.Fatal("should not exclude")
@@ -494,6 +501,68 @@ func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
 	}
 	if coveragePathIncluded("other.ts", []string{"modules/**"}, nil) {
 		t.Fatal("include should miss")
+	}
+}
+
+func TestWriteLcovMapsChoysumTmpModulesKeys(t *testing.T) {
+	// Mirrors CI: Istanbul keys under ~/.choysum/tmp/.../choysum/modules/...,
+	// repoRoot is the checkout; default **/.choysum/** must not empty the report.
+	repoRoot := t.TempDir()
+	tmpRoot := t.TempDir()
+	runID := "ci-be-modules"
+	if err := os.WriteFile(filepath.Join(repoRoot, "go.mod"), []byte("module example.com/cov\n"), 0o644); err != nil {
+		t.Fatalf("go.mod: %v", err)
+	}
+
+	choysumHome := filepath.Join(tmpRoot, ".choysum", "tmp", "testing", "hash", "choysum")
+	srcPath := filepath.Join(choysumHome, "modules", "audit", "service", "error.ts")
+	if err := os.MkdirAll(filepath.Dir(srcPath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(srcPath, []byte("export const x = 1\n"), 0o644); err != nil {
+		t.Fatalf("write src: %v", err)
+	}
+
+	cov := map[string]*coverageFileData{
+		srcPath: {
+			Path: srcPath,
+			StatementMap: map[string]coverageRange{
+				"0": {Start: coveragePos{Line: 1, Column: 0}, End: coveragePos{Line: 1, Column: 10}},
+			},
+			FnMap:     map[string]coverageFn{},
+			BranchMap: map[string]coverageBranch{},
+			S:         map[string]int{"0": 1},
+			F:         map[string]int{},
+			B:         map[string][]int{},
+		},
+	}
+	raw, err := json.Marshal(cov)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if err := WriteCoverageJSONWithRunIDAndTmpRoot(repoRoot, "audit", runID, string(raw), tmpRoot); err != nil {
+		t.Fatalf("WriteCoverageJSON: %v", err)
+	}
+
+	reportDir := filepath.Join(tmpRoot, "reports")
+	if err := WriteLcov(context.Background(), ReportOptions{
+		RepoRoot:  repoRoot,
+		TmpRoot:   tmpRoot,
+		ReportDir: reportDir,
+		Reporters: []string{"lcovonly"},
+		RunID:     runID,
+	}); err != nil {
+		t.Fatalf("WriteLcov: %v", err)
+	}
+	lcov, err := os.ReadFile(filepath.Join(reportDir, "lcov.info"))
+	if err != nil {
+		t.Fatalf("read lcov: %v", err)
+	}
+	if !strings.Contains(string(lcov), "SF:modules/audit/service/error.ts") {
+		t.Fatalf("expected remapped modules SF, got:\n%s", lcov)
+	}
+	if len(strings.TrimSpace(string(lcov))) == 0 {
+		t.Fatal("lcov.info must not be empty")
 	}
 }
 
