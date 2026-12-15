@@ -32,6 +32,7 @@ SPDX-License-Identifier: Apache-2.0
         <ChoySearchView
           class="min-w-0 w-full"
           :store="store"
+          :default-filters="defaultFilters"
           :default-groups="defaultGroups"
           @query-update="onQueryUpdate"
         />
@@ -55,6 +56,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { tokenChartActionIds } from './token_actions';
+import { tokenNotRevokedDefaultFilter } from './token_search_defaults';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -86,13 +88,14 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
  * Demonstrates stackable multi-series ChartView on real Token data.
  */
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
+const defaultFilters = computed(() => [tokenNotRevokedDefaultFilter(_t)]);
 
 const chartMetrics = computed(() => [{ alias: 'count', label: _t('Count') }]);
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'list', label: _t('List View') },
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'chart', label: _t('Chart View') },
+  { value: 'list', label: _t('List') },
+  { value: 'kanban', label: _t('Board') },
+  { value: 'chart', label: _t('Chart') },
 ]);
 
 function formatChartLabel(label: string): string {

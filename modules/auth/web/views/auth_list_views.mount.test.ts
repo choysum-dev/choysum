@@ -181,30 +181,39 @@ describe('auth list views action wiring', () => {
     restoreListStubs();
   });
 
-  test('User/Role/Session/Token list views pass create/delete action ids', async () => {
+  test('User/Role list views pass create/delete; Session/Token omit create', async () => {
     // TokenListView needs useChoyViewRouteSwitch; fresh router+pinia per case
     // so route mutations cannot leak across mounts.
     // Restore is platform-derived inside ChoyListView when delete + DeletedAt;
-    // list views only pass create/delete (no explicit restore action id).
+    // list views do not pass an explicit restore action id.
     const cases: Array<{
       Comp: unknown;
-      actions: { create: any; delete: any };
+      actions: { create?: any; delete: any };
       model: string;
       path: string;
       props?: Record<string, unknown>;
+      expectCreate: boolean;
     }> = [
       {
         Comp: UserListView,
         actions: userActions as any,
         model: 'auth.User',
         path: '/auth/users',
+        expectCreate: true,
       },
-      { Comp: RoleListView, actions: roleActions as any, model: 'auth.Role', path: '/auth/roles' },
+      {
+        Comp: RoleListView,
+        actions: roleActions as any,
+        model: 'auth.Role',
+        path: '/auth/roles',
+        expectCreate: true,
+      },
       {
         Comp: SessionListView,
-        actions: sessionActions as any,
+        actions: { delete: sessionActions.delete } as any,
         model: 'auth.Session',
         path: '/auth/sessions',
+        expectCreate: false,
       },
       {
         Comp: TokenListView,
@@ -212,10 +221,11 @@ describe('auth list views action wiring', () => {
         model: 'auth.Token',
         path: '/auth/tokens',
         props: { showHeader: false },
+        expectCreate: false,
       },
     ];
 
-    for (const { Comp, actions, model, path, props } of cases) {
+    for (const { Comp, actions, model, path, props, expectCreate } of cases) {
       let mounted: { unmount: () => void } | null = null;
       try {
         const pinia = createPinia();
@@ -243,7 +253,11 @@ describe('auth list views action wiring', () => {
         });
         await flushPromises();
         expect(capture.actionIds).not.toBeUndefined();
-        expect(capture.actionIds?.create).toBe(actions.create);
+        if (expectCreate) {
+          expect(capture.actionIds?.create).toBe(actions.create);
+        } else {
+          expect(capture.actionIds?.create).toBeUndefined();
+        }
         expect(capture.actionIds?.delete).toBe(actions.delete);
         expect(capture.actionIds?.restore).toBeUndefined();
         mounted.unmount();

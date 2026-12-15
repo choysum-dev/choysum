@@ -140,7 +140,7 @@ SPDX-License-Identifier: Apache-2.0
           </div>
         </ChoyTab>
 
-        <ChoyTab :label="_t('Advanced Mode')" value="advanced">
+        <ChoyTab :label="_t('Data rules')" value="advanced">
           <p class="mb-3 text-sm leading-relaxed text-foreground/70">
             {{
               _t(

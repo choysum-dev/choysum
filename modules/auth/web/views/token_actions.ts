@@ -8,26 +8,23 @@ const { _lt } = createTranslate('auth', { scope: 'web/views/TokenFormView' });
 
 /** Standard CRUD action ids for auth.Token list/form views. */
 export const tokenActions = defineModelActions('auth.Token', {
-  entityTitle: _lt('Token'),
+  entityTitle: _lt('Access Token'),
   exclude: ['copy'],
 });
 
 /**
- * Collection views (List / Kanban): create + delete.
+ * Collection views (List / Kanban): delete only (no New — tokens are issued by login).
  * Restore is derived by Choy* when soft-delete is on; do not pass restore here.
  */
 export const tokenCollectionActionIds = {
-  create: tokenActions.create,
   delete: tokenActions.delete,
 } as const;
 
 /**
- * Chart view only exposes create (no bulk delete chrome on the chart header).
- * Kept separate from {@link tokenCollectionActionIds} so the narrower set is explicit.
+ * Chart view has no create/delete chrome in the header (tokens are issued by login).
+ * Kept separate from {@link tokenCollectionActionIds} so the empty set is explicit.
  */
-export const tokenChartActionIds = {
-  create: tokenActions.create,
-} as const;
+export const tokenChartActionIds = {} as const;
 
 /** Form create/edit/delete (copy excluded at defineModelActions). */
 export const tokenFormActionIds = {

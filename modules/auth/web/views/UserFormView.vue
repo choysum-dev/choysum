@@ -144,7 +144,7 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyOneToManyField>
           </ChoyTab>
 
-          <ChoyTab :label="_t('Tokens')" value="tokens">
+          <ChoyTab :label="_t('Access Tokens')" value="tokens">
             <ChoyOneToManyField :store="store" prop="Tokens" label="">
               <ChoyVarcharField :store="store" prop="Tokens.Id" />
               <ChoySelectionField :store="store" prop="Tokens.TokenType" />

@@ -2211,15 +2211,30 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr "用户名"
 
+#: web/route/routes.ts:163
+msgctxt "web/route/routes"
+msgid "Access Token"
+msgstr "\"访问令牌"
+
 #: web/route/routes.ts:148
 msgctxt "web/route/routes"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
+#: web/route/routes.ts:172
+msgctxt "web/route/routes"
+msgid "Create Access Token"
+msgstr "\"创建访问令牌"
+
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Field Rule"
 msgstr "创建字段规则"
+
+#: web/route/routes.ts:137
+msgctxt "web/route/routes"
+msgid "Create Login Session"
+msgstr "\"创建登录会话"
 
 #: web/route/routes.ts:335
 msgctxt "web/route/routes"
@@ -2235,16 +2250,6 @@ msgstr "创建记录规则"
 msgctxt "web/route/routes"
 msgid "Create Role"
 msgstr "新建角色"
-
-#: web/route/routes.ts:137
-msgctxt "web/route/routes"
-msgid "Create Session"
-msgstr "新建会话"
-
-#: web/route/routes.ts:172
-msgctxt "web/route/routes"
-msgid "Create Token"
-msgstr "新建令牌"
 
 #: web/route/routes.ts:381
 msgctxt "web/route/routes"
@@ -2280,6 +2285,11 @@ msgstr "初始设置"
 msgctxt "web/route/routes"
 msgid "Login"
 msgstr "登录"
+
+#: web/route/routes.ts:128
+msgctxt "web/route/routes"
+msgid "Login Session"
+msgstr "\"登录会话"
 
 #: web/route/routes.ts:119
 msgctxt "web/route/routes"
@@ -2328,18 +2338,13 @@ msgstr "注册"
 
 #: web/route/routes.ts:101
 msgctxt "web/route/routes"
-msgid "Role Details"
-msgstr "角色详情"
+msgid "Role"
+msgstr "\"角色"
 
 #: web/route/routes.ts:92
 msgctxt "web/route/routes"
 msgid "Roles"
 msgstr "角色"
-
-#: web/route/routes.ts:128
-msgctxt "web/route/routes"
-msgid "Session Details"
-msgstr "会话详情"
 
 #: web/route/routes.ts:181
 msgctxt "web/route/routes"
@@ -2350,11 +2355,6 @@ msgstr "令牌看板"
 msgctxt "web/route/routes"
 msgid "Token Chart"
 msgstr "令牌图表"
-
-#: web/route/routes.ts:163
-msgctxt "web/route/routes"
-msgid "Token Details"
-msgstr "令牌详情"
 
 #: web/route/routes.ts:397
 msgctxt "web/route/routes"
@@ -2373,8 +2373,8 @@ msgstr "UI 资源访问详情"
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
-msgid "User Details"
-msgstr "用户详情"
+msgid "User"
+msgstr "\"用户"
 
 #: web/route/routes.ts:63
 msgctxt "web/route/routes"
@@ -2536,11 +2536,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: web/views/RoleFormView.vue:103
-msgctxt "web/views/RoleFormView"
-msgid "Advanced Mode"
-msgstr "高级模式"
-
 #: web/views/RoleFormView.vue:62
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; identity fields cannot be changed."
@@ -2565,6 +2560,11 @@ msgstr "复制角色"
 msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr "新建角色"
+
+#: web/views/RoleFormView.vue:103
+msgctxt "web/views/RoleFormView"
+msgid "Data rules"
+msgstr "\"数据规则"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2848,25 +2848,30 @@ msgstr "UI 资源访问"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Create Session"
-msgstr "新建会话"
+msgid "Create Login Session"
+msgstr "\"创建登录会话"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Delete Session"
-msgstr "删除会话"
+msgid "Delete Login Session"
+msgstr "\"删除登录会话"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Edit Session"
-msgstr "编辑会话"
+msgid "Edit Login Session"
+msgstr "\"编辑登录会话"
+
+#: web/views/session_actions.ts:11
+msgctxt "web/views/SessionFormView"
+msgid "Login Session"
+msgstr "\"登录会话"
 
 #: web/views/SessionFormView.vue:6
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/SessionFormView.vue:3 web/views/session_actions.ts:11
+#: web/views/SessionFormView.vue:3
 msgctxt "web/views/SessionFormView"
 msgid "Session"
 msgstr "会话"
@@ -2876,42 +2881,42 @@ msgctxt "web/views/SessionFormView"
 msgid "System"
 msgstr "系统"
 
-#: web/views/TokenChartView.vue:44
+#: web/views/TokenChartView.vue:45
 msgctxt "web/views/TokenChartView"
-msgid "Chart View"
-msgstr "图表视图"
+msgid "Board"
+msgstr "\"看板"
 
-#: web/views/TokenChartView.vue:39
+#: web/views/TokenChartView.vue:46
+msgctxt "web/views/TokenChartView"
+msgid "Chart"
+msgstr "\"图表"
+
+#: web/views/TokenChartView.vue:41
 msgctxt "web/views/TokenChartView"
 msgid "Count"
 msgstr "计数"
 
-#: web/views/TokenChartView.vue:60
+#: web/views/TokenChartView.vue:62
 msgctxt "web/views/TokenChartView"
 msgid "Failed to load chart"
 msgstr "图表加载失败"
 
-#: web/views/TokenChartView.vue:43
+#: web/views/TokenChartView.vue:44
 msgctxt "web/views/TokenChartView"
-msgid "Kanban View"
-msgstr "看板视图"
-
-#: web/views/TokenChartView.vue:42
-msgctxt "web/views/TokenChartView"
-msgid "List View"
-msgstr "列表视图"
+msgid "List"
+msgstr "\"列表"
 
 #: web/views/TokenChartView.vue:11
 msgctxt "web/views/TokenChartView"
 msgid "New"
 msgstr "新建"
 
-#: web/views/TokenChartView.vue:50
+#: web/views/TokenChartView.vue:52
 msgctxt "web/views/TokenChartView"
 msgid "Not Revoked"
 msgstr "未撤销"
 
-#: web/views/TokenChartView.vue:49
+#: web/views/TokenChartView.vue:51
 msgctxt "web/views/TokenChartView"
 msgid "Revoked"
 msgstr "已撤销"
@@ -2921,20 +2926,25 @@ msgctxt "web/views/TokenChartView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/token_actions.ts:10
+#: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
-msgid "Create Token"
-msgstr "新建令牌"
+msgid "Access Token"
+msgstr "\"访问令牌"
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
-msgid "Delete Token"
-msgstr "删除令牌"
+msgid "Create Access Token"
+msgstr "\"创建访问令牌"
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
-msgid "Edit Token"
-msgstr "编辑令牌"
+msgid "Delete Access Token"
+msgstr "\"删除访问令牌"
+
+#: web/views/token_actions.ts:10
+msgctxt "web/views/TokenFormView"
+msgid "Edit Access Token"
+msgstr "\"编辑访问令牌"
 
 #: web/views/TokenFormView.vue:6
 msgctxt "web/views/TokenFormView"
@@ -2946,7 +2956,7 @@ msgctxt "web/views/TokenFormView"
 msgid "System"
 msgstr "系统"
 
-#: web/views/TokenFormView.vue:3 web/views/token_actions.ts:11
+#: web/views/TokenFormView.vue:3
 msgctxt "web/views/TokenFormView"
 msgid "Token"
 msgstr "令牌"
@@ -2961,37 +2971,37 @@ msgctxt "web/views/TokenKanbanView"
 msgid "All"
 msgstr "全部"
 
-#: web/views/TokenKanbanView.vue:48
+#: web/views/TokenKanbanView.vue:49
 msgctxt "web/views/TokenKanbanView"
-msgid "Chart View"
-msgstr "图表视图"
+msgid "Board"
+msgstr "\"看板"
+
+#: web/views/TokenKanbanView.vue:50
+msgctxt "web/views/TokenKanbanView"
+msgid "Chart"
+msgstr "\"图表"
 
 #: web/views/TokenKanbanView.vue:31
 msgctxt "web/views/TokenKanbanView"
 msgid "Expires"
 msgstr "过期"
 
-#: web/views/TokenKanbanView.vue:89
+#: web/views/TokenKanbanView.vue:91
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load kanban"
 msgstr "看板加载失败"
 
-#: web/views/TokenKanbanView.vue:85
+#: web/views/TokenKanbanView.vue:87
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load more tokens"
 msgstr "加载更多令牌失败"
 
-#: web/views/TokenKanbanView.vue:47
+#: web/views/TokenKanbanView.vue:48
 msgctxt "web/views/TokenKanbanView"
-msgid "Kanban View"
-msgstr "看板视图"
+msgid "List"
+msgstr "\"列表"
 
-#: web/views/TokenKanbanView.vue:46
-msgctxt "web/views/TokenKanbanView"
-msgid "List View"
-msgstr "列表视图"
-
-#: web/views/TokenKanbanView.vue:87
+#: web/views/TokenKanbanView.vue:89
 msgctxt "web/views/TokenKanbanView"
 msgid "Move failed; refreshed to recover"
 msgstr "移动失败；已刷新以恢复"
@@ -3006,12 +3016,12 @@ msgctxt "web/views/TokenKanbanView"
 msgid "No tokens in this lane"
 msgstr "此列暂无令牌"
 
-#: web/views/TokenKanbanView.vue:72 web/views/TokenKanbanView.vue:74
+#: web/views/TokenKanbanView.vue:74 web/views/TokenKanbanView.vue:76
 msgctxt "web/views/TokenKanbanView"
 msgid "Not Revoked"
 msgstr "未撤销"
 
-#: web/views/TokenKanbanView.vue:71 web/views/TokenKanbanView.vue:73
+#: web/views/TokenKanbanView.vue:73 web/views/TokenKanbanView.vue:75
 msgctxt "web/views/TokenKanbanView"
 msgid "Revoked"
 msgstr "已撤销"
@@ -3026,25 +3036,30 @@ msgctxt "web/views/TokenKanbanView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/TokenListView.vue:39
+#: web/views/TokenListView.vue:41
 msgctxt "web/views/TokenListView"
-msgid "Chart View"
-msgstr "图表视图"
+msgid "Board"
+msgstr "\"看板"
 
-#: web/views/TokenListView.vue:38
+#: web/views/TokenListView.vue:42
 msgctxt "web/views/TokenListView"
-msgid "Kanban View"
-msgstr "看板视图"
+msgid "Chart"
+msgstr "\"图表"
 
-#: web/views/TokenListView.vue:37
+#: web/views/TokenListView.vue:40
 msgctxt "web/views/TokenListView"
-msgid "List View"
-msgstr "列表视图"
+msgid "List"
+msgstr "\"列表"
 
 #: web/views/TokenListView.vue:5
 msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
+
+#: web/views/UserFormView.vue:107
+msgctxt "web/views/UserFormView"
+msgid "Access Tokens"
+msgstr "\"访问令牌"
 
 #: web/views/UserFormView.vue:11
 msgctxt "web/views/UserFormView"
@@ -3136,11 +3151,6 @@ msgctxt "web/views/UserFormView"
 msgid "System"
 msgstr "系统"
 
-#: web/views/UserFormView.vue:107
-msgctxt "web/views/UserFormView"
-msgid "Tokens"
-msgstr "令牌"
-
 #: web/views/UserFormView.vue:52
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
@@ -3150,6 +3160,11 @@ msgstr "无法加载选择器，请关闭后重试。"
 msgctxt "web/views/UserFormView"
 msgid "User"
 msgstr "用户"
+
+#: web/views/token_search_defaults.ts:12
+msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
+msgid "Not Revoked"
+msgstr "未吊销
 
 #~ msgid "Sample records for evaluation. You can also load them later from Modules."
 #~ msgstr "试用样例记录；也可稍后在「模块」中加载。"
@@ -3429,12 +3444,28 @@ msgstr "用户"
 #~ msgstr "组织语言"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Access Token Details"
+#~ msgstr "\"访问令牌详情"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Create Session"
+#~ msgstr "新建会话"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Create Token"
+#~ msgstr "新建令牌"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Create UI Resource Grant"
 #~ msgstr "创建 UI 资源授权"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Field Rule List"
 #~ msgstr "字段规则列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Login Session Details"
+#~ msgstr "\"登录会话详情"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Method Access List"
@@ -3445,8 +3476,16 @@ msgstr "用户"
 #~ msgstr "记录规则列表"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Role Details"
+#~ msgstr "角色详情"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Role Management"
 #~ msgstr "角色管理"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Session Details"
+#~ msgstr "会话详情"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Session Management"
@@ -3465,6 +3504,10 @@ msgstr "用户"
 #~ msgstr "设置：auth"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Token Details"
+#~ msgstr "令牌详情"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Token Management"
 #~ msgstr "令牌管理"
 
@@ -3475,6 +3518,10 @@ msgstr "用户"
 #~ msgctxt "web/route/routes"
 #~ msgid "UI Resource Grant List"
 #~ msgstr "UI 资源授权列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "User Details"
+#~ msgstr "用户详情"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "User List"
@@ -3503,6 +3550,10 @@ msgstr "用户"
 #~ msgctxt "web/views/RoleFieldRuleListView"
 #~ msgid "Field Rule"
 #~ msgstr "字段规则"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Advanced Mode"
+#~ msgstr "高级模式"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Basic Information"
@@ -3633,6 +3684,18 @@ msgstr "用户"
 #~ msgstr "复制会话"
 
 #~ msgctxt "web/views/SessionFormView"
+#~ msgid "Create Session"
+#~ msgstr "新建会话"
+
+#~ msgctxt "web/views/SessionFormView"
+#~ msgid "Delete Session"
+#~ msgstr "删除会话"
+
+#~ msgctxt "web/views/SessionFormView"
+#~ msgid "Edit Session"
+#~ msgstr "编辑会话"
+
+#~ msgctxt "web/views/SessionFormView"
 #~ msgid "Session Information"
 #~ msgstr "会话信息"
 
@@ -3660,9 +3723,33 @@ msgstr "用户"
 #~ msgid "Session"
 #~ msgstr "会话"
 
+#~ msgctxt "web/views/TokenChartView"
+#~ msgid "Chart View"
+#~ msgstr "图表视图"
+
+#~ msgctxt "web/views/TokenChartView"
+#~ msgid "Kanban View"
+#~ msgstr "看板视图"
+
+#~ msgctxt "web/views/TokenChartView"
+#~ msgid "List View"
+#~ msgstr "列表视图"
+
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "Copy Token"
 #~ msgstr "复制令牌"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "Create Token"
+#~ msgstr "新建令牌"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "Delete Token"
+#~ msgstr "删除令牌"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "Edit Token"
+#~ msgstr "编辑令牌"
 
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "System Information"
@@ -3673,8 +3760,24 @@ msgstr "用户"
 #~ msgstr "令牌信息"
 
 #~ msgctxt "web/views/TokenKanbanView"
+#~ msgid "Chart View"
+#~ msgstr "图表视图"
+
+#~ msgctxt "web/views/TokenKanbanView"
 #~ msgid "Icon View"
 #~ msgstr "图标视图"
+
+#~ msgctxt "web/views/TokenKanbanView"
+#~ msgid "Kanban View"
+#~ msgstr "看板视图"
+
+#~ msgctxt "web/views/TokenKanbanView"
+#~ msgid "List View"
+#~ msgstr "列表视图"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "Chart View"
+#~ msgstr "图表视图"
 
 #~ msgctxt "web/views/TokenListView"
 #~ msgid "Copy Token"
@@ -3697,8 +3800,20 @@ msgstr "用户"
 #~ msgstr "图标视图"
 
 #~ msgctxt "web/views/TokenListView"
+#~ msgid "Kanban View"
+#~ msgstr "看板视图"
+
+#~ msgctxt "web/views/TokenListView"
+#~ msgid "List View"
+#~ msgstr "列表视图"
+
+#~ msgctxt "web/views/TokenListView"
 #~ msgid "Token"
 #~ msgstr "令牌"
+
+#~ msgctxt "web/views/TokenSearchView"
+#~ msgid "Not Revoked"
+#~ msgstr "\"未吊销"
 
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Account Information"
@@ -3707,6 +3822,10 @@ msgstr "用户"
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Sessions"
 #~ msgstr "会话"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Tokens"
+#~ msgstr "令牌"
 
 #~ msgctxt "web/views/UserListView"
 #~ msgid "Copy User"

@@ -29,6 +29,7 @@ SPDX-License-Identifier: Apache-2.0
         <ChoySearchView
           class="min-w-0 w-full"
           :store="store"
+          :default-filters="defaultFilters"
           :default-groups="defaultGroups"
           @query-update="onQueryUpdate"
         />
@@ -106,6 +107,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
 import { tokenCollectionActionIds } from './token_actions';
+import { tokenNotRevokedDefaultFilter } from './token_search_defaults';
 import {
   resolveTokenKanbanCardId,
   resolveTokenKanbanRowPayload,
@@ -129,11 +131,12 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
 
 /** Board lanes follow revoked state (List shows the same column); clearable like Module. */
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
+const defaultFilters = computed(() => [tokenNotRevokedDefaultFilter(_t)]);
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'list', label: _t('List View') },
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'chart', label: _t('Chart View') },
+  { value: 'list', label: _t('List') },
+  { value: 'kanban', label: _t('Board') },
+  { value: 'chart', label: _t('Chart') },
 ]);
 
 function rowToCard(row: unknown, index: number, laneKey: string): ChoyKanbanCard {

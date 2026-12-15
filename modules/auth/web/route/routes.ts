@@ -69,7 +69,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.user_detail', {
     sequence: 20,
-    title: _lt('User Details'),
+    title: _lt('User'),
     path: 'auth/users/:id',
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
@@ -98,7 +98,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.role_detail', {
     sequence: 20,
-    title: _lt('Role Details'),
+    title: _lt('Role'),
     path: 'auth/roles/:id',
     name: 'RoleDetail',
     component: () => import('../pages/Role.vue'),
@@ -125,7 +125,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.session_detail', {
     sequence: 20,
-    title: _lt('Session Details'),
+    title: _lt('Login Session'),
     path: 'auth/sessions/:id',
     name: 'SessionDetail',
     component: () => import('../pages/Session.vue'),
@@ -134,7 +134,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.session_create', {
     sequence: 30,
-    title: _lt('Create Session'),
+    title: _lt('Create Login Session'),
     path: 'auth/sessions/new',
     name: 'SessionCreate',
     component: () => import('../pages/Session.vue'),
@@ -160,7 +160,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.token_detail', {
     sequence: 20,
-    title: _lt('Token Details'),
+    title: _lt('Access Token'),
     path: 'auth/tokens/:id',
     name: 'TokenDetail',
     component: () => import('../pages/Token.vue'),
@@ -169,7 +169,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.token_create', {
     sequence: 30,
-    title: _lt('Create Token'),
+    title: _lt('Create Access Token'),
     path: 'auth/tokens/new',
     name: 'TokenCreate',
     component: () => import('../pages/Token.vue'),

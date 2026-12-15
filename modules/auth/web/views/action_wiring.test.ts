@@ -43,17 +43,18 @@ test('auth view action wiring: defineModelActions yields ids for Token', () => {
   expect(tokenActions.restore).toBe('auth.action.token_restore');
 });
 
-test('auth view action wiring: Token view presets share create/delete without restore', () => {
+test('auth view action wiring: Token collection/chart omit create; form keeps CRUD without restore', () => {
   expect(tokenCollectionActionIds).toEqual({
-    create: tokenActions.create,
     delete: tokenActions.delete,
   });
-  expect(tokenChartActionIds).toEqual({ create: tokenActions.create });
+  expect(tokenChartActionIds).toEqual({});
   expect(tokenFormActionIds).toEqual({
     create: tokenActions.create,
     edit: tokenActions.edit,
     delete: tokenActions.delete,
   });
+  expect('create' in tokenCollectionActionIds).toBe(false);
+  expect('create' in tokenChartActionIds).toBe(false);
   expect('restore' in tokenCollectionActionIds).toBe(false);
   expect('restore' in tokenChartActionIds).toBe(false);
   expect('restore' in tokenFormActionIds).toBe(false);

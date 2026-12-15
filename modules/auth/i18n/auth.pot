@@ -2255,14 +2255,29 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr ""
 
+#: web/route/routes.ts:163
+msgctxt "web/route/routes"
+msgid "Access Token"
+msgstr ""
+
 #: web/route/routes.ts:148
 msgctxt "web/route/routes"
 msgid "Access Tokens"
 msgstr ""
 
+#: web/route/routes.ts:172
+msgctxt "web/route/routes"
+msgid "Create Access Token"
+msgstr ""
+
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Field Rule"
+msgstr ""
+
+#: web/route/routes.ts:137
+msgctxt "web/route/routes"
+msgid "Create Login Session"
 msgstr ""
 
 #: web/route/routes.ts:335
@@ -2278,16 +2293,6 @@ msgstr ""
 #: web/route/routes.ts:110
 msgctxt "web/route/routes"
 msgid "Create Role"
-msgstr ""
-
-#: web/route/routes.ts:137
-msgctxt "web/route/routes"
-msgid "Create Session"
-msgstr ""
-
-#: web/route/routes.ts:172
-msgctxt "web/route/routes"
-msgid "Create Token"
 msgstr ""
 
 #: web/route/routes.ts:381
@@ -2323,6 +2328,11 @@ msgstr ""
 #: web/route/routes.ts:22
 msgctxt "web/route/routes"
 msgid "Login"
+msgstr ""
+
+#: web/route/routes.ts:128
+msgctxt "web/route/routes"
+msgid "Login Session"
 msgstr ""
 
 #: web/route/routes.ts:119
@@ -2372,17 +2382,12 @@ msgstr ""
 
 #: web/route/routes.ts:101
 msgctxt "web/route/routes"
-msgid "Role Details"
+msgid "Role"
 msgstr ""
 
 #: web/route/routes.ts:92
 msgctxt "web/route/routes"
 msgid "Roles"
-msgstr ""
-
-#: web/route/routes.ts:128
-msgctxt "web/route/routes"
-msgid "Session Details"
 msgstr ""
 
 #: web/route/routes.ts:181
@@ -2393,11 +2398,6 @@ msgstr ""
 #: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "Token Chart"
-msgstr ""
-
-#: web/route/routes.ts:163
-msgctxt "web/route/routes"
-msgid "Token Details"
 msgstr ""
 
 #: web/route/routes.ts:397
@@ -2417,7 +2417,7 @@ msgstr ""
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
-msgid "User Details"
+msgid "User"
 msgstr ""
 
 #: web/route/routes.ts:63
@@ -2581,11 +2581,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: web/views/RoleFormView.vue:103
-msgctxt "web/views/RoleFormView"
-msgid "Advanced Mode"
-msgstr ""
-
 #: web/views/RoleFormView.vue:62
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; identity fields cannot be changed."
@@ -2609,6 +2604,11 @@ msgstr ""
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Create Role"
+msgstr ""
+
+#: web/views/RoleFormView.vue:103
+msgctxt "web/views/RoleFormView"
+msgid "Data rules"
 msgstr ""
 
 #: web/views/role_actions.ts:10
@@ -2899,17 +2899,22 @@ msgstr ""
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Create Session"
+msgid "Create Login Session"
 msgstr ""
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Delete Session"
+msgid "Delete Login Session"
 msgstr ""
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
-msgid "Edit Session"
+msgid "Edit Login Session"
+msgstr ""
+
+#: web/views/session_actions.ts:11
+msgctxt "web/views/SessionFormView"
+msgid "Login Session"
 msgstr ""
 
 #: web/views/SessionFormView.vue:6
@@ -2918,7 +2923,6 @@ msgid "Select User"
 msgstr ""
 
 #: web/views/SessionFormView.vue:3
-#: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Session"
 msgstr ""
@@ -2928,29 +2932,29 @@ msgctxt "web/views/SessionFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/TokenChartView.vue:44
+#: web/views/TokenChartView.vue:45
 msgctxt "web/views/TokenChartView"
-msgid "Chart View"
+msgid "Board"
 msgstr ""
 
-#: web/views/TokenChartView.vue:39
+#: web/views/TokenChartView.vue:46
+msgctxt "web/views/TokenChartView"
+msgid "Chart"
+msgstr ""
+
+#: web/views/TokenChartView.vue:41
 msgctxt "web/views/TokenChartView"
 msgid "Count"
 msgstr ""
 
-#: web/views/TokenChartView.vue:60
+#: web/views/TokenChartView.vue:62
 msgctxt "web/views/TokenChartView"
 msgid "Failed to load chart"
 msgstr ""
 
-#: web/views/TokenChartView.vue:43
+#: web/views/TokenChartView.vue:44
 msgctxt "web/views/TokenChartView"
-msgid "Kanban View"
-msgstr ""
-
-#: web/views/TokenChartView.vue:42
-msgctxt "web/views/TokenChartView"
-msgid "List View"
+msgid "List"
 msgstr ""
 
 #: web/views/TokenChartView.vue:11
@@ -2958,12 +2962,12 @@ msgctxt "web/views/TokenChartView"
 msgid "New"
 msgstr ""
 
-#: web/views/TokenChartView.vue:50
+#: web/views/TokenChartView.vue:52
 msgctxt "web/views/TokenChartView"
 msgid "Not Revoked"
 msgstr ""
 
-#: web/views/TokenChartView.vue:49
+#: web/views/TokenChartView.vue:51
 msgctxt "web/views/TokenChartView"
 msgid "Revoked"
 msgstr ""
@@ -2973,19 +2977,24 @@ msgctxt "web/views/TokenChartView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/token_actions.ts:10
+#: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
-msgid "Create Token"
+msgid "Access Token"
 msgstr ""
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
-msgid "Delete Token"
+msgid "Create Access Token"
 msgstr ""
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
-msgid "Edit Token"
+msgid "Delete Access Token"
+msgstr ""
+
+#: web/views/token_actions.ts:10
+msgctxt "web/views/TokenFormView"
+msgid "Edit Access Token"
 msgstr ""
 
 #: web/views/TokenFormView.vue:6
@@ -2999,7 +3008,6 @@ msgid "System"
 msgstr ""
 
 #: web/views/TokenFormView.vue:3
-#: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
 msgid "Token"
 msgstr ""
@@ -3014,9 +3022,14 @@ msgctxt "web/views/TokenKanbanView"
 msgid "All"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:48
+#: web/views/TokenKanbanView.vue:49
 msgctxt "web/views/TokenKanbanView"
-msgid "Chart View"
+msgid "Board"
+msgstr ""
+
+#: web/views/TokenKanbanView.vue:50
+msgctxt "web/views/TokenKanbanView"
+msgid "Chart"
 msgstr ""
 
 #: web/views/TokenKanbanView.vue:31
@@ -3024,27 +3037,22 @@ msgctxt "web/views/TokenKanbanView"
 msgid "Expires"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:89
+#: web/views/TokenKanbanView.vue:91
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load kanban"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:85
+#: web/views/TokenKanbanView.vue:87
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load more tokens"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:47
+#: web/views/TokenKanbanView.vue:48
 msgctxt "web/views/TokenKanbanView"
-msgid "Kanban View"
+msgid "List"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:46
-msgctxt "web/views/TokenKanbanView"
-msgid "List View"
-msgstr ""
-
-#: web/views/TokenKanbanView.vue:87
+#: web/views/TokenKanbanView.vue:89
 msgctxt "web/views/TokenKanbanView"
 msgid "Move failed; refreshed to recover"
 msgstr ""
@@ -3059,14 +3067,14 @@ msgctxt "web/views/TokenKanbanView"
 msgid "No tokens in this lane"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:72
 #: web/views/TokenKanbanView.vue:74
+#: web/views/TokenKanbanView.vue:76
 msgctxt "web/views/TokenKanbanView"
 msgid "Not Revoked"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:71
 #: web/views/TokenKanbanView.vue:73
+#: web/views/TokenKanbanView.vue:75
 msgctxt "web/views/TokenKanbanView"
 msgid "Revoked"
 msgstr ""
@@ -3081,24 +3089,29 @@ msgctxt "web/views/TokenKanbanView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/TokenListView.vue:39
+#: web/views/TokenListView.vue:41
 msgctxt "web/views/TokenListView"
-msgid "Chart View"
+msgid "Board"
 msgstr ""
 
-#: web/views/TokenListView.vue:38
+#: web/views/TokenListView.vue:42
 msgctxt "web/views/TokenListView"
-msgid "Kanban View"
+msgid "Chart"
 msgstr ""
 
-#: web/views/TokenListView.vue:37
+#: web/views/TokenListView.vue:40
 msgctxt "web/views/TokenListView"
-msgid "List View"
+msgid "List"
 msgstr ""
 
 #: web/views/TokenListView.vue:5
 msgctxt "web/views/TokenListView"
 msgid "View switcher"
+msgstr ""
+
+#: web/views/UserFormView.vue:107
+msgctxt "web/views/UserFormView"
+msgid "Access Tokens"
 msgstr ""
 
 #: web/views/UserFormView.vue:11
@@ -3193,11 +3206,6 @@ msgctxt "web/views/UserFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/UserFormView.vue:107
-msgctxt "web/views/UserFormView"
-msgid "Tokens"
-msgstr ""
-
 #: web/views/UserFormView.vue:52
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
@@ -3206,5 +3214,10 @@ msgstr ""
 #: web/views/user_actions.ts:17
 msgctxt "web/views/UserFormView"
 msgid "User"
+msgstr ""
+
+#: web/views/token_search_defaults.ts:12
+msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
+msgid "Not Revoked"
 msgstr ""
 
