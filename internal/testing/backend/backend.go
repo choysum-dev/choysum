@@ -538,6 +538,12 @@ func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app 
 	return installer.Install(ctx, req)
 }
 
+func installUnitAppModulesFromTestScope(ctx context.Context, testScope scope.Scope, jsExec jsexecutor.JsExecutor, app string) error {
+	moduleLifecycle := newUnitAppInstallerHook(testScope, jsExec)
+	modulesPath := runtimeOptionsFromScope(testScope).modulesPath
+	return installUnitAppModules(ctx, moduleLifecycle, app, modulesPath)
+}
+
 // jsContextWithUnitTestIdentity seeds bootstrap admin into JsRequest.Context when auth is installed.
 func jsContextWithUnitTestIdentity(ctx context.Context, testScope scope.Scope) (map[string]interface{}, error) {
 	jsCtx := map[string]interface{}{}
@@ -652,11 +658,7 @@ func RunOneAppBackendTests(
 		// Always SkipWebShell for domain shards (do not pull SPA deps). Installing
 		// app "web" itself still runs global web build (web ∈ ModuleOrder).
 		// BE suites seed any needed MetaUiResource rows themselves.
-		moduleLifecycle := newUnitAppInstallerHook(testScope, jsExec)
-		// Auth backend tests rely on meta gRPC services (Model/Application).
-		// Web backend tests need meta for FieldDefault/AppSetting and authz ModelData seeds.
-		modulesPath := runtimeOptionsFromScope(testScope).modulesPath
-		if err := installUnitAppModules(ctx, moduleLifecycle, app, modulesPath); err != nil {
+		if err := installUnitAppModulesFromTestScope(ctx, testScope, jsExec, app); err != nil {
 			return false, err
 		}
 

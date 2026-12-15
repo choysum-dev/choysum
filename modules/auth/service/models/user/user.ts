@@ -37,6 +37,7 @@ import {
   hashWirePassword,
   normalizeWirePassword,
 } from './_password_write';
+import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
 import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
 
@@ -596,30 +597,6 @@ export default class User extends AttachmentOwnerMixin {
     }
   }
 
-  private static beginCreateFinishCompanySkip(req: Record<string, unknown> | undefined): () => void {
-    if (!req) return () => {};
-    const depthKey = '__userCreateFinishCompanySkipDepth';
-    const nextDepth = (typeof req[depthKey] === 'number' ? req[depthKey] : 0) + 1;
-    req[depthKey] = nextDepth;
-    const hadOwnCompanyMode = nextDepth === 1 && Object.prototype.hasOwnProperty.call(req, 'companyMode');
-    const prevCompanyMode = nextDepth === 1 ? req.companyMode : undefined;
-    if (nextDepth === 1) req.companyMode = 'skip';
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      const depth = typeof req[depthKey] === 'number' ? req[depthKey] : 1;
-      const remaining = depth - 1;
-      if (remaining <= 0) {
-        delete req[depthKey];
-        if (hadOwnCompanyMode) req.companyMode = prevCompanyMode;
-        else delete req.companyMode;
-      } else {
-        req[depthKey] = remaining;
-      }
-    };
-  }
-
   private static async createWithIdentityGuard(
     payload: Partial<Insertable<User>>,
     returnFields: any,
@@ -653,13 +630,7 @@ export default class User extends AttachmentOwnerMixin {
         const seeded = await withFieldRuleBypass(() =>
           super.Create(seed as Partial<Insertable<User>>, ['Id'] as any)
         );
-        const id = String((seeded as { Id?: string })?.Id || '').trim();
-        if (!id) {
-          throw newAuthError({
-            code: AuthErrCode.USER_CREATION_FAILED,
-            message: _t('User creation failed: missing user id', { scope: 'service/models/user' }),
-          }).withGrpcCode(GrpcCode.Internal);
-        }
+        const id = requireCreatedUserId(seeded as { Id?: string });
         const finishCreate = async () => {
           if (Object.keys(source).length > 0) {
             await super.UpdateById(id, source as Partial<Insertable<User>>, ['Id'] as any);
@@ -670,7 +641,7 @@ export default class User extends AttachmentOwnerMixin {
           return await super.Browse(id, returnFields);
         };
         const req = getCurrentReq() as Record<string, unknown> | undefined;
-        const releaseCompanySkip = User.beginCreateFinishCompanySkip(req);
+        const releaseCompanySkip = beginUserCreateFinishCompanySkip(req);
         try {
           return await withRecordRuleBypass(finishCreate);
         } finally {

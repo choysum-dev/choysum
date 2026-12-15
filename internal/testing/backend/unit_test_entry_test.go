@@ -8,6 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/choysum-dev/choysum/pkg/config"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
+	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
 func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing.T) {
@@ -69,6 +73,43 @@ func TestInstallUnitAppModulesOmitsOverrideWithoutUnitTestDeclaration(t *testing
 	}
 	if inst.calls[0].UnitTestServiceEntryRel != "" {
 		t.Fatalf("UnitTestServiceEntryRel=%q", inst.calls[0].UnitTestServiceEntryRel)
+	}
+}
+
+func TestInstallUnitAppModulesFromTestScope(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	entryRel := "service/tests/unit_test_service_entry.ts"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app, "service", "tests"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "unitTest": {"serviceEntry": "./service/tests/unit_test_service_entry.ts"}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(modulesPath, app, entryRel), []byte("export {}"), 0o644); err != nil {
+		t.Fatalf("write entry: %v", err)
+	}
+	inst := &recordingInstaller{}
+	prev := newUnitAppInstallerHook
+	newUnitAppInstallerHook = func(scope.Scope, jsexecutor.JsExecutor) unitAppInstaller {
+		return inst
+	}
+	t.Cleanup(func() { newUnitAppInstallerHook = prev })
+	testScope := &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath}}
+	if err := installUnitAppModulesFromTestScope(context.Background(), testScope, nil, app); err != nil {
+		t.Fatalf("installUnitAppModulesFromTestScope: %v", err)
+	}
+	if len(inst.calls) != 1 || inst.calls[0].UnitTestServiceEntryRel != entryRel {
+		t.Fatalf("calls=%+v", inst.calls)
 	}
 }
 
