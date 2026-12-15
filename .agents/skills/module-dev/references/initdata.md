@@ -44,6 +44,21 @@ covered in [module-layout](./module-layout.md).
 - `record.model` is the **short** name only (not `app.Model`).
 - Prefer `modelRef` / `ref` / `refBy` for stable links; do not hardcode row ids.
 
+## Model / verb alignment (review after ownership)
+
+Ownership says **where** seeds live. Also check that authz rows **match the
+model surface** ([model-and-imd](./model-and-imd.md),
+[service-api](./service-api.md)):
+
+| Check | Ask |
+| --- | --- |
+| Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. |
+| Soft delete pair | Soft-delete models exposed in UI seed Delete **and** Restore method access (and UI `*_delete` / `*_restore` action ids — [web-resources](./web-resources.md)). Pure `softDelete: false` joins skip Restore. |
+| Record rules ↔ company | RR / company domain filters align with the model’s `companyField` and nullable “empty = global” product rule. |
+| Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column (e.g. hash); prefer column-scoped deny/allow, or write under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |
+| UI action ids | `defineAction` / `defineModelActions` ids used by List/Form match the RMA narrative for the same verb (create/edit/delete/restore/…). |
+| Workers | `Execute*` / cleaner / fan-out verbs stay off interactive role packs (service-api P5) — do not gift them on end-user roles. |
+
 ## Review output
 
 When reviewing a change, report:
@@ -51,3 +66,6 @@ When reviewing a change, report:
 - Which ownership rule applies to each record or authz row.
 - Violations with the rule number and the recommended target module/path.
 - Dependency issues (missing `depends` on `auth`, or cycles via `base`/`meta`).
+- Alignment gaps: missing RMA for new verbs / Restore, RR company mismatch,
+  RFR forcing over-broad bypass, UI action id drift, worker methods on
+  interactive roles.

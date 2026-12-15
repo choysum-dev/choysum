@@ -100,14 +100,68 @@ public Req types.
 - ≥3 business positional parameters on a public method.
 - Entity DTO packages or CreateXxxDto + Mapper layers.
 
+## Review order (RPC after fields)
+
+Review **after** the model field graph is coherent
+([model-and-imd](./model-and-imd.md) — relations, then naming). Do not use new
+RPC verbs to paper over a muddy schema.
+
+Per model:
+
+1. List discoverable verbs (`public` + `static` + PascalCase + `async`).
+2. Classify each: BaseModel CRUD override · session/command action · query/compute ·
+   should be camelCase-internal · should move to another model.
+3. Check P1–P8 (and the checklist below) on every custom verb.
+4. Write the review output (next section).
+
+## RPC review checklist
+
+### Existence and ownership
+
+| Check | Ask |
+| --- | --- |
+| Model is the API | Does the verb hang on the `{application}.{Model}` that owns the duty? |
+| CRUD vs action | Can ordinary writes stay on BaseModel CRUD? Is a custom verb justified? |
+| Session façade (P6) | Do interactive clients use only the agreed session model (auth: `auth.User`)? |
+| Worker isolation (P5) | Are `Execute*` / `FanOut*` / `CleanExpired*` / similar closed to interactive roles? |
+
+### Shape (args and returns)
+
+| Check | Pass | Fail signal |
+| --- | --- | --- |
+| P1 discoverability | Intended client verbs are PascalCase `public static async` | Client depends on camelCase / private helpers |
+| P2 ≤1 business arg | One `XxxReq` / `XxxParams` (+ optional `fields?`) | Two+ positional business parameters |
+| P3 strong types | Named envelopes / model types as the contract | Primary in/out is `unknown` / `Record<string, unknown>` |
+| P7 naming | Commands `Req`/`Resp`; compute `Params`/`Result`; fields PascalCase | Bare `boolean` / shared runtime type / anonymous object as the public result |
+| No DTO layer | `Insertable` / `FieldSelection` | Parallel Entity DTO + Mapper packages |
+
+### Identity and ACL
+
+| Check | Ask |
+| --- | --- |
+| P4 actor identity | Is “who is calling” taken from session, not `principal` / client actor ids? |
+| Target vs actor | Resource ids on the wire (e.g. admin `UserId` target) need RMA + record rules — and preferably negative tests — never as a substitute for session identity |
+| Company context | Does `companyId` default to session `activeCompanyId`? Can arbitrary client company ids probe ACL? |
+| ACL narrative | Which Method Access / Record Rule gates the verb? Does the UI action id match? Soft-delete models: is Restore seeded with Delete ([initdata](./initdata.md))? |
+
+### Boundary and leakage
+
+| Check | Ask |
+| --- | --- |
+| Inbound assert | Are passwords / enums / money / dates asserted at the boundary? |
+| Internal third args | Are install-only / trusted-hash knobs off the public RPC signature? |
+| Cross-app (P8) | Same logical model ⇒ same `choysum.application`; cross-app via dial, not value-import |
+
 ## Review output
 
-When reviewing a change, report:
+When reviewing a model or change, report:
 
-- Which hard rules / P1–P8 apply and any violations (with method / type names).
-- Whether new public verbs should be envelopes, CRUD-only, or worker-private.
-- If a migration is required, name the hardcut wave below (or describe the step
-  in prose when local hardcut docs are absent):
+- **Verb inventory** — discoverable PascalCase methods (and note intentional camelCase internals).
+- **P1–P8 violations** — method / type names, severity (must-fix vs follow-up).
+- **Classification** — envelope action, CRUD-only, worker-private, or move-to-other-model.
+- **Identity story** — session vs wire; target-id ACL evidence.
+- **Migration** — if a hardcut is required, name the wave (or describe the step when
+  local hardcut docs are absent):
   - `PR-W1` — workers off public RPC; identity from session; `auth.Token` not client-facing
   - `PR-W2` — `auth.User` session verbs → single Req envelopes (+ Register result shape)
   - `PR-W3` — task/meta/document/message envelopes, Schedule single write path, naming
