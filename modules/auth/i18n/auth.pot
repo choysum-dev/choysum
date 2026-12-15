@@ -1612,7 +1612,7 @@ msgstr ""
 
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
-msgid "Field Rules"
+msgid "Fields"
 msgstr ""
 
 #: web/menu/menus.ts:95
@@ -1622,7 +1622,7 @@ msgstr ""
 
 #: web/menu/menus.ts:83
 msgctxt "web/menu/menus"
-msgid "Method Access"
+msgid "Methods"
 msgstr ""
 
 #: web/menu/menus.ts:25
@@ -1637,7 +1637,7 @@ msgstr ""
 
 #: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
-msgid "Record Rules"
+msgid "Records"
 msgstr ""
 
 #: web/menu/menus.ts:63
@@ -1652,7 +1652,7 @@ msgstr ""
 
 #: web/menu/menus.ts:88
 msgctxt "web/menu/menus"
-msgid "UI Resource Access"
+msgid "UI Resources"
 msgstr ""
 
 #: web/menu/menus.ts:58
@@ -1908,7 +1908,7 @@ msgstr ""
 
 #: web/pages/RoleFieldRuleList.vue:10
 msgctxt "web/pages/RoleFieldRuleList"
-msgid "Field Rules"
+msgid "Fields"
 msgstr ""
 
 #: web/pages/RoleList.vue:10
@@ -1918,17 +1918,17 @@ msgstr ""
 
 #: web/pages/RoleMethodAccessList.vue:10
 msgctxt "web/pages/RoleMethodAccessList"
-msgid "Method Access"
+msgid "Methods"
 msgstr ""
 
 #: web/pages/RoleRecordRuleList.vue:10
 msgctxt "web/pages/RoleRecordRuleList"
-msgid "Record Rules"
+msgid "Records"
 msgstr ""
 
 #: web/pages/RoleUiResourceList.vue:10
 msgctxt "web/pages/RoleUiResourceList"
-msgid "UI Resource Access"
+msgid "UI Resources"
 msgstr ""
 
 #: web/pages/SessionList.vue:10
@@ -2272,7 +2272,7 @@ msgstr ""
 
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
-msgid "Create Field Rule"
+msgid "Create Field"
 msgstr ""
 
 #: web/route/routes.ts:137
@@ -2282,12 +2282,12 @@ msgstr ""
 
 #: web/route/routes.ts:335
 msgctxt "web/route/routes"
-msgid "Create Method Access"
+msgid "Create Method"
 msgstr ""
 
 #: web/route/routes.ts:243
 msgctxt "web/route/routes"
-msgid "Create Record Rule"
+msgid "Create Record"
 msgstr ""
 
 #: web/route/routes.ts:110
@@ -2297,7 +2297,7 @@ msgstr ""
 
 #: web/route/routes.ts:381
 msgctxt "web/route/routes"
-msgid "Create UI Resource Access"
+msgid "Create UI Resource"
 msgstr ""
 
 #: web/route/routes.ts:81
@@ -2305,19 +2305,19 @@ msgctxt "web/route/routes"
 msgid "Create User"
 msgstr ""
 
+#: web/route/routes.ts:274
+msgctxt "web/route/routes"
+msgid "Field"
+msgstr ""
+
 #: web/route/routes.ts:415
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:274
-msgctxt "web/route/routes"
-msgid "Field Rule Details"
-msgstr ""
-
 #: web/route/routes.ts:259
 msgctxt "web/route/routes"
-msgid "Field Rules"
+msgid "Fields"
 msgstr ""
 
 #: web/route/routes.ts:34
@@ -2345,14 +2345,14 @@ msgctxt "web/route/routes"
 msgid "Logout"
 msgstr ""
 
-#: web/route/routes.ts:305
-msgctxt "web/route/routes"
-msgid "Method Access"
-msgstr ""
-
 #: web/route/routes.ts:320
 msgctxt "web/route/routes"
-msgid "Method Access Details"
+msgid "Method"
+msgstr ""
+
+#: web/route/routes.ts:305
+msgctxt "web/route/routes"
+msgid "Methods"
 msgstr ""
 
 #: web/route/routes.ts:424
@@ -2367,12 +2367,12 @@ msgstr ""
 
 #: web/route/routes.ts:228
 msgctxt "web/route/routes"
-msgid "Record Rule Details"
+msgid "Record"
 msgstr ""
 
 #: web/route/routes.ts:213
 msgctxt "web/route/routes"
-msgid "Record Rules"
+msgid "Records"
 msgstr ""
 
 #: web/route/routes.ts:440
@@ -2405,14 +2405,14 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:351
-msgctxt "web/route/routes"
-msgid "UI Resource Access"
-msgstr ""
-
 #: web/route/routes.ts:366
 msgctxt "web/route/routes"
-msgid "UI Resource Access Details"
+msgid "UI Resource"
+msgstr ""
+
+#: web/route/routes.ts:351
+msgctxt "web/route/routes"
+msgid "UI Resources"
 msgstr ""
 
 #: web/route/routes.ts:72
@@ -2532,12 +2532,12 @@ msgstr ""
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Copy Field Rule"
+msgid "Copy Field"
 msgstr ""
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Create Field Rule"
+msgid "Create Field"
 msgstr ""
 
 #: web/views/RoleFieldRuleFormView.vue:10
@@ -2547,16 +2547,20 @@ msgstr ""
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Delete Field Rule"
+msgid "Delete Field"
 msgstr ""
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Edit Field Rule"
+msgid "Edit Field"
+msgstr ""
+
+#: web/views/role_field_rule_actions.ts:11
+msgctxt "web/views/RoleFieldRuleFormView"
+msgid "Field"
 msgstr ""
 
 #: web/views/RoleFieldRuleFormView.vue:8
-#: web/views/role_field_rule_actions.ts:11
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field Rule"
 msgstr ""
@@ -2751,12 +2755,12 @@ msgstr ""
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Copy Method Access"
+msgid "Copy Method"
 msgstr ""
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Create Method Access"
+msgid "Create Method"
 msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:10
@@ -2766,16 +2770,20 @@ msgstr ""
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Delete Method Access"
+msgid "Delete Method"
 msgstr ""
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Edit Method Access"
+msgid "Edit Method"
+msgstr ""
+
+#: web/views/role_method_access_actions.ts:11
+msgctxt "web/views/RoleMethodAccessFormView"
+msgid "Method"
 msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:8
-#: web/views/role_method_access_actions.ts:11
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method Access"
 msgstr ""
@@ -2817,26 +2825,30 @@ msgstr ""
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Copy Record Rule"
+msgid "Copy Record"
 msgstr ""
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Create Record Rule"
+msgid "Create Record"
 msgstr ""
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Delete Record Rule"
+msgid "Delete Record"
 msgstr ""
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Edit Record Rule"
+msgid "Edit Record"
+msgstr ""
+
+#: web/views/role_record_rule_actions.ts:11
+msgctxt "web/views/RoleRecordRuleFormView"
+msgid "Record"
 msgstr ""
 
 #: web/views/RoleRecordRuleFormView.vue:8
-#: web/views/role_record_rule_actions.ts:11
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Record Rule"
 msgstr ""
@@ -2853,12 +2865,12 @@ msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Copy UI Resource Access"
+msgid "Copy UI Resource"
 msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Create UI Resource Access"
+msgid "Create UI Resource"
 msgstr ""
 
 #: web/views/RoleUiResourceFormView.vue:10
@@ -2868,12 +2880,12 @@ msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Delete UI Resource Access"
+msgid "Delete UI Resource"
 msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Edit UI Resource Access"
+msgid "Edit UI Resource"
 msgstr ""
 
 #: web/views/RoleUiResourceFormView.vue:13
@@ -2891,8 +2903,12 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/RoleUiResourceFormView.vue:8
 #: web/views/role_ui_resource_actions.ts:11
+msgctxt "web/views/RoleUiResourceFormView"
+msgid "UI Resource"
+msgstr ""
+
+#: web/views/RoleUiResourceFormView.vue:8
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Access"
 msgstr ""

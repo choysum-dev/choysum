@@ -210,7 +210,7 @@ export const appRoutes: RouteRecordRaw[] = [
   // Access-rule routes use flat paths under /auth/*.
   defineRoute('auth.route.record_rule_list', {
     sequence: 10,
-    title: _lt('Record Rules'),
+    title: _lt('Records'),
     path: 'auth/record-rules',
     name: 'RecordRuleList',
     component: () => import('../pages/RoleRecordRuleList.vue'),
@@ -225,7 +225,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.record_rule_detail', {
     sequence: 20,
-    title: _lt('Record Rule Details'),
+    title: _lt('Record'),
     path: 'auth/record-rules/:id',
     name: 'RecordRuleDetail',
     component: () => import('../pages/RoleRecordRule.vue'),
@@ -240,7 +240,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.record_rule_create', {
     sequence: 30,
-    title: _lt('Create Record Rule'),
+    title: _lt('Create Record'),
     path: 'auth/record-rules/new',
     name: 'RecordRuleCreate',
     component: () => import('../pages/RoleRecordRule.vue'),
@@ -256,7 +256,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.field_rule_list', {
     sequence: 10,
-    title: _lt('Field Rules'),
+    title: _lt('Fields'),
     path: 'auth/field-rules',
     name: 'FieldRuleList',
     component: () => import('../pages/RoleFieldRuleList.vue'),
@@ -271,7 +271,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.field_rule_detail', {
     sequence: 20,
-    title: _lt('Field Rule Details'),
+    title: _lt('Field'),
     path: 'auth/field-rules/:id',
     name: 'FieldRuleDetail',
     component: () => import('../pages/RoleFieldRule.vue'),
@@ -286,7 +286,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.field_rule_create', {
     sequence: 30,
-    title: _lt('Create Field Rule'),
+    title: _lt('Create Field'),
     path: 'auth/field-rules/new',
     name: 'FieldRuleCreate',
     component: () => import('../pages/RoleFieldRule.vue'),
@@ -302,7 +302,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.method_access_list', {
     sequence: 10,
-    title: _lt('Method Access'),
+    title: _lt('Methods'),
     path: 'auth/method-accesses',
     name: 'MethodAccessList',
     component: () => import('../pages/RoleMethodAccessList.vue'),
@@ -317,7 +317,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.method_access_detail', {
     sequence: 20,
-    title: _lt('Method Access Details'),
+    title: _lt('Method'),
     path: 'auth/method-accesses/:id',
     name: 'MethodAccessDetail',
     component: () => import('../pages/RoleMethodAccess.vue'),
@@ -332,7 +332,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.method_access_create', {
     sequence: 30,
-    title: _lt('Create Method Access'),
+    title: _lt('Create Method'),
     path: 'auth/method-accesses/new',
     name: 'MethodAccessCreate',
     component: () => import('../pages/RoleMethodAccess.vue'),
@@ -348,7 +348,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.ui_resource_grant_list', {
     sequence: 10,
-    title: _lt('UI Resource Access'),
+    title: _lt('UI Resources'),
     path: 'auth/ui-resource-grants',
     name: 'UiResourceGrantList',
     component: () => import('../pages/RoleUiResourceList.vue'),
@@ -363,7 +363,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.ui_resource_grant_detail', {
     sequence: 20,
-    title: _lt('UI Resource Access Details'),
+    title: _lt('UI Resource'),
     path: 'auth/ui-resource-grants/:id',
     name: 'UiResourceGrantDetail',
     component: () => import('../pages/RoleUiResource.vue'),
@@ -378,7 +378,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.ui_resource_grant_create', {
     sequence: 30,
-    title: _lt('Create UI Resource Access'),
+    title: _lt('Create UI Resource'),
     path: 'auth/ui-resource-grants/new',
     name: 'UiResourceGrantCreate',
     component: () => import('../pages/RoleUiResource.vue'),

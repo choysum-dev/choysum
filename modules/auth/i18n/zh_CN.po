@@ -1578,8 +1578,8 @@ msgstr "字段默认值"
 
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
-msgid "Field Rules"
-msgstr "字段规则"
+msgid "Fields"
+msgstr "字段
 
 #: web/menu/menus.ts:95
 msgctxt "web/menu/menus"
@@ -1588,8 +1588,8 @@ msgstr "登录会话"
 
 #: web/menu/menus.ts:83
 msgctxt "web/menu/menus"
-msgid "Method Access"
-msgstr "方法访问"
+msgid "Methods"
+msgstr "方法
 
 #: web/menu/menus.ts:25
 msgctxt "web/menu/menus"
@@ -1603,8 +1603,8 @@ msgstr "属性定义"
 
 #: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
-msgid "Record Rules"
-msgstr "记录规则"
+msgid "Records"
+msgstr "记录
 
 #: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
@@ -1618,8 +1618,8 @@ msgstr "翻译"
 
 #: web/menu/menus.ts:88
 msgctxt "web/menu/menus"
-msgid "UI Resource Access"
-msgstr "UI 资源访问"
+msgid "UI Resources"
+msgstr "UI 资源
 
 #: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
@@ -1868,8 +1868,8 @@ msgstr "和"
 
 #: web/pages/RoleFieldRuleList.vue:10
 msgctxt "web/pages/RoleFieldRuleList"
-msgid "Field Rules"
-msgstr "字段规则"
+msgid "Fields"
+msgstr "字段
 
 #: web/pages/RoleList.vue:10
 msgctxt "web/pages/RoleList"
@@ -1878,18 +1878,18 @@ msgstr "角色"
 
 #: web/pages/RoleMethodAccessList.vue:10
 msgctxt "web/pages/RoleMethodAccessList"
-msgid "Method Access"
-msgstr "方法访问"
+msgid "Methods"
+msgstr "方法
 
 #: web/pages/RoleRecordRuleList.vue:10
 msgctxt "web/pages/RoleRecordRuleList"
-msgid "Record Rules"
-msgstr "记录规则"
+msgid "Records"
+msgstr "记录
 
 #: web/pages/RoleUiResourceList.vue:10
 msgctxt "web/pages/RoleUiResourceList"
-msgid "UI Resource Access"
-msgstr "UI 资源访问"
+msgid "UI Resources"
+msgstr "UI 资源
 
 #: web/pages/SessionList.vue:10
 msgctxt "web/pages/SessionList"
@@ -2228,8 +2228,8 @@ msgstr "\"创建访问令牌"
 
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
-msgid "Create Field Rule"
-msgstr "创建字段规则"
+msgid "Create Field"
+msgstr "创建字段
 
 #: web/route/routes.ts:137
 msgctxt "web/route/routes"
@@ -2238,13 +2238,13 @@ msgstr "\"创建登录会话"
 
 #: web/route/routes.ts:335
 msgctxt "web/route/routes"
-msgid "Create Method Access"
-msgstr "创建方法访问"
+msgid "Create Method"
+msgstr "创建方法
 
 #: web/route/routes.ts:243
 msgctxt "web/route/routes"
-msgid "Create Record Rule"
-msgstr "创建记录规则"
+msgid "Create Record"
+msgstr "创建记录
 
 #: web/route/routes.ts:110
 msgctxt "web/route/routes"
@@ -2253,28 +2253,28 @@ msgstr "新建角色"
 
 #: web/route/routes.ts:381
 msgctxt "web/route/routes"
-msgid "Create UI Resource Access"
-msgstr "新建 UI 资源访问"
+msgid "Create UI Resource"
+msgstr "创建 UI 资源
 
 #: web/route/routes.ts:81
 msgctxt "web/route/routes"
 msgid "Create User"
 msgstr "新建用户"
 
+#: web/route/routes.ts:274
+msgctxt "web/route/routes"
+msgid "Field"
+msgstr "字段
+
 #: web/route/routes.ts:415
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:274
-msgctxt "web/route/routes"
-msgid "Field Rule Details"
-msgstr "字段规则详情"
-
 #: web/route/routes.ts:259
 msgctxt "web/route/routes"
-msgid "Field Rules"
-msgstr "字段规则"
+msgid "Fields"
+msgstr "字段
 
 #: web/route/routes.ts:34
 msgctxt "web/route/routes"
@@ -2301,15 +2301,15 @@ msgctxt "web/route/routes"
 msgid "Logout"
 msgstr "退出登录"
 
-#: web/route/routes.ts:305
-msgctxt "web/route/routes"
-msgid "Method Access"
-msgstr "方法访问"
-
 #: web/route/routes.ts:320
 msgctxt "web/route/routes"
-msgid "Method Access Details"
-msgstr "方法访问详情"
+msgid "Method"
+msgstr "方法
+
+#: web/route/routes.ts:305
+msgctxt "web/route/routes"
+msgid "Methods"
+msgstr "方法
 
 #: web/route/routes.ts:424
 msgctxt "web/route/routes"
@@ -2323,13 +2323,13 @@ msgstr "属性定义"
 
 #: web/route/routes.ts:228
 msgctxt "web/route/routes"
-msgid "Record Rule Details"
-msgstr "记录规则详情"
+msgid "Record"
+msgstr "记录
 
 #: web/route/routes.ts:213
 msgctxt "web/route/routes"
-msgid "Record Rules"
-msgstr "记录规则"
+msgid "Records"
+msgstr "记录
 
 #: web/route/routes.ts:440
 msgctxt "web/route/routes"
@@ -2361,15 +2361,15 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:351
-msgctxt "web/route/routes"
-msgid "UI Resource Access"
-msgstr "UI 资源访问"
-
 #: web/route/routes.ts:366
 msgctxt "web/route/routes"
-msgid "UI Resource Access Details"
-msgstr "UI 资源访问详情"
+msgid "UI Resource"
+msgstr "UI 资源
+
+#: web/route/routes.ts:351
+msgctxt "web/route/routes"
+msgid "UI Resources"
+msgstr "UI 资源
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
@@ -2488,13 +2488,13 @@ msgstr "切换公司范围返回了无效响应"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Copy Field Rule"
-msgstr "复制字段规则"
+msgid "Copy Field"
+msgstr "复制字段
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Create Field Rule"
-msgstr "创建字段规则"
+msgid "Create Field"
+msgstr "创建字段
 
 #: web/views/RoleFieldRuleFormView.vue:10
 msgctxt "web/views/RoleFieldRuleFormView"
@@ -2503,15 +2503,20 @@ msgstr "跨角色字段规则编辑"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Delete Field Rule"
-msgstr "删除字段规则"
+msgid "Delete Field"
+msgstr "删除字段
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Edit Field Rule"
-msgstr "编辑字段规则"
+msgid "Edit Field"
+msgstr "编辑字段
 
-#: web/views/RoleFieldRuleFormView.vue:8 web/views/role_field_rule_actions.ts:11
+#: web/views/role_field_rule_actions.ts:11
+msgctxt "web/views/RoleFieldRuleFormView"
+msgid "Field"
+msgstr "字段
+
+#: web/views/RoleFieldRuleFormView.vue:8
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field Rule"
 msgstr "字段规则"
@@ -2703,13 +2708,13 @@ msgstr "没有 matching grant 时，记录不可见或不可写（deny-default�
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Copy Method Access"
-msgstr "复制方法访问"
+msgid "Copy Method"
+msgstr "复制方法
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Create Method Access"
-msgstr "创建方法访问"
+msgid "Create Method"
+msgstr "创建方法
 
 #: web/views/RoleMethodAccessFormView.vue:10
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -2718,15 +2723,20 @@ msgstr "跨角色方法访问编辑"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Delete Method Access"
-msgstr "删除方法访问"
+msgid "Delete Method"
+msgstr "删除方法
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Edit Method Access"
-msgstr "编辑方法访问"
+msgid "Edit Method"
+msgstr "编辑方法
 
-#: web/views/RoleMethodAccessFormView.vue:8 web/views/role_method_access_actions.ts:11
+#: web/views/role_method_access_actions.ts:11
+msgctxt "web/views/RoleMethodAccessFormView"
+msgid "Method"
+msgstr "方法
+
+#: web/views/RoleMethodAccessFormView.vue:8
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method Access"
 msgstr "方法访问"
@@ -2768,25 +2778,30 @@ msgstr "面向全体用户的宽开授权"
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Copy Record Rule"
-msgstr "复制记录规则"
+msgid "Copy Record"
+msgstr "复制记录
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Create Record Rule"
-msgstr "创建记录规则"
+msgid "Create Record"
+msgstr "创建记录
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Delete Record Rule"
-msgstr "删除记录规则"
+msgid "Delete Record"
+msgstr "删除记录
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "Edit Record Rule"
-msgstr "编辑记录规则"
+msgid "Edit Record"
+msgstr "编辑记录
 
-#: web/views/RoleRecordRuleFormView.vue:8 web/views/role_record_rule_actions.ts:11
+#: web/views/role_record_rule_actions.ts:11
+msgctxt "web/views/RoleRecordRuleFormView"
+msgid "Record"
+msgstr "记录
+
+#: web/views/RoleRecordRuleFormView.vue:8
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Record Rule"
 msgstr "记录规则"
@@ -2803,13 +2818,13 @@ msgstr "系统"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Copy UI Resource Access"
-msgstr "复制 UI 资源访问"
+msgid "Copy UI Resource"
+msgstr "复制 UI 资源
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Create UI Resource Access"
-msgstr "新建 UI 资源访问"
+msgid "Create UI Resource"
+msgstr "创建 UI 资源
 
 #: web/views/RoleUiResourceFormView.vue:10
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2818,13 +2833,13 @@ msgstr "跨角色 UI 资源授权编辑"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Delete UI Resource Access"
-msgstr "删除 UI 资源访问"
+msgid "Delete UI Resource"
+msgstr "删除 UI 资源
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Edit UI Resource Access"
-msgstr "编辑 UI 资源访问"
+msgid "Edit UI Resource"
+msgstr "编辑 UI 资源
 
 #: web/views/RoleUiResourceFormView.vue:13
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2841,7 +2856,12 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "System"
 msgstr "系统"
 
-#: web/views/RoleUiResourceFormView.vue:8 web/views/role_ui_resource_actions.ts:11
+#: web/views/role_ui_resource_actions.ts:11
+msgctxt "web/views/RoleUiResourceFormView"
+msgid "UI Resource"
+msgstr "UI 资源
+
+#: web/views/RoleUiResourceFormView.vue:8
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Access"
 msgstr "UI 资源访问"
@@ -3164,7 +3184,7 @@ msgstr "用户"
 #: web/views/token_search_defaults.ts:12
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
 msgid "Not Revoked"
-msgstr "未吊销
+msgstr "\"未吊销"
 
 #~ msgid "Sample records for evaluation. You can also load them later from Modules."
 #~ msgstr "试用样例记录；也可稍后在「模块」中加载。"
@@ -3260,6 +3280,18 @@ msgstr "未吊销
 #~ msgstr "更新偏好设置"
 
 #~ msgctxt "web/menu/menus"
+#~ msgid "Field Rules"
+#~ msgstr "字段规则"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Method Access"
+#~ msgstr "方法访问"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Record Rules"
+#~ msgstr "记录规则"
+
+#~ msgctxt "web/menu/menus"
 #~ msgid "Role List"
 #~ msgstr "角色列表"
 
@@ -3278,6 +3310,10 @@ msgstr "未吊销
 #~ msgctxt "web/menu/menus"
 #~ msgid "Token List"
 #~ msgstr "令牌列表"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "UI Resource Access"
+#~ msgstr "UI 资源访问"
 
 #~ msgctxt "web/menu/menus"
 #~ msgid "UI Resource Grants"
@@ -3359,9 +3395,17 @@ msgstr "未吊销
 #~ msgid "Field Rule List"
 #~ msgstr "字段规则列表"
 
+#~ msgctxt "web/pages/RoleFieldRuleList"
+#~ msgid "Field Rules"
+#~ msgstr "字段规则"
+
 #~ msgctxt "web/pages/RoleList"
 #~ msgid "Role List"
 #~ msgstr "角色列表"
+
+#~ msgctxt "web/pages/RoleMethodAccessList"
+#~ msgid "Method Access"
+#~ msgstr "方法访问"
 
 #~ msgctxt "web/pages/RoleMethodAccessList"
 #~ msgid "Method Access List"
@@ -3370,6 +3414,14 @@ msgstr "未吊销
 #~ msgctxt "web/pages/RoleRecordRuleList"
 #~ msgid "Record Rule List"
 #~ msgstr "记录规则列表"
+
+#~ msgctxt "web/pages/RoleRecordRuleList"
+#~ msgid "Record Rules"
+#~ msgstr "记录规则"
+
+#~ msgctxt "web/pages/RoleUiResourceList"
+#~ msgid "UI Resource Access"
+#~ msgstr "UI 资源访问"
 
 #~ msgctxt "web/pages/RoleUiResourceList"
 #~ msgid "UI Resource Grant List"
@@ -3448,6 +3500,18 @@ msgstr "未吊销
 #~ msgstr "\"访问令牌详情"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Create Field Rule"
+#~ msgstr "创建字段规则"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Create Method Access"
+#~ msgstr "创建方法访问"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Create Record Rule"
+#~ msgstr "创建记录规则"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Create Session"
 #~ msgstr "新建会话"
 
@@ -3456,24 +3520,52 @@ msgstr "未吊销
 #~ msgstr "新建令牌"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Create UI Resource Access"
+#~ msgstr "新建 UI 资源访问"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Create UI Resource Grant"
 #~ msgstr "创建 UI 资源授权"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Field Rule Details"
+#~ msgstr "字段规则详情"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Field Rule List"
 #~ msgstr "字段规则列表"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Field Rules"
+#~ msgstr "字段规则"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Login Session Details"
 #~ msgstr "\"登录会话详情"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Method Access"
+#~ msgstr "方法访问"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Method Access Details"
+#~ msgstr "方法访问详情"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Method Access List"
 #~ msgstr "方法访问列表"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Record Rule Details"
+#~ msgstr "记录规则详情"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Record Rule List"
 #~ msgstr "记录规则列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Record Rules"
+#~ msgstr "记录规则"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Role Details"
@@ -3512,6 +3604,14 @@ msgstr "未吊销
 #~ msgstr "令牌管理"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "UI Resource Access"
+#~ msgstr "UI 资源访问"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "UI Resource Access Details"
+#~ msgstr "UI 资源访问详情"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "UI Resource Grant Details"
 #~ msgstr "UI 资源授权详情"
 
@@ -3526,6 +3626,22 @@ msgstr "未吊销
 #~ msgctxt "web/route/routes"
 #~ msgid "User List"
 #~ msgstr "用户列表"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Copy Field Rule"
+#~ msgstr "复制字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Create Field Rule"
+#~ msgstr "创建字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Delete Field Rule"
+#~ msgstr "删除字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Edit Field Rule"
+#~ msgstr "编辑字段规则"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "System Information"
@@ -3588,6 +3704,22 @@ msgstr "未吊销
 #~ msgstr "角色"
 
 #~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Copy Method Access"
+#~ msgstr "复制方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Create Method Access"
+#~ msgstr "创建方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Delete Method Access"
+#~ msgstr "删除方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Edit Method Access"
+#~ msgstr "编辑方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "System Information"
 #~ msgstr "系统信息"
 
@@ -3610,6 +3742,22 @@ msgstr "未吊销
 #~ msgctxt "web/views/RoleMethodAccessListView"
 #~ msgid "Method Access"
 #~ msgstr "方法访问"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "Copy Record Rule"
+#~ msgstr "复制记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "Create Record Rule"
+#~ msgstr "创建记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "Delete Record Rule"
+#~ msgstr "删除记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "Edit Record Rule"
+#~ msgstr "编辑记录规则"
 
 #~ msgctxt "web/views/RoleRecordRuleFormView"
 #~ msgid "System Information"
@@ -3636,16 +3784,32 @@ msgstr "未吊销
 #~ msgstr "记录规则"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Copy UI Resource Access"
+#~ msgstr "复制 UI 资源访问"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Copy UI Resource Grant"
 #~ msgstr "复制 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Create UI Resource Access"
+#~ msgstr "新建 UI 资源访问"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Create UI Resource Grant"
 #~ msgstr "创建 UI 资源授权"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Delete UI Resource Access"
+#~ msgstr "删除 UI 资源访问"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Delete UI Resource Grant"
 #~ msgstr "删除 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Edit UI Resource Access"
+#~ msgstr "编辑 UI 资源访问"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Edit UI Resource Grant"

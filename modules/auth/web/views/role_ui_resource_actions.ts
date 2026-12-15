@@ -8,5 +8,5 @@ const { _lt } = createTranslate('auth', { scope: 'web/views/RoleUiResourceFormVi
 
 /** Standard CRUD action ids for auth.RoleUiResource list/form views. */
 export const uiResourceGrantActions = defineModelActions('auth.RoleUiResource', {
-  entityTitle: _lt('UI Resource Access'),
+  entityTitle: _lt('UI Resource'),
 });
