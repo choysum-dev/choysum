@@ -438,7 +438,7 @@ func computeCoverageStats(repoRoot string, merged map[string]*coverageFileData, 
 		}
 		for sourcePath, fileStats := range perFile {
 			rel := relativizeCoveragePath(repoRoot, sourcePath)
-			// Exclude wins on either path form; includes OR across rel/abs.
+			// Exclude against the report path (and abs only when still absolute).
 			if coveragePathExcluded(rel, sourcePath, excludes) {
 				continue
 			}
@@ -482,12 +482,36 @@ func computeCoverageStats(repoRoot string, merged map[string]*coverageFileData, 
 func relativizeCoveragePath(repoRoot, path string) string {
 	path = strings.ReplaceAll(path, "\\", "/")
 	repoRoot = strings.ReplaceAll(strings.TrimSpace(repoRoot), "\\", "/")
+	// Prefer modules/… before filepath.Rel. On CI, CHOYSUM_TEST_TMP lives under
+	// <repo>/.choysum/tmp/cli-testing, so Rel succeeds with
+	// .choysum/tmp/…/choysum/modules/<app>/… which then matches **/.choysum/**
+	// and empties the BE lcov report. Extracting modules/ first keeps Codecov
+	// paths aligned with the GitHub tree (and matches FE remaps).
+	if mapped := coveragePathUnderModules(path); mapped != "" {
+		return mapped
+	}
 	if repoRoot != "" {
 		if rel, err := filepath.Rel(repoRoot, path); err == nil && rel != "" && !strings.HasPrefix(rel, "..") {
 			return strings.ReplaceAll(rel, "\\", "/")
 		}
 	}
 	return path
+}
+
+// coveragePathUnderModules returns a repo-relative modules/... path when path
+// points into a modules tree outside repoRoot (temp workspace, nested mirrors).
+func coveragePathUnderModules(path string) string {
+	path = strings.ReplaceAll(path, "\\", "/")
+	if strings.HasPrefix(path, "modules/") {
+		return path
+	}
+	const marker = "/modules/"
+	// LastIndex: prefer the innermost modules/ tree when a parent dir is also
+	// named modules (e.g. /home/modules/choysum/modules/audit/…).
+	if i := strings.LastIndex(path, marker); i >= 0 {
+		return path[i+1:]
+	}
+	return ""
 }
 
 type sourceLineRef struct {

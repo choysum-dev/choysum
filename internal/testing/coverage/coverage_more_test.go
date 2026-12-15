@@ -479,12 +479,30 @@ func TestCheckCoverageEmptyFilterFails(t *testing.T) {
 }
 
 func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
-	excludes := []string{"**/dist/**"}
+	excludes := []string{"**/dist/**", "**/.choysum/**"}
 	if !coveragePathExcluded("dist/x.js", "/repo/dist/x.js", excludes) {
 		t.Fatal("expected exclude on rel")
 	}
-	if !coveragePathExcluded("other.js", "/repo/dist/x.js", excludes) {
-		t.Fatal("expected exclude on abs even when rel differs")
+	// Still-absolute report paths: abs exclude applies.
+	if !coveragePathExcluded("/repo/dist/x.js", "/repo/dist/x.js", excludes) {
+		t.Fatal("expected exclude on absolute report path")
+	}
+	if coveragePathExcluded("/repo/ok.ts", "", excludes) {
+		t.Fatal("absolute rel with empty abs should not exclude")
+	}
+	// Repo-relative remap must not be dropped because the Istanbul key lived
+	// under a .choysum temp root (CI BE empty-report bug).
+	tmpKey := "/home/runner/.choysum/tmp/testing/hash/choysum/modules/audit/service/error.ts"
+	if coveragePathExcluded("modules/audit/service/error.ts", tmpKey, excludes) {
+		t.Fatal("remapped modules path must not match **/.choysum/** via abs")
+	}
+	// Absolute exclude patterns still apply to abs when rel is relative.
+	absExcludes := []string{"/repo/modules/audit/service/**"}
+	if !coveragePathExcluded("modules/audit/service/error.ts", "/repo/modules/audit/service/error.ts", absExcludes) {
+		t.Fatal("absolute exclude pattern should match abs")
+	}
+	if coveragePathExcluded("modules/a.ts", "", absExcludes) {
+		t.Fatal("relative rel with empty abs ignores absolute excludes")
 	}
 	if coveragePathExcluded("modules/a.ts", "/repo/modules/a.ts", excludes) {
 		t.Fatal("should not exclude")
@@ -494,6 +512,69 @@ func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
 	}
 	if coveragePathIncluded("other.ts", []string{"modules/**"}, nil) {
 		t.Fatal("include should miss")
+	}
+}
+
+func TestWriteLcovMapsChoysumTmpModulesKeys(t *testing.T) {
+	// Mirrors CI: CHOYSUM_TEST_TMP under <repo>/.choysum/tmp/cli-testing so
+	// Istanbul/source paths are still under repoRoot; Rel alone would keep
+	// .choysum/… and **/.choysum/** would empty the BE report.
+	repoRoot := t.TempDir()
+	tmpRoot := filepath.Join(repoRoot, ".choysum", "tmp", "cli-testing")
+	runID := "ci-be-modules"
+	if err := os.WriteFile(filepath.Join(repoRoot, "go.mod"), []byte("module example.com/cov\n"), 0o644); err != nil {
+		t.Fatalf("go.mod: %v", err)
+	}
+
+	choysumHome := filepath.Join(tmpRoot, "testing", "hash", "choysum")
+	srcPath := filepath.Join(choysumHome, "modules", "audit", "service", "error.ts")
+	if err := os.MkdirAll(filepath.Dir(srcPath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(srcPath, []byte("export const x = 1\n"), 0o644); err != nil {
+		t.Fatalf("write src: %v", err)
+	}
+
+	cov := map[string]*coverageFileData{
+		srcPath: {
+			Path: srcPath,
+			StatementMap: map[string]coverageRange{
+				"0": {Start: coveragePos{Line: 1, Column: 0}, End: coveragePos{Line: 1, Column: 10}},
+			},
+			FnMap:     map[string]coverageFn{},
+			BranchMap: map[string]coverageBranch{},
+			S:         map[string]int{"0": 1},
+			F:         map[string]int{},
+			B:         map[string][]int{},
+		},
+	}
+	raw, err := json.Marshal(cov)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if err := WriteCoverageJSONWithRunIDAndTmpRoot(repoRoot, "audit", runID, string(raw), tmpRoot); err != nil {
+		t.Fatalf("WriteCoverageJSON: %v", err)
+	}
+
+	reportDir := filepath.Join(tmpRoot, "reports")
+	if err := WriteLcov(context.Background(), ReportOptions{
+		RepoRoot:  repoRoot,
+		TmpRoot:   tmpRoot,
+		ReportDir: reportDir,
+		Reporters: []string{"lcovonly"},
+		RunID:     runID,
+	}); err != nil {
+		t.Fatalf("WriteLcov: %v", err)
+	}
+	lcov, err := os.ReadFile(filepath.Join(reportDir, "lcov.info"))
+	if err != nil {
+		t.Fatalf("read lcov: %v", err)
+	}
+	if !strings.Contains(string(lcov), "SF:modules/audit/service/error.ts") {
+		t.Fatalf("expected remapped modules SF, got:\n%s", lcov)
+	}
+	if len(strings.TrimSpace(string(lcov))) == 0 {
+		t.Fatal("lcov.info must not be empty")
 	}
 }
 
@@ -627,6 +708,31 @@ func TestRelativizeAndRenderHelpers(t *testing.T) {
 	}
 	if got := relativizeCoveragePath("", "/abs/x.ts"); got != "/abs/x.ts" {
 		t.Fatalf("abs fallback = %q", got)
+	}
+	// Temp workspace mirror (BE coverage): not under repoRoot, but under .../modules/.
+	tmpMirror := "/var/folders/xx/choysum-testing/testing/hash/choysum/modules/audit/service/error.ts"
+	if got := relativizeCoveragePath("/Users/dev/choysum", tmpMirror); got != "modules/audit/service/error.ts" {
+		t.Fatalf("temp modules mirror = %q", got)
+	}
+	if got := relativizeCoveragePath("/repo", "modules/core/service/i18n.ts"); got != "modules/core/service/i18n.ts" {
+		t.Fatalf("already relative modules path = %q", got)
+	}
+	// CI: workspace under <repo>/.choysum/tmp/cli-testing — Rel would keep .choysum/…
+	ciMirror := "/home/runner/work/choysum/choysum/.choysum/tmp/cli-testing/testing/hash/choysum/modules/audit/service/error.ts"
+	if got := relativizeCoveragePath("/home/runner/work/choysum/choysum", ciMirror); got != "modules/audit/service/error.ts" {
+		t.Fatalf("CI in-repo .choysum mirror = %q", got)
+	}
+	nested := "/home/modules/choysum/modules/audit/service/error.ts"
+	if got := coveragePathUnderModules(nested); got != "modules/audit/service/error.ts" {
+		t.Fatalf("LastIndex modules = %q", got)
+	}
+	// Nested absolute path that embeds the real checkout modules tree (FE SFC style).
+	sfc := "/tmp/fe/sfc-style:/Users/dev/choysum/modules/web/web/pages/Home.vue"
+	if got := relativizeCoveragePath("/Users/dev/choysum", sfc); got != "modules/web/web/pages/Home.vue" {
+		t.Fatalf("embedded modules path = %q", got)
+	}
+	if got := coveragePathUnderModules("/tmp/home/generated/service/audit/index.ts"); got != "" {
+		t.Fatalf("generated path should not map to modules, got %q", got)
 	}
 	stats := []fileCoverageStats{{
 		Path:       "a.ts",
