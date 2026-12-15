@@ -55,12 +55,12 @@ export const authMenus: MenuItem[] = [
     icon: UserCog,
     children: [
       defineMenu('auth.menu.user_list', {
-        title: _lt('User List'),
+        title: _lt('Users'),
         path: '/auth/users',
         sequence: 10,
       }),
       defineMenu('auth.menu.role_list', {
-        title: _lt('Role List'),
+        title: _lt('Roles'),
         path: '/auth/roles',
         sequence: 30,
       }),
@@ -85,19 +85,19 @@ export const authMenus: MenuItem[] = [
             sequence: 30,
           }),
           defineMenu('auth.menu.ui_resource_grant_list', {
-            title: _lt('UI Resource Grants'),
+            title: _lt('UI Resource Access'),
             path: '/auth/ui-resource-grants',
             sequence: 40,
           }),
         ],
       }),
       defineMenu('auth.menu.session_list', {
-        title: _lt('Session List'),
+        title: _lt('Login Sessions'),
         path: '/auth/sessions',
         sequence: 40,
       }),
       defineMenu('auth.menu.token_list', {
-        title: _lt('Token List'),
+        title: _lt('Access Tokens'),
         path: '/auth/tokens',
         sequence: 50,
       }),

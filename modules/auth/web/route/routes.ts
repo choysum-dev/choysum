@@ -60,7 +60,7 @@ export const authRoutes: RouteRecordRaw[] = [
 export const appRoutes: RouteRecordRaw[] = [
   defineRoute('auth.route.user_list', {
     sequence: 10,
-    title: _lt('User List'),
+    title: _lt('Users'),
     path: 'auth/users',
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
@@ -89,7 +89,7 @@ export const appRoutes: RouteRecordRaw[] = [
   // Role routes.
   defineRoute('auth.route.role_list', {
     sequence: 10,
-    title: _lt('Role Management'),
+    title: _lt('Roles'),
     path: 'auth/roles',
     name: 'RoleList',
     component: () => import('../pages/RoleList.vue'),
@@ -116,7 +116,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.session_list', {
     sequence: 10,
-    title: _lt('Session Management'),
+    title: _lt('Login Sessions'),
     path: 'auth/sessions',
     name: 'SessionList',
     component: () => import('../pages/SessionList.vue'),
@@ -145,7 +145,7 @@ export const appRoutes: RouteRecordRaw[] = [
   // Token routes.
   defineRoute('auth.route.token_list', {
     sequence: 10,
-    title: _lt('Token Management'),
+    title: _lt('Access Tokens'),
     path: 'auth/tokens',
     name: 'TokenList',
     component: () => import('../pages/TokenList.vue'),
@@ -210,7 +210,7 @@ export const appRoutes: RouteRecordRaw[] = [
   // Access-rule routes use flat paths under /auth/*.
   defineRoute('auth.route.record_rule_list', {
     sequence: 10,
-    title: _lt('Record Rule List'),
+    title: _lt('Record Rules'),
     path: 'auth/record-rules',
     name: 'RecordRuleList',
     component: () => import('../pages/RoleRecordRuleList.vue'),
@@ -256,7 +256,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.field_rule_list', {
     sequence: 10,
-    title: _lt('Field Rule List'),
+    title: _lt('Field Rules'),
     path: 'auth/field-rules',
     name: 'FieldRuleList',
     component: () => import('../pages/RoleFieldRuleList.vue'),
@@ -302,7 +302,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.method_access_list', {
     sequence: 10,
-    title: _lt('Method Access List'),
+    title: _lt('Method Access'),
     path: 'auth/method-accesses',
     name: 'MethodAccessList',
     component: () => import('../pages/RoleMethodAccessList.vue'),
@@ -348,7 +348,7 @@ export const appRoutes: RouteRecordRaw[] = [
 
   defineRoute('auth.route.ui_resource_grant_list', {
     sequence: 10,
-    title: _lt('UI Resource Grant List'),
+    title: _lt('UI Resource Access'),
     path: 'auth/ui-resource-grants',
     name: 'UiResourceGrantList',
     component: () => import('../pages/RoleUiResourceList.vue'),
@@ -363,7 +363,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.ui_resource_grant_detail', {
     sequence: 20,
-    title: _lt('UI Resource Grant Details'),
+    title: _lt('UI Resource Access Details'),
     path: 'auth/ui-resource-grants/:id',
     name: 'UiResourceGrantDetail',
     component: () => import('../pages/RoleUiResource.vue'),
@@ -378,7 +378,7 @@ export const appRoutes: RouteRecordRaw[] = [
   }),
   defineRoute('auth.route.ui_resource_grant_create', {
     sequence: 30,
-    title: _lt('Create UI Resource Grant'),
+    title: _lt('Create UI Resource Access'),
     path: 'auth/ui-resource-grants/new',
     name: 'UiResourceGrantCreate',
     component: () => import('../pages/RoleUiResource.vue'),

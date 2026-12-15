@@ -23,7 +23,7 @@ import type RoleRecordRule from '@/auth/service/models/role_record_rule';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleRecordRuleList' });
-const pageTitle = _t('Record Rule List');
+const pageTitle = _t('Record Rules');
 
 const recordRuleStore = createModelStore<typeof RoleRecordRule>('auth.RoleRecordRule', {
   storeId: 'RoleRecordRule_List',

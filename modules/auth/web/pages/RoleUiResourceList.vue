@@ -23,7 +23,7 @@ import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleUiResourceList' });
-const pageTitle = _t('UI Resource Grant List');
+const pageTitle = _t('UI Resource Access');
 
 const uiResourceGrantStore = createModelStore<typeof RoleUiResource>('auth.RoleUiResource', {
   storeId: 'RoleUiResource_List',

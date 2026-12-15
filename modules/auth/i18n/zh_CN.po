@@ -1,102 +1,92 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/tests/models/company_scoped_resource.ts:29
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Company"
-msgstr "公司"
-
-#: service/tests/models/company_scoped_resource.ts:41
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Name"
-msgstr "名称"
-
-#: service/models/role.ts:123
+#: service/models/role.ts:124
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:99
+#: service/models/role.ts:100
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:110
+#: service/models/role.ts:111
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:73
+#: service/models/role.ts:74
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:88
+#: service/models/role.ts:89
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/role.ts:43
+#: service/models/role.ts:44
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:207
+#: service/models/role.ts:208
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:177
+#: service/models/role.ts:178
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr "被以下角色隐含"
 
-#: service/models/role.ts:158
+#: service/models/role.ts:159
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: service/models/role.ts:197
+#: service/models/role.ts:198
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
 
-#: service/models/role.ts:61
+#: service/models/role.ts:62
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:159
+#: service/models/role.ts:160
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr "所含角色的权限会合并进本角色。"
 
-#: service/models/role.ts:187
+#: service/models/role.ts:188
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:74
+#: service/models/role.ts:75
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr "稳定的程序化标识；也用作显示名。"
 
-#: service/models/role.ts:111
+#: service/models/role.ts:112
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr "系统角色由种子数据生成，请勿随意删除。"
 
-#: service/models/role.ts:217
+#: service/models/role.ts:218
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:124
+#: service/models/role.ts:125
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
 
-#: service/models/role.ts:142
+#: service/models/role.ts:143
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
@@ -166,12 +156,12 @@ msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr "写"
 
-#: service/models/role_inheritance.ts:55
+#: service/models/role_inheritance.ts:56
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Child Role"
 msgstr "子角色"
 
-#: service/models/role_inheritance.ts:44
+#: service/models/role_inheritance.ts:45
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr "父角色"
@@ -506,177 +496,177 @@ msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/user/user.ts:403
+#: service/models/user/user.ts:407
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/user/user.ts:375
+#: service/models/user/user.ts:379
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr "当前公司"
 
-#: service/models/user/user.ts:284
+#: service/models/user/user.ts:288
 msgctxt "auth.model.User.fields"
 msgid "Active base.Language row used for terminology."
 msgstr "用于术语的有效 base.Language 记录。"
 
-#: service/models/user/user.ts:361
+#: service/models/user/user.ts:365
 msgctxt "auth.model.User.fields"
 msgid "Additional Companies"
 msgstr "其他公司"
 
-#: service/models/user/user.ts:270
+#: service/models/user/user.ts:274
 msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr "头像"
 
-#: service/models/user/user.ts:329
+#: service/models/user/user.ts:333
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr "舒适"
 
-#: service/models/user/user.ts:330
+#: service/models/user/user.ts:334
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr "紧凑"
 
-#: service/models/user/user.ts:362
+#: service/models/user/user.ts:366
 msgctxt "auth.model.User.fields"
 msgid "Companies the user may access in addition to the primary company. The session working set is Enabled Companies."
 msgstr "除主公司外用户还可访问的公司。会话工作集是已启用公司。"
 
-#: service/models/user/user.ts:376
+#: service/models/user/user.ts:380
 msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations; switched via SwitchCompanyScope."
 msgstr "当前写入操作使用的公司；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:312
+#: service/models/user/user.ts:316
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr "深色"
 
-#: service/models/user/user.ts:333
+#: service/models/user/user.ts:337
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr "密度"
 
-#: service/models/user/user.ts:298
+#: service/models/user/user.ts:302
 msgctxt "auth.model.User.fields"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr "显示时区；留空则首次登录时使用浏览器时区。"
 
-#: service/models/user/user.ts:169
+#: service/models/user/user.ts:173
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr "邮箱"
 
-#: service/models/user/user.ts:389
+#: service/models/user/user.ts:393
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
-#: service/models/user/user.ts:216
+#: service/models/user/user.ts:220
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr "名"
 
-#: service/models/user/user.ts:237
+#: service/models/user/user.ts:241
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr "全名"
 
-#: service/models/user/user.ts:205
+#: service/models/user/user.ts:209
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr "已设置可用密码"
 
-#: service/models/user/user.ts:348
+#: service/models/user/user.ts:352
 msgctxt "auth.model.User.fields"
 msgid "Home company for this user. Distinct from additional companies and from the active write company."
 msgstr "该用户的主公司，与其他公司和当前写入公司不同。"
 
-#: service/models/user/user.ts:283
+#: service/models/user/user.ts:287
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/models/user/user.ts:414
+#: service/models/user/user.ts:418
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr "最近登录"
 
-#: service/models/user/user.ts:227
+#: service/models/user/user.ts:231
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr "姓"
 
-#: service/models/user/user.ts:311
+#: service/models/user/user.ts:315
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr "浅色"
 
-#: service/models/user/user.ts:192
+#: service/models/user/user.ts:196
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr "密码哈希"
 
-#: service/models/user/user.ts:180
+#: service/models/user/user.ts:184
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr "电话"
 
-#: service/models/user/user.ts:347
+#: service/models/user/user.ts:351
 msgctxt "auth.model.User.fields"
 msgid "Primary Company"
 msgstr "主公司"
 
-#: service/models/user/user.ts:390
+#: service/models/user/user.ts:394
 msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:452
+#: service/models/user/user.ts:456
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
 
-#: service/models/user/user.ts:425
+#: service/models/user/user.ts:429
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr "会话"
 
-#: service/models/user/user.ts:334
+#: service/models/user/user.ts:338
 msgctxt "auth.model.User.fields"
 msgid "Spacing density for lists and the app shell."
 msgstr "列表与应用壳的间距密度。"
 
-#: service/models/user/user.ts:313
+#: service/models/user/user.ts:317
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr "跟随系统"
 
-#: service/models/user/user.ts:316
+#: service/models/user/user.ts:320
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr "主题"
 
-#: service/models/user/user.ts:297
+#: service/models/user/user.ts:301
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/user/user.ts:436
+#: service/models/user/user.ts:440
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr "令牌"
 
-#: service/models/user/user.ts:317
+#: service/models/user/user.ts:321
 msgctxt "auth.model.User.fields"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr "界面配色主题（浅色、深色或跟随系统）。"
 
-#: service/models/user/user.ts:158
+#: service/models/user/user.ts:162
 msgctxt "auth.model.User.fields"
 msgid "Username"
 msgstr "用户名"
@@ -701,12 +691,12 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/role.ts:446
+#: service/models/role.ts:447
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:382
+#: service/models/role.ts:383
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
@@ -716,7 +706,7 @@ msgctxt "service/models/role_field_rule"
 msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
 msgstr "无效的 RoleFieldRule：至少需要提供 PermRead 或 PermWrite 之一"
 
-#: service/models/role_inheritance.ts:17
+#: service/models/role_inheritance.ts:18
 msgctxt "service/models/role_inheritance"
 msgid "A role cannot include itself"
 msgstr "角色不能包含自身"
@@ -801,37 +791,37 @@ msgctxt "service/models/token"
 msgid "userId is required"
 msgstr "userId 不能为空"
 
-#: service/models/user/user.ts:131
+#: service/models/user/user.ts:135
 msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1351
+#: service/models/user/user.ts:1326
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:757
+#: service/models/user/user.ts:731
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:931
+#: service/models/user/user.ts:904
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:923
+#: service/models/user/user.ts:896
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:911
+#: service/models/user/user.ts:884
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:917
+#: service/models/user/user.ts:890
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
@@ -846,82 +836,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1375
+#: service/models/user/user.ts:1350
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:1739
+#: service/models/user/user.ts:1714
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1431
+#: service/models/user/user.ts:1406
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:470
+#: service/models/user/user.ts:474
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:1720
+#: service/models/user/user.ts:1695
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:551
+#: service/models/user/user.ts:555
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1027
+#: service/models/user/user.ts:1002
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1039
+#: service/models/user/user.ts:1014
 msgctxt "service/models/user"
 msgid "Login requires a string DeviceInfo"
 msgstr "登录需要字符串 DeviceInfo"
 
-#: service/models/user/user.ts:1033
+#: service/models/user/user.ts:1008
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr "登录需要字符串 IpAddress"
 
-#: service/models/user/user.ts:1021
+#: service/models/user/user.ts:996
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1470
+#: service/models/user/user.ts:1445
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1451
+#: service/models/user/user.ts:1426
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1458
+#: service/models/user/user.ts:1433
 msgctxt "service/models/user"
 msgid "Logout requires a string DeviceInfo"
 msgstr "登出需要字符串 DeviceInfo"
 
-#: service/models/user/user.ts:1444
+#: service/models/user/user.ts:1419
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1704
+#: service/models/user/user.ts:1679
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:1712
+#: service/models/user/user.ts:1687
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
@@ -941,107 +931,107 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1405
+#: service/models/user/user.ts:1380
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
 
-#: service/models/user/_password_write.ts:50
+#: service/models/user/_password_write.ts:51
 msgctxt "service/models/user"
 msgid "Password is not a valid client hash"
 msgstr "密码不是有效的客户端哈希"
 
-#: service/models/user/_password_write.ts:43
+#: service/models/user/_password_write.ts:44
 msgctxt "service/models/user"
 msgid "Password is required"
 msgstr "密码为必填"
 
-#: service/models/user/_change_password.ts:43 service/models/user/_password_write.ts:58
+#: service/models/user/_change_password.ts:43 service/models/user/_password_write.ts:59
 msgctxt "service/models/user"
 msgid "Password must be at least 6 characters"
 msgstr "密码至少 6 个字符"
 
-#: service/models/user/user.ts:1135
+#: service/models/user/user.ts:1110
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:961
+#: service/models/user/user.ts:934
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:967
+#: service/models/user/user.ts:940
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1390
+#: service/models/user/user.ts:1365
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1319
+#: service/models/user/user.ts:1294
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1166
+#: service/models/user/user.ts:1141
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1147
+#: service/models/user/user.ts:1122
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
 
-#: service/models/user/_password_write.ts:165
+#: service/models/user/_password_write.ts:160
 msgctxt "service/models/user"
 msgid "Use ChangePassword or SetPassword to change a password"
 msgstr "请使用 ChangePassword 或 SetPassword 修改密码"
 
-#: service/models/user/user.ts:660
+#: service/models/user/_create_finish_company_skip.ts:13
 msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1175 service/models/user/user.ts:1334
+#: service/models/user/user.ts:1150 service/models/user/user.ts:1309
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1345 service/models/user/user.ts:1414
+#: service/models/user/user.ts:1320 service/models/user/user.ts:1389
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1192
+#: service/models/user/user.ts:1167
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1243
+#: service/models/user/user.ts:1218
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1258
+#: service/models/user/user.ts:1233
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:582 service/models/user/user.ts:593
+#: service/models/user/user.ts:586 service/models/user/user.ts:597
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1227
+#: service/models/user/user.ts:1202
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1211
+#: service/models/user/user.ts:1186
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1126,67 +1116,67 @@ msgctxt "service/models/user/_lifecycle_auth"
 msgid "Username is required"
 msgstr "用户名不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:112
+#: service/models/user/_lifecycle_complete_initial_setup.ts:113
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Email is already registered"
 msgstr "该邮箱已被注册"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:126
+#: service/models/user/_lifecycle_complete_initial_setup.ts:127
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Email is too long"
 msgstr "邮箱过长"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:132
+#: service/models/user/_lifecycle_complete_initial_setup.ts:133
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Enter a valid email address"
 msgstr "请输入有效的邮箱地址"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:70
+#: service/models/user/_lifecycle_complete_initial_setup.ts:71
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Initial setup has already been completed"
 msgstr "初始设置已完成"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:325
+#: service/models/user/_lifecycle_complete_initial_setup.ts:326
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Invalid or inactive language: %s"
 msgstr "语言无效或未启用：%s"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:267
+#: service/models/user/_lifecycle_complete_initial_setup.ts:268
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Language is required"
 msgstr "语言不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:289 service/models/user/_lifecycle_complete_initial_setup.ts:299
+#: service/models/user/_lifecycle_complete_initial_setup.ts:290 service/models/user/_lifecycle_complete_initial_setup.ts:300
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Seed administrator account was not found"
 msgstr "未找到种子管理员账户"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:338
+#: service/models/user/_lifecycle_complete_initial_setup.ts:339
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Seed main company was not found"
 msgstr "未找到预置主公司"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:152 service/models/user/_lifecycle_complete_initial_setup.ts:158
+#: service/models/user/_lifecycle_complete_initial_setup.ts:153 service/models/user/_lifecycle_complete_initial_setup.ts:159
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username and password are required"
 msgstr "用户名和密码不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:101
+#: service/models/user/_lifecycle_complete_initial_setup.ts:102
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is already in use"
 msgstr "用户名已被占用"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:164
+#: service/models/user/_lifecycle_complete_initial_setup.ts:165
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is too long"
 msgstr "用户名过长"
 
-#: service/models/user/user.ts:1076
+#: service/models/user/user.ts:1051
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:1006
+#: service/models/user/user.ts:981
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -1576,6 +1566,11 @@ msgctxt "web/menu/menus"
 msgid "Access Rules"
 msgstr "授权规则"
 
+#: web/menu/menus.ts:100
+msgctxt "web/menu/menus"
+msgid "Access Tokens"
+msgstr "访问令牌"
+
 #: web/menu/menus.ts:43
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
@@ -1585,6 +1580,11 @@ msgstr "字段默认值"
 msgctxt "web/menu/menus"
 msgid "Field Rules"
 msgstr "字段规则"
+
+#: web/menu/menus.ts:95
+msgctxt "web/menu/menus"
+msgid "Login Sessions"
+msgstr "登录会话"
 
 #: web/menu/menus.ts:83
 msgctxt "web/menu/menus"
@@ -1608,18 +1608,8 @@ msgstr "记录规则"
 
 #: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
-msgid "Role List"
-msgstr "角色列表"
-
-#: web/menu/menus.ts:95
-msgctxt "web/menu/menus"
-msgid "Session List"
-msgstr "会话列表"
-
-#: web/menu/menus.ts:100
-msgctxt "web/menu/menus"
-msgid "Token List"
-msgstr "令牌列表"
+msgid "Roles"
+msgstr "角色"
 
 #: web/menu/menus.ts:31
 msgctxt "web/menu/menus"
@@ -1628,13 +1618,13 @@ msgstr "翻译"
 
 #: web/menu/menus.ts:88
 msgctxt "web/menu/menus"
-msgid "UI Resource Grants"
-msgstr "UI 资源授权"
+msgid "UI Resource Access"
+msgstr "UI 资源访问"
 
 #: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
-msgid "User List"
-msgstr "用户列表"
+msgid "Users"
+msgstr "用户"
 
 #: web/pages/Login.vue:9
 msgctxt "web/pages/Login"
@@ -1878,33 +1868,33 @@ msgstr "和"
 
 #: web/pages/RoleFieldRuleList.vue:10
 msgctxt "web/pages/RoleFieldRuleList"
-msgid "Field Rule List"
-msgstr "字段规则列表"
+msgid "Field Rules"
+msgstr "字段规则"
 
 #: web/pages/RoleList.vue:10
 msgctxt "web/pages/RoleList"
-msgid "Role List"
-msgstr "角色列表"
+msgid "Roles"
+msgstr "角色"
 
 #: web/pages/RoleMethodAccessList.vue:10
 msgctxt "web/pages/RoleMethodAccessList"
-msgid "Method Access List"
-msgstr "方法访问列表"
+msgid "Method Access"
+msgstr "方法访问"
 
 #: web/pages/RoleRecordRuleList.vue:10
 msgctxt "web/pages/RoleRecordRuleList"
-msgid "Record Rule List"
-msgstr "记录规则列表"
+msgid "Record Rules"
+msgstr "记录规则"
 
 #: web/pages/RoleUiResourceList.vue:10
 msgctxt "web/pages/RoleUiResourceList"
-msgid "UI Resource Grant List"
-msgstr "UI 资源授权列表"
+msgid "UI Resource Access"
+msgstr "UI 资源访问"
 
 #: web/pages/SessionList.vue:10
 msgctxt "web/pages/SessionList"
-msgid "Session List"
-msgstr "会话列表"
+msgid "Login Sessions"
+msgstr "登录会话"
 
 #: web/pages/Setup.vue:78
 msgctxt "web/pages/Setup"
@@ -2068,13 +2058,13 @@ msgstr "令牌看板"
 
 #: web/pages/TokenList.vue:10
 msgctxt "web/pages/TokenList"
-msgid "Token List"
-msgstr "令牌列表"
+msgid "Access Tokens"
+msgstr "访问令牌"
 
 #: web/pages/UserList.vue:10
 msgctxt "web/pages/UserList"
-msgid "User List"
-msgstr "用户列表"
+msgid "Users"
+msgstr "用户"
 
 #: web/pages/setup/SetupAdminStep.vue:11
 msgctxt "web/pages/setup/SetupAdminStep"
@@ -2221,6 +2211,11 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr "用户名"
 
+#: web/route/routes.ts:148
+msgctxt "web/route/routes"
+msgid "Access Tokens"
+msgstr "访问令牌"
+
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Field Rule"
@@ -2253,8 +2248,8 @@ msgstr "新建令牌"
 
 #: web/route/routes.ts:381
 msgctxt "web/route/routes"
-msgid "Create UI Resource Grant"
-msgstr "创建 UI 资源授权"
+msgid "Create UI Resource Access"
+msgstr "新建 UI 资源访问"
 
 #: web/route/routes.ts:81
 msgctxt "web/route/routes"
@@ -2273,8 +2268,8 @@ msgstr "字段规则详情"
 
 #: web/route/routes.ts:259
 msgctxt "web/route/routes"
-msgid "Field Rule List"
-msgstr "字段规则列表"
+msgid "Field Rules"
+msgstr "字段规则"
 
 #: web/route/routes.ts:34
 msgctxt "web/route/routes"
@@ -2286,20 +2281,25 @@ msgctxt "web/route/routes"
 msgid "Login"
 msgstr "登录"
 
+#: web/route/routes.ts:119
+msgctxt "web/route/routes"
+msgid "Login Sessions"
+msgstr "登录会话"
+
 #: web/route/routes.ts:46
 msgctxt "web/route/routes"
 msgid "Logout"
 msgstr "退出登录"
 
+#: web/route/routes.ts:305
+msgctxt "web/route/routes"
+msgid "Method Access"
+msgstr "方法访问"
+
 #: web/route/routes.ts:320
 msgctxt "web/route/routes"
 msgid "Method Access Details"
 msgstr "方法访问详情"
-
-#: web/route/routes.ts:305
-msgctxt "web/route/routes"
-msgid "Method Access List"
-msgstr "方法访问列表"
 
 #: web/route/routes.ts:424
 msgctxt "web/route/routes"
@@ -2318,8 +2318,8 @@ msgstr "记录规则详情"
 
 #: web/route/routes.ts:213
 msgctxt "web/route/routes"
-msgid "Record Rule List"
-msgstr "记录规则列表"
+msgid "Record Rules"
+msgstr "记录规则"
 
 #: web/route/routes.ts:440
 msgctxt "web/route/routes"
@@ -2333,18 +2333,13 @@ msgstr "角色详情"
 
 #: web/route/routes.ts:92
 msgctxt "web/route/routes"
-msgid "Role Management"
-msgstr "角色管理"
+msgid "Roles"
+msgstr "角色"
 
 #: web/route/routes.ts:128
 msgctxt "web/route/routes"
 msgid "Session Details"
 msgstr "会话详情"
-
-#: web/route/routes.ts:119
-msgctxt "web/route/routes"
-msgid "Session Management"
-msgstr "会话管理"
 
 #: web/route/routes.ts:181
 msgctxt "web/route/routes"
@@ -2361,25 +2356,20 @@ msgctxt "web/route/routes"
 msgid "Token Details"
 msgstr "令牌详情"
 
-#: web/route/routes.ts:148
-msgctxt "web/route/routes"
-msgid "Token Management"
-msgstr "令牌管理"
-
 #: web/route/routes.ts:397
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:366
-msgctxt "web/route/routes"
-msgid "UI Resource Grant Details"
-msgstr "UI 资源授权详情"
-
 #: web/route/routes.ts:351
 msgctxt "web/route/routes"
-msgid "UI Resource Grant List"
-msgstr "UI 资源授权列表"
+msgid "UI Resource Access"
+msgstr "UI 资源访问"
+
+#: web/route/routes.ts:366
+msgctxt "web/route/routes"
+msgid "UI Resource Access Details"
+msgstr "UI 资源访问详情"
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
@@ -2388,8 +2378,8 @@ msgstr "用户详情"
 
 #: web/route/routes.ts:63
 msgctxt "web/route/routes"
-msgid "User List"
-msgstr "用户列表"
+msgid "Users"
+msgstr "用户"
 
 #: web/stores/auth/actions.ts:582
 msgctxt "web/stores/auth/actions"
@@ -2813,13 +2803,13 @@ msgstr "系统"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Copy UI Resource Grant"
-msgstr "复制 UI 资源授权"
+msgid "Copy UI Resource Access"
+msgstr "复制 UI 资源访问"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Create UI Resource Grant"
-msgstr "创建 UI 资源授权"
+msgid "Create UI Resource Access"
+msgstr "新建 UI 资源访问"
 
 #: web/views/RoleUiResourceFormView.vue:10
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2828,13 +2818,13 @@ msgstr "跨角色 UI 资源授权编辑"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Delete UI Resource Grant"
-msgstr "删除 UI 资源授权"
+msgid "Delete UI Resource Access"
+msgstr "删除 UI 资源访问"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "Edit UI Resource Grant"
-msgstr "编辑 UI 资源授权"
+msgid "Edit UI Resource Access"
+msgstr "编辑 UI 资源访问"
 
 #: web/views/RoleUiResourceFormView.vue:13
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2853,8 +2843,8 @@ msgstr "系统"
 
 #: web/views/RoleUiResourceFormView.vue:8 web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "UI Resource Grant"
-msgstr "UI 资源授权"
+msgid "UI Resource Access"
+msgstr "UI 资源访问"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
@@ -3096,6 +3086,11 @@ msgctxt "web/views/UserFormView"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
+#: web/views/UserFormView.vue:98
+msgctxt "web/views/UserFormView"
+msgid "Login Sessions"
+msgstr "登录会话"
+
 #: web/views/UserFormView.vue:31
 msgctxt "web/views/UserFormView"
 msgid "Profile"
@@ -3131,11 +3126,6 @@ msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:98
-msgctxt "web/views/UserFormView"
-msgid "Sessions"
-msgstr "会话"
-
 #: web/views/UserFormView.vue:6 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
@@ -3169,6 +3159,14 @@ msgstr "用户"
 
 #~ msgid "Writes sample records for evaluation. You can also load them later from Modules."
 #~ msgstr "写入试用样例，也可稍后在模块页加载。"
+
+#~ msgctxt "auth.model.CompanyScopedResource.fields"
+#~ msgid "Company"
+#~ msgstr "公司"
+
+#~ msgctxt "auth.model.CompanyScopedResource.fields"
+#~ msgid "Name"
+#~ msgstr "名称"
 
 #~ msgctxt "auth.model.Token.fields"
 #~ msgid "Shows the token id (JTI), not the bearer secret."
@@ -3247,8 +3245,32 @@ msgstr "用户"
 #~ msgstr "更新偏好设置"
 
 #~ msgctxt "web/menu/menus"
+#~ msgid "Role List"
+#~ msgstr "角色列表"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Session List"
+#~ msgstr "会话列表"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Sessions"
+#~ msgstr "会话"
+
+#~ msgctxt "web/menu/menus"
 #~ msgid "Settings"
 #~ msgstr "设置"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Token List"
+#~ msgstr "令牌列表"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "UI Resource Grants"
+#~ msgstr "UI 资源授权"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "User List"
+#~ msgstr "用户列表"
 
 #~ msgctxt "web/pages/AuthSettings"
 #~ msgid "Browser"
@@ -3318,6 +3340,34 @@ msgstr "用户"
 #~ msgid "Thank you for using our service. Redirecting to the login page in %s seconds..."
 #~ msgstr "感谢使用，将在 %s 秒后跳转到登录页…"
 
+#~ msgctxt "web/pages/RoleFieldRuleList"
+#~ msgid "Field Rule List"
+#~ msgstr "字段规则列表"
+
+#~ msgctxt "web/pages/RoleList"
+#~ msgid "Role List"
+#~ msgstr "角色列表"
+
+#~ msgctxt "web/pages/RoleMethodAccessList"
+#~ msgid "Method Access List"
+#~ msgstr "方法访问列表"
+
+#~ msgctxt "web/pages/RoleRecordRuleList"
+#~ msgid "Record Rule List"
+#~ msgstr "记录规则列表"
+
+#~ msgctxt "web/pages/RoleUiResourceList"
+#~ msgid "UI Resource Grant List"
+#~ msgstr "UI 资源授权列表"
+
+#~ msgctxt "web/pages/SessionList"
+#~ msgid "Session List"
+#~ msgstr "会话列表"
+
+#~ msgctxt "web/pages/SessionList"
+#~ msgid "Sessions"
+#~ msgstr "会话"
+
 #~ msgctxt "web/pages/Setup"
 #~ msgid "Administrator"
 #~ msgstr "管理员"
@@ -3354,6 +3404,14 @@ msgstr "用户"
 #~ msgid "Username"
 #~ msgstr "用户名"
 
+#~ msgctxt "web/pages/TokenList"
+#~ msgid "Token List"
+#~ msgstr "令牌列表"
+
+#~ msgctxt "web/pages/UserList"
+#~ msgid "User List"
+#~ msgstr "用户列表"
+
 #~ msgctxt "web/pages/setup/SetupOrganizationStep"
 #~ msgid "Language used for the organization name and shared business documents."
 #~ msgstr "用于组织名称及共享业务单据的语言。"
@@ -3371,12 +3429,56 @@ msgstr "用户"
 #~ msgstr "组织语言"
 
 #~ msgctxt "web/route/routes"
+#~ msgid "Create UI Resource Grant"
+#~ msgstr "创建 UI 资源授权"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Field Rule List"
+#~ msgstr "字段规则列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Method Access List"
+#~ msgstr "方法访问列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Record Rule List"
+#~ msgstr "记录规则列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Role Management"
+#~ msgstr "角色管理"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Session Management"
+#~ msgstr "会话管理"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Sessions"
+#~ msgstr "会话"
+
+#~ msgctxt "web/route/routes"
 #~ msgid "Settings"
 #~ msgstr "设置"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Settings: auth"
 #~ msgstr "设置：auth"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "Token Management"
+#~ msgstr "令牌管理"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "UI Resource Grant Details"
+#~ msgstr "UI 资源授权详情"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "UI Resource Grant List"
+#~ msgstr "UI 资源授权列表"
+
+#~ msgctxt "web/route/routes"
+#~ msgid "User List"
+#~ msgstr "用户列表"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "System Information"
@@ -3483,8 +3585,28 @@ msgstr "用户"
 #~ msgstr "记录规则"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Copy UI Resource Grant"
+#~ msgstr "复制 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Create UI Resource Grant"
+#~ msgstr "创建 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Delete UI Resource Grant"
+#~ msgstr "删除 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Edit UI Resource Grant"
+#~ msgstr "编辑 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "System Information"
 #~ msgstr "系统信息"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "UI Resource Grant"
+#~ msgstr "UI 资源授权"
 
 #~ msgctxt "web/views/RoleUiResourceListView"
 #~ msgid "Copy UI Resource Grant"
@@ -3581,6 +3703,10 @@ msgstr "用户"
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Account Information"
 #~ msgstr "账户信息"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Sessions"
+#~ msgstr "会话"
 
 #~ msgctxt "web/views/UserListView"
 #~ msgid "Copy User"

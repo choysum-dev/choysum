@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('UI Resource Grant')">
+    <ChoySection :title="_t('UI Resource Access')">
       <div
         class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
         role="alert"

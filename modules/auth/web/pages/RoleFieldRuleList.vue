@@ -23,7 +23,7 @@ import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleFieldRuleList' });
-const pageTitle = _t('Field Rule List');
+const pageTitle = _t('Field Rules');
 
 const fieldRuleStore = createModelStore<typeof RoleFieldRule>('auth.RoleFieldRule', {
   storeId: 'RoleFieldRule_List',

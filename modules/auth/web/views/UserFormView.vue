@@ -135,7 +135,7 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyManyToManyField>
           </ChoyTab>
 
-          <ChoyTab :label="_t('Sessions')" value="sessions">
+          <ChoyTab :label="_t('Login Sessions')" value="sessions">
             <ChoyOneToManyField :store="store" prop="Sessions" label="">
               <ChoyVarcharField :store="store" prop="Sessions.Id" />
               <ChoySelectionField :store="store" prop="Sessions.Status" />
