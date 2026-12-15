@@ -39,7 +39,7 @@ async function dialGetRecordRuleCondition(params: GetRecordRuleConditionParams):
 
   let response: unknown;
   try {
-    response = await $choysum.grpc.unary('auth.User', 'GetRecordRuleCondition', payload);
+    response = await $choysum.grpc.unary('auth.User', 'GetRecordRuleCondition', { params: payload });
   } catch (err) {
     logServerRpcError('auth.User', 'GetRecordRuleCondition', err);
     throw err;

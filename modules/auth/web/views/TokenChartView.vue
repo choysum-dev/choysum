@@ -71,7 +71,10 @@ import { formatTokenRevokedChartLabel } from './token_chart_labels';
 defineOptions({ name: 'TokenChartView' });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenChartView' });
 
-const props = defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>();
+const props = withDefaults(
+  defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(),
+  { showHeader: true },
+);
 const store = resolvePageStore(props.store, 'TokenChartView');
 const showHeader = props.showHeader;
 

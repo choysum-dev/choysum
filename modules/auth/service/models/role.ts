@@ -226,7 +226,7 @@ export default class Role extends AuthzMutationModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions
   ): Promise<number> {
-    await assertNoSystemRolesMatched(this, condition, 'deleted');
+    await assertNoSystemRolesMatched(this, condition, 'deleted', options);
     return await super.Delete<C>(condition, options);
   }
 
@@ -238,7 +238,7 @@ export default class Role extends AuthzMutationModel {
     id: string,
     options?: SoftDeleteOptions
   ): Promise<number> {
-    await assertNoSystemRolesMatched(this, { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>, 'deleted');
+    await assertNoSystemRolesMatched(this, { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>, 'deleted', options);
     return await super.DeleteById<C>(id, options);
   }
 
@@ -367,7 +367,7 @@ export default class Role extends AuthzMutationModel {
     returnFields?: F,
     options?: SoftDeleteOptions
   ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
-    await assertSystemRoleIdentityMutable(this, condition, values as Record<string, unknown>);
+    await assertSystemRoleIdentityMutable(this, condition, values as Record<string, unknown>, options);
     const payload = { ...values };
     const shouldHydrateAccess = wantsAccessField(returnFields);
     let roleIdForSync: string | null = null;
@@ -419,7 +419,8 @@ export default class Role extends AuthzMutationModel {
     await assertSystemRoleIdentityMutable(
       this,
       { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>,
-      values as Record<string, unknown>
+      values as Record<string, unknown>,
+      options
     );
     const payload = { ...values };
     const accessIds = await applyAccessWriteTransformOnUpdate(payload as Record<string, unknown>, id);
@@ -453,9 +454,10 @@ function isSystemRoleFlag(value: unknown): boolean {
 async function assertNoSystemRolesMatched<C extends ModelCtor>(
   model: C,
   condition: QueryCondition<RowOf<C>>,
-  action: string
+  action: string,
+  options?: SoftDeleteOptions
 ): Promise<void> {
-  const rows = await model.Search(condition, { fields: ['Id', 'IsSystem'] as never });
+  const rows = await model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never });
   if (rows.some(row => isSystemRoleFlag((row as { IsSystem?: unknown }).IsSystem))) {
     throwSystemRoleProtected(action);
   }
@@ -468,13 +470,14 @@ async function assertNoSystemRolesMatched<C extends ModelCtor>(
 async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
   model: C,
   condition: QueryCondition<RowOf<C>>,
-  values: Record<string, unknown>
+  values: Record<string, unknown>,
+  options?: SoftDeleteOptions
 ): Promise<void> {
   const touchesCode = Object.prototype.hasOwnProperty.call(values, 'Code');
   const touchesIsSystem = Object.prototype.hasOwnProperty.call(values, 'IsSystem');
   if (!touchesCode && !touchesIsSystem) return;
 
-  const rows = await model.Search(condition, { fields: ['Id', 'Code', 'IsSystem'] as never });
+  const rows = await model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never });
   for (const row of rows) {
     const current = row as { Code?: unknown; IsSystem?: unknown };
     if (!isSystemRoleFlag(current.IsSystem)) continue;

@@ -569,6 +569,57 @@ export default class User extends AttachmentOwnerMixin {
     await ensureUserIdentityUnique(values, User.searchIdentityIncludingDeleted, { excludeIds });
   }
 
+  private static assertCreatePayloadCompanyScope(values: Record<string, unknown>): void {
+    const { enabledCompanyIds } = getCompanyScopeFromRequestContext();
+    const enabled = uniqScopeIds(enabledCompanyIds);
+    if (enabled.length === 0) return;
+
+    const companyId = normalizeScopeId(values.CompanyId);
+    if (companyId && !enabled.includes(companyId)) {
+      throw new ChoysumError({
+        domain: 'core.repository',
+        code: 'company_scope_violation',
+        message: _t('company scope violation', { scope: 'service/models/user' }),
+      });
+    }
+
+    const extraIds = Array.isArray(values.CompanyIds) ? values.CompanyIds : [];
+    for (const raw of extraIds) {
+      const id = normalizeScopeId(raw);
+      if (id && !enabled.includes(id)) {
+        throw new ChoysumError({
+          domain: 'core.repository',
+          code: 'company_scope_violation',
+          message: _t('company scope violation', { scope: 'service/models/user' }),
+        });
+      }
+    }
+  }
+
+  private static beginCreateFinishCompanySkip(req: Record<string, unknown> | undefined): () => void {
+    if (!req) return () => {};
+    const depthKey = '__userCreateFinishCompanySkipDepth';
+    const nextDepth = (typeof req[depthKey] === 'number' ? req[depthKey] : 0) + 1;
+    req[depthKey] = nextDepth;
+    const hadOwnCompanyMode = nextDepth === 1 && Object.prototype.hasOwnProperty.call(req, 'companyMode');
+    const prevCompanyMode = nextDepth === 1 ? req.companyMode : undefined;
+    if (nextDepth === 1) req.companyMode = 'skip';
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const depth = typeof req[depthKey] === 'number' ? req[depthKey] : 1;
+      const remaining = depth - 1;
+      if (remaining <= 0) {
+        delete req[depthKey];
+        if (hadOwnCompanyMode) req.companyMode = prevCompanyMode;
+        else delete req.companyMode;
+      } else {
+        req[depthKey] = remaining;
+      }
+    };
+  }
+
   private static async createWithIdentityGuard(
     payload: Partial<Insertable<User>>,
     returnFields: any,
@@ -583,6 +634,7 @@ export default class User extends AttachmentOwnerMixin {
       if (!passwordHash || isInstallModeContext()) {
         return await super.Create(payload, returnFields);
       }
+      User.assertCreatePayloadCompanyScope(source);
       // PasswordHash is field-rule denied and notNull. Username is also notNull
       // and has no column default, so it shares this insert. Every other column
       // is written afterward without a field-rule bypass (field rules still apply).
@@ -617,17 +669,12 @@ export default class User extends AttachmentOwnerMixin {
           }
           return await super.Browse(id, returnFields);
         };
-        const req = getCurrentReq() as { companyMode?: unknown } | undefined;
-        const hadCompanyMode = req != null && Object.prototype.hasOwnProperty.call(req, 'companyMode');
-        const prevCompanyMode = req?.companyMode;
-        if (req) req.companyMode = 'skip';
+        const req = getCurrentReq() as Record<string, unknown> | undefined;
+        const releaseCompanySkip = User.beginCreateFinishCompanySkip(req);
         try {
           return await withRecordRuleBypass(finishCreate);
         } finally {
-          if (req) {
-            if (hadCompanyMode) req.companyMode = prevCompanyMode;
-            else delete req.companyMode;
-          }
+          releaseCompanySkip();
         }
       });
     };

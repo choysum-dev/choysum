@@ -149,7 +149,7 @@ test('auth user service GetRecordRuleCondition uses grpc when local pool misses'
       {
         service: 'auth.User',
         method: 'GetRecordRuleCondition',
-        request: { Model: 'demo.Model', Op: 'write' },
+        request: { params: { Model: 'demo.Model', Op: 'write' } },
       },
     ]);
   } finally {
@@ -182,8 +182,10 @@ test('auth user service methods build grpc request payloads via server bridge', 
       service: 'auth.User',
       method: 'GetRecordRuleCondition',
       request: {
-        Model: 'demo.Model',
-        Op: 'read',
+        params: {
+          Model: 'demo.Model',
+          Op: 'read',
+        },
       },
     });
     expect(field).toEqual({
@@ -199,8 +201,10 @@ test('auth user service methods build grpc request payloads via server bridge', 
         service: 'auth.User',
         method: 'GetRecordRuleCondition',
         request: {
-          Model: 'demo.Model',
-          Op: 'read',
+          params: {
+            Model: 'demo.Model',
+            Op: 'read',
+          },
         },
       },
       {

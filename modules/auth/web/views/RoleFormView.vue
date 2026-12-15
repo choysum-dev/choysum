@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
     :can-action="canRoleFormAction"
     v-on="$attrs"
+    @mode-change="onFormModeChange"
   >
     <template #trailing>
       <ChoyStatBox>
@@ -321,7 +322,12 @@ const composer = useI18n({ useScope: 'global' });
 /** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
 const systemLookup = ref<'pending' | 'ready'>('pending');
 const loadedIsSystem = ref(false);
+const formControllerMode = ref<ViewMode | undefined>(undefined);
 let browseSeq = 0;
+
+function onFormModeChange(payload: { mode: ViewMode }) {
+  formControllerMode.value = payload.mode;
+}
 
 const existingRecordId = computed(() => {
   const id = String(props.recordId || route.params.id || '').trim();
@@ -359,8 +365,13 @@ watch(
   { immediate: true },
 );
 
-/** Lock identity + Delete while lookup is pending, or when the row is a built-in system role. */
+const effectiveFormMode = computed<ViewMode>(
+  () => formControllerMode.value ?? (viewMode as ViewMode | undefined) ?? 'display',
+);
+
+/** Lock identity + Delete while editing a stored built-in role (not create/copy drafts). */
 const lockSystemRole = computed(() => {
+  if (effectiveFormMode.value === 'create') return false;
   if (!existingRecordId.value) return false;
   if (systemLookup.value !== 'ready') return true;
   return loadedIsSystem.value;

@@ -3,7 +3,9 @@
 
 import User from '@/auth/service/models/user/user';
 import { createServiceByModel } from '@/core/service/rpc';
+import { withContext } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { ChoysumError } from '@/core/service/error';
 import { clientTransportPasswordHash, verifyPassword } from '@/auth/service/models/user/_authz_shared';
 import { uid } from '@/auth/service/tests/_request_context_fixtures';
 
@@ -49,6 +51,38 @@ test('User.Create: password path seeds PasswordHash then finishes remaining colu
 
     const secretRow = (await User.Browse(id, ['PasswordHash'] as any)) as { PasswordHash?: string };
     expect(verifyPassword(transport, String(secretRow.PasswordHash || ''))).toBe(true);
+  });
+});
+
+test('User.Create: password path rejects CompanyId outside enabled companies', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const outOfScope = uid('c_out');
+    const username = uid('pwscope');
+    const transport = clientTransportPasswordHash('secret1', username);
+    let err: unknown;
+    try {
+      await withContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, () =>
+        User.Create(
+          {
+            Username: username,
+            Email: `${username}@example.com`,
+            Password: transport,
+            FirstName: 'Out',
+            LastName: 'Scope',
+            CompanyId: outOfScope,
+            CompanyIds: [outOfScope],
+            IsActive: true,
+          } as any,
+          ['Id'] as any,
+        ),
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect((err as ChoysumError).code).toBe('company_scope_violation');
   });
 });
 

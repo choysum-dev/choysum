@@ -53,6 +53,7 @@ export default class UserRole extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    renameFrom: 'CompanyId',
     string: _lt('Grant Company', { scope: 'auth.model.UserRole.fields' }),
     help: _lt('Leave empty to grant the role in every company the user can access.', {
       scope: 'auth.model.UserRole.fields',

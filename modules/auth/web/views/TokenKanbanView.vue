@@ -117,7 +117,10 @@ import {
 defineOptions({ name: 'TokenKanbanView' });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenKanbanView' });
 
-const props = defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>();
+const props = withDefaults(
+  defineProps<{ store?: ModelStore<Token>; showHeader?: boolean }>(),
+  { showHeader: true },
+);
 const store = resolvePageStore(props.store, 'TokenKanbanView');
 const showHeader = props.showHeader;
 

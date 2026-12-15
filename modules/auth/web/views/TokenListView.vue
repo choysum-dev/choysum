@@ -58,10 +58,13 @@ import {
 defineOptions({ name: 'TokenListView', inheritAttrs: false });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenListView' });
 
-const props = defineProps<{
-  store?: ModelStore<Token>;
-  showHeader?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    store?: ModelStore<Token>;
+    showHeader?: boolean;
+  }>(),
+  { showHeader: true },
+);
 
 const store = resolvePageStore(props.store, 'TokenListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
