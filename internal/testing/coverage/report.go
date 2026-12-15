@@ -482,17 +482,18 @@ func computeCoverageStats(repoRoot string, merged map[string]*coverageFileData, 
 func relativizeCoveragePath(repoRoot, path string) string {
 	path = strings.ReplaceAll(path, "\\", "/")
 	repoRoot = strings.ReplaceAll(strings.TrimSpace(repoRoot), "\\", "/")
+	// Prefer modules/… before filepath.Rel. On CI, CHOYSUM_TEST_TMP lives under
+	// <repo>/.choysum/tmp/cli-testing, so Rel succeeds with
+	// .choysum/tmp/…/choysum/modules/<app>/… which then matches **/.choysum/**
+	// and empties the BE lcov report. Extracting modules/ first keeps Codecov
+	// paths aligned with the GitHub tree (and matches FE remaps).
+	if mapped := coveragePathUnderModules(path); mapped != "" {
+		return mapped
+	}
 	if repoRoot != "" {
 		if rel, err := filepath.Rel(repoRoot, path); err == nil && rel != "" && !strings.HasPrefix(rel, "..") {
 			return strings.ReplaceAll(rel, "\\", "/")
 		}
-	}
-	// BE unit coverage often keys Istanbul paths under a temp workspace mirror
-	// (.../choysum-testing/.../choysum/modules/<app>/service/...), which is not
-	// under the checkout repoRoot. Map those to repo-relative modules/… so
-	// Codecov can match GitHub tree paths (same as FE remaps).
-	if mapped := coveragePathUnderModules(path); mapped != "" {
-		return mapped
 	}
 	return path
 }

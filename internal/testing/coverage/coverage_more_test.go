@@ -505,16 +505,17 @@ func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
 }
 
 func TestWriteLcovMapsChoysumTmpModulesKeys(t *testing.T) {
-	// Mirrors CI: Istanbul keys under ~/.choysum/tmp/.../choysum/modules/...,
-	// repoRoot is the checkout; default **/.choysum/** must not empty the report.
+	// Mirrors CI: CHOYSUM_TEST_TMP under <repo>/.choysum/tmp/cli-testing so
+	// Istanbul/source paths are still under repoRoot; Rel alone would keep
+	// .choysum/… and **/.choysum/** would empty the BE report.
 	repoRoot := t.TempDir()
-	tmpRoot := t.TempDir()
+	tmpRoot := filepath.Join(repoRoot, ".choysum", "tmp", "cli-testing")
 	runID := "ci-be-modules"
 	if err := os.WriteFile(filepath.Join(repoRoot, "go.mod"), []byte("module example.com/cov\n"), 0o644); err != nil {
 		t.Fatalf("go.mod: %v", err)
 	}
 
-	choysumHome := filepath.Join(tmpRoot, ".choysum", "tmp", "testing", "hash", "choysum")
+	choysumHome := filepath.Join(tmpRoot, "testing", "hash", "choysum")
 	srcPath := filepath.Join(choysumHome, "modules", "audit", "service", "error.ts")
 	if err := os.MkdirAll(filepath.Dir(srcPath), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -704,6 +705,11 @@ func TestRelativizeAndRenderHelpers(t *testing.T) {
 	}
 	if got := relativizeCoveragePath("/repo", "modules/core/service/i18n.ts"); got != "modules/core/service/i18n.ts" {
 		t.Fatalf("already relative modules path = %q", got)
+	}
+	// CI: workspace under <repo>/.choysum/tmp/cli-testing — Rel would keep .choysum/…
+	ciMirror := "/home/runner/work/choysum/choysum/.choysum/tmp/cli-testing/testing/hash/choysum/modules/audit/service/error.ts"
+	if got := relativizeCoveragePath("/home/runner/work/choysum/choysum", ciMirror); got != "modules/audit/service/error.ts" {
+		t.Fatalf("CI in-repo .choysum mirror = %q", got)
 	}
 	// Nested absolute path that embeds the real checkout modules tree (FE SFC style).
 	sfc := "/tmp/fe/sfc-style:/Users/dev/choysum/modules/web/web/pages/Home.vue"
