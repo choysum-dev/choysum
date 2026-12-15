@@ -1,26 +1,18 @@
 # Business module Service API guidelines
 
 Part of [`module-dev`](../SKILL.md). House rules for `modules/*/service/**`
-(business modules; not core platform internals). **Authoritative on clean
-checkouts.**
+(business modules; not core platform internals). **This file is authoritative**
+for agents and clean checkouts — do not depend on draft notes outside
+`.agents/skills/`.
 
 **Before changing public static methods or request/response envelopes, read this
-reference.** Hard-cut execution is separate and may live only in local
-maintainer docs (see below).
-
-Optional long-form under gitignored `.dev/` (skip if absent; not in git):
-
-| Path | Read when (local only) |
-| --- | --- |
-| `.dev/docs/core/service/business_module_service_api_principles.md` | Extra author norms beyond this reference |
-| `.dev/docs/core/service/business_module_service_api_review20260920.md` | Context on current gaps vs Odoo |
-| `.dev/docs/core/service/business_module_service_api_hardcut_plan20260920.md` | No-compat migration waves (`PR-W1`…`PR-W5`) |
-| `.dev/docs/infra/cross_app_service_import_boundary_plan20260901.md` | Dial vs value-import across applications |
-| `.dev/docs/core/service/orm/basemodel-author-api-design.md` | CRUD / env axes on BaseModel |
+reference** (P1–P8, dial vs IMD, workers, review checklist).
 
 Related: [initdata](./initdata.md) for authz seed placement; do not confuse
 init-data ownership with Service RPC shape. Model field/IMD authoring:
-[model-and-imd](./model-and-imd.md).
+[model-and-imd](./model-and-imd.md). Platform BaseModel CRUD axes live in
+`modules/core/service/**` — domain modules consume them; do not restate core
+internals here.
 
 ## Motto
 
@@ -64,6 +56,39 @@ rg -n 'static async (Login|Register|EnqueueJob|CreateSchedule|RequestInstall)\('
 6. **Codec honesty** — authors `assert*` / `parseDecimalInput` / `toDate` at the boundary; do not assume inbound `Date`/`Decimal`/`BaseModel`.
 7. **Same-app model merge** — re-`@Model('Name')` with the same `choysum.application`; cross-app use `dial` / `createServiceByModel`, never value-import.
 
+## Same-app IMD vs cross-app dial (P8)
+
+| Need | Do |
+| --- | --- |
+| Add fields / OneToMany onto an existing model in **another module** but the **same logical app** | Same `choysum.application`; subclass + re-`@Model('ShortName')`; value-import the base class is OK ([model-and-imd](./model-and-imd.md) IMD extend). Example: `partner_bank` → `application: "partner"`. |
+| Call a model that lives in a **different** `choysum.application` | `dial` / `createServiceByModel` (or the module’s established cross-app helper). **Never** value-import that model class into your app’s bundle. |
+| Share only a string / enum literal across apps | Tiny side-effect-free constant under the caller, or dial a read — do not import the `@Model` file for constants. |
+
+```ts
+// Same app (IMD) — OK
+import PartnerBase from '@/partner/service/models/partner';
+@Model('Partner', { companyField: 'CompanyId' })
+export default class Partner extends PartnerBase { /* … */ }
+
+// Cross app — OK pattern (service-side; type param required for ModelService methods)
+import type Thing from '@/other/service/models/thing';
+const Other = createServiceByModel<typeof Thing>('other.Thing');
+await Other.Browse(id, ['Id', 'Name']);
+
+// Cross app — fail
+import Thing from '@/other/service/models/thing'; // value-import across applications
+```
+
+## Worker / background verbs (P5)
+
+| Check | Guidance |
+| --- | --- |
+| Naming | Interactive entry = `Request*` (or a domain command on the session model). Worker body = `Execute*` / `FanOut*` / `CleanExpired*` / similar — **not** gifted on end-user RoleMethodAccess packs ([initdata](./initdata.md)). |
+| Discoverability | Prefer keeping worker methods non-`public` PascalCase async when nothing interactive should dial them; if they must stay public for the job runner, ACL + docs must treat them as worker-only. |
+| Placement | Own the verb on the model that owns the duty (job row, document, token cleaner) — do not hang `Execute*` on `auth.User` for convenience. |
+| UI | No menu / `defineAction` / List button that calls worker verbs directly. |
+| Tests | Unit the worker path with an internal/sudo style harness; add a **negative** ACL test if the method remains discoverable. |
+
 ## Boundary helpers (representation vs domain)
 
 Platform **does** normalize representation (outbound Model→plain, Date→ISO,
@@ -100,23 +125,83 @@ public Req types.
 - ≥3 business positional parameters on a public method.
 - Entity DTO packages or CreateXxxDto + Mapper layers.
 
+## Review order (RPC after fields)
+
+Review **after** the model field graph is coherent
+([model-and-imd](./model-and-imd.md) — relations, then naming). Do not use new
+RPC verbs to paper over a muddy schema.
+
+Per model:
+
+1. List discoverable verbs (`public` + `static` + PascalCase + `async`).
+2. Classify each: BaseModel CRUD override · session/command action · query/compute ·
+   should be camelCase-internal · should move to another model.
+3. Check P1–P8 (and the checklist below) on every custom verb.
+4. Write the review output (next section).
+
+## RPC review checklist
+
+### Existence and ownership
+
+| Check | Ask |
+| --- | --- |
+| Model is the API | Does the verb hang on the `{application}.{Model}` that owns the duty? |
+| CRUD vs action | Can ordinary writes stay on BaseModel CRUD? Is a custom verb justified? |
+| Session façade (P6) | Do interactive clients use only the agreed session model (auth: `auth.User`)? |
+| Worker isolation (P5) | Are `Execute*` / `FanOut*` / `CleanExpired*` / similar closed to interactive roles? |
+
+### Shape (args and returns)
+
+| Check | Pass | Fail signal |
+| --- | --- | --- |
+| P1 discoverability | Intended client verbs are PascalCase `public static async` | Client depends on camelCase / private helpers |
+| P2 ≤1 business arg | One `XxxReq` / `XxxParams` (+ optional `fields?`) | Two+ positional business parameters |
+| P3 strong types | Named envelopes / model types as the contract | Primary in/out is `unknown` / `Record<string, unknown>` |
+| P7 naming | Commands `Req`/`Resp`; compute `Params`/`Result`; fields PascalCase | Bare `boolean` / shared runtime type / anonymous object as the public result |
+| No DTO layer | `Insertable` / `FieldSelection` | Parallel Entity DTO + Mapper packages |
+
+### Identity and ACL
+
+| Check | Ask |
+| --- | --- |
+| P4 actor identity | Is “who is calling” taken from session, not `principal` / client actor ids? |
+| Target vs actor | Resource ids on the wire (e.g. admin `UserId` target) need RMA + record rules — and preferably negative tests — never as a substitute for session identity |
+| Company context | Does `companyId` default to session `activeCompanyId`? Can arbitrary client company ids probe ACL? |
+| ACL narrative | Which Method Access / Record Rule gates the verb? Does the UI action id match? Soft-delete models: is Restore seeded with Delete ([initdata](./initdata.md))? |
+
+### Boundary and leakage
+
+| Check | Ask |
+| --- | --- |
+| Inbound assert | Are passwords / enums / money / dates asserted at the boundary? |
+| Internal third args | Are install-only / trusted-hash knobs off the public RPC signature? |
+| Cross-app (P8) | Same logical model ⇒ same `choysum.application` (IMD); different app ⇒ dial / `createServiceByModel`, not value-import |
+| Workers (P5) | `Execute*` / cleaners off interactive roles and menus; negative ACL if still discoverable |
+
 ## Review output
 
-When reviewing a change, report:
+When reviewing a model or change, report:
 
-- Which hard rules / P1–P8 apply and any violations (with method / type names).
-- Whether new public verbs should be envelopes, CRUD-only, or worker-private.
-- If a migration is required, name the hardcut wave below (or describe the step
-  in prose when local hardcut docs are absent):
-  - `PR-W1` — workers off public RPC; identity from session; `auth.Token` not client-facing
-  - `PR-W2` — `auth.User` session verbs → single Req envelopes (+ Register result shape)
-  - `PR-W3` — task/meta/document/message envelopes, Schedule single write path, naming
-  - `PR-W4` — docs + core boundary helpers (`Normalized*` not exported)
-  - `PR-W5` — domain additions (UoM.Convert, Partner FindOrCreate/Lookup, LanguageId)
+- **Verb inventory** — discoverable PascalCase methods (and note intentional camelCase internals).
+- **P1–P8 violations** — method / type names, severity (must-fix vs follow-up).
+- **Classification** — envelope action, CRUD-only, worker-private, or move-to-other-model.
+- **Identity story** — session vs wire; target-id ACL evidence.
+- **Migration themes** — when a no-compat API hardcut is in scope, classify the
+  change under one of these themes (labels are for review notes only — not
+  source comments):
+  - Workers / cleaners off interactive RPC; identity from session; `auth.Token`
+    not a client session façade
+  - `auth.User` session verbs → single Req envelopes (+ Register result shape)
+  - task / meta / document / message envelopes; Schedule single write path;
+    Params/Result vs Req/Resp naming
+  - Boundary helpers only (`Normalized*` not exported from module entrypoints)
+  - Domain additions that still must obey P1–P8 (UoM.Convert, Partner
+    FindOrCreate/Lookup, LanguageId, …)
 
 ## Scope guardrails
 
 - Primary surface: `modules/*/service/models/**/*.ts` and exported service entrypoints.
-- Skip generated protobuf/clients unless the user asks to update call sites after a hardcut.
-- `modules/core/service/**` platform changes follow BaseModel / protobuf docs, not this
-  reference’s domain author checklist alone.
+- Skip generated protobuf/clients unless the user asks to update call sites after
+  an API hardcut.
+- `modules/core/service/**` platform changes follow BaseModel / protobuf
+  conventions in-tree — not this reference’s domain author checklist alone.

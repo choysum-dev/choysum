@@ -1,10 +1,14 @@
-# Web resources (routes, menus, actions, XPath)
+# Web resources (Action → menu → router → page → view → field → dialog)
 
-Part of [`module-dev`](../SKILL.md). Authoritative for registering UI resources
-and extending views. Whether to declare `entryPoints.web` / shell depends:
-[module-layout](./module-layout.md). FE comment style: sibling skill
-[`code-comment`](../../code-comment/SKILL.md). Wiring/e2e test placement:
-[i18n-and-tests](./i18n-and-tests.md).
+Part of [`module-dev`](../SKILL.md). Authoritative for module UI registration and
+view composition. Manifest / `entryPoints.web`: [module-layout](./module-layout.md).
+FE comments: [`code-comment`](../../code-comment/SKILL.md). Tests / i18n:
+[i18n-and-tests](./i18n-and-tests.md). Soft-delete Restore seeds:
+[initdata](./initdata.md), [model-and-imd](./model-and-imd.md).
+
+**Primary exemplar:** `modules/sandbox/web/**` (kitchen sink). **Business /
+XPath:** `modules/partner/web/**`. **Shell / auth surfaces:** `modules/auth/web/**`
+(see [Special shells](#special-shells-auth--platform) below).
 
 ## Bootstrap chain
 
@@ -12,199 +16,400 @@ and extending views. Whether to declare `entryPoints.web` / shell depends:
 package.json  choysum.entryPoints.web
   → web/index.ts
   → web/app.ts  (app.setup(setupApp))
-  → setupRouter / setupAppMenu (and optional actions registration)
+  → setupRouter / setupAppMenu
 ```
 
-Partner exemplar: `modules/partner/web/app.ts` calls `setupRouter` +
-`setupAppMenu`.
+Sandbox / partner: `web/app.ts` calls `setupRouter` + `setupAppMenu`.
 
-## Resource APIs
+## Principle: prefer standard `Choy*`, invent few components
+
+Module UI **composes** platform hosts — do not rebuild List/Form/Dialog stacks.
+
+| Prefer | Avoid |
+| --- | --- |
+| `ChoyPage`, `ChoyListView` / `ChoyFormView` / Kanban / Chart, `ChoySection` / `ChoyGrid`, `Choy*Field`, `ChoyDialog`, `ChoyButton`, … | Parallel module “framework” components that reimplement chrome, search, or CRUD |
+| Props, slots, scoped CSS on product hosts | Extra wrapper SFCs only for light styling |
+| Leave `modules/web/web/components/vendor/ui/**` alone | Patching kit defaults for product look (see `.cursor/rules/vendor-ui-defaults.mdc`; allowed kit fixes need `HISTORY.md`) |
+
+Narrow exceptions: thin domain shells with no Choy* equivalent (multi-step Setup);
+stateless layout fragments; XPath injection blocks that are still standard fields /
+sections. Signal for review: a second List/Form/Dialog framework or hand-rolled
+relation links → prefer must-fix back to `Choy*`.
+
+## Review order (UI after service)
+
+Review **after** the model field graph, public RPC, and backend behavior are
+coherent ([model-and-imd](./model-and-imd.md), [service-api](./service-api.md)).
+Do not paper over a muddy schema with Form layout.
+
+Per module (or change set):
+
+```text
+0 Action registration (`*_actions.ts`)
+1 Menu
+2 Router
+3 Page
+4 View (List / Form / Kanban / Chart)
+5 Field
+6 Dialog
+(+ special shells when touching auth / platform chrome)
+```
+
+## Resource APIs (quick ref)
 
 Import from `@/core/web/resource`:
 
-| API | Typical id shape | Purpose |
+| API | Typical id | Purpose |
 | --- | --- | --- |
-| `defineRoute` | `<module>.route.<name>` | Path + title + page component |
-| `defineMenu` | `<module>.menu.<name>` | Sidebar / settings tree nodes |
-| `defineAction` | `<module>.action.<name>` | Named UI verb (open detail, …) |
-| `defineModelActions` | model key `app.Model` | Standard CRUD action id set for list/form |
+| `defineAction` / `defineModelActions` | `<module>.action.<name>` / `app.Model` | Layer 0 — UI verbs |
+| `defineMenu` | `<module>.menu.<name>` | Sidebar / settings tree |
+| `defineRoute` | `<module>.route.<name>` | Path + title + **page** component |
 
-Keep ResourceIds stable; list/form stores and e2e selectors often key off them.
-Partner examples: `modules/partner/web/route/routes.ts`,
-`menu/menus.ts`, `views/partner_actions.ts`.
+Keep ResourceIds stable; stores and e2e often key off them.
 
-## Platform CRUD gates (Choy*View)
+## Directory and file naming
 
-Standard List/Form/Kanban/Chart chrome uses three independent gates. Do not
-collapse them into one prop or derive slots from `store.modelName` inside the
-kit.
+Tree shape (what folders exist): [module-layout](./module-layout.md). This
+table is how files inside `web/` are named.
 
-| Gate | Answers | Typical wiring |
+| Layer / kind | Location | Naming |
 | --- | --- | --- |
-| Slots | Whether platform New/Edit/Delete/Copy appear | `:action-ids` + `defineModelActions` / `defineAction` |
-| Navigation | Where create/detail go | `createTo` / `detailTo` + ModelRouteIndex (omit = index; `false` = off) |
-| ACL | Whether the current user may perform the action | Ambient `canAction` (auth `setActionAclChecker`); domain buttons call `usePermission().canAction(id)` locally |
+| Action (0) | `web/views/` | `<model_snake>_actions.ts` — e.g. `sandbox_record_actions.ts`, `partner_actions.ts` |
+| Menu | `web/menu/` | `menus.ts` (+ optional `titles.ts`); do not split one file per model unless huge |
+| Router | `web/route/` | `routes.ts` (+ `index.ts`); auth may add `guard.ts` |
+| Page | `web/pages/` | PascalCase SFC: `SandboxRecordList.vue`, `SandboxRecord.vue`, `SandboxRecordKanban.vue` |
+| View | `web/views/` | `SandboxRecordListView.vue` / `…FormView` / `…KanbanView` / `…ChartView` / optional `…SearchView` |
+| Dialog | `web/dialogs/` | `FooDialog.vue`; complex flows may use `dialogs/<feature>/` (auth set-password) |
+| Helpers | beside the unit | side-effect-free `*.ts` next to the SFC (e.g. `admin_set_password.ts`) |
+| FE unit tests | colocated or `__tests__/` | `*.mount.test.ts`, `*.behavior.test.ts`; cross-file → `web/__tests__/resourceWiring.test.ts` |
 
-- **Omit `:action-ids`** (or pass `{}`) = no platform CRUD slots. Custom
-  `#primary-actions` may still use their own action ids.
-- **Do not** use `createTo=false` to mean “no create permission”; that only
-  removes the navigation target. Use missing `actionIds.create` and/or Role
-  grants via ambient ACL.
-- **Do not** pass `:can-action` on product views for standard CRUD; the kit
-  resolves ambient ACL. Keep `usePermission().canAction` only for host-local
-  gates (`canOpenDetail`, custom slots, domain workflow buttons).
+Do not encode coverage waves / PR ids in directory or file names (repo
+test-file-naming rule).
 
-### Shared `*_actions.ts`
+### `stores` / `composables` / `components` (optional dirs)
 
-For each model, declare actions once under `web/views/<model>_actions.ts` and
-import from List/Form/Chart/Kanban:
+| Dir | Allowed when | Forbidden |
+| --- | --- | --- |
+| `web/stores/` | Session / shell / cross-route UI state (auth identity, ACL checker). | A **separate** Pinia (or global) store per entity; re-implementing List/Form state machines. **Sanctioned:** `createModelStore` on the **page** SFC (not under `web/stores/`). |
+| `web/composables/` | Logic reused by **two or more** views/dialogs (permission helpers, shared submit). | One-liner wrappers around a single SFC; hiding a second framework |
+| `web/components/` | Thin presentational / layout fragments (hints, virt tools) that still nest `Choy*` | Parallel `XxxList` / `XxxForm` shells; vendor/ui forks |
+
+Default domain modules (sandbox/partner style) often have **no** `stores/` —
+only pages + views + actions (+ dialogs when needed).
+
+### i18n scope ↔ path
+
+Web `createTranslate('<module>', { scope: 'web/…' })` should track the file
+path: `web/menu/menus`, `web/route/routes`, `web/pages/…`, `web/views/…`,
+`web/dialogs/…`. Do not invent a parallel scope tree disconnected from folders.
+
+### Test / XPath anchors
+
+- Prefer stable `data-testid` on dialogs and custom controls used in FE unit /
+  e2e; keep names short and feature-scoped (`sandbox-record-demo-dialog`).
+- XPath / region hooks use static `data-anchor` / `data-region` (not bound
+  `:data-anchor`). Keep literals identical between host and extender.
+
+---
+
+## 0. Action registration
+
+Declare once under `web/views/<model>_actions.ts`; import from List / Form /
+Kanban / Chart (and dialogs that need an action id).
 
 ```ts
-// web/views/country_actions.ts
-export const countryActions = defineModelActions('base.Country', {
-  entityTitle: _lt('Country'),
+// web/views/sandbox_record_actions.ts (pattern)
+export const sandboxRecordOpenDetailAction = defineAction(
+  'sandbox.action.sandbox_record_open_detail',
+  { title: listLt('Open Sandbox Record Detail'), requires: [{ model: 'sandbox.SandboxRecord' }] },
+);
+
+export const sandboxRecordActions = defineModelActions('sandbox.SandboxRecord', {
+  entityTitle: formLt('Sandbox Record'),
 });
 ```
 
 ```vue
-<!-- CountryListView / CountryFormView -->
-:action-ids="{ create: countryActions.create, delete: countryActions.delete }"
+<!-- View -->
+:action-ids="{ create: sandboxRecordActions.create, delete: sandboxRecordActions.delete, restore: sandboxRecordActions.restore }"
 ```
 
-Put extra `defineAction` ids (open-detail, sync, …) in the same file. Exemplar:
-`modules/partner/web/views/partner_actions.ts`. Prefer FormView i18n scope for
-`entityTitle` when List and Form share one export.
+| Rule | Detail |
+| --- | --- |
+| One file per model | CRUD set + extra `defineAction` (open-detail, workflow, …) together |
+| Soft delete | Pair `restore` with `delete` on soft-delete models; seed RMA for `Restore` / `RestoreById` ([initdata](./initdata.md)) |
+| `entityTitle` | Prefer FormView i18n scope when List and Form share one export |
+| ACL narrative | Action id ↔ Role Method Access ↔ UI `canAction`; do not invent a second id scheme |
 
-### Shared chrome / search / refresh (List · Kanban · Chart · Form)
+Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
+`modules/partner/web/views/partner_actions.ts`.
+
+---
+
+## 1. Menu
+
+- Id `<module>.menu.<name>`; `path` points at an existing route; set `sequence`,
+  `parentMenu`, `icon`, `defaultRoles` as needed.
+- **Settings:** `parentMenu: 'web.menu.settings'` with
+  `defaultRoles: ['sys.admin']`. Parameters / Translations may reuse platform
+  list components (`appSettingListComponent` / `terminologyListComponent`) like
+  sandbox / audit / base.
+- Application row titles may stay as the application id string (sandbox Settings
+  row); other labels use `createTranslate` with `web/menu/…` scope.
+- Registration only — **no** business logic or stores in menu modules.
+
+Exemplar: `modules/sandbox/web/menu/menus.ts`.
+
+---
+
+## 2. Router
+
+- Id `<module>.route.<name>`; `component` is a **page** component — usually a
+  local SFC under `web/pages/`, or a **shared platform page** export (e.g.
+  `terminologyListComponent`, `appSettingListComponent` from the web kit for
+  Settings routes). Must not point at a List/Form **view** SFC.
+- **Collection meta:** `pageKind: 'collection'`, `viewKind: 'list'|'kanban'|'chart'`,
+  `model: 'app.Model'`, `defaultGroups` as needed.
+- **Record meta:** `pageKind: 'record'` + `model` (missing detail route / model
+  looks like “row click does nothing”).
+- **`actions`:** must be a **string-literal** array (UI_DECL_009). Do not
+  `...spread` a shared const into `defineRoute({ actions })`. Values must match
+  layer-0 action ids (include `*_restore` when soft delete).
+- Same model List / Kanban / Chart: keep `actions` and model meta aligned
+  (sandbox `resourceWiring.test.ts`).
+
+Exemplar: `modules/sandbox/web/route/routes.ts`.
+
+---
+
+## 3. Page
+
+| Put in `web/pages/` | Keep out |
+| --- | --- |
+| `ChoyPage` + `createModelStore` + nest **one** view | Field layout / Section grids |
+| Page-level chrome (title, import/export hints) | Parallel CRUD frameworks |
+
+- `defineOptions({ name })` must not collide with
+  `modules/web/web/components/vendor/ui/**` (e.g. avoid `Message.vue` page name
+  clashes).
+- Store: `createModelStore('app.Model', { storeId, scopeManager })`.
+  - Prefer `scopeManager: useScopeManager().menuScopeManager` for menu-scoped
+    CRUD pages.
+  - **Collection** List / Kanban / Chart for the same model: share one stable
+    `storeId` (sandbox `SandboxRecord_ListKanban`) so view switch keeps state.
+  - **Record** create/detail: unique `storeId` per navigation, typically
+    including `route.fullPath` (sandbox `SandboxRecord_${route.fullPath}`).
+- Web SFCs: **`import type` only** from `service/models/**`. Value-importing
+  `@Model` modules pulls ORM/dialect into the FE chunk and can break detail
+  navigation. FE-only literals: inline or a side-effect-free helper under `web/`.
+
+Exemplars: `modules/sandbox/web/pages/SandboxRecordList.vue`,
+`SandboxRecord.vue`.
+
+Extension modules (`partner_bank`, …): usually **no** standalone CRUD pages —
+XPath patches live under `web/views/` ([module-layout](./module-layout.md)).
+
+---
+
+## 4. View
+
+List / Form / Kanban / Chart under `web/views/`. Wire CRUD via layer-0
+`:action-ids`.
+
+### Platform CRUD gates (three independent)
+
+| Gate | Answers | Typical wiring |
+| --- | --- | --- |
+| Slots | Whether New/Edit/Delete/Copy/Restore appear | `:action-ids` + layer 0 |
+| Navigation | Where create/detail go | `createTo` / `detailTo` + ModelRouteIndex (omit = index; `false` = off) |
+| ACL | Whether the user may perform the action | Ambient `canAction` (auth `setActionAclChecker`) |
+
+- Omit `:action-ids` (or `{}`) = no platform CRUD slots; custom `#primary-actions`
+  may still use their own ids.
+- **Do not** use `createTo=false` as “no create permission”.
+- **Do not** pass `:can-action` for ordinary CRUD; use
+  `usePermission().canAction` only for host-local gates (seed-row delete lock,
+  workflow buttons, `canOpenDetail`).
+- Soft delete: platform List/Form hide Delete under trash filters and surface
+  Restore via the paired action id.
+
+### Shared chrome (List · Kanban · Chart · Form)
 
 | Concern | Guidance |
 | --- | --- |
-| `showHeader` / `showActions` | Collection defaults `true`. Form: omit on page hosts; `embedded` (or inject) turns both off. Pass only when overriding. |
-| List `hostPageTitle` | Only List; `false` for picker chrome (`choyListPickerChrome`) so Search stays without claiming page title IO. |
-| `searchView` | Preferred for plain `ChoySearchView`. List always uses the prop. Kanban/Chart accept the same prop; `#search` still wins for custom Search (e.g. `:default-groups`). |
-| `showRefresh` | Overflow Refresh gate (default `true`) on List / Kanban / Chart. Independent of `actionIds.refresh` ACL. |
-| `registerActionTarget` | Tri-state: omit = page-store auto-register; `false` = embedded/picker opt-out. |
+| `showHeader` / `showActions` | Collection defaults `true`. Form: omit on page hosts; embedded turns both off. Pass only when overriding. |
+| List `hostPageTitle` | Only List; `false` for picker chrome so Search does not claim page title IO. |
+| `searchView` | Preferred for plain `ChoySearchView`. `#search` still wins for custom Search. |
+| `showRefresh` | Overflow Refresh (default `true`); independent of `actionIds.refresh` ACL. |
+| `registerActionTarget` | Omit = page-store auto-register; `false` = embedded/picker opt-out. |
 
-Do not pass `:show-actions="true"` or default-true `showHeader` wrappers on standard CRUD pages.
+Do not pass redundant default-true wrappers on standard CRUD pages.
 
-## Layering
+### SearchView
 
-| Layer | Put here |
+- Place custom search under `web/views/` as `*SearchView.vue` next to the List
+  (e.g. auth `UserSearchView.vue`); pass it via List/Kanban/Chart `searchView`.
+- Prefer composing platform search chrome; do not invent a second filter DSL.
+- Default groups belong on route `meta.defaultGroups` and/or Search props —
+  keep List and Kanban aligned for the same model.
+
+### Kanban / Chart
+
+| Concern | Guidance |
 | --- | --- |
-| `web/pages/` | Route-level page shells |
-| `web/views/` | List/Form/Kanban views and action defs |
-| stores (shared web kit / local) | View state; prefer existing Choy* / kit stores |
-| `web/menu/`, `web/route/` | Registration only |
+| Same model / actions | Share layer-0 `*_actions.ts` and (usually) page `storeId` with List |
+| Grouping / series | Use real model fields (selection/state); do not invent FE-only group keys that Search cannot express |
+| Card / measure content | Bind model fields via Choy* widgets or simple templates; no parallel DTO fetch layer |
+| Route meta | `viewKind: 'kanban' \| 'chart'` + same `model` as List; lock in `resourceWiring` |
 
-Prefer product hosts (`Choy*`) and kit components over editing
-`modules/web/web/components/vendor/ui/**`.
+Exemplar: sandbox `SandboxRecordKanbanView` / `SandboxRecordChartView` + routes.
 
-## Form layout
+### Form layout
 
-Standard record FormViews (Settings technical browsers, master-data CRUD,
-domain detail). Exemplars: `modules/audit/web/views/RecordEventFormView.vue`
-(sections, read-only), `modules/sandbox/web/views/SandboxRecordFormView.vue`
-(padless sections + default grid), `modules/message/web/views/*FormView.vue`
-(admin CRUD sections).
+Prefer **`ChoySection` + `ChoyGrid`** over **`ChoyCard`** for record fields.
+Group by concern (one job per section). Default grid 421: one field per
+`ChoyCol`; `:span="12"` for full-bleed text / JSON / HTML.
 
-### Structure
+Set **`title-prop`** on `ChoyFormView` to a root field used as chrome title
+(Browse companion):
 
-- Prefer **`ChoySection` + `ChoyGrid`** over wrapping fields in **`ChoyCard`**.
-  Cards are for interaction shells elsewhere, not default field chrome on a
-  record form.
-- Group fields **by concern** (one job per section): e.g. identity / related
-  record / body; event / change / correlation. Do not dump every field under
-  one untitled block.
-- **`ChoyGrid` default 421**: one field per `ChoyCol`, omit `span` for normal
-  slots. Use `:span="12"` for full-bleed text / JSON / HTML. Avoid forcing
-  `:cols="12"` plus many thin grids unless the layout truly needs it.
-- Keep **page vs view** split: `web/pages/` owns `ChoyPage` + store;
-  `web/views/*FormView` owns sections and fields.
+- Prefer `DisplayName` when computed; else short `Name` / `Title`.
+- Avoid `Body`, denorm-only columns, or id-ish M2O keys (`UserId`, `ResId`).
+- No short label → add a virtual `DisplayName` compute rather than binding Body.
 
-### Web ↔ service boundary
+Read-only browsers may fix `view-mode="display"`. Writable admin Forms keep
+create/edit/delete (and restore when soft delete).
 
-- In web SFCs use **`import type`** only from `service/models/**`. **Do not
-  value-import** model modules (classes, `@Model` files, or constants
-  co-located with them): that pulls ORM / dialect into the FE chunk and can
-  crash detail navigation (e.g. `dialectName` on open).
-- Shared literals needed on the FE: inline string, or a tiny side-effect-free
-  helper under `web/` — not a re-export from the `@Model` file.
-- Avoid page / `defineOptions({ name })` collisions with
-  `modules/web/web/components/vendor/ui/**` (e.g. do not ship
-  `web/pages/Message.vue` next to kit `vendor/ui/message/Message.vue`).
+Exemplars: `SandboxRecordFormView.vue`, audit `RecordEventFormView.vue`,
+message `*FormView.vue`.
 
-### Actions, navigation, ACL
+### XPath + Form anchors
 
-- Wire CRUD via `defineModelActions` + List/Form `:action-ids`. Route
-  `actions` arrays **must be string literals** (UI_DECL_009); do not spread a
-  shared `const` into `defineRoute({ actions: [...] })`.
-- Row → detail needs a `pageKind: 'record'` route with `meta.model`; omitted
-  detail route or a throwing Form setup looks like “click does nothing”.
-- Do not pass `:can-action` for ordinary CRUD; reserve it for local gates
-  (seed-row delete lock, workflow buttons, `canOpenDetail`).
+Extend with **static**
+`<Xpath expr="//*[@data-anchor='…']" position="…">` — do not copy whole pages;
+do not use `:expr` / dynamic `:data-anchor` (builder sees only static HTML AST).
+Partner tabs: `data-anchor="partner.detail.tab-panels"`; extenders
+(`partner_bank`, `partner_commercial`) copy that literal into `expr`.
 
-### Fields and presentation
+---
 
-- Prefer relation field components (`ChoyReferenceField`,
-  `ChoyManyToOneIdField`) over hand-rolled links.
-- Set **`title-prop`** on `ChoyFormView` to a root model field used as the page
-  chrome title (ActionBar / breadcrumb tip). The kit registers it as a Browse
-  companion so the label loads even when no widget binds that prop.
-  - Prefer **`DisplayName`** when the model overrides it with `@Compute` (or
-    inherits a useful SqlCompute from `Name` / `Username`).
-  - Also fine: short stored labels (`Name`, `Title`) when they already are the
-    record identity.
-  - Avoid binding long text (`Body`), denorm-only columns, or id-ish M2O keys
-    (`UserId`, `ResId`) — id-only values fall back to the route/menu title.
-  - When no short label exists, add a virtual `DisplayName` compute (truncate /
-    compose) rather than pointing `title-prop` at raw Body/Model.
-  - Exemplars: audit `RecordEventFormView` (`DisplayName` from target), sandbox
-    `Sandbox*FormView` (`Name` / `Title`), message Forms (`DisplayName`: subtype
-    inherits Name; Message/Notification/Follower override compute).
-- Read-only browsers may fix `view-mode="display"` (audit RecordEvent). Writable
-  admin Forms keep create/edit/delete actions.
-- Platform contract rows (e.g. a seeded subtype): lock delete and critical
-  keys in the Form UI; add model-layer guards only when List bulk delete must
-  be blocked too.
-- Section titles, `Required`, and field help use
-  `createTranslate('<module>', { scope: 'web/views/…' })`; run i18n
-  extract/sync rather than leaving empty `msgstr`.
+## 5. Field
 
-### Settings catalogs
+- Prefer platform field components (`ChoyReferenceField`,
+  `ChoyManyToOneIdField`, …) over hand-rolled links.
+- One field per cell; labels / Required / help via
+  `createTranslate('<module>', { scope: 'web/views/…' })` — extract/sync rather
+  than empty `msgstr`.
+- Presentation follows the **service model**; FE must not invent a second
+  schema. Closed selection / XOR honesty is backed by backend Constraint /
+  Onchange — do not “hide” invalid combos as the only guard.
+- Platform contract rows: lock delete and critical keys in the Form UI; add
+  model-layer guards when List bulk delete must be blocked too.
 
-- Hang technical menus under `parentMenu: 'web.menu.settings'` with
-  `defaultRoles: ['sys.admin']`. Optional Parameters / Translations reuse
-  `appSettingListComponent` / `terminologyListComponent` like audit/base.
-- Writable Settings CRUD scaffolds follow Currency-style pages/views/actions;
-  browse-only lists follow RecordEvent.
+---
 
-## XPath + Form anchors
+## 6. Dialog
 
-Extend an existing Form/View with a **static**
-`<Xpath expr="//*[@data-anchor='…']" position="…">` — **do not** copy an entire
-page into the extender module, and **do not** use `:expr` / dynamic
-`:data-anchor` for IMD merge targets. The web builder applies XPath on the SFC
-HTML AST (same pattern as `auth` → `ChoyAppShell`); bound attributes are
-invisible to that pass and the injection is skipped.
+- Short command flows use **Dialog**, not a new route (set-password, preferences,
+  sandbox demo action).
+- Pattern: `ChoyDialog` + embedded `ChoyFormView` (or local fields) +
+  `submit-handler`; context from **opener props**, not an empty List draft.
+- Open via the platform **dialog stack** (`openDialog` / host helpers) — do not
+  fake a modal with a navigable route or a one-off absolute overlay outside the
+  stack.
+- Submit via a **dedicated RPC / handler**; sensitive writes must not go through
+  a generic Update side-channel ([model-and-imd](./model-and-imd.md) /
+  [service-api](./service-api.md)).
+- Own action id + `canAction` when ACL-gated; i18n under `web/dialogs/…`.
+- Put `data-testid` on the dialog root for mount/behavior tests.
 
-Partner detail tab panels are owned by `partner` FormView
-(`data-anchor="partner.detail.tab-panels"` on `ChoyTabs`). Extenders copy that
-literal into a static `expr` (do not re-export partner anchors from the web kit):
+Exemplar: `modules/sandbox/web/dialogs/SandboxRecordDemoDialog.vue`. Auth
+ChangePassword / AdminSetPassword follow the same pattern (see special shells).
 
-- `modules/partner_bank/web/views/PartnerFormView.vue`
-- `modules/partner_commercial/web/views/PartnerFormView.vue`
+---
 
-Inject tabs or fields `inside` / `after` the anchor; keep `data-region` attrs for
-tests.
+## Optional platform hooks (settings, chatter, properties)
+
+When a domain module opts into platform catalogs or attachments, wire them the
+sandbox / partner way — do not invent a parallel settings app.
+
+| Capability | Typical wiring | Notes |
+| --- | --- | --- |
+| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus |
+| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
+| Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
+| Message / followers / subtypes | Depend on `message`; embed chatter on Form via established host patterns | Do not fork message List/Form into the domain module |
+| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
+| Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
+
+Initdata for LogicalModel defaults / cross-app packs stays under the ownership
+rules in [initdata](./initdata.md) (often auth for platform logical packs).
+
+## Copy, import, export (UI)
+
+| Concern | Guidance |
+| --- | --- |
+| Copy | Use `defineModelActions` `copy` when the model supports Copy; route `actions` and List/Form `actionIds` must include it deliberately — omit when copy is unsafe (tokens, secrets, audit rows). |
+| Import / export | Page-level `ChoyPage` flags / hints (sandbox List) are OK; column expectations must match **real model fields** (and i18n labels), not a parallel FE schema. |
+| ACL | Copy/import/export need Method Access like any other verb; do not expose Import on a role that cannot Create. |
+| Workers | Heavy `ExecuteImport` / `ExecuteExport` stay worker-only ([service-api](./service-api.md) P5); UI should `Request*` or equivalent if the product splits interactive vs worker. |
+
+## Special shells (auth + platform)
+
+For Login / Register / Setup, guards, AppShell, and session stores — still prefer
+`Choy*` inside thin shells.
+
+| Topic | Norm |
+| --- | --- |
+| Route guard | Unauthenticated → login; SetupPending guests → setup; Ready guests off setup. Guards ≠ menu `defaultRoles` ≠ action ACL — each answers a different question. Exemplar: `modules/auth/web/route/guard.ts`. |
+| Login / Register | Thin pages; forms use `Choy*Field`; submit `auth.User` session verbs (Login / Register) — no parallel auth HTTP client. |
+| Setup wizard | Multi-step local shell is OK; each step still embeds Choy*; complete via dedicated RPC (`CompleteInitialSetup`), not ad-hoc row patches. |
+| AppShell / XPath | Extend shell with **static** anchors (same XPath rules as Form). Modules must not fork the whole shell SFC. |
+| Module stores | Session / identity / `setActionAclChecker` live in the agreed auth store (`web/stores/`). Domain CRUD pages keep using `createModelStore` on the page — see optional-dirs table above. |
+| Permission UX | Ordinary CRUD: ambient `canAction`. Local gates only for seed locks, `canOpenDetail`, workflow. Hide vs disable follows product; do not fake ACL with `createTo=false`. |
+| Auth dialogs | SetPassword / ChangePassword / Preferences: layer-6 pattern + dedicated verbs (`SetPassword`, `ChangePassword`, …). |
+
+---
+
+## Review checklist
+
+| Layer | Must check |
+| --- | --- |
+| Principle / dirs | Prefer Choy*; naming table; optional dirs not used as a second framework |
+| 0 Action | Shared `*_actions.ts`; restore paired; ids stable; ACL narrative |
+| 1 Menu | path → real route; Settings roles; no store/logic in menu |
+| 2 Router | page component; collection/record meta; **literal** `actions`; restore on soft-delete |
+| 3 Page | ChoyPage + store + one view; shared collection `storeId`; `import type` only; name collision |
+| 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form Section+Grid; `title-prop`; static XPath |
+| 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path |
+| 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
+| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
+| Platform hooks | Settings/chatter/attachments wired via platform hosts; Copy/import match model + ACL |
+
+### Review output
+
+Report by layer (must-fix vs follow-up):
+
+- Wrong folder / file naming; CRUD state stuffed into `web/stores/`.
+- Missing / drifted ResourceIds; route `actions` not literals; wiring test stale.
+- Soft-delete without restore action / RMA / UI pairing.
+- Form Card-by-default; missing `title-prop`; value-import of `@Model`.
+- Invented List/Form framework; hand-rolled M2O links; Kanban groups not on the model.
+- Dialog outside stack or submitting secrets via generic Update.
+- Guard / Setup / shell forks; extender copying whole parent pages.
+
+---
 
 ## Contract tests
 
-When adding routes/menus/actions, align with the module’s
-`web/__tests__/resourceWiring.test.ts` (partner has one). Those tests lock
-ResourceId ↔ wiring expectations; update them with the registration change.
+When adding routes / menus / actions, update
+`web/__tests__/resourceWiring.test.ts` (sandbox and partner exemplars). Lock
+ResourceId ↔ route `actions` ↔ layer-0 exports (including restore) and collection
+`viewKind` / `model` meta.
 
 ## Does not own
 
 - Install depends / `--no-web` → [module-layout](./module-layout.md)
-- Service model fields → [model-and-imd](./model-and-imd.md)
-- E2E fixture JSON shape details → [i18n-and-tests](./i18n-and-tests.md)
+- Service model fields / Restore platform contract → [model-and-imd](./model-and-imd.md)
+- Which methods are public RPC → [service-api](./service-api.md)
+- FE/BE test placement and coverage tables → [i18n-and-tests](./i18n-and-tests.md)

@@ -13,6 +13,8 @@ ResourceIds: [web-resources](./web-resources.md). CLI overview:
 | Web (routes, menus, views) | `createTranslate('<module>', { scope: 'web/…' })` → `_lt` / `_t` | `@/web/web/i18n` |
 
 - Scope / `msgctxt` must match `.po` entries (`path@location` style for web).
+- Web scopes should track folders (`web/views/…`, `web/dialogs/…`, …) —
+  see [web-resources](./web-resources.md) naming.
 - Field labels on models use stable scopes like
   `partner.model.Partner.fields`.
 - Catalog files live under `modules/*/i18n` when present.
@@ -33,7 +35,7 @@ tooling covers the path.
 
 | Need | Put tests in | Run with |
 | --- | --- | --- |
-| Service / model / RPC behavior | `modules/<m>/service/tests/**` | `./choysum test unit <m> --be` |
+| Service / model / RPC behavior | `modules/<m>/service/tests/**` (helpers may sit next to the unit as `*_test.ts` / `*.test.ts` under `service/models`) | `./choysum test unit <m> --be` |
 | Web resource wiring, pure FE logic | `modules/<m>/web/__tests__/**` | `./choysum test unit <m> --fe` |
 | Vue SFC mount / interaction | `*.mount.test.ts` next to the SFC or under `__tests__` | `./choysum test unit <m> --fe` |
 | Browser flows | `modules/<m>/e2e/**` + `choysum.e2e` in package.json | `./choysum test e2e <m>` |
@@ -48,6 +50,57 @@ Also:
 Typecheck / unit / e2e do **not** need Node/`npm` for in-tree modules (see
 AGENTS.md). E2E needs Chromium (`CHOYSUM_CHROMIUM_PATH` or system install).
 
+## Service (BE) coverage expectations
+
+Placement alone is not enough. When reviewing or adding backend behavior
+([model-and-imd](./model-and-imd.md), [service-api](./service-api.md)), prefer
+tests that lock:
+
+| Axis | Prefer covering |
+| --- | --- |
+| Constraints / XOR / closed enums | Negative Create/Update that must fail; happy path that passes. |
+| Soft delete / Restore | Restore only touches `onlyDeleted` rows; live Search excludes trash unless `withDeleted`. |
+| CRUD bypass / secrets | Bypass scoped to the intended column; inbound hash/secret rejected outside install/`trusted*` / internal flags. |
+| Authz cache (permission-graph models) | Successful write triggers invalidate (targeted or all) — spy/helper assertion, not only “no throw”. |
+| Custom RPC + ACL | Positive path for the allowed role; **negative** path for a role missing RMA / blocked by RR (target id ≠ actor). |
+| Domain errors | User-visible failures surface stable `*ErrCode` (not opaque bare `Error` messages alone). |
+
+Do not require a separate file per axis — extend the existing model/RPC test
+closest to the behavior. Campaign / wave names stay out of filenames (repo
+test-file-naming rule).
+
+## Web (FE) coverage expectations
+
+UI layer norms: [web-resources](./web-resources.md) (Action → menu → … → dialog).
+Prefer tests that lock:
+
+| Layer | Prefer covering |
+| --- | --- |
+| 0 Action + router/menu | `resourceWiring`: route `actions` literals match `*_actions.ts` (incl. restore); Settings/menu ids stable; collection `viewKind` / `model` meta (sandbox exemplar). |
+| Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; no accidental value-import of `@Model` if that regression was seen. |
+| Field | Widget choice / required presentation where custom; contract-row delete lock if Form special-cases it. |
+| Dialog | Behavior: submit calls dedicated handler/RPC (not generic Update for secrets); opener context props. |
+| Special shells | Guard redirects (setup/login); Login/Setup submit to session verbs; shell XPath anchor present when extending AppShell. |
+
+Do not require one file per layer — extend `resourceWiring`, `*.mount.test.ts`, or
+`*.behavior.test.ts` next to the unit. Same ban on campaign tokens in filenames.
+
+## E2E content (what to cover)
+
+Module e2e is for **browser smoke through real chrome**, not a second unit
+suite. Prefer:
+
+| Cover | Skip / leave to unit |
+| --- | --- |
+| Login (or fixture session) → open primary List → open detail → one happy edit/create | Exhaustive Constraint matrix, every XOR fail |
+| Soft-delete → trash filter → Restore when the product exposes it | Authz cache invalidate spies |
+| One Settings / dialog path if the module owns it (optional) | Pixel-perfect layout; vendor/ui internals |
+| ResourceIds / routes that users actually click | Worker `Execute*` paths |
+
+Keep fixtures minimal and deterministic under `e2e/`; declare specs in
+`choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors
+([web-resources](./web-resources.md)).
+
 ## Wiring + e2e notes
 
 - Keep `resourceWiring.test.ts` in sync when ResourceIds change
@@ -57,6 +110,7 @@ AGENTS.md). E2E needs Chromium (`CHOYSUM_CHROMIUM_PATH` or system install).
 
 ## Does not own
 
-- Business assertion content for a domain feature
+- Full Constraint/CRUD/authz product rules → [model-and-imd](./model-and-imd.md)
 - Which methods may be public RPC → [service-api](./service-api.md)
-- Route/menu id naming conventions → [web-resources](./web-resources.md)
+- Where RR/RFR/RMA JSON lands → [initdata](./initdata.md)
+- Action/menu/router/page/view/field/dialog product rules → [web-resources](./web-resources.md)

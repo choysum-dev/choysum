@@ -59,7 +59,7 @@ modules/<name>/
     └── tests/            # BE unit tests
 ```
 
-### Service + web (e.g. `partner`)
+### Service + web (e.g. `partner` / `sandbox`)
 
 ```text
 modules/<name>/
@@ -76,13 +76,30 @@ modules/<name>/
 └── web/
     ├── index.ts          # re-exports app
     ├── app.ts            # app.setup(setupApp)
-    ├── route/
-    ├── menu/
-    ├── views/
-    ├── pages/
-    └── __tests__/
+    ├── route/            # routes.ts (+ index); auth may add guard.ts
+    ├── menu/             # menus.ts; optional titles.ts
+    ├── pages/            # ChoyPage shells + createModelStore
+    ├── views/            # *ListView / *FormView / … + <model>_actions.ts
+    ├── dialogs/          # optional; short command flows (ChoyDialog)
+    ├── stores/           # optional; session/shell only — not default CRUD
+    ├── composables/      # optional; shared logic across views
+    ├── components/       # optional; thin presentational fragments only
+    └── __tests__/        # resourceWiring and other cross-file FE contracts
 ```
 
-Extension modules that share `application` with a parent (e.g. `partner_bank`)
-keep the same shape but usually omit top-level menus/routes and only register
-XPath view patches + extra models.
+File naming and layer duties (Action → menu → … → dialog), plus when
+`stores` / `composables` / `components` are allowed:
+[web-resources](./web-resources.md).
+
+### Extension modules (same `application`, e.g. `partner_bank`)
+
+Keep the same overall shape, but **usually omit** top-level app menus and
+standalone CRUD routes. Typical web surface:
+
+- `web/views/` — XPath patches on the parent Form/View (static `data-anchor` /
+  `expr`) plus **supporting views** imported by those patches (e.g.
+  `PartnerBankAccountFormView` wired from `partner_bank`’s `PartnerFormView.vue`)
+- optional `*_actions.ts` when the extender adds UI verbs
+- **do not** copy the parent’s whole List/Form **pages** into the extender
+
+Service side still adds models / IMD under the shared `application`.

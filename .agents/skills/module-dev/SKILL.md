@@ -6,6 +6,8 @@ description: >-
   API RPC, i18n, unit/e2e tests). Use when creating a new module; editing
   modules/**/package.json choysum keys (moduleName, application, depends,
   entryPoints, data, demo, e2e); adding or extending @Model/@Field/mixin;
+  reviewing model fields (relation targets, cardinality, inverse/join,
+  naming/semantics) before RPC or UI;
   writing or reviewing modules/*/service/** public static PascalCase async
   methods, XxxReq/Params envelopes, or Service API design vs Odoo / DTO /
   auth.User vs Token; editing modules/**/data/**/*.json or modules/**/demo/**/*.json
@@ -25,21 +27,43 @@ the reference that owns the question.
 
 | Topic | Reference | Read when |
 | --- | --- | --- |
-| Manifest + directory skeleton | [module-layout](./references/module-layout.md) | New module; `choysum.*` keys; depends / application / web shell |
-| Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend |
-| Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers |
-| Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership |
-| Web resources + XPath | [web-resources](./references/web-resources.md) | Routes, menus, actions, CRUD gates (`actionIds` / nav / `canAction`), `*_actions.ts`, Form layout (Section not Card, `title-prop`), Form/View extend |
-| i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; `choysum test …` |
+| Manifest + directory skeleton | [module-layout](./references/module-layout.md) | New module; `choysum.*` keys; depends / application; **web/ tree** (pages/views/dialogs/…); IMD extender shape |
+| Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend; **field-first** then **backend behavior** (Constraint/CRUD/authz, soft-delete/Restore, domain errors) |
+| Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers; **RPC review** (P1–P8 checklist after fields) |
+| Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership; **verb/RMA/Restore alignment** |
+| Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **Action → menu → router → page → view → field → dialog**; restore pairing; shells (Login/Setup/guard); XPath; sandbox exemplar |
+| i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; **BE + FE coverage expectations**; `choysum test …` |
 
 ## Checklist (new or extending a module)
 
 1. **Manifest** — set `choysum.moduleName`, `application`, `depends`, `entryPoints`; add `data` / `demo` / `e2e` only when needed → [module-layout](./references/module-layout.md).
-2. **Service models** — declare or extend `@Model` / `@Field`; export from `service/models/index.ts` → [model-and-imd](./references/model-and-imd.md).
-3. **Public RPC** — only discoverable verbs; thin envelopes; identity from session → [service-api](./references/service-api.md).
-4. **Init data** — place master rows and domain authz under the owning module → [initdata](./references/initdata.md).
-5. **Web (if UI)** — `entryPoints.web` → `web/app.ts` → routes / menus / actions; Form layout via Section/Grid (not Card) + `title-prop`; extend views with XPath, do not copy whole pages → [web-resources](./references/web-resources.md).
-6. **i18n + tests** — dual-track translators; pick `service/tests`, `web/__tests__`, mount, or e2e → [i18n-and-tests](./references/i18n-and-tests.md).
+2. **Service models (fields first)** — declare or extend `@Model` / `@Field`; review relations then naming → [model-and-imd](./references/model-and-imd.md).
+3. **Public RPC** — only discoverable verbs; thin envelopes; identity from session; RPC review checklist → [service-api](./references/service-api.md).
+4. **Backend behavior** — `@Model`/mixin/Constraint/CRUD/authz, soft-delete/Restore, domain errors (after fields **and** RPC) → [model-and-imd](./references/model-and-imd.md).
+5. **Init data** — place master rows and domain authz under the owning module; align RMA/RR/RFR with verbs, Restore, and companyField → [initdata](./references/initdata.md).
+6. **Web (if UI)** — prefer `Choy*`; register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
+7. **i18n + tests** — dual-track translators; place tests correctly; cover BE + FE axes → [i18n-and-tests](./references/i18n-and-tests.md).
+
+## Full module review pipeline
+
+Use this order for a whole-module review (or a large change set). Stop and fix
+earlier layers before spending time on UI polish.
+
+```text
+1 Manifest / depends / application          → module-layout
+2 Fields (relations → naming)               → model-and-imd
+3 Public RPC (P1–P8) + workers / dial       → service-api
+4 Backend behavior (Constraint/CRUD/authz)  → model-and-imd  (after RPC)
+5 Initdata ownership + verb/RMA/Restore     → initdata
+6 Optional platform hooks (settings, …)     → web-resources + initdata
+7 Web Action → … → dialog (+ shells)        → web-resources
+8 i18n extract/sync + BE/FE/e2e coverage    → i18n-and-tests
+```
+
+Watch-outs that cut across references: soft-delete needs model + RMA + action +
+UI restore together; guard ≠ menu roles ≠ action ACL; FE must `import type`
+only from `@Model` files; route `actions` are string literals; do not put `web`
+in domain `depends`.
 
 Do **not** put `web` in domain `depends` (planner auto-includes the shell when
 `entryPoints.web` is set). Do **not** duplicate ownership rules or P1–P8 outside
