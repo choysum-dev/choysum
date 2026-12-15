@@ -90,7 +90,7 @@ test-file-naming rule).
 
 | Dir | Allowed when | Forbidden |
 | --- | --- | --- |
-| `web/stores/` | Session / shell / cross-route UI state (auth identity, ACL checker). Domain CRUD pages use `createModelStore` on the page, not a new Pinia model store per entity. | Re-implementing List/Form state machines; dumping one-off page locals into a global store |
+| `web/stores/` | Session / shell / cross-route UI state (auth identity, ACL checker). | A **separate** Pinia (or global) store per entity; re-implementing List/Form state machines. **Sanctioned:** `createModelStore` on the **page** SFC (not under `web/stores/`). |
 | `web/composables/` | Logic reused by **two or more** views/dialogs (permission helpers, shared submit). | One-liner wrappers around a single SFC; hiding a second framework |
 | `web/components/` | Thin presentational / layout fragments (hints, virt tools) that still nest `Choy*` | Parallel `XxxList` / `XxxForm` shells; vendor/ui forks |
 
@@ -164,8 +164,10 @@ Exemplar: `modules/sandbox/web/menu/menus.ts`.
 
 ## 2. Router
 
-- Id `<module>.route.<name>`; `component` is a **page** under `web/pages/`
-  (not a view SFC).
+- Id `<module>.route.<name>`; `component` is a **page** component — usually a
+  local SFC under `web/pages/`, or a **shared platform page** export (e.g.
+  `terminologyListComponent`, `appSettingListComponent` from the web kit for
+  Settings routes). Must not point at a List/Form **view** SFC.
 - **Collection meta:** `pageKind: 'collection'`, `viewKind: 'list'|'kanban'|'chart'`,
   `model: 'app.Model'`, `defaultGroups` as needed.
 - **Record meta:** `pageKind: 'record'` + `model` (missing detail route / model
@@ -381,7 +383,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form Section+Grid; `title-prop`; static XPath |
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
-| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; IMD extenders = XPath only |
+| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
 | Platform hooks | Settings/chatter/attachments wired via platform hosts; Copy/import match model + ACL |
 
 ### Review output

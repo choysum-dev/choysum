@@ -37,11 +37,12 @@ the reference that owns the question.
 ## Checklist (new or extending a module)
 
 1. **Manifest** — set `choysum.moduleName`, `application`, `depends`, `entryPoints`; add `data` / `demo` / `e2e` only when needed → [module-layout](./references/module-layout.md).
-2. **Service models (fields first)** — declare or extend `@Model` / `@Field`; review relations then naming; then `@Model`/mixin/Constraint/CRUD/authz, soft-delete/Restore, domain errors → [model-and-imd](./references/model-and-imd.md).
+2. **Service models (fields first)** — declare or extend `@Model` / `@Field`; review relations then naming → [model-and-imd](./references/model-and-imd.md).
 3. **Public RPC** — only discoverable verbs; thin envelopes; identity from session; RPC review checklist → [service-api](./references/service-api.md).
-4. **Init data** — place master rows and domain authz under the owning module; align RMA/RR/RFR with verbs, Restore, and companyField → [initdata](./references/initdata.md).
-5. **Web (if UI)** — prefer `Choy*`; register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
-6. **i18n + tests** — dual-track translators; place tests correctly; cover BE + FE axes → [i18n-and-tests](./references/i18n-and-tests.md).
+4. **Backend behavior** — `@Model`/mixin/Constraint/CRUD/authz, soft-delete/Restore, domain errors (after fields **and** RPC) → [model-and-imd](./references/model-and-imd.md).
+5. **Init data** — place master rows and domain authz under the owning module; align RMA/RR/RFR with verbs, Restore, and companyField → [initdata](./references/initdata.md).
+6. **Web (if UI)** — prefer `Choy*`; register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
+7. **i18n + tests** — dual-track translators; place tests correctly; cover BE + FE axes → [i18n-and-tests](./references/i18n-and-tests.md).
 
 ## Full module review pipeline
 
@@ -51,8 +52,8 @@ earlier layers before spending time on UI polish.
 ```text
 1 Manifest / depends / application          → module-layout
 2 Fields (relations → naming)               → model-and-imd
-3 Backend behavior (Constraint/CRUD/authz)  → model-and-imd
-4 Public RPC (P1–P8) + workers / dial       → service-api
+3 Public RPC (P1–P8) + workers / dial       → service-api
+4 Backend behavior (Constraint/CRUD/authz)  → model-and-imd  (after RPC)
 5 Initdata ownership + verb/RMA/Restore     → initdata
 6 Optional platform hooks (settings, …)     → web-resources + initdata
 7 Web Action → … → dialog (+ shells)        → web-resources

@@ -96,8 +96,10 @@ File naming and layer duties (Action → menu → … → dialog), plus when
 Keep the same overall shape, but **usually omit** top-level app menus and
 standalone CRUD routes. Typical web surface:
 
-- `web/views/` — XPath Form/View patches only (static `data-anchor` / `expr`)
+- `web/views/` — XPath patches on the parent Form/View (static `data-anchor` /
+  `expr`) plus **supporting views** imported by those patches (e.g.
+  `PartnerBankAccountFormView` wired from `partner_bank`’s `PartnerFormView.vue`)
 - optional `*_actions.ts` when the extender adds UI verbs
-- **do not** copy the parent’s whole List/Form pages into the extender
+- **do not** copy the parent’s whole List/Form **pages** into the extender
 
 Service side still adds models / IMD under the shared `application`.

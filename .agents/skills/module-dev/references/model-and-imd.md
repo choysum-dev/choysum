@@ -149,8 +149,13 @@ Platform contract when soft delete is on:
 - Prefer an existing family mixin (`AuthzMutationModel`, attachment owners, …)
   over a one-off base.
 - Any model whose writes change a **permission graph** must invalidate
-  request-scoped authz caches (extend the module’s authz-mutation base or call
-  the same helpers). Token/Session-style rows that do not change ACL need not.
+  request-scoped authz caches on Create/Update/Delete **and** on
+  **`Restore` / `RestoreById`** when those paths are used. Extending
+  `AuthzMutationModel` alone is **not** enough for Restore — that mixin
+  overrides Create/Update/Delete only; override `Restore` / `RestoreById`, or
+  call `mutateThenInvalidateAllAuthzCaches` / `mutateThenInvalidateAuthzCachesForUsers`
+  around the restore write. Token/Session-style rows that do not change ACL need
+  not.
 - IMD extenders that override `invalidateAuthzCachesAfterWrite` should call
   `super` unless they fully replace the policy.
 
@@ -184,8 +189,10 @@ Platform contract when soft delete is on:
 ### Authz cache and graph writes (auth-like modules)
 
 - Role / rule / inheritance / user-role writes must hit invalidate-after-write
-  on every successful Create/Update/Delete path (including revive via
-  UpdateById).
+  on every successful Create/Update/Delete path **and** on Restore /
+  RestoreById (see Mixins above). Revive via UpdateById (clearing `DeletedAt`)
+  goes through `Update` / `UpdateById` and is covered when the mixin overrides
+  those methods.
 - Prefer targeted user invalidation when UserId is known; fall back to
   invalidate-all when the affected set cannot be resolved.
 - Projection sync (e.g. UI resource grants) must go through models that

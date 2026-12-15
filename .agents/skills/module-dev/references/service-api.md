@@ -70,8 +70,9 @@ import PartnerBase from '@/partner/service/models/partner';
 @Model('Partner', { companyField: 'CompanyId' })
 export default class Partner extends PartnerBase { /* … */ }
 
-// Cross app — OK pattern (illustrative)
-const Other = createServiceByModel('other.Thing');
+// Cross app — OK pattern (service-side; type param required for ModelService methods)
+import type Thing from '@/other/service/models/thing';
+const Other = createServiceByModel<typeof Thing>('other.Thing');
 await Other.Browse(id, ['Id', 'Name']);
 
 // Cross app — fail
