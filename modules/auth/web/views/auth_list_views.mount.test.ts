@@ -33,6 +33,7 @@ const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
 type Captured = {
   actionIds?: Record<string, unknown>;
+  showHeader?: boolean;
 };
 
 function installListStubs(capture: Captured) {
@@ -46,6 +47,7 @@ function installListStubs(capture: Captured) {
     },
     setup(props: any, { slots }: any) {
       capture.actionIds = props.actionIds;
+      capture.showHeader = props.showHeader;
       return () => h('div', { 'data-stub': 'ChoyListView' }, slots.default?.());
     },
   });
@@ -73,6 +75,36 @@ function restoreListStubs() {
 
 describe('auth list views action wiring', () => {
   afterEach(() => {
+    restoreListStubs();
+  });
+
+  test('TokenListView defaults showHeader to true', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const path = '/auth/tokens';
+    const { router } = createFeStubRouter({
+      route: {
+        path,
+        fullPath: path,
+        meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+      },
+    });
+    const capture: Captured = {};
+    installListStubs(capture);
+    const store = {
+      id: 'auth-list-token-default-header',
+      modelName: 'auth.Token',
+      storeId: 'auth-list-token-default-header',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    const mounted = mountApp(TokenListView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    expect(capture.showHeader).toBe(true);
+    mounted.unmount();
     restoreListStubs();
   });
 
