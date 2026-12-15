@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, type ModelCtor, type RowOf } from '@/core/service';
+import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions, UntypedQueryCondition } from '@/core/service/api/query';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import Role from './role';
 import type MetaApplication from '@/meta/service/models/application';
 import type MetaModel from '@/meta/service/models/model';
@@ -14,7 +15,7 @@ import AuthzMutationModel from '../mixins/authz_mutation_model';
 import { assertExclusiveScope } from './_rule_scope_helpers';
 
 /**
- * RecordRule merge operator (Security Algebra §5.4).
+ * RecordRule merge operator.
  *
  * - grant: matching conditions OR together (open domain)
  * - restrict: matching conditions AND onto the grant domain
@@ -31,6 +32,27 @@ export type RoleRecordRuleKind = 'grant' | 'restrict';
  */
 @Model('RoleRecordRule')
 export default class RoleRecordRule extends AuthzMutationModel {
+  /**
+   * Chrome title: role · kind · model/app scope ids (ManyToOneId has no .Name path).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'auth.model.RoleRecordRule.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<RoleRecordRule>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('RoleId.Code'),
+      this.$sql.field('Kind'),
+      this.$sql.field('MetaModelId'),
+      this.$sql.field('MetaApplicationId')
+    );
+  }
+
   /**
    * Role that owns this record-rule entry.
    *
@@ -154,14 +176,21 @@ export default class RoleRecordRule extends AuthzMutationModel {
    * Assert Kind is grant or restrict; omit the field so the schema default applies.
    */
   private static _assertKind(v: unknown): RoleRecordRuleKind {
+    const message = "invalid RoleRecordRule Kind: must be 'grant' or 'restrict'";
     if (v == null || v === '') {
-      throw new Error("invalid RoleRecordRule Kind: must be 'grant' or 'restrict'");
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t(message, { scope: 'service/models/role_record_rule' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     const kind = String(v)
       .trim()
       .toLowerCase();
     if (kind === 'grant' || kind === 'restrict') return kind;
-    throw new Error("invalid RoleRecordRule Kind: must be 'grant' or 'restrict'");
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t(message, { scope: 'service/models/role_record_rule' }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
   }
 
   /**

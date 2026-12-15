@@ -438,11 +438,11 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
   await withDocumentScope(async () => {
     await withDocumentAuthUserStubOverride(
       {
-        GetRecordRuleCondition: async (model, op) => {
-          if (String(model || '').trim().toLowerCase() !== 'auth.user') {
+        GetRecordRuleCondition: async (params) => {
+          if (String(params?.Model || '').trim().toLowerCase() !== 'auth.user') {
             return { kind: 'false', reason: 'unknown_model' };
           }
-          if (op === 'read' || op === 'write' || op === 'create') {
+          if (params?.Op === 'read' || params?.Op === 'write' || params?.Op === 'create') {
             return { kind: 'true', reason: 'document_test_allow_create' };
           }
           return { kind: 'false', reason: 'document_test_op_denied' };

@@ -2,32 +2,57 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { CreateServerApiService } from '../../../rpc';
+import { tryLocalServiceCall } from '../../../rpc/server_routing';
+import { logServerRpcError } from '../../../rpc/server_errors';
+import { resolveRpcResponsePayload, resolveRpcResultPayload } from '../../../../rpc/result_payload';
 import { GrpcCode, ChoysumError } from '@/core/service/error';
 import type { RecordRuleOp } from '../types';
 import { asObjectRecord } from '@/core/utils/object';
+import { serialize, deserialize } from '@/core/utils/decimal';
 
 type RpcArgMapper = (...args: unknown[]) => unknown;
+
+export type GetRecordRuleConditionParams = {
+  Model: string;
+  Op: RecordRuleOp;
+};
 
 // Call auth to fetch record-rule and field-rule data.
 // IMPORTANT:
 // - Do not statically depend on generated service output paths: they may not exist on a fresh install.
 // - Do not assume auth is always loaded locally because apps can be deployed independently.
-// - Reuse CreateServerApiService smart routing here:
-//   1) local pool when the app is running in-process;
-//   2) $choysum.grpc.unary for remote gRPC calls.
+// - GetRecordRuleCondition dials with a single Params envelope (local + remote).
+// - GetFieldRuleSpec keeps CreateServerApiService smart routing.
+
+async function dialGetRecordRuleCondition(params: GetRecordRuleConditionParams): Promise<unknown> {
+  const payload = {
+    Model: String(params?.Model ?? ''),
+    Op: String(params?.Op ?? ''),
+  };
+
+  const local = await tryLocalServiceCall('auth.User', 'GetRecordRuleCondition', [payload]);
+  if (local.handled) {
+    const out = resolveRpcResultPayload({ name: 'result', type: 'ConditionEnvelope' }, local.value);
+    if (out === undefined) return undefined;
+    return deserialize(serialize(out));
+  }
+
+  let response: unknown;
+  try {
+    response = await $choysum.grpc.unary('auth.User', 'GetRecordRuleCondition', payload);
+  } catch (err) {
+    logServerRpcError('auth.User', 'GetRecordRuleCondition', err);
+    throw err;
+  }
+
+  const out = resolveRpcResponsePayload({ name: 'result', type: 'ConditionEnvelope' }, response);
+  if (out === undefined) return undefined;
+  return deserialize(serialize(out));
+}
 
 export const AuthUserService = {
-  GetRecordRuleCondition: CreateServerApiService<RpcArgMapper>(
-    'auth.User',
-    'GetRecordRuleCondition',
-    (...args) => {
-      return [
-        { name: 'model', type: 'string', value: args[0] as string },
-        { name: 'op', type: 'string', value: args[1] as string },
-      ];
-    },
-    { name: 'result', type: 'ConditionEnvelope' }
-  ),
+  GetRecordRuleCondition: ((params: GetRecordRuleConditionParams) =>
+    dialGetRecordRuleCondition(params)) as (params: GetRecordRuleConditionParams) => Promise<unknown>,
   GetFieldRuleSpec: CreateServerApiService<RpcArgMapper>(
     'auth.User',
     'GetFieldRuleSpec',
@@ -37,7 +62,7 @@ export const AuthUserService = {
     { name: 'result', type: 'FieldRuleSpec' }
   ),
 } as {
-  GetRecordRuleCondition(model: string, op: RecordRuleOp): Promise<unknown>;
+  GetRecordRuleCondition(params: GetRecordRuleConditionParams): Promise<unknown>;
   GetFieldRuleSpec(model: string): Promise<unknown>;
 };
 

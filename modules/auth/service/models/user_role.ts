@@ -19,7 +19,7 @@ import type Company from '@/base/service/models/company';
  * company-scoped grant with direct CRUD — association entity, not a pure FK link.
  * M2M re-link restores matching soft-deleted join rows (clears DeletedAt).
  */
-@Model('UserRole', { companyField: 'CompanyId' })
+@Model('UserRole', { companyField: 'GrantCompanyId' })
 export default class UserRole extends AuthzMutationModel {
   /**
    * User that receives the role assignment.
@@ -45,6 +45,7 @@ export default class UserRole extends AuthzMutationModel {
 
   /**
    * Company scope for the assignment when the grant is company-specific.
+   * Empty means the role applies in every company the user can access.
    */
   @Field<Company>({
     type: 'ManyToOneId',
@@ -52,12 +53,12 @@ export default class UserRole extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
-    string: _lt('Company', { scope: 'auth.model.UserRole.fields' }),
+    string: _lt('Grant Company', { scope: 'auth.model.UserRole.fields' }),
     help: _lt('Leave empty to grant the role in every company the user can access.', {
       scope: 'auth.model.UserRole.fields',
     }),
   })
-  CompanyId?: string;
+  GrantCompanyId?: string;
 
   /**
    * Create/CreateMany: clear authz caches only for UserIds in the write payload.

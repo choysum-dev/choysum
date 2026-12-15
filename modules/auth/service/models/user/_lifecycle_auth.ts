@@ -222,7 +222,7 @@ export async function provisionRegisteredUserBaseline(
           And: [
             ['UserId', '=', userId],
             ['RoleId', '=', baseUserRoleId],
-            ['CompanyId', '=', mainCompanyId],
+            ['GrantCompanyId', '=', mainCompanyId],
           ],
         },
         { fields: ['Id'], limit: 1 }
@@ -233,7 +233,7 @@ export async function provisionRegisteredUserBaseline(
           {
             UserId: { Id: userId },
             RoleId: { Id: baseUserRoleId },
-            CompanyId: mainCompanyId,
+            GrantCompanyId: mainCompanyId,
           },
           ['Id']
         );
@@ -381,7 +381,7 @@ export async function revokeLogoutArtifacts(token: string, allDevices: boolean):
 
   if (allDevices) {
     await Token.revokeAllUserTokens(userId, undefined, 'User initiated logout on all devices');
-    await Session.RevokeAllForUser(userId);
+    await Session.revokeAllForUser(userId);
     return;
   }
 
@@ -391,7 +391,7 @@ export async function revokeLogoutArtifacts(token: string, allDevices: boolean):
     const tokenId = String(identity?.tokenId || '').trim();
     const sessions = tokenId ? await Session.Search(['AccessTokenId', '=', tokenId]) : [];
     if (sessions.length > 0) {
-      await Session.RevokeSession(sessions[0].Id);
+      await Session.revokeSession(sessions[0].Id);
     }
   } catch {
     // Ignore lookup failures because a session record may not exist.

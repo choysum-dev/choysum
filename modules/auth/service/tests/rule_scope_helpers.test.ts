@@ -2,6 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assertExclusiveScope } from '@/auth/service/models/_rule_scope_helpers';
+import { AuthErrCode, isAuthError } from '@/auth/service/error';
+
+function expectValidationFailed(fn: () => void, messageIncludes?: string | RegExp): void {
+  let caught: unknown;
+  try {
+    fn();
+  } catch (err) {
+    caught = err;
+  }
+  expect(caught).toBeDefined();
+  expect(isAuthError(caught)).toBe(true);
+  expect((caught as { code?: string }).code).toBe(AuthErrCode.VALIDATION_FAILED);
+  if (messageIncludes != null) {
+    const msg = String((caught as { message?: string }).message || '');
+    if (typeof messageIncludes === 'string') expect(msg.includes(messageIncludes)).toBe(true);
+    else expect(messageIncludes.test(msg)).toBe(true);
+  }
+}
 
 test('rule scope helpers: method accepts service/model/application/logical/global shapes', () => {
   const service = { MetaServiceId: 'svc1', MetaModelId: null, MetaApplicationId: null, LogicalModelName: null };
@@ -88,40 +106,60 @@ test('rule scope helpers: ui accepts resource/application/global shapes', () => 
   expect(global.MetaApplicationId).toBe(null);
 });
 
-test('rule scope helpers: mixed scope throws golden error messages', () => {
-  expect(() =>
-    assertExclusiveScope({ MetaServiceId: 's1', MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null }, 'create', 'method')
-  ).toThrow('invalid RoleMethodAccess scope: must be exactly one of service/model/application/logical_model/global');
-  expect(() =>
-    assertExclusiveScope(
-      { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: 'Partner' },
-      'create',
-      'method'
-    )
-  ).toThrow(/not a registered logical model/);
-  expect(() => assertExclusiveScope({ MetaModelId: 'm1', MetaApplicationId: 'a1' }, 'create', 'record')).toThrow(
-    'invalid RoleRecordRule scope: must be exactly one of model/application/global'
+test('rule scope helpers: mixed scope throws VALIDATION_FAILED', () => {
+  expectValidationFailed(
+    () =>
+      assertExclusiveScope(
+        { MetaServiceId: 's1', MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null },
+        'create',
+        'method'
+      ),
+    'invalid RoleMethodAccess scope'
   );
-  expect(() =>
-    assertExclusiveScope({ MetaFieldId: 'f1', MetaModelId: null, MetaApplicationId: null, LogicalModelName: null }, 'create', 'field')
-  ).toThrow('invalid RoleFieldRule scope: must be exactly one of field/model/application/logical_model/global');
-  expect(() => assertExclusiveScope({ MetaUiResourceId: 'u1', MetaApplicationId: 'a1' }, 'create', 'ui')).toThrow(
-    'invalid RoleUiResource scope: must be exactly one of resource/application/global'
+  expectValidationFailed(
+    () =>
+      assertExclusiveScope(
+        { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: 'Partner' },
+        'create',
+        'method'
+      ),
+    /not a registered logical model/
+  );
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaModelId: 'm1', MetaApplicationId: 'a1' }, 'create', 'record'),
+    'invalid RoleRecordRule scope'
+  );
+  expectValidationFailed(
+    () =>
+      assertExclusiveScope(
+        { MetaFieldId: 'f1', MetaModelId: null, MetaApplicationId: null, LogicalModelName: null },
+        'create',
+        'field'
+      ),
+    'invalid RoleFieldRule scope'
+  );
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaUiResourceId: 'u1', MetaApplicationId: 'a1' }, 'create', 'ui'),
+    'invalid RoleUiResource scope'
   );
 });
 
-test('rule scope helpers: update missing sibling fields throws golden messages', () => {
-  expect(() => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'method')).toThrow(
-    'invalid RoleMethodAccess scope update: must provide MetaServiceId/MetaModelId/MetaApplicationId/LogicalModelName together'
+test('rule scope helpers: update missing sibling fields throws VALIDATION_FAILED', () => {
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'method'),
+    'must provide MetaServiceId/MetaModelId/MetaApplicationId/LogicalModelName together'
   );
-  expect(() => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'record')).toThrow(
-    'invalid RoleRecordRule scope update: must provide MetaModelId/MetaApplicationId together'
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'record'),
+    'must provide MetaModelId/MetaApplicationId together'
   );
-  expect(() => assertExclusiveScope({ MetaFieldId: 'f1' }, 'update', 'field')).toThrow(
-    'invalid RoleFieldRule scope update: must provide MetaFieldId/MetaModelId/MetaApplicationId/LogicalModelName together'
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaFieldId: 'f1' }, 'update', 'field'),
+    'must provide MetaFieldId/MetaModelId/MetaApplicationId/LogicalModelName together'
   );
-  expect(() => assertExclusiveScope({ MetaUiResourceId: 'u1' }, 'update', 'ui')).toThrow(
-    'invalid RoleUiResource scope update: must provide MetaUiResourceId/MetaApplicationId together'
+  expectValidationFailed(
+    () => assertExclusiveScope({ MetaUiResourceId: 'u1' }, 'update', 'ui'),
+    'must provide MetaUiResourceId/MetaApplicationId together'
   );
 });
 
@@ -182,8 +220,8 @@ test('rule scope helpers: update without scope keys is a no-op', () => {
   expect(Object.prototype.hasOwnProperty.call(fieldOnlyPerm, 'MetaFieldId')).toBe(false);
 });
 
-test('rule scope helpers: unknown profile throws', () => {
-  expect(() => assertExclusiveScope({}, 'create', 'bogus' as any)).toThrow('unknown rule scope profile: bogus');
+test('rule scope helpers: unknown profile throws VALIDATION_FAILED', () => {
+  expectValidationFailed(() => assertExclusiveScope({}, 'create', 'bogus' as any), 'unknown rule scope profile: bogus');
 });
 
 test('rule scope helpers: update with all sibling fields succeeds', () => {

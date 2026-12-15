@@ -8,11 +8,15 @@ test('auth user service methods delegate via AuthUserService object', async () =
   const originalGetRecord = AuthUserService.GetRecordRuleCondition;
   const originalGetField = AuthUserService.GetFieldRuleSpec;
 
-  (AuthUserService as any).GetRecordRuleCondition = async (model: string, op: string) => ({ model, op, kind: 'record' });
+  (AuthUserService as any).GetRecordRuleCondition = async (params: { Model: string; Op: string }) => ({
+    model: params.Model,
+    op: params.Op,
+    kind: 'record',
+  });
   (AuthUserService as any).GetFieldRuleSpec = async (model: string) => ({ model, kind: 'field' });
 
   try {
-    expect(await AuthUserService.GetRecordRuleCondition('demo.Model', 'read' as any)).toEqual({
+    expect(await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any })).toEqual({
       model: 'demo.Model',
       op: 'read',
       kind: 'record',
@@ -111,15 +115,15 @@ test('auth user service methods build grpc request payloads via server bridge', 
   };
 
   try {
-    const record = await AuthUserService.GetRecordRuleCondition('demo.Model', 'read' as any);
+    const record = await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any });
     const field = await AuthUserService.GetFieldRuleSpec('demo.Model');
 
     expect(record).toEqual({
       service: 'auth.User',
       method: 'GetRecordRuleCondition',
       request: {
-        model: 'demo.Model',
-        op: 'read',
+        Model: 'demo.Model',
+        Op: 'read',
       },
     });
     expect(field).toEqual({
@@ -135,8 +139,8 @@ test('auth user service methods build grpc request payloads via server bridge', 
         service: 'auth.User',
         method: 'GetRecordRuleCondition',
         request: {
-          model: 'demo.Model',
-          op: 'read',
+          Model: 'demo.Model',
+          Op: 'read',
         },
       },
       {

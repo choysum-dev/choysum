@@ -159,27 +159,27 @@ async function resolveBrowse(): Promise<{ name: string; modelId: string; service
   return { name: String((browse as any)?.Name || 'Browse'), modelId, serviceId: String((browse as any)?.Id || '') };
 }
 
-test('PR-E-5 CheckMethodAccess returns early diagnostic reasons', async () => {
+test('CheckMethodAccess returns early diagnostic reasons', async () => {
   resetRequestContext();
 
-  expect(await User.CheckMethodAccess('c1', '/auth.User/Browse')).toEqual({
+  expect(await User.CheckMethodAccess({ CompanyId: 'c1', ServiceFullName: '/auth.User/Browse' })).toEqual({
     allowed: false,
     reason: 'missing_identity_or_method',
     hitRuleIds: [],
   });
 
   setIdentity('user-1');
-  expect(await User.CheckMethodAccess('c1', '')).toEqual({
+  expect(await User.CheckMethodAccess({ CompanyId: 'c1', ServiceFullName: '' })).toEqual({
     allowed: false,
     reason: 'missing_identity_or_method',
     hitRuleIds: [],
   });
-  expect(await User.CheckMethodAccess('c1', 'not-a-method')).toEqual({
+  expect(await User.CheckMethodAccess({ CompanyId: 'c1', ServiceFullName: 'not-a-method' })).toEqual({
     allowed: false,
     reason: 'invalid_service_full_name',
     hitRuleIds: [],
   });
-  expect(await User.CheckMethodAccess('', '/auth.User/Browse')).toEqual({
+  expect(await User.CheckMethodAccess({ CompanyId: '', ServiceFullName: '/auth.User/Browse' })).toEqual({
     allowed: false,
     reason: 'missing_company_id',
     hitRuleIds: [],
@@ -187,14 +187,14 @@ test('PR-E-5 CheckMethodAccess returns early diagnostic reasons', async () => {
 
   const jsCtx = ensureRequestContext();
   jsCtx.ctx = { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] };
-  expect(await User.CheckMethodAccess('c2', '/auth.User/Browse')).toEqual({
+  expect(await User.CheckMethodAccess({ CompanyId: 'c2', ServiceFullName: '/auth.User/Browse' })).toEqual({
     allowed: false,
     reason: 'company_not_in_enabled_scope',
     hitRuleIds: [],
   });
 });
 
-test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', async () => {
+test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const c1 = { Id: uid('C1') };
@@ -211,7 +211,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          CompanyId: c1.Id as any,
+          GrantCompanyId: c1.Id as any,
         } as any,
         ['Id'] as any
       );
@@ -221,12 +221,12 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
       disableAllowlist();
 
       // No manual ACL and no UI grant => ui no match.
-      const noMatch = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const noMatch = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       expect(noMatch.allowed).toBe(false);
       expect(noMatch.reason).toBe('method_access_ui_no_match');
 
       // Object cache hit returns the same decision envelope.
-      const cached = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const cached = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       expect(cached).toEqual(noMatch);
 
       // Legacy boolean cache entry is cleared and recomputed as an envelope.
@@ -234,13 +234,13 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
       const state = getOrInitReqServiceState(req) as Record<string, unknown>;
       const cacheKey = buildMethodAccessCacheKey(userId, c1.Id, fullMethod);
       state[cacheKey] = true;
-      const afterLegacy = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const afterLegacy = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       expect(afterLegacy.allowed).toBe(false);
       expect(typeof afterLegacy.reason).toBe('string');
       expect(typeof (state[cacheKey] as any)?.allowed).toBe('boolean');
 
       // Unknown method name => method_meta_not_found.
-      const metaMiss = await User.CheckMethodAccess(c1.Id, '/auth.User/DefinitelyMissingRpc_E5');
+      const metaMiss = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: '/auth.User/DefinitelyMissingRpc_E5' });
       expect(metaMiss).toEqual({
         allowed: false,
         reason: 'method_meta_not_found',
@@ -269,7 +269,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
       ];
       try {
         clearMethodAndUiCaches();
-        const uiAllow = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const uiAllow = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(uiAllow.allowed).toBe(true);
         expect(uiAllow.reason).toBe('method_access_ui_allow');
         expect(uiAllow.hitRuleIds).toEqual(['RES-E5-UI']);
@@ -286,7 +286,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
           },
         ];
         clearMethodAndUiCaches();
-        const uiDeny = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const uiDeny = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(uiDeny.allowed).toBe(false);
         expect(uiDeny.reason).toBe('method_access_ui_deny');
         expect(uiDeny.hitRuleIds).toEqual(['RES-E5-UI-DENY']);
@@ -296,7 +296,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
       }
 
       // Company in enabled scope but without a role binding.
-      const noRoles = await User.CheckMethodAccess(c2.Id, fullMethod);
+      const noRoles = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       expect(noRoles).toEqual({
         allowed: false,
         reason: 'no_roles_for_company',
@@ -310,7 +310,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
       };
       try {
         delete state[cacheKey];
-        const boom = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const boom = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(boom).toEqual({ allowed: false, reason: 'internal_error', hitRuleIds: [] });
       } finally {
         (User as any)._getAuthzContext = origAuthz;
@@ -324,7 +324,7 @@ test('PR-E-5 CheckMethodAccess covers cache, meta-miss, ui allow and internal_er
   expect(out).toBe(true);
 });
 
-test('PR-E-5 evaluateUiDerivedMethodDecision covers empty inputs and empty requires', async () => {
+test('evaluateUiDerivedMethodDecision covers empty inputs and empty requires', async () => {
   resetRequestContext();
 
   expect(await evaluateUiDerivedMethodDecision(['r'], '', 'browse')).toEqual({
@@ -380,7 +380,7 @@ test('PR-E-5 evaluateUiDerivedMethodDecision covers empty inputs and empty requi
   }
 });
 
-test('PR-E-5 evaluateUiDerivedMethodDecision covers Id allow and no-match resources', async () => {
+test('evaluateUiDerivedMethodDecision covers Id allow and no-match resources', async () => {
   resetRequestContext();
   const originalRoleUiSearch = (RoleUiResource as any).Search;
   const originalIrUiSearch = (MetaUiResource as any).Search;
@@ -421,7 +421,7 @@ test('PR-E-5 evaluateUiDerivedMethodDecision covers Id allow and no-match resour
   }
 });
 
-test('PR-E-5 CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
+test('CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const c1 = { Id: uid('C1') };
@@ -436,7 +436,7 @@ test('PR-E-5 CheckMethodAccess manual deny and allow expose hitRuleIds', async (
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
@@ -454,7 +454,7 @@ test('PR-E-5 CheckMethodAccess manual deny and allow expose hitRuleIds', async (
         ['Id'] as any
       );
       disableAllowlist();
-      const denied = await User.CheckMethodAccess(c1.Id, `/auth.User/${browse.name}`);
+      const denied = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
       expect(denied.allowed).toBe(false);
       expect(denied.reason).toBe('method_access_deny');
       expect(denied.hitRuleIds).toEqual([String((denyRow as any).Id)]);
@@ -473,7 +473,7 @@ test('PR-E-5 CheckMethodAccess manual deny and allow expose hitRuleIds', async (
         ['Id'] as any
       );
       disableAllowlist();
-      const allowed = await User.CheckMethodAccess(c1.Id, `/auth.User/${browse.name}`);
+      const allowed = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
       expect(allowed.allowed).toBe(true);
       expect(allowed.reason).toBe('method_access_allow');
       expect(allowed.hitRuleIds).toContain(String((allowRow as any).Id));

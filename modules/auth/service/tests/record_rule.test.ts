@@ -185,7 +185,7 @@ async function grantRoleGlobal(userId: string, roleId: string, companyId: string
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          CompanyId: null as any, // global role
+          GrantCompanyId: null as any, // global role
         } as any,
         ['Id'] as any
       );
@@ -704,7 +704,7 @@ test('P3-2 company-scoped roles: record rule gated by role company scope (no cro
         {
           UserId: { Id: uid1 } as any,
           RoleId: { Id: roleId } as any,
-          CompanyId: c2.Id,
+          GrantCompanyId: c2.Id,
         } as any,
         ['Id'] as any
       );
@@ -1012,7 +1012,7 @@ test('P2-2 record rule: userId token scopes User write to self', async () => {
       { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
       async () => {
         // Envelope must stay self-scoped (bootstrap rrr_base_user_auth_user_rw shape).
-        const writeEnv = await User.GetRecordRuleCondition('auth.User', 'write');
+        const writeEnv = await User.GetRecordRuleCondition({ Model: 'auth.User', Op: 'write' });
         expect(String((writeEnv as any)?.kind || '')).toBe('expr');
         expect(JSON.stringify((writeEnv as any)?.expr || {})).toContain('$userId');
 

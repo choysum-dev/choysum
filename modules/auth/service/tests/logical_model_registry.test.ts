@@ -9,6 +9,22 @@ import {
   assertLogicalMethods,
   assertLogicalModelName,
 } from '@/auth/service/models/_logical_model_registry';
+import { AuthErrCode, isAuthError } from '@/auth/service/error';
+
+function expectValidationFailed(fn: () => void, messageIncludes: string | RegExp): void {
+  let caught: unknown;
+  try {
+    fn();
+  } catch (err) {
+    caught = err;
+  }
+  expect(caught).toBeDefined();
+  expect(isAuthError(caught)).toBe(true);
+  expect((caught as { code?: string }).code).toBe(AuthErrCode.VALIDATION_FAILED);
+  const msg = String((caught as { message?: string }).message || '');
+  if (typeof messageIncludes === 'string') expect(msg.includes(messageIncludes)).toBe(true);
+  else expect(messageIncludes.test(msg)).toBe(true);
+}
 
 test('logical model names come from core platform-inject self-registration', () => {
   expect(listLogicalModelNames()).toEqual(['AppSetting', 'FieldDefault', 'PropertyDefinition', 'TranslationTerm']);
@@ -22,7 +38,7 @@ test('assertLogicalModelName rejects unregistered names', () => {
   expect(assertLogicalModelName(null)).toBe(null);
   expect(assertLogicalModelName('  ')).toBe(null);
   expect(assertLogicalModelName('FieldDefault')).toBe('FieldDefault');
-  expect(() => assertLogicalModelName('Partner')).toThrow(/not a registered logical model/);
+  expectValidationFailed(() => assertLogicalModelName('Partner'), /not a registered logical model/);
 });
 
 test('assertLogicalMethods canonicalizes PascalCase and dedupes case-insensitively', () => {
@@ -36,10 +52,10 @@ test('assertLogicalMethods canonicalizes PascalCase and dedupes case-insensitive
   expect(assertLogicalMethods('["Update"]')).toEqual(['Update']);
   expect(assertLogicalMethods('  ')).toBe(null);
   expect(assertLogicalMethods(['Search', '  '])).toEqual(['Search']);
-  expect(() => assertLogicalMethods('not-json')).toThrow(/must be a JSON string array/);
-  expect(() => assertLogicalMethods('{}')).toThrow(/must be a JSON string array/);
-  expect(() => assertLogicalMethods(42 as any)).toThrow(/must be a string array/);
-  expect(() => assertLogicalMethods([1 as any])).toThrow(/each entry must be a string/);
+  expectValidationFailed(() => assertLogicalMethods('not-json'), /must be a JSON string array/);
+  expectValidationFailed(() => assertLogicalMethods('{}'), /must be a JSON string array/);
+  expectValidationFailed(() => assertLogicalMethods(42 as any), /must be a string array/);
+  expectValidationFailed(() => assertLogicalMethods([1 as any]), /each entry must be a string/);
 });
 
 test('logicalMethodsAllow treats null/empty as all methods', () => {
@@ -49,7 +65,7 @@ test('logicalMethodsAllow treats null/empty as all methods', () => {
   expect(logicalMethodsAllow(['Search', 'Browse'], 'SEARCH')).toBe(true);
   expect(logicalMethodsAllow(null, '')).toBe(false);
   expect(logicalMethodsAllow(['Search'], '   ')).toBe(false);
-  expect(() => logicalMethodsAllow('{}', 'Search')).toThrow(/must be a JSON string array/);
+  expectValidationFailed(() => logicalMethodsAllow('{}', 'Search'), /must be a JSON string array/);
 });
 
 test('listLogicalModelSelection is re-exported for admin FieldsGet', async () => {

@@ -6,24 +6,39 @@ import { newAuthError, wrapAuthError, GrpcCode, AuthErrCode } from '../error';
 import { _t, _lt } from '../i18n';
 import User from './user/user';
 
+const TOKEN_TYPES = new Set(['access', 'refresh']);
+
+/** Reject TokenType values outside the selection allowlist when the key is present. */
+function assertTokenType(values: Record<string, unknown> | null | undefined): void {
+  if (!values || !Object.prototype.hasOwnProperty.call(values, 'TokenType')) return;
+  const raw = String(values.TokenType ?? '').trim();
+  if (!TOKEN_TYPES.has(raw)) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Token type must be access or refresh', { scope: 'service/models/token' }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  values.TokenType = raw;
+}
+
 /**
  * Token persists access and refresh token metadata for revocation and audit flows.
  */
 @Model('Token')
 export default class Token extends BaseModel {
   /**
-   * Display name derived from TokenId for list and form views.
+   * Chrome title: owning username and token type (not the token JTI).
    */
   @Field({
     type: 'varchar',
-    size: 36,
+    size: 128,
     string: _lt('Display Name', { scope: 'auth.model.Token.fields' }),
   })
   public readonly DisplayName!: string;
 
   @SqlCompute<Token>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.field('TokenId');
+    return this.$sql.str.concatWs!(' · ', this.$sql.field('UserId.Username'), this.$sql.field('TokenType'));
   }
 
   /**
@@ -53,16 +68,23 @@ export default class Token extends BaseModel {
   TokenId: string;
 
   /**
-   * Token category such as access or refresh.
+   * Token category: access or refresh.
    */
   @Field({
-    type: 'varchar',
-    size: 10,
+    type: 'selection',
+    selection: [
+      { value: 'access', label: _lt('Access', { scope: 'auth.model.Token.fields' }) },
+      { value: 'refresh', label: _lt('Refresh', { scope: 'auth.model.Token.fields' }) },
+    ],
+    size: 16,
     notNull: true,
     index: true,
     string: _lt('Type', { scope: 'auth.model.Token.fields' }),
+    help: _lt('Access or refresh. Other values are rejected.', {
+      scope: 'auth.model.Token.fields',
+    }),
   })
-  TokenType: string;
+  TokenType: 'access' | 'refresh';
 
   /**
    * Token expiration timestamp.
@@ -119,6 +141,26 @@ export default class Token extends BaseModel {
     string: _lt('Metadata', { scope: 'auth.model.Token.fields' }),
   })
   Metadata: Record<string, unknown>;
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    assertTokenType(value);
+    return await super.Create(value, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    for (const row of values || []) assertTokenType(row);
+    return await super.CreateMany(values, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTokenType(values);
+    return await super.Update(condition, values, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTokenType(values);
+    return await super.UpdateById(id, values, returnFields, options);
+  }
 
   /**
    * Create and persist a new access and refresh token pair.

@@ -113,7 +113,9 @@ export async function fetchRepositoryRecordRuleEnvelope(params: RepositoryRecord
   const model = (params.meta.fullModelName || params.meta.modelName || params.meta.name || 'Unknown') as string;
   let result: unknown;
   try {
-    result = await params.withRecordRuleBypass(async () => AuthUserService.GetRecordRuleCondition(model, op));
+    result = await params.withRecordRuleBypass(async () =>
+      AuthUserService.GetRecordRuleCondition({ Model: model, Op: op })
+    );
   } catch (error) {
     // Auth not deployed with this app (independent modules / unit shards): no RR to enforce.
     if (isAuthServiceNotPresent(error)) {

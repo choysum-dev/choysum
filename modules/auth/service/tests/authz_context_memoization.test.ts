@@ -214,7 +214,7 @@ test('P3-1: authz context is request-scoped memoized', async () => {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          CompanyId: c2.Id,
+          GrantCompanyId: c2.Id,
         } as any,
         ['Id'] as any
       );
@@ -253,9 +253,9 @@ test('P3-1: authz context is request-scoped memoized', async () => {
       try {
         const fullMethod = `/auth.User/${browse.name}`;
 
-        const a1 = await User.CheckMethodAccess(c2.Id, fullMethod);
-        const a2 = await User.CheckMethodAccess(c2.Id, fullMethod);
-        const rr = await User.GetRecordRuleCondition('auth.User', 'read');
+        const a1 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
+        const a2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
+        const rr = await User.GetRecordRuleCondition({ Model: 'auth.User', Op: 'read' });
         const fr = await User.GetFieldRuleSpec('auth.User');
 
         const jsCtx = ensureRequestContext();
@@ -349,12 +349,12 @@ test('P3-2: meta lookups are request-scoped memoized for record/field/method eva
       { merge: false }
     );
 
-    // Empty roleIds + no everyone grant ⇒ RecordRule deny-default (§5.4 / PR-B-2).
+    // Empty roleIds + no everyone grant ⇒ RecordRule deny-default.
     expect(out.rr1.kind).toBe('false');
     expect(out.rr2.kind).toBe('false');
     expect(String(out.rr1.reason || '')).toContain('no_grant');
     expect(String(out.rr2.reason || '')).toContain('no_grant');
-    // Empty roleIds ⇒ FieldRule deny-default (§5.5 / PR-C-1): all non-system fields denied.
+    // Empty roleIds ⇒ FieldRule deny-default: all non-system fields denied.
     expect(out.fr1.reason).toBe('no_roles_deny_by_default');
     expect(out.fr2.reason).toBe('no_roles_deny_by_default');
     expect(Array.isArray(out.fr1.denyReadFields)).toBe(true);
@@ -393,7 +393,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: parent.id } as any,
-          CompanyId: c1.Id,
+          GrantCompanyId: c1.Id,
         } as any,
         ['Id'] as any
       );
@@ -418,7 +418,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
       const fullMethod = `/auth.User/${browse.name}`;
 
       // Warm request-scoped authz context (no inheritance yet => should be denied).
-      const a1 = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const a1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
 
       // Mutate role graph mid-request: parent implies child.
       setupAllowlistForFixtures();
@@ -432,7 +432,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
       disableAllowlist();
 
       // Must reflect latest graph (requires request cache invalidation).
-      const a2 = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const a2 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       return { a1, a2 };
     },
     { merge: false }
@@ -473,7 +473,7 @@ test('P3-1: same request UserRole.CreateMany invalidates authz context', async (
 
       disableAllowlist();
 
-      const before = await User.CheckMethodAccess(c2.Id, `/auth.User/${browse.name}`);
+      const before = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: `/auth.User/${browse.name}` });
 
       // Mid-request fixture write: re-enable allowlist (deny-default blocks UserRole create).
       setupAllowlistForFixtures();
@@ -482,14 +482,14 @@ test('P3-1: same request UserRole.CreateMany invalidates authz context', async (
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: r.id } as any,
-            CompanyId: c2.Id,
+            GrantCompanyId: c2.Id,
           },
         ] as any,
         ['Id'] as any
       );
       disableAllowlist();
 
-      const after = await User.CheckMethodAccess(c2.Id, `/auth.User/${browse.name}`);
+      const after = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: `/auth.User/${browse.name}` });
       return { before, after };
     },
     { merge: false }
@@ -525,7 +525,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: r.id } as any,
-            CompanyId: c1.Id,
+            GrantCompanyId: c1.Id,
           } as any,
           ['Id'] as any
         );
@@ -550,12 +550,12 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
         const beforeCalls = userRoleSearchCalls;
 
         // Warm request-scoped authz context.
-        const a1 = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const a1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         const afterWarm = userRoleSearchCalls;
         expect(afterWarm).toBeGreaterThan(beforeCalls);
 
         // Same request without Role write: memoized context must not re-Search UserRole.
-        const a1b = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const a1b = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(userRoleSearchCalls).toBe(afterWarm);
 
         // Role row mutation (no RoleUiResource touch) must invalidate caches.
@@ -563,7 +563,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
         await Role.UpdateById(r.id, { IsActive: false } as any, ['Id', 'IsActive'] as any);
         disableAllowlist();
 
-        const a2 = await User.CheckMethodAccess(c1.Id, fullMethod);
+        const a2 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         return {
           a1,
           a1b,

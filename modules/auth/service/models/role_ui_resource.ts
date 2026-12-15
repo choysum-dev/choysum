@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, type ModelCtor, type RowOf } from '@/core/service';
+import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import Role from './role';
 import type MetaApplication from '@/meta/service/models/application';
 import type MetaUiResource from '@/meta/service/models/ui_resource';
@@ -24,6 +25,27 @@ export type RoleUiResourceMode = 'allow' | 'deny';
  */
 @Model('RoleUiResource')
 export default class RoleUiResource extends AuthzMutationModel {
+  /**
+   * Chrome title: role · mode · UI resource/app scope ids (ManyToOneId has no .Name path).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'auth.model.RoleUiResource.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<RoleUiResource>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('RoleId.Code'),
+      this.$sql.field('Mode'),
+      this.$sql.field('MetaUiResourceId'),
+      this.$sql.field('MetaApplicationId')
+    );
+  }
+
   /**
    * Role that owns this UI permission override.
    */
@@ -94,7 +116,12 @@ export default class RoleUiResource extends AuthzMutationModel {
       .trim()
       .toLowerCase();
     if (mode === 'allow' || mode === 'deny') return mode;
-    throw new Error("invalid RoleUiResource mode: must be 'allow' or 'deny'");
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t("invalid RoleUiResource mode: must be 'allow' or 'deny'", {
+        scope: 'service/models/role_ui_resource',
+      }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
   }
 
   /**

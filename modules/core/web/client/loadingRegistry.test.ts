@@ -163,14 +163,22 @@ test('older navigation settlement does not clear a newer ticket', async () => {
 
 test('idle settle re-arms while an older surface is still busy', async () => {
   afterEachReset();
-  const surfaceHold = runWithLoading({ layer: 'surface', target: 'leftover', mode: 'block' }, async () => {
-    await new Promise<void>(resolve => setTimeout(resolve, 80));
+  let releaseSurface!: () => void;
+  const surfaceGate = new Promise<void>(resolve => {
+    releaseSurface = resolve;
   });
+  // Hold the surface on the stack before scheduling nav idle settle so a loaded
+  // FE host cannot let the first idle timer win a race against runWithLoading.
+  const surfaceHold = runWithLoading({ layer: 'surface', target: 'leftover', mode: 'block' }, async () => {
+    await surfaceGate;
+  });
+  await Promise.resolve();
   beginNavigationLoading();
-  scheduleNavigationSettleIfIdle(10);
+  scheduleNavigationSettleIfIdle(20);
   await new Promise<void>(resolve => setTimeout(resolve, 40));
   // Leftover surface blocked the first idle pass; ticket must still be active.
   expect(getLoadingRegistryDebugState().navTicketActive).toBe(true);
+  releaseSurface();
   await surfaceHold;
   await new Promise<void>(resolve => setTimeout(resolve, 40));
   // After the leftover surface ends, re-armed idle settle clears the ticket.

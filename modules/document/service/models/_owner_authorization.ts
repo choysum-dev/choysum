@@ -49,7 +49,7 @@ type OwnerReadAuthorizationInput = {
 };
 
 type AuthUserServiceLike = {
-  GetRecordRuleCondition(model: string, op: RecordRuleOp): Promise<unknown>;
+  GetRecordRuleCondition(params: { Model: string; Op: RecordRuleOp }): Promise<unknown>;
   GetFieldRuleSpec(model: string): Promise<unknown>;
 };
 
@@ -174,7 +174,7 @@ export async function assertOwnerReadAuthorization(input: OwnerReadAuthorization
 async function fetchRecordRuleEnvelope(ownerModel: string, op: RecordRuleOp, stage: OwnerPermissionStage): Promise<ConditionEnvelope> {
   const authService = getAuthUserService(stage);
   try {
-    const raw = await authService.GetRecordRuleCondition(ownerModel, op);
+    const raw = await authService.GetRecordRuleCondition({ Model: ownerModel, Op: op });
     return parseConditionEnvelopeFromUnknown(raw);
   } catch (err) {
     throw permissionDenied(stage, _t('failed to fetch owner record rule condition', { scope: 'service/models/_owner_authorization' }), {

@@ -197,8 +197,8 @@ test('record rule helper returns early allow envelopes for disabled/bypass branc
 test('record rule helper evaluates meta models through AuthUserService instead of app-wide bypass', async () => {
   const original = AuthUserService.GetRecordRuleCondition;
   const calls: Array<{ model: string; op: string }> = [];
-  (AuthUserService as any).GetRecordRuleCondition = async (model: string, op: string) => {
-    calls.push({ model, op });
+  (AuthUserService as any).GetRecordRuleCondition = async (params: { Model: string; Op: string }) => {
+    calls.push({ model: params.Model, op: params.Op });
     return { kind: 'false', reason: 'no_grant_write_deny' };
   };
   try {

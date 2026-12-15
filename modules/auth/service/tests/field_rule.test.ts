@@ -293,7 +293,7 @@ async function grantRoleGlobal(userId: string, roleId: string, companyId: string
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: roleId } as any,
-            CompanyId: null as any, // global role
+            GrantCompanyId: null as any, // global role
           } as any,
           ['Id'] as any
         );
@@ -385,7 +385,7 @@ test('P4 field rule: same request RoleFieldRule write invalidates request cache'
           {
             UserId: { Id: actorId } as any,
             RoleId: { Id: roleId } as any,
-            CompanyId: null as any,
+            GrantCompanyId: null as any,
           } as any,
           ['Id'] as any
         );
@@ -1747,6 +1747,7 @@ test('RoleFieldRule coverage: CreateMany, perm validation branches, and Update p
         );
       } catch (e: any) {
         badPerm = String(e?.message || e);
+        expect(String(e?.code || '')).toBe('VALIDATION_FAILED');
       }
       expect(badPerm.includes('invalid RoleFieldRule perm value')).toBe(true);
 

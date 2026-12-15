@@ -5,7 +5,7 @@ import type { Insertable } from '@/core/service/api/input';
 import type User from './user';
 
 /**
- * Session command envelopes for auth.User public verbs (PR-W2).
+ * Session command envelopes for auth.User public verbs.
  * Identity axes still come from the runtime session where applicable;
  * these envelopes carry only command inputs.
  */

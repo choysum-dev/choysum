@@ -18,7 +18,7 @@ const KNOWN_OWNER_RECORD_IDS = new Set(['usr_document_test', 'usr_scope_a', 'usr
 export const DOCUMENT_TEST_AUTH_USER_MODEL = 'auth.User';
 
 type AuthUserOwnerAuthzStub = {
-  GetRecordRuleCondition(model: string, op: RecordRuleOp): Promise<ConditionEnvelope>;
+  GetRecordRuleCondition(params: { Model: string; Op: RecordRuleOp }): Promise<ConditionEnvelope>;
   GetFieldRuleSpec(model: string): Promise<FieldRuleSpec>;
   Search(condition: unknown, options?: unknown): Promise<unknown[]>;
 };
@@ -100,11 +100,14 @@ function collectIdEquals(condition: unknown): string[] {
  */
 function createDefaultAuthUserStub(): AuthUserOwnerAuthzStub {
   return {
-    GetRecordRuleCondition: async (model: string, op: RecordRuleOp): Promise<ConditionEnvelope> => {
-      if (!isGrantedOwnerModel(model)) {
+    GetRecordRuleCondition: async (params: {
+      Model: string;
+      Op: RecordRuleOp;
+    }): Promise<ConditionEnvelope> => {
+      if (!isGrantedOwnerModel(params.Model)) {
         return { kind: 'false', reason: 'unknown_model' };
       }
-      if (op !== 'read' && op !== 'write') {
+      if (params.Op !== 'read' && params.Op !== 'write') {
         return { kind: 'false', reason: 'document_test_op_denied' };
       }
       return { kind: 'true', reason: 'document_test_allow' };
@@ -162,7 +165,7 @@ export async function withDocumentAuthUserStubOverride<T>(
   const base = (priorFactory ? priorFactory() : createDefaultAuthUserStub()) as AuthUserOwnerAuthzStub;
   const merged: AuthUserOwnerAuthzStub = {
     GetRecordRuleCondition: override.GetRecordRuleCondition
-      ? (model, op) => override.GetRecordRuleCondition!(model, op)
+      ? params => override.GetRecordRuleCondition!(params)
       : base.GetRecordRuleCondition,
     GetFieldRuleSpec: override.GetFieldRuleSpec
       ? model => override.GetFieldRuleSpec!(model)

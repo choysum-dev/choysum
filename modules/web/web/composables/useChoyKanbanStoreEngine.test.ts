@@ -471,16 +471,22 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
   await flushPromises();
   const afterBootstrap = applies;
 
+  let releaseFirstApply!: () => void;
+  const firstApplyGate = new Promise<void>((resolve) => {
+    releaseFirstApply = resolve;
+  });
   engine.controller.apply = (async () => {
     applies += 1;
     if (applies === afterBootstrap + 1) {
-      await new Promise((r) => setTimeout(r, 30));
+      await firstApplyGate;
     }
   }) as any;
 
   const first = engine.refresh();
-  await new Promise((r) => setTimeout(r, 5));
+  await flushPromises();
   const second = engine.refresh();
+  await flushPromises();
+  releaseFirstApply();
   await Promise.all([first, second]);
   // first apply + second apply + stale recover apply
   expect(applies).toBe(afterBootstrap + 3);
@@ -521,10 +527,15 @@ test('refreshFromQueryState recover path rethrows failures', async () => {
   await flushPromises();
   const afterBootstrap = applies;
 
+  let releaseFirstApply!: () => void;
+  const firstApplyGate = new Promise<void>((resolve) => {
+    releaseFirstApply = resolve;
+  });
+
   engine.controller.apply = (async () => {
     applies += 1;
     if (applies === afterBootstrap + 1) {
-      await new Promise((r) => setTimeout(r, 30));
+      await firstApplyGate;
       return;
     }
     if (applies === afterBootstrap + 2) return;
@@ -532,8 +543,10 @@ test('refreshFromQueryState recover path rethrows failures', async () => {
   }) as any;
 
   const first = engine.refresh();
-  await new Promise((r) => setTimeout(r, 5));
+  await flushPromises();
   const second = engine.refresh();
+  await flushPromises();
+  releaseFirstApply();
 
   let threw: unknown = null;
   await Promise.all([
@@ -757,26 +770,35 @@ test('refresh recover path rethrows when the recovered apply fails', async () =>
   await flushPromises();
 
   let calls = 0;
+  let releaseFirstApply!: () => void;
+  const firstApplyGate = new Promise<void>((resolve) => {
+    releaseFirstApply = resolve;
+  });
   engine.controller.apply = async () => {
     calls += 1;
     if (calls === 1) {
-      await new Promise((r) => setTimeout(r, 30));
+      await firstApplyGate;
       return;
     }
     throw new Error('recover refresh boom');
   };
 
   const refreshP = engine.refresh();
-  await new Promise((r) => setTimeout(r, 5));
-  await engine.applySearch({ keyword: 'late', filters: [], appliedFilters: [], appliedGroups: [] });
+  await flushPromises();
+  const lateSearch = engine.applySearch({ keyword: 'late', filters: [], appliedFilters: [], appliedGroups: [] });
+  await flushPromises();
+  releaseFirstApply();
 
   let threw: unknown = null;
-  await refreshP.then(
-    () => undefined,
-    (e: unknown) => {
-      threw = e;
-    },
-  );
+  await Promise.all([
+    refreshP.then(
+      () => undefined,
+      (e: unknown) => {
+        threw = e;
+      },
+    ),
+    lateSearch,
+  ]);
   expect(String(threw)).toContain('recover refresh boom');
   expect(errors.some((e) => String(e).includes('recover refresh boom'))).toBe(true);
 

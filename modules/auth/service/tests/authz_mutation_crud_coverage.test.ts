@@ -223,7 +223,7 @@ test('authz mutation CRUD coverage: UserRole Update/Delete paths', async () => {
       {
         UserId: { Id: userId } as any,
         RoleId: { Id: role.id } as any,
-        CompanyId: c1.Id,
+        GrantCompanyId: c1.Id,
       } as any,
       ['Id'] as any
     );
@@ -240,7 +240,7 @@ test('authz mutation CRUD coverage: UserRole Update/Delete paths', async () => {
       {
         UserId: { Id: userId } as any,
         RoleId: { Id: role.id } as any,
-        CompanyId: c1.Id,
+        GrantCompanyId: c1.Id,
       } as any,
       ['Id'] as any
     );

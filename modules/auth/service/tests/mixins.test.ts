@@ -126,6 +126,39 @@ test('UserRole: targeted clears for create, base behavior otherwise', () => {
   }
 });
 
+test('AuthzMutationModel: Restore and RestoreById invalidate after success', async () => {
+  const ops: string[] = [];
+  const originalInvalidate = AuthzMutationHarness.invalidateAuthzCachesAfterWrite;
+  const originalRestore = BaseModel.Restore;
+  const originalRestoreById = BaseModel.RestoreById;
+  AuthzMutationHarness.invalidateAuthzCachesAfterWrite = op => {
+    ops.push(op);
+  };
+  try {
+    BaseModel.Restore = (async () => 1) as typeof BaseModel.Restore;
+    BaseModel.RestoreById = (async () => 1) as typeof BaseModel.RestoreById;
+    await AuthzMutationHarness.Restore(['Id', '=', 'h1'] as never);
+    await AuthzMutationHarness.RestoreById('h1');
+    expect(ops).toEqual(['restore', 'restoreById']);
+
+    BaseModel.Restore = (async () => {
+      throw new Error('restore failed');
+    }) as typeof BaseModel.Restore;
+    let threw = false;
+    try {
+      await AuthzMutationHarness.Restore(['Id', '=', 'h1'] as never);
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(true);
+    expect(ops).toEqual(['restore', 'restoreById']);
+  } finally {
+    BaseModel.Restore = originalRestore;
+    BaseModel.RestoreById = originalRestoreById;
+    AuthzMutationHarness.invalidateAuthzCachesAfterWrite = originalInvalidate;
+  }
+});
+
 test('User: extends AttachmentOwnerMixin and exposes bind/unbind entry points', () => {
   expect(User.prototype instanceof AttachmentOwnerMixin).toBe(true);
   expect(typeof User.AttachmentBind).toBe('function');

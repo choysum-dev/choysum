@@ -338,7 +338,7 @@ test('PR-C-2 gift pack: admin with sys.admin can read Company rows and columns',
       return await withModelContext(
         { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
         async () => {
-          const rr = await User.GetRecordRuleCondition('base.Company', 'read');
+          const rr = await User.GetRecordRuleCondition({ Model: 'base.Company', Op: 'read' });
           const fr = await User.GetFieldRuleSpec('base.Company');
           const frUser = await User.GetFieldRuleSpec('auth.User');
           const ps = await User.GetPermissionState();
@@ -374,7 +374,7 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: baseUserRoleId } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
@@ -386,8 +386,8 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
       return await withModelContext(
         { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
         async () => {
-          const rrRead = await User.GetRecordRuleCondition('base.Company', 'read');
-          const rrWrite = await User.GetRecordRuleCondition('base.Company', 'write');
+          const rrRead = await User.GetRecordRuleCondition({ Model: 'base.Company', Op: 'read' });
+          const rrWrite = await User.GetRecordRuleCondition({ Model: 'base.Company', Op: 'write' });
           const frCompany = await User.GetFieldRuleSpec('base.Company');
           const frUser = await User.GetFieldRuleSpec('auth.User');
           return { rrRead, rrWrite, frCompany, frUser };
@@ -437,7 +437,7 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: bareRole.Id } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
@@ -449,7 +449,7 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
       return await withModelContext(
         { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
         async () => {
-          const rr = await User.GetRecordRuleCondition('base.Company', 'read');
+          const rr = await User.GetRecordRuleCondition({ Model: 'base.Company', Op: 'read' });
           const fr = await User.GetFieldRuleSpec('base.Company');
           return { rr, fr };
         },

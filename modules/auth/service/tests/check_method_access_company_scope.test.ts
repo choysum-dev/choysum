@@ -238,7 +238,7 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          CompanyId: c2.Id,
+          GrantCompanyId: c2.Id,
         } as any,
         ['Id'] as any
       );
@@ -259,9 +259,9 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
 
       disableAllowlist();
       const fullMethod = `/auth.User/${browse.name}`;
-      const allowC1 = await User.CheckMethodAccess(c1.Id, fullMethod);
-      const allowC2 = await User.CheckMethodAccess(c2.Id, fullMethod);
-      const allowEmpty = await User.CheckMethodAccess('', fullMethod);
+      const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+      const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
+      const allowEmpty = await User.CheckMethodAccess({ CompanyId: '', ServiceFullName: fullMethod });
 
       return { allowC1, allowC2, allowEmpty };
     },
@@ -297,7 +297,7 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
@@ -318,8 +318,8 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
 
       disableAllowlist();
       const fullMethod = `/auth.User/${browse.name}`;
-      const allowC1 = await User.CheckMethodAccess(c1.Id, fullMethod);
-      const allowC2 = await User.CheckMethodAccess(c2.Id, fullMethod);
+      const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+      const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       return { allowC1, allowC2 };
     },
     { merge: false }
@@ -346,7 +346,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
@@ -369,7 +369,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
 
       disableAllowlist();
       const fullMethod = `/auth.User/${browse.name}`;
-      const ok = await User.CheckMethodAccess(c1.Id, fullMethod);
+      const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       return { ok };
     },
     { merge: false }
@@ -390,7 +390,7 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_DW');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, CompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       await RoleMethodAccess.Create(
@@ -409,8 +409,8 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
       );
 
       disableAllowlist();
-      const allowBrowse = await User.CheckMethodAccess(c1.Id, `/auth.User/${browse.name}`);
-      const allowLogout = await User.CheckMethodAccess(c1.Id, `/auth.User/${logout.name}`);
+      const allowBrowse = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+      const allowLogout = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${logout.name}` });
       return { allowBrowse, allowLogout };
     },
     { merge: false }
@@ -432,7 +432,7 @@ test('P3-2: CheckMethodAccess global wildcard allow grants access across apps', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_GLOBAL');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, CompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
 
       await RoleMethodAccess.Create(
         { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
@@ -443,7 +443,7 @@ test('P3-2: CheckMethodAccess global wildcard allow grants access across apps', 
       const browse = await resolveService(modelId, 'browse');
 
       disableAllowlist();
-      const ok = await User.CheckMethodAccess(c1.Id, `/meta.MetaModel/${browse.name}`);
+      const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/meta.MetaModel/${browse.name}` });
       return { ok };
     },
     { merge: false }
@@ -464,7 +464,7 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, CompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       const deniedResourceId = await createUiResource({
@@ -481,7 +481,7 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
       const browse = await resolveService(userModelId, 'browse');
 
       disableAllowlist();
-      const ok = await User.CheckMethodAccess(c1.Id, `/auth.User/${browse.name}`);
+      const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
       return { ok };
     },
     { merge: false }
@@ -533,7 +533,7 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY_M');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, CompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -552,7 +552,7 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Mode: 'deny' } as any, ['Id'] as any);
 
       disableAllowlist();
-      const ok = await User.CheckMethodAccess(c1.Id, `/auth.User/${browse.name}`);
+      const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
       return { ok };
     },
     { merge: false }

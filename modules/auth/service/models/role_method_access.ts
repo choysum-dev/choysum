@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, type ModelCtor, type RowOf } from '@/core/service';
+import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
 import { Onchange } from '@/core/service/api/onchange';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { clearExclusive } from '@/core/service/orm/model/clear_exclusive';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import Role from './role';
 import type MetaApplication from '@/meta/service/models/application';
 import type MetaModel from '@/meta/service/models/model';
@@ -22,6 +23,29 @@ import { assertExclusiveScope } from './_rule_scope_helpers';
  */
 @Model('RoleMethodAccess')
 export default class RoleMethodAccess extends AuthzMutationModel {
+  /**
+   * Chrome title: role · mode · logical name or meta scope ids (ManyToOneId has no .Name path).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'auth.model.RoleMethodAccess.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<RoleMethodAccess>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('RoleId.Code'),
+      this.$sql.field('Mode'),
+      this.$sql.field('LogicalModelName'),
+      this.$sql.field('MetaServiceId'),
+      this.$sql.field('MetaModelId'),
+      this.$sql.field('MetaApplicationId')
+    );
+  }
+
   /**
    * Role that owns this method-access entry.
    */
@@ -137,7 +161,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
    *
    * UI-Option-A: authority lives in RoleUiResource; Method rows are manual-only.
    * Legacy `ui` values may still exist in DB but are ignored by ACL evaluators and
-   * are coerced to `manual` on write (PR-E-4).
+   * are coerced to `manual` on write.
    */
   @Field({
     type: 'selection',
@@ -194,7 +218,12 @@ export default class RoleMethodAccess extends AuthzMutationModel {
       const name = String(values.LogicalModelName || '').trim();
       if (!name) {
         if (values.LogicalMethods != null) {
-          throw new Error('invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope');
+          throw newAuthError({
+            code: AuthErrCode.VALIDATION_FAILED,
+            message: _t('invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope', {
+              scope: 'service/models/role_method_access',
+            }),
+          }).withGrpcCode(GrpcCode.InvalidArgument);
         }
         values.LogicalMethods = null;
       } else if (mode === 'update' && !touchesMethods) {
@@ -202,7 +231,13 @@ export default class RoleMethodAccess extends AuthzMutationModel {
         // Re-echoing the same logical name (e.g. Mode toggle with full scope payload) is fine.
         // A real rename without an explicit whitelist must fail closed — null would mean all methods.
         if (previous !== name) {
-          throw new Error('invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated');
+          throw newAuthError({
+            code: AuthErrCode.VALIDATION_FAILED,
+            message: _t(
+              'invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated',
+              { scope: 'service/models/role_method_access' },
+            ),
+          }).withGrpcCode(GrpcCode.InvalidArgument);
         }
       }
     }
@@ -216,8 +251,24 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     previousLogicalModelName?: string | null
   ): void {
     assertExclusiveScope(values, mode, 'method');
+    RoleMethodAccess._assertMode(values);
     RoleMethodAccess._assertLogicalMethodsPayload(values, mode, previousLogicalModelName);
     RoleMethodAccess._coerceSourceManual(values, mode);
+  }
+
+  /** Reject Mode values outside allow | deny when the key is present. */
+  private static _assertMode(values: Record<string, unknown>): void {
+    if (!values || !Object.prototype.hasOwnProperty.call(values, 'Mode')) return;
+    const raw = String(values.Mode ?? '').trim().toLowerCase();
+    if (raw !== 'allow' && raw !== 'deny') {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Role method access mode must be allow or deny', {
+          scope: 'service/models/role_method_access',
+        }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    values.Mode = raw;
   }
 
   /**

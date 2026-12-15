@@ -9,7 +9,15 @@ import { normalizeRefId, uniqStrings } from '@/core/service/utils/normalization'
 import { invalidateAllAuthzCaches, invalidateAuthzCachesForUsers } from '../models/_request_cache_invalidation';
 
 /** Write op that just completed; passed to {@link AuthzMutationModel.invalidateAuthzCachesAfterWrite}. */
-export type AuthzMutationOp = 'create' | 'createMany' | 'update' | 'updateById' | 'delete' | 'deleteById';
+export type AuthzMutationOp =
+  | 'create'
+  | 'createMany'
+  | 'update'
+  | 'updateById'
+  | 'delete'
+  | 'deleteById'
+  | 'restore'
+  | 'restoreById';
 
 type AuthzInvalidateHost = {
   invalidateAuthzCachesAfterWrite(op: AuthzMutationOp, payload?: unknown): void;
@@ -155,6 +163,28 @@ export default abstract class AuthzMutationModel extends BaseModel {
   static override async DeleteById<C extends ModelCtor>(this: C, id: string, options?: SoftDeleteOptions): Promise<number> {
     const out = await super.DeleteById<C>(id, options);
     (this as unknown as AuthzInvalidateHost).invalidateAuthzCachesAfterWrite('deleteById', id);
+    return out;
+  }
+
+  /**
+   * Restore soft-deleted rows then run {@link invalidateAuthzCachesAfterWrite}.
+   */
+  static override async Restore<C extends ModelCtor>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions
+  ): Promise<number> {
+    const out = await super.Restore<C>(condition, options);
+    (this as unknown as AuthzInvalidateHost).invalidateAuthzCachesAfterWrite('restore', condition);
+    return out;
+  }
+
+  /**
+   * Restore one soft-deleted row by Id then run {@link invalidateAuthzCachesAfterWrite}.
+   */
+  static override async RestoreById<C extends ModelCtor>(this: C, id: string, options?: SoftDeleteOptions): Promise<number> {
+    const out = await super.RestoreById<C>(id, options);
+    (this as unknown as AuthzInvalidateHost).invalidateAuthzCachesAfterWrite('restoreById', id);
     return out;
   }
 }
