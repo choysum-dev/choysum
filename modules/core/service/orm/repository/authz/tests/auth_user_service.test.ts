@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { GrpcCode, ChoysumError } from '@/core/service/error';
+import { getRuntimeGlobalPoolValue, setRuntimeGlobalPoolValue } from '@/core/utils/env';
 import { AuthUserService, isAuthServiceNotPresent, isAuthServiceUnavailable } from '..';
 
 test('auth user service methods delegate via AuthUserService object', async () => {
@@ -97,6 +98,65 @@ test('auth user service not-present checker distinguishes missing auth from tran
   const errWithUndefinedMessage = new Error('placeholder');
   Object.defineProperty(errWithUndefinedMessage, 'message', { value: undefined, configurable: true });
   expect(isAuthServiceNotPresent(errWithUndefinedMessage)).toBe(false);
+});
+
+test('auth user service GetRecordRuleCondition dials local pool when handled', async () => {
+  const prevPool = getRuntimeGlobalPoolValue();
+
+  const calls: unknown[] = [];
+  setRuntimeGlobalPoolValue({
+    get(name: string) {
+      if (name !== 'auth.User') return null;
+      return {
+        GetRecordRuleCondition: async (req: unknown) => {
+          calls.push(req);
+          return { kind: 'true' };
+        },
+      };
+    },
+  });
+
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'auth.User', Op: 'read' as any });
+    expect(out).toEqual({ kind: 'true' });
+    expect(calls).toEqual([{ Model: 'auth.User', Op: 'read' }]);
+  } finally {
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
+test('auth user service GetRecordRuleCondition uses grpc when local pool misses', async () => {
+  const key = '$choysum';
+  const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
+  const previous = (globalThis as any)[key];
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue(undefined);
+
+  const calls: any[] = [];
+  (globalThis as any)[key] = {
+    grpc: {
+      unary: async (service: string, method: string, request: Record<string, any>) => {
+        calls.push({ service, method, request });
+        return { result: { kind: 'expr', expr: { op: 'true' } } };
+      },
+    },
+  };
+
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'write' as any });
+    expect(out).toEqual({ kind: 'expr', expr: { op: 'true' } });
+    expect(calls).toEqual([
+      {
+        service: 'auth.User',
+        method: 'GetRecordRuleCondition',
+        request: { Model: 'demo.Model', Op: 'write' },
+      },
+    ]);
+  } finally {
+    if (hadOwn) (globalThis as any)[key] = previous;
+    else delete (globalThis as any)[key];
+    setRuntimeGlobalPoolValue(prevPool);
+  }
 });
 
 test('auth user service methods build grpc request payloads via server bridge', async () => {

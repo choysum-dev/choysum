@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import User from '@/auth/service/models/user/user';
+import { createServiceByModel } from '@/core/service/rpc';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { clientTransportPasswordHash, verifyPassword } from '@/auth/service/models/user/_authz_shared';
+import { uid } from '@/auth/service/tests/_request_context_fixtures';
+
+async function mainCompanyId(): Promise<string> {
+  type Company = typeof import('@/base/service/models/company').default;
+  const CompanyService = createServiceByModel<Company>('base.Company');
+  const companies = await (CompanyService as any).Search(['Code', '=', 'MAIN'] as any, {
+    fields: ['Id'],
+    limit: 1,
+  } as any);
+  return String(companies?.[0]?.Id || '').trim();
+}
+
+test('User.Create: password path seeds PasswordHash then finishes remaining columns', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const username = uid('pwdpath');
+    const transport = clientTransportPasswordHash('secret1', username);
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        Password: transport,
+        FirstName: 'Two',
+        LastName: 'Phase',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id', 'Username', 'FirstName', 'LastName', 'HasUsablePassword'] as any,
+    )) as {
+      Id?: string;
+      FirstName?: string;
+      LastName?: string;
+      HasUsablePassword?: boolean;
+    };
+    const id = String(created.Id || '').trim();
+    expect(id).toBeTruthy();
+    expect(created.FirstName).toBe('Two');
+    expect(created.LastName).toBe('Phase');
+    expect(created.HasUsablePassword).toBe(true);
+
+    const secretRow = (await User.Browse(id, ['PasswordHash'] as any)) as { PasswordHash?: string };
+    expect(verifyPassword(transport, String(secretRow.PasswordHash || ''))).toBe(true);
+  });
+});
+
+test('User.Create: trustedPasswordHash internal bypasses client PasswordHash stripping', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    const username = uid('trust');
+    const serverHash = '$2a$10$trusted.server.hash.fixture';
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        PasswordHash: 'client-should-not-win',
+        FirstName: 'Trust',
+        LastName: 'Hash',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id', 'PasswordHash', 'HasUsablePassword'] as any,
+      { trustedPasswordHash: serverHash },
+    )) as { Id?: string; PasswordHash?: string; HasUsablePassword?: boolean };
+    const id = String(created.Id || '').trim();
+    expect(id).toBeTruthy();
+    expect(created.PasswordHash).toBe(serverHash);
+    expect(created.HasUsablePassword).toBe(true);
+  });
+});
