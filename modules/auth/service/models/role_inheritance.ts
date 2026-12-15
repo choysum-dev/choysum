@@ -10,6 +10,7 @@ import { _lt, _t } from '../i18n';
 import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import Role from './role';
 import AuthzMutationModel from '../mixins/authz_mutation_model';
+import { withRecordRuleBypass } from '@/core/service/api/authz_bypass';
 
 function roleIncludesItselfError() {
   return newAuthError({
@@ -111,10 +112,12 @@ export default class RoleInheritance extends AuthzMutationModel {
       if (parent && child && parent === child) throw roleIncludesItselfError();
       return;
     }
-    const rows = await this.Search(condition as QueryCondition<RoleInheritance>, {
-      fields: ['ParentRoleId', 'ChildRoleId'] as never,
-      ...(options || {}),
-    });
+    const rows = await withRecordRuleBypass(() =>
+      this.Search(condition as QueryCondition<RoleInheritance>, {
+        fields: ['ParentRoleId', 'ChildRoleId'] as never,
+        ...(options || {}),
+      })
+    );
     for (const row of rows || []) {
       const existingParent = normalizeRefId((row as { ParentRoleId?: unknown }).ParentRoleId as string | { Id?: string } | null);
       const existingChild = normalizeRefId((row as { ChildRoleId?: unknown }).ChildRoleId as string | { Id?: string } | null);
