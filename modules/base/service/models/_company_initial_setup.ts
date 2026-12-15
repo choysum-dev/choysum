@@ -4,7 +4,7 @@
 import moment from 'moment-timezone';
 import { ChoysumError, GrpcCode } from '@/core/service/error';
 import { createServiceByModel, getServiceFactory } from '@/core/service/rpc';
-import { withContext } from '@/core/service/runtime/context';
+import { getContextLang, withContext } from '@/core/service/runtime/context';
 import { isIanaTimezone, listIanaTimezoneSelection } from '@/core/service/utils/datetime';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { _t } from '../i18n';
@@ -16,8 +16,57 @@ import Language from './language';
 /** Seed company the first-run setup writes into. */
 export const INITIAL_SETUP_COMPANY_XML_ID = 'base.company_main';
 
+/** Base / fallback language key for translated Company.Name (matches core TRANSLATED_BASE_LANG). */
+const ORGANIZATION_NAME_BASE_LANG = 'en_US';
+
 /** Matches base.Company Name varchar size. */
 const ORGANIZATION_NAME_MAX_LEN = 100;
+
+/**
+ * Build the Name lang map for first-run setup: always seed en_US, and mirror into
+ * the setup UI language when it differs so Chinese input is not stored only under en_US.
+ */
+export function buildInitialSetupOrganizationNameMap(
+  name: string,
+  setupLang?: string | null,
+): Record<string, string> {
+  const trimmed = String(name ?? '').trim();
+  const map: Record<string, string> = { [ORGANIZATION_NAME_BASE_LANG]: trimmed };
+  const lang = String(setupLang ?? '').trim();
+  if (lang && lang !== ORGANIZATION_NAME_BASE_LANG) {
+    map[lang] = trimmed;
+  }
+  return map;
+}
+
+/**
+ * Pick a single organization name from a translated Name value (lang map or string).
+ * Prefer preferredLang, then en_US, then the first non-empty string value.
+ */
+export function pickOrganizationNameFromLangMap(
+  name: unknown,
+  preferredLang?: string | null,
+): string {
+  if (name == null) return '';
+  if (typeof name === 'string' || typeof name === 'number' || typeof name === 'boolean') {
+    return String(name);
+  }
+  if (typeof name !== 'object' || Array.isArray(name)) return '';
+  const map = name as Record<string, unknown>;
+  const prefer = String(preferredLang ?? '').trim();
+  if (prefer && Object.prototype.hasOwnProperty.call(map, prefer)) {
+    return map[prefer] == null ? '' : String(map[prefer]);
+  }
+  if (Object.prototype.hasOwnProperty.call(map, ORGANIZATION_NAME_BASE_LANG)) {
+    return map[ORGANIZATION_NAME_BASE_LANG] == null ? '' : String(map[ORGANIZATION_NAME_BASE_LANG]);
+  }
+  for (const value of Object.values(map)) {
+    if (value == null) continue;
+    const text = String(value).trim();
+    if (text) return String(value);
+  }
+  return '';
+}
 
 export type InitialSetupOrganization = {
   Name: string;
@@ -169,22 +218,26 @@ export async function getInitialSetupOptions(CompanyModel: CompanyCtor): Promise
   };
   const companyId = await resolveSetupCompanyId(CompanyModel);
   if (companyId) {
-    const company = (await CompanyModel.Browse(companyId, [
-      'Id',
-      'Name',
-      'CurrencyId',
-      'Timezone',
-      'CountryId',
-      'LanguageId',
-    ] as any)) as unknown as Record<string, unknown> | null;
+    // Prefetch the full Name lang map so defaults are not tied to accidental unwrap lang.
+    const company = (await withContext({ prefetch_langs: true }, () =>
+      CompanyModel.Browse(companyId, [
+        'Id',
+        'Name',
+        'CurrencyId',
+        'Timezone',
+        'CountryId',
+        'LanguageId',
+      ] as any)
+    )) as unknown as Record<string, unknown> | null;
     if (company) {
-      defaults.OrganizationName = String(company.Name || '');
+      const languageCode = languageCodeById.get(refId(company.LanguageId));
+      if (languageCode) defaults.LanguageCode = languageCode;
+      const preferredNameLang = String(getContextLang() || languageCode || ORGANIZATION_NAME_BASE_LANG).trim();
+      defaults.OrganizationName = pickOrganizationNameFromLangMap(company.Name, preferredNameLang);
       defaults.CurrencyCode = currencyCodeById.get(refId(company.CurrencyId)) || '';
       defaults.Timezone = String(company.Timezone || '');
       const countryCode = countryCodeById.get(refId(company.CountryId));
       if (countryCode) defaults.CountryCode = countryCode;
-      const languageCode = languageCodeById.get(refId(company.LanguageId));
-      if (languageCode) defaults.LanguageCode = languageCode;
     }
   }
 
@@ -278,9 +331,10 @@ export async function applyInitialSetup(CompanyModel: CompanyCtor, req: ApplyIni
     if (!org.currency.isActive) {
       await Currency.UpdateById(org.currency.id, { IsActive: true } as any, ['Id'] as any);
     }
-    // Replace mode drops seed translations (e.g. "Main Company" / "主公司") so every
-    // language falls back to the base value instead of resurfacing the placeholder.
-    const nameMap: Record<string, string> = { en_US: org.name };
+    // Replace mode drops seed placeholders. Seed en_US always; also write the setup
+    // UI language key so a Chinese org name is not stored only under en_US.
+    const setupLang = String(getContextLang() || ORGANIZATION_NAME_BASE_LANG).trim();
+    const nameMap = buildInitialSetupOrganizationNameMap(org.name, setupLang);
     await withContext({ translated_write_replace: true }, () =>
       CompanyModel.UpdateById(
         companyId,
