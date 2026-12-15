@@ -1,26 +1,18 @@
 # Business module Service API guidelines
 
 Part of [`module-dev`](../SKILL.md). House rules for `modules/*/service/**`
-(business modules; not core platform internals). **Authoritative on clean
-checkouts.**
+(business modules; not core platform internals). **This file is authoritative**
+for agents and clean checkouts — do not depend on draft notes outside
+`.agents/skills/`.
 
 **Before changing public static methods or request/response envelopes, read this
-reference.** Hard-cut execution is separate and may live only in local
-maintainer docs (see below).
-
-Optional long-form under gitignored `.dev/` (skip if absent; not in git):
-
-| Path | Read when (local only) |
-| --- | --- |
-| `.dev/docs/core/service/business_module_service_api_principles.md` | Extra author norms beyond this reference |
-| `.dev/docs/core/service/business_module_service_api_review20260920.md` | Context on current gaps vs Odoo |
-| `.dev/docs/core/service/business_module_service_api_hardcut_plan20260920.md` | No-compat migration waves (`PR-W1`…`PR-W5`) |
-| `.dev/docs/infra/cross_app_service_import_boundary_plan20260901.md` | Dial vs value-import across applications |
-| `.dev/docs/core/service/orm/basemodel-author-api-design.md` | CRUD / env axes on BaseModel |
+reference** (P1–P8, dial vs IMD, workers, review checklist).
 
 Related: [initdata](./initdata.md) for authz seed placement; do not confuse
 init-data ownership with Service RPC shape. Model field/IMD authoring:
-[model-and-imd](./model-and-imd.md).
+[model-and-imd](./model-and-imd.md). Platform BaseModel CRUD axes live in
+`modules/core/service/**` — domain modules consume them; do not restate core
+internals here.
 
 ## Motto
 
@@ -193,17 +185,22 @@ When reviewing a model or change, report:
 - **P1–P8 violations** — method / type names, severity (must-fix vs follow-up).
 - **Classification** — envelope action, CRUD-only, worker-private, or move-to-other-model.
 - **Identity story** — session vs wire; target-id ACL evidence.
-- **Migration** — if a hardcut is required, name the wave (or describe the step when
-  local hardcut docs are absent):
-  - `PR-W1` — workers off public RPC; identity from session; `auth.Token` not client-facing
-  - `PR-W2` — `auth.User` session verbs → single Req envelopes (+ Register result shape)
-  - `PR-W3` — task/meta/document/message envelopes, Schedule single write path, naming
-  - `PR-W4` — docs + core boundary helpers (`Normalized*` not exported)
-  - `PR-W5` — domain additions (UoM.Convert, Partner FindOrCreate/Lookup, LanguageId)
+- **Migration themes** — when a no-compat API hardcut is in scope, classify the
+  change under one of these themes (labels are for review notes only — not
+  source comments):
+  - Workers / cleaners off interactive RPC; identity from session; `auth.Token`
+    not a client session façade
+  - `auth.User` session verbs → single Req envelopes (+ Register result shape)
+  - task / meta / document / message envelopes; Schedule single write path;
+    Params/Result vs Req/Resp naming
+  - Boundary helpers only (`Normalized*` not exported from module entrypoints)
+  - Domain additions that still must obey P1–P8 (UoM.Convert, Partner
+    FindOrCreate/Lookup, LanguageId, …)
 
 ## Scope guardrails
 
 - Primary surface: `modules/*/service/models/**/*.ts` and exported service entrypoints.
-- Skip generated protobuf/clients unless the user asks to update call sites after a hardcut.
-- `modules/core/service/**` platform changes follow BaseModel / protobuf docs, not this
-  reference’s domain author checklist alone.
+- Skip generated protobuf/clients unless the user asks to update call sites after
+  an API hardcut.
+- `modules/core/service/**` platform changes follow BaseModel / protobuf
+  conventions in-tree — not this reference’s domain author checklist alone.

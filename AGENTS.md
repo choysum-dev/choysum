@@ -11,8 +11,9 @@ On-demand procedures and repository policies live under [`.agents/skills/`](.age
 | [`code-comment`](.agents/skills/code-comment/SKILL.md) | Reviewing or cleaning up source comments |
 | [`module-dev`](.agents/skills/module-dev/SKILL.md) | Creating or extending modules (layout, IMD, web resources, initdata, Service API, i18n/tests) |
 
-Optional maintainer long-form (principles / review / hardcut / related) may exist under
-gitignored `.dev/docs/…` — see [`module-dev` → `references/service-api.md`](.agents/skills/module-dev/references/service-api.md)’s local-only table; skip on clean clones.
+Module Service API / field / web review norms live under
+[`.agents/skills/module-dev/`](.agents/skills/module-dev/) only. Do not treat
+gitignored project draft trees as agent skill sources.
 
 ### Coverage-wave PRs (label `coverage`)
 
@@ -135,5 +136,5 @@ python3 scripts/ci/modules_npm_trust.py --module <name> --apply
 
 `--apply` opens a browser OTP for `npm trust` (classic bypass-2FA tokens cannot
 bind Trusted Publishing). Prerelease `0.0.0-*` packages publish with `--tag latest`.
-
-Design notes: `.dev/docs/infra/ci/modules_publish_oidc_plan.md`.
+Operational source of truth: `.github/workflows/modules-publish.yml` and
+`scripts/ci/modules_npm_trust.py`.

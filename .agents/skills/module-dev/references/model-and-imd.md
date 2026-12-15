@@ -223,7 +223,7 @@ Conventions:
 - **Test-only probe models** must not ship in `service/models/index.ts`
   product exports; import them from tests/fixtures only.
 - Source comments describe **current behavior** — no PR ids, roadmap §§, or
-  gitignored design-doc paths ([`code-comment`](../../code-comment/SKILL.md)).
+  draft-doc path citations ([`code-comment`](../../code-comment/SKILL.md)).
 
 ### Review output (backend behavior)
 
