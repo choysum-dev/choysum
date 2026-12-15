@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isInstallModeContext } from '@/core/service/api/authz';
+import { isServerTrustedPasswordWrite, readTrustedPasswordHashForCreate } from './_password_write_trust_context';
 import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
@@ -87,10 +88,7 @@ export type PreparedUserWriteValues = {
 /**
  * Prepare User Create values: install normalize, or Password → hash / unusable placeholder.
  */
-export type PrepareUserCreateOptions = {
-  /** Server-side hash (e.g. Register); never set from interactive Create RPC payloads. */
-  trustedPasswordHash?: string;
-};
+export type PrepareUserCreateOptions = Record<string, never>;
 
 export function prepareUserCreateWriteValues(
   value: Record<string, unknown> | null | undefined,
@@ -119,7 +117,7 @@ export function prepareUserCreateWriteValues(
     };
   }
 
-  const trustedHash = String(options?.trustedPasswordHash ?? '').trim();
+  const trustedHash = readTrustedPasswordHashForCreate();
   if (trustedHash.length > 0) {
     return {
       values: { ...next, HasUsablePassword: true },
@@ -140,10 +138,7 @@ export function prepareUserCreateWriteValues(
   };
 }
 
-export type PrepareUserUpdateOptions = {
-  /** Server path (setup / explicit internal write) that may persist Password or PasswordHash. */
-  trustPasswordWrite?: boolean;
-};
+export type PrepareUserUpdateOptions = Record<string, never>;
 
 /**
  * Interactive Update must not carry Password or PasswordHash.
@@ -153,7 +148,7 @@ export function assertUpdatePasswordSideChannelAllowed(
   value: Record<string, unknown> | null | undefined,
   options?: PrepareUserUpdateOptions,
 ): void {
-  const trust = Boolean(options?.trustPasswordWrite) || isInstallModeContext();
+  const trust = isServerTrustedPasswordWrite() || isInstallModeContext();
   if (trust || !value || typeof value !== 'object' || Array.isArray(value)) return;
   const password = value.Password;
   const hash = value.PasswordHash;
@@ -180,7 +175,7 @@ export function prepareUserUpdateWriteValues(
     return { values: {} };
   }
 
-  const trust = Boolean(options?.trustPasswordWrite) || shouldTrustInboundPasswordHash();
+  const trust = isServerTrustedPasswordWrite() || shouldTrustInboundPasswordHash();
   const next: Record<string, unknown> = { ...value };
   const password = next.Password;
   delete next.Password;

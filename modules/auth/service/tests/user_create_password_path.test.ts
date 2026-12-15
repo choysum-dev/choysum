@@ -170,24 +170,26 @@ test('User.Create: password path rejects CompanyId outside enabled companies', a
   });
 });
 
-test('User.Create: trustedPasswordHash internal bypasses client PasswordHash stripping', async () => {
+test('User.Create: server trusted hash bypasses client PasswordHash stripping', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();
     const username = uid('trust');
     const serverHash = '$2a$10$trusted.server.hash.fixture';
-    const created = (await User.Create(
-      {
-        Username: username,
-        Email: `${username}@example.com`,
-        PasswordHash: 'client-should-not-win',
-        FirstName: 'Trust',
-        LastName: 'Hash',
-        CompanyId: companyId,
-        CompanyIds: [companyId],
-        IsActive: true,
-      } as any,
-      ['Id', 'PasswordHash', 'HasUsablePassword'] as any,
-      { trustedPasswordHash: serverHash },
+    const { withTrustedPasswordHashForCreate } = await import('../models/user/_password_write_trust_context');
+    const created = (await withTrustedPasswordHashForCreate(serverHash, () =>
+      User.Create(
+        {
+          Username: username,
+          Email: `${username}@example.com`,
+          PasswordHash: 'client-should-not-win',
+          FirstName: 'Trust',
+          LastName: 'Hash',
+          CompanyId: companyId,
+          CompanyIds: [companyId],
+          IsActive: true,
+        } as any,
+        ['Id', 'PasswordHash', 'HasUsablePassword'] as any,
+      )
     )) as { Id?: string; PasswordHash?: string; HasUsablePassword?: boolean };
     const id = String(created.Id || '').trim();
     expect(id).toBeTruthy();

@@ -37,6 +37,9 @@ import {
   hashWirePassword,
   normalizeWirePassword,
 } from './_password_write';
+import {
+  withTrustedPasswordHashForCreate,
+} from './_password_write_trust_context';
 import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
 import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
@@ -607,11 +610,13 @@ export default class User extends AttachmentOwnerMixin {
     if (passwordHash) delete source.PasswordHash;
 
     const insert = async () => {
+      if (!isInstallModeContext()) {
+        User.assertCreatePayloadCompanyScope(source);
+      }
       // Install skips field rules, so one insert can include PasswordHash.
       if (!passwordHash || isInstallModeContext()) {
         return await super.Create(payload, returnFields);
       }
-      User.assertCreatePayloadCompanyScope(source);
       // PasswordHash is field-rule denied and notNull. Username is also notNull
       // and has no column default, so it shares this insert. Every other column
       // is written afterward without a field-rule bypass (field rules still apply).
@@ -674,10 +679,9 @@ export default class User extends AttachmentOwnerMixin {
   static async Create(
     value: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
-    internal?: { trustedPasswordHash?: string }
   ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
-    const prepared = prepareUserCreateWriteValues(raw, internal);
+    const prepared = prepareUserCreateWriteValues(raw);
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
@@ -709,10 +713,9 @@ export default class User extends AttachmentOwnerMixin {
     values: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
     options?: any,
-    internal?: { trustPasswordWrite?: boolean },
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
-    assertUpdatePasswordSideChannelAllowed(raw, internal);
+    assertUpdatePasswordSideChannelAllowed(raw);
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
@@ -744,7 +747,7 @@ export default class User extends AttachmentOwnerMixin {
         } else if (rows.length > 1) {
           const rest = { ...raw };
           delete rest.Password;
-          const preparedRest = prepareUserUpdateWriteValues(rest, undefined, internal);
+          const preparedRest = prepareUserUpdateWriteValues(rest);
           const identityRest = preparedRest.values as Record<string, unknown>;
           if (
             identityRest.Username !== undefined ||
@@ -779,7 +782,7 @@ export default class User extends AttachmentOwnerMixin {
       }
     }
 
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, internal);
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -823,16 +826,15 @@ export default class User extends AttachmentOwnerMixin {
     values: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
     options?: any,
-    internal?: { trustPasswordWrite?: boolean },
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
-    assertUpdatePasswordSideChannelAllowed(raw, internal);
+    assertUpdatePasswordSideChannelAllowed(raw);
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
     if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
       usernameHint = String(row?.Username ?? '').trim();
     }
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, internal);
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -951,7 +953,9 @@ export default class User extends AttachmentOwnerMixin {
 
     try {
       // Create the user record first so follow-up provisioning has a stable id.
-      const created = await this.Create({ ...userData }, undefined, { trustedPasswordHash: passwordHash });
+      const created = await withTrustedPasswordHashForCreate(passwordHash, () =>
+        this.Create({ ...userData })
+      );
 
       const userId = ensureCreatedUserIdOrThrow(created?.Id);
       await provisionRegisteredUserBaseline(userId, {

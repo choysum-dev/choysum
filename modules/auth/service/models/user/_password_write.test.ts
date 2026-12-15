@@ -55,11 +55,11 @@ test('prepareUserCreateWriteValues: placeholder when no password outside install
   expect(verifyPassword(clientTransportPasswordHash('anything', 'ccc'), got.passwordHashToWrite!)).toBe(false);
 });
 
-test('prepareUserCreateWriteValues: trustedPasswordHash used for Register without trusting client hash', () => {
+test('prepareUserCreateWriteValues: server trusted hash used for Register without trusting client hash', async () => {
   const serverHash = '$2a$10$registration.server.hash';
-  const got = prepareUserCreateWriteValues(
-    { Username: 'ada', PasswordHash: 'client-supplied' },
-    { trustedPasswordHash: serverHash },
+  const { withTrustedPasswordHashForCreate } = await import('./_password_write_trust_context');
+  const got = await withTrustedPasswordHashForCreate(serverHash, async () =>
+    prepareUserCreateWriteValues({ Username: 'ada', PasswordHash: 'client-supplied' }),
   );
   expect(got.passwordHashToWrite).toBe(serverHash);
   expect(got.values.PasswordHash).toBeUndefined();
@@ -126,15 +126,14 @@ test('prepareUserCreateWriteValues: Password side-channel hashes', () => {
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
-test('prepareUserUpdateWriteValues: Password only when the write is trusted', () => {
+test('prepareUserUpdateWriteValues: Password only when the write is trusted', async () => {
   const transport = clientTransportPasswordHash('secret1', 'ccc');
-  const got = prepareUserUpdateWriteValues(
-    {
+  const { withTrustPasswordWrite } = await import('./_password_write_trust_context');
+  const got = await withTrustPasswordWrite(async () =>
+    prepareUserUpdateWriteValues({
       Password: transport,
       FirstName: 'Ada',
-    },
-    undefined,
-    { trustPasswordWrite: true },
+    }),
   );
   expect(got.values.Password).toBeUndefined();
   expect(got.values.FirstName).toBe('Ada');
@@ -142,9 +141,12 @@ test('prepareUserUpdateWriteValues: Password only when the write is trusted', ()
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
-test('prepareUserUpdateWriteValues: plaintext password uses username hint for Login hash', () => {
+test('prepareUserUpdateWriteValues: plaintext password uses username hint for Login hash', async () => {
   const transport = clientTransportPasswordHash('secret1', 'ada');
-  const got = prepareUserUpdateWriteValues({ Password: 'secret1' }, 'ada', { trustPasswordWrite: true });
+  const { withTrustPasswordWrite } = await import('./_password_write_trust_context');
+  const got = await withTrustPasswordWrite(async () =>
+    prepareUserUpdateWriteValues({ Password: 'secret1' }, 'ada'),
+  );
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 

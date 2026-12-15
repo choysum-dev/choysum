@@ -17,6 +17,7 @@ import RoleFieldRule from './role_field_rule';
 import RoleUiResource from './role_ui_resource';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import type MetaUiResource from '@/meta/service/models/ui_resource';
+import { withRecordRuleBypass } from '@/core/service/orm/repository/authz/authz_runtime';
 import {
   applyAccessWriteTransformOnCreate,
   applyAccessWriteTransformOnUpdate,
@@ -448,7 +449,9 @@ function throwSystemRoleProtected(action: string): never {
 }
 
 function isSystemRoleFlag(value: unknown): boolean {
-  return value === true || value === 1 || value === 'true' || value === '1';
+  if (value === true || value === 1) return true;
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
 }
 
 async function assertNoSystemRolesMatched<C extends ModelCtor>(
@@ -457,7 +460,9 @@ async function assertNoSystemRolesMatched<C extends ModelCtor>(
   action: string,
   options?: SoftDeleteOptions
 ): Promise<void> {
-  const rows = await model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never });
+  const rows = await withRecordRuleBypass(() =>
+    model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never })
+  );
   if (rows.some(row => isSystemRoleFlag((row as { IsSystem?: unknown }).IsSystem))) {
     throwSystemRoleProtected(action);
   }
@@ -477,7 +482,9 @@ async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
   const touchesIsSystem = Object.prototype.hasOwnProperty.call(values, 'IsSystem');
   if (!touchesCode && !touchesIsSystem) return;
 
-  const rows = await model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never });
+  const rows = await withRecordRuleBypass(() =>
+    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never })
+  );
   for (const row of rows) {
     const current = row as { Code?: unknown; IsSystem?: unknown };
     if (!isSystemRoleFlag(current.IsSystem)) continue;
