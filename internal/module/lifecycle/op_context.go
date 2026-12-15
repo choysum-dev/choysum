@@ -14,6 +14,8 @@ import (
 type opContext struct {
 	withDemo bool
 	opid     string
+	// unitTestServiceEntryOverrides mirrors OperationOptions for the active install op.
+	unitTestServiceEntryOverrides map[string]string
 
 	fromVersion map[string]string
 

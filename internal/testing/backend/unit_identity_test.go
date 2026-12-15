@@ -588,9 +588,10 @@ func (r *recordingInstaller) Install(ctx context.Context, req lifecycle.InstallR
 }
 
 func TestInstallUnitAppModules(t *testing.T) {
+	modulesPath := t.TempDir()
 	t.Run("base_single_install", func(t *testing.T) {
 		inst := &recordingInstaller{}
-		if err := installUnitAppModules(context.Background(), inst, "base"); err != nil {
+		if err := installUnitAppModules(context.Background(), inst, "base", modulesPath); err != nil {
 			t.Fatalf("err=%v", err)
 		}
 		if len(inst.calls) != 1 || inst.calls[0].Name != "base" || !inst.calls[0].SkipWebShell {
@@ -599,7 +600,7 @@ func TestInstallUnitAppModules(t *testing.T) {
 	})
 	t.Run("auth_single_install", func(t *testing.T) {
 		inst := &recordingInstaller{}
-		if err := installUnitAppModules(context.Background(), inst, "auth"); err != nil {
+		if err := installUnitAppModules(context.Background(), inst, "auth", modulesPath); err != nil {
 			t.Fatalf("err=%v", err)
 		}
 		if len(inst.calls) != 1 || inst.calls[0].Name != "auth" || !inst.calls[0].SkipWebShell {
@@ -608,7 +609,7 @@ func TestInstallUnitAppModules(t *testing.T) {
 	})
 	t.Run("web_single_install", func(t *testing.T) {
 		inst := &recordingInstaller{}
-		if err := installUnitAppModules(context.Background(), inst, "web"); err != nil {
+		if err := installUnitAppModules(context.Background(), inst, "web", modulesPath); err != nil {
 			t.Fatalf("err=%v", err)
 		}
 		if len(inst.calls) != 1 || inst.calls[0].Name != "web" || !inst.calls[0].SkipWebShell {
@@ -617,7 +618,7 @@ func TestInstallUnitAppModules(t *testing.T) {
 	})
 	t.Run("document_single_install", func(t *testing.T) {
 		inst := &recordingInstaller{}
-		if err := installUnitAppModules(context.Background(), inst, "document"); err != nil {
+		if err := installUnitAppModules(context.Background(), inst, "document", modulesPath); err != nil {
 			t.Fatalf("err=%v", err)
 		}
 		if len(inst.calls) != 1 || inst.calls[0].Name != "document" || !inst.calls[0].SkipWebShell {
@@ -626,7 +627,7 @@ func TestInstallUnitAppModules(t *testing.T) {
 	})
 	t.Run("app_install_error", func(t *testing.T) {
 		inst := &recordingInstaller{err: errors.New("app install failed")}
-		err := installUnitAppModules(context.Background(), inst, "web")
+		err := installUnitAppModules(context.Background(), inst, "web", modulesPath)
 		if err == nil || !strings.Contains(err.Error(), "app install failed") {
 			t.Fatalf("err=%v", err)
 		}

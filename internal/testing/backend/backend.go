@@ -219,77 +219,6 @@ func fileExists(path string) bool {
 	return !st.IsDir()
 }
 
-// withUnitTestServiceEntryIfPresent temporarily points choysum.entryPoints.service at
-// service/unit_test_entry.ts when that file exists, so unit-test-only models are
-// migrated without polluting the product service/index.ts entry.
-func withUnitTestServiceEntryIfPresent(modulesPath, app string, fn func() error) error {
-	if fn == nil {
-		return nil
-	}
-	unitTestEntry := filepath.Join(modulesPath, app, "service", "unit_test_entry.ts")
-	if !fileExists(unitTestEntry) {
-		return fn()
-	}
-	pkgPath := filepath.Join(modulesPath, app, "package.json")
-	original, err := os.ReadFile(pkgPath)
-	if err != nil {
-		return xfmt.Errorf("read %s package.json: %w", app, err)
-	}
-	patched, err := patchPackageJSONServiceEntry(original, "./service/unit_test_entry.ts")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(pkgPath, patched, 0o644); err != nil {
-		return xfmt.Errorf("patch %s package.json for unit tests: %w", app, err)
-	}
-	defer func() { _ = os.WriteFile(pkgPath, original, 0o644) }()
-	return fn()
-}
-
-func patchPackageJSONServiceEntry(raw []byte, serviceEntry string) ([]byte, error) {
-	serviceEntry = strings.TrimSpace(serviceEntry)
-	if serviceEntry == "" {
-		return nil, xfmt.Errorf("service entry path is empty")
-	}
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, xfmt.Errorf("decode package.json: %w", err)
-	}
-	var choysum map[string]json.RawMessage
-	if existing, ok := doc["choysum"]; ok && len(existing) > 0 {
-		if err := json.Unmarshal(existing, &choysum); err != nil {
-			return nil, xfmt.Errorf("decode choysum meta: %w", err)
-		}
-	} else {
-		choysum = map[string]json.RawMessage{}
-	}
-	var entryPoints map[string]string
-	if existing, ok := choysum["entryPoints"]; ok && len(existing) > 0 {
-		if err := json.Unmarshal(existing, &entryPoints); err != nil {
-			return nil, xfmt.Errorf("decode entryPoints: %w", err)
-		}
-	} else {
-		entryPoints = map[string]string{}
-	}
-	entryPoints["service"] = serviceEntry
-	entryPointsJSON, err := json.Marshal(entryPoints)
-	if err != nil {
-		return nil, xfmt.Errorf("marshal entryPoints: %w", err)
-	}
-	choysum["entryPoints"] = entryPointsJSON
-	choysumJSON, err := json.Marshal(choysum)
-	if err != nil {
-		return nil, xfmt.Errorf("marshal choysum meta: %w", err)
-	}
-	doc["choysum"] = choysumJSON
-	out, err := json.MarshalIndent(doc, "", "  ")
-	if err != nil {
-		return nil, xfmt.Errorf("marshal package.json: %w", err)
-	}
-	out = append(out, '\n')
-	return out, nil
-}
-
 func dirExists(path string) bool {
 	if strings.TrimSpace(path) == "" {
 		return false
@@ -597,11 +526,15 @@ type unitAppInstaller interface {
 // shell for domain modules (SkipWebShell). Installing app "web" itself still
 // builds dist/web because web is in ModuleOrder. Backend suites that need UI
 // catalog rows seed MetaUiResource in the test (see auth permission_state).
-func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app string) error {
-	return installer.Install(ctx, lifecycle.InstallRequest{
+func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app string, modulesPath string) error {
+	req := lifecycle.InstallRequest{
 		Name:         app,
 		SkipWebShell: true,
-	})
+	}
+	if fileExists(filepath.Join(modulesPath, app, "service", "unit_test_entry.ts")) {
+		req.UnitTestServiceEntryRel = "service/unit_test_entry.ts"
+	}
+	return installer.Install(ctx, req)
 }
 
 // jsContextWithUnitTestIdentity seeds bootstrap admin into JsRequest.Context when auth is installed.
@@ -722,9 +655,7 @@ func RunOneAppBackendTests(
 		// Auth backend tests rely on meta gRPC services (Model/Application).
 		// Web backend tests need meta for FieldDefault/AppSetting and authz ModelData seeds.
 		modulesPath := runtimeOptionsFromScope(testScope).modulesPath
-		if err := withUnitTestServiceEntryIfPresent(modulesPath, app, func() error {
-			return installUnitAppModules(ctx, moduleLifecycle, app)
-		}); err != nil {
+		if err := installUnitAppModules(ctx, moduleLifecycle, app, modulesPath); err != nil {
 			return false, err
 		}
 

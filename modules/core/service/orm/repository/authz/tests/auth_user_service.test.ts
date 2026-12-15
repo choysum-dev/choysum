@@ -159,6 +159,37 @@ test('auth user service GetRecordRuleCondition uses grpc when local pool misses'
   }
 });
 
+test('auth user service GetRecordRuleCondition logs and rethrows grpc unary failures', async () => {
+  const key = '$choysum';
+  const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
+  const previous = (globalThis as any)[key];
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue(undefined);
+
+  (globalThis as any)[key] = {
+    grpc: {
+      unary: async () => {
+        throw new Error('dial GetRecordRuleCondition failed');
+      },
+    },
+  };
+
+  try {
+    let err: unknown;
+    try {
+      await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+    expect(String((err as Error)?.message || err)).toMatch(/dial GetRecordRuleCondition failed/);
+  } finally {
+    if (hadOwn) (globalThis as any)[key] = previous;
+    else delete (globalThis as any)[key];
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
 test('auth user service methods build grpc request payloads via server bridge', async () => {
   const key = '$choysum';
   const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);

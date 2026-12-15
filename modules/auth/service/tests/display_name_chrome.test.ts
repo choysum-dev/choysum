@@ -213,3 +213,58 @@ test('auth chrome DisplayName: Session and Token titles include username segment
     expect(String((tokenRow as any).DisplayName || '')).toContain('access');
   });
 });
+
+test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () => {
+  const root: any = (globalThis as any).$choysum;
+  if (!root?.request?.context) {
+    throw new Error('mode validation tests require QuickJS request context');
+  }
+  allowAuthzWrites(root.request.context);
+
+  const role = (await Role.Create(
+    {
+      Name: uid('ModeRole'),
+      Code: uid('mode_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
+      Description: 'mode validation',
+      IsActive: true,
+      IsSystem: false,
+    } as any,
+    ['Id'] as any,
+  )) as { Id?: string };
+  const roleId = String(role.Id || '').trim();
+
+  let methodErr: unknown;
+  try {
+    await RoleMethodAccess.Create(
+      {
+        RoleId: { Id: roleId } as any,
+        MetaServiceId: null,
+        MetaModelId: null,
+        MetaApplicationId: null,
+        Mode: 'maybe',
+      } as any,
+      ['Id'] as any,
+    );
+  } catch (e) {
+    methodErr = e;
+  }
+  expect(methodErr).toBeTruthy();
+  expect(String((methodErr as { message?: string }).message || '')).toMatch(/allow or deny/i);
+
+  let uiErr: unknown;
+  try {
+    await RoleUiResource.Create(
+      {
+        RoleId: { Id: roleId } as any,
+        MetaUiResourceId: null,
+        MetaApplicationId: null,
+        Mode: 'maybe',
+      } as any,
+      ['Id'] as any,
+    );
+  } catch (e) {
+    uiErr = e;
+  }
+  expect(uiErr).toBeTruthy();
+  expect(String((uiErr as { message?: string }).message || '')).toMatch(/allow' or 'deny'/i);
+});

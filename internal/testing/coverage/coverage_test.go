@@ -328,13 +328,7 @@ func TestInstrumentDistBundlePureGo(t *testing.T) {
 			t.Fatalf("InstrumentDistBundle(app layout): %v", err)
 		}
 		assertInstrumentedJS(t, appIndex)
-		rawTests, err := os.ReadFile(appTests)
-		if err != nil {
-			t.Fatalf("ReadFile app tests: %v", err)
-		}
-		if strings.Contains(string(rawTests), "__coverage__") {
-			t.Fatalf("expected tests.js to remain uninstrumented")
-		}
+		assertInstrumentedJS(t, appTests)
 
 		if err := os.Remove(appIndex); err != nil {
 			t.Fatalf("Remove app index: %v", err)

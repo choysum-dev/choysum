@@ -1485,7 +1485,11 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 
 		runtimeOpts := m.resolvedRuntimeOptions()
 		opCtx := newOpContext()
-		opCtx.withDemo = OperationOptionsFromContext(ctx).WithDemo
+		installOp := OperationOptionsFromContext(ctx)
+		opCtx.withDemo = installOp.WithDemo
+		if len(installOp.UnitTestServiceEntryOverrides) > 0 {
+			opCtx.unitTestServiceEntryOverrides = installOp.UnitTestServiceEntryOverrides
+		}
 		opCtx.opid = opid
 		stageCtx := staging.WithTmpRoot(ctx, runtimeOpts.tmpPath)
 		generatedAPIRoot, err := m.resolveGeneratedAPIRoot()

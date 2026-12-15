@@ -143,6 +143,33 @@ test('RoleInheritance: Update rejects self when only ParentRoleId is patched to 
   });
 });
 
+test('RoleInheritance: UpdateById allows rewriting both sides to distinct roles', async () => {
+  resetRequestContext();
+  await withPermissionGraphBypass(async () => {
+    allowAuthzWrites();
+    const parent = await createRole('INH_OK_P');
+    const child = await createRole('INH_OK_C');
+    const other = await createRole('INH_OK_O');
+    const edge = await RoleInheritance.Create(
+      {
+        ParentRoleId: { Id: parent } as any,
+        ChildRoleId: { Id: child } as any,
+      } as any,
+      ['Id'] as any,
+    );
+    const edgeId = String((edge as any)?.Id || '').trim();
+    const updated = await RoleInheritance.UpdateById(
+      edgeId,
+      {
+        ParentRoleId: { Id: other } as any,
+        ChildRoleId: { Id: child } as any,
+      } as any,
+      ['Id', 'ParentRoleId', 'ChildRoleId'] as any,
+    );
+    expect(String((updated as any)?.Id || '').trim()).toBe(edgeId);
+  });
+});
+
 test('RoleInheritance: UpdateById rejects self when only ChildRoleId is patched to match ParentRoleId', async () => {
   resetRequestContext();
   await withPermissionGraphBypass(async () => {

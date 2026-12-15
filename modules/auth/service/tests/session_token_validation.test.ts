@@ -126,6 +126,46 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
   });
 });
 
+test('Session: UpdateById normalizes allowlisted Status', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const row = await Session.Create(
+      {
+        UserId: { Id: userId } as any,
+        AccessTokenId: uid('jti_upd'),
+        Status: 'active',
+        DeviceInfo: 'test',
+        IpAddress: '127.0.0.1',
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id'] as any,
+    );
+    const sessionId = String((row as any)?.Id || '').trim();
+    const updated = await Session.UpdateById(sessionId, { Status: '  revoked  ' } as any, ['Id', 'Status'] as any);
+    expect((updated as any)?.Status).toBe('revoked');
+  });
+});
+
+test('Token: UpdateById normalizes allowlisted TokenType', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const row = await Token.Create(
+      {
+        UserId: { Id: userId } as any,
+        TokenId: uid('tok_upd'),
+        TokenType: 'access',
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id'] as any,
+    );
+    const tokenId = String((row as any)?.Id || '').trim();
+    const updated = await Token.UpdateById(tokenId, { TokenType: ' refresh ' } as any, ['Id', 'TokenType'] as any);
+    expect((updated as any)?.TokenType).toBe('refresh');
+  });
+});
+
 test('Token: CreateMany and Update accept allowlisted TokenType values', async () => {
   await withPermissionGraphBypass(async () => {
     const userId = await seedUserId();
