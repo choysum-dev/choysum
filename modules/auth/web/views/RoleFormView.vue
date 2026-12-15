@@ -144,7 +144,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mb-3 text-sm leading-relaxed text-foreground/70">
             {{
               _t(
-                'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access.'
+                'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access.'
               )
             }}
           </p>

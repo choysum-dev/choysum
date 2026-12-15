@@ -2597,7 +2597,7 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
-msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
+msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access."
 msgstr ""
 
 #: web/views/role_actions.ts:10

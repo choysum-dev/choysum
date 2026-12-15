@@ -1579,7 +1579,7 @@ msgstr "字段默认值"
 #: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
 msgid "Fields"
-msgstr "字段
+msgstr "字段"
 
 #: web/menu/menus.ts:95
 msgctxt "web/menu/menus"
@@ -1589,7 +1589,7 @@ msgstr "登录会话"
 #: web/menu/menus.ts:83
 msgctxt "web/menu/menus"
 msgid "Methods"
-msgstr "方法
+msgstr "方法"
 
 #: web/menu/menus.ts:25
 msgctxt "web/menu/menus"
@@ -1604,7 +1604,7 @@ msgstr "属性定义"
 #: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
 msgid "Records"
-msgstr "记录
+msgstr "记录"
 
 #: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
@@ -1619,7 +1619,7 @@ msgstr "翻译"
 #: web/menu/menus.ts:88
 msgctxt "web/menu/menus"
 msgid "UI Resources"
-msgstr "UI 资源
+msgstr "UI 资源"
 
 #: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
@@ -1869,7 +1869,7 @@ msgstr "和"
 #: web/pages/RoleFieldRuleList.vue:10
 msgctxt "web/pages/RoleFieldRuleList"
 msgid "Fields"
-msgstr "字段
+msgstr "字段"
 
 #: web/pages/RoleList.vue:10
 msgctxt "web/pages/RoleList"
@@ -1879,17 +1879,17 @@ msgstr "角色"
 #: web/pages/RoleMethodAccessList.vue:10
 msgctxt "web/pages/RoleMethodAccessList"
 msgid "Methods"
-msgstr "方法
+msgstr "方法"
 
 #: web/pages/RoleRecordRuleList.vue:10
 msgctxt "web/pages/RoleRecordRuleList"
 msgid "Records"
-msgstr "记录
+msgstr "记录"
 
 #: web/pages/RoleUiResourceList.vue:10
 msgctxt "web/pages/RoleUiResourceList"
 msgid "UI Resources"
-msgstr "UI 资源
+msgstr "UI 资源"
 
 #: web/pages/SessionList.vue:10
 msgctxt "web/pages/SessionList"
@@ -2214,7 +2214,7 @@ msgstr "用户名"
 #: web/route/routes.ts:163
 msgctxt "web/route/routes"
 msgid "Access Token"
-msgstr "\"访问令牌"
+msgstr "访问令牌"
 
 #: web/route/routes.ts:148
 msgctxt "web/route/routes"
@@ -2224,27 +2224,27 @@ msgstr "访问令牌"
 #: web/route/routes.ts:172
 msgctxt "web/route/routes"
 msgid "Create Access Token"
-msgstr "\"创建访问令牌"
+msgstr "创建访问令牌"
 
 #: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Field"
-msgstr "创建字段
+msgstr "创建字段"
 
 #: web/route/routes.ts:137
 msgctxt "web/route/routes"
 msgid "Create Login Session"
-msgstr "\"创建登录会话"
+msgstr "创建登录会话"
 
 #: web/route/routes.ts:335
 msgctxt "web/route/routes"
 msgid "Create Method"
-msgstr "创建方法
+msgstr "创建方法"
 
 #: web/route/routes.ts:243
 msgctxt "web/route/routes"
 msgid "Create Record"
-msgstr "创建记录
+msgstr "创建记录"
 
 #: web/route/routes.ts:110
 msgctxt "web/route/routes"
@@ -2254,7 +2254,7 @@ msgstr "新建角色"
 #: web/route/routes.ts:381
 msgctxt "web/route/routes"
 msgid "Create UI Resource"
-msgstr "创建 UI 资源
+msgstr "创建 UI 资源"
 
 #: web/route/routes.ts:81
 msgctxt "web/route/routes"
@@ -2264,7 +2264,7 @@ msgstr "新建用户"
 #: web/route/routes.ts:274
 msgctxt "web/route/routes"
 msgid "Field"
-msgstr "字段
+msgstr "字段"
 
 #: web/route/routes.ts:415
 msgctxt "web/route/routes"
@@ -2274,7 +2274,7 @@ msgstr "字段默认值"
 #: web/route/routes.ts:259
 msgctxt "web/route/routes"
 msgid "Fields"
-msgstr "字段
+msgstr "字段"
 
 #: web/route/routes.ts:34
 msgctxt "web/route/routes"
@@ -2289,7 +2289,7 @@ msgstr "登录"
 #: web/route/routes.ts:128
 msgctxt "web/route/routes"
 msgid "Login Session"
-msgstr "\"登录会话"
+msgstr "登录会话"
 
 #: web/route/routes.ts:119
 msgctxt "web/route/routes"
@@ -2304,12 +2304,12 @@ msgstr "退出登录"
 #: web/route/routes.ts:320
 msgctxt "web/route/routes"
 msgid "Method"
-msgstr "方法
+msgstr "方法"
 
 #: web/route/routes.ts:305
 msgctxt "web/route/routes"
 msgid "Methods"
-msgstr "方法
+msgstr "方法"
 
 #: web/route/routes.ts:424
 msgctxt "web/route/routes"
@@ -2324,12 +2324,12 @@ msgstr "属性定义"
 #: web/route/routes.ts:228
 msgctxt "web/route/routes"
 msgid "Record"
-msgstr "记录
+msgstr "记录"
 
 #: web/route/routes.ts:213
 msgctxt "web/route/routes"
 msgid "Records"
-msgstr "记录
+msgstr "记录"
 
 #: web/route/routes.ts:440
 msgctxt "web/route/routes"
@@ -2339,7 +2339,7 @@ msgstr "注册"
 #: web/route/routes.ts:101
 msgctxt "web/route/routes"
 msgid "Role"
-msgstr "\"角色"
+msgstr "角色"
 
 #: web/route/routes.ts:92
 msgctxt "web/route/routes"
@@ -2364,17 +2364,17 @@ msgstr "翻译"
 #: web/route/routes.ts:366
 msgctxt "web/route/routes"
 msgid "UI Resource"
-msgstr "UI 资源
+msgstr "UI 资源"
 
 #: web/route/routes.ts:351
 msgctxt "web/route/routes"
 msgid "UI Resources"
-msgstr "UI 资源
+msgstr "UI 资源"
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
 msgid "User"
-msgstr "\"用户"
+msgstr "用户"
 
 #: web/route/routes.ts:63
 msgctxt "web/route/routes"
@@ -2489,12 +2489,12 @@ msgstr "切换公司范围返回了无效响应"
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Copy Field"
-msgstr "复制字段
+msgstr "复制字段"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Create Field"
-msgstr "创建字段
+msgstr "创建字段"
 
 #: web/views/RoleFieldRuleFormView.vue:10
 msgctxt "web/views/RoleFieldRuleFormView"
@@ -2504,17 +2504,17 @@ msgstr "跨角色字段规则编辑"
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Delete Field"
-msgstr "删除字段
+msgstr "删除字段"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Edit Field"
-msgstr "编辑字段
+msgstr "编辑字段"
 
 #: web/views/role_field_rule_actions.ts:11
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field"
-msgstr "字段
+msgstr "字段"
 
 #: web/views/RoleFieldRuleFormView.vue:8
 msgctxt "web/views/RoleFieldRuleFormView"
@@ -2553,8 +2553,8 @@ msgstr "点击节点标签可查看 Requires → 派生 RPC（勾选框仍控制
 
 #: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
-msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
-msgstr "在 deny-default 下配置记录/字段/RPC 授权。UI 资源树不会派生 Record/Field 规则；高级模式是数据权与方法权的主配置面。"
+msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access."
+msgstr "在默认拒绝策略下配置记录/字段/RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2569,7 +2569,7 @@ msgstr "新建角色"
 #: web/views/RoleFormView.vue:103
 msgctxt "web/views/RoleFormView"
 msgid "Data rules"
-msgstr "\"数据规则"
+msgstr "数据规则"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2709,12 +2709,12 @@ msgstr "没有 matching grant 时，记录不可见或不可写（deny-default�
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Copy Method"
-msgstr "复制方法
+msgstr "复制方法"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Create Method"
-msgstr "创建方法
+msgstr "创建方法"
 
 #: web/views/RoleMethodAccessFormView.vue:10
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -2724,17 +2724,17 @@ msgstr "跨角色方法访问编辑"
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Delete Method"
-msgstr "删除方法
+msgstr "删除方法"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Edit Method"
-msgstr "编辑方法
+msgstr "编辑方法"
 
 #: web/views/role_method_access_actions.ts:11
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method"
-msgstr "方法
+msgstr "方法"
 
 #: web/views/RoleMethodAccessFormView.vue:8
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -2779,27 +2779,27 @@ msgstr "面向全体用户的宽开授权"
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Copy Record"
-msgstr "复制记录
+msgstr "复制记录"
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Create Record"
-msgstr "创建记录
+msgstr "创建记录"
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Delete Record"
-msgstr "删除记录
+msgstr "删除记录"
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Edit Record"
-msgstr "编辑记录
+msgstr "编辑记录"
 
 #: web/views/role_record_rule_actions.ts:11
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Record"
-msgstr "记录
+msgstr "记录"
 
 #: web/views/RoleRecordRuleFormView.vue:8
 msgctxt "web/views/RoleRecordRuleFormView"
@@ -2819,12 +2819,12 @@ msgstr "系统"
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Copy UI Resource"
-msgstr "复制 UI 资源
+msgstr "复制 UI 资源"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Create UI Resource"
-msgstr "创建 UI 资源
+msgstr "创建 UI 资源"
 
 #: web/views/RoleUiResourceFormView.vue:10
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2834,12 +2834,12 @@ msgstr "跨角色 UI 资源授权编辑"
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Delete UI Resource"
-msgstr "删除 UI 资源
+msgstr "删除 UI 资源"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Edit UI Resource"
-msgstr "编辑 UI 资源
+msgstr "编辑 UI 资源"
 
 #: web/views/RoleUiResourceFormView.vue:13
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2859,7 +2859,7 @@ msgstr "系统"
 #: web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource"
-msgstr "UI 资源
+msgstr "UI 资源"
 
 #: web/views/RoleUiResourceFormView.vue:8
 msgctxt "web/views/RoleUiResourceFormView"
@@ -2869,22 +2869,22 @@ msgstr "UI 资源访问"
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Create Login Session"
-msgstr "\"创建登录会话"
+msgstr "创建登录会话"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
-msgstr "\"删除登录会话"
+msgstr "删除登录会话"
 
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Edit Login Session"
-msgstr "\"编辑登录会话"
+msgstr "编辑登录会话"
 
 #: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Login Session"
-msgstr "\"登录会话"
+msgstr "登录会话"
 
 #: web/views/SessionFormView.vue:6
 msgctxt "web/views/SessionFormView"
@@ -2904,12 +2904,12 @@ msgstr "系统"
 #: web/views/TokenChartView.vue:45
 msgctxt "web/views/TokenChartView"
 msgid "Board"
-msgstr "\"看板"
+msgstr "看板"
 
 #: web/views/TokenChartView.vue:46
 msgctxt "web/views/TokenChartView"
 msgid "Chart"
-msgstr "\"图表"
+msgstr "图表"
 
 #: web/views/TokenChartView.vue:41
 msgctxt "web/views/TokenChartView"
@@ -2924,7 +2924,7 @@ msgstr "图表加载失败"
 #: web/views/TokenChartView.vue:44
 msgctxt "web/views/TokenChartView"
 msgid "List"
-msgstr "\"列表"
+msgstr "列表"
 
 #: web/views/TokenChartView.vue:11
 msgctxt "web/views/TokenChartView"
@@ -2949,22 +2949,22 @@ msgstr "视图切换"
 #: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
 msgid "Access Token"
-msgstr "\"访问令牌"
+msgstr "访问令牌"
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Create Access Token"
-msgstr "\"创建访问令牌"
+msgstr "创建访问令牌"
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
-msgstr "\"删除访问令牌"
+msgstr "删除访问令牌"
 
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
-msgstr "\"编辑访问令牌"
+msgstr "编辑访问令牌"
 
 #: web/views/TokenFormView.vue:6
 msgctxt "web/views/TokenFormView"
@@ -2994,12 +2994,12 @@ msgstr "全部"
 #: web/views/TokenKanbanView.vue:49
 msgctxt "web/views/TokenKanbanView"
 msgid "Board"
-msgstr "\"看板"
+msgstr "看板"
 
 #: web/views/TokenKanbanView.vue:50
 msgctxt "web/views/TokenKanbanView"
 msgid "Chart"
-msgstr "\"图表"
+msgstr "图表"
 
 #: web/views/TokenKanbanView.vue:31
 msgctxt "web/views/TokenKanbanView"
@@ -3019,7 +3019,7 @@ msgstr "加载更多令牌失败"
 #: web/views/TokenKanbanView.vue:48
 msgctxt "web/views/TokenKanbanView"
 msgid "List"
-msgstr "\"列表"
+msgstr "列表"
 
 #: web/views/TokenKanbanView.vue:89
 msgctxt "web/views/TokenKanbanView"
@@ -3059,17 +3059,17 @@ msgstr "视图切换"
 #: web/views/TokenListView.vue:41
 msgctxt "web/views/TokenListView"
 msgid "Board"
-msgstr "\"看板"
+msgstr "看板"
 
 #: web/views/TokenListView.vue:42
 msgctxt "web/views/TokenListView"
 msgid "Chart"
-msgstr "\"图表"
+msgstr "图表"
 
 #: web/views/TokenListView.vue:40
 msgctxt "web/views/TokenListView"
 msgid "List"
-msgstr "\"列表"
+msgstr "列表"
 
 #: web/views/TokenListView.vue:5
 msgctxt "web/views/TokenListView"
@@ -3079,7 +3079,7 @@ msgstr "视图切换"
 #: web/views/UserFormView.vue:107
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
-msgstr "\"访问令牌"
+msgstr "访问令牌"
 
 #: web/views/UserFormView.vue:11
 msgctxt "web/views/UserFormView"
@@ -3184,7 +3184,7 @@ msgstr "用户"
 #: web/views/token_search_defaults.ts:12
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
 msgid "Not Revoked"
-msgstr "\"未吊销"
+msgstr "未吊销"
 
 #~ msgid "Sample records for evaluation. You can also load them later from Modules."
 #~ msgstr "试用样例记录；也可稍后在「模块」中加载。"
@@ -3674,6 +3674,10 @@ msgstr "\"未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Basic Information"
 #~ msgstr "基本信息"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
+#~ msgstr "在 deny-default 下配置记录/字段/RPC 授权。UI 资源树不会派生 Record/Field 规则；高级模式是数据权与方法权的主配置面。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Related Data"

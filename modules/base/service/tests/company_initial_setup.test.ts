@@ -104,6 +104,22 @@ test('pickOrganizationNameFromLangMap: prefers requested lang then en_US', () =>
   expect(pickOrganizationNameFromLangMap('plain', 'zh_CN')).toBe('plain');
 });
 
+test('pickOrganizationNameFromLangMap: nullish inputs and lang-map fallbacks', () => {
+  expect(pickOrganizationNameFromLangMap(null)).toBe('');
+  expect(pickOrganizationNameFromLangMap(undefined)).toBe('');
+  expect(pickOrganizationNameFromLangMap([])).toBe('');
+  expect(pickOrganizationNameFromLangMap({ zh_CN: '仅中文' }, 'en_US')).toBe('仅中文');
+  expect(pickOrganizationNameFromLangMap({ zh_CN: null }, 'zh_CN')).toBe('');
+  expect(pickOrganizationNameFromLangMap({ en_US: null }, 'fr_FR')).toBe('');
+  expect(pickOrganizationNameFromLangMap({ a: '  ', b: 'Fallback' }, 'fr_FR')).toBe('Fallback');
+  expect(pickOrganizationNameFromLangMap({ a: '', b: '' }, 'fr_FR')).toBe('');
+});
+
+test('buildInitialSetupOrganizationNameMap: omits mirror when setup lang empty or en_US', () => {
+  expect(buildInitialSetupOrganizationNameMap('Org', null)).toEqual({ en_US: 'Org' });
+  expect(buildInitialSetupOrganizationNameMap('Org', '')).toEqual({ en_US: 'Org' });
+});
+
 test('listSetupTimezones: offset labels follow DST and sort by offset then name', () => {
   const winter = listSetupTimezones(new Date('2026-01-15T12:00:00Z'));
   const summer = listSetupTimezones(new Date('2026-07-15T12:00:00Z'));
