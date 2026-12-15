@@ -10,6 +10,15 @@ test('beginUserCreateFinishCompanySkip: undefined request is a no-op', () => {
   release();
 });
 
+test('beginUserCreateFinishCompanySkip: restores empty req after outer release', () => {
+  const req: Record<string, unknown> = {};
+  const release = beginUserCreateFinishCompanySkip(req);
+  expect(req.companyMode).toBe('skip');
+  release();
+  expect(Object.prototype.hasOwnProperty.call(req, 'companyMode')).toBe(false);
+  expect(Object.prototype.hasOwnProperty.call(req, '__userCreateFinishCompanySkipDepth')).toBe(false);
+});
+
 test('beginUserCreateFinishCompanySkip: nested depth decrements before restoring companyMode', () => {
   const req: Record<string, unknown> = { companyMode: 'default' };
   const releaseOuter = beginUserCreateFinishCompanySkip(req);
