@@ -27,9 +27,9 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
 
     <ChoyVarcharField prop="UserId.Username" :store="store" />
-    <ChoyVarcharField prop="TokenType" :store="store" />
+    <ChoySelectionField prop="TokenType" :store="store" />
     <ChoyDatetimeField prop="ExpiresAt" mode="datetime" :store="store" />
-    <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
+    <ChoyBooleanField :store="store" prop="Revoked" widget="checkbox" :readonly="true" />
     <ChoyDatetimeField prop="RevokedAt" mode="datetime" :store="store" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
@@ -43,11 +43,13 @@ import type Token from '@/auth/service/models/token';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { tokenCollectionActionIds } from './token_actions';
+import { ensureTokenDefaultFilters } from './token_search_defaults';
 import {
   ChoyBooleanField,
   ChoyDatetimeField,
   ChoyListView,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
@@ -67,13 +69,14 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'TokenListView');
+ensureTokenDefaultFilters(store, _t);
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const showHeader = props.showHeader;
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'list', label: _t('List View') },
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'chart', label: _t('Chart View') },
+  { value: 'list', label: _t('List') },
+  { value: 'kanban', label: _t('Board') },
+  { value: 'chart', label: _t('Chart') },
 ]);
 
 

@@ -23,7 +23,7 @@ import type Role from '@/auth/service/models/role';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleList' });
-const pageTitle = _t('Role List');
+const pageTitle = _t('Roles');
 
 const roleStore = createModelStore<typeof Role>('auth.Role', {
   storeId: 'Role_List',

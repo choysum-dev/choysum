@@ -81,7 +81,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mb-3 text-sm leading-relaxed text-foreground/70">
             {{
               _t(
-                'Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only.'
+                'Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Data rules → UI Resource Details is a manual bypass only.'
               )
             }}
           </p>
@@ -140,11 +140,11 @@ SPDX-License-Identifier: Apache-2.0
           </div>
         </ChoyTab>
 
-        <ChoyTab :label="_t('Advanced Mode')" value="advanced">
+        <ChoyTab :label="_t('Data rules')" value="advanced">
           <p class="mb-3 text-sm leading-relaxed text-foreground/70">
             {{
               _t(
-                'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access.'
+                'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access.'
               )
             }}
           </p>

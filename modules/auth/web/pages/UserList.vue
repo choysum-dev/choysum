@@ -23,7 +23,7 @@ import type User from '@/auth/service/models/user/user';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/UserList' });
-const pageTitle = _t('User List');
+const pageTitle = _t('Users');
 
 const userStore = createModelStore<typeof User>('auth.User', {
   storeId: 'User_List',

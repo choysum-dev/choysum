@@ -23,7 +23,7 @@ import type Session from '@/auth/service/models/session';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/SessionList' });
-const pageTitle = _t('Session List');
+const pageTitle = _t('Login Sessions');
 
 const sessionStore = createModelStore<typeof Session>('auth.Session', {
   storeId: 'Session_List',

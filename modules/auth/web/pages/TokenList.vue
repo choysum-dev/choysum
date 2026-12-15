@@ -18,7 +18,7 @@ import type Token from '@/auth/service/models/token';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/TokenList' });
-const pageTitle = _t('Token List');
+const pageTitle = _t('Access Tokens');
 
 // Reuse the shared list/kanban store id so both views keep one cache.
 const tokenStore = createModelStore<typeof Token>('auth.Token', {

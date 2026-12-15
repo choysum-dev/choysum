@@ -4,7 +4,11 @@
 import Company from '@/base/service/models/company';
 import Country from '@/base/service/models/country';
 import Currency from '@/base/service/models/currency';
-import { listSetupTimezones } from '@/base/service/models/_company_initial_setup';
+import {
+  buildInitialSetupOrganizationNameMap,
+  listSetupTimezones,
+  pickOrganizationNameFromLangMap,
+} from '@/base/service/models/_company_initial_setup';
 import { ChoysumError } from '@/core/service/error';
 import { withContext } from '@/core/service/api/context';
 import { companyCode8, countryCode8, currencyCode3, uid } from './_helpers';
@@ -77,6 +81,46 @@ test('GetInitialSetupOptions: fixed shape, inactive currencies listed, inactive 
   expect(resp.Defaults.OrganizationName === '').toBe(false);
 });
 
+test('GetInitialSetupOptions: OrganizationName follows setup UI lang from seed map', async () => {
+  const zh = await withContext({ lang: 'zh_CN' }, () => Company.GetInitialSetupOptions({}));
+  const en = await withContext({ lang: 'en_US' }, () => Company.GetInitialSetupOptions({}));
+  expect(zh.Defaults.OrganizationName).toBe('主公司');
+  expect(en.Defaults.OrganizationName).toBe('Main Company');
+});
+
+test('buildInitialSetupOrganizationNameMap: seeds en_US and mirrors setup lang', () => {
+  expect(buildInitialSetupOrganizationNameMap('Acme', 'en_US')).toEqual({ en_US: 'Acme' });
+  expect(buildInitialSetupOrganizationNameMap('  主公司  ', 'zh_CN')).toEqual({
+    en_US: '主公司',
+    zh_CN: '主公司',
+  });
+});
+
+test('pickOrganizationNameFromLangMap: prefers requested lang then en_US', () => {
+  const map = { en_US: 'Main Company', zh_CN: '主公司' };
+  expect(pickOrganizationNameFromLangMap(map, 'zh_CN')).toBe('主公司');
+  expect(pickOrganizationNameFromLangMap(map, 'en_US')).toBe('Main Company');
+  expect(pickOrganizationNameFromLangMap(map, 'fr_FR')).toBe('Main Company');
+  expect(pickOrganizationNameFromLangMap('plain', 'zh_CN')).toBe('plain');
+});
+
+test('pickOrganizationNameFromLangMap: nullish inputs and lang-map fallbacks', () => {
+  expect(pickOrganizationNameFromLangMap(null)).toBe('');
+  expect(pickOrganizationNameFromLangMap(undefined)).toBe('');
+  expect(pickOrganizationNameFromLangMap([])).toBe('');
+  expect(pickOrganizationNameFromLangMap({ zh_CN: '仅中文' }, 'en_US')).toBe('仅中文');
+  expect(pickOrganizationNameFromLangMap({ zh_CN: null }, 'zh_CN')).toBe('');
+  expect(pickOrganizationNameFromLangMap({ en_US: null }, 'fr_FR')).toBe('');
+  expect(pickOrganizationNameFromLangMap({ a: '  ', b: 'Fallback' }, 'fr_FR')).toBe('Fallback');
+  expect(pickOrganizationNameFromLangMap({ a: '', b: '' }, 'fr_FR')).toBe('');
+});
+
+test('buildInitialSetupOrganizationNameMap: omits mirror when setup lang empty or en_US', () => {
+  expect(buildInitialSetupOrganizationNameMap('Org', null)).toEqual({ en_US: 'Org' });
+  expect(buildInitialSetupOrganizationNameMap('Org', '')).toEqual({ en_US: 'Org' });
+  expect(buildInitialSetupOrganizationNameMap('Org', 'bogus')).toEqual({ en_US: 'Org' });
+});
+
 test('listSetupTimezones: offset labels follow DST and sort by offset then name', () => {
   const winter = listSetupTimezones(new Date('2026-01-15T12:00:00Z'));
   const summer = listSetupTimezones(new Date('2026-07-15T12:00:00Z'));
@@ -121,7 +165,7 @@ test('ApplyInitialSetup: activates currency, replaces name translations, sets or
   const zhRow = await withContext({ lang: 'zh_CN' }, () =>
     Company.Browse(companyId, ['Id', 'Name', 'Timezone', 'CurrencyId', 'LanguageId', 'CountryId'] as any)
   );
-  // zh_CN translation was replaced, so zh reads fall back to en_US.
+  // Default setup lang is en_US → only en_US is written; zh falls back to en_US.
   expect(String((zhRow as any).Name)).toBe('Acme Ltd');
   expect(String((zhRow as any).Timezone)).toBe('America/New_York');
   const idOf = (v: any) => String(v?.Id ?? v ?? '');
@@ -129,6 +173,11 @@ test('ApplyInitialSetup: activates currency, replaces name translations, sets or
   const [us] = await Country.Search(['Code', '=', 'US'] as any, { fields: ['Id'], limit: 1 } as any);
   expect(idOf((zhRow as any).CountryId)).toBe(String((us as any).Id));
   expect(idOf((zhRow as any).LanguageId)).toBe(idOf((before as any).LanguageId));
+
+  const nameMap = await withContext({ prefetch_langs: true }, () =>
+    Company.Browse(companyId, ['Id', 'Name'] as any)
+  );
+  expect((nameMap as any).Name).toEqual({ en_US: 'Acme Ltd' });
 
   // Idempotent for identical input.
   const again = await Company.ApplyInitialSetup(req);
@@ -138,6 +187,23 @@ test('ApplyInitialSetup: activates currency, replaces name translations, sets or
   await Company.ApplyInitialSetup({ ...req, CountryCode: undefined });
   const cleared = await Company.Browse(companyId, ['Id', 'CountryId'] as any);
   expect(idOf((cleared as any).CountryId)).toBe('');
+});
+
+test('ApplyInitialSetup: zh_CN setup lang mirrors Name into en_US and zh_CN', async () => {
+  const companyId = await createTargetCompany();
+  await withContext({ lang: 'zh_CN' }, () =>
+    Company.ApplyInitialSetup({
+      CompanyId: companyId,
+      Name: '某某科技',
+      CurrencyCode: 'CNY',
+      Timezone: 'Asia/Shanghai',
+      CountryCode: 'CN',
+    })
+  );
+  const nameMap = await withContext({ prefetch_langs: true }, () =>
+    Company.Browse(companyId, ['Id', 'Name'] as any)
+  );
+  expect((nameMap as any).Name).toEqual({ en_US: '某某科技', zh_CN: '某某科技' });
 });
 
 test('ApplyInitialSetup: rejects invalid input with field metadata', async () => {

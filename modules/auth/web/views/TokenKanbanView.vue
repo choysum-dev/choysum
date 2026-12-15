@@ -106,6 +106,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
 import { tokenCollectionActionIds } from './token_actions';
+import { ensureTokenDefaultFilters } from './token_search_defaults';
 import {
   resolveTokenKanbanCardId,
   resolveTokenKanbanRowPayload,
@@ -122,6 +123,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenKanbanView');
+ensureTokenDefaultFilters(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
@@ -131,9 +133,9 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'list', label: _t('List View') },
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'chart', label: _t('Chart View') },
+  { value: 'list', label: _t('List') },
+  { value: 'kanban', label: _t('Board') },
+  { value: 'chart', label: _t('Chart') },
 ]);
 
 function rowToCard(row: unknown, index: number, laneKey: string): ChoyKanbanCard {

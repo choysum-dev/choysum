@@ -23,7 +23,7 @@ import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleMethodAccessList' });
-const pageTitle = _t('Method Access List');
+const pageTitle = _t('Methods');
 
 const methodAccessStore = createModelStore<typeof RoleMethodAccess>('auth.RoleMethodAccess', {
   storeId: 'RoleMethodAccess_List',

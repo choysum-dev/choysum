@@ -7,8 +7,8 @@
         "Name": "Base User",
         "Code": "base.user",
         "Description": {
-          "en_US": "Minimal baseline role for newly registered users",
-          "zh_CN": "新注册用户的最小基线角色"
+          "en_US": "Default role for newly registered users",
+          "zh_CN": "新注册用户的默认角色"
         },
         "IsActive": true,
         "IsSystem": true
@@ -21,8 +21,8 @@
         "Name": "System Admin",
         "Code": "sys.admin",
         "Description": {
-          "en_US": "Break-glass role with global RPC access",
-          "zh_CN": "拥有全局 RPC 访问权限的应急角色"
+          "en_US": "Full administrator access for break-glass and platform setup",
+          "zh_CN": "用于应急与平台初始化的完整管理员权限"
         },
         "IsActive": true,
         "IsSystem": true
@@ -35,8 +35,8 @@
         "Name": "Terminology Editor",
         "Code": "terminology.editor",
         "Description": {
-          "en_US": "Reserved for future non-admin terminology editors (platform terms stay sys.admin-only)",
-          "zh_CN": "预留给未来的非管理员术语编辑角色（平台词仍仅 sys.admin）"
+          "en_US": "Edits shared terminology without full administrator access",
+          "zh_CN": "可编辑共享术语，无需完整管理员权限"
         },
         "IsActive": true,
         "IsSystem": true

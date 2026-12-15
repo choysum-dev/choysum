@@ -55,6 +55,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { tokenChartActionIds } from './token_actions';
+import { ensureTokenDefaultFilters } from './token_search_defaults';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -76,6 +77,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenChartView');
+ensureTokenDefaultFilters(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
@@ -90,9 +92,9 @@ const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
 const chartMetrics = computed(() => [{ alias: 'count', label: _t('Count') }]);
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
-  { value: 'list', label: _t('List View') },
-  { value: 'kanban', label: _t('Kanban View') },
-  { value: 'chart', label: _t('Chart View') },
+  { value: 'list', label: _t('List') },
+  { value: 'kanban', label: _t('Board') },
+  { value: 'chart', label: _t('Chart') },
 ]);
 
 function formatChartLabel(label: string): string {

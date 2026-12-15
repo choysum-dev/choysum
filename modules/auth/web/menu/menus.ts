@@ -55,12 +55,12 @@ export const authMenus: MenuItem[] = [
     icon: UserCog,
     children: [
       defineMenu('auth.menu.user_list', {
-        title: _lt('User List'),
+        title: _lt('Users'),
         path: '/auth/users',
         sequence: 10,
       }),
       defineMenu('auth.menu.role_list', {
-        title: _lt('Role List'),
+        title: _lt('Roles'),
         path: '/auth/roles',
         sequence: 30,
       }),
@@ -70,34 +70,34 @@ export const authMenus: MenuItem[] = [
         sequence: 35,
         children: [
           defineMenu('auth.menu.record_rule_list', {
-            title: _lt('Record Rules'),
+            title: _lt('Records'),
             path: '/auth/record-rules',
             sequence: 10,
           }),
           defineMenu('auth.menu.field_rule_list', {
-            title: _lt('Field Rules'),
+            title: _lt('Fields'),
             path: '/auth/field-rules',
             sequence: 20,
           }),
           defineMenu('auth.menu.method_access_list', {
-            title: _lt('Method Access'),
+            title: _lt('Methods'),
             path: '/auth/method-accesses',
             sequence: 30,
           }),
           defineMenu('auth.menu.ui_resource_grant_list', {
-            title: _lt('UI Resource Grants'),
+            title: _lt('UI Resources'),
             path: '/auth/ui-resource-grants',
             sequence: 40,
           }),
         ],
       }),
       defineMenu('auth.menu.session_list', {
-        title: _lt('Session List'),
+        title: _lt('Login Sessions'),
         path: '/auth/sessions',
         sequence: 40,
       }),
       defineMenu('auth.menu.token_list', {
-        title: _lt('Token List'),
+        title: _lt('Access Tokens'),
         path: '/auth/tokens',
         sequence: 50,
       }),

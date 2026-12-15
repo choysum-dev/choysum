@@ -8,5 +8,5 @@ const { _lt } = createTranslate('auth', { scope: 'web/views/RoleRecordRuleFormVi
 
 /** Standard CRUD action ids for auth.RoleRecordRule list/form views. */
 export const recordRuleActions = defineModelActions('auth.RoleRecordRule', {
-  entityTitle: _lt('Record Rule'),
+  entityTitle: _lt('Record'),
 });
