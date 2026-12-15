@@ -54,6 +54,38 @@ test('User.Create: password path seeds PasswordHash then finishes remaining colu
   });
 });
 
+test('User.Create: password path rejects CompanyIds entry outside enabled companies', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const outOfScope = uid('c_extra');
+    const username = uid('pwscope_ids');
+    const transport = clientTransportPasswordHash('secret1', username);
+    let err: unknown;
+    try {
+      await withContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, () =>
+        User.Create(
+          {
+            Username: username,
+            Email: `${username}@example.com`,
+            Password: transport,
+            FirstName: 'Extra',
+            LastName: 'Company',
+            CompanyId: companyId,
+            CompanyIds: [companyId, outOfScope],
+            IsActive: true,
+          } as any,
+          ['Id'] as any,
+        ),
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect((err as ChoysumError).code).toBe('company_scope_violation');
+  });
+});
+
 test('User.Create: password path rejects CompanyId outside enabled companies', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();
