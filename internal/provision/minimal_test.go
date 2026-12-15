@@ -525,6 +525,36 @@ func TestProvisionMinimalLeaseLostBeforeInstall(t *testing.T) {
 	}
 }
 
+func TestProvisionMinimalLeaseLostAfterCatalogSeedPostCheck(t *testing.T) {
+	prev := leaseRenewInterval
+	leaseRenewInterval = 2 * time.Millisecond
+	t.Cleanup(func() { leaseRenewInterval = prev })
+
+	runtimeScope, db := newSetupStateScope(t)
+	createMetaModuleTable(t, db)
+	createAuthAppSettingTable(t, db)
+	locker := &seedThenFailRenewLocker{}
+
+	_, err := ProvisionMinimal(context.Background(), runtimeScope, Options{
+		LockerFactory: func(scope.Scope) statepkg.Locker { return locker },
+		NewExecutor: func(scope.Scope) (jsexecutor.JsExecutor, error) {
+			return &noopProvisionExecutor{}, nil
+		},
+		InstallModule: func(context.Context, scope.Scope, jsexecutor.ScriptExecutor, lifecycle.InstallModuleRequest, ...lifecycle.Option) error {
+			insertAuthModule(t, db, meta.Installed)
+			return nil
+		},
+		SeedCatalog: func(context.Context, scope.Scope, statepkg.LockerFactory) error {
+			locker.enableFailure()
+			time.Sleep(15 * leaseRenewInterval)
+			return nil
+		},
+	})
+	if err == nil || !errors.Is(err, ErrLeaseLost) {
+		t.Fatalf("error=%v", err)
+	}
+}
+
 func TestProvisionMinimalLeaseLostAfterCatalogSeed(t *testing.T) {
 	prev := leaseRenewInterval
 	leaseRenewInterval = time.Millisecond
@@ -1039,6 +1069,25 @@ func (c *countingRenewLocker) Renew(context.Context, string, string, time.Durati
 	return nil
 }
 func (c *countingRenewLocker) Release(context.Context, string, string) error { return nil }
+
+// seedThenFailRenewLocker keeps renew OK until enableFailure; then Renew fails so
+// ProvisionMinimal returns after catalog seed, not on the pre-seed renew check.
+type seedThenFailRenewLocker struct {
+	fail atomic.Bool
+}
+
+func (s *seedThenFailRenewLocker) enableFailure() { s.fail.Store(true) }
+
+func (s *seedThenFailRenewLocker) Acquire(context.Context, string, string, time.Duration) error {
+	return nil
+}
+func (s *seedThenFailRenewLocker) Renew(context.Context, string, string, time.Duration) error {
+	if s.fail.Load() {
+		return lease.ErrLeaseNotOwner
+	}
+	return nil
+}
+func (s *seedThenFailRenewLocker) Release(context.Context, string, string) error { return nil }
 
 type errAcquireLocker struct{ err error }
 
