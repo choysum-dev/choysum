@@ -142,5 +142,5 @@ const emit = defineEmits<{
 
 const searchFilter = defineModel<string>('searchFilter', { default: '' });
 
-const { _t } = createTranslate('auth', { scope: 'web/components/layout/SwitchCompany' });
+const { _t } = createTranslate('auth', { scope: 'web/components/layout/SwitchCompanyPanel' });
 </script>

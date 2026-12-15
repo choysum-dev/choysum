@@ -9,4 +9,5 @@ const { _lt } = createTranslate('auth', { scope: 'web/views/SessionFormView' });
 /** Standard CRUD action ids for auth.Session list/form views. */
 export const sessionActions = defineModelActions('auth.Session', {
   entityTitle: _lt('Session'),
+  exclude: ['copy'],
 });

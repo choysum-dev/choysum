@@ -16,14 +16,13 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoyVarcharField prop="Code" :store="store" />
     <ChoyVarcharField prop="Description" :store="store" />
-    <ChoyBooleanField :store="store" prop="IsActive" widget="checkbox" />
-    <ChoyBooleanField :store="store" prop="IsSystem" widget="checkbox" />
+    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
+    <ChoyBooleanField :store="store" prop="IsSystem" widget="switch" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { useListViewExpose } from '@/web/web/composables/useListView';
@@ -32,9 +31,6 @@ import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoySearchView, Choy
 import { roleActions } from './role_actions';
 
 defineOptions({ name: 'RoleListView', inheritAttrs: true });
-const { _t } = createTranslate('auth', { scope: 'web/views/RoleListView' });
-
-
 
 const props = defineProps<{ store?: ModelStore<Role> }>();
 

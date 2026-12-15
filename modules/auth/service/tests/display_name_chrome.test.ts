@@ -1,0 +1,270 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import Role from '@/auth/service/models/role';
+import RoleFieldRule from '@/auth/service/models/role_field_rule';
+import RoleMethodAccess from '@/auth/service/models/role_method_access';
+import RoleRecordRule from '@/auth/service/models/role_record_rule';
+import RoleUiResource from '@/auth/service/models/role_ui_resource';
+import Session from '@/auth/service/models/session';
+import Token from '@/auth/service/models/token';
+import User from '@/auth/service/models/user/user';
+import { createServiceByModel } from '@/core/service/rpc';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { clientTransportPasswordHash } from '@/auth/service/models/user/_authz_shared';
+import type MetaServiceModel from '@/meta/service/models/service';
+import { metaModelId } from '@/auth/service/tests/_meta_ids';
+import { uid } from '@/auth/service/tests/_request_context_fixtures';
+
+const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
+
+async function resolveBrowseServiceId(modelId: string): Promise<string> {
+  const rows = await MetaService.Search({ And: [['ModelId', '=', modelId]] } as any, {
+    fields: ['Id', 'Name'],
+    limit: 5000,
+  } as any);
+  const hit = (rows || []).find(
+    (r: any) =>
+      String((r as any).Name || '')
+        .trim()
+        .toLowerCase() === 'browse',
+  ) as any;
+  const id = String(hit?.Id || '').trim();
+  if (!id) throw new Error(`meta browse service not found for model ${modelId}`);
+  return id;
+}
+
+function allowAuthzWrites(jsCtx: { req?: Record<string, unknown> }): void {
+  jsCtx.req = {
+    ...(jsCtx.req || {}),
+    depth: 0,
+    fieldRuleMode: 'skip',
+    recordRuleMode: 'skip',
+  };
+}
+
+async function mainCompanyId(): Promise<string> {
+  type Company = typeof import('@/base/service/models/company').default;
+  const CompanyService = createServiceByModel<Company>('base.Company');
+  const companies = await (CompanyService as any).Search(['Code', '=', 'MAIN'] as any, {
+    fields: ['Id'],
+    limit: 1,
+  } as any);
+  return String(companies?.[0]?.Id || '').trim();
+}
+
+test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles', async () => {
+  const root: any = (globalThis as any).$choysum;
+  if (!root?.request?.context) {
+    throw new Error('display name tests require QuickJS request context');
+  }
+  allowAuthzWrites(root.request.context);
+
+  const roleName = uid('DispRole');
+  const roleCode = uid('disp_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50);
+  const role = (await Role.Create(
+    {
+      Name: roleName,
+      Code: roleCode,
+      Description: 'display name fixture',
+      IsActive: true,
+      IsSystem: false,
+    } as any,
+    ['Id', 'Name'] as any,
+  )) as { Id?: string; Name?: string };
+  const roleId = String(role.Id || '').trim();
+  expect(roleId).toBeTruthy();
+
+  const browsed = (await Role.Browse(roleId, ['DisplayName', 'Name'] as any)) as {
+    DisplayName?: string;
+    Name?: string;
+  };
+  expect(String(browsed.DisplayName || '')).toBe(String(role.Name || roleName));
+
+  const userModelId = await metaModelId('auth', 'User');
+  expect(userModelId).toBeTruthy();
+
+  const browseId = await resolveBrowseServiceId(userModelId);
+  const method = await RoleMethodAccess.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      MetaServiceId: browseId,
+      MetaModelId: null,
+      MetaApplicationId: null,
+      Mode: 'allow',
+    } as any,
+    ['Id'] as any,
+  );
+  const methodId = String((method as any)?.Id || '').trim();
+  const methodRow = (await RoleMethodAccess.Browse(methodId, ['DisplayName', 'RoleId'] as any)) as {
+    DisplayName?: string;
+  };
+  expect(String(methodRow.DisplayName || '')).toContain(roleCode);
+
+  const record = await RoleRecordRule.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      MetaModelId: userModelId,
+      MetaApplicationId: null,
+      Kind: 'grant',
+      PermRead: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const recordId = String((record as any)?.Id || '').trim();
+  const recordRow = (await RoleRecordRule.Browse(recordId, ['DisplayName'] as any)) as { DisplayName?: string };
+  expect(String(recordRow.DisplayName || '')).toContain(roleCode);
+
+  const fieldRule = await RoleFieldRule.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      MetaModelId: null,
+      MetaFieldId: null,
+      MetaApplicationId: null,
+      LogicalModelName: 'TranslationTerm',
+      PermRead: 'allow',
+      PermWrite: 'deny',
+    } as any,
+    ['Id'] as any,
+  );
+  const fieldRuleId = String((fieldRule as any)?.Id || '').trim();
+  const fieldRuleRow = (await RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any)) as { DisplayName?: string };
+  expect(String(fieldRuleRow.DisplayName || '')).toContain(roleCode);
+  expect(String(fieldRuleRow.DisplayName || '')).toContain('TranslationTerm');
+
+  const ui = await RoleUiResource.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      MetaUiResourceId: null,
+      MetaApplicationId: null,
+      Mode: 'deny',
+    } as any,
+    ['Id'] as any,
+  );
+  const uiId = String((ui as any)?.Id || '').trim();
+  const uiRow = (await RoleUiResource.Browse(uiId, ['DisplayName', 'Mode'] as any)) as {
+    DisplayName?: string;
+    Mode?: string;
+  };
+  expect(String(uiRow.DisplayName || '')).toContain(roleCode);
+  expect(String(uiRow.DisplayName || '')).toContain('deny');
+});
+
+test('auth chrome DisplayName: Session and Token titles include username segment', async () => {
+  const root: any = (globalThis as any).$choysum;
+  if (!root?.request?.context) {
+    throw new Error('display name tests require QuickJS request context');
+  }
+  allowAuthzWrites(root.request.context);
+
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const username = uid('sess');
+    const transport = clientTransportPasswordHash('secret1', username);
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        Password: transport,
+        FirstName: 'Ada',
+        LastName: 'Lovelace',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id', 'Username'] as any,
+    )) as { Id?: string; Username?: string };
+    const userId = String(created.Id || '').trim();
+    expect(userId).toBeTruthy();
+
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const sessionRow = await Session.Create(
+      {
+        UserId: { Id: userId } as any,
+        AccessTokenId: uid('jti'),
+        Status: 'active',
+        DeviceInfo: 'display-name-test',
+        IpAddress: '127.0.0.1',
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id'] as any,
+    );
+    const sessionId = String((sessionRow as any)?.Id || '').trim();
+    expect(sessionId).toBeTruthy();
+
+    const session = (await Session.Browse(sessionId, ['DisplayName', 'Status'] as any)) as {
+      DisplayName?: string;
+      Status?: string;
+    };
+    expect(String(session.DisplayName || '')).toContain(username);
+    expect(String(session.DisplayName || '')).toContain('active');
+
+    const tokenRow = await Token.Create(
+      {
+        UserId: { Id: userId } as any,
+        TokenId: uid('tok'),
+        TokenType: 'access',
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id', 'DisplayName', 'TokenType'] as any,
+    );
+    expect(String((tokenRow as any).DisplayName || '')).toContain(username);
+    expect(String((tokenRow as any).DisplayName || '')).toContain('access');
+  });
+});
+
+test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () => {
+  const root: any = (globalThis as any).$choysum;
+  if (!root?.request?.context) {
+    throw new Error('mode validation tests require QuickJS request context');
+  }
+  allowAuthzWrites(root.request.context);
+
+  const role = (await Role.Create(
+    {
+      Name: uid('ModeRole'),
+      Code: uid('mode_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
+      Description: 'mode validation',
+      IsActive: true,
+      IsSystem: false,
+    } as any,
+    ['Id'] as any,
+  )) as { Id?: string };
+  const roleId = String(role.Id || '').trim();
+
+  let methodErr: unknown;
+  try {
+    await RoleMethodAccess.Create(
+      {
+        RoleId: { Id: roleId } as any,
+        MetaServiceId: null,
+        MetaModelId: null,
+        MetaApplicationId: null,
+        Mode: 'maybe',
+      } as any,
+      ['Id'] as any,
+    );
+  } catch (e) {
+    methodErr = e;
+  }
+  expect(methodErr).toBeTruthy();
+  expect(String((methodErr as { message?: string }).message || '')).toMatch(/allow or deny/i);
+
+  let uiErr: unknown;
+  try {
+    await RoleUiResource.Create(
+      {
+        RoleId: { Id: roleId } as any,
+        MetaUiResourceId: null,
+        MetaApplicationId: null,
+        Mode: 'maybe',
+      } as any,
+      ['Id'] as any,
+    );
+  } catch (e) {
+    uiErr = e;
+  }
+  expect(uiErr).toBeTruthy();
+  expect(String((uiErr as { message?: string }).message || '')).toMatch(/allow' or 'deny'/i);
+});

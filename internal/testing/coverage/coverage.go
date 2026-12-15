@@ -83,10 +83,13 @@ func FindRepoRootFromCwd() string {
 //
 // It instruments every existing target among:
 // - dist/apps/<app>/index.js
+// - dist/apps/<app>/tests.js
 // - dist/bundles/index.js
+// - dist/bundles/tests.js
 //
-// Test bundles (tests.js) are left uninstrumented. Each target writes/updates its
-// corresponding .map file when possible.
+// Backend unit tests import models into tests.js; without instrumenting that
+// bundle, Create/Update guards run on an uninstrumented copy and never credit
+// modules/** source lines. Each target writes/updates its .map when possible.
 func InstrumentDistBundle(ctx context.Context, repoRoot string, distPath string, app string) error {
 	return InstrumentDistBundleWithTmpRoot(ctx, repoRoot, distPath, app, "")
 }
@@ -126,11 +129,13 @@ func PreflightInstrumentationPrerequisites(repoRoot string) error {
 }
 
 func existingInstrumentTargets(distPath string, app string) []string {
-	// Instrument product bundles only. Test bundles are large, mostly excluded
-	// from gates via **/*.test.ts, and duplicate app code already covered via index.js.
+	// Instrument product and test bundles. tests.js inlines imported models, so
+	// leaving it uninstrumented drops coverage for guards exercised only from tests.
 	instrumentTargetCandidates := []string{
 		filepath.Join(distPath, "apps", app, "index.js"),
+		filepath.Join(distPath, "apps", app, "tests.js"),
 		filepath.Join(distPath, "bundles", "index.js"),
+		filepath.Join(distPath, "bundles", "tests.js"),
 	}
 	instrumentTargets := make([]string, 0, len(instrumentTargetCandidates))
 	for _, instrumentTargetPath := range instrumentTargetCandidates {

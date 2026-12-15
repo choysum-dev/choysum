@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="DisplayName"
     :action-ids="{
       create: recordRuleActions.create,
       edit: recordRuleActions.edit,
@@ -14,10 +15,10 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoyCard :title="_t('Record Rule')" class="mb-3.5">
+    <ChoySection :title="_t('Record Rule')">
       <RoleRecordRuleAudienceHints />
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyManyToOneField
             :store="store"
             prop="RoleId"
@@ -25,43 +26,43 @@ SPDX-License-Identifier: Apache-2.0
             :search-view-title="_t('Select Role')"
           />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoySelectionField :store="store" prop="Kind" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="PermRead" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="PermWrite" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="PermCreate" />
+        </ChoyCol>
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="PermDelete" />
         </ChoyCol>
         <ChoyCol :span="12">
           <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
         </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="PermRead" />
-        </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="PermWrite" />
-        </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="PermCreate" />
-        </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="PermDelete" />
-        </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
 
-    <ChoyCard :title="_t('System Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+    <ChoySection :title="_t('System')">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="UpdatedAt" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
   </ChoyFormView>
 </template>
 
@@ -74,7 +75,7 @@ import { recordRuleActions } from './role_record_rule_actions';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import RoleRecordRuleAudienceHints from '@/auth/web/views/RoleRecordRuleAudienceHints.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
+import { ChoyBooleanField, ChoySection, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'RoleRecordRuleFormView', inheritAttrs: true });
@@ -89,4 +90,3 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'RoleRecordRuleFormView');
 const { recordId, viewMode } = props;
 </script>
-

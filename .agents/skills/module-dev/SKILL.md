@@ -63,7 +63,9 @@ earlier layers before spending time on UI polish.
 Watch-outs that cut across references: soft-delete needs model + RMA + action +
 UI restore together; guard ≠ menu roles ≠ action ACL; FE must `import type`
 only from `@Model` files; route `actions` are string literals; do not put `web`
-in domain `depends`.
+in domain `depends`; non-core modules must not deep-import
+`@/core/service/orm/repository/{authz,…}` (use `api/*` / `authz_bypass` —
+see [service-api](./references/service-api.md) hard rule 8).
 
 Do **not** put `web` in domain `depends` (planner auto-includes the shell when
 `entryPoints.web` is set). Do **not** duplicate ownership rules or P1–P8 outside

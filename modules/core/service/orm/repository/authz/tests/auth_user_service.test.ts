@@ -2,17 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { GrpcCode, ChoysumError } from '@/core/service/error';
+import { getRuntimeGlobalPoolValue, setRuntimeGlobalPoolValue } from '@/core/utils/env';
 import { AuthUserService, isAuthServiceNotPresent, isAuthServiceUnavailable } from '..';
 
 test('auth user service methods delegate via AuthUserService object', async () => {
   const originalGetRecord = AuthUserService.GetRecordRuleCondition;
   const originalGetField = AuthUserService.GetFieldRuleSpec;
 
-  (AuthUserService as any).GetRecordRuleCondition = async (model: string, op: string) => ({ model, op, kind: 'record' });
+  (AuthUserService as any).GetRecordRuleCondition = async (params: { Model: string; Op: string }) => ({
+    model: params.Model,
+    op: params.Op,
+    kind: 'record',
+  });
   (AuthUserService as any).GetFieldRuleSpec = async (model: string) => ({ model, kind: 'field' });
 
   try {
-    expect(await AuthUserService.GetRecordRuleCondition('demo.Model', 'read' as any)).toEqual({
+    expect(await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any })).toEqual({
       model: 'demo.Model',
       op: 'read',
       kind: 'record',
@@ -95,6 +100,96 @@ test('auth user service not-present checker distinguishes missing auth from tran
   expect(isAuthServiceNotPresent(errWithUndefinedMessage)).toBe(false);
 });
 
+test('auth user service GetRecordRuleCondition dials local pool when handled', async () => {
+  const prevPool = getRuntimeGlobalPoolValue();
+
+  const calls: unknown[] = [];
+  setRuntimeGlobalPoolValue({
+    get(name: string) {
+      if (name !== 'auth.User') return null;
+      return {
+        GetRecordRuleCondition: async (req: unknown) => {
+          calls.push(req);
+          return { kind: 'true' };
+        },
+      };
+    },
+  });
+
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'auth.User', Op: 'read' as any });
+    expect(out).toEqual({ kind: 'true' });
+    expect(calls).toEqual([{ Model: 'auth.User', Op: 'read' }]);
+  } finally {
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
+test('auth user service GetRecordRuleCondition uses grpc when local pool misses', async () => {
+  const key = '$choysum';
+  const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
+  const previous = (globalThis as any)[key];
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue(undefined);
+
+  const calls: any[] = [];
+  (globalThis as any)[key] = {
+    grpc: {
+      unary: async (service: string, method: string, request: Record<string, any>) => {
+        calls.push({ service, method, request });
+        return { result: { kind: 'expr', expr: { op: 'true' } } };
+      },
+    },
+  };
+
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'write' as any });
+    expect(out).toEqual({ kind: 'expr', expr: { op: 'true' } });
+    expect(calls).toEqual([
+      {
+        service: 'auth.User',
+        method: 'GetRecordRuleCondition',
+        request: { params: { Model: 'demo.Model', Op: 'write' } },
+      },
+    ]);
+  } finally {
+    if (hadOwn) (globalThis as any)[key] = previous;
+    else delete (globalThis as any)[key];
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
+test('auth user service GetRecordRuleCondition logs and rethrows grpc unary failures', async () => {
+  const key = '$choysum';
+  const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
+  const previous = (globalThis as any)[key];
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue(undefined);
+
+  (globalThis as any)[key] = {
+    grpc: {
+      unary: async () => {
+        throw new Error('dial GetRecordRuleCondition failed');
+      },
+    },
+  };
+
+  try {
+    let err: unknown;
+    try {
+      await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+    expect(String((err as Error)?.message || err)).toMatch(/dial GetRecordRuleCondition failed/);
+  } finally {
+    if (hadOwn) (globalThis as any)[key] = previous;
+    else delete (globalThis as any)[key];
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
 test('auth user service methods build grpc request payloads via server bridge', async () => {
   const key = '$choysum';
   const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
@@ -111,15 +206,17 @@ test('auth user service methods build grpc request payloads via server bridge', 
   };
 
   try {
-    const record = await AuthUserService.GetRecordRuleCondition('demo.Model', 'read' as any);
+    const record = await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any });
     const field = await AuthUserService.GetFieldRuleSpec('demo.Model');
 
     expect(record).toEqual({
       service: 'auth.User',
       method: 'GetRecordRuleCondition',
       request: {
-        model: 'demo.Model',
-        op: 'read',
+        params: {
+          Model: 'demo.Model',
+          Op: 'read',
+        },
       },
     });
     expect(field).toEqual({
@@ -135,8 +232,10 @@ test('auth user service methods build grpc request payloads via server bridge', 
         service: 'auth.User',
         method: 'GetRecordRuleCondition',
         request: {
-          model: 'demo.Model',
-          op: 'read',
+          params: {
+            Model: 'demo.Model',
+            Op: 'read',
+          },
         },
       },
       {
@@ -150,5 +249,42 @@ test('auth user service methods build grpc request payloads via server bridge', 
   } finally {
     if (hadOwn) (globalThis as any)[key] = previous;
     else delete (globalThis as any)[key];
+  }
+});
+
+test('auth user service GetRecordRuleCondition returns undefined when local pool yields no payload', async () => {
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue({
+    get(name: string) {
+      if (name !== 'auth.User') return null;
+      return { GetRecordRuleCondition: async () => undefined };
+    },
+  });
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'auth.User', Op: 'read' as any });
+    expect(out).toBeUndefined();
+  } finally {
+    setRuntimeGlobalPoolValue(prevPool);
+  }
+});
+
+test('auth user service GetRecordRuleCondition returns undefined when grpc response has no result', async () => {
+  const key = '$choysum';
+  const hadOwn = Object.prototype.hasOwnProperty.call(globalThis as any, key);
+  const previous = (globalThis as any)[key];
+  const prevPool = getRuntimeGlobalPoolValue();
+  setRuntimeGlobalPoolValue(undefined);
+  (globalThis as any)[key] = {
+    grpc: {
+      unary: async () => ({}),
+    },
+  };
+  try {
+    const out = await AuthUserService.GetRecordRuleCondition({ Model: 'demo.Model', Op: 'read' as any });
+    expect(out).toBeUndefined();
+  } finally {
+    if (hadOwn) (globalThis as any)[key] = previous;
+    else delete (globalThis as any)[key];
+    setRuntimeGlobalPoolValue(prevPool);
   }
 });

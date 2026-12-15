@@ -126,6 +126,73 @@ test('UserRole: targeted clears for create, base behavior otherwise', () => {
   }
 });
 
+test('AuthzMutationModel: harness CreateMany Update Delete invalidate after success', async () => {
+  const ops: string[] = [];
+  const originalInvalidate = AuthzMutationHarness.invalidateAuthzCachesAfterWrite;
+  const originalCreateMany = BaseModel.CreateMany;
+  const originalUpdate = BaseModel.Update;
+  const originalUpdateById = BaseModel.UpdateById;
+  const originalDelete = BaseModel.Delete;
+  const originalDeleteById = BaseModel.DeleteById;
+  AuthzMutationHarness.invalidateAuthzCachesAfterWrite = op => {
+    ops.push(op);
+  };
+  try {
+    BaseModel.CreateMany = (async () => [{ Id: 'h1' }, { Id: 'h2' }]) as typeof BaseModel.CreateMany;
+    BaseModel.Update = (async () => [{ Id: 'h1' }]) as typeof BaseModel.Update;
+    BaseModel.UpdateById = (async () => ({ Id: 'h1' })) as typeof BaseModel.UpdateById;
+    BaseModel.Delete = (async () => 2) as typeof BaseModel.Delete;
+    BaseModel.DeleteById = (async () => 1) as typeof BaseModel.DeleteById;
+
+    await AuthzMutationHarness.CreateMany([{} as never, {} as never]);
+    await AuthzMutationHarness.Update(['Id', '=', 'h1'] as never, {} as never);
+    await AuthzMutationHarness.UpdateById('h1', {} as never);
+    await AuthzMutationHarness.Delete(['Id', '=', 'h1'] as never);
+    await AuthzMutationHarness.DeleteById('h1');
+    expect(ops).toEqual(['createMany', 'update', 'updateById', 'delete', 'deleteById']);
+  } finally {
+    BaseModel.CreateMany = originalCreateMany;
+    BaseModel.Update = originalUpdate;
+    BaseModel.UpdateById = originalUpdateById;
+    BaseModel.Delete = originalDelete;
+    BaseModel.DeleteById = originalDeleteById;
+    AuthzMutationHarness.invalidateAuthzCachesAfterWrite = originalInvalidate;
+  }
+});
+
+test('AuthzMutationModel: Restore and RestoreById invalidate after success', async () => {
+  const ops: string[] = [];
+  const originalInvalidate = AuthzMutationHarness.invalidateAuthzCachesAfterWrite;
+  const originalRestore = BaseModel.Restore;
+  const originalRestoreById = BaseModel.RestoreById;
+  AuthzMutationHarness.invalidateAuthzCachesAfterWrite = op => {
+    ops.push(op);
+  };
+  try {
+    BaseModel.Restore = (async () => 1) as typeof BaseModel.Restore;
+    BaseModel.RestoreById = (async () => 1) as typeof BaseModel.RestoreById;
+    await AuthzMutationHarness.Restore(['Id', '=', 'h1'] as never);
+    await AuthzMutationHarness.RestoreById('h1');
+    expect(ops).toEqual(['restore', 'restoreById']);
+
+    BaseModel.Restore = (async () => {
+      throw new Error('restore failed');
+    }) as typeof BaseModel.Restore;
+    let threw = false;
+    try {
+      await AuthzMutationHarness.Restore(['Id', '=', 'h1'] as never);
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(true);
+    expect(ops).toEqual(['restore', 'restoreById']);
+  } finally {
+    BaseModel.Restore = originalRestore;
+    BaseModel.RestoreById = originalRestoreById;
+    AuthzMutationHarness.invalidateAuthzCachesAfterWrite = originalInvalidate;
+  }
+});
+
 test('User: extends AttachmentOwnerMixin and exposes bind/unbind entry points', () => {
   expect(User.prototype instanceof AttachmentOwnerMixin).toBe(true);
   expect(typeof User.AttachmentBind).toBe('function');

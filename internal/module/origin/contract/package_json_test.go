@@ -138,6 +138,18 @@ func TestValidatePackageJSON(t *testing.T) {
 		t.Fatalf("absolute entry path expected error, got %v", err)
 	}
 
+	absUnitTestEntry := *valid
+	absUnitTestEntry.Choysum.UnitTest = &ChoysumUnitTest{ServiceEntry: "/tmp/unit_test/index.ts"}
+	if err := ValidatePackageJSON(&absUnitTestEntry); err == nil || !strings.Contains(err.Error(), "choysum.unitTest.serviceEntry") {
+		t.Fatalf("absolute unitTest.serviceEntry expected error, got %v", err)
+	}
+
+	okUnitTestEntry := *valid
+	okUnitTestEntry.Choysum.UnitTest = &ChoysumUnitTest{ServiceEntry: "./service/unit_test/index.ts"}
+	if err := ValidatePackageJSON(&okUnitTestEntry); err != nil {
+		t.Fatalf("relative unitTest.serviceEntry should be valid: %v", err)
+	}
+
 	traversalData := *valid
 	traversalData.Choysum.Data = []string{"../secret.json"}
 	if err := ValidatePackageJSON(&traversalData); err == nil || !strings.Contains(err.Error(), "cannot contain parent traversal") {

@@ -277,6 +277,15 @@ Set **`title-prop`** on `ChoyFormView` to a root field used as chrome title
 - Avoid `Body`, denorm-only columns, or id-ish M2O keys (`UserId`, `ResId`).
 - No short label → add a virtual `DisplayName` compute rather than binding Body.
 
+Chrome `DisplayName` acceptance (product, not just “field exists”):
+
+- Do **not** use bare UUID / JTI / access-token id as the only chrome title.
+- When the model has a human `Name` / `Username` / `Title`, prefer that over a
+  technical `Code` or opaque id (Code can stay on the form field).
+- Rows without a natural name (ACL / grant lines) must still **discriminate**
+  siblings: composite of role · axis (Kind/Mode) · scope label — never a lone
+  enum (`grant` / `allow`) or bare `Id`.
+
 Read-only browsers may fix `view-mode="display"`. Writable admin Forms keep
 create/edit/delete (and restore when soft delete).
 

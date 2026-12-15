@@ -4,32 +4,14 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoySearchView
-    :store="store"
-    :default-filters="[
-      {
-        name: _t('Active'),
-        query: ['IsActive', '=', true],
-        selected: true,
-      },
-    ]"
-    :default-groups="defaultGroups"
-    :initial-emit="true"
-    @query-update="onQueryUpdate as any"
-  />
+  <ChoySearchView :store="store" :initial-emit="true" @query-update="onQueryUpdate as any" />
 </template>
 
 <script setup lang="ts">
 import type User from '@/auth/service/models/user/user';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type { GroupBySpec, QueryUpdatePayload } from '@/web/web/query/types';
+import type { QueryUpdatePayload } from '@/web/web/query/types';
 import { ChoySearchView } from '@/web';
-import { createTranslate } from '@/web/web/i18n';
-
-const { _t } = createTranslate('auth', { scope: 'web/views/UserSearchView' });
-
-// Seed the initial group only once, then let store.queryState drive subsequent changes.
-const defaultGroups = ['IsActive'] as GroupBySpec<User>[];
 
 const props = defineProps<{ store: ModelStore<User> }>();
 const { store } = props;

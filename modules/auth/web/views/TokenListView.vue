@@ -11,10 +11,10 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :show-header="showHeader"
-    :action-ids="{ create: tokenActions.create, delete: tokenActions.delete }"
+    :action-ids="tokenCollectionActionIds"
   >
     <!-- View-mode toggles only; ListView keeps pagination at the trailing edge. -->
-    <template v-if="showHeader" #trailing>
+    <template v-if="showHeader !== false" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
         :active="activeView"
@@ -29,7 +29,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="UserId.Username" :store="store" />
     <ChoyVarcharField prop="TokenType" :store="store" />
     <ChoyDatetimeField prop="ExpiresAt" mode="datetime" :store="store" />
-    <ChoyBooleanField :store="store" prop="Revoked" widget="checkbox" />
+    <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
     <ChoyDatetimeField prop="RevokedAt" mode="datetime" :store="store" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
@@ -42,7 +42,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Token from '@/auth/service/models/token';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { tokenActions } from './token_actions';
+import { tokenCollectionActionIds } from './token_actions';
 import {
   ChoyBooleanField,
   ChoyDatetimeField,
@@ -58,20 +58,17 @@ import {
 defineOptions({ name: 'TokenListView', inheritAttrs: false });
 const { _t } = createTranslate('auth', { scope: 'web/views/TokenListView' });
 
-
 const props = withDefaults(
   defineProps<{
     store?: ModelStore<Token>;
     showHeader?: boolean;
   }>(),
-  {
-    showHeader: true,
-  },
+  { showHeader: true },
 );
 
 const store = resolvePageStore(props.store, 'TokenListView');
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
-const { showHeader } = props;
+const showHeader = props.showHeader;
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List View') },

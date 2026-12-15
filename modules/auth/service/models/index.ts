@@ -6,8 +6,10 @@
 export { default as User } from './user/user';
 export { default as UserBase } from './user/user';
 export type {
+  CheckMethodAccessReq,
   CompleteInitialSetupReq,
   CompleteInitialSetupResp,
+  GetRecordRuleConditionParams,
   LoginReq,
   LogoutReq,
   RefreshTokensReq,
@@ -26,6 +28,3 @@ export { default as RoleUiResource } from './role_ui_resource';
 export { default as RoleRecordRule } from './role_record_rule';
 export { default as RoleFieldRule } from './role_field_rule';
 export { default as AppSetting } from './app_setting';
-
-// Test-only probe model (used by auth permission chain tests; not a business-domain model)
-export { default as CompanyScopedResource } from './company_scoped_resource';

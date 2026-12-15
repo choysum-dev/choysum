@@ -5,7 +5,7 @@ import { test, expect, page, runtime, type Page } from '@choysum/e2e';
 import { loginAsE2EAdmin } from './utils/login.ts';
 
 /**
- * Scenario #12 / §11.4 S2: changing User.Timezone updates list datetime wall-clock
+ * Changing User.Timezone updates list datetime wall-clock
  * (ODatetimeField via formatDateTime), without rewriting stored UTC.
  */
 

@@ -1284,7 +1284,8 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		if capturedReq.Service != "auth.User.CheckMethodAccess" {
 			t.Fatalf("unexpected ACL service: %q", capturedReq.Service)
 		}
-		if len(capturedReq.Args) != 2 || capturedReq.Args[0] != "legacy-company" || capturedReq.Args[1] != "/sales.Order/Delete" {
+		reqArg, ok := capturedReq.Args[0].(map[string]any)
+		if len(capturedReq.Args) != 1 || !ok || reqArg["CompanyId"] != "legacy-company" || reqArg["ServiceFullName"] != "/sales.Order/Delete" {
 			t.Fatalf("unexpected ACL args: %#v", capturedReq.Args)
 		}
 		if routing == nil || routing.ThreadID == 0 {
@@ -1407,7 +1408,8 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		const deniedMethod = "/document.AttachmentContent/RunGarbageCollection"
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
-			if len(req.Args) != 2 || req.Args[1] != deniedMethod {
+			reqArg, ok := req.Args[0].(map[string]any)
+			if len(req.Args) != 1 || !ok || reqArg["ServiceFullName"] != deniedMethod {
 				t.Fatalf("unexpected ACL args for storage non-whitelist check: %#v", req.Args)
 			}
 			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": false, "reason": "method_access_deny"}}, nil
@@ -1579,10 +1581,12 @@ func TestEnforceMethodAccessDecisionObservabilityLogging(t *testing.T) {
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
 			allowed := false
 			reason := "method_access_deny"
-			if len(req.Args) == 2 {
-				if method, ok := req.Args[1].(string); ok && method == "/sales.Order/Allow" {
-					allowed = true
-					reason = "method_access_allow"
+			if len(req.Args) == 1 {
+				if reqArg, ok := req.Args[0].(map[string]any); ok {
+					if method, ok := reqArg["ServiceFullName"].(string); ok && method == "/sales.Order/Allow" {
+						allowed = true
+						reason = "method_access_allow"
+					}
 				}
 			}
 			return &jsengine.JsResponse{Id: req.Id, Result: map[string]any{"allowed": allowed, "reason": reason}}, nil

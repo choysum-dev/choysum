@@ -14,6 +14,7 @@ import Token from '../token';
 import { hashPassword, withPermissionGraphBypass } from './_authz_shared';
 import { SETUP_COMPLETED_AT_KEY } from './setup_completed_at_key';
 import type User from './user';
+import { withTrustPasswordWrite } from './_password_write_trust_context';
 import type { CompleteInitialSetupOrganization } from './_session_envelopes';
 
 export { SETUP_COMPLETED_AT_KEY } from './setup_completed_at_key';
@@ -452,7 +453,9 @@ export async function completeInitialSetupForUser(
     updateAdmin: async (adminId, values) => {
       // PasswordHash is field-rule denied for normal roles; bypass for this initial-setup write.
       await withRecordRuleAndFieldRuleBypass(async () => {
-        await UserModel.UpdateById(adminId, values as any, ['Id']);
+        await withTrustPasswordWrite(() =>
+          UserModel.UpdateById(adminId, values as any, ['Id'])
+        );
       });
     },
     lookupLanguageId: async code => {
@@ -469,7 +472,7 @@ export async function completeInitialSetupForUser(
     revokeAdminSessions: async adminId => {
       await Token.revokeAllUserTokens(adminId, undefined, 'CompleteInitialSetup rotated seed admin credentials');
       await withRecordRuleAndFieldRuleBypass(async () => {
-        await Session.RevokeAllForUser(adminId);
+        await Session.revokeAllForUser(adminId);
       });
     },
   });

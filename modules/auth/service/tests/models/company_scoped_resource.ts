@@ -3,7 +3,7 @@
 
 import { BaseModel, Field, Model } from '@/core/service';
 import type Company from '@/base/service/models/company';
-import { _lt } from '../i18n';
+import { _lt } from '../../i18n';
 
 /**
  * Test-only probe model for auth permission chain tests.

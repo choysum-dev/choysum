@@ -5,7 +5,8 @@ import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/ser
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SearchOptions, SoftDeleteOptions } from '@/core/service/api/query';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import AuthzMutationModel from '../mixins/authz_mutation_model';
 import User from './user/user';
 import UserRole from './user_role';
@@ -16,6 +17,7 @@ import RoleFieldRule from './role_field_rule';
 import RoleUiResource from './role_ui_resource';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import type MetaUiResource from '@/meta/service/models/ui_resource';
+import { withRecordRuleBypass } from '@/core/service/api/authz_bypass';
 import {
   applyAccessWriteTransformOnCreate,
   applyAccessWriteTransformOnUpdate,
@@ -34,18 +36,18 @@ import {
 @Model('Role')
 export default class Role extends AuthzMutationModel {
   /**
-   * Display name derived from the stable role code.
+   * Chrome title: human-readable role name (Code stays on the form field).
    */
   @Field({
     type: 'varchar',
-    size: 36,
+    size: 100,
     string: _lt('Display Name', { scope: 'auth.model.Role.fields' }),
   })
   public readonly DisplayName!: string;
 
   @SqlCompute<Role>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.field('Code');
+    return this.$sql.field('Name');
   }
 
   /**
@@ -143,7 +145,7 @@ export default class Role extends AuthzMutationModel {
   Users: User[];
 
   /**
-   * Roles implied by this role through inheritance.
+   * Roles included by this role through inheritance.
    */
   @Field({
     type: 'ManyToMany',
@@ -159,7 +161,7 @@ export default class Role extends AuthzMutationModel {
       scope: 'auth.model.Role.fields',
     }),
   })
-  ImpliedRoles: Role[];
+  IncludedRoles: Role[];
 
   /**
    * Roles that imply the current role through inheritance.
@@ -216,6 +218,30 @@ export default class Role extends AuthzMutationModel {
     string: _lt('UI Resources', { scope: 'auth.model.Role.fields' }),
   })
   UiResources: RoleUiResource[];
+
+  /**
+   * Soft-delete matching roles; built-in (`IsSystem`) rows are rejected.
+   */
+  static override async Delete<C extends ModelCtor>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions
+  ): Promise<number> {
+    await assertNoSystemRolesMatched(this, condition, 'deleted', options);
+    return await super.Delete<C>(condition, options);
+  }
+
+  /**
+   * Soft-delete one role by Id; built-in (`IsSystem`) rows are rejected.
+   */
+  static override async DeleteById<C extends ModelCtor>(
+    this: C,
+    id: string,
+    options?: SoftDeleteOptions
+  ): Promise<number> {
+    await assertNoSystemRolesMatched(this, { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>, 'deleted', options);
+    return await super.DeleteById<C>(id, options);
+  }
 
   /**
    * Browse one role and hydrate AccessUiResourceIds when requested.
@@ -333,6 +359,7 @@ export default class Role extends AuthzMutationModel {
 
   /**
    * Update matching roles while keeping the UI access projection synchronized.
+   * Built-in roles reject Code / IsSystem identity changes.
    */
   static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -341,6 +368,7 @@ export default class Role extends AuthzMutationModel {
     returnFields?: F,
     options?: SoftDeleteOptions
   ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
+    await assertSystemRoleIdentityMutable(this, condition, values as Record<string, unknown>, options);
     const payload = { ...values };
     const shouldHydrateAccess = wantsAccessField(returnFields);
     let roleIdForSync: string | null = null;
@@ -350,7 +378,12 @@ export default class Role extends AuthzMutationModel {
       const targetRows = await this.Search(condition, { fields: ['Id'] as never });
       const roleIds = targetRows.map(row => normalizeRefId((row as { Id?: unknown }).Id)).filter(Boolean) as string[];
       if (roleIds.length > 1) {
-        throw new Error('Role.Update with AccessUiResourceIds only supports single record update');
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('Role.Update with AccessUiResourceIds only supports a single record', {
+            scope: 'service/models/role',
+          }),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
       }
       if (roleIds.length === 1) {
         roleIdForSync = roleIds[0];
@@ -375,6 +408,7 @@ export default class Role extends AuthzMutationModel {
 
   /**
    * Update one role by Id while keeping the UI access projection synchronized.
+   * Built-in roles reject Code / IsSystem identity changes.
    */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -383,6 +417,12 @@ export default class Role extends AuthzMutationModel {
     returnFields?: F,
     options?: SoftDeleteOptions
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    await assertSystemRoleIdentityMutable(
+      this,
+      { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>,
+      values as Record<string, unknown>,
+      options
+    );
     const payload = { ...values };
     const accessIds = await applyAccessWriteTransformOnUpdate(payload as Record<string, unknown>, id);
     let row = await super.UpdateById<C, F>(id, payload, returnFields, options);
@@ -398,5 +438,63 @@ export default class Role extends AuthzMutationModel {
       await hydrateAccessUiResourceIds([row]);
     }
     return row;
+  }
+}
+
+function throwSystemRoleProtected(action: string): never {
+  throw newAuthError({
+    code: AuthErrCode.VALIDATION_FAILED,
+    message: _t('Built-in system roles cannot be %s', { scope: 'service/models/role' }, action),
+  }).withGrpcCode(GrpcCode.FailedPrecondition);
+}
+
+function isSystemRoleFlag(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
+}
+
+async function assertNoSystemRolesMatched<C extends ModelCtor>(
+  model: C,
+  condition: QueryCondition<RowOf<C>>,
+  action: string,
+  options?: SoftDeleteOptions
+): Promise<void> {
+  const rows = await withRecordRuleBypass(() =>
+    model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never })
+  );
+  if (rows.some(row => isSystemRoleFlag((row as { IsSystem?: unknown }).IsSystem))) {
+    throwSystemRoleProtected(action);
+  }
+}
+
+/**
+ * Reject Code / IsSystem writes when any matched row is a built-in system role.
+ * Same-value writes are allowed so clients can resubmit unchanged identity fields.
+ */
+async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
+  model: C,
+  condition: QueryCondition<RowOf<C>>,
+  values: Record<string, unknown>,
+  options?: SoftDeleteOptions
+): Promise<void> {
+  const touchesCode = Object.prototype.hasOwnProperty.call(values, 'Code');
+  const touchesIsSystem = Object.prototype.hasOwnProperty.call(values, 'IsSystem');
+  if (!touchesCode && !touchesIsSystem) return;
+
+  const rows = await withRecordRuleBypass(() =>
+    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never })
+  );
+  for (const row of rows) {
+    const current = row as { Code?: unknown; IsSystem?: unknown };
+    if (!isSystemRoleFlag(current.IsSystem)) continue;
+    if (touchesCode) {
+      const next = current.Code == null ? '' : String(current.Code);
+      const incoming = values.Code == null ? '' : String(values.Code);
+      if (incoming !== next) throwSystemRoleProtected('renamed');
+    }
+    if (touchesIsSystem && !isSystemRoleFlag(values.IsSystem)) {
+      throwSystemRoleProtected('unmarked as system');
+    }
   }
 }

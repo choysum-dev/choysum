@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { getCurrentReq, getOrInitReqServiceState } from '@/core/service/api/context';
 import { isInstallModeContext } from '@/core/service/api/authz';
+import { isServerTrustedPasswordWrite, readTrustedPasswordHashForCreate } from './_password_write_trust_context';
 import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
@@ -12,22 +12,13 @@ const MIN_PASSWORD_LENGTH = 6;
 const CLIENT_HASH_RE = /^\$CH\$[0-9a-f]{64}$/;
 
 /**
- * Whether inbound PasswordHash may be kept (install, field-rule skip, or nested bypass).
- * Interactive Create must not trust a client-supplied hash.
+ * Whether inbound PasswordHash may be kept.
+ * Only install/seed context trusts a client-supplied hash; field-rule bypass and
+ * fieldRuleMode=skip never imply trust. Interactive Create must use Password or
+ * an explicit trustedPasswordHash option.
  */
 export function shouldTrustInboundPasswordHash(): boolean {
-  if (isInstallModeContext()) return true;
-  const req = getCurrentReq();
-  if (req) {
-    const depth = Number(
-      (getOrInitReqServiceState(req) as { fieldRuleBypassDepth?: unknown }).fieldRuleBypassDepth ?? 0,
-    );
-    if (Number.isFinite(depth) && depth > 0) return true;
-  }
-  const mode = String((req as { fieldRuleMode?: unknown } | undefined)?.fieldRuleMode || '')
-    .trim()
-    .toLowerCase();
-  return mode === 'skip';
+  return isInstallModeContext();
 }
 
 /**
@@ -97,10 +88,7 @@ export type PreparedUserWriteValues = {
 /**
  * Prepare User Create values: install normalize, or Password → hash / unusable placeholder.
  */
-export type PrepareUserCreateOptions = {
-  /** Server-side hash (e.g. Register); never set from interactive Create RPC payloads. */
-  trustedPasswordHash?: string;
-};
+export type PrepareUserCreateOptions = Record<string, never>;
 
 export function prepareUserCreateWriteValues(
   value: Record<string, unknown> | null | undefined,
@@ -129,7 +117,7 @@ export function prepareUserCreateWriteValues(
     };
   }
 
-  const trustedHash = String(options?.trustedPasswordHash ?? '').trim();
+  const trustedHash = readTrustedPasswordHashForCreate();
   if (trustedHash.length > 0) {
     return {
       values: { ...next, HasUsablePassword: true },
@@ -150,22 +138,49 @@ export function prepareUserCreateWriteValues(
   };
 }
 
+export type PrepareUserUpdateOptions = Record<string, never>;
+
+/**
+ * Interactive Update must not carry Password or PasswordHash.
+ * Install and an explicit internal trust flag may still use those keys.
+ */
+export function assertUpdatePasswordSideChannelAllowed(
+  value: Record<string, unknown> | null | undefined,
+  options?: PrepareUserUpdateOptions,
+): void {
+  const trust = isServerTrustedPasswordWrite() || isInstallModeContext();
+  if (trust || !value || typeof value !== 'object' || Array.isArray(value)) return;
+  const password = value.Password;
+  const hash = value.PasswordHash;
+  const hasPassword = typeof password === 'string' && password.length > 0;
+  const hasHash = typeof hash === 'string' && hash.length > 0;
+  if (!hasPassword && !hasHash) return;
+  throw newAuthError({
+    code: AuthErrCode.VALIDATION_FAILED,
+    message: _t('Use ChangePassword or SetPassword to change a password', { scope: 'service/models/user' }),
+  }).withGrpcCode(GrpcCode.InvalidArgument);
+}
+
 /**
  * Split Update values into non-password patch + optional PasswordHash write.
+ * Outside install/internal, a Password or PasswordHash key is rejected.
  */
 export function prepareUserUpdateWriteValues(
   value: Record<string, unknown> | null | undefined,
   usernameHint?: string,
+  options?: PrepareUserUpdateOptions,
 ): PreparedUserWriteValues {
+  assertUpdatePasswordSideChannelAllowed(value, options);
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { values: {} };
   }
 
+  const trust = isServerTrustedPasswordWrite() || shouldTrustInboundPasswordHash();
   const next: Record<string, unknown> = { ...value };
   const password = next.Password;
   delete next.Password;
 
-  if (!isInstallModeContext() && !shouldTrustInboundPasswordHash()) {
+  if (!trust) {
     delete next.PasswordHash;
   }
 

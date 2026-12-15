@@ -568,8 +568,24 @@ func newModuleInstaller(runtimeScope scope.Scope, compilerExecutor jsexecutor.Sc
 		ctx:           ctx,
 	}
 
+	modulesPath := runtimeOptionsFromScope(runtimeScope).modulesPath
+	var overrides map[string]string
+	if ctx != nil && len(ctx.unitTestServiceEntryOverrides) > 0 {
+		overrides = ctx.unitTestServiceEntryOverrides
+	} else {
+		overrides = OperationOptionsFromContext(runtimeScope.Context()).UnitTestServiceEntryOverrides
+	}
+	if len(overrides) > 0 {
+		if rel, ok := overrides[module.Name]; ok {
+			rel = strings.TrimSpace(rel)
+			rel = strings.TrimPrefix(rel, "./")
+			if rel != "" {
+				module.ServiceEntryPoint = filepath.Join(modulesPath, module.Name, rel)
+			}
+		}
+	}
 	if module.ServiceEntryPoint != "" && !filepath.IsAbs(module.ServiceEntryPoint) {
-		module.ServiceEntryPoint = filepath.Join(runtimeOptionsFromScope(runtimeScope).modulesPath, module.Name, module.ServiceEntryPoint)
+		module.ServiceEntryPoint = filepath.Join(modulesPath, module.Name, module.ServiceEntryPoint)
 	}
 	installer.builder = internalbackendbuilder.NewModuleBuilder(runtimeScope, compilerExecutor, module, module.ServiceEntryPoint, internalbackendbuilder.WithPublishDist(false))
 

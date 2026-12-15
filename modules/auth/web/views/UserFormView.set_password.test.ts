@@ -54,7 +54,7 @@ function seedAuthEditPermission(pinia: ReturnType<typeof createPinia>) {
   auth.permissionState = {
     permStateVersion: 1,
     byCompany: {
-      '*': { ui: { routes: [], menus: [], actions: ['auth.action.user_edit'] } },
+      '*': { ui: { routes: [], menus: [], actions: ['auth.action.user_set_password'] } },
     },
   };
 }

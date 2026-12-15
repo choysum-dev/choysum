@@ -6,12 +6,13 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
-    :action-ids="{ create: sessionActions.create, edit: sessionActions.edit, copy: sessionActions.copy, delete: sessionActions.delete }"
+    title-prop="DisplayName"
+    :action-ids="{ create: sessionActions.create, edit: sessionActions.edit, delete: sessionActions.delete }"
     v-on="$attrs"
   >
-    <ChoyCard :title="_t('Session Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+    <ChoySection :title="_t('Session')">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyManyToOneField
             :store="store"
             prop="UserId"
@@ -19,37 +20,37 @@ SPDX-License-Identifier: Apache-2.0
             :search-view-title="_t('Select User')"
           />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
+          <ChoySelectionField :store="store" prop="Status" />
+        </ChoyCol>
+        <ChoyCol>
           <ChoyVarcharField :store="store" prop="AccessTokenId" />
         </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyTextField :store="store" prop="DeviceInfo" />
-        </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyVarcharField :store="store" prop="IpAddress" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="ExpiresAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="LastActivityAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyVarcharField :store="store" prop="Status" />
+        <ChoyCol :span="12">
+          <ChoyTextField :store="store" prop="DeviceInfo" orientation="vertical" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
 
-    <ChoyCard :title="_t('System Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+    <ChoySection :title="_t('System')">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="UpdatedAt" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
   </ChoyFormView>
 </template>
 
@@ -61,7 +62,7 @@ import { sessionActions } from './session_actions';
 
 import UserListView from '@/auth/web/views/UserListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyTextField, ChoyVarcharField } from '@/web';
+import { ChoySection, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyTextField, ChoyVarcharField } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'SessionFormView', inheritAttrs: true });
@@ -76,4 +77,3 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'SessionFormView');
 const { recordId, viewMode } = props;
 </script>
-

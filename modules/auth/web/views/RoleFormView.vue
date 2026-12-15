@@ -6,70 +6,75 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="DisplayName"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
+    :can-action="canRoleFormAction"
     v-on="$attrs"
+    @mode-change="onFormModeChange"
   >
     <template #trailing>
       <ChoyStatBox>
         <ChoyStatInfo :store="store" prop="Users" :label="_t('Users')" :icon="User" @click="activeTab = 'users'" />
         <ChoyStatInfo
           :store="store"
-          prop="ImpliedRoles"
+          prop="IncludedRoles"
           :label="_t('Included Roles')"
           :icon="GitBranch"
-          @click="activeTab = 'implied_roles'"
+          @click="activeTab = 'included_roles'"
         />
         <ChoyStatInfo :store="store" prop="RecordRules" :label="_t('Record Rules')" :icon="Settings" @click="openRecordRules" />
       </ChoyStatBox>
     </template>
 
-    <ChoyCard :title="_t('Basic Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
-          <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
+    <ChoySection :title="_t('Identity')">
+      <ChoyGrid>
+        <ChoyCol>
+          <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" :readonly="lockSystemRole" />
         </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyVarcharField :store="store" prop="DisplayName" />
+        <ChoyCol>
+          <ChoyVarcharField
+            :store="store"
+            prop="Code"
+            :rules="requiredRules"
+            :readonly="lockSystemRole"
+            :help="lockSystemRole ? systemRoleHelp : undefined"
+          />
         </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyVarcharField :store="store" prop="Code" :rules="requiredRules" />
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
         </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="IsActive" widget="checkbox" />
-        </ChoyCol>
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="IsSystem" widget="checkbox" />
+        <ChoyCol>
+          <ChoyBooleanField :store="store" prop="IsSystem" widget="switch" :readonly="lockSystemRole" />
         </ChoyCol>
         <ChoyCol :span="12">
           <ChoyVarcharField :store="store" prop="Description" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
 
-    <ChoyCard :title="_t('System Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+    <ChoySection :title="_t('System')">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="UpdatedAt" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
 
-    <ChoyCard :title="_t('Related Data')" class="mb-3.5">
+    <ChoySection :title="_t('Related')">
       <ChoyTabs v-model="activeTab">
         <ChoyTab :label="_t('Users')" value="users">
           <ChoyManyToManyField :store="store" prop="Users" label="" :search-list="UserListView" :search-view-title="_t('Select User')">
-            <ChoyVarcharField :store="store" prop="Users.Id" />
             <ChoyVarcharField :store="store" prop="Users.Username" />
             <ChoyVarcharField :store="store" prop="Users.FullName" />
           </ChoyManyToManyField>
         </ChoyTab>
-        <ChoyTab :label="_t('Included Roles')" value="implied_roles">
-          <ChoyManyToManyField :store="store" prop="ImpliedRoles" label="" :search-list="RoleListView" :search-view-title="_t('Select Role')">
-            <ChoyVarcharField :store="store" prop="ImpliedRoles.Name" />
-            <ChoyVarcharField :store="store" prop="ImpliedRoles.Code" />
+        <ChoyTab :label="_t('Included Roles')" value="included_roles">
+          <ChoyManyToManyField :store="store" prop="IncludedRoles" label="" :search-list="RoleListView" :search-view-title="_t('Select Role')">
+            <ChoyVarcharField :store="store" prop="IncludedRoles.Name" />
+            <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
           </ChoyManyToManyField>
         </ChoyTab>
         <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
@@ -144,111 +149,104 @@ SPDX-License-Identifier: Apache-2.0
             }}
           </p>
           <div class="rfv-advanced mt-1 space-y-2">
-            <details class="rounded-md border border-border" :open="advancedPanels === 'record_rules'">
-              <summary
-                class="cursor-pointer select-none px-3 py-2 text-sm font-medium"
-                @click.prevent="toggleAdvancedPanel('record_rules')"
+            <ChoyCollapsible
+              class="rounded-md border border-border px-3 py-1"
+              :title="_t('Record Rules')"
+              :open="advancedPanels === 'record_rules'"
+              force-mount
+              @update:open="(open: boolean) => onAdvancedOpen('record_rules', open)"
+            >
+              <div
+                class="mb-2.5 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="alert"
               >
-                {{ _t('Record Rules') }}
-              </summary>
-              <div class="border-t border-border px-3 py-3">
-                <div
-                  class="mb-2.5 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-                  role="alert"
-                >
-                  <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
-                  <p class="mt-1 text-foreground/80">
-                    {{
-                      _t(
-                        'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience.'
-                      )
-                    }}
-                  </p>
-                </div>
-                <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                  {{ _t('Without a matching grant, records are invisible or not writable (deny-default).') }}
+                <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience.'
+                    )
+                  }}
                 </p>
-                <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
-                  <ChoySelectionField :store="store" prop="RecordRules.Kind" />
-                  <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
-                  <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
-                  <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
-                  <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
-                  <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
-                  <ChoyBooleanField :store="store" prop="RecordRules.PermCreate" />
-                  <ChoyBooleanField :store="store" prop="RecordRules.PermDelete" />
-                </ChoyOneToManyField>
               </div>
-            </details>
+              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                {{ _t('Without a matching grant, records are invisible or not writable (deny-default).') }}
+              </p>
+              <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
+                <ChoySelectionField :store="store" prop="RecordRules.Kind" />
+                <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
+                <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
+                <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
+                <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
+                <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
+                <ChoyBooleanField :store="store" prop="RecordRules.PermCreate" />
+                <ChoyBooleanField :store="store" prop="RecordRules.PermDelete" />
+              </ChoyOneToManyField>
+            </ChoyCollapsible>
 
-            <details class="rounded-md border border-border" :open="advancedPanels === 'field_rules'">
-              <summary
-                class="cursor-pointer select-none px-3 py-2 text-sm font-medium"
-                @click.prevent="toggleAdvancedPanel('field_rules')"
-              >
-                {{ _t('Field Rules') }}
-              </summary>
-              <div class="border-t border-border px-3 py-3">
-                <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                  {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
-                </p>
-                <ChoyOneToManyField :store="store" prop="FieldRules" label="">
-                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
-                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
-                  <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
-                  <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
-                  <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
-                </ChoyOneToManyField>
-              </div>
-            </details>
+            <ChoyCollapsible
+              class="rounded-md border border-border px-3 py-1"
+              :title="_t('Field Rules')"
+              :open="advancedPanels === 'field_rules'"
+              force-mount
+              @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
+            >
+              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
+              </p>
+              <ChoyOneToManyField :store="store" prop="FieldRules" label="">
+                <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
+                <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
+                <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
+                <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
+                <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
+              </ChoyOneToManyField>
+            </ChoyCollapsible>
 
-            <details class="rounded-md border border-border" :open="advancedPanels === 'method_accesses'">
-              <summary
-                class="cursor-pointer select-none px-3 py-2 text-sm font-medium"
-                @click.prevent="toggleAdvancedPanel('method_accesses')"
-              >
-                {{ _t('Method Access') }}
-              </summary>
-              <div class="border-t border-border px-3 py-3">
-                <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                  {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
-                </p>
-                <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
-                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
-                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
-                  <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
-                  <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
-                </ChoyOneToManyField>
-              </div>
-            </details>
+            <ChoyCollapsible
+              class="rounded-md border border-border px-3 py-1"
+              :title="_t('Method Access')"
+              :open="advancedPanels === 'method_accesses'"
+              force-mount
+              @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
+            >
+              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
+              </p>
+              <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
+                <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
+                <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
+                <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
+                <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
+              </ChoyOneToManyField>
+            </ChoyCollapsible>
 
-            <details class="rounded-md border border-border" :open="advancedPanels === 'ui_resources'">
-              <summary
-                class="cursor-pointer select-none px-3 py-2 text-sm font-medium"
-                @click.prevent="toggleAdvancedPanel('ui_resources')"
-              >
-                {{ _t('UI Resource Details (manual bypass)') }}
-              </summary>
-              <div class="border-t border-border px-3 py-3">
-                <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                  {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
-                </p>
-                <ChoyOneToManyField :store="store" prop="UiResources" label="">
-                  <ChoySelectionField :store="store" prop="UiResources.Mode" />
-                  <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
-                  <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
-                </ChoyOneToManyField>
-              </div>
-            </details>
+            <ChoyCollapsible
+              class="rounded-md border border-border px-3 py-1"
+              :title="_t('UI Resource Details (manual bypass)')"
+              :open="advancedPanels === 'ui_resources'"
+              force-mount
+              @update:open="(open: boolean) => onAdvancedOpen('ui_resources', open)"
+            >
+              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
+              </p>
+              <ChoyOneToManyField :store="store" prop="UiResources" label="">
+                <ChoySelectionField :store="store" prop="UiResources.Mode" />
+                <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
+                <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
+              </ChoyOneToManyField>
+            </ChoyCollapsible>
           </div>
         </ChoyTab>
       </ChoyTabs>
-    </ChoyCard>
+    </ChoySection>
   </ChoyFormView>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { roleActions } from './role_actions';
@@ -256,8 +254,28 @@ import { roleActions } from './role_actions';
 import { CircleHelp, GitBranch, Menu, Settings, User } from 'lucide-vue-next';
 
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
+import { usePermission } from '@/auth/web/composables/usePermission';
 import { useI18n } from 'vue-i18n';
-import { ChoyBooleanField, ChoyStatBox, ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToManyField, ChoyManyToOneField, ChoyOneToManyField, ChoySelectionField, ChoyStatInfo, ChoyTab, ChoyTabs, ChoyVarcharField, ChoyManyToOneIdField, ChoyManyToManyIdsTreeField} from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyCollapsible,
+  ChoyStatBox,
+  ChoySection,
+  ChoyCol,
+  ChoyDatetimeField,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyJsonField,
+  ChoyManyToManyField,
+  ChoyOneToManyField,
+  ChoySelectionField,
+  ChoyStatInfo,
+  ChoyTab,
+  ChoyTabs,
+  ChoyVarcharField,
+  ChoyManyToOneIdField,
+  ChoyManyToManyIdsTreeField,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { createTranslate, translateTerm } from '@/web/web/i18n';
 import type { TermReference } from '@/core/service/i18n';
@@ -287,6 +305,7 @@ function loadPickerView(loader: () => Promise<unknown>) {
 const UserListView = loadPickerView(() => import('./UserListView.vue'));
 const RoleListView = loadPickerView(() => import('./RoleListView.vue'));
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
+const systemRoleHelp = computed(() => _t('Built-in system role; identity fields cannot be changed.'));
 
 const props = defineProps<{
     store?: ModelStore<Role>;
@@ -296,7 +315,73 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode } = props;
+const route = useRoute();
+const { canAction } = usePermission();
 const composer = useI18n({ useScope: 'global' });
+
+/** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
+const systemLookup = ref<'pending' | 'ready'>('pending');
+const loadedIsSystem = ref(false);
+const formControllerMode = ref<ViewMode | undefined>(undefined);
+let browseSeq = 0;
+
+function onFormModeChange(payload: { mode: ViewMode }) {
+  formControllerMode.value = payload.mode;
+}
+
+const existingRecordId = computed(() => {
+  const id = String(props.recordId || route.params.id || '').trim();
+  if (!id || id === 'new') return '';
+  return id;
+});
+
+async function refreshSystemFlag() {
+  const id = existingRecordId.value;
+  const seq = ++browseSeq;
+  if (!id) {
+    systemLookup.value = 'ready';
+    loadedIsSystem.value = false;
+    return;
+  }
+  systemLookup.value = 'pending';
+  loadedIsSystem.value = false;
+  try {
+    const row = (await store.Browse(id, ['Id', 'IsSystem'])) as Partial<Role> | null;
+    if (seq !== browseSeq) return;
+    loadedIsSystem.value = row?.IsSystem === true;
+    systemLookup.value = 'ready';
+  } catch {
+    if (seq !== browseSeq) return;
+    systemLookup.value = 'pending';
+    loadedIsSystem.value = false;
+  }
+}
+
+watch(
+  () => [props.recordId, route.params.id, props.viewMode] as const,
+  () => {
+    void refreshSystemFlag();
+  },
+  { immediate: true },
+);
+
+const effectiveFormMode = computed<ViewMode>(
+  () => formControllerMode.value ?? (viewMode as ViewMode | undefined) ?? 'display',
+);
+
+/** Lock identity + Delete while editing a stored built-in role (not create/copy drafts). */
+const lockSystemRole = computed(() => {
+  if (effectiveFormMode.value === 'create') return false;
+  if (!existingRecordId.value) return false;
+  if (systemLookup.value !== 'ready') return true;
+  return loadedIsSystem.value;
+});
+
+function canRoleFormAction(actionId: string | undefined): boolean {
+  if (!canAction(actionId)) return false;
+  if (actionId === roleActions.delete && lockSystemRole.value) return false;
+  return true;
+}
 
 type UiResourceRow = {
   Title?: string;
@@ -347,6 +432,10 @@ const defaultMethodAccess: Record<string, any> = { Mode: 'allow' };
 const activeTab = ref('users');
 const advancedPanels = ref('');
 
+function onAdvancedOpen(name: string, open: boolean) {
+  advancedPanels.value = open ? name : advancedPanels.value === name ? '' : advancedPanels.value;
+}
+
 function toggleAdvancedPanel(name: string) {
   advancedPanels.value = advancedPanels.value === name ? '' : name;
 }
@@ -366,6 +455,8 @@ defineExpose({
   advancedPanels,
   openRecordRules,
   toggleAdvancedPanel,
+  onAdvancedOpen,
+  lockSystemRole,
   resolveUiResourceTypeIcon,
   resolveUiResourceLabel,
 });

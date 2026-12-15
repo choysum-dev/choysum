@@ -3,7 +3,7 @@
 
 import { BaseModel, Model } from '@/core/service';
 import { ChoysumError } from '@/core/service/error';
-import CompanyScopedResource from '@/auth/service/models/company_scoped_resource';
+import CompanyScopedResource from '@/auth/service/tests/models/company_scoped_resource';
 
 /** Cross-app domain probe: metadata application is base while the test runs in auth. */
 @Model('SoftDeleteDomainProbe', { application: 'base' })

@@ -224,7 +224,7 @@ function orMerge(exprs: UntypedQueryCondition[]): UntypedQueryCondition {
 }
 
 /**
- * Core RecordRule evaluation (Security Algebra §5.4):
+ * Core RecordRule evaluation:
  * matching Kind=grant → OR; Kind=restrict → AND onto grants; no grant ⇒ DENY.
  * RoleId null = everyone; all matching scopes participate (no pick-one).
  *

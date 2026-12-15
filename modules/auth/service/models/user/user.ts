@@ -23,7 +23,8 @@ import { formatPersonName } from '@/core/service/utils/person_name';
 import { createServiceByModel } from '@/core/service/rpc';
 import { buildAuthzContextCacheKey, buildMethodAccessCacheKey } from '../_request_cache_invalidation';
 import { withPermissionGraphBypass, sortStrings, getCompanyScopeFromRequestContext } from './_authz_shared';
-import { withFieldRuleBypass } from '@/core/service/api/authz_bypass';
+import { withFieldRuleBypass, withRecordRuleBypass } from '@/core/service/api/authz_bypass';
+import { isInstallModeContext } from '@/core/service/api/authz';
 import {
   ensureUserIdentityUnique,
   identityTakenError,
@@ -31,10 +32,15 @@ import {
 } from './_identity_unique';
 import {
   prepareUserCreateWriteValues,
+  assertUpdatePasswordSideChannelAllowed,
   prepareUserUpdateWriteValues,
   hashWirePassword,
   normalizeWirePassword,
 } from './_password_write';
+import {
+  withTrustedPasswordHashForCreate,
+} from './_password_write_trust_context';
+import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
 import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
 
@@ -109,6 +115,18 @@ export type {
   SetPasswordResp,
   SwitchCompanyScopeReq,
 } from './_session_envelopes';
+
+/** Req for {@link User.CheckMethodAccess}. */
+export type CheckMethodAccessReq = {
+  CompanyId: string;
+  ServiceFullName: string;
+};
+
+/** Params for {@link User.GetRecordRuleCondition}. */
+export type GetRecordRuleConditionParams = {
+  Model: string;
+  Op: string;
+};
 
 function requireSessionEnvelope(req: unknown, verb: string): asserts req is Record<string, unknown> {
   if (!req || typeof req !== 'object' || Array.isArray(req)) {
@@ -324,25 +342,28 @@ export default class User extends AttachmentOwnerMixin {
   Density: 'comfortable' | 'compact' | null;
 
   /**
-   * Primary company assigned by the base company module.
+   * Primary (home) company for the user.
    */
   @Field<Company>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
-    string: _lt('Company', { scope: 'auth.model.User.fields' }),
+    string: _lt('Primary Company', { scope: 'auth.model.User.fields' }),
+    help: _lt('Home company for this user. Distinct from additional companies and from the active write company.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   CompanyId: string;
 
   /**
-   * Additional company ids available to the user in multi-company mode.
+   * Additional companies the user may access besides the primary company.
    */
   @Field<Company>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
-    string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Companies the user may switch to; must stay within role assignments.', {
+    string: _lt('Additional Companies', { scope: 'auth.model.User.fields' }),
+    help: _lt('Companies the user may access in addition to the primary company. The session working set is Enabled Companies.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -552,17 +573,90 @@ export default class User extends AttachmentOwnerMixin {
     await ensureUserIdentityUnique(values, User.searchIdentityIncludingDeleted, { excludeIds });
   }
 
+  private static assertCreatePayloadCompanyScope(values: Record<string, unknown>): void {
+    const { enabledCompanyIds } = getCompanyScopeFromRequestContext();
+    const enabled = uniqScopeIds(enabledCompanyIds);
+    if (enabled.length === 0) return;
+
+    const companyId = normalizeScopeId(values.CompanyId);
+    if (companyId && !enabled.includes(companyId)) {
+      throw new ChoysumError({
+        domain: 'core.repository',
+        code: 'company_scope_violation',
+        message: _t('company scope violation', { scope: 'service/models/user' }),
+      });
+    }
+
+    const extraIds = Array.isArray(values.CompanyIds) ? values.CompanyIds : [];
+    for (const raw of extraIds) {
+      const id = normalizeScopeId(raw);
+      if (id && !enabled.includes(id)) {
+        throw new ChoysumError({
+          domain: 'core.repository',
+          code: 'company_scope_violation',
+          message: _t('company scope violation', { scope: 'service/models/user' }),
+        });
+      }
+    }
+  }
+
   private static async createWithIdentityGuard(
     payload: Partial<Insertable<User>>,
     returnFields: any,
-    useFieldRuleBypass: boolean
   ): Promise<any> {
     await User.assertIdentityUnique(payload as Record<string, unknown>);
-    try {
-      if (useFieldRuleBypass) {
-        return await withFieldRuleBypass(() => super.Create(payload, returnFields));
+    const source = { ...(payload as Record<string, unknown>) };
+    const passwordHash = typeof source.PasswordHash === 'string' ? source.PasswordHash : '';
+    if (passwordHash) delete source.PasswordHash;
+
+    const insert = async () => {
+      if (!isInstallModeContext()) {
+        User.assertCreatePayloadCompanyScope(source);
       }
-      return await super.Create(payload, returnFields);
+      // Install skips field rules, so one insert can include PasswordHash.
+      if (!passwordHash || isInstallModeContext()) {
+        return await super.Create(payload, returnFields);
+      }
+      // PasswordHash is field-rule denied and notNull. Username is also notNull
+      // and has no column default, so it shares this insert. Every other column
+      // is written afterward without a field-rule bypass (field rules still apply).
+      // The follow-up Update/Browse must see the just-created row, so record-rule
+      // and company scope are skipped for that completion only.
+      return await this.withSavepoint(async () => {
+        const seed: Record<string, unknown> = { PasswordHash: passwordHash };
+        if (Object.prototype.hasOwnProperty.call(source, 'Username')) {
+          seed.Username = source.Username;
+          delete source.Username;
+        }
+        if (Object.prototype.hasOwnProperty.call(source, 'Id')) {
+          seed.Id = source.Id;
+          delete source.Id;
+        }
+        const seeded = await withFieldRuleBypass(() =>
+          super.Create(seed as Partial<Insertable<User>>, ['Id'] as any)
+        );
+        const id = requireCreatedUserId(seeded as { Id?: string });
+        const finishCreate = async () => {
+          if (Object.keys(source).length > 0) {
+            await super.UpdateById(id, source as Partial<Insertable<User>>, ['Id'] as any);
+          }
+          if (returnFields == null) {
+            return await super.Browse(id);
+          }
+          return await super.Browse(id, returnFields);
+        };
+        const req = getCurrentReq() as Record<string, unknown> | undefined;
+        const releaseCompanySkip = beginUserCreateFinishCompanySkip(req);
+        try {
+          return await withRecordRuleBypass(finishCreate);
+        } finally {
+          releaseCompanySkip();
+        }
+      });
+    };
+
+    try {
+      return await insert();
     } catch (err) {
       if (isUniqueConstraintError(err)) {
         await User.assertIdentityUnique(payload as Record<string, unknown>);
@@ -576,38 +670,36 @@ export default class User extends AttachmentOwnerMixin {
    * Create a user row.
    * install_mode: plain Password → PasswordHash (web $CH$ contract).
    * Otherwise: Password → hash, or an unusable placeholder when neither Password nor a
-   * trusted PasswordHash is present. PasswordHash writes use field-rule bypass.
+   * trusted PasswordHash is present. PasswordHash is written under field-rule bypass;
+   * Username shares that insert because it is notNull and has no column default.
+   * Every other column is written without a field-rule bypass.
    * Username/Email/Phone uniqueness is checked including soft-deleted rows so conflicts
    * surface as USERNAME_TAKEN / EMAIL_TAKEN / PHONE_TAKEN instead of a raw DB error.
    */
   static async Create(
     value: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
-    internal?: { trustedPasswordHash?: string }
   ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
-    const prepared = prepareUserCreateWriteValues(raw, internal);
+    const prepared = prepareUserCreateWriteValues(raw);
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
         normalized.HasUsablePassword = true;
       }
-      return await User.createWithIdentityGuard(
-        normalized as Partial<Insertable<User>>,
-        returnFields,
-        false
-      );
+      return await User.createWithIdentityGuard(normalized as Partial<Insertable<User>>, returnFields);
     }
     const payload = {
       ...prepared.values,
       PasswordHash: prepared.passwordHashToWrite,
     } as Partial<Insertable<User>>;
-    return await User.createWithIdentityGuard(payload, returnFields, true);
+    return await User.createWithIdentityGuard(payload, returnFields);
   }
 
   /**
-   * Update matching users. Optional Password side-channel; interactive PasswordHash is stripped.
-   * Hash writes use field-rule bypass (record rules still apply).
+   * Update matching users.
+   * Password and PasswordHash are rejected outside install or an explicit internal trust flag.
+   * Trusted hash writes use field-rule bypass for that column only (record rules still apply).
    */
   private static conditionForUserIds(ids: string[]): any {
     const normalized = ids.map(id => String(id || '').trim()).filter(Boolean);
@@ -616,8 +708,14 @@ export default class User extends AttachmentOwnerMixin {
     return ['Id', 'in', normalized];
   }
 
-  static async Update(condition: any, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
+  static async Update(
+    condition: any,
+    values: Partial<Insertable<User>> & { Password?: string },
+    returnFields?: any,
+    options?: any,
+  ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    assertUpdatePasswordSideChannelAllowed(raw);
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
@@ -649,7 +747,7 @@ export default class User extends AttachmentOwnerMixin {
         } else if (rows.length > 1) {
           const rest = { ...raw };
           delete rest.Password;
-          const preparedRest = prepareUserUpdateWriteValues(rest, undefined);
+          const preparedRest = prepareUserUpdateWriteValues(rest);
           const identityRest = preparedRest.values as Record<string, unknown>;
           if (
             identityRest.Username !== undefined ||
@@ -720,10 +818,17 @@ export default class User extends AttachmentOwnerMixin {
   }
 
   /**
-   * Update one user by Id. Optional Password side-channel sets PasswordHash under field-rule bypass.
+   * Update one user by Id.
+   * Password and PasswordHash are rejected outside install or an explicit internal trust flag.
    */
-  static async UpdateById(id: string, values: Partial<Insertable<User>> & { Password?: string }, returnFields?: any, options?: any): Promise<any> {
+  static async UpdateById(
+    id: string,
+    values: Partial<Insertable<User>> & { Password?: string },
+    returnFields?: any,
+    options?: any,
+  ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    assertUpdatePasswordSideChannelAllowed(raw);
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
     if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
@@ -848,7 +953,9 @@ export default class User extends AttachmentOwnerMixin {
 
     try {
       // Create the user record first so follow-up provisioning has a stable id.
-      const created = await this.Create({ ...userData }, undefined, { trustedPasswordHash: passwordHash });
+      const created = await withTrustedPasswordHashForCreate(passwordHash, () =>
+        this.Create({ ...userData })
+      );
 
       const userId = ensureCreatedUserIdOrThrow(created?.Id);
       await provisionRegisteredUserBaseline(userId, {
@@ -1225,7 +1332,13 @@ export default class User extends AttachmentOwnerMixin {
           newPassword,
           passwordHash,
         });
-        await this.UpdateById(userId, { PasswordHash: hashed } as any, ['Id'] as any);
+        await withFieldRuleBypass(() =>
+          super.UpdateById(
+            userId,
+            { PasswordHash: hashed, HasUsablePassword: true } as Partial<Insertable<User>>,
+            ['Id'] as any,
+          )
+        );
         return hashed;
       });
       void nextHash;
@@ -1257,7 +1370,10 @@ export default class User extends AttachmentOwnerMixin {
     try {
       const { activeCompanyId } = getCompanyScopeFromRequestContext();
       // Fail closed: missing company scope yields CheckMethodAccess deny (missing_company_id).
-      const methodAccess = await this.CheckMethodAccess(activeCompanyId, '/auth.User/SetPassword');
+      const methodAccess = await this.CheckMethodAccess({
+        CompanyId: activeCompanyId,
+        ServiceFullName: '/auth.User/SetPassword',
+      });
       if (!methodAccess.allowed) {
         throw newAuthError({
           code: AuthErrCode.VALIDATION_FAILED,
@@ -1408,11 +1524,10 @@ export default class User extends AttachmentOwnerMixin {
    *
    * Keep ACL evaluation centralized in auth so other modules do not query auth tables directly.
    * This path is deny-by-default, deny-wins, and admin-aware.
-   *
-   * PR-E-5: returns `{ allowed, reason, hitRuleIds }` so the Go guard / audit log can record
-   * the same diagnostics vocabulary as RR/FR. Callers that only need a boolean should read `.allowed`.
+   * Returns `{ allowed, reason, hitRuleIds }` so the Go guard / audit log can record the same
+   * diagnostics vocabulary as RR/FR. Callers that only need a boolean should read `.allowed`.
    */
-  static async CheckMethodAccess(companyId: string, serviceFullName: string): Promise<MethodAccessDecision> {
+  static async CheckMethodAccess(req: CheckMethodAccessReq): Promise<MethodAccessDecision> {
     const deny = (reason: string, hitRuleIds: string[]): MethodAccessDecision => ({
       allowed: false,
       reason,
@@ -1426,6 +1541,7 @@ export default class User extends AttachmentOwnerMixin {
 
     try {
       const userId = this.userId;
+      const serviceFullName = String(req?.ServiceFullName || '').trim();
       if (!userId || !serviceFullName) return deny('missing_identity_or_method', []);
 
       const parsed = parseServiceFullName(serviceFullName);
@@ -1433,7 +1549,7 @@ export default class User extends AttachmentOwnerMixin {
       const { appName, modelName, methodName } = parsed;
       const normalizedFullMethod = `/${appName}.${modelName}/${methodName}`;
 
-      const normalizedCompanyId = String(companyId || '').trim();
+      const normalizedCompanyId = String(req?.CompanyId || '').trim();
       const hasCompany = normalizedCompanyId.length > 0;
       if (!hasCompany) return deny('missing_company_id', []);
 
@@ -1504,19 +1620,19 @@ export default class User extends AttachmentOwnerMixin {
    *
    * Notes:
    * - userId comes from the current request identity.
-   * - model should be "<app>.<Model>" such as "base.Company".
-   * - op should be "read" | "write" | "create" | "delete".
+   * - Model should be "<app>.<Model>" such as "base.Company".
+   * - Op should be "read" | "write" | "create" | "delete".
    * - returns a ConditionEnvelope (proto message; expr may still be Value-shaped).
    */
-  static async GetRecordRuleCondition(model: string, op: string): Promise<ConditionEnvelope> {
+  static async GetRecordRuleCondition(params: GetRecordRuleConditionParams): Promise<ConditionEnvelope> {
     try {
       const userId = this.userId;
       if (!userId) {
         return { kind: 'false', reason: 'missing_identity_user_id' };
       }
 
-      const modelFullName = String(model || '').trim();
-      const rawOp = String(op || '')
+      const modelFullName = String(params?.Model || '').trim();
+      const rawOp = String(params?.Op || '')
         .trim()
         .toLowerCase();
       if (!modelFullName) return { kind: 'false', reason: 'missing_model' };

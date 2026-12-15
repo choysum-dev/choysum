@@ -7,632 +7,687 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/company_scoped_resource.ts:29
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Company"
-msgstr ""
-
-#: service/models/company_scoped_resource.ts:41
-msgctxt "auth.model.CompanyScopedResource.fields"
-msgid "Name"
-msgstr ""
-
-#: service/models/role.ts:122
+#: service/models/role.ts:123
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: service/models/role.ts:98
+#: service/models/role.ts:99
 msgctxt "auth.model.Role.fields"
 msgid "Active"
-msgstr ""
-
-#: service/models/role.ts:109
-msgctxt "auth.model.Role.fields"
-msgid "Built-in"
-msgstr ""
-
-#: service/models/role.ts:72
-msgctxt "auth.model.Role.fields"
-msgid "Code"
-msgstr ""
-
-#: service/models/role.ts:87
-msgctxt "auth.model.Role.fields"
-msgid "Description"
-msgstr ""
-
-#: service/models/role.ts:42
-msgctxt "auth.model.Role.fields"
-msgid "Display Name"
-msgstr ""
-
-#: service/models/role.ts:206
-msgctxt "auth.model.Role.fields"
-msgid "Field Rules"
-msgstr ""
-
-#: service/models/role.ts:176
-msgctxt "auth.model.Role.fields"
-msgid "Implied By Roles"
-msgstr ""
-
-#: service/models/role.ts:157
-msgctxt "auth.model.Role.fields"
-msgid "Included Roles"
-msgstr ""
-
-#: service/models/role.ts:196
-msgctxt "auth.model.Role.fields"
-msgid "Method Accesses"
-msgstr ""
-
-#: service/models/role.ts:60
-msgctxt "auth.model.Role.fields"
-msgid "Name"
-msgstr ""
-
-#: service/models/role.ts:158
-msgctxt "auth.model.Role.fields"
-msgid "Permissions from included roles are merged into this role."
-msgstr ""
-
-#: service/models/role.ts:186
-msgctxt "auth.model.Role.fields"
-msgid "Record Rules"
-msgstr ""
-
-#: service/models/role.ts:73
-msgctxt "auth.model.Role.fields"
-msgid "Stable programmatic id; also used as the display name."
 msgstr ""
 
 #: service/models/role.ts:110
 msgctxt "auth.model.Role.fields"
+msgid "Built-in"
+msgstr ""
+
+#: service/models/role.ts:73
+msgctxt "auth.model.Role.fields"
+msgid "Code"
+msgstr ""
+
+#: service/models/role.ts:88
+msgctxt "auth.model.Role.fields"
+msgid "Description"
+msgstr ""
+
+#: service/models/role.ts:43
+msgctxt "auth.model.Role.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/role.ts:207
+msgctxt "auth.model.Role.fields"
+msgid "Field Rules"
+msgstr ""
+
+#: service/models/role.ts:177
+msgctxt "auth.model.Role.fields"
+msgid "Implied By Roles"
+msgstr ""
+
+#: service/models/role.ts:158
+msgctxt "auth.model.Role.fields"
+msgid "Included Roles"
+msgstr ""
+
+#: service/models/role.ts:197
+msgctxt "auth.model.Role.fields"
+msgid "Method Accesses"
+msgstr ""
+
+#: service/models/role.ts:61
+msgctxt "auth.model.Role.fields"
+msgid "Name"
+msgstr ""
+
+#: service/models/role.ts:159
+msgctxt "auth.model.Role.fields"
+msgid "Permissions from included roles are merged into this role."
+msgstr ""
+
+#: service/models/role.ts:187
+msgctxt "auth.model.Role.fields"
+msgid "Record Rules"
+msgstr ""
+
+#: service/models/role.ts:74
+msgctxt "auth.model.Role.fields"
+msgid "Stable programmatic id; also used as the display name."
+msgstr ""
+
+#: service/models/role.ts:111
+msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr ""
 
-#: service/models/role.ts:216
+#: service/models/role.ts:217
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr ""
 
-#: service/models/role.ts:123
+#: service/models/role.ts:124
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr ""
 
-#: service/models/role.ts:141
+#: service/models/role.ts:142
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr ""
 
-#: service/models/role_field_rule.ts:118
-#: service/models/role_field_rule.ts:135
+#: service/models/role_field_rule.ts:141
+#: service/models/role_field_rule.ts:158
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_field_rule.ts:44
+#: service/models/role_field_rule.ts:67
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_field_rule.ts:119
-#: service/models/role_field_rule.ts:136
+#: service/models/role_field_rule.ts:142
+#: service/models/role_field_rule.ts:159
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Deny"
 msgstr ""
 
-#: service/models/role_field_rule.ts:86
+#: service/models/role_field_rule.ts:32
+msgctxt "auth.model.RoleFieldRule.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/role_field_rule.ts:109
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Field"
 msgstr ""
 
-#: service/models/role_field_rule.ts:45
-#: service/models/role_field_rule.ts:61
-#: service/models/role_field_rule.ts:87
+#: service/models/role_field_rule.ts:110
+#: service/models/role_field_rule.ts:68
+#: service/models/role_field_rule.ts:84
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Leave all scopes empty for global; otherwise pick one level (field scope also needs a model)."
 msgstr ""
 
-#: service/models/role_field_rule.ts:104
+#: service/models/role_field_rule.ts:127
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Logical Model"
 msgstr ""
 
-#: service/models/role_field_rule.ts:60
+#: service/models/role_field_rule.ts:83
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_field_rule.ts:123
-#: service/models/role_field_rule.ts:140
+#: service/models/role_field_rule.ts:146
+#: service/models/role_field_rule.ts:163
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Override field visibility or editability; at least one of Read/Write must be set."
 msgstr ""
 
-#: service/models/role_field_rule.ts:122
+#: service/models/role_field_rule.ts:145
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/role_field_rule.ts:105
+#: service/models/role_field_rule.ts:128
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Registered short name covering all installed host applications that inject the same model. Applies to all business fields on that logical model. Mutually exclusive with Application / Model / Field."
 msgstr ""
 
-#: service/models/role_field_rule.ts:31
+#: service/models/role_field_rule.ts:54
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_field_rule.ts:139
+#: service/models/role_field_rule.ts:162
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr ""
 
-#: service/models/role_inheritance.ts:36
+#: service/models/role_inheritance.ts:55
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Child Role"
 msgstr ""
 
-#: service/models/role_inheritance.ts:25
+#: service/models/role_inheritance.ts:44
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:124
+#: service/models/role_method_access.ts:148
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_method_access.ts:129
+#: service/models/role_method_access.ts:153
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Any matching deny overrides allow across scopes; default is deny."
 msgstr ""
 
-#: service/models/role_method_access.ts:44
+#: service/models/role_method_access.ts:68
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_method_access.ts:125
+#: service/models/role_method_access.ts:149
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Deny"
 msgstr ""
 
-#: service/models/role_method_access.ts:78
+#: service/models/role_method_access.ts:32
+msgctxt "auth.model.RoleMethodAccess.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/role_method_access.ts:102
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins."
 msgstr ""
 
-#: service/models/role_method_access.ts:110
+#: service/models/role_method_access.ts:134
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Logical Methods"
 msgstr ""
 
-#: service/models/role_method_access.ts:95
+#: service/models/role_method_access.ts:119
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Logical Model"
 msgstr ""
 
-#: service/models/role_method_access.ts:145
+#: service/models/role_method_access.ts:169
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr ""
 
-#: service/models/role_method_access.ts:128
+#: service/models/role_method_access.ts:152
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Mode"
 msgstr ""
 
-#: service/models/role_method_access.ts:57
+#: service/models/role_method_access.ts:81
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_method_access.ts:111
+#: service/models/role_method_access.ts:135
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Optional method names for logical-model scope (JSON string array). Leave empty to allow or deny all methods on that logical model."
 msgstr ""
 
-#: service/models/role_method_access.ts:96
+#: service/models/role_method_access.ts:120
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service."
 msgstr ""
 
-#: service/models/role_method_access.ts:31
+#: service/models/role_method_access.ts:55
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:77
+#: service/models/role_method_access.ts:101
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/role_method_access.ts:151
+#: service/models/role_method_access.ts:175
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr ""
 
-#: service/models/role_method_access.ts:146
+#: service/models/role_method_access.ts:170
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr ""
 
-#: service/models/role_record_rule.ts:80
+#: service/models/role_record_rule.ts:102
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_record_rule.ts:139
+#: service/models/role_record_rule.ts:161
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Create"
 msgstr ""
 
-#: service/models/role_record_rule.ts:149
+#: service/models/role_record_rule.ts:171
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Delete"
 msgstr ""
 
-#: service/models/role_record_rule.ts:109
+#: service/models/role_record_rule.ts:41
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/role_record_rule.ts:131
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Filter Condition"
 msgstr ""
 
-#: service/models/role_record_rule.ts:58
+#: service/models/role_record_rule.ts:80
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant"
 msgstr ""
 
-#: service/models/role_record_rule.ts:65
+#: service/models/role_record_rule.ts:87
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant rules widen access; restrict rules narrow it."
 msgstr ""
 
-#: service/models/role_record_rule.ts:64
+#: service/models/role_record_rule.ts:86
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/models/role_record_rule.ts:45
+#: service/models/role_record_rule.ts:67
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Leave empty to apply this rule to every user."
 msgstr ""
 
-#: service/models/role_record_rule.ts:99
+#: service/models/role_record_rule.ts:121
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_record_rule.ts:119
+#: service/models/role_record_rule.ts:141
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/role_record_rule.ts:59
+#: service/models/role_record_rule.ts:81
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Restrict"
 msgstr ""
 
-#: service/models/role_record_rule.ts:44
+#: service/models/role_record_rule.ts:66
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_record_rule.ts:129
+#: service/models/role_record_rule.ts:151
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:44
+#: service/models/role_ui_resource.ts:66
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:51
+#: service/models/role_ui_resource.ts:73
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources; deny hides them even if inherited."
 msgstr ""
 
-#: service/models/role_ui_resource.ts:66
+#: service/models/role_ui_resource.ts:88
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:45
+#: service/models/role_ui_resource.ts:67
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Deny"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:50
+#: service/models/role_ui_resource.ts:34
+msgctxt "auth.model.RoleUiResource.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/role_ui_resource.ts:72
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Mode"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:34
+#: service/models/role_ui_resource.ts:56
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:85
+#: service/models/role_ui_resource.ts:107
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr ""
 
-#: service/models/session.ts:33
+#: service/models/session.ts:63
 msgctxt "auth.model.Session.fields"
 msgid "Access Token ID"
 msgstr ""
 
-#: service/models/session.ts:45
+#: service/models/session.ts:118
+msgctxt "auth.model.Session.fields"
+msgid "Active"
+msgstr ""
+
+#: service/models/session.ts:127
+msgctxt "auth.model.Session.fields"
+msgid "Active, expired, or revoked. Other values are rejected."
+msgstr ""
+
+#: service/models/session.ts:75
 msgctxt "auth.model.Session.fields"
 msgid "Device Info"
 msgstr ""
 
-#: service/models/session.ts:67
+#: service/models/session.ts:36
+msgctxt "auth.model.Session.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/session.ts:119
+msgctxt "auth.model.Session.fields"
+msgid "Expired"
+msgstr ""
+
+#: service/models/session.ts:97
 msgctxt "auth.model.Session.fields"
 msgid "Expires At"
 msgstr ""
 
-#: service/models/session.ts:55
+#: service/models/session.ts:85
 msgctxt "auth.model.Session.fields"
 msgid "IP Address"
 msgstr ""
 
-#: service/models/session.ts:78
+#: service/models/session.ts:108
 msgctxt "auth.model.Session.fields"
 msgid "Last Activity"
 msgstr ""
 
-#: service/models/session.ts:101
+#: service/models/session.ts:139
 msgctxt "auth.model.Session.fields"
 msgid "Metadata"
 msgstr ""
 
-#: service/models/session.ts:91
+#: service/models/session.ts:120
+msgctxt "auth.model.Session.fields"
+msgid "Revoked"
+msgstr ""
+
+#: service/models/session.ts:126
 msgctxt "auth.model.Session.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/session.ts:34
+#: service/models/session.ts:64
 msgctxt "auth.model.Session.fields"
 msgid "Token JTI identifier, not the bearer secret."
 msgstr ""
 
-#: service/models/session.ts:21
+#: service/models/session.ts:51
 msgctxt "auth.model.Session.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/token.ts:20
+#: service/models/token.ts:76
 msgctxt "auth.model.Token.fields"
-msgid "Display Name"
+msgid "Access"
 msgstr ""
 
-#: service/models/token.ts:75
+#: service/models/token.ts:83
 msgctxt "auth.model.Token.fields"
-msgid "Expires At"
-msgstr ""
-
-#: service/models/token.ts:119
-msgctxt "auth.model.Token.fields"
-msgid "Metadata"
-msgstr ""
-
-#: service/models/token.ts:109
-msgctxt "auth.model.Token.fields"
-msgid "Revocation Reason"
-msgstr ""
-
-#: service/models/token.ts:87
-msgctxt "auth.model.Token.fields"
-msgid "Revoked"
-msgstr ""
-
-#: service/models/token.ts:98
-msgctxt "auth.model.Token.fields"
-msgid "Revoked At"
-msgstr ""
-
-#: service/models/token.ts:49
-msgctxt "auth.model.Token.fields"
-msgid "Stable id embedded in the signed token payload."
-msgstr ""
-
-#: service/models/token.ts:48
-msgctxt "auth.model.Token.fields"
-msgid "Token ID"
-msgstr ""
-
-#: service/models/token.ts:63
-msgctxt "auth.model.Token.fields"
-msgid "Type"
+msgid "Access or refresh. Other values are rejected."
 msgstr ""
 
 #: service/models/token.ts:35
 msgctxt "auth.model.Token.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/token.ts:97
+msgctxt "auth.model.Token.fields"
+msgid "Expires At"
+msgstr ""
+
+#: service/models/token.ts:141
+msgctxt "auth.model.Token.fields"
+msgid "Metadata"
+msgstr ""
+
+#: service/models/token.ts:77
+msgctxt "auth.model.Token.fields"
+msgid "Refresh"
+msgstr ""
+
+#: service/models/token.ts:131
+msgctxt "auth.model.Token.fields"
+msgid "Revocation Reason"
+msgstr ""
+
+#: service/models/token.ts:109
+msgctxt "auth.model.Token.fields"
+msgid "Revoked"
+msgstr ""
+
+#: service/models/token.ts:120
+msgctxt "auth.model.Token.fields"
+msgid "Revoked At"
+msgstr ""
+
+#: service/models/token.ts:64
+msgctxt "auth.model.Token.fields"
+msgid "Stable id embedded in the signed token payload."
+msgstr ""
+
+#: service/models/token.ts:63
+msgctxt "auth.model.Token.fields"
+msgid "Token ID"
+msgstr ""
+
+#: service/models/token.ts:82
+msgctxt "auth.model.Token.fields"
+msgid "Type"
+msgstr ""
+
+#: service/models/token.ts:50
+msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/user/user.ts:335
-msgctxt "auth.model.User.fields"
-msgid "Accessible Companies"
-msgstr ""
-
-#: service/models/user/user.ts:377
+#: service/models/user/user.ts:403
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/user/user.ts:349
+#: service/models/user/user.ts:375
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr ""
 
-#: service/models/user/user.ts:261
+#: service/models/user/user.ts:284
 msgctxt "auth.model.User.fields"
 msgid "Active base.Language row used for terminology."
 msgstr ""
 
-#: service/models/user/user.ts:247
+#: service/models/user/user.ts:361
+msgctxt "auth.model.User.fields"
+msgid "Additional Companies"
+msgstr ""
+
+#: service/models/user/user.ts:270
 msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr ""
 
-#: service/models/user/user.ts:306
+#: service/models/user/user.ts:329
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr ""
 
-#: service/models/user/user.ts:307
+#: service/models/user/user.ts:330
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr ""
 
-#: service/models/user/user.ts:336
+#: service/models/user/user.ts:362
 msgctxt "auth.model.User.fields"
-msgid "Companies the user may switch to; must stay within role assignments."
+msgid "Companies the user may access in addition to the primary company. The session working set is Enabled Companies."
 msgstr ""
 
-#: service/models/user/user.ts:324
-msgctxt "auth.model.User.fields"
-msgid "Company"
-msgstr ""
-
-#: service/models/user/user.ts:350
+#: service/models/user/user.ts:376
 msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations; switched via SwitchCompanyScope."
 msgstr ""
 
-#: service/models/user/user.ts:289
+#: service/models/user/user.ts:312
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr ""
 
-#: service/models/user/user.ts:310
+#: service/models/user/user.ts:333
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr ""
 
-#: service/models/user/user.ts:275
+#: service/models/user/user.ts:298
 msgctxt "auth.model.User.fields"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr ""
 
-#: service/models/user/user.ts:146
+#: service/models/user/user.ts:169
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr ""
 
-#: service/models/user/user.ts:363
+#: service/models/user/user.ts:389
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr ""
 
-#: service/models/user/user.ts:193
+#: service/models/user/user.ts:216
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr ""
 
-#: service/models/user/user.ts:214
+#: service/models/user/user.ts:237
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr ""
 
-#: service/models/user/user.ts:182
+#: service/models/user/user.ts:205
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr ""
 
-#: service/models/user/user.ts:260
+#: service/models/user/user.ts:348
+msgctxt "auth.model.User.fields"
+msgid "Home company for this user. Distinct from additional companies and from the active write company."
+msgstr ""
+
+#: service/models/user/user.ts:283
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr ""
 
-#: service/models/user/user.ts:388
+#: service/models/user/user.ts:414
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr ""
 
-#: service/models/user/user.ts:204
+#: service/models/user/user.ts:227
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr ""
 
-#: service/models/user/user.ts:288
+#: service/models/user/user.ts:311
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr ""
 
-#: service/models/user/user.ts:169
+#: service/models/user/user.ts:192
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr ""
 
-#: service/models/user/user.ts:157
+#: service/models/user/user.ts:180
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr ""
 
-#: service/models/user/user.ts:364
+#: service/models/user/user.ts:347
+msgctxt "auth.model.User.fields"
+msgid "Primary Company"
+msgstr ""
+
+#: service/models/user/user.ts:390
 msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr ""
 
-#: service/models/user/user.ts:426
+#: service/models/user/user.ts:452
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr ""
 
-#: service/models/user/user.ts:399
+#: service/models/user/user.ts:425
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr ""
 
-#: service/models/user/user.ts:311
+#: service/models/user/user.ts:334
 msgctxt "auth.model.User.fields"
 msgid "Spacing density for lists and the app shell."
 msgstr ""
 
-#: service/models/user/user.ts:290
+#: service/models/user/user.ts:313
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr ""
 
-#: service/models/user/user.ts:293
+#: service/models/user/user.ts:316
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr ""
 
-#: service/models/user/user.ts:274
+#: service/models/user/user.ts:297
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr ""
 
-#: service/models/user/user.ts:410
+#: service/models/user/user.ts:436
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr ""
 
-#: service/models/user/user.ts:294
+#: service/models/user/user.ts:317
 msgctxt "auth.model.User.fields"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr ""
 
-#: service/models/user/user.ts:135
+#: service/models/user/user.ts:158
 msgctxt "auth.model.User.fields"
 msgid "Username"
 msgstr ""
 
-#: service/models/user_role.ts:55
+#: service/models/user_role.ts:57
 msgctxt "auth.model.UserRole.fields"
-msgid "Company"
+msgid "Grant Company"
 msgstr ""
 
-#: service/models/user_role.ts:56
+#: service/models/user_role.ts:58
 msgctxt "auth.model.UserRole.fields"
 msgid "Leave empty to grant the role in every company the user can access."
 msgstr ""
@@ -647,87 +702,142 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/session.ts:118
+#: service/models/role.ts:446
+msgctxt "service/models/role"
+msgid "Built-in system roles cannot be %s"
+msgstr ""
+
+#: service/models/role.ts:382
+msgctxt "service/models/role"
+msgid "Role.Update with AccessUiResourceIds only supports a single record"
+msgstr ""
+
+#: service/models/role_field_rule.ts:211
+msgctxt "service/models/role_field_rule"
+msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
+msgstr ""
+
+#: service/models/role_inheritance.ts:17
+msgctxt "service/models/role_inheritance"
+msgid "A role cannot include itself"
+msgstr ""
+
+#: service/models/role_method_access.ts:266
+msgctxt "service/models/role_method_access"
+msgid "Role method access mode must be allow or deny"
+msgstr ""
+
+#: service/models/role_method_access.ts:236
+msgctxt "service/models/role_method_access"
+msgid "invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated"
+msgstr ""
+
+#: service/models/role_method_access.ts:223
+msgctxt "service/models/role_method_access"
+msgid "invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope"
+msgstr ""
+
+#: service/models/role_ui_resource.ts:121
+msgctxt "service/models/role_ui_resource"
+msgid "invalid RoleUiResource mode: must be 'allow' or 'deny'"
+msgstr ""
+
+#: service/models/session.ts:176
 msgctxt "service/models/session"
 msgid "Failed to revoke session"
 msgstr ""
 
-#: service/models/session.ts:147
+#: service/models/session.ts:205
 msgctxt "service/models/session"
 msgid "Failed to revoke user sessions"
 msgstr ""
 
-#: service/models/token.ts:130
-#: service/models/token.ts:177
-#: service/models/token.ts:226
-#: service/models/token.ts:248
-#: service/models/token.ts:274
-#: service/models/token.ts:320
+#: service/models/session.ts:19
+msgctxt "service/models/session"
+msgid "Session status must be active, expired, or revoked"
+msgstr ""
+
+#: service/models/token.ts:172
+#: service/models/token.ts:219
+#: service/models/token.ts:268
+#: service/models/token.ts:290
+#: service/models/token.ts:316
+#: service/models/token.ts:362
 msgctxt "service/models/token"
 msgid "Auth service is disabled"
 msgstr ""
 
-#: service/models/token.ts:165
+#: service/models/token.ts:207
 msgctxt "service/models/token"
 msgid "Failed to create token pair"
 msgstr ""
 
-#: service/models/token.ts:214
+#: service/models/token.ts:256
 msgctxt "service/models/token"
 msgid "Failed to refresh tokens"
 msgstr ""
 
-#: service/models/token.ts:236
+#: service/models/token.ts:278
 msgctxt "service/models/token"
 msgid "Failed to revoke token"
 msgstr ""
 
-#: service/models/token.ts:308
+#: service/models/token.ts:350
 msgctxt "service/models/token"
 msgid "Failed to revoke user access tokens"
 msgstr ""
 
-#: service/models/token.ts:258
+#: service/models/token.ts:300
 msgctxt "service/models/token"
 msgid "Failed to revoke user tokens"
 msgstr ""
 
-#: service/models/token.ts:330
+#: service/models/token.ts:18
+msgctxt "service/models/token"
+msgid "Token type must be access or refresh"
+msgstr ""
+
+#: service/models/token.ts:372
 msgctxt "service/models/token"
 msgid "Token validation failed"
 msgstr ""
 
-#: service/models/token.ts:281
+#: service/models/token.ts:323
 msgctxt "service/models/token"
 msgid "userId is required"
 msgstr ""
 
-#: service/models/user/user.ts:108
+#: service/models/user/user.ts:131
 msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr ""
 
-#: service/models/user/user.ts:1057
+#: service/models/user/user.ts:1351
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr ""
 
-#: service/models/user/user.ts:637
+#: service/models/user/user.ts:757
+msgctxt "service/models/user"
+msgid "Client-hashed password cannot update multiple users"
+msgstr ""
+
+#: service/models/user/user.ts:931
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:629
+#: service/models/user/user.ts:923
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr ""
 
-#: service/models/user/user.ts:617
+#: service/models/user/user.ts:911
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr ""
 
-#: service/models/user/user.ts:623
+#: service/models/user/user.ts:917
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr ""
@@ -742,92 +852,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr ""
 
-#: service/models/user/user.ts:1075
+#: service/models/user/user.ts:1375
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr ""
 
-#: service/models/user/user.ts:1425
+#: service/models/user/user.ts:1739
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr ""
 
-#: service/models/user/user.ts:1117
+#: service/models/user/user.ts:1431
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr ""
 
-#: service/models/user/user.ts
-msgctxt "service/models/user"
-msgid "Not allowed to set password for this user"
-msgstr ""
-
-#: service/models/user/user.ts
-msgctxt "service/models/user"
-msgid "Client-hashed password cannot update multiple users"
-msgstr ""
-
-#: service/models/user/user.ts:444
+#: service/models/user/user.ts:470
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr ""
 
-#: service/models/user/user.ts:1406
+#: service/models/user/user.ts:1720
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr ""
 
-#: service/models/user/user.ts:525
+#: service/models/user/user.ts:551
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr ""
 
-#: service/models/user/user.ts:733
+#: service/models/user/user.ts:1027
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr ""
 
-#: service/models/user/user.ts:745
+#: service/models/user/user.ts:1039
 msgctxt "service/models/user"
 msgid "Login requires a string DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:739
+#: service/models/user/user.ts:1033
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr ""
 
-#: service/models/user/user.ts:727
+#: service/models/user/user.ts:1021
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr ""
 
-#: service/models/user/user.ts:1156
+#: service/models/user/user.ts:1470
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr ""
 
-#: service/models/user/user.ts:1137
+#: service/models/user/user.ts:1451
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr ""
 
-#: service/models/user/user.ts:1144
+#: service/models/user/user.ts:1458
 msgctxt "service/models/user"
 msgid "Logout requires a string DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:1130
+#: service/models/user/user.ts:1444
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr ""
 
-#: service/models/user/user.ts:1390
+#: service/models/user/user.ts:1704
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr ""
 
-#: service/models/user/user.ts:1398
+#: service/models/user/user.ts:1712
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr ""
@@ -848,90 +948,111 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr ""
 
-#: service/models/user/_password_write.ts:55
+#: service/models/user/user.ts:1405
+msgctxt "service/models/user"
+msgid "Not allowed to set password for this user"
+msgstr ""
+
+#: service/models/user/_password_write.ts:50
 msgctxt "service/models/user"
 msgid "Password is not a valid client hash"
 msgstr ""
 
-#: service/models/user/_password_write.ts:48
+#: service/models/user/_password_write.ts:43
 msgctxt "service/models/user"
 msgid "Password is required"
 msgstr ""
 
 #: service/models/user/_change_password.ts:43
-#: service/models/user/_password_write.ts:63
+#: service/models/user/_password_write.ts:58
 msgctxt "service/models/user"
 msgid "Password must be at least 6 characters"
 msgstr ""
 
-#: service/models/user/user.ts:841
+#: service/models/user/user.ts:1135
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr ""
 
-#: service/models/user/user.ts:667
+#: service/models/user/user.ts:961
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr ""
 
-#: service/models/user/user.ts:673
+#: service/models/user/user.ts:967
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:1090
+#: service/models/user/user.ts:1390
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr ""
 
-#: service/models/user/user.ts:1025
+#: service/models/user/user.ts:1319
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr ""
 
-#: service/models/user/user.ts:872
+#: service/models/user/user.ts:1166
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr ""
 
-#: service/models/user/user.ts:853
+#: service/models/user/user.ts:1147
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr ""
 
-#: service/models/user/user.ts:1040
-#: service/models/user/user.ts:881
+#: service/models/user/_password_write.ts:165
+msgctxt "service/models/user"
+msgid "Use ChangePassword or SetPassword to change a password"
+msgstr ""
+
+#: service/models/user/user.ts:660
+msgctxt "service/models/user"
+msgid "User creation failed: missing user id"
+msgstr ""
+
+#: service/models/user/user.ts:1175
+#: service/models/user/user.ts:1334
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr ""
 
-#: service/models/user/user.ts:1051
-#: service/models/user/user.ts:1100
+#: service/models/user/user.ts:1345
+#: service/models/user/user.ts:1414
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr ""
 
-#: service/models/user/user.ts:898
+#: service/models/user/user.ts:1192
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr ""
 
-#: service/models/user/user.ts:949
+#: service/models/user/user.ts:1243
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr ""
 
-#: service/models/user/user.ts:964
+#: service/models/user/user.ts:1258
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr ""
 
-#: service/models/user/user.ts:933
+#: service/models/user/user.ts:582
+#: service/models/user/user.ts:593
+msgctxt "service/models/user"
+msgid "company scope violation"
+msgstr ""
+
+#: service/models/user/user.ts:1227
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr ""
 
-#: service/models/user/user.ts:917
+#: service/models/user/user.ts:1211
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr ""
@@ -939,6 +1060,26 @@ msgstr ""
 #: service/models/user/_field_rule_eval.ts:153
 msgctxt "service/models/user/_field_rule_eval"
 msgid "Model does not exist"
+msgstr ""
+
+#: service/models/user/_identity_unique.ts:61
+msgctxt "service/models/user/_identity_unique"
+msgid "Email is already registered"
+msgstr ""
+
+#: service/models/user/_identity_unique.ts:70
+msgctxt "service/models/user/_identity_unique"
+msgid "Phone is already in use"
+msgstr ""
+
+#: service/models/user/_identity_unique.ts:52
+msgctxt "service/models/user/_identity_unique"
+msgid "Username is already in use"
+msgstr ""
+
+#: service/models/user/_identity_unique.ts:94
+msgctxt "service/models/user/_identity_unique"
+msgid "Username, email, or phone is already in use"
 msgstr ""
 
 #: service/models/user/_lifecycle_auth.ts:268
@@ -1000,26 +1141,6 @@ msgctxt "service/models/user/_lifecycle_auth"
 msgid "Username is required"
 msgstr ""
 
-#: service/models/user/_identity_unique.ts
-msgctxt "service/models/user/_identity_unique"
-msgid "Username is already in use"
-msgstr ""
-
-#: service/models/user/_identity_unique.ts
-msgctxt "service/models/user/_identity_unique"
-msgid "Email is already registered"
-msgstr ""
-
-#: service/models/user/_identity_unique.ts
-msgctxt "service/models/user/_identity_unique"
-msgid "Phone is already in use"
-msgstr ""
-
-#: service/models/user/_identity_unique.ts
-msgctxt "service/models/user/_identity_unique"
-msgid "Username, email, or phone is already in use"
-msgstr ""
-
 #: service/models/user/_lifecycle_complete_initial_setup.ts:112
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Email is already registered"
@@ -1077,49 +1198,49 @@ msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is too long"
 msgstr ""
 
-#: service/models/user/user.ts:782
+#: service/models/user/user.ts:1076
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr ""
 
-#: service/models/user/user.ts:712
+#: service/models/user/user.ts:1006
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:82
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Account"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:34
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Checking…"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:101
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Connection lost"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:46
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Log Out"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:41
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Preferences"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:34
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "Retry connection"
 msgstr ""
 
 #: web/components/layout/AuthSidebarUserMenu.vue:101
 #: web/components/layout/AuthSidebarUserMenu.vue:103
-msgctxt "web/components/layout/ChoyAppShell"
+msgctxt "web/components/layout/AuthSidebarUserMenu"
 msgid "User menu"
 msgstr ""
 
@@ -1143,35 +1264,10 @@ msgctxt "web/components/layout/ChoyGuestShell"
 msgid "Sign up"
 msgstr ""
 
-#: web/components/layout/SwitchCompanyPanel.vue:10
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Companies"
-msgstr ""
-
 #: web/components/layout/SwitchCompany.vue:388
 #: web/components/layout/SwitchCompany.vue:391
 msgctxt "web/components/layout/SwitchCompany"
 msgid "Company"
-msgstr ""
-
-#: web/components/layout/SwitchCompanyPanel.vue:31
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Confirm"
-msgstr ""
-
-#: web/components/layout/SwitchCompanyPanel.vue:28
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Reset"
-msgstr ""
-
-#: web/components/layout/SwitchCompanyPanel.vue:5
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Search companies"
-msgstr ""
-
-#: web/components/layout/SwitchCompanyPanel.vue:4
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Select all"
 msgstr ""
 
 #: web/components/layout/SwitchCompany.vue:10
@@ -1180,14 +1276,39 @@ msgctxt "web/components/layout/SwitchCompany"
 msgid "Switch company"
 msgstr ""
 
-#: web/components/layout/SwitchCompanyPanel.vue:16
-msgctxt "web/components/layout/SwitchCompany"
-msgid "Toggle company"
-msgstr ""
-
 #: web/components/layout/SwitchCompany.vue:405
 msgctxt "web/components/layout/SwitchCompany"
 msgid "Workspace"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:10
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Companies"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:31
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Confirm"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:28
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Reset"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:5
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Search companies"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:4
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Select all"
+msgstr ""
+
+#: web/components/layout/SwitchCompanyPanel.vue:16
+msgctxt "web/components/layout/SwitchCompanyPanel"
+msgid "Toggle company"
 msgstr ""
 
 #: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:24
@@ -1785,32 +1906,32 @@ msgctxt "web/pages/Register"
 msgid "and"
 msgstr ""
 
-#: web/pages/RoleFieldRuleList.vue:11
+#: web/pages/RoleFieldRuleList.vue:10
 msgctxt "web/pages/RoleFieldRuleList"
 msgid "Field Rule List"
 msgstr ""
 
-#: web/pages/RoleList.vue:11
+#: web/pages/RoleList.vue:10
 msgctxt "web/pages/RoleList"
 msgid "Role List"
 msgstr ""
 
-#: web/pages/RoleMethodAccessList.vue:11
+#: web/pages/RoleMethodAccessList.vue:10
 msgctxt "web/pages/RoleMethodAccessList"
 msgid "Method Access List"
 msgstr ""
 
-#: web/pages/RoleRecordRuleList.vue:11
+#: web/pages/RoleRecordRuleList.vue:10
 msgctxt "web/pages/RoleRecordRuleList"
 msgid "Record Rule List"
 msgstr ""
 
-#: web/pages/RoleUiResourceList.vue:11
+#: web/pages/RoleUiResourceList.vue:10
 msgctxt "web/pages/RoleUiResourceList"
 msgid "UI Resource Grant List"
 msgstr ""
 
-#: web/pages/SessionList.vue:11
+#: web/pages/SessionList.vue:10
 msgctxt "web/pages/SessionList"
 msgid "Session List"
 msgstr ""
@@ -1983,7 +2104,7 @@ msgctxt "web/pages/TokenList"
 msgid "Token List"
 msgstr ""
 
-#: web/pages/UserList.vue:11
+#: web/pages/UserList.vue:10
 msgctxt "web/pages/UserList"
 msgid "User List"
 msgstr ""
@@ -2134,17 +2255,17 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr ""
 
-#: web/route/routes.ts:284
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Field Rule"
 msgstr ""
 
-#: web/route/routes.ts:327
+#: web/route/routes.ts:335
 msgctxt "web/route/routes"
 msgid "Create Method Access"
 msgstr ""
 
-#: web/route/routes.ts:241
+#: web/route/routes.ts:243
 msgctxt "web/route/routes"
 msgid "Create Record Rule"
 msgstr ""
@@ -2164,7 +2285,7 @@ msgctxt "web/route/routes"
 msgid "Create Token"
 msgstr ""
 
-#: web/route/routes.ts:370
+#: web/route/routes.ts:381
 msgctxt "web/route/routes"
 msgid "Create UI Resource Grant"
 msgstr ""
@@ -2174,17 +2295,17 @@ msgctxt "web/route/routes"
 msgid "Create User"
 msgstr ""
 
-#: web/route/routes.ts:403
+#: web/route/routes.ts:415
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:270
+#: web/route/routes.ts:274
 msgctxt "web/route/routes"
 msgid "Field Rule Details"
 msgstr ""
 
-#: web/route/routes.ts:256
+#: web/route/routes.ts:259
 msgctxt "web/route/routes"
 msgid "Field Rule List"
 msgstr ""
@@ -2204,27 +2325,27 @@ msgctxt "web/route/routes"
 msgid "Logout"
 msgstr ""
 
-#: web/route/routes.ts:313
+#: web/route/routes.ts:320
 msgctxt "web/route/routes"
 msgid "Method Access Details"
 msgstr ""
 
-#: web/route/routes.ts:299
+#: web/route/routes.ts:305
 msgctxt "web/route/routes"
 msgid "Method Access List"
 msgstr ""
 
-#: web/route/routes.ts:412
+#: web/route/routes.ts:424
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:394
+#: web/route/routes.ts:406
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:227
+#: web/route/routes.ts:228
 msgctxt "web/route/routes"
 msgid "Record Rule Details"
 msgstr ""
@@ -2234,7 +2355,7 @@ msgctxt "web/route/routes"
 msgid "Record Rule List"
 msgstr ""
 
-#: web/route/routes.ts:428
+#: web/route/routes.ts:440
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr ""
@@ -2279,17 +2400,17 @@ msgctxt "web/route/routes"
 msgid "Token Management"
 msgstr ""
 
-#: web/route/routes.ts:385
+#: web/route/routes.ts:397
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:356
+#: web/route/routes.ts:366
 msgctxt "web/route/routes"
 msgid "UI Resource Grant Details"
 msgstr ""
 
-#: web/route/routes.ts:342
+#: web/route/routes.ts:351
 msgctxt "web/route/routes"
 msgid "UI Resource Grant List"
 msgstr ""
@@ -2452,30 +2573,30 @@ msgstr ""
 
 #: web/views/RoleFieldRuleFormView.vue:44
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
-#: web/views/RoleFormView.vue:71
+#: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: web/views/RoleFormView.vue:107
+#: web/views/RoleFormView.vue:103
 msgctxt "web/views/RoleFormView"
 msgid "Advanced Mode"
 msgstr ""
 
-#: web/views/RoleFormView.vue:11
+#: web/views/RoleFormView.vue:62
 msgctxt "web/views/RoleFormView"
-msgid "Basic Information"
+msgid "Built-in system role; identity fields cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:65
 msgctxt "web/views/RoleFormView"
 msgid "Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant)."
 msgstr ""
 
-#: web/views/RoleFormView.vue:110
+#: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
 msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
 msgstr ""
@@ -2500,64 +2621,69 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:149
+#: web/views/RoleFormView.vue:138
 msgctxt "web/views/RoleFormView"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:153
+#: web/views/RoleFormView.vue:140
 msgctxt "web/views/RoleFormView"
 msgid "Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes."
 msgstr ""
 
-#: web/views/RoleFormView.vue:54
+#: web/views/RoleFormView.vue:11
+msgctxt "web/views/RoleFormView"
+msgid "Identity"
+msgstr ""
+
+#: web/views/RoleFormView.vue:50
 #: web/views/RoleFormView.vue:6
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:167
+#: web/views/RoleFormView.vue:151
 msgctxt "web/views/RoleFormView"
 msgid "Method Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:102
+#: web/views/RoleFormView.vue:98
 msgctxt "web/views/RoleFormView"
 msgid "No Requires on this resource — granting it does not derive Method access."
 msgstr ""
 
-#: web/views/RoleFormView.vue:125
+#: web/views/RoleFormView.vue:117
 msgctxt "web/views/RoleFormView"
 msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience."
 msgstr ""
 
-#: web/views/RoleFormView.vue:63
+#: web/views/RoleFormView.vue:59
 msgctxt "web/views/RoleFormView"
 msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only."
 msgstr ""
 
-#: web/views/RoleFormView.vue:171
+#: web/views/RoleFormView.vue:153
 msgctxt "web/views/RoleFormView"
 msgid "RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake."
 msgstr ""
 
-#: web/views/RoleFormView.vue:118
+#: web/views/RoleFormView.vue:112
 #: web/views/RoleFormView.vue:7
 msgctxt "web/views/RoleFormView"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:45
+#: web/views/RoleFormView.vue:42
 msgctxt "web/views/RoleFormView"
-msgid "Related Data"
+msgid "Related"
 msgstr ""
 
-#: web/views/RoleFormView.vue:40
+#: web/views/RoleFormView.vue:61
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/RoleFormView.vue:86
+#: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
 msgid "Requires → derived Method RPCs"
 msgstr ""
@@ -2567,58 +2693,58 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:188
+#: web/views/RoleFormView.vue:165
 msgctxt "web/views/RoleFormView"
 msgid "Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants."
 msgstr ""
 
-#: web/views/RoleFormView.vue:55
+#: web/views/RoleFormView.vue:51
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:48
+#: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/RoleFormView.vue:34
+#: web/views/RoleFormView.vue:31
 msgctxt "web/views/RoleFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
-#: web/views/RoleFormView.vue:122
+#: web/views/RoleFormView.vue:114
 msgctxt "web/views/RoleFormView"
 msgid "This form only edits rules for this role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:60
+#: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:184
+#: web/views/RoleFormView.vue:163
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Details (manual bypass)"
 msgstr ""
 
-#: web/views/RoleFormView.vue:22
+#: web/views/RoleFormView.vue:43
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
 
-#: web/views/RoleFormView.vue:91
+#: web/views/RoleFormView.vue:87
 msgctxt "web/views/RoleFormView"
 msgid "Under UI-Option-A, these RPCs are uniformly Method-allow when this resource is granted (unless a manual Method deny brakes them). Record/Field rules are not derived from UI."
 msgstr ""
 
-#: web/views/RoleFormView.vue:47
+#: web/views/RoleFormView.vue:44
 #: web/views/RoleFormView.vue:5
 msgctxt "web/views/RoleFormView"
 msgid "Users"
 msgstr ""
 
-#: web/views/RoleFormView.vue:132
+#: web/views/RoleFormView.vue:124
 msgctxt "web/views/RoleFormView"
 msgid "Without a matching grant, records are invisible or not writable (deny-default)."
 msgstr ""
@@ -2666,7 +2792,7 @@ msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:47
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
 #: web/views/RoleRecordRuleAudienceHints.vue:4
@@ -2722,7 +2848,7 @@ msgstr ""
 
 #: web/views/RoleRecordRuleFormView.vue:41
 msgctxt "web/views/RoleRecordRuleFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
@@ -2762,18 +2888,13 @@ msgstr ""
 
 #: web/views/RoleUiResourceFormView.vue:35
 msgctxt "web/views/RoleUiResourceFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
 #: web/views/RoleUiResourceFormView.vue:8
 #: web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Grant"
-msgstr ""
-
-#: web/views/session_actions.ts:10
-msgctxt "web/views/SessionFormView"
-msgid "Copy Session"
 msgstr ""
 
 #: web/views/session_actions.ts:10
@@ -2796,42 +2917,38 @@ msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr ""
 
+#: web/views/SessionFormView.vue:3
 #: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:3
-msgctxt "web/views/SessionFormView"
-msgid "Session Information"
-msgstr ""
-
 #: web/views/SessionFormView.vue:29
 msgctxt "web/views/SessionFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
-#: web/views/TokenChartView.vue:43
+#: web/views/TokenChartView.vue:44
 msgctxt "web/views/TokenChartView"
 msgid "Chart View"
 msgstr ""
 
-#: web/views/TokenChartView.vue:38
+#: web/views/TokenChartView.vue:39
 msgctxt "web/views/TokenChartView"
 msgid "Count"
 msgstr ""
 
-#: web/views/TokenChartView.vue:59
+#: web/views/TokenChartView.vue:60
 msgctxt "web/views/TokenChartView"
 msgid "Failed to load chart"
 msgstr ""
 
-#: web/views/TokenChartView.vue:42
+#: web/views/TokenChartView.vue:43
 msgctxt "web/views/TokenChartView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/TokenChartView.vue:41
+#: web/views/TokenChartView.vue:42
 msgctxt "web/views/TokenChartView"
 msgid "List View"
 msgstr ""
@@ -2841,12 +2958,12 @@ msgctxt "web/views/TokenChartView"
 msgid "New"
 msgstr ""
 
-#: web/views/TokenChartView.vue:49
+#: web/views/TokenChartView.vue:50
 msgctxt "web/views/TokenChartView"
 msgid "Not Revoked"
 msgstr ""
 
-#: web/views/TokenChartView.vue:48
+#: web/views/TokenChartView.vue:49
 msgctxt "web/views/TokenChartView"
 msgid "Revoked"
 msgstr ""
@@ -2854,11 +2971,6 @@ msgstr ""
 #: web/views/TokenChartView.vue:17
 msgctxt "web/views/TokenChartView"
 msgid "View switcher"
-msgstr ""
-
-#: web/views/token_actions.ts:10
-msgctxt "web/views/TokenFormView"
-msgid "Copy Token"
 msgstr ""
 
 #: web/views/token_actions.ts:10
@@ -2876,24 +2988,20 @@ msgctxt "web/views/TokenFormView"
 msgid "Edit Token"
 msgstr ""
 
-#: web/views/TokenFormView.vue:9
+#: web/views/TokenFormView.vue:6
 msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/TokenFormView.vue:33
+#: web/views/TokenFormView.vue:26
 msgctxt "web/views/TokenFormView"
-msgid "System Information"
+msgid "System"
 msgstr ""
 
+#: web/views/TokenFormView.vue:3
 #: web/views/token_actions.ts:11
 msgctxt "web/views/TokenFormView"
 msgid "Token"
-msgstr ""
-
-#: web/views/TokenFormView.vue:6
-msgctxt "web/views/TokenFormView"
-msgid "Token Information"
 msgstr ""
 
 #: web/views/TokenKanbanView.vue:45
@@ -2906,7 +3014,7 @@ msgctxt "web/views/TokenKanbanView"
 msgid "All"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:44
+#: web/views/TokenKanbanView.vue:48
 msgctxt "web/views/TokenKanbanView"
 msgid "Chart View"
 msgstr ""
@@ -2916,27 +3024,27 @@ msgctxt "web/views/TokenKanbanView"
 msgid "Expires"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:85
+#: web/views/TokenKanbanView.vue:89
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load kanban"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:81
+#: web/views/TokenKanbanView.vue:85
 msgctxt "web/views/TokenKanbanView"
 msgid "Failed to load more tokens"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:43
+#: web/views/TokenKanbanView.vue:47
 msgctxt "web/views/TokenKanbanView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:42
+#: web/views/TokenKanbanView.vue:46
 msgctxt "web/views/TokenKanbanView"
 msgid "List View"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:83
+#: web/views/TokenKanbanView.vue:87
 msgctxt "web/views/TokenKanbanView"
 msgid "Move failed; refreshed to recover"
 msgstr ""
@@ -2951,14 +3059,14 @@ msgctxt "web/views/TokenKanbanView"
 msgid "No tokens in this lane"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:68
-#: web/views/TokenKanbanView.vue:70
+#: web/views/TokenKanbanView.vue:72
+#: web/views/TokenKanbanView.vue:74
 msgctxt "web/views/TokenKanbanView"
 msgid "Not Revoked"
 msgstr ""
 
-#: web/views/TokenKanbanView.vue:67
-#: web/views/TokenKanbanView.vue:69
+#: web/views/TokenKanbanView.vue:71
+#: web/views/TokenKanbanView.vue:73
 msgctxt "web/views/TokenKanbanView"
 msgid "Revoked"
 msgstr ""
@@ -2973,17 +3081,17 @@ msgctxt "web/views/TokenKanbanView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/TokenListView.vue:42
+#: web/views/TokenListView.vue:39
 msgctxt "web/views/TokenListView"
 msgid "Chart View"
 msgstr ""
 
-#: web/views/TokenListView.vue:41
+#: web/views/TokenListView.vue:38
 msgctxt "web/views/TokenListView"
 msgid "Kanban View"
 msgstr ""
 
-#: web/views/TokenListView.vue:40
+#: web/views/TokenListView.vue:37
 msgctxt "web/views/TokenListView"
 msgid "List View"
 msgstr ""
@@ -2993,94 +3101,110 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/UserFormView.vue:72
+#: web/views/UserFormView.vue:11
 msgctxt "web/views/UserFormView"
-msgid "Accessible Companies"
+msgid "Account"
 msgstr ""
 
-#: web/views/UserFormView.vue:12
+#: web/views/UserFormView.vue:66
 msgctxt "web/views/UserFormView"
-msgid "Account Information"
+msgid "Additional Companies"
 msgstr ""
 
-#: web/views/user_actions.ts:10
+#: web/views/UserFormView.vue:57
+msgctxt "web/views/UserFormView"
+msgid "Companies"
+msgstr ""
+
+#: web/views/user_actions.ts:16
 msgctxt "web/views/UserFormView"
 msgid "Copy User"
 msgstr ""
 
-#: web/views/user_actions.ts:10
+#: web/views/user_actions.ts:16
 msgctxt "web/views/UserFormView"
 msgid "Create User"
 msgstr ""
 
-#: web/views/user_actions.ts:10
+#: web/views/user_actions.ts:16
 msgctxt "web/views/UserFormView"
 msgid "Delete User"
 msgstr ""
 
-#: web/views/user_actions.ts:10
+#: web/views/user_actions.ts:16
 msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr ""
 
-#: web/views/UserFormView.vue:75
+#: web/views/UserFormView.vue:69
 msgctxt "web/views/UserFormView"
 msgid "Enabled Companies"
 msgstr ""
 
-#: web/views/UserFormView.vue:70
+#: web/views/UserFormView.vue:31
+msgctxt "web/views/UserFormView"
+msgid "Profile"
+msgstr ""
+
+#: web/views/UserFormView.vue:88
+msgctxt "web/views/UserFormView"
+msgid "Related"
+msgstr ""
+
+#: web/views/UserFormView.vue:71
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UserFormView.vue:81
+#: web/views/UserFormView.vue:90
 msgctxt "web/views/UserFormView"
 msgid "Roles"
 msgstr ""
 
-#: web/views/UserFormView.vue:72
-#: web/views/UserFormView.vue:75
+#: web/views/UserFormView.vue:66
+#: web/views/UserFormView.vue:69
 msgctxt "web/views/UserFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/UserFormView.vue:82
+#: web/views/UserFormView.vue:91
 msgctxt "web/views/UserFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/UserFormView.vue:42
+#: web/views/UserFormView.vue:46
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr ""
 
-#: web/views/UserFormView.vue:89
+#: web/views/UserFormView.vue:98
 msgctxt "web/views/UserFormView"
 msgid "Sessions"
 msgstr ""
 
 #: web/views/UserFormView.vue:6
+#: web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr ""
 
-#: web/views/UserFormView.vue:98
+#: web/views/UserFormView.vue:74
+msgctxt "web/views/UserFormView"
+msgid "System"
+msgstr ""
+
+#: web/views/UserFormView.vue:107
 msgctxt "web/views/UserFormView"
 msgid "Tokens"
 msgstr ""
 
-#: web/views/UserFormView.vue:51
+#: web/views/UserFormView.vue:52
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
 
-#: web/views/user_actions.ts:11
+#: web/views/user_actions.ts:17
 msgctxt "web/views/UserFormView"
 msgid "User"
-msgstr ""
-
-#: web/views/UserSearchView.vue:4
-msgctxt "web/views/UserSearchView"
-msgid "Active"
 msgstr ""
 

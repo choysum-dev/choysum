@@ -72,7 +72,7 @@ export async function expandRoleClosure(directRoleIds: string[]): Promise<string
  * Compute effective global and company-scoped role coverage from user-role assignments.
  */
 export async function computeEffectiveRoleScopes(
-  userRoles: Array<Projected<UserRole, ['RoleId', 'CompanyId']>>
+  userRoles: Array<Projected<UserRole, ['RoleId', 'GrantCompanyId']>>
 ): Promise<Map<string, { global: boolean; companies: Set<string> }>> {
   type RoleScope = { global: boolean; companies: Set<string> };
   const roleScopes = new Map<string, RoleScope>();
@@ -103,8 +103,8 @@ export async function computeEffectiveRoleScopes(
   for (const ur of userRoles || []) {
     const roleId = maybeId(ur.RoleId);
     if (!roleId) continue;
-    // CompanyId is ManyToOneId (string id or {Id}) or empty for a global assignment.
-    mergeScope(roleId, maybeId(ur.CompanyId) || null);
+    // GrantCompanyId is ManyToOneId (string id or {Id}) or empty for a global assignment.
+    mergeScope(roleId, maybeId(ur.GrantCompanyId) || null);
   }
 
   const directRoleIds = Array.from(new Set((userRoles || []).map(ur => maybeId(ur.RoleId)).filter(Boolean) as string[]));
@@ -234,8 +234,8 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
             ['UserId', '=', args.userId],
             {
               Or: [
-                ['CompanyId', 'is', null],
-                ['CompanyId', 'in', enabledCompanyIds],
+                ['GrantCompanyId', 'is', null],
+                ['GrantCompanyId', 'in', enabledCompanyIds],
               ],
             },
           ],
@@ -243,12 +243,12 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
       : condition({
           And: [
             ['UserId', '=', args.userId],
-            ['CompanyId', 'is', null],
+            ['GrantCompanyId', 'is', null],
           ],
         });
 
     const userRoles = await UserRole.Search(userRoleCond, {
-      fields: ['RoleId', 'CompanyId'],
+      fields: ['RoleId', 'GrantCompanyId'],
       limit: 5000,
     });
     const roleScopes = await computeEffectiveRoleScopes(userRoles || []);

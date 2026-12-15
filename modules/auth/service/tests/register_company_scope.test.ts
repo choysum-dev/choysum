@@ -142,7 +142,7 @@ test('Register: anonymous signup assigns base.user inside main company scope', a
           And: [
             ['UserId', '=', userId],
             ['RoleId', '=', baseUserRoleId],
-            ['CompanyId', '=', mainCompanyId],
+            ['GrantCompanyId', '=', mainCompanyId],
           ],
         } as any,
         { fields: ['Id'], limit: 1 } as any

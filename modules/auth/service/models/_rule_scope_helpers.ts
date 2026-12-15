@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { normalizeRefId } from '@/core/service/utils/normalization';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
+import { _t } from '../i18n';
 import { assertLogicalModelName } from './_logical_model_registry';
 
 /**
- * Scope profile for the four Role* rule models.
- *
- * Extracted in PR-E-1; wired into method/record/field/ui models in PR-E-2.
- * LogicalModel scope added for method/field (logical_model_acl_field_rule_design.md).
+ * Scope profile for the four Role* rule models (method / record / field / ui).
+ * LogicalModel scope is allowed for method and field profiles.
  */
 export type RuleScopeProfile = 'method' | 'record' | 'field' | 'ui';
+
+function validationFailed(message: string): never {
+  throw newAuthError({
+    code: AuthErrCode.VALIDATION_FAILED,
+    message: _t(message, { scope: 'service/models' }),
+  }).withGrpcCode(GrpcCode.InvalidArgument);
+}
 
 /**
  * Create vs update validation mode (matches existing `_validateScopeShape` callers).
@@ -110,16 +117,13 @@ function touchesAnyScopeField(values: Record<string, unknown>, fields: ScopeFiel
 /**
  * Assert and normalize mutually exclusive scope refs on a rule row payload.
  *
- * Error message strings are byte-stable with the pre-E-1 `_validateScopeShape` implementations
- * so existing tests and call sites can migrate without golden churn — except method/field
- * shapesLabel which now includes `logical_model`.
- *
  * Mutates `values` in place when scope columns are validated/normalized.
+ * Invalid shapes throw auth VALIDATION_FAILED.
  */
 export function assertExclusiveScope(values: Record<string, unknown>, mode: AssertExclusiveScopeMode, profile: RuleScopeProfile): void {
   const spec = PROFILE_SPECS[profile];
   if (!spec) {
-    throw new Error(`unknown rule scope profile: ${String(profile)}`);
+    validationFailed(`unknown rule scope profile: ${String(profile)}`);
   }
 
   const touchesScope = touchesAnyScopeField(values, spec.fields);
@@ -130,7 +134,7 @@ export function assertExclusiveScope(values: Record<string, unknown>, mode: Asse
   if (mode === 'update' && touchesScope) {
     const hasAll = spec.fields.every(f => hasOwn(values, f));
     if (!hasAll) {
-      throw new Error(`invalid ${spec.modelName} scope update: must provide ${spec.fields.join('/')} together`);
+      validationFailed(`invalid ${spec.modelName} scope update: must provide ${spec.fields.join('/')} together`);
     }
   }
 
@@ -144,7 +148,7 @@ export function assertExclusiveScope(values: Record<string, unknown>, mode: Asse
   }
 
   if (!spec.isValidShape(ids)) {
-    throw new Error(`invalid ${spec.modelName} scope: must be exactly one of ${spec.shapesLabel}`);
+    validationFailed(`invalid ${spec.modelName} scope: must be exactly one of ${spec.shapesLabel}`);
   }
 
   for (const f of spec.fields) {

@@ -24,6 +24,7 @@ import (
 	internalbackendbuilder "github.com/choysum-dev/choysum/internal/module/artifact/build/backend"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
+	"github.com/choysum-dev/choysum/internal/module/origin/contract"
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/grpcauth"
 	internalservice "github.com/choysum-dev/choysum/internal/service"
@@ -526,11 +527,21 @@ type unitAppInstaller interface {
 // shell for domain modules (SkipWebShell). Installing app "web" itself still
 // builds dist/web because web is in ModuleOrder. Backend suites that need UI
 // catalog rows seed MetaUiResource in the test (see auth permission_state).
-func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app string) error {
-	return installer.Install(ctx, lifecycle.InstallRequest{
+func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app string, modulesPath string) error {
+	req := lifecycle.InstallRequest{
 		Name:         app,
 		SkipWebShell: true,
-	})
+	}
+	if rel := unitTestServiceEntryRel(modulesPath, app); rel != "" {
+		req.UnitTestServiceEntryRel = rel
+	}
+	return installer.Install(ctx, req)
+}
+
+func installUnitAppModulesFromTestScope(ctx context.Context, testScope scope.Scope, jsExec jsexecutor.JsExecutor, app string) error {
+	moduleLifecycle := newUnitAppInstallerHook(testScope, jsExec)
+	modulesPath := runtimeOptionsFromScope(testScope).modulesPath
+	return installUnitAppModules(ctx, moduleLifecycle, app, modulesPath)
 }
 
 // jsContextWithUnitTestIdentity seeds bootstrap admin into JsRequest.Context when auth is installed.
@@ -647,10 +658,7 @@ func RunOneAppBackendTests(
 		// Always SkipWebShell for domain shards (do not pull SPA deps). Installing
 		// app "web" itself still runs global web build (web ∈ ModuleOrder).
 		// BE suites seed any needed MetaUiResource rows themselves.
-		moduleLifecycle := newUnitAppInstallerHook(testScope, jsExec)
-		// Auth backend tests rely on meta gRPC services (Model/Application).
-		// Web backend tests need meta for FieldDefault/AppSetting and authz ModelData seeds.
-		if err := installUnitAppModules(ctx, moduleLifecycle, app); err != nil {
+		if err := installUnitAppModulesFromTestScope(ctx, testScope, jsExec, app); err != nil {
 			return false, err
 		}
 
@@ -1377,8 +1385,34 @@ type moduleManifest struct {
 	EntryPoints map[string]string `json:"entryPoints"`
 }
 
+// unitTestServiceEntryRel reads choysum.unitTest.serviceEntry from package.json
+// (module-relative, trimmed of leading ./). Empty when unset or file missing.
+func unitTestServiceEntryRel(modulesPath, app string) string {
+	raw, err := os.ReadFile(filepath.Join(modulesPath, app, "package.json"))
+	if err != nil {
+		return ""
+	}
+	pkg, err := contract.DecodePackageJSON(raw)
+	if err != nil || pkg.Choysum.UnitTest == nil {
+		return ""
+	}
+	rel := strings.TrimSpace(pkg.Choysum.UnitTest.ServiceEntry)
+	rel = strings.TrimPrefix(rel, "./")
+	if rel == "" {
+		return ""
+	}
+	abs := filepath.Join(modulesPath, app, rel)
+	if st, err := os.Stat(abs); err != nil || st.IsDir() {
+		return ""
+	}
+	return rel
+}
+
 func resolveServiceEntryPoint(runtimeScope scope.Scope, app string) (string, error) {
 	modulesPath := runtimeOptionsFromScope(runtimeScope).modulesPath
+	if rel := unitTestServiceEntryRel(modulesPath, app); rel != "" {
+		return filepath.Join(modulesPath, app, rel), nil
+	}
 	manifestPath := filepath.Join(modulesPath, app, "manifest.json")
 	raw, err := os.ReadFile(manifestPath)
 	if err == nil {

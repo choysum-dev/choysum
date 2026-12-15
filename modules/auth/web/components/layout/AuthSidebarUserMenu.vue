@@ -135,7 +135,7 @@ import { resolveUserMenuDisplayName, resolveUserMenuMeta } from './user_menu_dis
 
 defineOptions({ name: 'AuthSidebarUserMenu' });
 
-const { _t } = createTranslate('auth', { scope: 'web/components/layout/ChoyAppShell' });
+const { _t } = createTranslate('auth', { scope: 'web/components/layout/AuthSidebarUserMenu' });
 const router = useRouter();
 const authStore = useAuthStore();
 const i18nStore = useI18nStore();

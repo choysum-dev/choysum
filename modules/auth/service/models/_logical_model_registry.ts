@@ -6,7 +6,6 @@
  *
  * Short-name eligibility comes from core platform-inject bases via
  * {@link registerLogicalModelName} (not an auth constant list).
- * See `.dev/docs/auth/logical_model_acl_field_rule_design.md` §5.
  */
 
 // Ensure platform store bases have self-registered before write validation.
@@ -19,19 +18,28 @@ import {
   listLogicalModelNames,
   listLogicalModelSelection,
 } from '@/core/service/orm/model/logical_model_registry';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
+import { _t } from '../i18n';
 
 export { isRegisteredLogicalModelName, listLogicalModelNames, listLogicalModelSelection };
 
+function validationFailed(message: string): never {
+  throw newAuthError({
+    code: AuthErrCode.VALIDATION_FAILED,
+    message: _t(message, { scope: 'service/models' }),
+  }).withGrpcCode(GrpcCode.InvalidArgument);
+}
+
 /**
  * Assert a logical model short name for write validation.
- * Empty → null. Non-empty unregistered → throws.
+ * Empty → null. Non-empty unregistered → throws VALIDATION_FAILED.
  */
 export function assertLogicalModelName(raw: unknown): string | null {
   if (raw == null) return null;
   const n = String(raw).trim();
   if (!n) return null;
   if (!isRegisteredLogicalModelName(n)) {
-    throw new Error(`invalid LogicalModelName: ${n} is not a registered logical model`);
+    validationFailed(`invalid LogicalModelName: ${n} is not a registered logical model`);
   }
   return n;
 }
@@ -61,19 +69,20 @@ export function assertLogicalMethods(raw: unknown): string[] | null {
     try {
       const parsed = JSON.parse(s);
       if (Array.isArray(parsed)) arr = parsed;
-      else throw new Error('not an array');
-    } catch {
-      throw new Error('invalid LogicalMethods: must be a JSON string array');
+      else validationFailed('invalid LogicalMethods: must be a JSON string array');
+    } catch (err) {
+      if (err && typeof err === 'object' && 'code' in err) throw err;
+      validationFailed('invalid LogicalMethods: must be a JSON string array');
     }
   } else {
-    throw new Error('invalid LogicalMethods: must be a string array');
+    validationFailed('invalid LogicalMethods: must be a string array');
   }
 
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const item of arr) {
+  for (const item of arr!) {
     if (typeof item !== 'string') {
-      throw new Error('invalid LogicalMethods: each entry must be a string');
+      validationFailed('invalid LogicalMethods: each entry must be a string');
     }
     const name = canonicalizeLogicalMethodName(item);
     if (!name) continue;

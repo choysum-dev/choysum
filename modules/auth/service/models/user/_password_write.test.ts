@@ -55,11 +55,11 @@ test('prepareUserCreateWriteValues: placeholder when no password outside install
   expect(verifyPassword(clientTransportPasswordHash('anything', 'ccc'), got.passwordHashToWrite!)).toBe(false);
 });
 
-test('prepareUserCreateWriteValues: trustedPasswordHash used for Register without trusting client hash', () => {
+test('prepareUserCreateWriteValues: server trusted hash used for Register without trusting client hash', async () => {
   const serverHash = '$2a$10$registration.server.hash';
-  const got = prepareUserCreateWriteValues(
-    { Username: 'ada', PasswordHash: 'client-supplied' },
-    { trustedPasswordHash: serverHash },
+  const { withTrustedPasswordHashForCreate } = await import('./_password_write_trust_context');
+  const got = await withTrustedPasswordHashForCreate(serverHash, async () =>
+    prepareUserCreateWriteValues({ Username: 'ada', PasswordHash: 'client-supplied' }),
   );
   expect(got.passwordHashToWrite).toBe(serverHash);
   expect(got.values.PasswordHash).toBeUndefined();
@@ -75,17 +75,23 @@ test('prepareUserCreateWriteValues: strips untrusted PasswordHash', () => {
   expect(got.passwordHashToWrite).not.toBe('attacker-supplied');
 });
 
-test('shouldTrustInboundPasswordHash: fieldRuleMode skip on active request', () => {
+test('shouldTrustInboundPasswordHash: fieldRuleMode skip does not trust inbound hash', () => {
   const prevRoot = (globalThis as any).$choysum;
   const root: any = prevRoot ?? {};
   if (!root.request) root.request = {};
   if (!root.request.context) root.request.context = {};
   const jsCtx = root.request.context;
   const prevReq = jsCtx.req;
-  jsCtx.req = { fieldRuleMode: 'skip' };
+  jsCtx.req = { fieldRuleMode: 'skip', fieldRuleBypassDepth: 2 };
   (globalThis as any).$choysum = root;
   try {
-    expect(shouldTrustInboundPasswordHash()).toBe(true);
+    expect(shouldTrustInboundPasswordHash()).toBe(false);
+    const got = prepareUserCreateWriteValues({
+      Username: 'ccc',
+      PasswordHash: 'attacker-supplied',
+    });
+    expect(got.values.PasswordHash).toBeUndefined();
+    expect(got.passwordHashToWrite).not.toBe('attacker-supplied');
   } finally {
     jsCtx.req = prevReq;
     if (prevRoot === undefined) delete (globalThis as any).$choysum;
@@ -120,32 +126,38 @@ test('prepareUserCreateWriteValues: Password side-channel hashes', () => {
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
-test('prepareUserUpdateWriteValues: Password only', () => {
+test('prepareUserUpdateWriteValues: Password only when the write is trusted', async () => {
   const transport = clientTransportPasswordHash('secret1', 'ccc');
-  const got = prepareUserUpdateWriteValues({
-    Password: transport,
-    FirstName: 'Ada',
-  });
+  const { withTrustPasswordWrite } = await import('./_password_write_trust_context');
+  const got = await withTrustPasswordWrite(async () =>
+    prepareUserUpdateWriteValues({
+      Password: transport,
+      FirstName: 'Ada',
+    }),
+  );
   expect(got.values.Password).toBeUndefined();
   expect(got.values.FirstName).toBe('Ada');
   expect(got.values.HasUsablePassword).toBe(true);
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
-test('prepareUserUpdateWriteValues: plaintext password uses username hint for Login hash', () => {
+test('prepareUserUpdateWriteValues: plaintext password uses username hint for Login hash', async () => {
   const transport = clientTransportPasswordHash('secret1', 'ada');
-  const got = prepareUserUpdateWriteValues({ Password: 'secret1' }, 'ada');
+  const { withTrustPasswordWrite } = await import('./_password_write_trust_context');
+  const got = await withTrustPasswordWrite(async () =>
+    prepareUserUpdateWriteValues({ Password: 'secret1' }, 'ada'),
+  );
   expect(verifyPassword(transport, got.passwordHashToWrite!)).toBe(true);
 });
 
-test('prepareUserUpdateWriteValues: strips PasswordHash outside trust', () => {
-  const got = prepareUserUpdateWriteValues({
-    PasswordHash: 'nope',
-    FirstName: 'Ada',
-  });
-  expect(got.values.PasswordHash).toBeUndefined();
-  expect(got.values.FirstName).toBe('Ada');
-  expect(got.passwordHashToWrite).toBeUndefined();
+test('prepareUserUpdateWriteValues: rejects Password and PasswordHash outside trust', () => {
+  expect(() =>
+    prepareUserUpdateWriteValues({
+      PasswordHash: 'nope',
+      FirstName: 'Ada',
+    }),
+  ).toThrow(/Use ChangePassword or SetPassword/);
+  expect(() => prepareUserUpdateWriteValues({ Password: 'secret1' })).toThrow(/Use ChangePassword or SetPassword/);
 });
 
 test('prepareUserUpdateWriteValues: strips inbound HasUsablePassword without a password write', () => {
@@ -158,14 +170,13 @@ test('prepareUserUpdateWriteValues: strips inbound HasUsablePassword without a p
   expect(got.passwordHashToWrite).toBeUndefined();
 });
 
-test('prepareUserUpdateWriteValues: strips HasUsablePassword when PasswordHash is also stripped', () => {
-  const got = prepareUserUpdateWriteValues({
-    PasswordHash: 'attacker-hash',
-    HasUsablePassword: true,
-  });
-  expect(got.values.PasswordHash).toBeUndefined();
-  expect(got.values.HasUsablePassword).toBeUndefined();
-  expect(got.passwordHashToWrite).toBeUndefined();
+test('prepareUserUpdateWriteValues: rejects PasswordHash even when HasUsablePassword is set', () => {
+  expect(() =>
+    prepareUserUpdateWriteValues({
+      PasswordHash: 'attacker-hash',
+      HasUsablePassword: true,
+    }),
+  ).toThrow(/Use ChangePassword or SetPassword/);
 });
 
 test('prepareUserUpdateWriteValues: trusted PasswordHash write forces HasUsablePassword true', async () => {

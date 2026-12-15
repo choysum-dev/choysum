@@ -1,14 +1,15 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, type ModelCtor, type RowOf } from '@/core/service';
+import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
 import { Onchange } from '@/core/service/api/onchange';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { clearExclusive } from '@/core/service/orm/model/clear_exclusive';
 import { listLogicalModelSelection } from './_logical_model_registry';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import Role from './role';
 import type MetaApplication from '@/meta/service/models/application';
 import type MetaModel from '@/meta/service/models/model';
@@ -22,6 +23,28 @@ import { assertExclusiveScope } from './_rule_scope_helpers';
  */
 @Model('RoleFieldRule')
 export default class RoleFieldRule extends AuthzMutationModel {
+  /**
+   * Chrome title: role · logical name or meta scope ids (ManyToOneId has no .Name path).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'auth.model.RoleFieldRule.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<RoleFieldRule>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('RoleId.Code'),
+      this.$sql.field('LogicalModelName'),
+      this.$sql.field('MetaFieldId'),
+      this.$sql.field('MetaModelId'),
+      this.$sql.field('MetaApplicationId')
+    );
+  }
+
   /**
    * Role that owns this field-rule entry.
    */
@@ -153,7 +176,12 @@ export default class RoleFieldRule extends AuthzMutationModel {
       .toLowerCase();
     if (!s) return null;
     if (s === 'allow' || s === 'deny') return s;
-    throw new Error(`invalid RoleFieldRule perm value: ${String(v)}`);
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t(`invalid RoleFieldRule perm value: ${String(v)}`, {
+        scope: 'service/models/role_field_rule',
+      }),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
   }
 
   /**
@@ -178,7 +206,12 @@ export default class RoleFieldRule extends AuthzMutationModel {
     // the caller explicitly clears both in the same payload.
     if (mode === 'create' || (hasRead && hasWrite)) {
       if (values.PermRead == null && values.PermWrite == null) {
-        throw new Error('invalid RoleFieldRule: must provide at least one of PermRead/PermWrite');
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('invalid RoleFieldRule: must provide at least one of PermRead/PermWrite', {
+            scope: 'service/models/role_field_rule',
+          }),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
       }
     }
   }

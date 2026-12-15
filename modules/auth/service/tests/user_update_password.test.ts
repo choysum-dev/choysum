@@ -4,6 +4,7 @@
 import User from '@/auth/service/models/user/user';
 import { createServiceByModel } from '@/core/service/rpc';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { withContext } from '@/core/service/api/context';
 import { clientTransportPasswordHash } from '@/auth/service/models/user/_authz_shared';
 
 function uid(prefix: string): string {
@@ -21,6 +22,34 @@ async function mainCompanyId(): Promise<string> {
   } as any);
   return String(companies?.[0]?.Id || '').trim();
 }
+
+test('User.Update: rejects Password outside install', async () => {
+  await withPermissionGraphBypass(async () => {
+    const companyId = await mainCompanyId();
+    expect(companyId).toBeTruthy();
+    const username = uid('rej');
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        FirstName: 'A',
+        LastName: 'User',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    const id = String(created.Id || '').trim();
+    let err: any;
+    try {
+      await User.Update(['Id', '=', id] as any, { Password: 'secret1' } as any, ['Id'] as any);
+    } catch (e) {
+      err = e;
+    }
+    expect(String(err?.message || err || '')).toMatch(/Use ChangePassword or SetPassword/);
+  });
+});
 
 test('User.Update: rejects $CH$ password when condition matches multiple users', async () => {
   await withPermissionGraphBypass(async () => {
@@ -58,10 +87,12 @@ test('User.Update: rejects $CH$ password when condition matches multiple users',
     const transport = clientTransportPasswordHash('secret1', u1);
     let err: any;
     try {
-      await User.Update(
-        { And: [['Id', 'in', [idA, idB]]] } as any,
-        { Password: transport } as any,
-        ['Id'] as any,
+      await withContext({ install_mode: true } as any, () =>
+        User.Update(
+          { And: [['Id', 'in', [idA, idB]]] } as any,
+          { Password: transport } as any,
+          ['Id'] as any,
+        ),
       );
     } catch (e) {
       err = e;
@@ -92,10 +123,12 @@ test('User.Update: password plus other fields when condition matches HasUsablePa
     expect(created.HasUsablePassword).toBe(false);
 
     const transport = clientTransportPasswordHash('secret1', username);
-    await User.Update(
-      { And: [['Id', '=', id], ['HasUsablePassword', '=', false]] } as any,
-      { Password: transport, FirstName: 'Ada' } as any,
-      ['Id'] as any,
+    await withContext({ install_mode: true } as any, () =>
+      User.Update(
+        { And: [['Id', '=', id], ['HasUsablePassword', '=', false]] } as any,
+        { Password: transport, FirstName: 'Ada' } as any,
+        ['Id'] as any,
+      ),
     );
 
     const row = (await User.Browse(id, ['FirstName', 'HasUsablePassword'] as any)) as {

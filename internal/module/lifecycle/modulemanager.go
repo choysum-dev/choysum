@@ -1485,7 +1485,7 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 
 		runtimeOpts := m.resolvedRuntimeOptions()
 		opCtx := newOpContext()
-		opCtx.withDemo = OperationOptionsFromContext(ctx).WithDemo
+		opCtx.mergeInstallOperationOptions(ctx)
 		opCtx.opid = opid
 		stageCtx := staging.WithTmpRoot(ctx, runtimeOpts.tmpPath)
 		generatedAPIRoot, err := m.resolveGeneratedAPIRoot()

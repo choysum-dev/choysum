@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="DisplayName"
     :action-ids="{
       create: uiResourceGrantActions.create,
       edit: uiResourceGrantActions.edit,
@@ -14,9 +15,9 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoyCard :title="_t('UI Resource Grant')" class="mb-3.5">
+    <ChoySection :title="_t('UI Resource Grant')">
       <div
-        class=" mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+        class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
         role="alert"
       >
         <p class="font-medium text-foreground">{{ _t('Cross-role UI resource grant editor') }}</p>
@@ -28,8 +29,8 @@ SPDX-License-Identifier: Apache-2.0
           }}
         </p>
       </div>
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyManyToOneField
             :store="store"
             prop="RoleId"
@@ -37,28 +38,28 @@ SPDX-License-Identifier: Apache-2.0
             :search-view-title="_t('Select Role')"
           />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoySelectionField :store="store" prop="Mode" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
 
-    <ChoyCard :title="_t('System Information')" class="mb-3.5">
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
+    <ChoySection :title="_t('System')">
+      <ChoyGrid>
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="CreatedAt" />
         </ChoyCol>
-        <ChoyCol :span="6">
+        <ChoyCol>
           <ChoyDatetimeField :store="store" prop="UpdatedAt" />
         </ChoyCol>
       </ChoyGrid>
-    </ChoyCard>
+    </ChoySection>
   </ChoyFormView>
 </template>
 
@@ -68,7 +69,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyCard, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
+import { ChoySection, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 
@@ -84,4 +85,3 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'RoleUiResourceFormView');
 const { recordId, viewMode } = props;
 </script>
-

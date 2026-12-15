@@ -15,6 +15,10 @@ type OperationOptions struct {
 	// WebShellProfile selects optional shell extras after ensureWebShell
 	// (minimal|standard|full). Empty means planner default (standard).
 	WebShellProfile plan.WebShellProfile
+	// UnitTestServiceEntryOverrides maps module name to a service entry path
+	// relative to that module root (from choysum.unitTest.serviceEntry). Backend
+	// unit installs use this so product entryPoints.service stays unchanged.
+	UnitTestServiceEntryOverrides map[string]string
 }
 
 type operationOptionsKey struct{}

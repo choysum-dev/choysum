@@ -217,7 +217,7 @@ async function createBaseUser(companyId: string): Promise<string> {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          CompanyId: null as any,
+          GrantCompanyId: null as any,
         } as any,
         ['Id'] as any
       );
