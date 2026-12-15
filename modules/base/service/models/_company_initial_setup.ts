@@ -19,6 +19,9 @@ export const INITIAL_SETUP_COMPANY_XML_ID = 'base.company_main';
 /** Base / fallback language key for translated Company.Name (matches core TRANSLATED_BASE_LANG). */
 const ORGANIZATION_NAME_BASE_LANG = 'en_US';
 
+/** BCP 47-style keys used in translated Company.Name maps (e.g. en_US, zh_CN). */
+const ORGANIZATION_NAME_LANG_KEY = /^[a-z]{2}_[A-Z]{2}$/;
+
 /** Matches base.Company Name varchar size. */
 const ORGANIZATION_NAME_MAX_LEN = 100;
 
@@ -33,7 +36,7 @@ export function buildInitialSetupOrganizationNameMap(
   const trimmed = String(name ?? '').trim();
   const map: Record<string, string> = { [ORGANIZATION_NAME_BASE_LANG]: trimmed };
   const lang = String(setupLang ?? '').trim();
-  if (lang && lang !== ORGANIZATION_NAME_BASE_LANG) {
+  if (lang && lang !== ORGANIZATION_NAME_BASE_LANG && ORGANIZATION_NAME_LANG_KEY.test(lang)) {
     map[lang] = trimmed;
   }
   return map;

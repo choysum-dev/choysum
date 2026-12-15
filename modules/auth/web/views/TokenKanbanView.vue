@@ -29,7 +29,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoySearchView
           class="min-w-0 w-full"
           :store="store"
-          :default-filters="defaultFilters"
           :default-groups="defaultGroups"
           @query-update="onQueryUpdate"
         />
@@ -107,7 +106,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
 import { tokenCollectionActionIds } from './token_actions';
-import { tokenNotRevokedDefaultFilter } from './token_search_defaults';
+import { ensureTokenDefaultFilters } from './token_search_defaults';
 import {
   resolveTokenKanbanCardId,
   resolveTokenKanbanRowPayload,
@@ -124,6 +123,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenKanbanView');
+ensureTokenDefaultFilters(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
@@ -131,7 +131,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
 
 /** Board lanes follow revoked state (List shows the same column); clearable like Module. */
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
-const defaultFilters = computed(() => [tokenNotRevokedDefaultFilter(_t)]);
 
 const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'list', label: _t('List') },

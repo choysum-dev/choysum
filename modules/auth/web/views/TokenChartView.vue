@@ -32,7 +32,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoySearchView
           class="min-w-0 w-full"
           :store="store"
-          :default-filters="defaultFilters"
           :default-groups="defaultGroups"
           @query-update="onQueryUpdate"
         />
@@ -56,7 +55,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { tokenChartActionIds } from './token_actions';
-import { tokenNotRevokedDefaultFilter } from './token_search_defaults';
+import { ensureTokenDefaultFilters } from './token_search_defaults';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -78,6 +77,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenChartView');
+ensureTokenDefaultFilters(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
@@ -88,7 +88,6 @@ const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect
  * Demonstrates stackable multi-series ChartView on real Token data.
  */
 const defaultGroups = routeGroups.value as GroupBySpec<Token>[];
-const defaultFilters = computed(() => [tokenNotRevokedDefaultFilter(_t)]);
 
 const chartMetrics = computed(() => [{ alias: 'count', label: _t('Count') }]);
 

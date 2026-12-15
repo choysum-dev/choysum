@@ -118,6 +118,7 @@ test('pickOrganizationNameFromLangMap: nullish inputs and lang-map fallbacks', (
 test('buildInitialSetupOrganizationNameMap: omits mirror when setup lang empty or en_US', () => {
   expect(buildInitialSetupOrganizationNameMap('Org', null)).toEqual({ en_US: 'Org' });
   expect(buildInitialSetupOrganizationNameMap('Org', '')).toEqual({ en_US: 'Org' });
+  expect(buildInitialSetupOrganizationNameMap('Org', 'bogus')).toEqual({ en_US: 'Org' });
 });
 
 test('listSetupTimezones: offset labels follow DST and sort by offset then name', () => {
