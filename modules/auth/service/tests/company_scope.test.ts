@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ChoysumError } from '@/core/service/error';
-import CompanyScopedResource from '@/auth/service/models/company_scoped_resource';
+import CompanyScopedResource from '@/auth/service/unit_test/models/company_scoped_resource';
 import { withContext as withModelContext } from '@/core/service/api/context';
 
 function ensureRequestContext(): any {

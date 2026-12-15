@@ -18,17 +18,33 @@ func TestResolveServiceEntryPoint(t *testing.T) {
 	modulesPath := t.TempDir()
 	app := "auth"
 	appDir := filepath.Join(modulesPath, app)
-	if err := os.MkdirAll(filepath.Join(appDir, "service"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(appDir, "service", "unit_test"), 0o755); err != nil {
 		t.Fatalf("mkdir app dir: %v", err)
 	}
 
 	runtimeScope := &testStubScope{ctx: context.Background(), cfg: &config.Config{ModulesPath: modulesPath}}
 
+	unitEntry := filepath.Join(appDir, "service", "unit_test", "index.ts")
+	if err := os.WriteFile(unitEntry, []byte("export {}"), 0o644); err != nil {
+		t.Fatalf("write unit_test entry: %v", err)
+	}
+	pkg := `{"name":"@t/auth","version":"0.0.0","choysum":{"moduleName":"auth","application":"auth","unitTest":{"serviceEntry":"./service/unit_test/index.ts"}}}`
+	if err := os.WriteFile(filepath.Join(appDir, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	got, err := resolveServiceEntryPoint(runtimeScope, app)
+	if err != nil || got != unitEntry {
+		t.Fatalf("expected unitTest.serviceEntry path, got %q err=%v", got, err)
+	}
+	if err := os.Remove(filepath.Join(appDir, "package.json")); err != nil {
+		t.Fatalf("remove package.json: %v", err)
+	}
+
 	entryRel := "service/custom.ts"
 	if err := os.WriteFile(filepath.Join(appDir, "manifest.json"), []byte(`{"entryPoints":{"service":"`+entryRel+`"}}`), 0o644); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
-	got, err := resolveServiceEntryPoint(runtimeScope, app)
+	got, err = resolveServiceEntryPoint(runtimeScope, app)
 	if err != nil {
 		t.Fatalf("resolveServiceEntryPoint error: %v", err)
 	}

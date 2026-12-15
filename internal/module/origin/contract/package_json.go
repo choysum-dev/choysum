@@ -37,8 +37,18 @@ type ChoysumMeta struct {
 	Depends     []string          `json:"depends,omitempty"`
 	CLI         string            `json:"cli,omitempty"`
 	EntryPoints map[string]string `json:"entryPoints,omitempty"`
-	Data        []string          `json:"data,omitempty"`
-	Demo        []string          `json:"demo,omitempty"`
+	// UnitTest is optional harness-only config (not used by product install).
+	UnitTest *ChoysumUnitTest `json:"unitTest,omitempty"`
+	Data     []string         `json:"data,omitempty"`
+	Demo     []string         `json:"demo,omitempty"`
+}
+
+// ChoysumUnitTest declares module paths used only by `choysum test unit`.
+type ChoysumUnitTest struct {
+	// ServiceEntry is a module-relative service bootstrap that may register
+	// test-only models (e.g. ./service/unit_test/index.ts). Product
+	// entryPoints.service stays the install/runtime entry.
+	ServiceEntry string `json:"serviceEntry,omitempty"`
 }
 
 // PackageToModuleResult is the canonical output of package.json parsing.
@@ -196,6 +206,14 @@ func ValidatePackageJSON(pkg *PackageJSON) error {
 				return xfmt.Errorf("unsupported choysum.entryPoints key %q; allowed keys are service and web", k)
 			}
 			if err := validateModuleRelativePath(v, "choysum.entryPoints."+k); err != nil {
+				return err
+			}
+		}
+	}
+
+	if pkg.Choysum.UnitTest != nil {
+		if rel := strings.TrimSpace(pkg.Choysum.UnitTest.ServiceEntry); rel != "" {
+			if err := validateModuleRelativePath(rel, "choysum.unitTest.serviceEntry"); err != nil {
 				return err
 			}
 		}

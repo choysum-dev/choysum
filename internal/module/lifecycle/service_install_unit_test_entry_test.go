@@ -32,10 +32,10 @@ func TestNewModuleInstallerHonorsUnitTestServiceEntryOverride(t *testing.T) {
 	mod := &meta.Module{Name: "auth", ServiceEntryPoint: "service/index.ts"}
 	opCtx := newOpContext()
 	opCtx.unitTestServiceEntryOverrides = map[string]string{
-		"auth": "service/unit_test_entry.ts",
+		"auth": "service/unit_test/index.ts",
 	}
 	installer := newModuleInstaller(runtimeScope, nil, mod, nil, opCtx)
-	want := filepath.Join(modulesPath, "auth", "service", "unit_test_entry.ts")
+	want := filepath.Join(modulesPath, "auth", "service", "unit_test", "index.ts")
 	if installer.module.ServiceEntryPoint != want {
 		t.Fatalf("ServiceEntryPoint=%q want %q", installer.module.ServiceEntryPoint, want)
 	}

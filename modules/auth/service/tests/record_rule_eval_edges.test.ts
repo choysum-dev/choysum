@@ -3,7 +3,7 @@
 
 import RoleRecordRule from '@/auth/service/models/role_record_rule';
 // Side-effect: register test-only probe model (not exported from the product barrel).
-import '@/auth/service/models/company_scoped_resource';
+import '@/auth/service/unit_test/models/company_scoped_resource';
 import { buildCompanyGateExpr, evaluateRecordRuleCondition } from '@/auth/service/models/user/_record_rule_eval';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { createServiceByModel } from '@/core/service/rpc';

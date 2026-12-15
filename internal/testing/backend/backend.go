@@ -24,6 +24,7 @@ import (
 	internalbackendbuilder "github.com/choysum-dev/choysum/internal/module/artifact/build/backend"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/lifecycle"
+	"github.com/choysum-dev/choysum/internal/module/origin/contract"
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/grpcauth"
 	internalservice "github.com/choysum-dev/choysum/internal/service"
@@ -531,8 +532,8 @@ func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app 
 		Name:         app,
 		SkipWebShell: true,
 	}
-	if fileExists(filepath.Join(modulesPath, app, "service", "unit_test_entry.ts")) {
-		req.UnitTestServiceEntryRel = "service/unit_test_entry.ts"
+	if rel := unitTestServiceEntryRel(modulesPath, app); rel != "" {
+		req.UnitTestServiceEntryRel = rel
 	}
 	return installer.Install(ctx, req)
 }
@@ -1382,11 +1383,33 @@ type moduleManifest struct {
 	EntryPoints map[string]string `json:"entryPoints"`
 }
 
+// unitTestServiceEntryRel reads choysum.unitTest.serviceEntry from package.json
+// (module-relative, trimmed of leading ./). Empty when unset or file missing.
+func unitTestServiceEntryRel(modulesPath, app string) string {
+	raw, err := os.ReadFile(filepath.Join(modulesPath, app, "package.json"))
+	if err != nil {
+		return ""
+	}
+	pkg, err := contract.DecodePackageJSON(raw)
+	if err != nil || pkg.Choysum.UnitTest == nil {
+		return ""
+	}
+	rel := strings.TrimSpace(pkg.Choysum.UnitTest.ServiceEntry)
+	rel = strings.TrimPrefix(rel, "./")
+	if rel == "" {
+		return ""
+	}
+	abs := filepath.Join(modulesPath, app, rel)
+	if st, err := os.Stat(abs); err != nil || st.IsDir() {
+		return ""
+	}
+	return rel
+}
+
 func resolveServiceEntryPoint(runtimeScope scope.Scope, app string) (string, error) {
 	modulesPath := runtimeOptionsFromScope(runtimeScope).modulesPath
-	unitTestEntry := filepath.Join(modulesPath, app, "service", "unit_test_entry.ts")
-	if st, err := os.Stat(unitTestEntry); err == nil && !st.IsDir() {
-		return unitTestEntry, nil
+	if rel := unitTestServiceEntryRel(modulesPath, app); rel != "" {
+		return filepath.Join(modulesPath, app, rel), nil
 	}
 	manifestPath := filepath.Join(modulesPath, app, "manifest.json")
 	raw, err := os.ReadFile(manifestPath)

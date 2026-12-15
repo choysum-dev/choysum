@@ -8,17 +8,29 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
 )
 
-func TestInstallUnitAppModulesSetsUnitTestServiceEntryWhenPresent(t *testing.T) {
+func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing.T) {
 	modulesPath := t.TempDir()
 	app := "auth"
-	if err := os.MkdirAll(filepath.Join(modulesPath, app, "service"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(modulesPath, app, "service", "unit_test"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(modulesPath, app, "service", "unit_test_entry.ts"), []byte("export {}"), 0o644); err != nil {
-		t.Fatalf("write unit_test_entry: %v", err)
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "entryPoints": {"service": "./service/index.ts"},
+    "unitTest": {"serviceEntry": "./service/unit_test/index.ts"}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "service", "unit_test", "index.ts"), []byte("export {}"), 0o644); err != nil {
+		t.Fatalf("write unit_test entry: %v", err)
 	}
 	inst := &recordingInstaller{}
 	if err := installUnitAppModules(context.Background(), inst, app, modulesPath); err != nil {
@@ -27,18 +39,57 @@ func TestInstallUnitAppModulesSetsUnitTestServiceEntryWhenPresent(t *testing.T) 
 	if len(inst.calls) != 1 {
 		t.Fatalf("calls=%+v", inst.calls)
 	}
-	if inst.calls[0].UnitTestServiceEntryRel != "service/unit_test_entry.ts" {
+	if inst.calls[0].UnitTestServiceEntryRel != "service/unit_test/index.ts" {
 		t.Fatalf("UnitTestServiceEntryRel=%q", inst.calls[0].UnitTestServiceEntryRel)
 	}
 }
 
-func TestInstallUnitAppModulesOmitsOverrideWithoutEntryFile(t *testing.T) {
+func TestInstallUnitAppModulesOmitsOverrideWithoutUnitTestDeclaration(t *testing.T) {
 	modulesPath := t.TempDir()
+	app := "base"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/base",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "base",
+    "application": "base",
+    "entryPoints": {"service": "./service/index.ts"}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
 	inst := &recordingInstaller{}
-	if err := installUnitAppModules(context.Background(), inst, "base", modulesPath); err != nil {
+	if err := installUnitAppModules(context.Background(), inst, app, modulesPath); err != nil {
 		t.Fatalf("installUnitAppModules: %v", err)
 	}
 	if inst.calls[0].UnitTestServiceEntryRel != "" {
 		t.Fatalf("UnitTestServiceEntryRel=%q", inst.calls[0].UnitTestServiceEntryRel)
+	}
+}
+
+func TestUnitTestServiceEntryRelIgnoresMissingEntryFile(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "unitTest": {"serviceEntry": "./service/unit_test/index.ts"}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	if got := unitTestServiceEntryRel(modulesPath, app); got != "" {
+		t.Fatalf("got %q, want empty when entry file missing", got)
 	}
 }
