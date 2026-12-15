@@ -109,9 +109,10 @@ When reviewing fields, report:
 
 ## Backend behavior (after fields + RPC)
 
-After the field graph and discoverable RPC surface are coherent
-([service-api](./service-api.md)), review **how the model behaves on write/read**
-inside `service/models/**` (not web).
+Match the master pipeline ([`SKILL.md`](../SKILL.md)): fields → **public RPC**
+(P1–P8) → **this section**. After the field graph and discoverable RPC surface
+are coherent ([service-api](./service-api.md)), review **how the model behaves
+on write/read** inside `service/models/**` (not web).
 
 Suggested order:
 
