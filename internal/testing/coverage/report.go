@@ -506,7 +506,9 @@ func coveragePathUnderModules(path string) string {
 		return path
 	}
 	const marker = "/modules/"
-	if i := strings.Index(path, marker); i >= 0 {
+	// LastIndex: prefer the innermost modules/ tree when a parent dir is also
+	// named modules (e.g. /home/modules/choysum/modules/audit/…).
+	if i := strings.LastIndex(path, marker); i >= 0 {
 		return path[i+1:]
 	}
 	return ""

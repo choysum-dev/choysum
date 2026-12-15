@@ -487,11 +487,22 @@ func TestCoveragePathExcludeWinsOnAbsOrRel(t *testing.T) {
 	if !coveragePathExcluded("/repo/dist/x.js", "/repo/dist/x.js", excludes) {
 		t.Fatal("expected exclude on absolute report path")
 	}
+	if coveragePathExcluded("/repo/ok.ts", "", excludes) {
+		t.Fatal("absolute rel with empty abs should not exclude")
+	}
 	// Repo-relative remap must not be dropped because the Istanbul key lived
 	// under a .choysum temp root (CI BE empty-report bug).
 	tmpKey := "/home/runner/.choysum/tmp/testing/hash/choysum/modules/audit/service/error.ts"
 	if coveragePathExcluded("modules/audit/service/error.ts", tmpKey, excludes) {
 		t.Fatal("remapped modules path must not match **/.choysum/** via abs")
+	}
+	// Absolute exclude patterns still apply to abs when rel is relative.
+	absExcludes := []string{"/repo/modules/audit/service/**"}
+	if !coveragePathExcluded("modules/audit/service/error.ts", "/repo/modules/audit/service/error.ts", absExcludes) {
+		t.Fatal("absolute exclude pattern should match abs")
+	}
+	if coveragePathExcluded("modules/a.ts", "", absExcludes) {
+		t.Fatal("relative rel with empty abs ignores absolute excludes")
 	}
 	if coveragePathExcluded("modules/a.ts", "/repo/modules/a.ts", excludes) {
 		t.Fatal("should not exclude")
@@ -710,6 +721,10 @@ func TestRelativizeAndRenderHelpers(t *testing.T) {
 	ciMirror := "/home/runner/work/choysum/choysum/.choysum/tmp/cli-testing/testing/hash/choysum/modules/audit/service/error.ts"
 	if got := relativizeCoveragePath("/home/runner/work/choysum/choysum", ciMirror); got != "modules/audit/service/error.ts" {
 		t.Fatalf("CI in-repo .choysum mirror = %q", got)
+	}
+	nested := "/home/modules/choysum/modules/audit/service/error.ts"
+	if got := coveragePathUnderModules(nested); got != "modules/audit/service/error.ts" {
+		t.Fatalf("LastIndex modules = %q", got)
 	}
 	// Nested absolute path that embeds the real checkout modules tree (FE SFC style).
 	sfc := "/tmp/fe/sfc-style:/Users/dev/choysum/modules/web/web/pages/Home.vue"
