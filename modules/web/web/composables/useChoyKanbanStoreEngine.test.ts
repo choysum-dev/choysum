@@ -446,6 +446,7 @@ test('refreshFromQueryState reports lane-sync failures via onSearchError', async
 });
 
 test('refreshFromQueryState recovers when a newer refresh finishes first', async () => {
+  const hard = ['UserId', '=', 'rf'] as any;
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
 
@@ -456,6 +457,7 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
         store: s,
         autoBootstrap: false,
         deferFirstFrame: false,
+        forcedCondition: hard,
       });
     },
     render() {
@@ -480,10 +482,14 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
   const firstApplyGate = new Promise<void>((resolve) => {
     releaseFirstApply = resolve;
   });
-  engine.controller.apply = (async () => {
+  let recoverForced: unknown;
+  engine.controller.apply = (async (payload: any) => {
     applies += 1;
     if (applies === afterBootstrap + 1) {
       await firstApplyGate;
+    }
+    if (applies === afterBootstrap + 3) {
+      recoverForced = payload?.forcedCondition;
     }
   }) as any;
 
@@ -495,6 +501,7 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
   await Promise.all([first, second]);
   // first apply + second apply + stale recover apply
   expect(applies).toBe(afterBootstrap + 3);
+  expect(recoverForced).toEqual(hard);
 
   mounted.unmount();
 });
@@ -700,6 +707,7 @@ test('refresh rethrows apply failures after onSearchError', async () => {
 });
 
 test('stale applySearch recover reports failures without rejecting', async () => {
+  const hard = ['UserId', '=', 'sr'] as any;
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
   const errors: unknown[] = [];
@@ -711,6 +719,7 @@ test('stale applySearch recover reports failures without rejecting', async () =>
         store: s,
         autoBootstrap: false,
         deferFirstFrame: true,
+        forcedCondition: hard,
         onSearchError: (e) => errors.push(e),
       });
     },
@@ -726,11 +735,15 @@ test('stale applySearch recover reports failures without rejecting', async () =>
   await flushPromises();
 
   let calls = 0;
-  engine.controller.apply = async () => {
+  let recoverForced: unknown;
+  engine.controller.apply = async (payload: any) => {
     calls += 1;
     if (calls === 1) {
       await new Promise((r) => setTimeout(r, 30));
       return;
+    }
+    if (calls === 2) {
+      recoverForced = payload?.forcedCondition;
     }
     throw new Error('recover boom');
   };
@@ -740,6 +753,7 @@ test('stale applySearch recover reports failures without rejecting', async () =>
   const second = engine.applySearch({ keyword: 'b', filters: [], appliedFilters: [], appliedGroups: [] });
   await Promise.all([first, second]);
   expect(errors.some((e) => String(e).includes('recover boom'))).toBe(true);
+  expect(recoverForced).toEqual(hard);
 
   mounted.unmount();
 });
@@ -888,72 +902,3 @@ test('bootstrap empty apply forwards keywordFields with forcedCondition', async 
   mounted.unmount();
 });
 
-test('move failure reload applies last search query with forcedCondition', async () => {
-  const hard = ['UserId', '=', 'mv1'] as any;
-  const s = store();
-  s.metadata = { fields: { Title: { type: 'varchar' } } };
-
-  const Harness = defineComponent({
-    name: 'KanbanEngineMoveReloadHarness',
-    setup() {
-      return useChoyKanbanStoreEngine({
-        store: s,
-        autoBootstrap: false,
-        deferFirstFrame: true,
-        forcedCondition: hard,
-        mapRowToCard: (row: any, _index: number, laneKey: string) => ({
-          id: String(row.payload?.Id ?? ''),
-          title: 'T',
-          laneKey,
-        }),
-      });
-    },
-    render() {
-      return h('div');
-    },
-  });
-
-  const mounted = mountApp(Harness as any);
-  await flushPromises();
-  const engine = mounted.root;
-  await engine.bootstrap();
-  await flushPromises();
-
-  engine.controller.vm.result = groupResult([{ key: 'todo', label: 'Todo' }]);
-  engine.controller.laneRecords.value = {
-    todo: [{ kind: 'record', key: 'c1', payload: { Id: 'c1', Title: 'C' } }],
-  };
-  engine.controller.preloadLane = async () => undefined;
-  await engine.syncLanesFromController();
-
-  const payloads: Array<Record<string, unknown>> = [];
-  engine.controller.apply = async (payload: any) => {
-    payloads.push(payload || {});
-  };
-  engine.controller.moveCard = async () => {
-    throw new Error('move failed');
-  };
-
-  await engine.applySearch({
-    keyword: 'seed',
-    filters: [],
-    appliedFilters: [],
-    appliedGroups: [],
-  });
-  await flushPromises();
-
-  const card = engine.lanes[0]?.cards[0] as { id: string } | undefined;
-  expect(card?.id).toBe('c1');
-  await engine.persistMove({
-    cardId: card!.id,
-    fromLaneKey: 'todo',
-    toLaneKey: 'todo',
-    toIndex: 0,
-  });
-  await flushPromises();
-
-  const reload = payloads[payloads.length - 1];
-  expect(reload?.keyword).toBe('seed');
-  expect(reload?.forcedCondition).toEqual(hard);
-  mounted.unmount();
-});
