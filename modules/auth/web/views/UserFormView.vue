@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
     v-on="$attrs"
   >
-    <!-- Only mount the statusbar slot when the CTA is needed (avoids empty min-height strip). -->
+    <!-- Always mount when admin can set password on an existing user (Set vs Change label). -->
     <template
       v-if="showSetPasswordSlot"
       #statusbar-buttons="{ formData, recordId: slotRecordId, loading }"
@@ -22,120 +22,189 @@ SPDX-License-Identifier: Apache-2.0
         :can-action="canAction"
         @execute="openSetPasswordDialog(formData, slotRecordId)"
       >
-        {{ _t('Set password') }}
+        {{ setPasswordButtonLabel }}
       </ChoyAction>
     </template>
 
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <ChoySection :title="_t('Account')">
-        <ChoyGrid>
-          <ChoyCol v-if="isUserAvatarFieldVisible(collaborationCaps)" data-testid="user-form-avatar">
-            <ChoyImageField :store="store" prop="Avatar" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="Username" :rules="requiredRules" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="Email" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="Phone" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
-          </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Profile')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="FirstName" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="LastName" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyVarcharField :store="store" prop="FullName" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="LanguageId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField
+      <!-- Odoo-style identity: avatar | fields | summary stats. -->
+      <ChoySection :title="_t('Identity')">
+        <div
+          class="user-form-identity flex flex-col gap-4 sm:flex-row sm:items-start"
+          data-testid="user-form-identity"
+        >
+          <div
+            v-if="isUserAvatarFieldVisible(collaborationCaps)"
+            class="user-form-identity__avatar order-2 w-[112px] shrink-0 sm:order-1"
+            data-testid="user-form-avatar"
+          >
+            <ChoyImageField
               :store="store"
-              prop="Timezone"
-              :placeholder="_t('Select a time zone')"
-              :select-props="{ filterable: true, allowCreate: false }"
+              prop="Avatar"
+              :width="112"
+              :height="112"
+              fit="cover"
+              radius="xl"
+              empty-glyph="user"
+              :drag="false"
+              hide-label
+              hide-help
             />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="Theme" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="Density" />
-          </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Companies')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="CompanyId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="ActiveCompanyId" />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyManyToManyIdsTagsField
+          </div>
+          <div class="user-form-identity__fields order-3 min-w-0 w-full max-w-md flex-1 sm:order-2">
+            <ChoyVarcharField
               :store="store"
-              prop="CompanyIds"
-              :label="_t('Additional Companies')"
-              :search-list="CompanyListView"
-              :search-view-title="_t('Select Company')"
-              :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
-              @tag-click="onCompanyTagClick as any"
+              prop="Username"
+              :rules="requiredRules"
+              orientation="horizontal"
+              hide-help
+              :show-word-limit="false"
             />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyManyToManyIdsTagsField
+            <ChoyVarcharField
               :store="store"
-              prop="EnabledCompanyIds"
-              :label="_t('Enabled Companies')"
-              :search-list="CompanyListView"
-              :search-view-title="_t('Select Company')"
-              :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
-              @tag-click="onCompanyTagClick as any"
+              prop="Email"
+              orientation="horizontal"
+              hide-help
+              :show-word-limit="false"
             />
-          </ChoyCol>
-        </ChoyGrid>
+            <ChoyVarcharField
+              :store="store"
+              prop="Phone"
+              orientation="horizontal"
+              hide-help
+              :show-word-limit="false"
+            />
+            <ChoyBooleanField
+              :store="store"
+              prop="IsActive"
+              widget="switch"
+              orientation="horizontal"
+              hide-help
+            />
+          </div>
+          <div
+            v-if="effectiveRecordId"
+            class="user-form-identity__stats order-1 w-full sm:order-3 sm:ms-auto sm:w-auto sm:shrink-0"
+            data-testid="user-form-identity-stats"
+          >
+            <ChoyStatBox>
+              <ChoyStatInfo
+                :store="store"
+                prop="Roles"
+                :label="_t('Roles')"
+                :icon="Shield"
+                @click="userDetailTab = 'access'"
+              />
+              <ChoyStatInfo
+                :store="store"
+                prop="Sessions"
+                :label="_t('Login Sessions')"
+                :icon="Monitor"
+                @click="userDetailTab = 'sessions'"
+              />
+              <ChoyStatInfo
+                :store="store"
+                prop="Tokens"
+                :label="_t('Access Tokens')"
+                :icon="Hash"
+                @click="userDetailTab = 'tokens'"
+              />
+            </ChoyStatBox>
+          </div>
+        </div>
       </ChoySection>
 
-      <ChoySection :title="_t('System')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="LastLogin" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="CreatedAt" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-          </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Related')">
+      <ChoySection>
         <ChoyTabs v-model="userDetailTab">
-          <ChoyTab :label="_t('Roles')" value="roles">
-            <ChoyManyToManyField :store="store" prop="Roles" label="" :search-list="RoleListView" :search-view-title="_t('Select Role')">
-              <ChoyVarcharField :store="store" prop="Roles.Name" />
-              <ChoyVarcharField :store="store" prop="Roles.Code" />
-              <ChoyDatetimeField :store="store" prop="Roles.CreatedAt" />
-            </ChoyManyToManyField>
+          <ChoyTab :label="_t('Access')" value="access">
+            <div class="flex flex-col gap-4">
+              <div class="space-y-1.5">
+                <div class="text-sm font-medium text-foreground">{{ _t('Companies') }}</div>
+                <ChoyGrid>
+                  <ChoyCol>
+                    <ChoyManyToOneIdField :store="store" prop="CompanyId" />
+                  </ChoyCol>
+                  <ChoyCol :span="12">
+                    <ChoyManyToManyIdsTagsField
+                      :store="store"
+                      prop="CompanyIds"
+                      :label="_t('Additional Companies')"
+                      :search-list="CompanyListView"
+                      :search-view-title="_t('Select Company')"
+                      :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
+                      @tag-click="onCompanyTagClick as any"
+                    />
+                  </ChoyCol>
+                </ChoyGrid>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-sm font-medium text-foreground">{{ _t('Roles') }}</div>
+                <ChoyManyToManyField
+                  :store="store"
+                  prop="Roles"
+                  label=""
+                  :search-list="RoleListView"
+                  :search-view-title="_t('Select Role')"
+                >
+                  <ChoyVarcharField :store="store" prop="Roles.DisplayName" />
+                  <ChoyVarcharField :store="store" prop="Roles.Code" />
+                </ChoyManyToManyField>
+              </div>
+            </div>
+          </ChoyTab>
+
+          <ChoyTab :label="_t('Preferences')" value="preferences">
+            <div class="flex flex-col gap-4">
+              <div class="space-y-1.5">
+                <div class="text-sm font-medium text-foreground">{{ _t('Profile') }}</div>
+                <ChoyGrid>
+                  <ChoyCol>
+                    <ChoyVarcharField :store="store" prop="FirstName" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoyVarcharField :store="store" prop="LastName" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoyVarcharField :store="store" prop="FullName" />
+                  </ChoyCol>
+                </ChoyGrid>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-sm font-medium text-foreground">{{ _t('Locale') }}</div>
+                <ChoyGrid>
+                  <ChoyCol>
+                    <ChoyManyToOneIdField :store="store" prop="LanguageId" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoySelectionField
+                      :store="store"
+                      prop="Timezone"
+                      :placeholder="_t('Select a time zone')"
+                      :select-props="{ filterable: true, allowCreate: false }"
+                    />
+                  </ChoyCol>
+                </ChoyGrid>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-sm font-medium text-foreground">{{ _t('Appearance') }}</div>
+                <ChoyGrid>
+                  <ChoyCol>
+                    <ChoySelectionField :store="store" prop="Theme" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoySelectionField :store="store" prop="Density" />
+                  </ChoyCol>
+                </ChoyGrid>
+              </div>
+            </div>
           </ChoyTab>
 
           <ChoyTab :label="_t('Login Sessions')" value="sessions">
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyDatetimeField :store="store" prop="LastLogin" readonly />
+              </ChoyCol>
+            </ChoyGrid>
             <ChoyOneToManyField :store="store" prop="Sessions" label="">
               <ChoyVarcharField :store="store" prop="Sessions.Id" />
               <ChoySelectionField :store="store" prop="Sessions.Status" />
@@ -169,6 +238,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Hash, Monitor, Shield } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions, userSetPasswordAction } from './user_actions';
@@ -193,6 +263,8 @@ import {
   ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
+  ChoyStatBox,
+  ChoyStatInfo,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
@@ -210,7 +282,7 @@ const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
 const { canAction } = usePermission();
 const canWriteUser = computed(() => canAction(userSetPasswordAction));
-/** Local mirror of HasUsablePassword so we can omit #statusbar-buttons when true. */
+/** Local mirror of HasUsablePassword for Set vs Change password label. */
 const hasUsablePassword = ref<boolean | null>(null);
 const setPasswordUsername = ref('');
 let passwordLookupSeq = 0;
@@ -235,7 +307,7 @@ function loadPickerView(loader: () => Promise<unknown>) {
 }
 const RoleListView = loadPickerView(() => import('@/auth/web/views/RoleListView.vue'));
 const CompanyListView = loadPickerView(() => import('@/base/web/views/CompanyListView.vue'));
-const userDetailTab = ref('roles');
+const userDetailTab = ref('access');
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
 const props = defineProps<{
@@ -255,12 +327,16 @@ const effectiveRecordId = computed(() =>
   String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim(),
 );
 
+/**
+ * Show Set/Change password whenever the admin can write and the record has a username.
+ * Label depends on HasUsablePassword; missing/unknown flag still shows Set password.
+ */
 const showSetPasswordSlot = computed(
-  () =>
-    canWriteUser.value &&
-    hasUsablePassword.value === false &&
-    !!effectiveRecordId.value &&
-    !!setPasswordUsername.value,
+  () => canWriteUser.value && !!effectiveRecordId.value && !!setPasswordUsername.value,
+);
+
+const setPasswordButtonLabel = computed(() =>
+  hasUsablePassword.value === true ? _t('Change password') : _t('Set password'),
 );
 
 async function refreshPasswordProvisionFlag(): Promise<void> {
@@ -281,12 +357,13 @@ async function refreshPasswordProvisionFlag(): Promise<void> {
       | undefined;
     if (requestSeq !== passwordLookupSeq) return;
     const flag = (row as { HasUsablePassword?: boolean } | null)?.HasUsablePassword;
-    // Strict true/false only — missing field must not open the Set-password CTA.
+    // Strict true/false only — unknown keeps Set-password label.
     hasUsablePassword.value = flag === true ? true : flag === false ? false : null;
     setPasswordUsername.value = String((row as { Username?: string } | null)?.Username ?? '').trim();
   } catch {
     if (requestSeq !== passwordLookupSeq) return;
-    hasUsablePassword.value = true;
+    // Fail closed for CTA: without a trusted username, hide the button.
+    hasUsablePassword.value = null;
     setPasswordUsername.value = '';
   }
 }
@@ -327,3 +404,46 @@ function openSetPasswordDialog(
   });
 }
 </script>
+
+<style scoped>
+/*
+  Compact identity chrome (Odoo-like): tighter row height than default form
+  controls so Username/Email/Phone/IsActive sit close beside the avatar.
+*/
+.user-form-identity {
+  --choy-control-height: 1.5rem;
+  --choy-field-stack-gap: 0.125rem;
+  --choy-field-label-min: 4rem;
+  --choy-field-label-max: 4rem;
+  --choy-field-label-control-gap: 0.5rem;
+}
+
+.user-form-identity__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.user-form-identity__fields :deep([data-slot='field'].choy-field-base[data-orientation='horizontal']) {
+  column-gap: var(--choy-field-label-control-gap);
+  row-gap: var(--choy-field-stack-gap);
+}
+
+.user-form-identity__fields :deep(.choy-field-base__content) {
+  gap: 0;
+}
+
+.user-form-identity__fields
+  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row),
+.user-form-identity__fields
+  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap),
+.user-form-identity__fields
+  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
+  min-height: var(--choy-control-height);
+}
+
+.user-form-identity__stats {
+  display: flex;
+  align-items: flex-start;
+}
+</style>

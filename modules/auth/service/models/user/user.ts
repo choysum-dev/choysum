@@ -172,7 +172,7 @@ export default class User extends AttachmentOwnerMixin {
     unique: true,
     string: _lt('Email', { scope: 'auth.model.User.fields' }),
   })
-  readonly Email: string;
+  Email: string;
 
   /**
    * Optional phone number for the user.

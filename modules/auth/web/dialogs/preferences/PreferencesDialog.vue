@@ -63,6 +63,7 @@ SPDX-License-Identifier: Apache-2.0
                   :height="72"
                   fit="cover"
                   radius="xl"
+                  empty-glyph="user"
                   :drag="false"
                   hide-label
                   hide-help
