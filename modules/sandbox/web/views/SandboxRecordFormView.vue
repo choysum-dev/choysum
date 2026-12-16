@@ -289,8 +289,7 @@ SPDX-License-Identifier: Apache-2.0
       <div class="flex flex-col gap-4">
         <SandboxLinesVirtTools :store="store" />
         <ChoyTabs v-model="linesTab">
-          <!-- force-mount: both panes register Lines.* so save returnFields stay complete. -->
-          <ChoyTab :label="_t('Lines (table)')" value="lines-table" force-mount>
+          <ChoyTab :label="_t('Lines (table)')" value="lines-table">
             <ChoyOneToManyField :store="store" prop="Lines" hide-label>
               <ChoyVarcharField :store="store" prop="Lines.Name" />
               <ChoyIntField :store="store" prop="Lines.Quantity" />
@@ -298,7 +297,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyIntField :store="store" prop="Lines.Sequence" />
             </ChoyOneToManyField>
           </ChoyTab>
-          <ChoyTab :label="_t('Lines (kanban)')" value="lines-kanban" force-mount>
+          <ChoyTab :label="_t('Lines (kanban)')" value="lines-kanban">
             <ChoyOneToManyKanbanField
               :store="store"
               prop="Lines"

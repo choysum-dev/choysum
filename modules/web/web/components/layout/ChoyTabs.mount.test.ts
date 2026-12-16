@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, provide, ref } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
 import ChoyTab from './ChoyTab.vue';
 import ChoyTabs from './ChoyTabs.vue';
 
@@ -50,6 +51,79 @@ describe('ChoyTabs mount', () => {
     });
     await flushPromises();
     expect(mounted.text()).toContain('ALONE');
+    mounted.unmount();
+  });
+
+  test('Form pane context force-mounts inactive tabs without an explicit prop', async () => {
+    const selected = ref('a');
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyTabs as any,
+            {
+              modelValue: selected.value,
+              'onUpdate:modelValue': (value: string) => {
+                selected.value = value;
+              },
+              defaultValue: 'a',
+            },
+            {
+              default: () => [
+                h(ChoyTab, { value: 'a', label: 'Alpha' }, { default: () => 'PANEL-A' }),
+                h(ChoyTab, { value: 'b', label: 'Beta' }, { default: () => 'PANEL-B' }),
+              ],
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    await nextTick();
+    expect(mounted.text()).toContain('PANEL-A');
+    expect(mounted.text()).toContain('PANEL-B');
+    const inactive = mounted
+      .qa('[data-anchor="choy.tab"]')
+      .find(el => String(el.className || '').split(/\s+/).includes('hidden'));
+    expect(inactive).toBeTruthy();
+    expect(inactive?.getAttribute('data-force-mount')).toBe('true');
+    mounted.unmount();
+  });
+
+  test('explicit forceMount false opts out of Form pane eager mount', async () => {
+    const selected = ref('a');
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyTabs as any,
+            {
+              modelValue: selected.value,
+              'onUpdate:modelValue': (value: string) => {
+                selected.value = value;
+              },
+              defaultValue: 'a',
+            },
+            {
+              default: () => [
+                h(ChoyTab, { value: 'a', label: 'Alpha' }, { default: () => 'PANEL-A' }),
+                h(
+                  ChoyTab,
+                  { value: 'b', label: 'Beta', forceMount: false },
+                  { default: () => 'PANEL-B' },
+                ),
+              ],
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    await nextTick();
+    expect(mounted.text()).toContain('PANEL-A');
+    expect(mounted.text()).not.toContain('PANEL-B');
     mounted.unmount();
   });
 

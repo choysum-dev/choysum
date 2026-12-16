@@ -71,7 +71,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoySection>
 
         <ChoyTabs v-model="detailTab" class="mt-4" default-value="versions">
-          <ChoyTab value="versions" :label="_t('Versions & Source')" force-mount>
+          <ChoyTab value="versions" :label="_t('Versions & Source')">
             <ChoyGrid :cols="12" class="gap-x-6 gap-y-3">
               <ChoyCol :span="6" class="flex min-w-0 flex-col gap-3">
                 <div class="text-sm font-medium text-muted-foreground">{{ _t('Local') }}</div>
@@ -93,7 +93,7 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyGrid>
           </ChoyTab>
 
-          <ChoyTab value="dependencies" :label="_t('Dependencies')" force-mount>
+          <ChoyTab value="dependencies" :label="_t('Dependencies')">
             <ChoyGrid :cols="12" class="gap-x-6 gap-y-4">
               <ChoyCol :span="12">
                 <div

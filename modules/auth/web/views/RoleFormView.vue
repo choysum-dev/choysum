@@ -153,7 +153,6 @@ SPDX-License-Identifier: Apache-2.0
               class="rounded-md border border-border px-3 py-1"
               :title="_t('Record Rules')"
               :open="advancedPanels === 'record_rules'"
-              force-mount
               @update:open="(open: boolean) => onAdvancedOpen('record_rules', open)"
             >
               <div
@@ -188,7 +187,6 @@ SPDX-License-Identifier: Apache-2.0
               class="rounded-md border border-border px-3 py-1"
               :title="_t('Field Rules')"
               :open="advancedPanels === 'field_rules'"
-              force-mount
               @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
             >
               <p class="mb-2 text-sm leading-relaxed text-foreground/70">
@@ -207,7 +205,6 @@ SPDX-License-Identifier: Apache-2.0
               class="rounded-md border border-border px-3 py-1"
               :title="_t('Method Access')"
               :open="advancedPanels === 'method_accesses'"
-              force-mount
               @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
             >
               <p class="mb-2 text-sm leading-relaxed text-foreground/70">
@@ -225,7 +222,6 @@ SPDX-License-Identifier: Apache-2.0
               class="rounded-md border border-border px-3 py-1"
               :title="_t('UI Resource Details (manual bypass)')"
               :open="advancedPanels === 'ui_resources'"
-              force-mount
               @update:open="(open: boolean) => onAdvancedOpen('ui_resources', open)"
             >
               <p class="mb-2 text-sm leading-relaxed text-foreground/70">

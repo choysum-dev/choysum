@@ -11,22 +11,34 @@ SPDX-License-Identifier: Apache-2.0
     v-else-if="ownsRegistration"
     data-anchor="choy.tab"
     :value="registeredValue"
-    :force-mount="forceMount"
-    :data-force-mount="forceMount ? 'true' : undefined"
+    :force-mount="effectiveForceMount"
+    :data-force-mount="effectiveForceMount ? 'true' : undefined"
     :class="contentClass"
     :inert="equalHeightInactive || undefined"
     :aria-hidden="equalHeightInactive || undefined"
   >
-    <!-- forceMount keeps inactive panes mounted so Form returnFields stay registered. -->
-    <slot v-if="isActive || forceMount" />
+    <!--
+      Mount inactive panes when forceMount is on (explicit or Form default) so
+      Form returnFields stay registered without listing paths by hand.
+    -->
+    <slot v-if="isActive || effectiveForceMount" />
   </TabsContent>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  getCurrentInstance,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import TabsContent from '../vendor/ui/tabs/TabsContent.vue';
 import { cn, type ClassValue } from '../../lib/utils';
 import { ChoyTabsContextKey } from './choyTabsContext';
+import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
 
 /**
  * Public tab pane. Label comes from the `label` prop (or falls back to value).
@@ -38,26 +50,43 @@ const props = withDefaults(
     label?: string;
     disabled?: boolean;
     /**
-     * Keep pane content mounted while inactive. Hidden with display:none unless
-     * the host enables equalPaneHeight (then visibility:hidden so height is kept).
+     * Keep pane content mounted while inactive. When omitted, inherits Form
+     * default (true under ChoyFormView). Pass false to opt out of Form eager mount.
+     * Hidden with display:none unless the host enables equalPaneHeight
+     * (then visibility:hidden so height is kept).
      */
     forceMount?: boolean;
   }>(),
   {
     label: '',
     disabled: false,
-    forceMount: false,
   },
 );
 
 const ctx = inject(ChoyTabsContextKey, null);
+const formPaneForceMount = inject(FORM_PANE_FORCE_MOUNT_KEY, false);
+// Boolean props cast absent → false; detect an explicit host binding via vnode props.
+const rawTabPropKeys = new Set(
+  Object.keys(
+    ((getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || {}) as Record<
+      string,
+      unknown
+    >,
+  ),
+);
+const hasExplicitForceMount =
+  rawTabPropKeys.has('forceMount') || rawTabPropKeys.has('force-mount');
+/** Explicit prop wins; otherwise Form hosts default to keeping panes mounted. */
+const effectiveForceMount = computed(() =>
+  hasExplicitForceMount ? !!props.forceMount : !!formPaneForceMount,
+);
 /** Value currently registered with the parent (may lag props.value briefly). */
 const registeredValue = ref(props.value);
 const isActive = computed(() => !!ctx && ctx.activeValue.value === registeredValue.value);
 /** False when register was refused (duplicate value); skip unregister/patch. */
 const ownsRegistration = ref(false);
 const equalPaneHeight = computed(() => !!ctx?.equalPaneHeight.value);
-const forceMountInactive = computed(() => props.forceMount && !isActive.value);
+const forceMountInactive = computed(() => effectiveForceMount.value && !isActive.value);
 const equalHeightInactive = computed(() => forceMountInactive.value && equalPaneHeight.value);
 const contentClass = computed(() =>
   cn(
@@ -93,7 +122,7 @@ onMounted(() => {
 // forceMount panes start as `hidden`; notify layout consumers when they become visible
 // so embedded virtual tables/boards remasure scrollports (ResizeObserver alone can miss).
 watch(isActive, (active, wasActive) => {
-  if (!props.forceMount || !active || wasActive) return;
+  if (!effectiveForceMount.value || !active || wasActive) return;
   void Promise.resolve().then(() => {
     if (typeof window === 'undefined') return;
     window.dispatchEvent(new Event('resize'));
