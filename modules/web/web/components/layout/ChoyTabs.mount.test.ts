@@ -179,6 +179,50 @@ describe('ChoyTabs mount', () => {
     }
   });
 
+  test('skips resize dispatch when window.dispatchEvent is missing', async () => {
+    const selected = ref('a');
+    const force = ref(false);
+    const prevDispatch = window.dispatchEvent;
+    delete (window as { dispatchEvent?: unknown }).dispatchEvent;
+    try {
+      const Host = defineComponent({
+        setup() {
+          return () =>
+            h(
+              ChoyTabs as any,
+              {
+                modelValue: selected.value,
+                'onUpdate:modelValue': (value: string) => {
+                  selected.value = value;
+                },
+                defaultValue: 'a',
+              },
+              {
+                default: () => [
+                  h(
+                    ChoyTab,
+                    { value: 'a', label: 'Alpha', forceMount: force.value },
+                    { default: () => 'PANEL-A' },
+                  ),
+                ],
+              },
+            );
+        },
+      });
+      const mounted = mountApp(Host as any);
+      await flushPromises();
+      await nextTick();
+      force.value = true;
+      await flushPromises();
+      await nextTick();
+      await Promise.resolve();
+      expect(mounted.text()).toContain('PANEL-A');
+      mounted.unmount();
+    } finally {
+      window.dispatchEvent = prevDispatch;
+    }
+  });
+
   test('forceMount keeps inactive pane content mounted but hidden', async () => {
     const selected = ref('a');
     const Host = defineComponent({

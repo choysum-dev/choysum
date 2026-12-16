@@ -117,7 +117,7 @@ onMounted(() => {
 watch([isActive, effectiveForceMount], ([active, force], [wasActive, wasForce]) => {
   if (!force || !active || (wasActive && wasForce)) return;
   void Promise.resolve().then(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
     window.dispatchEvent(new Event('resize'));
   });
 });

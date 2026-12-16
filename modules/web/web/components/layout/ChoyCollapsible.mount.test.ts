@@ -114,6 +114,67 @@ describe('ChoyCollapsible mount', () => {
     mounted.unmount();
   });
 
+  test('Form force-mounted body clears inert after trigger opens it', async () => {
+    const open = ref(false);
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyCollapsible as any,
+            {
+              open: open.value,
+              title: 'Rules',
+              'onUpdate:open': (v: boolean) => {
+                open.value = v;
+              },
+            },
+            {
+              default: () => h('button', { 'data-testid': 'field' }, 'Field'),
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    const closedShell = mounted.q('[data-testid=choy-collapsible-body]') as HTMLElement;
+    expect(closedShell.hasAttribute('inert')).toBe(true);
+    (mounted.q('[data-testid=choy-collapsible-trigger]') as HTMLElement).click();
+    await nextTick();
+    await flushPromises();
+    expect(open.value).toBe(true);
+    const openShell = mounted.q('[data-testid=choy-collapsible-body]') as HTMLElement;
+    expect(openShell.hasAttribute('inert')).toBe(false);
+    expect(openShell.getAttribute('aria-hidden')).toBeNull();
+    mounted.unmount();
+  });
+
+  test('non-Form host still lazy-mounts collapsed body', async () => {
+    const open = ref(false);
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            ChoyCollapsible as any,
+            {
+              open: open.value,
+              title: 'Rules',
+              'onUpdate:open': (v: boolean) => {
+                open.value = v;
+              },
+            },
+            {
+              default: () => h('div', { 'data-testid': 'body' }, 'Body'),
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    expect(mounted.q('[data-testid=body]')).toBeNull();
+    mounted.unmount();
+  });
+
   test('explicit forceMount false opts out of Form collapsed eager mount', async () => {
     const open = ref(false);
     const Host = defineComponent({
