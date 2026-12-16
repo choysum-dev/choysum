@@ -82,6 +82,9 @@ describe('ChoyCollapsible mount', () => {
     await flushPromises();
     expect(open.value).toBe(false);
     expect(mounted.q('[data-testid=body]')).not.toBeNull();
+    const bodyShell = mounted.q('[data-testid=choy-collapsible-body]') as HTMLElement;
+    expect(bodyShell.hasAttribute('inert')).toBe(true);
+    expect(bodyShell.getAttribute('aria-hidden')).toBe('true');
     mounted.unmount();
   });
 

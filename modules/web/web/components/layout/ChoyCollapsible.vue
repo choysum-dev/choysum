@@ -52,6 +52,8 @@ const effectiveForceMount = computed(() =>
 );
 
 const triggerLabel = computed(() => String(props.title || '').trim());
+/** Force-mounted while collapsed: keep fields registered but out of focus/a11y tree. */
+const forceMountedClosed = computed(() => !open.value && effectiveForceMount.value);
 </script>
 
 <template>
@@ -84,11 +86,17 @@ const triggerLabel = computed(() => String(props.title || '').trim());
       </button>
     </CollapsibleTrigger>
     <CollapsibleContent
-      :force-mount="effectiveForceMount || undefined"
+      :force-mount="effectiveForceMount"
       :class="cn('choy-collapsible__content pt-2', contentClass)"
       data-testid="choy-collapsible-content"
     >
-      <slot />
+      <div
+        data-testid="choy-collapsible-body"
+        :inert="forceMountedClosed || undefined"
+        :aria-hidden="forceMountedClosed ? 'true' : undefined"
+      >
+        <slot />
+      </div>
     </CollapsibleContent>
   </Collapsible>
 </template>

@@ -8,7 +8,7 @@ import ChoyTab from './ChoyTab.vue';
 import ChoyTabs from './ChoyTabs.vue';
 
 describe('ChoyTabs mount', () => {
-  test('renders only the active tab slot and switches with the host model', async () => {
+  test('non-Form host still lazy-mounts inactive tabs', async () => {
     const selected = ref('a');
     const Host = defineComponent({
       setup() {
