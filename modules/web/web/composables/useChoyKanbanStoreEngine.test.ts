@@ -887,3 +887,73 @@ test('bootstrap empty apply forwards keywordFields with forcedCondition', async 
   expect(payloads[0]?.forcedCondition).toEqual(['Active', '=', true]);
   mounted.unmount();
 });
+
+test('move failure reload applies last search query with forcedCondition', async () => {
+  const hard = ['UserId', '=', 'mv1'] as any;
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineMoveReloadHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        deferFirstFrame: true,
+        forcedCondition: hard,
+        mapRowToCard: (row: any, _index: number, laneKey: string) => ({
+          id: String(row.payload?.Id ?? ''),
+          title: 'T',
+          laneKey,
+        }),
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  await engine.bootstrap();
+  await flushPromises();
+
+  engine.controller.vm.result = groupResult([{ key: 'todo', label: 'Todo' }]);
+  engine.controller.laneRecords.value = {
+    todo: [{ kind: 'record', key: 'c1', payload: { Id: 'c1', Title: 'C' } }],
+  };
+  engine.controller.preloadLane = async () => undefined;
+  await engine.syncLanesFromController();
+
+  const payloads: Array<Record<string, unknown>> = [];
+  engine.controller.apply = async (payload: any) => {
+    payloads.push(payload || {});
+  };
+  engine.controller.moveCard = async () => {
+    throw new Error('move failed');
+  };
+
+  await engine.applySearch({
+    keyword: 'seed',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  await flushPromises();
+
+  const card = engine.lanes[0]?.cards[0] as { id: string } | undefined;
+  expect(card?.id).toBe('c1');
+  await engine.persistMove({
+    cardId: card!.id,
+    fromLaneKey: 'todo',
+    toLaneKey: 'todo',
+    toIndex: 0,
+  });
+  await flushPromises();
+
+  const reload = payloads[payloads.length - 1];
+  expect(reload?.keyword).toBe('seed');
+  expect(reload?.forcedCondition).toEqual(hard);
+  mounted.unmount();
+});
