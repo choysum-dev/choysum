@@ -5,12 +5,16 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import { cn } from '../../lib/utils';
 import Collapsible from '../vendor/ui/collapsible/Collapsible.vue';
 import CollapsibleContent from '../vendor/ui/collapsible/CollapsibleContent.vue';
 import CollapsibleTrigger from '../vendor/ui/collapsible/CollapsibleTrigger.vue';
+import {
+  FORM_PANE_FORCE_MOUNT_KEY,
+  resolvePaneForceMount,
+} from '@/web/web/composables/formPaneForceMount';
 
 defineOptions({ name: 'ChoyCollapsible' });
 
@@ -25,18 +29,31 @@ const props = withDefaults(
     title?: string;
     disabled?: boolean;
     defaultOpen?: boolean;
-    /** Keep content mounted while collapsed (preserves nested Form draft/store bindings). */
+    /**
+     * Keep content mounted while collapsed. When omitted, inherits Form default
+     * (true under ChoyFormView) so nested field paths stay registered. Pass false
+     * to opt out.
+     */
     forceMount?: boolean;
   }>(),
   {
     title: '',
     disabled: false,
     defaultOpen: false,
-    forceMount: false,
+    // Keep absent distinct from explicit false (Boolean props otherwise coerce to false).
+    forceMount: undefined,
   },
 );
 
+const formPaneForceMount = inject(FORM_PANE_FORCE_MOUNT_KEY, false);
+/** Explicit prop wins; otherwise Form hosts default to keeping panes mounted. */
+const effectiveForceMount = computed(() =>
+  resolvePaneForceMount(props.forceMount, !!formPaneForceMount),
+);
+
 const triggerLabel = computed(() => String(props.title || '').trim());
+/** Force-mounted while collapsed: keep fields registered but out of focus/a11y tree. */
+const forceMountedClosed = computed(() => !open.value && effectiveForceMount.value);
 </script>
 
 <template>
@@ -69,11 +86,17 @@ const triggerLabel = computed(() => String(props.title || '').trim());
       </button>
     </CollapsibleTrigger>
     <CollapsibleContent
-      :force-mount="forceMount || undefined"
+      :force-mount="effectiveForceMount"
       :class="cn('choy-collapsible__content pt-2', contentClass)"
       data-testid="choy-collapsible-content"
     >
-      <slot />
+      <div
+        data-testid="choy-collapsible-body"
+        :inert="forceMountedClosed || undefined"
+        :aria-hidden="forceMountedClosed ? 'true' : undefined"
+      >
+        <slot />
+      </div>
     </CollapsibleContent>
   </Collapsible>
 </template>

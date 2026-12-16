@@ -103,7 +103,7 @@ SPDX-License-Identifier: Apache-2.0
               class="choy-preferences-dialog__tabs mt-2 min-h-0 flex-1 overflow-hidden"
               @mousedown.capture="armTabSwitch"
             >
-              <ChoyTab :label="_t('General')" value="general" force-mount>
+              <ChoyTab :label="_t('General')" value="general">
                 <div class="choy-preferences-dialog__panel overflow-y-auto">
                   <div class="flex flex-col gap-3">
                     <div class="space-y-1.5">
@@ -176,7 +176,7 @@ SPDX-License-Identifier: Apache-2.0
                 </div>
               </ChoyTab>
 
-              <ChoyTab :label="_t('Security')" value="security" force-mount>
+              <ChoyTab :label="_t('Security')" value="security">
                 <div class="choy-preferences-dialog__panel overflow-y-auto">
                   <div class="choy-preferences-dialog__setting">
                     <ChoySlotField

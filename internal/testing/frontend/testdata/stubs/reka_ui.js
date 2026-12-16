@@ -468,11 +468,22 @@ export const CollapsibleRoot = defineComponent({
 export const CollapsibleContent = defineComponent({
   name: 'CollapsibleContent',
   inheritAttrs: false,
-  setup(_, { slots, attrs }) {
+  props: {
+    forceMount: { type: Boolean, default: false },
+  },
+  setup(props, { slots, attrs }) {
     const open = inject(COLLAPSIBLE_OPEN, ref(true));
     return () =>
-      open.value
-        ? h('div', { 'data-reka-stub': 'CollapsibleContent', ...attrs }, slots.default ? slots.default() : null)
+      open.value || props.forceMount
+        ? h(
+            'div',
+            {
+              'data-reka-stub': 'CollapsibleContent',
+              'data-state': open.value ? 'open' : 'closed',
+              ...attrs,
+            },
+            slots.default ? slots.default() : null,
+          )
         : null;
   },
 });

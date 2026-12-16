@@ -316,6 +316,7 @@ import { ref, computed, provide, inject, watch, toRaw, onMounted, onBeforeUnmoun
 import { useControlBusy } from '@/core/web/client/loadingRegistry';
 import { FIELD_CLIENT_VALIDATORS_KEY } from '@/web/web/composables/fieldClientValidation';
 import { FIELD_ERROR_SPACE_KEY } from '@/web/web/composables/fieldErrorSpace';
+import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
 import type { ClientModel, BaseModel, Updateable, Insertable } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { RouteLocationRaw } from 'vue-router';
@@ -882,6 +883,8 @@ const fieldClientValidators = new Map<string, () => Promise<string>>();
 provide(FIELD_CLIENT_VALIDATORS_KEY, fieldClientValidators);
 // Multi-column form + display/edit: absolute errors avoid row jump; fields may override.
 provide(FIELD_ERROR_SPACE_KEY, 'overlay');
+// Inactive tabs / collapsed panes stay mounted so field paths keep registering.
+provide(FORM_PANE_FORCE_MOUNT_KEY, true);
 
 // =============================
 // Section 11: Onchange controller (session scoped)
