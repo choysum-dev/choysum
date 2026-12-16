@@ -5,6 +5,7 @@ package meta
 
 import (
 	"database/sql"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -203,6 +204,74 @@ func TestRecomputeEffective_PreservesServiceIDsByName(t *testing.T) {
 		}
 		if got, want := s.Id.String, firstByName[s.Name]; got != want {
 			t.Fatalf("service %s id rotated: %q → %q", s.Name, want, got)
+		}
+	}
+}
+
+func TestRecomputeEffective_PreservesServiceParameterOrder(t *testing.T) {
+	db := openRecomputeTestDB(t)
+	ts := time.Date(2026, 3, 15, 10, 0, 0, 0, time.UTC)
+
+	raw := &rawModel{
+		BaseModel:   pkgmeta.BaseModel{Id: sql.NullString{String: "raw-user", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:        "User",
+		Application: "auth",
+		Path:        "/auth/user.ts",
+		ModuleId:    sql.NullString{String: "mod-auth", Valid: true},
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(raw).Error; err != nil {
+		t.Fatalf("create raw: %v", err)
+	}
+	svc := &rawService{
+		BaseModel:             pkgmeta.BaseModel{Id: sql.NullString{String: "rs-UpdateById", Valid: true}, CreatedAt: ts, UpdatedAt: ts},
+		Name:                  "UpdateById",
+		AccessibilityModifier: "public",
+		IsStatic:              true,
+		ModelId:               raw.Id,
+	}
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Create(svc).Error; err != nil {
+		t.Fatalf("create service: %v", err)
+	}
+	// Declaration order (id ASC): id, values, returnFields, options — same as BaseModel.UpdateById.
+	for i, name := range []string{"id", "values", "returnFields", "options"} {
+		if err := db.Session(&gorm.Session{SkipHooks: true}).Create(&rawParameter{
+			BaseModel: pkgmeta.BaseModel{
+				Id:        sql.NullString{String: fmt.Sprintf("rp-%02d-%s", i, name), Valid: true},
+				CreatedAt: ts,
+				UpdatedAt: ts,
+			},
+			Name:      name,
+			ServiceId: svc.Id,
+		}).Error; err != nil {
+			t.Fatalf("create param %s: %v", name, err)
+		}
+	}
+
+	if err := recomputeEffective(db, "auth", "User"); err != nil {
+		t.Fatalf("recompute: %v", err)
+	}
+	var eff pkgmeta.Model
+	if err := db.Preload("Services", func(tx *gorm.DB) *gorm.DB { return tx.Order("id ASC") }).
+		Preload("Services.Parameters", func(tx *gorm.DB) *gorm.DB { return tx.Order("id ASC") }).
+		Where("application = ? AND name = ?", "auth", "User").Take(&eff).Error; err != nil {
+		t.Fatalf("load effective: %v", err)
+	}
+	if len(eff.Services) != 1 || eff.Services[0] == nil {
+		t.Fatalf("want UpdateById service, got %#v", eff.Services)
+	}
+	got := make([]string, 0, len(eff.Services[0].Parameters))
+	for _, p := range eff.Services[0].Parameters {
+		if p != nil {
+			got = append(got, p.Name)
+		}
+	}
+	want := []string{"id", "values", "returnFields", "options"}
+	if len(got) != len(want) {
+		t.Fatalf("param count=%d want %d (%v)", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("param order %v, want %v", got, want)
 		}
 	}
 }

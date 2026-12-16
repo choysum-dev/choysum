@@ -121,18 +121,22 @@ func recomputeEffectiveTx(tx *gorm.DB, key LogicalKey) error {
 		return err
 	}
 
+	// Match declaration.go / extends_expand.go: id ASC so protobuf field numbers
+	// follow source parameter order (unordered Preload made User.UpdateById
+	// emit options=1 and break web UpdateById wire encoding).
+	orderID := func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }
 	var raws []*rawModel
 	if err := tx.
-		Preload("Fields").
-		Preload("Fields.Decorators").
-		Preload("Fields.Decorators.Arguments").
-		Preload("Services").
-		Preload("Services.Parameters").
-		Preload("Services.TypeParameters").
-		Preload("Services.Decorators").
-		Preload("Services.Decorators.Arguments").
-		Preload("Decorators").
-		Preload("Decorators.Arguments").
+		Preload("Fields", orderID).
+		Preload("Fields.Decorators", orderID).
+		Preload("Fields.Decorators.Arguments", orderID).
+		Preload("Services", orderID).
+		Preload("Services.Parameters", orderID).
+		Preload("Services.TypeParameters", orderID).
+		Preload("Services.Decorators", orderID).
+		Preload("Services.Decorators.Arguments", orderID).
+		Preload("Decorators", orderID).
+		Preload("Decorators.Arguments", orderID).
 		Where("application = ? AND name = ?", key.Application, key.Name).
 		Find(&raws).Error; err != nil {
 		return fmt.Errorf("load meta_raw_model for %s/%s: %w", key.Application, key.Name, err)
