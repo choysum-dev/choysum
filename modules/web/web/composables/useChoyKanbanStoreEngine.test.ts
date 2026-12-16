@@ -934,7 +934,10 @@ test('applyCurrentQuery prefers last search payload over store queryState', asyn
     bootstrap: () => Promise<void>;
     applySearch: (q: unknown) => Promise<void>;
     applyCurrentQuery: () => Promise<void>;
-    controller: { apply: (p: unknown) => Promise<void> };
+    controller: {
+      apply: (p: unknown) => Promise<void>;
+      setKeywordFields: (fields: string[]) => Promise<void>;
+    };
   };
   engine.controller.setKeywordFields = async () => undefined;
   await engine.bootstrap();
