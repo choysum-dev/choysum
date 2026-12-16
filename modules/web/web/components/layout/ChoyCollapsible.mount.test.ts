@@ -88,6 +88,32 @@ describe('ChoyCollapsible mount', () => {
     mounted.unmount();
   });
 
+  test('Form force-mounted body drops inert and aria-hidden when opened', async () => {
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyCollapsible as any,
+            {
+              open: true,
+              title: 'Rules',
+            },
+            {
+              default: () =>
+                h('button', { 'data-testid': 'field' }, 'Field'),
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    const bodyShell = mounted.q('[data-testid=choy-collapsible-body]') as HTMLElement;
+    expect(bodyShell.hasAttribute('inert')).toBe(false);
+    expect(bodyShell.getAttribute('aria-hidden')).toBeNull();
+    mounted.unmount();
+  });
+
   test('explicit forceMount false opts out of Form collapsed eager mount', async () => {
     const open = ref(false);
     const Host = defineComponent({
