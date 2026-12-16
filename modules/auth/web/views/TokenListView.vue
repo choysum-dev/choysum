@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyListView
     ref="listRef"
+    :key="searchRemountKey"
     class="token-list-view"
     v-bind="$attrs"
     :store="store"
@@ -43,7 +44,7 @@ import type Token from '@/auth/service/models/token';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { tokenCollectionActionIds } from './token_actions';
-import { ensureTokenDefaultFilters } from './token_search_defaults';
+import { useTokenCollectionSearchDefaults } from './token_search_defaults';
 import {
   ChoyBooleanField,
   ChoyDatetimeField,
@@ -69,7 +70,7 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'TokenListView');
-ensureTokenDefaultFilters(store, _t);
+const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const showHeader = props.showHeader;
 

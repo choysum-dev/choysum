@@ -17,13 +17,13 @@ import {
   ChoyImageField,
   ChoyManyToManyField,
   ChoyManyToManyTagsField,
-  ChoyOneToManyField,
   ChoySection,
   ChoyStatBox,
   ChoyStatInfo,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
+  ChoyVirtualField,
 } from '@/web';
 import {
   flushPromises,
@@ -53,10 +53,10 @@ const stubTargets = [
   ChoyImageField,
   ChoyManyToManyField,
   ChoyManyToManyTagsField,
-  ChoyOneToManyField,
   ChoySection,
   ChoyStatBox,
   ChoyStatInfo,
+  ChoyVirtualField,
 ] as any[];
 
 function stubPassthrough(Comp: any, testId?: string) {
@@ -128,6 +128,8 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(trailing).not.toBeNull();
     expect(trailing!.querySelector('[data-testid=user-form-identity-stats]')).toBeNull();
     expect(trailing!.querySelector('[data-stub=ChoyStatBox]')).toBeNull();
+    // O2M registered for stat lengths without Sessions/Tokens tabs.
+    expect(mounted.qa('[data-stub=ChoyVirtualField]').length).toBeGreaterThanOrEqual(2);
 
     mounted.unmount();
     mounted = null;

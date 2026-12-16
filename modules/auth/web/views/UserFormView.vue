@@ -145,6 +145,11 @@ SPDX-License-Identifier: Apache-2.0
                   <ChoyVarcharField :store="store" prop="Roles.Code" />
                 </ChoyManyToManyField>
               </div>
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyDatetimeField :store="store" prop="LastLogin" readonly />
+                </ChoyCol>
+              </ChoyGrid>
             </div>
           </ChoyTab>
 
@@ -193,30 +198,14 @@ SPDX-License-Identifier: Apache-2.0
               </div>
             </div>
           </ChoyTab>
-
-          <ChoyTab :label="_t('Login Sessions')" value="sessions">
-            <ChoyGrid>
-              <ChoyCol>
-                <ChoyDatetimeField :store="store" prop="LastLogin" readonly />
-              </ChoyCol>
-            </ChoyGrid>
-            <ChoyOneToManyField :store="store" prop="Sessions" label="">
-              <ChoyVarcharField :store="store" prop="Sessions.Id" />
-              <ChoySelectionField :store="store" prop="Sessions.Status" />
-              <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
-              <ChoyDatetimeField :store="store" prop="Sessions.CreatedAt" />
-            </ChoyOneToManyField>
-          </ChoyTab>
-
-          <ChoyTab :label="_t('Access Tokens')" value="tokens">
-            <ChoyOneToManyField :store="store" prop="Tokens" label="">
-              <ChoyVarcharField :store="store" prop="Tokens.Id" />
-              <ChoySelectionField :store="store" prop="Tokens.TokenType" />
-              <ChoyDatetimeField :store="store" prop="Tokens.CreatedAt" />
-            </ChoyOneToManyField>
-          </ChoyTab>
         </ChoyTabs>
       </ChoySection>
+
+      <!-- Register O2M for Identity stats (length); no inline tables — lists open via stat click. -->
+      <div class="sr-only" aria-hidden="true">
+        <ChoyVirtualField :store="store" prop="Sessions" />
+        <ChoyVirtualField :store="store" prop="Tokens" />
+      </div>
     </div>
 
     <template v-if="props.recordId" #footer>
@@ -256,7 +245,6 @@ import {
   ChoyGrid,
   ChoyImageField,
   ChoyManyToManyField,
-  ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
   ChoyStatBox,
@@ -264,6 +252,7 @@ import {
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
+  ChoyVirtualField,
   ChoyManyToOneIdField,
   ChoyManyToManyIdsTagsField,
   openDialog,

@@ -1,12 +1,33 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { onActivated, ref, watch, type Ref } from 'vue';
+import { useRoute } from 'vue-router';
 import type { NamedFilter } from '@/web/web/query/types';
 import type Token from '@/auth/service/models/token';
+import {
+  buildSelectedDefaultFilterGroups,
+  userClearedDefaultFilters,
+} from '@/web/web/query/utils/search/initialQueryState';
+import {
+  decodeForcedCondition,
+  FORCED_QUERY_KEY,
+} from '@/web/web/navigation/forcedConditionQuery';
 
 type TranslateFn = (msgid: string) => string;
 
-/** Default Access Tokens collection filter: active (not revoked) only. */
+/** Match Not Revoked presets by query shape (name is i18n). */
+function isNotRevokedFilterQuery(query: unknown): boolean {
+  return (
+    Array.isArray(query) &&
+    query.length >= 3 &&
+    query[0] === 'Revoked' &&
+    query[1] === '=' &&
+    query[2] === false
+  );
+}
+
+/** Default Access Tokens collection filter: active (not revoked) only. Clearable in Search. */
 export function tokenNotRevokedDefaultFilter(_t: TranslateFn): NamedFilter<Token> {
   return {
     name: _t('Not Revoked'),
@@ -15,16 +36,143 @@ export function tokenNotRevokedDefaultFilter(_t: TranslateFn): NamedFilter<Token
   };
 }
 
+type TokenQueryState = {
+  defaultFilters?: NamedFilter<Token>[];
+  appliedFilters?: unknown[];
+  userClearedDefaultFilters?: boolean;
+};
+
+export type EnsureTokenDefaultFiltersOptions = {
+  /**
+   * True when opened via related-collection navigation (`route.query.condition`).
+   * Re-applies the Not Revoked chip even if the user cleared it earlier on this
+   * shared store (Form stat count must match the list again).
+   */
+  relatedCollectionEntry?: boolean;
+};
+
+/** True when the route carries a platform hard `condition` (e.g. UserId from User Form). */
+export function isTokenRelatedCollectionEntry(
+  query: Record<string, unknown> | null | undefined,
+): boolean {
+  return decodeForcedCondition(query) != null;
+}
+
+/** True when applied Search groups already include Revoked=false. */
+export function appliedIncludesNotRevoked(qs: TokenQueryState | null | undefined): boolean {
+  const applied = qs?.appliedFilters;
+  if (!Array.isArray(applied) || applied.length === 0) return false;
+  for (const g of applied) {
+    if (!g || typeof g !== 'object') continue;
+    const children = (g as { children?: unknown }).children;
+    if (!Array.isArray(children)) continue;
+    for (const c of children) {
+      if (!c || typeof c !== 'object') continue;
+      const cond = c as { field?: unknown; operator?: unknown; value?: unknown };
+      if (cond.field === 'Revoked' && cond.operator === '=' && cond.value === false) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
- * Seed store.queryState.defaultFilters once so List/Kanban/Chart Search
- * apply Revoked=false until the user clears the chip.
+ * Related-collection re-entry must remount Search when the shared store no longer
+ * carries the Not Revoked chip (cleared or empty).
+ */
+export function tokenRelatedDefaultsNeedUiRemount(
+  qs: TokenQueryState | null | undefined,
+): boolean {
+  if (!qs) return true;
+  return userClearedDefaultFilters(qs) || !appliedIncludesNotRevoked(qs);
+}
+
+function ensureNotRevokedPreset(qs: TokenQueryState, _t: TranslateFn): NamedFilter<Token>[] {
+  const preset = tokenNotRevokedDefaultFilter(_t);
+  const existing = Array.isArray(qs.defaultFilters) ? qs.defaultFilters.slice() : [];
+  const hasNotRevoked = existing.some((f) => f && isNotRevokedFilterQuery(f.query));
+  if (!hasNotRevoked) {
+    existing.unshift(preset);
+  } else {
+    for (let i = 0; i < existing.length; i++) {
+      const f = existing[i];
+      if (f && isNotRevokedFilterQuery(f.query)) {
+        existing[i] = { ...f, name: preset.name, query: preset.query };
+      }
+    }
+  }
+  qs.defaultFilters = existing;
+  return existing;
+}
+
+/**
+ * Ensure Token List/Kanban/Chart expose the clearable "Not Revoked" default.
+ * Menu entry respects userClearedDefaultFilters; related-collection entry resets it.
  */
 export function ensureTokenDefaultFilters(
-  store: { state?: { queryState?: { defaultFilters?: NamedFilter<Token>[] } } } | null | undefined,
+  store: { state?: { queryState?: TokenQueryState } } | null | undefined,
   _t: TranslateFn,
+  opts?: EnsureTokenDefaultFiltersOptions,
 ): void {
   const qs = store?.state?.queryState;
   if (!qs) return;
-  if (Array.isArray(qs.defaultFilters) && qs.defaultFilters.length > 0) return;
-  qs.defaultFilters = [tokenNotRevokedDefaultFilter(_t)];
+
+  ensureNotRevokedPreset(qs, _t);
+
+  if (opts?.relatedCollectionEntry) {
+    // Fresh Form → list intent: restore defaults so the chip matches Form O2M counts.
+    qs.userClearedDefaultFilters = undefined;
+    qs.appliedFilters = buildSelectedDefaultFilterGroups(
+      qs.defaultFilters,
+    ) as TokenQueryState['appliedFilters'];
+    return;
+  }
+
+  if (userClearedDefaultFilters(qs)) return;
+  const applied = qs.appliedFilters;
+  if (Array.isArray(applied) && applied.length > 0) return;
+  qs.appliedFilters = buildSelectedDefaultFilterGroups(
+    qs.defaultFilters,
+  ) as TokenQueryState['appliedFilters'];
+}
+
+type TokenDefaultsStore = { state?: { queryState?: TokenQueryState } } | null | undefined;
+
+/**
+ * Keep Token collection defaults in sync with menu vs related-collection entry.
+ * Bumps `searchRemountKey` when related entry restores a cleared Not Revoked chip
+ * so KeepAlive Search remounts and re-reads appliedFilters.
+ */
+export function useTokenCollectionSearchDefaults(
+  store: TokenDefaultsStore,
+  _t: TranslateFn,
+): { searchRemountKey: Ref<number> } {
+  const route = useRoute();
+  const searchRemountKey = ref(0);
+
+  function sync() {
+    const related = isTokenRelatedCollectionEntry(
+      route.query as Record<string, unknown>,
+    );
+    const qs = store?.state?.queryState;
+    const needRemount = related && tokenRelatedDefaultsNeedUiRemount(qs);
+    ensureTokenDefaultFilters(store, _t, { relatedCollectionEntry: related });
+    if (needRemount) {
+      searchRemountKey.value += 1;
+    }
+  }
+
+  sync();
+  watch(
+    () => route.query[FORCED_QUERY_KEY],
+    () => {
+      sync();
+    },
+  );
+  onActivated(() => {
+    sync();
+  });
+
+  return { searchRemountKey };
 }
