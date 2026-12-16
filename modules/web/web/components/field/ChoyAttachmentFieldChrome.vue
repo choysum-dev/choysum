@@ -6,7 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <div
     :class="[
-      'choy-attachment-field flex w-full flex-col items-stretch gap-3',
+      'choy-attachment-field flex flex-col gap-3',
+      // Table image thumbs must shrink so list column align=center can center the box
+      // (w-full would leave the fixed avatar stuck at the start of a full-width flex child).
+      table && useImagePresentation ? 'w-auto items-center' : 'w-full items-stretch',
       rootClass,
     ]"
   >
@@ -15,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
       <template v-if="mode === 'edit'">
         <div
           v-if="hasValue"
-          class="choy-image-avatar group/image-avatar relative overflow-hidden border border-border bg-muted"
+          class="choy-image-avatar group/image-avatar relative overflow-hidden border border-border bg-transparent"
           :class="[{ 'opacity-60': actionsDisabled }, avatarRadiusClass, currentClass]"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -132,7 +135,7 @@ SPDX-License-Identifier: Apache-2.0
         <button
           v-if="hasValue && imageClickAction === 'preview'"
           type="button"
-          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-muted p-0 text-inherit"
+          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-transparent p-0 text-inherit"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -145,7 +148,7 @@ SPDX-License-Identifier: Apache-2.0
         </button>
         <a
           v-else-if="hasValue && openHref"
-          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-muted text-inherit no-underline"
+          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-transparent text-inherit no-underline"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -161,7 +164,7 @@ SPDX-License-Identifier: Apache-2.0
         </a>
         <div
           v-else-if="hasValue"
-          class="choy-image-avatar choy-image-avatar--display relative overflow-hidden border border-border bg-muted"
+          class="choy-image-avatar choy-image-avatar--display relative overflow-hidden border border-border bg-transparent"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -419,7 +422,7 @@ const props = withDefaults(
     radius?: ImageAvatarRadius;
     /**
      * Empty display glyph. `user` for profile avatars; default `image` for generic media.
-     * Table empty display omits the glyph (quiet color block only).
+     * Shown in form and table empty states (table uses a smaller muted icon).
      */
     emptyGlyph?: ImageEmptyGlyph;
     /** Intrinsic pixels used when fit=contain. */
@@ -528,7 +531,6 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
 const emptyDisplayIcon = computed(() => {
-  if (props.table) return null;
   return props.emptyGlyph === 'user' ? User : Image;
 });
 

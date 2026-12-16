@@ -99,7 +99,7 @@ describe('ChoyAttachmentFieldChrome', () => {
     m.unmount();
   });
 
-  test('image presentation: empty display user glyph and table omits glyph', async () => {
+  test('image presentation: empty display user glyph in form and table', async () => {
     const form = mountApp(ChoyAttachmentFieldChrome as any, {
       props: {
         ...baseLabels,
@@ -132,7 +132,13 @@ describe('ChoyAttachmentFieldChrome', () => {
     await flushPromises();
     const tableEmpty = table.q('.choy-image-avatar--empty-display') as HTMLElement | null;
     expect(tableEmpty).toBeTruthy();
-    expect(tableEmpty?.querySelector('svg')).toBeFalsy();
+    expect(tableEmpty?.getAttribute('data-empty-glyph')).toBe('user');
+    // Table keeps a quiet user glyph so the empty thumb does not look like a broken image.
+    expect(tableEmpty?.querySelector('svg')).toBeTruthy();
+    // Shrink-wrap so list column align=center can center the thumb under the header.
+    const tableRoot = table.q('.choy-attachment-field') as HTMLElement | null;
+    expect(tableRoot?.className || '').toContain('w-auto');
+    expect(tableRoot?.className || '').not.toContain('w-full');
     table.unmount();
   });
 
@@ -195,7 +201,11 @@ describe('ChoyAttachmentFieldChrome', () => {
       },
     });
     await flushPromises();
-    expect(m.q('.choy-image-avatar')).toBeTruthy();
+    const valued = m.q('.choy-image-avatar') as HTMLElement | null;
+    expect(valued).toBeTruthy();
+    // Valued chrome stays transparent so PNG alpha is not filled with muted grey.
+    expect(valued?.className || '').toContain('bg-transparent');
+    expect(valued?.className || '').not.toContain('bg-muted');
     const ss = m.setupState() as any;
     expect(!!(ss.useImagePresentation?.value ?? ss.useImagePresentation)).toBe(true);
     expect(String(ss.effectiveFit?.value ?? ss.effectiveFit)).toBe('cover');
