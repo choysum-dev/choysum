@@ -177,23 +177,13 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
 
   async function applyCurrentQuery(): Promise<void> {
     const keywordFields = toValue(opts.keywordFields);
-    if (lastSearchQuery) {
-      await controller.apply(
-        withForced({
-          keyword: lastSearchQuery.keyword,
-          appliedFilters: (lastSearchQuery.appliedFilters || []) as any,
-          appliedGroups: lastSearchQuery.appliedGroups as any,
-          ...(keywordFields ? { keywordFields } : {}),
-        }),
-      );
-      return;
-    }
     const qs = ((opts.store.state as any)?.queryState ?? {}) as Record<string, unknown>;
+    const search = lastSearchQuery;
     await controller.apply(
       withForced({
-        keyword: qs.keyword as string | undefined,
-        appliedFilters: (qs.appliedFilters || []) as any,
-        appliedGroups: qs.appliedGroups as any,
+        keyword: (search?.keyword ?? qs.keyword) as string | undefined,
+        appliedFilters: (search?.appliedFilters ?? qs.appliedFilters ?? []) as any,
+        appliedGroups: (search?.appliedGroups ?? qs.appliedGroups) as any,
         ...(keywordFields ? { keywordFields } : {}),
       }),
     );
