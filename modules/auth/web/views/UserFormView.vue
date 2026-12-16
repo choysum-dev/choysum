@@ -90,24 +90,19 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyStatBox>
               <ChoyStatInfo
                 :store="store"
-                prop="Roles"
-                :label="_t('Roles')"
-                :icon="Shield"
-                @click="userDetailTab = 'access'"
-              />
-              <ChoyStatInfo
-                :store="store"
                 prop="Sessions"
                 :label="_t('Login Sessions')"
                 :icon="Monitor"
-                @click="userDetailTab = 'sessions'"
+                data-testid="user-form-stat-sessions"
+                @click="openSessionsList"
               />
               <ChoyStatInfo
                 :store="store"
                 prop="Tokens"
                 :label="_t('Access Tokens')"
                 :icon="Hash"
-                @click="userDetailTab = 'tokens'"
+                data-testid="user-form-stat-tokens"
+                @click="openTokensList"
               />
             </ChoyStatBox>
           </div>
@@ -238,7 +233,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Hash, Monitor, Shield } from 'lucide-vue-next';
+import { Hash, Monitor } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions, userSetPasswordAction } from './user_actions';
@@ -249,6 +244,7 @@ import type Company from '@/base/service/models/company';
 
 import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
+import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollection';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyAction,
@@ -383,6 +379,28 @@ function onCompanyTagClick(payload: RefTagClickPayload<Company>) {
   const id = String(payload?.id || '').trim();
   if (!id) return;
   openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
+}
+
+/** Stat → Session list forced to this user (Odoo-style related collection). */
+function openSessionsList() {
+  const userId = effectiveRecordId.value;
+  if (!userId) return;
+  openRelatedCollection({
+    router,
+    model: 'auth.Session',
+    forcedCondition: ['UserId', '=', userId] as any,
+  });
+}
+
+/** Stat → Token list forced to this user (Odoo-style related collection). */
+function openTokensList() {
+  const userId = effectiveRecordId.value;
+  if (!userId) return;
+  openRelatedCollection({
+    router,
+    model: 'auth.Token',
+    forcedCondition: ['UserId', '=', userId] as any,
+  });
 }
 
 function openSetPasswordDialog(

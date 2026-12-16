@@ -40,6 +40,11 @@ export type ChoyKanbanStoreEngineOptions = {
     cards: ReadonlyArray<ChoyKanbanCard>,
     moveCardId: string,
   ) => string;
+  /**
+   * Hard domain always passed into controller.apply (including explicit undefined clear).
+   * Same contract as ChoyListView forcedCondition.
+   */
+  forcedCondition?: MaybeRefOrGetter<unknown>;
   /** Runs before field selection / first apply (e.g. index sync). */
   beforeBootstrap?: () => Promise<void>;
   /** When false, host must call `bootstrap()` (default true). */
@@ -74,6 +79,14 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
   let searchInFlight = 0;
   let lastSearchQuery: ChoySearchQuery | null = null;
   let bootstrapped = false;
+
+  /** Always include forcedCondition so undefined clears a prior hard domain. */
+  function withForced<T extends Record<string, unknown>>(overrides: T): T & { forcedCondition: unknown } {
+    return {
+      ...overrides,
+      forcedCondition: toValue(opts.forcedCondition),
+    };
+  }
 
   const mapRow =
     opts.mapRowToCard ??
@@ -162,21 +175,25 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
   async function applyCurrentQuery(): Promise<void> {
     const keywordFields = toValue(opts.keywordFields);
     if (lastSearchQuery) {
-      await controller.apply({
-        keyword: lastSearchQuery.keyword,
-        appliedFilters: (lastSearchQuery.appliedFilters || []) as any,
-        appliedGroups: lastSearchQuery.appliedGroups as any,
-        ...(keywordFields ? { keywordFields } : {}),
-      });
+      await controller.apply(
+        withForced({
+          keyword: lastSearchQuery.keyword,
+          appliedFilters: (lastSearchQuery.appliedFilters || []) as any,
+          appliedGroups: lastSearchQuery.appliedGroups as any,
+          ...(keywordFields ? { keywordFields } : {}),
+        }),
+      );
       return;
     }
     const qs = ((opts.store.state as any)?.queryState ?? {}) as Record<string, unknown>;
-    await controller.apply({
-      keyword: qs.keyword as string | undefined,
-      appliedFilters: (qs.appliedFilters || []) as any,
-      appliedGroups: qs.appliedGroups as any,
-      ...(keywordFields ? { keywordFields } : {}),
-    });
+    await controller.apply(
+      withForced({
+        keyword: qs.keyword as string | undefined,
+        appliedFilters: (qs.appliedFilters || []) as any,
+        appliedGroups: qs.appliedGroups as any,
+        ...(keywordFields ? { keywordFields } : {}),
+      }),
+    );
   }
 
   /**
@@ -192,12 +209,14 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
     const keywordFields = toValue(opts.keywordFields);
     let applyError: unknown;
     try {
-      await controller.apply({
-        keyword: query.keyword,
-        appliedFilters: (query.appliedFilters || []) as any,
-        appliedGroups: query.appliedGroups as any,
-        ...(keywordFields ? { keywordFields } : {}),
-      });
+      await controller.apply(
+        withForced({
+          keyword: query.keyword,
+          appliedFilters: (query.appliedFilters || []) as any,
+          appliedGroups: query.appliedGroups as any,
+          ...(keywordFields ? { keywordFields } : {}),
+        }),
+      );
     } catch (e) {
       applyError = e;
       if (seq === searchSeq) opts.onSearchError?.(e);
@@ -216,12 +235,14 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
       const recoverSeq = searchSeq;
       searchInFlight++;
       try {
-        await controller.apply({
-          keyword: lastSearchQuery.keyword,
-          appliedFilters: (lastSearchQuery.appliedFilters || []) as any,
-          appliedGroups: lastSearchQuery.appliedGroups as any,
-          ...(keywordFields ? { keywordFields } : {}),
-        });
+        await controller.apply(
+          withForced({
+            keyword: lastSearchQuery.keyword,
+            appliedFilters: (lastSearchQuery.appliedFilters || []) as any,
+            appliedGroups: lastSearchQuery.appliedGroups as any,
+            ...(keywordFields ? { keywordFields } : {}),
+          }),
+        );
         if (recoverSeq === searchSeq) await syncLanesFromController();
       } catch (e) {
         if (recoverSeq === searchSeq) {
@@ -334,7 +355,9 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
         gate: opts.firstFrameGate,
         deferToSearch: !!toValue(opts.deferFirstFrame),
         applyEmpty: () =>
-          controller.apply(keywordFields?.length ? { keywordFields } : {}),
+          controller.apply(
+            withForced(keywordFields?.length ? { keywordFields } : {}),
+          ),
         afterEmpty: syncLanesFromController,
       });
     } catch (e) {

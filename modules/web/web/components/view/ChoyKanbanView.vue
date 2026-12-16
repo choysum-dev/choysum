@@ -272,11 +272,28 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, markRaw, ref, toRaw, useSlots, watch, type PropType } from 'vue';
+import {
+  computed,
+  defineComponent,
+  getCurrentInstance,
+  h,
+  markRaw,
+  ref,
+  toRaw,
+  useSlots,
+  watch,
+  type PropType,
+} from 'vue';
 import { Plus } from 'lucide-vue-next';
 import type { ClassValue } from '../../lib/utils';
+import type { QueryCondition } from '@/core/service/api/query';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type { Lane, SearchViewComponent } from '@/web/web/query/types';
+import {
+  resolveEffectiveForcedCondition,
+  syncStoreForcedCondition,
+  vnodeHasExplicitForcedConditionProp,
+} from '@/web/web/composables/useRouteForcedCondition';
 import ChoySearchView from '@/web/web/components/view/ChoySearchView.vue';
 import ChoyBadge from '../layout/ChoyBadge.vue';
 import ChoyButton from '../button/ChoyButton.vue';
@@ -398,6 +415,11 @@ const props = withDefaults(
     /** Estimated card height for the virtualizer (px). */
     estimateCardSize?: number;
     keywordFields?: string[];
+    /**
+     * Hard domain AND-ed with Search filters. When omitted, adopts route.query.condition
+     * (platform related-collection navigation). Explicit undefined clears.
+     */
+    forcedCondition?: QueryCondition<any> | QueryCondition<any>[];
     titleField?: string;
     flatLaneLabel?: string;
     /** Preferred lane key/token order after sync (e.g. installed before uninstalled). */
@@ -489,6 +511,25 @@ try {
   router = null;
   route = null;
 }
+
+const hasExplicitForcedConditionProp = vnodeHasExplicitForcedConditionProp(
+  (getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || null,
+);
+const effectiveForcedCondition = computed(() =>
+  resolveEffectiveForcedCondition({
+    hasExplicitProp: hasExplicitForcedConditionProp,
+    explicitProp: props.forcedCondition as any,
+    routeQuery: route ? (route.query as Record<string, unknown>) : null,
+  }),
+);
+watch(
+  effectiveForcedCondition,
+  (fc) => {
+    syncStoreForcedCondition(boundStore as any, Array.isArray(fc) ? (fc as any) : fc);
+  },
+  { immediate: true },
+);
+
 useDetailPathRecordSetHygiene({
   detailTo: () => props.detailTo,
   modelName: () => modelRouteKeyFromStore(boundStore as { fullModelName?: string; modelName?: string }),
@@ -524,6 +565,7 @@ const engine = useChoyKanbanStoreEngine({
   laneLabel: props.laneLabel,
   mapRowToCard: props.mapRowToCard,
   resolveMoveRecordId: props.resolveMoveRecordId,
+  forcedCondition: () => effectiveForcedCondition.value,
   beforeBootstrap: props.beforeBootstrap,
   autoBootstrap: props.autoBootstrap,
   firstFrameGate: firstFrame,
@@ -532,6 +574,15 @@ const engine = useChoyKanbanStoreEngine({
   onLoadMoreError: (e) => emitActionError('load-more', e),
   onMoveError: (e) => emitActionError('move', e),
 });
+
+watch(
+  effectiveForcedCondition,
+  () => {
+    if (!engine.controller.vm.hasAppliedOnce) return;
+    void engine.refresh().catch(() => {});
+  },
+  { flush: 'post' },
+);
 
 // KeepAlive return from Form: silent board refresh; skips mount activate.
 useDetailPathCollectionSoftRefresh({

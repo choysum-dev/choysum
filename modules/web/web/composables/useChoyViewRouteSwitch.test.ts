@@ -147,11 +147,69 @@ test('useChoyViewRouteSwitch selectView syncs index and pushes collection target
   api!.selectView('kanban');
   await flushPromises();
   expect(pushes.length).toBe(1);
-  expect(pushes[0]).toEqual({ name: 'SandboxRecordKanban', params: {} });
+  expect(pushes[0]).toEqual({ name: 'SandboxRecordKanban', params: {}, query: {} });
   // Unknown kind: resolveViewSwitchTo returns null — no extra push.
   api!.selectView('settings');
   await flushPromises();
   expect(pushes.length).toBe(1);
+  mounted.unmount();
+  clearModelRouteIndex();
+});
+
+test('useChoyViewRouteSwitch selectView preserves route.query including condition', async () => {
+  clearModelRouteIndex();
+  const pushes: unknown[] = [];
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records?condition=x',
+      params: {},
+      query: { condition: 'kept', other: '1' },
+      meta: {
+        model: 'sandbox.SandboxRecord',
+        pageKind: 'collection',
+        viewKind: 'list',
+        defaultGroups: [] as string[],
+      },
+    },
+  });
+  (router as any).getRoutes = () => [
+    {
+      path: '/sandbox/records',
+      name: 'SandboxRecordList',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'list' },
+    },
+    {
+      path: '/sandbox/records/kanban',
+      name: 'SandboxRecordKanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+    },
+  ];
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+
+  let api: ReturnType<typeof useChoyViewRouteSwitch> | null = null;
+  const Host = defineComponent({
+    name: 'ViewSwitchPreserveQueryHost',
+    setup() {
+      api = useChoyViewRouteSwitch();
+      return () => h('div', 'ok');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  api!.selectView('kanban');
+  await flushPromises();
+  expect(pushes).toEqual([
+    {
+      name: 'SandboxRecordKanban',
+      params: {},
+      query: { condition: 'kept', other: '1' },
+    },
+  ]);
   mounted.unmount();
   clearModelRouteIndex();
 });
