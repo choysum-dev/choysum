@@ -262,6 +262,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
   s.state.queryState = { keyword: 'from-store', appliedFilters: [], appliedGroups: [] };
+  const hard = ['UserId', '=', 'k1'] as any;
 
   const Harness = defineComponent({
     name: 'KanbanEngineRefreshQueryStateHarness',
@@ -270,6 +271,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
         store: s,
         autoBootstrap: false,
         deferFirstFrame: false,
+        forcedCondition: hard,
       });
     },
     render() {
@@ -283,8 +285,10 @@ test('refresh reapplies store queryState when not deferring and no search landed
 
   let applies = 0;
   let lastKeyword: string | undefined;
+  let bootstrapForced: unknown;
   engine.controller.apply = (async (payload: any) => {
     applies += 1;
+    if (applies === 1) bootstrapForced = payload?.forcedCondition;
     lastKeyword = payload?.keyword;
   }) as any;
   engine.controller.setKeywordFields = async () => undefined;
@@ -293,6 +297,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
   await engine.refresh();
   await flushPromises();
   expect(applies).toBe(1);
+  expect(bootstrapForced).toEqual(hard);
 
   // Already bootstrapped with no lastSearchQuery: re-apply store queryState.
   await engine.refresh();

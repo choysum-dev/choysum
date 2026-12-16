@@ -603,6 +603,22 @@ describe('ChoyKanbanView chrome', () => {
     mounted.unmount();
   });
 
+  test('mounts without vue-router and leaves forced condition unset', async () => {
+    const store = makeStore();
+    const mounted = mountApp(ChoyKanbanView as any, {
+      props: {
+        store,
+        lanes: twoLanes(),
+        autoBootstrap: false,
+        showHeader: false,
+        showActions: false,
+      },
+    });
+    await flushPromises();
+    expect(store.state.queryState.forcedCondition).toBeUndefined();
+    mounted.unmount();
+  });
+
   test('adopts route query condition and refreshes when condition changes', async () => {
     const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
     const { router, route } = (VueRouter as any).createFeStubRouter({

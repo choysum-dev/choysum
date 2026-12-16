@@ -95,6 +95,55 @@ test('openRelatedCollection defaults viewKind to list and merges extra query', (
   clearModelRouteIndex();
 });
 
+test('openRelatedCollection ignores router index sync failures', () => {
+  setActivePinia(createPinia());
+  clearModelRouteIndex();
+  const routes = [
+    {
+      path: '/auth/tokens',
+      name: 'TokenList',
+      meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+    },
+  ];
+  rebuildModelRouteIndex(routes as any);
+  const pushes: unknown[] = [];
+  openRelatedCollection({
+    router: {
+      push: (to) => pushes.push(to),
+      getRoutes: () => {
+        throw new Error('sync failed');
+      },
+    },
+    model: 'auth.Token',
+    forcedCondition: ['UserId', '=', 'u1'] as any,
+  });
+  expect(pushes).toHaveLength(1);
+  clearModelRouteIndex();
+});
+
+test('openRelatedCollection pushes path-only collection routes', () => {
+  setActivePinia(createPinia());
+  clearModelRouteIndex();
+  const routes = [
+    {
+      path: '/auth/plain-tokens',
+      meta: { model: 'auth.PlainToken', pageKind: 'collection', viewKind: 'list' },
+    },
+  ];
+  rebuildModelRouteIndex(routes as any);
+  const pushes: unknown[] = [];
+  openRelatedCollection({
+    router: { push: (to) => pushes.push(to), getRoutes: () => routes },
+    model: 'auth.PlainToken',
+    forcedCondition: ['UserId', '=', 'u1'] as any,
+  });
+  expect(pushes).toHaveLength(1);
+  const to = pushes[0] as { path: string; query: Record<string, unknown> };
+  expect(to.path).toBe('/auth/plain-tokens');
+  expect(decodeForcedCondition(to.query)).toEqual(['UserId', '=', 'u1']);
+  clearModelRouteIndex();
+});
+
 test('openRelatedCollection spreads object location and merges query', () => {
   setActivePinia(createPinia());
   clearModelRouteIndex();

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { encodeForcedCondition, FORCED_QUERY_KEY } from '@/web/web/navigation/forcedConditionQuery';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue';
 import * as VueRouter from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
@@ -190,5 +190,51 @@ test('useTokenCollectionSearchDefaults syncs related entry and bumps remount key
   await flushPromises();
   expect(store.state.queryState.userClearedDefaultFilters).toBeUndefined();
 
+  mounted.unmount();
+});
+
+test('useTokenCollectionSearchDefaults onActivated re-syncs defaults', async () => {
+  const store = {
+    state: {
+      queryState: {
+        appliedFilters: [],
+        defaultFilters: [{ name: 'Not Revoked', query: ['Revoked', '=', false], selected: true }],
+      } as any,
+    },
+  };
+  const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/tokens',
+      fullPath: '/auth/tokens',
+      query: { [FORCED_QUERY_KEY]: cond },
+    },
+  });
+  const showList = ref(true);
+  const Cached = defineComponent({
+    name: 'TokenDefaultsCached',
+    setup() {
+      useTokenCollectionSearchDefaults(store, _t);
+      return () => h('div', { 'data-test': 'cached' });
+    },
+  });
+  const Host = defineComponent({
+    name: 'TokenDefaultsKeepAliveHost',
+    setup() {
+      return () =>
+        h(KeepAlive, null, {
+          default: () => (showList.value ? h(Cached) : h('div', { 'data-test': 'away' }, 'away')),
+        });
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  store.state.queryState.appliedFilters = [];
+  showList.value = false;
+  await nextTick();
+  showList.value = true;
+  await flushPromises();
+  await nextTick();
+  expect(store.state.queryState.appliedFilters?.length).toBe(1);
   mounted.unmount();
 });

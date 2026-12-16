@@ -58,6 +58,16 @@ test('decodeForcedCondition ignores missing illegal and oversized values', () =>
   expect(decodeForcedCondition({})).toBeUndefined();
   expect(decodeForcedCondition({ [FORCED_QUERY_KEY]: 'not-json' })).toBeUndefined();
   expect(decodeForcedCondition({ [FORCED_QUERY_KEY]: '"just-a-string"' })).toBeUndefined();
+  expect(
+    decodeForcedCondition({
+      [FORCED_QUERY_KEY]: 'x'.repeat(FORCED_QUERY_MAX_CHARS * 3 + 1),
+    }),
+  ).toBeUndefined();
+});
+
+test('mergeForcedIntoQuery drops legacy forced and skips invalid conditions', () => {
+  const merged = mergeForcedIntoQuery({ forced: 'legacy', keep: 1 }, [] as any);
+  expect(merged).toEqual({ keep: 1 });
 });
 
 test('decodeForcedCondition accepts legacy URI-encoded JSON', () => {

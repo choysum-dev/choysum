@@ -466,6 +466,22 @@ describe('ChoyChartView coverage', () => {
     mounted.unmount();
   });
 
+  test('mounts without vue-router and skips route forced condition', async () => {
+    const store = makeStore();
+    const mounted = mountApp(ChoyChartView as any, {
+      props: {
+        store,
+        autoBootstrap: false,
+        chartType: 'bar',
+        metrics: [{ alias: 'count', label: 'Count' }],
+        defaultGroups: { field: 'TokenType' } as any,
+      },
+    });
+    await flushPromises();
+    expect(store.state.queryState.forcedCondition).toBeUndefined();
+    mounted.unmount();
+  });
+
   test('route query condition syncs store and re-applies after first load', async () => {
     const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
     const { router, route } = (VueRouter as any).createFeStubRouter({
@@ -501,6 +517,45 @@ describe('ChoyChartView coverage', () => {
     await flushPromises();
     await nextTick();
     expect(applyCalls).toBeGreaterThan(1);
+    mounted.unmount();
+  });
+
+  test('route condition change surfaces applyQuery failures', async () => {
+    const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
+    const { router, route } = (VueRouter as any).createFeStubRouter({
+      route: {
+        path: '/chart',
+        fullPath: '/chart',
+        query: { [FORCED_QUERY_KEY]: cond },
+      },
+    });
+    const store = makeStore();
+    let loadErr: unknown;
+    const mounted = mountApp(ChoyChartView as any, {
+      props: {
+        store,
+        autoBootstrap: false,
+        chartType: 'bar',
+        metrics: [{ alias: 'count', label: 'Count' }],
+        defaultGroups: { field: 'TokenType' } as any,
+        onActionError: (p: { action: string; error: Error }) => {
+          if (p.action === 'load') loadErr = p.error;
+        },
+      },
+      plugins: [router],
+    });
+    await flushPromises();
+    const ex = mounted.root as ChartExpose & { applyQuery: () => Promise<void> };
+    ex.controller.apply = async () => {};
+    await ex.applyQuery();
+    ex.controller.vm.hasAppliedOnce = true;
+    ex.controller.apply = async () => {
+      throw new Error('forced reapply failed');
+    };
+    route.query = { [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u2'] as any)! };
+    await flushPromises();
+    await nextTick();
+    expect(String(loadErr)).toContain('forced reapply failed');
     mounted.unmount();
   });
 });

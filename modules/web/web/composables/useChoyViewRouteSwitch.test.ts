@@ -260,6 +260,38 @@ test('useChoyViewRouteSwitch selectView pushes path string targets', async () =>
   clearModelRouteIndex();
 });
 
+test('useChoyViewRouteSwitch selectView no-ops when target is missing', async () => {
+  clearModelRouteIndex();
+  const pushes: unknown[] = [];
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records',
+      meta: { model: 'sandbox.Unknown', pageKind: 'collection', viewKind: 'list' },
+    },
+  });
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+  let api: ReturnType<typeof useChoyViewRouteSwitch> | null = null;
+  const Host = defineComponent({
+    name: 'ViewSwitchNoTargetHost',
+    setup() {
+      api = useChoyViewRouteSwitch();
+      return () => h('div', 'ok');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  api!.selectView('kanban');
+  await flushPromises();
+  expect(pushes).toEqual([]);
+  mounted.unmount();
+  clearModelRouteIndex();
+});
+
 test('applyChoyViewRouteGroups overwrites appliedGroups and preserves siblings', () => {
   const store = {
     state: { queryState: { appliedGroups: ['Revoked'], keyword: 'keep-me' } },
