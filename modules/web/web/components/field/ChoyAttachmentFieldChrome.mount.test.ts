@@ -70,6 +70,72 @@ describe('ChoyAttachmentFieldChrome', () => {
     m.unmount();
   });
 
+  test('image presentation: empty display uses quiet sized placeholder not upload CTA', async () => {
+    const m = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: false,
+        presentation: 'image',
+        width: 112,
+        height: 112,
+        fit: 'cover',
+        radius: 'xl',
+      },
+    });
+    await flushPromises();
+    const empty = m.q('.choy-image-avatar--empty-display') as HTMLElement | null;
+    expect(empty).toBeTruthy();
+    expect(empty?.style?.width || '').toContain('112');
+    expect(empty?.getAttribute('aria-hidden')).toBe('true');
+    expect(empty?.getAttribute('data-empty-glyph')).toBe('image');
+    expect(empty?.className || '').toContain('border-0');
+    expect(empty?.className || '').toContain('bg-muted/50');
+    // Form empty keeps a scaled glyph; must not look like the edit upload pick box.
+    expect(empty?.querySelector('svg')).toBeTruthy();
+    expect(m.q('.choy-image-avatar--empty')).toBeFalsy();
+    expect(m.q('input.sr-only')).toBeFalsy();
+    expect(m.q('.choy-field-display-empty')).toBeFalsy();
+    m.unmount();
+  });
+
+  test('image presentation: empty display user glyph and table omits glyph', async () => {
+    const form = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: false,
+        presentation: 'image',
+        emptyGlyph: 'user',
+        width: 112,
+        height: 112,
+        fit: 'cover',
+      },
+    });
+    await flushPromises();
+    const formEmpty = form.q('.choy-image-avatar--empty-display') as HTMLElement | null;
+    expect(formEmpty?.getAttribute('data-empty-glyph')).toBe('user');
+    expect(formEmpty?.querySelector('svg')).toBeTruthy();
+    form.unmount();
+
+    const table = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: false,
+        presentation: 'image',
+        emptyGlyph: 'user',
+        table: true,
+        fit: 'cover',
+      },
+    });
+    await flushPromises();
+    const tableEmpty = table.q('.choy-image-avatar--empty-display') as HTMLElement | null;
+    expect(tableEmpty).toBeTruthy();
+    expect(tableEmpty?.querySelector('svg')).toBeFalsy();
+    table.unmount();
+  });
+
   test('image presentation: empty edit uses sized avatar box not banner', async () => {
     installButtonStub();
     const files: File[] = [];

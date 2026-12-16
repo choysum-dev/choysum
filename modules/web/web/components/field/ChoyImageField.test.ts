@@ -514,10 +514,11 @@ describe('ChoyImageField mount wiring', () => {
     m.unmount();
   });
 
-  test('empty display uses choy-field-display-empty', async () => {
+  test('empty display uses quiet sized image placeholder', async () => {
     const m = mountField(makeBinding({ value: null }), 'display');
     await flushPromises();
-    expect(m.q('.choy-field-display-empty')).toBeTruthy();
+    expect(m.q('.choy-image-avatar--empty-display')).toBeTruthy();
+    expect(m.q('.choy-field-display-empty')).toBeFalsy();
     m.unmount();
   });
 

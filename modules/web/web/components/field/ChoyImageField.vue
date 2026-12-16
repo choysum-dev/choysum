@@ -34,6 +34,7 @@ SPDX-License-Identifier: Apache-2.0
         :height="height"
         :fit="fit"
         :radius="radius"
+        :empty-glyph="emptyGlyph"
         :natural-width="thumbNatural?.width"
         :natural-height="thumbNatural?.height"
         :has-value="hasAttachment(fieldValue().value)"
@@ -85,6 +86,7 @@ SPDX-License-Identifier: Apache-2.0
         :height="height"
         :fit="isTableRenderMode(slotRenderMode) ? 'cover' : fit"
         :radius="isTableRenderMode(slotRenderMode) ? 'md' : radius"
+        :empty-glyph="emptyGlyph"
         :natural-width="isTableRenderMode(slotRenderMode) ? undefined : thumbNatural?.width"
         :natural-height="isTableRenderMode(slotRenderMode) ? undefined : thumbNatural?.height"
         :has-value="hasAttachment(fieldValue().value)"
@@ -175,6 +177,7 @@ import {
   toAttachmentDisplayText,
   type ImageAvatarFit,
   type ImageAvatarRadius,
+  type ImageEmptyGlyph,
 } from './attachmentFieldHelpers';
 import {
   fetchAuthenticatedPreviewAsDataUrl,
@@ -227,6 +230,8 @@ const props = withDefaults(
     fit?: ImageAvatarFit;
     /** Form thumbnail corner radius. Default md. Table cells force md. */
     radius?: ImageAvatarRadius;
+    /** Empty display glyph; pass `user` for profile avatars. */
+    emptyGlyph?: ImageEmptyGlyph;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;
     /** collapse | reserve | overlay; forwarded to ChoyFieldBase. */
@@ -249,6 +254,7 @@ const props = withDefaults(
     height: undefined,
     fit: 'contain',
     radius: 'md',
+    emptyGlyph: 'image',
     renderMode: 'auto',
     showInlineError: false,
   }

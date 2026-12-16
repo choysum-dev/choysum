@@ -170,7 +170,24 @@ SPDX-License-Identifier: Apache-2.0
             <slot name="media" />
           </div>
         </div>
-        <span v-else class="choy-field-display-empty inline-flex min-h-control items-center text-muted-foreground" />
+        <!-- Empty image display: same-size quiet frame (not an upload CTA). -->
+        <div
+          v-else
+          class="choy-image-avatar choy-image-avatar--display choy-image-avatar--empty-display relative flex items-center justify-center overflow-hidden border-0 bg-muted/50"
+          :class="avatarRadiusClass"
+          :style="avatarBoxStyle"
+          :data-fit="effectiveFit"
+          :data-empty-glyph="emptyGlyph"
+          aria-hidden="true"
+        >
+          <component
+            :is="emptyDisplayIcon"
+            v-if="emptyDisplayIcon"
+            class="shrink-0 text-muted-foreground/45"
+            :style="emptyDisplayIconStyle"
+            aria-hidden="true"
+          />
+        </div>
       </template>
     </template>
 
@@ -353,7 +370,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Download, RefreshCw, Trash2, Upload } from 'lucide-vue-next';
+import { Download, Image, RefreshCw, Trash2, Upload, User } from 'lucide-vue-next';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../vendor/ui/tooltip';
@@ -364,12 +381,16 @@ import AttachmentDescription from '../vendor/ui/attachment/AttachmentDescription
 import AttachmentTitle from '../vendor/ui/attachment/AttachmentTitle.vue';
 import { downloadAttachmentFromUrl } from './attachmentPreviewAuth';
 import {
+  DEFAULT_IMAGE_AVATAR_SIZE_PX,
   DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX,
+  cssLengthToPx,
   resolveImageAvatarBoxStyle,
   resolveImageAvatarContainBoxStyle,
   resolveImageAvatarRadiusClass,
+  resolveImageEmptyDisplayIconSizePx,
   type ImageAvatarFit,
   type ImageAvatarRadius,
+  type ImageEmptyGlyph,
 } from './attachmentFieldHelpers';
 
 defineOptions({ name: 'ChoyAttachmentFieldChrome' });
@@ -396,6 +417,11 @@ const props = withDefaults(
     fit?: ImageAvatarFit;
     /** Corner radius token for the form image box. */
     radius?: ImageAvatarRadius;
+    /**
+     * Empty display glyph. `user` for profile avatars; default `image` for generic media.
+     * Table empty display omits the glyph (quiet color block only).
+     */
+    emptyGlyph?: ImageEmptyGlyph;
     /** Intrinsic pixels used when fit=contain. */
     naturalWidth?: number;
     naturalHeight?: number;
@@ -454,6 +480,7 @@ const props = withDefaults(
     height: undefined,
     fit: 'contain',
     radius: 'md',
+    emptyGlyph: 'image',
     naturalWidth: undefined,
     naturalHeight: undefined,
     imageClickAction: 'download',
@@ -500,6 +527,11 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
+const emptyDisplayIcon = computed(() => {
+  if (props.table) return null;
+  return props.emptyGlyph === 'user' ? User : Image;
+});
+
 function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === 'number') return Number.isFinite(value) && value > 0;
@@ -538,6 +570,15 @@ const avatarBoxStyle = computed(() => {
     naturalWidth: props.naturalWidth,
     naturalHeight: props.naturalHeight,
   });
+});
+
+const emptyDisplayIconStyle = computed(() => {
+  const edge = Math.min(
+    cssLengthToPx(avatarBoxStyle.value.width, DEFAULT_IMAGE_AVATAR_SIZE_PX),
+    cssLengthToPx(avatarBoxStyle.value.height, DEFAULT_IMAGE_AVATAR_SIZE_PX)
+  );
+  const size = resolveImageEmptyDisplayIconSizePx(edge);
+  return { width: `${size}px`, height: `${size}px` };
 });
 
 const attachmentState = computed(() => {

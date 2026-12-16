@@ -174,6 +174,19 @@ export const DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX = 32;
 
 export type ImageAvatarFit = 'cover' | 'contain';
 export type ImageAvatarRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl';
+/** Empty image-display glyph: generic media vs person silhouette (avatars). */
+export type ImageEmptyGlyph = 'image' | 'user';
+
+/**
+ * Form empty-display glyph edge length from the avatar box edge.
+ * Table empty display omits the glyph (quiet color block only).
+ */
+export function resolveImageEmptyDisplayIconSizePx(boxEdgePx: number): number {
+  if (!Number.isFinite(boxEdgePx) || boxEdgePx <= 0) {
+    return 20;
+  }
+  return Math.round(Math.min(28, Math.max(14, boxEdgePx * 0.28)));
+}
 
 function cssLengthFromProp(value: number | string | undefined): string | undefined {
   if (value === undefined || value === null) return undefined;
