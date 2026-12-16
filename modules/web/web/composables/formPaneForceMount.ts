@@ -5,6 +5,9 @@
  * Form hosts provide this so inactive ChoyTab / collapsed ChoyCollapsible panes
  * stay mounted and field paths keep registering for Browse/Save returnFields.
  * Explicit forceMount on the pane still wins (including false to opt out).
+ *
+ * Providers must pass a plain boolean (ChoyFormView provides `true`). Consumers
+ * inject once at setup; a Ref or later provide swap is not supported.
  */
 import type { InjectionKey } from 'vue';
 

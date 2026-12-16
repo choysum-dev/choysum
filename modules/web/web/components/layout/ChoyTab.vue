@@ -114,8 +114,8 @@ onMounted(() => {
 
 // forceMount panes start as `hidden`; notify layout consumers when they become visible
 // so embedded virtual tables/boards remasure scrollports (ResizeObserver alone can miss).
-watch(isActive, (active, wasActive) => {
-  if (!effectiveForceMount.value || !active || wasActive) return;
+watch([isActive, effectiveForceMount], ([active, force], [wasActive, wasForce]) => {
+  if (!force || !active || (wasActive && wasForce)) return;
   void Promise.resolve().then(() => {
     if (typeof window === 'undefined') return;
     window.dispatchEvent(new Event('resize'));
