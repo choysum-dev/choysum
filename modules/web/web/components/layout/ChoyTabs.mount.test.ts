@@ -127,6 +127,58 @@ describe('ChoyTabs mount', () => {
     mounted.unmount();
   });
 
+  test('dispatches resize when forceMount turns on for the active pane', async () => {
+    const selected = ref('a');
+    const force = ref(false);
+    let resizeCount = 0;
+    const prevDispatch = window.dispatchEvent;
+    window.dispatchEvent = ((event: { type?: string }) => {
+      if (event?.type === 'resize') {
+        resizeCount += 1;
+      }
+      return true;
+    }) as typeof window.dispatchEvent;
+    try {
+      const Host = defineComponent({
+        setup() {
+          return () =>
+            h(
+              ChoyTabs as any,
+              {
+                modelValue: selected.value,
+                'onUpdate:modelValue': (value: string) => {
+                  selected.value = value;
+                },
+                defaultValue: 'a',
+              },
+              {
+                default: () => [
+                  h(
+                    ChoyTab,
+                    { value: 'a', label: 'Alpha', forceMount: force.value },
+                    { default: () => 'PANEL-A' },
+                  ),
+                  h(ChoyTab, { value: 'b', label: 'Beta' }, { default: () => 'PANEL-B' }),
+                ],
+              },
+            );
+        },
+      });
+      const mounted = mountApp(Host as any);
+      await flushPromises();
+      await nextTick();
+      const before = resizeCount;
+      force.value = true;
+      await flushPromises();
+      await nextTick();
+      await Promise.resolve();
+      expect(resizeCount).toBeGreaterThan(before);
+      mounted.unmount();
+    } finally {
+      window.dispatchEvent = prevDispatch;
+    }
+  });
+
   test('forceMount keeps inactive pane content mounted but hidden', async () => {
     const selected = ref('a');
     const Host = defineComponent({
