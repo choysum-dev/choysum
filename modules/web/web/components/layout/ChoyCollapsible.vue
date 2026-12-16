@@ -5,13 +5,16 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed, getCurrentInstance, inject } from 'vue';
+import { computed, inject } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import { cn } from '../../lib/utils';
 import Collapsible from '../vendor/ui/collapsible/Collapsible.vue';
 import CollapsibleContent from '../vendor/ui/collapsible/CollapsibleContent.vue';
 import CollapsibleTrigger from '../vendor/ui/collapsible/CollapsibleTrigger.vue';
-import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
+import {
+  FORM_PANE_FORCE_MOUNT_KEY,
+  resolvePaneForceMount,
+} from '@/web/web/composables/formPaneForceMount';
 
 defineOptions({ name: 'ChoyCollapsible' });
 
@@ -37,22 +40,15 @@ const props = withDefaults(
     title: '',
     disabled: false,
     defaultOpen: false,
+    // Keep absent distinct from explicit false (Boolean props otherwise coerce to false).
+    forceMount: undefined,
   },
 );
 
 const formPaneForceMount = inject(FORM_PANE_FORCE_MOUNT_KEY, false);
-const rawCollapsiblePropKeys = new Set(
-  Object.keys(
-    ((getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || {}) as Record<
-      string,
-      unknown
-    >,
-  ),
-);
-const hasExplicitForceMount =
-  rawCollapsiblePropKeys.has('forceMount') || rawCollapsiblePropKeys.has('force-mount');
+/** Explicit prop wins; otherwise Form hosts default to keeping panes mounted. */
 const effectiveForceMount = computed(() =>
-  hasExplicitForceMount ? !!props.forceMount : !!formPaneForceMount,
+  resolvePaneForceMount(props.forceMount, !!formPaneForceMount),
 );
 
 const triggerLabel = computed(() => String(props.title || '').trim());

@@ -9,3 +9,14 @@
 import type { InjectionKey } from 'vue';
 
 export const FORM_PANE_FORCE_MOUNT_KEY: InjectionKey<boolean> = Symbol('form-pane-force-mount');
+
+/**
+ * Explicit forceMount (including false) wins; otherwise inherit Form eager-mount.
+ * Callers must keep absent as `undefined` (e.g. withDefaults forceMount: undefined).
+ */
+export function resolvePaneForceMount(
+  explicit: boolean | undefined,
+  formDefault: boolean,
+): boolean {
+  return explicit !== undefined ? !!explicit : !!formDefault;
+}

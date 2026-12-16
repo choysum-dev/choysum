@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, provide, ref } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
 import ChoyCollapsible from './ChoyCollapsible.vue';
 
 describe('ChoyCollapsible mount', () => {
@@ -53,6 +54,62 @@ describe('ChoyCollapsible mount', () => {
     await flushPromises();
     expect(mounted.text()).toContain('Custom trigger');
     expect(mounted.q('[data-testid=open-body]')).not.toBeNull();
+    mounted.unmount();
+  });
+
+  test('Form pane context keeps collapsed body mounted without explicit forceMount', async () => {
+    const open = ref(false);
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyCollapsible as any,
+            {
+              open: open.value,
+              title: 'Rules',
+              'onUpdate:open': (v: boolean) => {
+                open.value = v;
+              },
+            },
+            {
+              default: () => h('div', { 'data-testid': 'body' }, 'Body'),
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    expect(open.value).toBe(false);
+    expect(mounted.q('[data-testid=body]')).not.toBeNull();
+    mounted.unmount();
+  });
+
+  test('explicit forceMount false opts out of Form collapsed eager mount', async () => {
+    const open = ref(false);
+    const Host = defineComponent({
+      setup() {
+        provide(FORM_PANE_FORCE_MOUNT_KEY, true);
+        return () =>
+          h(
+            ChoyCollapsible as any,
+            {
+              open: open.value,
+              title: 'Rules',
+              forceMount: false,
+              'onUpdate:open': (v: boolean) => {
+                open.value = v;
+              },
+            },
+            {
+              default: () => h('div', { 'data-testid': 'body' }, 'Body'),
+            },
+          );
+      },
+    });
+    const mounted = mountApp(Host as any);
+    await flushPromises();
+    expect(mounted.q('[data-testid=body]')).toBeNull();
     mounted.unmount();
   });
 });

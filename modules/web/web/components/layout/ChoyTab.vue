@@ -28,7 +28,6 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import {
   computed,
-  getCurrentInstance,
   inject,
   onBeforeUnmount,
   onMounted,
@@ -38,7 +37,10 @@ import {
 import TabsContent from '../vendor/ui/tabs/TabsContent.vue';
 import { cn, type ClassValue } from '../../lib/utils';
 import { ChoyTabsContextKey } from './choyTabsContext';
-import { FORM_PANE_FORCE_MOUNT_KEY } from '@/web/web/composables/formPaneForceMount';
+import {
+  FORM_PANE_FORCE_MOUNT_KEY,
+  resolvePaneForceMount,
+} from '@/web/web/composables/formPaneForceMount';
 
 /**
  * Public tab pane. Label comes from the `label` prop (or falls back to value).
@@ -60,25 +62,16 @@ const props = withDefaults(
   {
     label: '',
     disabled: false,
+    // Keep absent distinct from explicit false (Boolean props otherwise coerce to false).
+    forceMount: undefined,
   },
 );
 
 const ctx = inject(ChoyTabsContextKey, null);
 const formPaneForceMount = inject(FORM_PANE_FORCE_MOUNT_KEY, false);
-// Boolean props cast absent → false; detect an explicit host binding via vnode props.
-const rawTabPropKeys = new Set(
-  Object.keys(
-    ((getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || {}) as Record<
-      string,
-      unknown
-    >,
-  ),
-);
-const hasExplicitForceMount =
-  rawTabPropKeys.has('forceMount') || rawTabPropKeys.has('force-mount');
 /** Explicit prop wins; otherwise Form hosts default to keeping panes mounted. */
 const effectiveForceMount = computed(() =>
-  hasExplicitForceMount ? !!props.forceMount : !!formPaneForceMount,
+  resolvePaneForceMount(props.forceMount, !!formPaneForceMount),
 );
 /** Value currently registered with the parent (may lag props.value briefly). */
 const registeredValue = ref(props.value);

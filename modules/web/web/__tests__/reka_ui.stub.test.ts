@@ -160,6 +160,27 @@ describe('reka-ui FE stub', () => {
     );
     controlled.unmount();
 
+    const forceMounted = mountApp(
+      defineComponent({
+        setup: () => () =>
+          h(CollapsibleRoot, { open: false }, {
+            default: () => [
+              h(
+                CollapsibleContent,
+                { forceMount: true },
+                { default: () => h('span', { 'data-testid': 'kept' }, 'kept') },
+              ),
+            ],
+          }),
+      }) as any,
+    );
+    await flushPromises();
+    expect(forceMounted.q('[data-testid=kept]')).not.toBeNull();
+    expect(forceMounted.q('[data-reka-stub=CollapsibleContent]')?.getAttribute('data-state')).toBe(
+      'closed',
+    );
+    forceMounted.unmount();
+
     const prim = mountApp(
       defineComponent({
         setup: () => () =>
