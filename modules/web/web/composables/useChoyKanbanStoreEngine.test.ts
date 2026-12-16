@@ -902,3 +902,71 @@ test('bootstrap empty apply forwards keywordFields with forcedCondition', async 
   mounted.unmount();
 });
 
+test('move failure reload uses last search query and forcedCondition', async () => {
+  const hard = ['UserId', '=', 'mv'] as any;
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineMoveReloadHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        deferFirstFrame: true,
+        forcedCondition: hard,
+        mapRowToCard: (row: any, _index: number, laneKey: string) => ({
+          id: String(row.payload?.Id ?? ''),
+          title: 'T',
+          laneKey,
+        }),
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  engine.controller.setKeywordFields = async () => undefined;
+  await engine.bootstrap();
+  await flushPromises();
+
+  engine.controller.vm.result = groupResult([{ key: 'todo', label: 'Todo' }]);
+  engine.controller.laneRecords.value = {
+    todo: [{ kind: 'record', key: 'c1', payload: { Id: 'c1', Title: 'C' } }],
+  };
+  engine.controller.preloadLane = async () => undefined;
+  await engine.syncLanesFromController();
+
+  await engine.applySearch({
+    keyword: 'seed',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  await flushPromises();
+
+  let reloadPayload: Record<string, unknown> | undefined;
+  engine.controller.apply = async (payload: any) => {
+    reloadPayload = payload || {};
+  };
+  engine.controller.moveCard = async () => {
+    throw new Error('move failed');
+  };
+
+  await engine.persistMove({
+    cardId: 'c1',
+    fromLaneKey: 'todo',
+    toLaneKey: 'todo',
+    toIndex: 0,
+  });
+  await flushPromises();
+
+  expect(reloadPayload?.keyword).toBe('seed');
+  expect(reloadPayload?.forcedCondition).toEqual(hard);
+  mounted.unmount();
+});
+
