@@ -59,3 +59,15 @@ export function pickRowPageTitle(row: Record<string, unknown> | null | undefined
   }
   return '';
 }
+
+/**
+ * Fill blank DisplayName from Name/Title/… so M2M picker rows (which often omit
+ * SqlCompute DisplayName) still render chrome / nested DisplayName columns.
+ */
+export function ensureRowDisplayName<T extends Record<string, unknown>>(row: T): T {
+  if (!row || typeof row !== 'object') return row;
+  if (String(row.DisplayName ?? '').trim()) return row;
+  const label = pickRowPageTitle(row);
+  if (!label) return row;
+  return { ...row, DisplayName: label };
+}
