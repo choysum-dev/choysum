@@ -8,7 +8,10 @@ import {
   type ModelRouteScope,
   type ModelRouteViewKind,
 } from '@/web/web/navigation/modelRouteIndex';
-import { mergeForcedIntoQuery } from '@/web/web/navigation/forcedConditionQuery';
+import {
+  encodeForcedCondition,
+  mergeForcedIntoQuery,
+} from '@/web/web/navigation/forcedConditionQuery';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 
 type RouterLike = {
@@ -60,16 +63,21 @@ export function openRelatedCollection(args: OpenRelatedCollectionArgs): void {
   });
   if (location == null) return;
 
-  const query = mergeForcedIntoQuery(args.query, args.forcedCondition ?? undefined);
-
-  let to: string | Record<string, unknown>;
-  if (typeof location === 'string') {
-    to = { path: location, query };
-  } else if (location && typeof location === 'object') {
-    to = { ...(location as Record<string, unknown>), query };
-  } else {
+  const forced = args.forcedCondition;
+  if (forced != null && !encodeForcedCondition(forced)) {
+    // Do not open an unscoped collection when the hard domain cannot be serialized.
     return;
   }
+
+  const query = mergeForcedIntoQuery(
+    args.query,
+    forced === undefined ? undefined : forced,
+  );
+
+  const to: string | Record<string, unknown> =
+    typeof location === 'string'
+      ? { path: location, query }
+      : { ...(location as Record<string, unknown>), query };
 
   openRelatedRecord({ router: args.router, to });
 }

@@ -186,9 +186,14 @@ test('useTokenCollectionSearchDefaults syncs related entry and bumps remount key
   expect(remountKey).toBe(1);
   expect(store.state.queryState.appliedFilters?.length).toBe(1);
 
+  store.state.queryState.userClearedDefaultFilters = true;
+  store.state.queryState.appliedFilters = [];
+  const keyBefore = remountKey;
   route.query = { [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u2'] as any)! };
   await flushPromises();
   expect(store.state.queryState.userClearedDefaultFilters).toBeUndefined();
+  expect(store.state.queryState.appliedFilters?.length).toBe(1);
+  expect(remountKey).toBeGreaterThan(keyBefore);
 
   mounted.unmount();
 });

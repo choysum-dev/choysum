@@ -6,8 +6,34 @@ import {
   clearModelRouteIndex,
   rebuildModelRouteIndex,
 } from '@/web/web/navigation/modelRouteIndex';
-import { decodeForcedCondition, FORCED_QUERY_KEY } from './forcedConditionQuery';
+import {
+  decodeForcedCondition,
+  FORCED_QUERY_KEY,
+  FORCED_QUERY_MAX_CHARS,
+} from './forcedConditionQuery';
 import { openRelatedCollection } from './openRelatedCollection';
+
+test('openRelatedCollection no-ops when forced condition cannot be encoded', () => {
+  setActivePinia(createPinia());
+  clearModelRouteIndex();
+  const routes = [
+    {
+      path: '/auth/tokens',
+      name: 'TokenList',
+      meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
+    },
+  ];
+  rebuildModelRouteIndex(routes as any);
+  const pushes: unknown[] = [];
+  const huge = ['Name', 'ilike', 'x'.repeat(FORCED_QUERY_MAX_CHARS)] as any;
+  openRelatedCollection({
+    router: { push: (to) => pushes.push(to), getRoutes: () => routes },
+    model: 'auth.Token',
+    forcedCondition: huge,
+  });
+  expect(pushes).toEqual([]);
+  clearModelRouteIndex();
+});
 
 test('openRelatedCollection no-ops on blank model', () => {
   const pushes: unknown[] = [];

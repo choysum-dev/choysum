@@ -849,6 +849,41 @@ test('store engine threads forcedCondition getter into controller.apply', async 
     appliedFilters: [],
     appliedGroups: [],
   });
+  expect(applied.length).toBe(2);
+  expect(Object.prototype.hasOwnProperty.call(applied[1], 'forcedCondition')).toBe(true);
   expect(applied[1]?.forcedCondition).toBeUndefined();
+  mounted.unmount();
+});
+
+test('bootstrap empty apply forwards keywordFields with forcedCondition', async () => {
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+  const payloads: Array<Record<string, unknown>> = [];
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineBootstrapKeywordHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        keywordFields: ['Title'],
+        forcedCondition: ['Active', '=', true] as any,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  engine.controller.apply = async (payload: any) => {
+    payloads.push(payload || {});
+  };
+  engine.controller.setKeywordFields = async () => undefined;
+  await engine.bootstrap();
+  expect(payloads[0]?.keywordFields).toEqual(['Title']);
+  expect(payloads[0]?.forcedCondition).toEqual(['Active', '=', true]);
   mounted.unmount();
 });
