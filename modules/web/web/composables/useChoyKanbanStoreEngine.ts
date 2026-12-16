@@ -483,5 +483,7 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
     syncLanesFromController,
     bootstrap,
     refresh,
+    /** @internal Tests hook for applyCurrentQuery last-search vs store merge. */
+    applyCurrentQuery,
   };
 }

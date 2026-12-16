@@ -902,5 +902,61 @@ test('bootstrap empty apply forwards keywordFields with forcedCondition', async 
   mounted.unmount();
 });
 
+test('applyCurrentQuery prefers last search payload over store queryState', async () => {
+  const hard = ['UserId', '=', 'ac'] as any;
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+  s.state.queryState = {
+    ...(s.state.queryState as object),
+    keyword: 'from-store',
+    appliedFilters: [],
+    appliedGroups: [],
+  };
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineApplyCurrentHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        deferFirstFrame: true,
+        forcedCondition: hard,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root as {
+    bootstrap: () => Promise<void>;
+    applySearch: (q: unknown) => Promise<void>;
+    applyCurrentQuery: () => Promise<void>;
+    controller: { apply: (p: unknown) => Promise<void> };
+  };
+  engine.controller.setKeywordFields = async () => undefined;
+  await engine.bootstrap();
+  await flushPromises();
+
+  await engine.applySearch({
+    keyword: 'from-search',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  await flushPromises();
+
+  let payload: Record<string, unknown> | undefined;
+  engine.controller.apply = async (p: any) => {
+    payload = p || {};
+  };
+  await engine.applyCurrentQuery();
+  expect(payload?.keyword).toBe('from-search');
+  expect(payload?.forcedCondition).toEqual(hard);
+  mounted.unmount();
+});
+
 
 
