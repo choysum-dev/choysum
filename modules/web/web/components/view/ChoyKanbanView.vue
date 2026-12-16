@@ -565,7 +565,7 @@ const engine = useChoyKanbanStoreEngine({
   laneLabel: props.laneLabel,
   mapRowToCard: props.mapRowToCard,
   resolveMoveRecordId: props.resolveMoveRecordId,
-  forcedCondition: () => effectiveForcedCondition.value,
+  forcedCondition: () => effectiveForcedCondition.value as QueryCondition<any> | undefined,
   beforeBootstrap: props.beforeBootstrap,
   autoBootstrap: props.autoBootstrap,
   firstFrameGate: firstFrame,

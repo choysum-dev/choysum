@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { encodeForcedCondition, FORCED_QUERY_KEY } from '@/web/web/navigation/forcedConditionQuery';
 import { nextTick } from 'vue';
+import * as VueRouter from 'vue-router';
 import ChoyChartView from './ChoyChartView.vue';
 import ChoySearchView from './ChoySearchView.vue';
 
@@ -49,7 +51,7 @@ const flatGroupResult = {
 
 type ChartExpose = {
   controller: {
-    vm: { result: unknown; loading: boolean; error: unknown };
+    vm: { result: unknown; loading: boolean; error: unknown; hasAppliedOnce?: boolean };
     apply: (opts?: unknown) => Promise<void>;
   };
   rebuildFromSnapshot: () => void;
@@ -461,6 +463,44 @@ describe('ChoyChartView coverage', () => {
     ex.onPieSegmentClick({ index: 99 });
     ex.onPieSegmentClick({ data: { key: 'missing' }, name: slices[0]!.name });
 
+    mounted.unmount();
+  });
+
+  test('route query condition syncs store and re-applies after first load', async () => {
+    const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
+    const { router, route } = (VueRouter as any).createFeStubRouter({
+      route: {
+        path: '/chart',
+        fullPath: '/chart',
+        query: { [FORCED_QUERY_KEY]: cond },
+      },
+    });
+    const store = makeStore();
+    let applyCalls = 0;
+    const mounted = mountApp(ChoyChartView as any, {
+      reactiveProps: true,
+      props: {
+        store,
+        autoBootstrap: false,
+        chartType: 'bar',
+        metrics: [{ alias: 'count', label: 'Count' }],
+        defaultGroups: { field: 'TokenType' } as any,
+      },
+      plugins: [router],
+    });
+    await flushPromises();
+    expect(store.state.queryState.forcedCondition).toEqual(['UserId', '=', 'u1']);
+    const ex = mounted.root as ChartExpose & { applyQuery: () => Promise<void> };
+    ex.controller.apply = async () => {
+      applyCalls += 1;
+    };
+    await ex.applyQuery();
+    ex.controller.vm.hasAppliedOnce = true;
+    expect(applyCalls).toBe(1);
+    route.query = { [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u2'] as any)! };
+    await flushPromises();
+    await nextTick();
+    expect(applyCalls).toBeGreaterThan(1);
     mounted.unmount();
   });
 });

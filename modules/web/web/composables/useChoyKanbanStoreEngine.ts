@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { computed, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
+import type { QueryCondition } from '@/core/service/api/query';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { createKanbanController } from '@/web/web/controllers/kanbanController';
 import { awaitFieldSelection } from '@/web/web/query/utils/registry/fieldReady';
@@ -44,7 +45,7 @@ export type ChoyKanbanStoreEngineOptions = {
    * Hard domain always passed into controller.apply (including explicit undefined clear).
    * Same contract as ChoyListView forcedCondition.
    */
-  forcedCondition?: MaybeRefOrGetter<unknown>;
+  forcedCondition?: MaybeRefOrGetter<QueryCondition<any> | undefined>;
   /** Runs before field selection / first apply (e.g. index sync). */
   beforeBootstrap?: () => Promise<void>;
   /** When false, host must call `bootstrap()` (default true). */
@@ -81,7 +82,9 @@ export function useChoyKanbanStoreEngine(opts: ChoyKanbanStoreEngineOptions) {
   let bootstrapped = false;
 
   /** Always include forcedCondition so undefined clears a prior hard domain. */
-  function withForced<T extends Record<string, unknown>>(overrides: T): T & { forcedCondition: unknown } {
+  function withForced<T extends Record<string, unknown>>(
+    overrides: T,
+  ): T & { forcedCondition: QueryCondition<any> | undefined } {
     return {
       ...overrides,
       forcedCondition: toValue(opts.forcedCondition),

@@ -94,3 +94,37 @@ test('openRelatedCollection defaults viewKind to list and merges extra query', (
   expect(decodeForcedCondition(to.query)).toEqual(['UserId', '=', 'u1']);
   clearModelRouteIndex();
 });
+
+test('openRelatedCollection spreads object location and merges query', () => {
+  setActivePinia(createPinia());
+  clearModelRouteIndex();
+  const routes = [
+    {
+      path: '/auth/sessions/:scopeId',
+      name: 'SessionListScoped',
+      meta: { model: 'auth.Session', pageKind: 'collection', viewKind: 'list' },
+    },
+  ];
+  rebuildModelRouteIndex(routes as any);
+
+  const pushes: unknown[] = [];
+  openRelatedCollection({
+    router: { push: (to) => pushes.push(to), getRoutes: () => routes },
+    model: 'auth.Session',
+    params: { scopeId: '9' },
+    forcedCondition: ['UserId', '=', 'u1'] as any,
+    query: { tab: 'y' },
+  });
+
+  expect(pushes).toHaveLength(1);
+  const to = pushes[0] as {
+    name: string;
+    params: Record<string, unknown>;
+    query: Record<string, unknown>;
+  };
+  expect(to.name).toBe('SessionListScoped');
+  expect(to.params.scopeId).toBe('9');
+  expect(to.query.tab).toBe('y');
+  expect(decodeForcedCondition(to.query)).toEqual(['UserId', '=', 'u1']);
+  clearModelRouteIndex();
+});

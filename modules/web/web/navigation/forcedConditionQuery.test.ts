@@ -40,6 +40,19 @@ test('encodeForcedCondition rejects nullish and oversized payloads', () => {
   expect(encodeForcedCondition(huge)).toBeNull();
 });
 
+test('encodeForcedCondition returns null when JSON.stringify throws', () => {
+  const circular: Record<string, unknown> = {};
+  circular.self = circular;
+  expect(encodeForcedCondition(['Meta', '=', circular] as any)).toBeNull();
+});
+
+test('decodeForcedCondition ignores invalid legacy URI escapes', () => {
+  const leaf = ['UserId', '=', 'u3'] as any;
+  const legacy = encodeURIComponent(JSON.stringify(leaf));
+  const mangled = `${legacy.slice(0, -2)}%`;
+  expect(decodeForcedCondition({ [FORCED_QUERY_KEY]: mangled })).toBeUndefined();
+});
+
 test('decodeForcedCondition ignores missing illegal and oversized values', () => {
   expect(decodeForcedCondition(undefined)).toBeUndefined();
   expect(decodeForcedCondition({})).toBeUndefined();

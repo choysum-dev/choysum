@@ -214,6 +214,52 @@ test('useChoyViewRouteSwitch selectView preserves route.query including conditio
   clearModelRouteIndex();
 });
 
+test('useChoyViewRouteSwitch selectView pushes path string targets', async () => {
+  clearModelRouteIndex();
+  const pushes: unknown[] = [];
+  rebuildModelRouteIndex([
+    {
+      path: '/sandbox/records/kanban',
+      meta: { model: 'sandbox.SandboxRecord', pageKind: 'collection', viewKind: 'kanban' },
+    },
+  ] as any);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/sandbox/records',
+      fullPath: '/sandbox/records',
+      params: {},
+      query: { keep: '1' },
+      meta: {
+        model: 'sandbox.SandboxRecord',
+        pageKind: 'collection',
+        viewKind: 'list',
+        defaultGroups: [] as string[],
+      },
+    },
+  });
+  const origPush = router.push.bind(router);
+  router.push = (to: unknown) => {
+    pushes.push(to);
+    return origPush(to);
+  };
+
+  let api: ReturnType<typeof useChoyViewRouteSwitch> | null = null;
+  const Host = defineComponent({
+    name: 'ViewSwitchPathHost',
+    setup() {
+      api = useChoyViewRouteSwitch();
+      return () => h('div', 'ok');
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  api!.selectView('kanban');
+  await flushPromises();
+  expect(pushes).toEqual([{ path: '/sandbox/records/kanban', query: { keep: '1' } }]);
+  mounted.unmount();
+  clearModelRouteIndex();
+});
+
 test('applyChoyViewRouteGroups overwrites appliedGroups and preserves siblings', () => {
   const store = {
     state: { queryState: { appliedGroups: ['Revoked'], keyword: 'keep-me' } },

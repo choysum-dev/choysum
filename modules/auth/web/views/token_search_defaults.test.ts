@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { encodeForcedCondition, FORCED_QUERY_KEY } from '@/web/web/navigation/forcedConditionQuery';
+import { defineComponent, h } from 'vue';
+import * as VueRouter from 'vue-router';
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
   appliedIncludesNotRevoked,
   ensureTokenDefaultFilters,
   isTokenRelatedCollectionEntry,
   tokenNotRevokedDefaultFilter,
   tokenRelatedDefaultsNeedUiRemount,
+  useTokenCollectionSearchDefaults,
 } from './token_search_defaults';
 
 const _t = (s: string) => s;
@@ -130,4 +134,61 @@ test('tokenRelatedDefaultsNeedUiRemount when cleared or missing Not Revoked', ()
       ],
     }),
   ).toBe(false);
+});
+
+test('ensureTokenDefaultFilters refreshes Not Revoked preset labels on existing defaultFilters', () => {
+  const store = {
+    state: {
+      queryState: {
+        defaultFilters: [{ name: 'stale label', query: ['Revoked', '=', false], selected: true }],
+        appliedFilters: [],
+      } as any,
+    },
+  };
+  ensureTokenDefaultFilters(store, _t);
+  expect(store.state.queryState.defaultFilters[0].name).toBe('Not Revoked');
+});
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+
+test('useTokenCollectionSearchDefaults syncs related entry and bumps remount key', async () => {
+  const store = {
+    state: {
+      queryState: {
+        userClearedDefaultFilters: true,
+        appliedFilters: [],
+        defaultFilters: [{ name: 'Not Revoked', query: ['Revoked', '=', false], selected: true }],
+      } as any,
+    },
+  };
+  const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
+  const { router, route } = createFeStubRouter({
+    route: {
+      path: '/auth/tokens',
+      fullPath: '/auth/tokens',
+      query: { [FORCED_QUERY_KEY]: cond },
+    },
+  });
+
+  let remountKey = -1;
+  const Host = defineComponent({
+    name: 'TokenDefaultsHarness',
+    setup() {
+      const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
+      return () => {
+        remountKey = searchRemountKey.value;
+        return h('motionless', String(remountKey));
+      };
+    },
+  });
+  const mounted = mountApp(Host as any, { plugins: [router] });
+  await flushPromises();
+  expect(remountKey).toBe(1);
+  expect(store.state.queryState.appliedFilters?.length).toBe(1);
+
+  route.query = { [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u2'] as any)! };
+  await flushPromises();
+  expect(store.state.queryState.userClearedDefaultFilters).toBeUndefined();
+
+  mounted.unmount();
 });

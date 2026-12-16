@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import { useChoyKanbanStoreEngine } from './useChoyKanbanStoreEngine';
 
 function store() {
@@ -802,5 +802,48 @@ test('refresh recover path rethrows when the recovered apply fails', async () =>
   expect(String(threw)).toContain('recover refresh boom');
   expect(errors.some((e) => String(e).includes('recover refresh boom'))).toBe(true);
 
+  mounted.unmount();
+});
+
+test('store engine threads forcedCondition getter into controller.apply', async () => {
+  const forced = ref(['UserId', '=', 'u9'] as any);
+  const s = store();
+  const applied: Array<{ forcedCondition?: unknown }> = [];
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineForcedHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        forcedCondition: () => forced.value,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  engine.controller.apply = async (opts: any) => {
+    applied.push(opts || {});
+  };
+  await engine.applySearch({
+    keyword: 'a',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  expect(applied[0]?.forcedCondition).toEqual(['UserId', '=', 'u9']);
+  forced.value = undefined;
+  await engine.applySearch({
+    keyword: 'b',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  expect(applied[1]?.forcedCondition).toBeUndefined();
   mounted.unmount();
 });
