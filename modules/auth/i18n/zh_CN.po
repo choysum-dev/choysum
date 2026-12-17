@@ -626,7 +626,7 @@ msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:456
+#: service/models/user/user.ts:458
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
@@ -656,7 +656,7 @@ msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/user/user.ts:440
+#: service/models/user/user.ts:442
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr "令牌"
@@ -796,32 +796,32 @@ msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1326
+#: service/models/user/user.ts:1328
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:731
+#: service/models/user/user.ts:733
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:904
+#: service/models/user/user.ts:906
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:896
+#: service/models/user/user.ts:898
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:884
+#: service/models/user/user.ts:886
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:890
+#: service/models/user/user.ts:892
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
@@ -836,82 +836,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1350
+#: service/models/user/user.ts:1352
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:1714
+#: service/models/user/user.ts:1716
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1406
+#: service/models/user/user.ts:1408
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:474
+#: service/models/user/user.ts:476
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:1695
+#: service/models/user/user.ts:1697
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:555
+#: service/models/user/user.ts:557
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1002
+#: service/models/user/user.ts:1004
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1014
+#: service/models/user/user.ts:1016
 msgctxt "service/models/user"
 msgid "Login requires a string DeviceInfo"
 msgstr "登录需要字符串 DeviceInfo"
 
-#: service/models/user/user.ts:1008
+#: service/models/user/user.ts:1010
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr "登录需要字符串 IpAddress"
 
-#: service/models/user/user.ts:996
+#: service/models/user/user.ts:998
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1445
+#: service/models/user/user.ts:1447
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1426
+#: service/models/user/user.ts:1428
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1433
+#: service/models/user/user.ts:1435
 msgctxt "service/models/user"
 msgid "Logout requires a string DeviceInfo"
 msgstr "登出需要字符串 DeviceInfo"
 
-#: service/models/user/user.ts:1419
+#: service/models/user/user.ts:1421
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1679
+#: service/models/user/user.ts:1681
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:1687
+#: service/models/user/user.ts:1689
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
@@ -931,7 +931,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1380
+#: service/models/user/user.ts:1382
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
@@ -951,37 +951,37 @@ msgctxt "service/models/user"
 msgid "Password must be at least 6 characters"
 msgstr "密码至少 6 个字符"
 
-#: service/models/user/user.ts:1110
+#: service/models/user/user.ts:1112
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:934
+#: service/models/user/user.ts:936
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:940
+#: service/models/user/user.ts:942
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1365
+#: service/models/user/user.ts:1367
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1294
+#: service/models/user/user.ts:1296
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1141
+#: service/models/user/user.ts:1143
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1122
+#: service/models/user/user.ts:1124
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
@@ -996,42 +996,42 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1150 service/models/user/user.ts:1309
+#: service/models/user/user.ts:1152 service/models/user/user.ts:1311
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1320 service/models/user/user.ts:1389
+#: service/models/user/user.ts:1322 service/models/user/user.ts:1391
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1167
+#: service/models/user/user.ts:1169
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1218
+#: service/models/user/user.ts:1220
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1233
+#: service/models/user/user.ts:1235
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:586 service/models/user/user.ts:597
+#: service/models/user/user.ts:588 service/models/user/user.ts:599
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1202
+#: service/models/user/user.ts:1204
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1186
+#: service/models/user/user.ts:1188
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1171,12 +1171,12 @@ msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is too long"
 msgstr "用户名过长"
 
-#: service/models/user/user.ts:1051
+#: service/models/user/user.ts:1053
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:981
+#: service/models/user/user.ts:983
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -1426,72 +1426,82 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Update if compromised or rotating credentials."
 msgstr "若凭证泄露或需要轮换，请更新密码。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:40
+#: web/dialogs/preferences/PreferencesDialog.vue:52
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:10 web/dialogs/preferences/PreferencesDialog.vue:83
+#: web/dialogs/preferences/PreferencesDialog.vue:10 web/dialogs/preferences/PreferencesDialog.vue:95
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:259
+#: web/dialogs/preferences/PreferencesDialog.vue:292
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cannot update preferences: missing user id"
 msgstr "无法更新偏好设置：缺少用户 ID"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:73
+#: web/dialogs/preferences/PreferencesDialog.vue:85
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Change password"
 msgstr "更改密码"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:45
+#: web/dialogs/preferences/PreferencesDialog.vue:27
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Close"
+msgstr "关闭"
+
+#: web/dialogs/preferences/PreferencesDialog.vue:57
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Density"
 msgstr "密度"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr "显示时区；为空时首次登录会使用浏览器时区。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:321
+#: web/dialogs/preferences/PreferencesDialog.vue:101
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Failed to load preferences"
+msgstr "加载偏好设置失败"
+
+#: web/dialogs/preferences/PreferencesDialog.vue:354
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Failed to update preferences"
 msgstr "更新偏好设置失败"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:152
+#: web/dialogs/preferences/PreferencesDialog.vue:184
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "First name"
 msgstr "名"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:36
+#: web/dialogs/preferences/PreferencesDialog.vue:48
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "General"
 msgstr "常规"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:52
+#: web/dialogs/preferences/PreferencesDialog.vue:64
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Language"
 msgstr "语言"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:52
+#: web/dialogs/preferences/PreferencesDialog.vue:64
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Language for the UI and terminology."
 msgstr "界面与术语使用的语言。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:153
+#: web/dialogs/preferences/PreferencesDialog.vue:185
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Last name"
 msgstr "姓"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:50
+#: web/dialogs/preferences/PreferencesDialog.vue:62
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Locale"
 msgstr "区域"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:71
+#: web/dialogs/preferences/PreferencesDialog.vue:83
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Password"
 msgstr "密码"
@@ -1501,57 +1511,62 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:315
+#: web/dialogs/preferences/PreferencesDialog.vue:348
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences updated"
 msgstr "偏好设置已更新"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:11 web/dialogs/preferences/PreferencesDialog.vue:86
+#: web/dialogs/preferences/PreferencesDialog.vue:24
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Retry"
+msgstr "重试"
+
+#: web/dialogs/preferences/PreferencesDialog.vue:11 web/dialogs/preferences/PreferencesDialog.vue:98
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Save"
 msgstr "保存"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:68
+#: web/dialogs/preferences/PreferencesDialog.vue:80
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Security"
 msgstr "安全"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Select timezone"
 msgstr "选择时区"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:45
+#: web/dialogs/preferences/PreferencesDialog.vue:57
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Spacing density for lists and the app shell."
 msgstr "列表与应用壳的间距密度。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:60
+#: web/dialogs/preferences/PreferencesDialog.vue:72
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Suggested from your browser"
 msgstr "根据浏览器建议"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:42
+#: web/dialogs/preferences/PreferencesDialog.vue:54
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Theme"
 msgstr "主题"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Timezone"
 msgstr "时区"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:42
+#: web/dialogs/preferences/PreferencesDialog.vue:54
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr "界面配色主题（浅色、深色或跟随系统）。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:71
+#: web/dialogs/preferences/PreferencesDialog.vue:83
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Update if compromised or rotating credentials."
 msgstr "若凭证泄露或需要轮换，请更新密码。"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:54
+#: web/dialogs/preferences/PreferencesDialog.vue:66
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Using current session language"
 msgstr "当前使用会话语言"
@@ -2866,6 +2881,11 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Access"
 msgstr "UI 资源访问"
 
+#: web/views/SessionFormView.vue:16
+msgctxt "web/views/SessionFormView"
+msgid "Access Token"
+msgstr "访问令牌"
+
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Create Login Session"
@@ -2876,30 +2896,40 @@ msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
 msgstr "删除登录会话"
 
+#: web/views/SessionFormView.vue:22
+msgctxt "web/views/SessionFormView"
+msgid "Details"
+msgstr "详情"
+
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Edit Login Session"
 msgstr "编辑登录会话"
+
+#: web/views/SessionFormView.vue:5
+msgctxt "web/views/SessionFormView"
+msgid "Identity"
+msgstr "身份"
 
 #: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Login Session"
 msgstr "登录会话"
 
-#: web/views/SessionFormView.vue:6
+#: web/views/SessionFormView.vue:8
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/SessionFormView.vue:3
-msgctxt "web/views/SessionFormView"
-msgid "Session"
-msgstr "会话"
-
-#: web/views/SessionFormView.vue:29
+#: web/views/SessionFormView.vue:36
 msgctxt "web/views/SessionFormView"
 msgid "System"
 msgstr "系统"
+
+#: web/views/SessionFormView.vue:15
+msgctxt "web/views/SessionFormView"
+msgid "User"
+msgstr "用户"
 
 #: web/views/TokenChartView.vue:45
 msgctxt "web/views/TokenChartView"
@@ -2961,25 +2991,40 @@ msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
 msgstr "删除访问令牌"
 
+#: web/views/TokenFormView.vue:22
+msgctxt "web/views/TokenFormView"
+msgid "Details"
+msgstr "详情"
+
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
 msgstr "编辑访问令牌"
 
-#: web/views/TokenFormView.vue:6
+#: web/views/TokenFormView.vue:5
+msgctxt "web/views/TokenFormView"
+msgid "Identity"
+msgstr "身份"
+
+#: web/views/TokenFormView.vue:8
 msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/TokenFormView.vue:26
+#: web/views/TokenFormView.vue:16
+msgctxt "web/views/TokenFormView"
+msgid "Sessions"
+msgstr "会话"
+
+#: web/views/TokenFormView.vue:33
 msgctxt "web/views/TokenFormView"
 msgid "System"
 msgstr "系统"
 
-#: web/views/TokenFormView.vue:3
+#: web/views/TokenFormView.vue:15
 msgctxt "web/views/TokenFormView"
-msgid "Token"
-msgstr "令牌"
+msgid "User"
+msgstr "用户"
 
 #: web/views/TokenKanbanView.vue:45
 msgctxt "web/views/TokenKanbanView"
@@ -3076,32 +3121,32 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/UserFormView.vue:35
+#: web/views/UserFormView.vue:34
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr "授权"
 
-#: web/views/UserFormView.vue:113 web/views/UserFormView.vue:27
+#: web/views/UserFormView.vue:26
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/views/UserFormView.vue:44
+#: web/views/UserFormView.vue:43
 msgctxt "web/views/UserFormView"
 msgid "Additional Companies"
 msgstr "其他公司"
 
-#: web/views/UserFormView.vue:86
+#: web/views/UserFormView.vue:90
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/views/UserFormView.vue:102
+#: web/views/UserFormView.vue:103
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr "更改密码"
 
-#: web/views/UserFormView.vue:38
+#: web/views/UserFormView.vue:37
 msgctxt "web/views/UserFormView"
 msgid "Companies"
 msgstr "公司"
@@ -3131,57 +3176,57 @@ msgctxt "web/views/UserFormView"
 msgid "Identity"
 msgstr "身份"
 
-#: web/views/UserFormView.vue:75
+#: web/views/UserFormView.vue:79
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr "区域"
 
-#: web/views/UserFormView.vue:26 web/views/UserFormView.vue:99
+#: web/views/UserFormView.vue:25
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/views/UserFormView.vue:58
+#: web/views/UserFormView.vue:62
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/views/UserFormView.vue:61
+#: web/views/UserFormView.vue:65
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
 
-#: web/views/UserFormView.vue:74
+#: web/views/UserFormView.vue:75
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UserFormView.vue:25 web/views/UserFormView.vue:49
+#: web/views/UserFormView.vue:48
 msgctxt "web/views/UserFormView"
 msgid "Roles"
 msgstr "角色"
 
-#: web/views/UserFormView.vue:44
+#: web/views/UserFormView.vue:43
 msgctxt "web/views/UserFormView"
 msgid "Select Company"
 msgstr "选择公司"
 
-#: web/views/UserFormView.vue:50
+#: web/views/UserFormView.vue:49
 msgctxt "web/views/UserFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/UserFormView.vue:81
+#: web/views/UserFormView.vue:85
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:102 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:103 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
 
-#: web/views/UserFormView.vue:55
+#: web/views/UserFormView.vue:56
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -3191,7 +3236,7 @@ msgctxt "web/views/UserFormView"
 msgid "User"
 msgstr "用户"
 
-#: web/views/token_search_defaults.ts:12
+#: web/views/token_search_defaults.ts:33
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
 msgid "Not Revoked"
 msgstr "未吊销"
@@ -3878,6 +3923,10 @@ msgstr "未吊销"
 #~ msgstr "编辑会话"
 
 #~ msgctxt "web/views/SessionFormView"
+#~ msgid "Session"
+#~ msgstr "会话"
+
+#~ msgctxt "web/views/SessionFormView"
 #~ msgid "Session Information"
 #~ msgstr "会话信息"
 
@@ -3936,6 +3985,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "System Information"
 #~ msgstr "系统信息"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "Token"
+#~ msgstr "令牌"
 
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "Token Information"

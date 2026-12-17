@@ -637,7 +637,7 @@ msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr ""
 
-#: service/models/user/user.ts:456
+#: service/models/user/user.ts:458
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr ""
@@ -667,7 +667,7 @@ msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr ""
 
-#: service/models/user/user.ts:440
+#: service/models/user/user.ts:442
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr ""
@@ -812,32 +812,32 @@ msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr ""
 
-#: service/models/user/user.ts:1326
+#: service/models/user/user.ts:1328
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr ""
 
-#: service/models/user/user.ts:731
+#: service/models/user/user.ts:733
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr ""
 
-#: service/models/user/user.ts:904
+#: service/models/user/user.ts:906
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:896
+#: service/models/user/user.ts:898
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr ""
 
-#: service/models/user/user.ts:884
+#: service/models/user/user.ts:886
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr ""
 
-#: service/models/user/user.ts:890
+#: service/models/user/user.ts:892
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr ""
@@ -852,82 +852,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr ""
 
-#: service/models/user/user.ts:1350
+#: service/models/user/user.ts:1352
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr ""
 
-#: service/models/user/user.ts:1714
+#: service/models/user/user.ts:1716
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr ""
 
-#: service/models/user/user.ts:1406
+#: service/models/user/user.ts:1408
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr ""
 
-#: service/models/user/user.ts:474
+#: service/models/user/user.ts:476
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr ""
 
-#: service/models/user/user.ts:1695
+#: service/models/user/user.ts:1697
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr ""
 
-#: service/models/user/user.ts:555
+#: service/models/user/user.ts:557
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr ""
 
-#: service/models/user/user.ts:1002
+#: service/models/user/user.ts:1004
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr ""
 
-#: service/models/user/user.ts:1014
+#: service/models/user/user.ts:1016
 msgctxt "service/models/user"
 msgid "Login requires a string DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:1008
+#: service/models/user/user.ts:1010
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr ""
 
-#: service/models/user/user.ts:996
+#: service/models/user/user.ts:998
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr ""
 
-#: service/models/user/user.ts:1445
+#: service/models/user/user.ts:1447
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr ""
 
-#: service/models/user/user.ts:1426
+#: service/models/user/user.ts:1428
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr ""
 
-#: service/models/user/user.ts:1433
+#: service/models/user/user.ts:1435
 msgctxt "service/models/user"
 msgid "Logout requires a string DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:1419
+#: service/models/user/user.ts:1421
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr ""
 
-#: service/models/user/user.ts:1679
+#: service/models/user/user.ts:1681
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr ""
 
-#: service/models/user/user.ts:1687
+#: service/models/user/user.ts:1689
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr ""
@@ -948,7 +948,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr ""
 
-#: service/models/user/user.ts:1380
+#: service/models/user/user.ts:1382
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr ""
@@ -969,37 +969,37 @@ msgctxt "service/models/user"
 msgid "Password must be at least 6 characters"
 msgstr ""
 
-#: service/models/user/user.ts:1110
+#: service/models/user/user.ts:1112
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr ""
 
-#: service/models/user/user.ts:934
+#: service/models/user/user.ts:936
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr ""
 
-#: service/models/user/user.ts:940
+#: service/models/user/user.ts:942
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:1365
+#: service/models/user/user.ts:1367
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr ""
 
-#: service/models/user/user.ts:1294
+#: service/models/user/user.ts:1296
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr ""
 
-#: service/models/user/user.ts:1141
+#: service/models/user/user.ts:1143
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr ""
 
-#: service/models/user/user.ts:1122
+#: service/models/user/user.ts:1124
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr ""
@@ -1014,45 +1014,45 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr ""
 
-#: service/models/user/user.ts:1150
-#: service/models/user/user.ts:1309
+#: service/models/user/user.ts:1152
+#: service/models/user/user.ts:1311
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr ""
 
-#: service/models/user/user.ts:1320
-#: service/models/user/user.ts:1389
+#: service/models/user/user.ts:1322
+#: service/models/user/user.ts:1391
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr ""
 
-#: service/models/user/user.ts:1167
+#: service/models/user/user.ts:1169
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr ""
 
-#: service/models/user/user.ts:1218
+#: service/models/user/user.ts:1220
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr ""
 
-#: service/models/user/user.ts:1233
+#: service/models/user/user.ts:1235
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr ""
 
-#: service/models/user/user.ts:586
-#: service/models/user/user.ts:597
+#: service/models/user/user.ts:588
+#: service/models/user/user.ts:599
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr ""
 
-#: service/models/user/user.ts:1202
+#: service/models/user/user.ts:1204
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr ""
 
-#: service/models/user/user.ts:1186
+#: service/models/user/user.ts:1188
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr ""
@@ -1198,12 +1198,12 @@ msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is too long"
 msgstr ""
 
-#: service/models/user/user.ts:1051
+#: service/models/user/user.ts:1053
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr ""
 
-#: service/models/user/user.ts:981
+#: service/models/user/user.ts:983
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr ""
@@ -1458,73 +1458,83 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Update if compromised or rotating credentials."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:40
+#: web/dialogs/preferences/PreferencesDialog.vue:52
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Appearance"
 msgstr ""
 
 #: web/dialogs/preferences/PreferencesDialog.vue:10
-#: web/dialogs/preferences/PreferencesDialog.vue:83
+#: web/dialogs/preferences/PreferencesDialog.vue:95
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cancel"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:259
+#: web/dialogs/preferences/PreferencesDialog.vue:292
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Cannot update preferences: missing user id"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:73
+#: web/dialogs/preferences/PreferencesDialog.vue:85
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Change password"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:45
+#: web/dialogs/preferences/PreferencesDialog.vue:27
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Close"
+msgstr ""
+
+#: web/dialogs/preferences/PreferencesDialog.vue:57
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Density"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:321
+#: web/dialogs/preferences/PreferencesDialog.vue:101
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Failed to load preferences"
+msgstr ""
+
+#: web/dialogs/preferences/PreferencesDialog.vue:354
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Failed to update preferences"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:152
+#: web/dialogs/preferences/PreferencesDialog.vue:184
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "First name"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:36
+#: web/dialogs/preferences/PreferencesDialog.vue:48
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "General"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:52
+#: web/dialogs/preferences/PreferencesDialog.vue:64
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Language"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:52
+#: web/dialogs/preferences/PreferencesDialog.vue:64
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Language for the UI and terminology."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:153
+#: web/dialogs/preferences/PreferencesDialog.vue:185
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Last name"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:50
+#: web/dialogs/preferences/PreferencesDialog.vue:62
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Locale"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:71
+#: web/dialogs/preferences/PreferencesDialog.vue:83
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Password"
 msgstr ""
@@ -1534,58 +1544,63 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:315
+#: web/dialogs/preferences/PreferencesDialog.vue:348
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Preferences updated"
 msgstr ""
 
+#: web/dialogs/preferences/PreferencesDialog.vue:24
+msgctxt "web/dialogs/preferences/PreferencesDialog"
+msgid "Retry"
+msgstr ""
+
 #: web/dialogs/preferences/PreferencesDialog.vue:11
-#: web/dialogs/preferences/PreferencesDialog.vue:86
+#: web/dialogs/preferences/PreferencesDialog.vue:98
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Save"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:68
+#: web/dialogs/preferences/PreferencesDialog.vue:80
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Security"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Select timezone"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:45
+#: web/dialogs/preferences/PreferencesDialog.vue:57
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Spacing density for lists and the app shell."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:60
+#: web/dialogs/preferences/PreferencesDialog.vue:72
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Suggested from your browser"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:42
+#: web/dialogs/preferences/PreferencesDialog.vue:54
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Theme"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:58
+#: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Timezone"
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:42
+#: web/dialogs/preferences/PreferencesDialog.vue:54
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:71
+#: web/dialogs/preferences/PreferencesDialog.vue:83
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Update if compromised or rotating credentials."
 msgstr ""
 
-#: web/dialogs/preferences/PreferencesDialog.vue:54
+#: web/dialogs/preferences/PreferencesDialog.vue:66
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Using current session language"
 msgstr ""
@@ -2913,6 +2928,11 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Access"
 msgstr ""
 
+#: web/views/SessionFormView.vue:16
+msgctxt "web/views/SessionFormView"
+msgid "Access Token"
+msgstr ""
+
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Create Login Session"
@@ -2923,9 +2943,19 @@ msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
 msgstr ""
 
+#: web/views/SessionFormView.vue:22
+msgctxt "web/views/SessionFormView"
+msgid "Details"
+msgstr ""
+
 #: web/views/session_actions.ts:10
 msgctxt "web/views/SessionFormView"
 msgid "Edit Login Session"
+msgstr ""
+
+#: web/views/SessionFormView.vue:5
+msgctxt "web/views/SessionFormView"
+msgid "Identity"
 msgstr ""
 
 #: web/views/session_actions.ts:11
@@ -2933,19 +2963,19 @@ msgctxt "web/views/SessionFormView"
 msgid "Login Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:6
+#: web/views/SessionFormView.vue:8
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/SessionFormView.vue:3
-msgctxt "web/views/SessionFormView"
-msgid "Session"
-msgstr ""
-
-#: web/views/SessionFormView.vue:29
+#: web/views/SessionFormView.vue:36
 msgctxt "web/views/SessionFormView"
 msgid "System"
+msgstr ""
+
+#: web/views/SessionFormView.vue:15
+msgctxt "web/views/SessionFormView"
+msgid "User"
 msgstr ""
 
 #: web/views/TokenChartView.vue:45
@@ -3008,24 +3038,39 @@ msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
 msgstr ""
 
+#: web/views/TokenFormView.vue:22
+msgctxt "web/views/TokenFormView"
+msgid "Details"
+msgstr ""
+
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
 msgstr ""
 
-#: web/views/TokenFormView.vue:6
+#: web/views/TokenFormView.vue:5
+msgctxt "web/views/TokenFormView"
+msgid "Identity"
+msgstr ""
+
+#: web/views/TokenFormView.vue:8
 msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/TokenFormView.vue:26
+#: web/views/TokenFormView.vue:16
+msgctxt "web/views/TokenFormView"
+msgid "Sessions"
+msgstr ""
+
+#: web/views/TokenFormView.vue:33
 msgctxt "web/views/TokenFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/TokenFormView.vue:3
+#: web/views/TokenFormView.vue:15
 msgctxt "web/views/TokenFormView"
-msgid "Token"
+msgid "User"
 msgstr ""
 
 #: web/views/TokenKanbanView.vue:45
@@ -3125,33 +3170,32 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/UserFormView.vue:35
+#: web/views/UserFormView.vue:34
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr ""
 
-#: web/views/UserFormView.vue:113
-#: web/views/UserFormView.vue:27
+#: web/views/UserFormView.vue:26
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr ""
 
-#: web/views/UserFormView.vue:44
+#: web/views/UserFormView.vue:43
 msgctxt "web/views/UserFormView"
 msgid "Additional Companies"
 msgstr ""
 
-#: web/views/UserFormView.vue:86
+#: web/views/UserFormView.vue:90
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr ""
 
-#: web/views/UserFormView.vue:102
+#: web/views/UserFormView.vue:103
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr ""
 
-#: web/views/UserFormView.vue:38
+#: web/views/UserFormView.vue:37
 msgctxt "web/views/UserFormView"
 msgid "Companies"
 msgstr ""
@@ -3181,60 +3225,58 @@ msgctxt "web/views/UserFormView"
 msgid "Identity"
 msgstr ""
 
-#: web/views/UserFormView.vue:75
+#: web/views/UserFormView.vue:79
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr ""
 
-#: web/views/UserFormView.vue:26
-#: web/views/UserFormView.vue:99
+#: web/views/UserFormView.vue:25
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr ""
 
-#: web/views/UserFormView.vue:58
+#: web/views/UserFormView.vue:62
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr ""
 
-#: web/views/UserFormView.vue:61
+#: web/views/UserFormView.vue:65
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr ""
 
-#: web/views/UserFormView.vue:74
+#: web/views/UserFormView.vue:75
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UserFormView.vue:25
-#: web/views/UserFormView.vue:49
+#: web/views/UserFormView.vue:48
 msgctxt "web/views/UserFormView"
 msgid "Roles"
 msgstr ""
 
-#: web/views/UserFormView.vue:44
+#: web/views/UserFormView.vue:43
 msgctxt "web/views/UserFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/UserFormView.vue:50
+#: web/views/UserFormView.vue:49
 msgctxt "web/views/UserFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/UserFormView.vue:81
+#: web/views/UserFormView.vue:85
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr ""
 
-#: web/views/UserFormView.vue:102
+#: web/views/UserFormView.vue:103
 #: web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr ""
 
-#: web/views/UserFormView.vue:55
+#: web/views/UserFormView.vue:56
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
@@ -3244,7 +3286,7 @@ msgctxt "web/views/UserFormView"
 msgid "User"
 msgstr ""
 
-#: web/views/token_search_defaults.ts:12
+#: web/views/token_search_defaults.ts:33
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
 msgid "Not Revoked"
 msgstr ""
