@@ -677,15 +677,6 @@ const effectiveForcedCondition = computed(() =>
     routeQuery: chartRoute ? (chartRoute.query as Record<string, unknown>) : null,
   }),
 );
-watch(
-  effectiveForcedCondition,
-  (fc) => {
-    syncStoreForcedCondition(store as any, Array.isArray(fc) ? (fc as any) : fc);
-    if (!controller.vm.hasAppliedOnce && !controller.vm.loading) return;
-    void applyQuery().catch((error) => emitActionError('load', error));
-  },
-  { immediate: true, flush: 'post' },
-);
 
 const canCreate = computed(() =>
   canShowDeclaredAction(props.actionIds?.create, props.canAction),
@@ -899,6 +890,17 @@ async function applyQuery(overrides?: {
   });
   rebuildFromSnapshot();
 }
+
+// After controller + applyQuery: immediate watch must not close over TDZ bindings.
+watch(
+  effectiveForcedCondition,
+  (fc) => {
+    syncStoreForcedCondition(store as any, Array.isArray(fc) ? (fc as any) : fc);
+    if (!controller.vm.hasAppliedOnce && !controller.vm.loading) return;
+    void applyQuery().catch((error) => emitActionError('load', error));
+  },
+  { immediate: true, flush: 'post' },
+);
 
 async function bootstrap(): Promise<void> {
   bootstrapping.value = true;
