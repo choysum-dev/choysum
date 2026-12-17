@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { refreshTokenSessionCount, type TokenSessionCountMutable } from './token_session_count_refresh';
+import {
+  refreshTokenSessionCount,
+  resetTokenSessionCountDisplay,
+  type TokenSessionCountMutable,
+} from './token_session_count_refresh';
 
 function makeMutable(): TokenSessionCountMutable {
   return {
@@ -20,6 +24,15 @@ function makeSeq(): { bump: () => number; isLatest: (n: number) => boolean } {
     isLatest: (n: number) => n === latest,
   };
 }
+
+test('resetTokenSessionCountDisplay clears count and token id marker', () => {
+  const mutable = makeMutable();
+  mutable.sessionCount.value = 2;
+  mutable.sessionCountForTokenId.value = 'tok';
+  resetTokenSessionCountDisplay(mutable);
+  expect(mutable.sessionCount.value).toBe('');
+  expect(mutable.sessionCountForTokenId.value).toBe('');
+});
 
 test('refreshTokenSessionCount clears on empty tokenId', async () => {
   const mutable = makeMutable();

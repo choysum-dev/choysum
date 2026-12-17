@@ -128,7 +128,10 @@ import {
   userStatLabel,
 } from './auth_form_identity_helpers';
 import { accessTokenSessionCountCondition } from './token_form_stats';
-import { refreshTokenSessionCount } from './token_session_count_refresh';
+import {
+  refreshTokenSessionCount,
+  resetTokenSessionCountDisplay,
+} from './token_session_count_refresh';
 import {
   ChoyBooleanField,
   ChoyCol,
@@ -173,8 +176,7 @@ const sessionCountSeqTracker = {
 };
 
 watch(effectiveRecordId, () => {
-  sessionCountForTokenId.value = '';
-  sessionCount.value = '';
+  resetTokenSessionCountDisplay({ sessionCount, sessionCountForTokenId });
 });
 
 async function refreshSessionCount(tokenId: string): Promise<void> {

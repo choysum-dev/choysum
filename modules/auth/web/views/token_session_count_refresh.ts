@@ -8,6 +8,11 @@ export type TokenSessionCountMutable = {
   sessionCountForTokenId: { value: string };
 };
 
+export function resetTokenSessionCountDisplay(mutable: TokenSessionCountMutable): void {
+  mutable.sessionCountForTokenId.value = '';
+  mutable.sessionCount.value = '';
+}
+
 export type TokenSessionCountSeq = {
   bump: () => number;
   isLatest: (seq: number) => boolean;
@@ -21,8 +26,7 @@ export async function refreshTokenSessionCount(
 ): Promise<void> {
   const requestSeq = seq.bump();
   if (!tokenId) {
-    mutable.sessionCount.value = '';
-    mutable.sessionCountForTokenId.value = '';
+    resetTokenSessionCountDisplay(mutable);
     return;
   }
   if (shouldBlankSessionCountBeforeFetch(tokenId, mutable.sessionCountForTokenId.value)) {

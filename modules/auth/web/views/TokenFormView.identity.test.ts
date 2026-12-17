@@ -258,6 +258,7 @@ test('TokenFormView clears session count when record id changes', async () => {
 
     props.recordId = 't2';
     await nextTick();
+    await flushPromises();
 
     const countVal =
       typeof setup.sessionCount === 'object' && setup.sessionCount != null && 'value' in setup.sessionCount
