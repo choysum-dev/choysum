@@ -23,9 +23,24 @@ export function countAccessUiResourceIds(raw: unknown): number {
   return n;
 }
 
-/** Length of an O2M / M2M form value (array or object with length). */
+/**
+ * Length of an O2M / M2M form value (array or object with length).
+ * Array rows without an Id are ignored so blank placeholders do not count as bypass.
+ */
 export function relationRowCount(raw: unknown): number {
-  if (Array.isArray(raw)) return raw.length;
+  if (Array.isArray(raw)) {
+    let n = 0;
+    for (const item of raw) {
+      if (item == null) continue;
+      if (typeof item === 'object') {
+        const id = String((item as { Id?: unknown }).Id ?? '').trim();
+        if (id) n += 1;
+        continue;
+      }
+      n += 1;
+    }
+    return n;
+  }
   if (raw && typeof raw === 'object' && typeof (raw as { length?: unknown }).length === 'number') {
     const n = (raw as { length: number }).length;
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;

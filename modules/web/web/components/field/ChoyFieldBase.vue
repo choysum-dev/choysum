@@ -98,11 +98,11 @@ SPDX-License-Identifier: Apache-2.0
       >
       <div
         class="choy-field-base__value-row min-w-0"
-        :class="showFieldBadge || fitWidthOn ? 'flex items-center gap-2' : undefined"
+        :class="showFieldBadge() || fitWidthOn ? 'flex items-center gap-2' : undefined"
       >
         <div
           class="choy-field-base__value min-w-0"
-          :class="fitWidthOn || showFieldBadge ? 'max-w-full' : 'w-full'"
+          :class="fitWidthOn || showFieldBadge() ? 'max-w-full' : 'w-full'"
         >
       <template v-if="preserveModeSlotForm">
         <div
@@ -241,7 +241,7 @@ SPDX-License-Identifier: Apache-2.0
       </template>
         </div>
         <ChoyBadge
-          v-if="showFieldBadge"
+          v-if="showFieldBadge()"
           variant="outline"
           data-slot="field-badge"
           data-testid="choy-field-badge"
@@ -1115,8 +1115,13 @@ const slots = useSlots();
 /** Trimmed badge prop text (empty/whitespace → hidden unless #badge slot is used). */
 const fieldBadgeText = computed(() => String(props.badge ?? '').trim());
 
-/** Form-mode status chip after the value; #badge slot or non-empty badge prop. */
-const showFieldBadge = computed(() => Boolean(slots.badge) || fieldBadgeText.value !== '');
+/**
+ * Form-mode status chip after the value; #badge slot or non-empty badge prop.
+ * Read slots each evaluation so conditional #badge mounts stay in sync.
+ */
+function showFieldBadge(): boolean {
+  return Boolean(slots.badge) || fieldBadgeText.value !== '';
+}
 
 /** Shrink form field to control width (see fitWidth prop). */
 const fitWidthOn = computed(() => props.fitWidth === true);

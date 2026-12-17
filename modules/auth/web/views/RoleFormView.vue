@@ -26,6 +26,7 @@ SPDX-License-Identifier: Apache-2.0
                 hide-help
                 :show-word-limit="false"
                 fit-width
+                :readonly="lockSystemRole"
                 :badge="showBuiltInBadge ? _t('Built-in') : undefined"
               />
             </template>
@@ -569,6 +570,8 @@ const advancedPanels = ref('');
 
 /** Empty-tree / data-rule bypass banner for the UI Resource Access tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
+  // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
+  if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
   return resolveRoleUiAccessBanner({
     accessUiResourceIds: formData?.AccessUiResourceIds,
     recordRules: formData?.RecordRules,

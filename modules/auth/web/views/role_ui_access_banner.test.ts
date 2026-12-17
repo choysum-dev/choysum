@@ -25,6 +25,7 @@ test('relationRowCount: arrays and length-bearing objects', () => {
   expect(relationRowCount(undefined)).toBe(0);
   expect(relationRowCount([])).toBe(0);
   expect(relationRowCount([1, 2])).toBe(2);
+  expect(relationRowCount([{ Id: 'a' }, {}, { Id: '' }, null])).toBe(1);
   expect(relationRowCount({ length: 3 })).toBe(3);
   expect(relationRowCount({ length: 0 })).toBe(0);
   expect(relationRowCount({ length: NaN })).toBe(0);
