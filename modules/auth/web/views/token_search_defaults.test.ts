@@ -8,7 +8,9 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
   appliedIncludesNotRevoked,
   ensureTokenDefaultFilters,
+  isTokenIdPinnedRelatedEntry,
   isTokenRelatedCollectionEntry,
+  shouldRestoreTokenNotRevokedOnRelatedEntry,
   tokenNotRevokedDefaultFilter,
   tokenRelatedDefaultsNeedUiRemount,
   useTokenCollectionSearchDefaults,
@@ -31,6 +33,19 @@ test('isTokenRelatedCollectionEntry reads platform condition query', () => {
       [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u1'] as any)!,
     }),
   ).toBe(true);
+});
+
+test('TokenId pin related entry does not restore Not Revoked', () => {
+  const userPin = {
+    [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u1'] as any)!,
+  };
+  const tokenPin = {
+    [FORCED_QUERY_KEY]: encodeForcedCondition(['TokenId', '=', 'jti-1'] as any)!,
+  };
+  expect(isTokenIdPinnedRelatedEntry(userPin)).toBe(false);
+  expect(isTokenIdPinnedRelatedEntry(tokenPin)).toBe(true);
+  expect(shouldRestoreTokenNotRevokedOnRelatedEntry(userPin)).toBe(true);
+  expect(shouldRestoreTokenNotRevokedOnRelatedEntry(tokenPin)).toBe(false);
 });
 
 test('ensureTokenDefaultFilters seeds defaultFilters and appliedFilters', () => {

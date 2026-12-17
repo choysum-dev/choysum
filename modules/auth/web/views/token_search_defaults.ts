@@ -58,6 +58,30 @@ export function isTokenRelatedCollectionEntry(
   return decodeForcedCondition(query) != null;
 }
 
+/**
+ * Session Form → Token list pins a single JTI via TokenId=.
+ * That target may already be revoked; do not force the Not Revoked chip back on.
+ */
+export function isTokenIdPinnedRelatedEntry(
+  query: Record<string, unknown> | null | undefined,
+): boolean {
+  const cond = decodeForcedCondition(query);
+  return (
+    Array.isArray(cond) &&
+    cond.length >= 3 &&
+    cond[0] === 'TokenId' &&
+    cond[1] === '=' &&
+    String(cond[2] ?? '').trim() !== ''
+  );
+}
+
+/** User Form (and similar) related entry that should re-apply Not Revoked for count parity. */
+export function shouldRestoreTokenNotRevokedOnRelatedEntry(
+  query: Record<string, unknown> | null | undefined,
+): boolean {
+  return isTokenRelatedCollectionEntry(query) && !isTokenIdPinnedRelatedEntry(query);
+}
+
 /** True when applied Search groups already include Revoked=false. */
 export function appliedIncludesNotRevoked(qs: TokenQueryState | null | undefined): boolean {
   const applied = qs?.appliedFilters;
@@ -152,12 +176,11 @@ export function useTokenCollectionSearchDefaults(
   const searchRemountKey = ref(0);
 
   function sync() {
-    const related = isTokenRelatedCollectionEntry(
-      route.query as Record<string, unknown>,
-    );
+    const routeQuery = route.query as Record<string, unknown>;
+    const restoreNotRevoked = shouldRestoreTokenNotRevokedOnRelatedEntry(routeQuery);
     const qs = store?.state?.queryState;
-    const needRemount = related && tokenRelatedDefaultsNeedUiRemount(qs);
-    ensureTokenDefaultFilters(store, _t, { relatedCollectionEntry: related });
+    const needRemount = restoreNotRevoked && tokenRelatedDefaultsNeedUiRemount(qs);
+    ensureTokenDefaultFilters(store, _t, { relatedCollectionEntry: restoreNotRevoked });
     if (needRemount) {
       searchRemountKey.value += 1;
     }
