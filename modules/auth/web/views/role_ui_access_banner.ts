@@ -33,7 +33,7 @@ export function relationRowCount(raw: unknown): number {
   return 0;
 }
 
-export type RoleUiAccessBannerKind = 'none' | 'empty' | 'empty_with_bypass';
+export type RoleUiAccessBannerKind = 'none' | 'empty' | 'empty_with_bypass' | 'empty_system';
 
 export type RoleUiAccessBannerInput = {
   accessUiResourceIds?: unknown;
@@ -41,14 +41,18 @@ export type RoleUiAccessBannerInput = {
   fieldRules?: unknown;
   methodAccesses?: unknown;
   uiResources?: unknown;
+  /** Built-in / system role: empty tree is expected, not a misconfiguration. */
+  isSystem?: boolean;
 };
 
 /**
  * When the UI tree has no checked resources, surface empty vs data-rule bypass.
+ * System roles get empty_system (neutral copy) ahead of empty / empty_with_bypass.
  * Bypass = any Record/Field/Method/UI-detail rows on this role.
  */
 export function resolveRoleUiAccessBanner(input: RoleUiAccessBannerInput): RoleUiAccessBannerKind {
   if (countAccessUiResourceIds(input.accessUiResourceIds) > 0) return 'none';
+  if (input.isSystem) return 'empty_system';
   const bypass =
     relationRowCount(input.recordRules) +
       relationRowCount(input.fieldRules) +

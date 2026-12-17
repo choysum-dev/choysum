@@ -81,7 +81,7 @@ SPDX-License-Identifier: Apache-2.0
               <p class="mb-3 text-sm leading-relaxed text-foreground/70">
                 {{
                   _t(
-                    'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access.'
+                    'Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access.'
                   )
                 }}
               </p>
@@ -100,18 +100,30 @@ SPDX-License-Identifier: Apache-2.0
                     <p class="mt-1 text-foreground/80">
                       {{
                         _t(
-                          'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience.'
+                          'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience.'
                         )
                       }}
                     </p>
                   </div>
                   <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Without a matching grant, records are invisible or not writable (deny-default).') }}
+                    {{
+                      _t(
+                        'Without a matching grant, records are invisible or not writable (deny by default).'
+                      )
+                    }}
                   </p>
                   <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
                     <ChoySelectionField :store="store" prop="RecordRules.Kind" />
-                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="RecordRules.MetaApplicationId"
+                      :empty-display="_t('Global')"
+                    />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="RecordRules.MetaModelId"
+                      :empty-display="_t('Global')"
+                    />
                     <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
                     <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
                     <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
@@ -127,12 +139,28 @@ SPDX-License-Identifier: Apache-2.0
                   @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
                 >
                   <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
+                    {{
+                      _t(
+                        'Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes.'
+                      )
+                    }}
                   </p>
                   <ChoyOneToManyField :store="store" prop="FieldRules" label="">
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="FieldRules.MetaApplicationId"
+                      :empty-display="_t('Global')"
+                    />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="FieldRules.MetaModelId"
+                      :empty-display="_t('Global')"
+                    />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="FieldRules.MetaFieldId"
+                      :empty-display="_t('Global')"
+                    />
                     <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
                     <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
                   </ChoyOneToManyField>
@@ -145,12 +173,28 @@ SPDX-License-Identifier: Apache-2.0
                   @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
                 >
                   <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
+                    {{
+                      _t(
+                        'RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake.'
+                      )
+                    }}
                   </p>
                   <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="MethodAccesses.MetaApplicationId"
+                      :empty-display="_t('Global')"
+                    />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="MethodAccesses.MetaModelId"
+                      :empty-display="_t('Global')"
+                    />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="MethodAccesses.MetaServiceId"
+                      :empty-display="_t('Global')"
+                    />
                     <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
                   </ChoyOneToManyField>
                 </ChoyCollapsible>
@@ -166,7 +210,11 @@ SPDX-License-Identifier: Apache-2.0
                   </p>
                   <ChoyOneToManyField :store="store" prop="UiResources" label="">
                     <ChoySelectionField :store="store" prop="UiResources.Mode" />
-                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
+                    <ChoyManyToOneIdField
+                      :store="store"
+                      prop="UiResources.MetaApplicationId"
+                      :empty-display="_t('Global')"
+                    />
                     <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
                   </ChoyOneToManyField>
                 </ChoyCollapsible>
@@ -174,18 +222,43 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyTab>
             <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
               <div
-                v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
+                v-if="uiAccessBannerKind(formData) === 'empty_system'"
+                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="status"
+                data-testid="role-form-ui-access-system-banner"
+              >
+                <p class="font-medium text-foreground">
+                  {{ _t('Built-in role: UI tree is optional') }}
+                </p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility.'
+                    )
+                  }}
+                </p>
+                <button
+                  type="button"
+                  class="mt-2 inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                  data-testid="role-form-ui-access-open-data-rules"
+                  @click="openDataRulesTab"
+                >
+                  {{ _t('Open Data rules') }}
+                </button>
+              </div>
+              <div
+                v-else-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
                 class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
                 role="status"
                 data-testid="role-form-ui-access-bypass-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked in this tree') }}
+                  {{ _t('No menus checked; Data rules may still apply') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants. Access may still come from Data rules (record/field/method) or UI Resource Details. Open that tab to review, or check menus here for day-to-day UI access.'
+                      'This role has no UI tree grants, but record/field/method or UI Resource Detail rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility.'
                     )
                   }}
                 </p>
@@ -502,6 +575,7 @@ function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
     fieldRules: formData?.FieldRules,
     methodAccesses: formData?.MethodAccesses,
     uiResources: formData?.UiResources,
+    isSystem: loadedIsSystem.value,
   });
 }
 

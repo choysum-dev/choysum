@@ -72,3 +72,25 @@ test('resolveRoleUiAccessBanner: empty_with_bypass when only data/UI-detail rows
     }),
   ).toBe('empty_with_bypass');
 });
+
+test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data rules', () => {
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      recordRules: [{ Id: 'rr1' }],
+      isSystem: true,
+    }),
+  ).toBe('empty_system');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      isSystem: true,
+    }),
+  ).toBe('empty_system');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: ['menu-1'],
+      isSystem: true,
+    }),
+  ).toBe('none');
+});

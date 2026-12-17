@@ -191,7 +191,7 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
   }
 });
 
-test('RoleFormView UI Access shows bypass banner when tree empty but data rules exist', async () => {
+test('RoleFormView UI Access shows system banner for built-in role with empty tree', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -232,12 +232,74 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
 
     mounted.q('[data-testid=role-form-ui-access-open-data-rules]')!.dispatchEvent(new Event('click'));
     const setup = mounted.setupState() as { activeTab: string | { value: string } };
     expect(unwrapSetup(setup.activeTab)).toBe('advanced');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView UI Access shows bypass banner when tree empty but data rules exist', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r4',
+      params: { id: 'r4' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  const formData = {
+    Id: 'r4',
+    AccessUiResourceIds: [],
+    RecordRules: [{ Id: 'rr1' }],
+    FieldRules: [],
+    MethodAccesses: [{ Id: 'ma1' }],
+    UiResources: [],
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: {
+          ...baseStore(),
+          Browse: async () => ({ Id: 'r4', IsSystem: false }),
+        },
+        recordId: 'r4',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
 
     mounted.unmount();
     mounted = null;
