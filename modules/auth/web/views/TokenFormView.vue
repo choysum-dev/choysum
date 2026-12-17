@@ -122,6 +122,10 @@ import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollectio
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { createModelStore } from '@/web/web/stores/registry';
 import {
+  accessTokenSessionCountCondition,
+  sessionCountStatValue,
+} from './token_form_stats';
+import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
@@ -147,8 +151,6 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'TokenFormView');
 const { recordId, viewMode } = props;
-const sessionStore = createModelStore('auth.Session');
-
 const route = useRoute();
 const router = useRouter();
 
@@ -157,6 +159,8 @@ const effectiveRecordId = computed(() =>
 );
 
 const sessionCount = ref<number | string>('');
+/** JTI the displayed session count last resolved for (avoids blanking on same-token refresh). */
+const sessionCountForTokenId = ref('');
 let sessionCountSeq = 0;
 
 function fieldText(value: unknown): string {
@@ -190,17 +194,25 @@ async function refreshSessionCount(tokenId: string): Promise<void> {
   const seq = ++sessionCountSeq;
   if (!tokenId) {
     sessionCount.value = '';
+    sessionCountForTokenId.value = '';
     return;
   }
+  if (tokenId !== sessionCountForTokenId.value) {
+    sessionCount.value = '';
+  }
   try {
+    const sessionStore = createModelStore('auth.Session');
     const n = Number(
-      await (sessionStore as any).Count(['AccessTokenId', '=', tokenId] as any),
+      await (sessionStore as any).Count(accessTokenSessionCountCondition(tokenId) as any),
     );
     if (seq !== sessionCountSeq) return;
-    sessionCount.value = Number.isFinite(n) ? n : '';
+    sessionCountForTokenId.value = tokenId;
+    sessionCount.value = sessionCountStatValue(n);
   } catch {
     if (seq !== sessionCountSeq) return;
-    sessionCount.value = '';
+    if (tokenId !== sessionCountForTokenId.value) {
+      sessionCount.value = '';
+    }
   }
 }
 

@@ -36,6 +36,7 @@ SPDX-License-Identifier: Apache-2.0
           @surface-cancel="cancelHandler"
           @action-error="onFormActionError"
           @load-success="onFormLoadSuccess"
+          @refresh-success="onFormLoadSuccess"
         >
           <template #default="{ formData, loading }">
             <SelfProfileDraftSeeder

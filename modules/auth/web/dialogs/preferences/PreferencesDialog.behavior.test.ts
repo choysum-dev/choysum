@@ -308,6 +308,11 @@ describe('PreferencesDialog helpers / submit / security', () => {
     await ss.onLoadRetry();
     expect(refresh.calls.length).toBe(1);
 
+    ss.onFormLoadSuccess();
+    await nextTick();
+    expect(unwrapRef(ss.loadErrorMessage)).toBe('');
+
+    ss.onFormActionError({ action: 'load', error: new Error('browse offline again') });
     ss.clearLoadError();
     expect(unwrapRef(ss.loadErrorMessage)).toBe('');
     ss.onFormActionError({ action: 'refresh', error: new Error('refresh failed') });
