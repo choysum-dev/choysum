@@ -27,7 +27,7 @@ test('refreshTokenSessionCount clears on empty tokenId', async () => {
   mutable.sessionCountForTokenId.value = 'old';
   const seq = makeSeq();
   await refreshTokenSessionCount('', mutable, seq, async () => 1);
-  expect(mutable.sessionCount.value).toBe('');
+  expect(String(mutable.sessionCount.value)).toBe('');
   expect(mutable.sessionCountForTokenId.value).toBe('');
 });
 
@@ -61,7 +61,7 @@ test('refreshTokenSessionCount ignores stale responses', async () => {
     isLatest: (n: number) => n === latest,
   };
   const first = refreshTokenSessionCount('tok-a', mutable, seq, async () => {
-    await new Promise(r => queueMicrotask(r));
+    await new Promise<void>(resolve => queueMicrotask(() => resolve()));
     return 9;
   });
   await refreshTokenSessionCount('tok-b', mutable, seq, async () => 1);
