@@ -28,6 +28,7 @@ import {
   stubSfc,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
+import { replaceStoreFactory } from '@/web/web/stores/registry';
 import {
   clearModelRouteIndex,
   rebuildModelRouteIndex,
@@ -111,6 +112,10 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
     metadata: { fields: {} },
   };
 
+  const restoreSession = replaceStoreFactory('auth.Session', () => ({
+    Count: async () => 0,
+  }));
+
   let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
@@ -154,10 +159,14 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
 
     const setup = mounted.setupState() as {
       onFormLoadSuccess: (p: { record: Record<string, unknown> | null }) => void;
+      onFormChange: (p: { formData: Record<string, unknown> }) => void;
+      refreshSessionCount: (tokenId: string) => Promise<void>;
       openUserRecord: (fd: Record<string, unknown> | undefined) => void;
       openSessionsList: (fd: Record<string, unknown> | undefined) => void;
     };
-    setup.onFormLoadSuccess({ record: null });
+    setup.onFormLoadSuccess({ record: formData });
+    setup.onFormChange({ formData });
+    await setup.refreshSessionCount('tok-jti-abcdef');
     setup.openUserRecord({ UserId: true });
     setup.openSessionsList({});
     await flushPromises();
@@ -180,6 +189,7 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
     mounted = null;
   } finally {
     mounted?.unmount();
+    restoreSession();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
