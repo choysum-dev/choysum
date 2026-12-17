@@ -172,7 +172,7 @@ export default class User extends AttachmentOwnerMixin {
     unique: true,
     string: _lt('Email', { scope: 'auth.model.User.fields' }),
   })
-  readonly Email: string;
+  Email: string;
 
   /**
    * Optional phone number for the user.
@@ -431,11 +431,13 @@ export default class User extends AttachmentOwnerMixin {
   Sessions: Session[];
 
   /**
-   * Tokens currently associated with the user.
+   * Active (not revoked) tokens associated with the user.
+   * Matches Token collection's default "Not Revoked" Search preset.
    */
   @Field({
     type: 'OneToMany',
     relation: { targetModel: () => Token, inverseField: 'UserId' },
+    condition: ['Revoked', '=', false],
     copy: false,
     string: _lt('Tokens', { scope: 'auth.model.User.fields' }),
   })

@@ -192,7 +192,7 @@ function readShowSetPasswordSlot(ss: Record<string, unknown>): boolean {
   return Boolean(v);
 }
 
-test('UserFormView: Browse failure treats password as provisioned (hides CTA)', async () => {
+test('UserFormView: Browse failure hides CTA without a trusted username', async () => {
   let mounted: MountAppResult | null = null;
   try {
     mounted = await mountUserFormView({
@@ -245,7 +245,7 @@ test('UserFormView: create mode skips password provision lookup', async () => {
   }
 });
 
-test('UserFormView: missing HasUsablePassword keeps set-password CTA hidden', async () => {
+test('UserFormView: missing HasUsablePassword still shows Set-password CTA', async () => {
   let mounted: MountAppResult | null = null;
   try {
     mounted = await mountUserFormView({
@@ -260,7 +260,31 @@ test('UserFormView: missing HasUsablePassword keeps set-password CTA hidden', as
       },
     });
     const ss = mounted.setupState() as Record<string, unknown>;
-    expect(readShowSetPasswordSlot(ss)).toBe(false);
+    expect(readShowSetPasswordSlot(ss)).toBe(true);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: HasUsablePassword true keeps Change-password CTA visible', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-has-password',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(true);
+    expect(readHasUsablePassword(ss)).toBe(true);
   } finally {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
@@ -378,7 +402,8 @@ test('UserFormView: set-password onSuccess updates flag when record still matche
     expect(typeof onSuccess).toBe('function');
     onSuccess?.();
     expect(readHasUsablePassword(ss)).toBe(true);
-    expect(readShowSetPasswordSlot(ss)).toBe(false);
+    // CTA stays mounted so admins can change password again.
+    expect(readShowSetPasswordSlot(ss)).toBe(true);
   } finally {
     closeAllDialogs();
     mounted?.unmount();

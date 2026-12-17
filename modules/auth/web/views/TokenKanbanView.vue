@@ -15,6 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <ChoyKanbanView
+      :key="searchRemountKey"
       :store="store"
       :show-header="showHeader"
       :action-ids="tokenCollectionActionIds"
@@ -106,7 +107,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
 import { tokenCollectionActionIds } from './token_actions';
-import { ensureTokenDefaultFilters } from './token_search_defaults';
+import { useTokenCollectionSearchDefaults } from './token_search_defaults';
 import {
   resolveTokenKanbanCardId,
   resolveTokenKanbanRowPayload,
@@ -123,7 +124,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenKanbanView');
-ensureTokenDefaultFilters(store, _t);
+const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =

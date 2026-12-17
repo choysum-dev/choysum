@@ -198,7 +198,14 @@ export function useChoyViewRouteSwitch(
     const to = resolveViewSwitchTo(route.meta, kind, {
       routeParams: route.params as Record<string, unknown>,
     });
-    if (to != null && router) void router.push(to as any);
+    if (to == null || !router) return;
+    // Keep filter-related query (e.g. platform `condition`) across list/kanban/chart.
+    const query = { ...(route.query as Record<string, unknown>) };
+    if (typeof to === 'string') {
+      void router.push({ path: to, query } as any);
+      return;
+    }
+    void router.push({ ...(to as Record<string, unknown>), query } as any);
   }
 
   return { active, defaultGroups, selectView };

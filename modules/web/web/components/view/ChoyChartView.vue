@@ -441,6 +441,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import {
   computed,
+  getCurrentInstance,
   markRaw,
   nextTick,
   onBeforeUnmount,
@@ -512,8 +513,13 @@ import TooltipContent from '../vendor/ui/tooltip/TooltipContent.vue';
 import TooltipProvider from '../vendor/ui/tooltip/TooltipProvider.vue';
 import TooltipTrigger from '../vendor/ui/tooltip/TooltipTrigger.vue';
 import { createChartController } from '@/web/web/controllers/chartController';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useResolvedCreateTo } from '@/web/web/composables/useResolvedModelNav';
+import {
+  resolveEffectiveForcedCondition,
+  syncStoreForcedCondition,
+  vnodeHasExplicitForcedConditionProp,
+} from '@/web/web/composables/useRouteForcedCondition';
 import { modelRouteKeyFromStore } from '@/web/web/navigation/modelRouteIndex';
 import {
   resolvePageStore,
@@ -652,11 +658,35 @@ const resolvedSearchView = computed(() => {
   return view ? markRaw(toRaw(view as object)) : null;
 });
 let chartRouter: ReturnType<typeof useRouter> | null = null;
+let chartRoute: ReturnType<typeof useRoute> | null = null;
 try {
   chartRouter = useRouter();
+  chartRoute = useRoute();
 } catch {
   chartRouter = null;
+  chartRoute = null;
 }
+
+const hasExplicitForcedConditionProp = vnodeHasExplicitForcedConditionProp(
+  (getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || null,
+);
+const effectiveForcedCondition = computed(() =>
+  resolveEffectiveForcedCondition({
+    hasExplicitProp: hasExplicitForcedConditionProp,
+    explicitProp: props.forcedCondition as any,
+    routeQuery: chartRoute ? (chartRoute.query as Record<string, unknown>) : null,
+  }),
+);
+watch(
+  effectiveForcedCondition,
+  (fc) => {
+    syncStoreForcedCondition(store as any, Array.isArray(fc) ? (fc as any) : fc);
+    if (!controller.vm.hasAppliedOnce && !controller.vm.loading) return;
+    void applyQuery().catch((error) => emitActionError('load', error));
+  },
+  { immediate: true, flush: 'post' },
+);
+
 const canCreate = computed(() =>
   canShowDeclaredAction(props.actionIds?.create, props.canAction),
 );
@@ -864,7 +894,7 @@ async function applyQuery(overrides?: {
     defaultGroups: normalizeDefaultGroups(),
     keyword: overrides?.keyword ?? (store.state as any)?.queryState?.keyword,
     keywordFields: props.keywordFields,
-    forcedCondition: props.forcedCondition as any,
+    forcedCondition: effectiveForcedCondition.value as any,
     orderBy: props.orderBy,
   });
   rebuildFromSnapshot();

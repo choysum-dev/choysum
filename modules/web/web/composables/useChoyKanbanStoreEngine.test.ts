@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import { useChoyKanbanStoreEngine } from './useChoyKanbanStoreEngine';
 
 function store() {
@@ -262,6 +262,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
   s.state.queryState = { keyword: 'from-store', appliedFilters: [], appliedGroups: [] };
+  const hard = ['UserId', '=', 'k1'] as any;
 
   const Harness = defineComponent({
     name: 'KanbanEngineRefreshQueryStateHarness',
@@ -270,6 +271,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
         store: s,
         autoBootstrap: false,
         deferFirstFrame: false,
+        forcedCondition: hard,
       });
     },
     render() {
@@ -283,8 +285,10 @@ test('refresh reapplies store queryState when not deferring and no search landed
 
   let applies = 0;
   let lastKeyword: string | undefined;
+  let bootstrapForced: unknown;
   engine.controller.apply = (async (payload: any) => {
     applies += 1;
+    if (applies === 1) bootstrapForced = payload?.forcedCondition;
     lastKeyword = payload?.keyword;
   }) as any;
   engine.controller.setKeywordFields = async () => undefined;
@@ -293,6 +297,7 @@ test('refresh reapplies store queryState when not deferring and no search landed
   await engine.refresh();
   await flushPromises();
   expect(applies).toBe(1);
+  expect(bootstrapForced).toEqual(hard);
 
   // Already bootstrapped with no lastSearchQuery: re-apply store queryState.
   await engine.refresh();
@@ -441,6 +446,7 @@ test('refreshFromQueryState reports lane-sync failures via onSearchError', async
 });
 
 test('refreshFromQueryState recovers when a newer refresh finishes first', async () => {
+  const hard = ['UserId', '=', 'rf'] as any;
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
 
@@ -451,6 +457,7 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
         store: s,
         autoBootstrap: false,
         deferFirstFrame: false,
+        forcedCondition: hard,
       });
     },
     render() {
@@ -475,10 +482,14 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
   const firstApplyGate = new Promise<void>((resolve) => {
     releaseFirstApply = resolve;
   });
-  engine.controller.apply = (async () => {
+  let recoverForced: unknown;
+  engine.controller.apply = (async (payload: any) => {
     applies += 1;
     if (applies === afterBootstrap + 1) {
       await firstApplyGate;
+    }
+    if (applies === afterBootstrap + 3) {
+      recoverForced = payload?.forcedCondition;
     }
   }) as any;
 
@@ -490,6 +501,7 @@ test('refreshFromQueryState recovers when a newer refresh finishes first', async
   await Promise.all([first, second]);
   // first apply + second apply + stale recover apply
   expect(applies).toBe(afterBootstrap + 3);
+  expect(recoverForced).toEqual(hard);
 
   mounted.unmount();
 });
@@ -695,6 +707,7 @@ test('refresh rethrows apply failures after onSearchError', async () => {
 });
 
 test('stale applySearch recover reports failures without rejecting', async () => {
+  const hard = ['UserId', '=', 'sr'] as any;
   const s = store();
   s.metadata = { fields: { Title: { type: 'varchar' } } };
   const errors: unknown[] = [];
@@ -706,6 +719,7 @@ test('stale applySearch recover reports failures without rejecting', async () =>
         store: s,
         autoBootstrap: false,
         deferFirstFrame: true,
+        forcedCondition: hard,
         onSearchError: (e) => errors.push(e),
       });
     },
@@ -721,11 +735,15 @@ test('stale applySearch recover reports failures without rejecting', async () =>
   await flushPromises();
 
   let calls = 0;
-  engine.controller.apply = async () => {
+  let recoverForced: unknown;
+  engine.controller.apply = async (payload: any) => {
     calls += 1;
     if (calls === 1) {
       await new Promise((r) => setTimeout(r, 30));
       return;
+    }
+    if (calls === 2) {
+      recoverForced = payload?.forcedCondition;
     }
     throw new Error('recover boom');
   };
@@ -735,6 +753,7 @@ test('stale applySearch recover reports failures without rejecting', async () =>
   const second = engine.applySearch({ keyword: 'b', filters: [], appliedFilters: [], appliedGroups: [] });
   await Promise.all([first, second]);
   expect(errors.some((e) => String(e).includes('recover boom'))).toBe(true);
+  expect(recoverForced).toEqual(hard);
 
   mounted.unmount();
 });
@@ -804,3 +823,143 @@ test('refresh recover path rethrows when the recovered apply fails', async () =>
 
   mounted.unmount();
 });
+
+test('store engine threads forcedCondition getter into controller.apply', async () => {
+  const forced = ref(['UserId', '=', 'u9'] as any);
+  const s = store();
+  const applied: Array<{ forcedCondition?: unknown }> = [];
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineForcedHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        forcedCondition: () => forced.value,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  engine.controller.apply = async (opts: any) => {
+    applied.push(opts || {});
+  };
+  await engine.applySearch({
+    keyword: 'a',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  expect(applied[0]?.forcedCondition).toEqual(['UserId', '=', 'u9']);
+  forced.value = undefined;
+  await engine.applySearch({
+    keyword: 'b',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  expect(applied.length).toBe(2);
+  expect(Object.prototype.hasOwnProperty.call(applied[1], 'forcedCondition')).toBe(true);
+  expect(applied[1]?.forcedCondition).toBeUndefined();
+  mounted.unmount();
+});
+
+test('bootstrap empty apply forwards keywordFields with forcedCondition', async () => {
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+  const payloads: Array<Record<string, unknown>> = [];
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineBootstrapKeywordHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        keywordFields: ['Title'],
+        forcedCondition: ['Active', '=', true] as any,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root;
+  engine.controller.apply = async (payload: any) => {
+    payloads.push(payload || {});
+  };
+  engine.controller.setKeywordFields = async () => undefined;
+  await engine.bootstrap();
+  expect(payloads[0]?.keywordFields).toEqual(['Title']);
+  expect(payloads[0]?.forcedCondition).toEqual(['Active', '=', true]);
+  mounted.unmount();
+});
+
+test('applyCurrentQuery prefers last search payload over store queryState', async () => {
+  const hard = ['UserId', '=', 'ac'] as any;
+  const s = store();
+  s.metadata = { fields: { Title: { type: 'varchar' } } };
+  s.state.queryState = {
+    ...(s.state.queryState as object),
+    keyword: 'from-store',
+    appliedFilters: [],
+    appliedGroups: [],
+  };
+
+  const Harness = defineComponent({
+    name: 'KanbanEngineApplyCurrentHarness',
+    setup() {
+      return useChoyKanbanStoreEngine({
+        store: s,
+        autoBootstrap: false,
+        deferFirstFrame: true,
+        forcedCondition: hard,
+      });
+    },
+    render() {
+      return h('div');
+    },
+  });
+
+  const mounted = mountApp(Harness as any);
+  await flushPromises();
+  const engine = mounted.root as {
+    bootstrap: () => Promise<void>;
+    applySearch: (q: unknown) => Promise<void>;
+    applyCurrentQuery: () => Promise<void>;
+    controller: {
+      apply: (p: unknown) => Promise<void>;
+      setKeywordFields: (fields: string[]) => Promise<void>;
+    };
+  };
+  engine.controller.setKeywordFields = async () => undefined;
+  await engine.bootstrap();
+  await flushPromises();
+
+  await engine.applySearch({
+    keyword: 'from-search',
+    filters: [],
+    appliedFilters: [],
+    appliedGroups: [],
+  });
+  await flushPromises();
+
+  let payload: Record<string, unknown> | undefined;
+  engine.controller.apply = async (p: any) => {
+    payload = p || {};
+  };
+  await engine.applyCurrentQuery();
+  expect(payload?.keyword).toBe('from-search');
+  expect(payload?.forcedCondition).toEqual(hard);
+  mounted.unmount();
+});
+
+
+

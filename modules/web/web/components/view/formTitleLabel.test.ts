@@ -3,7 +3,7 @@
 
 import { createPinia, setActivePinia } from 'pinia';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
-import { normalizeFormTitleLabel, pickRowPageTitle } from './formTitleLabel';
+import { ensureRowDisplayName, normalizeFormTitleLabel, pickRowPageTitle } from './formTitleLabel';
 
 test('normalizeFormTitleLabel: empty inputs', () => {
   expect(normalizeFormTitleLabel(null)).toBe('');
@@ -47,4 +47,18 @@ test('pickRowPageTitle: prefers DisplayName then Name/Title', () => {
   expect(pickRowPageTitle({ NameChar: '记录-01' })).toBe('记录-01');
   expect(pickRowPageTitle({ Id: 'only-id', DisplayName: 'only-id' })).toBe('');
   expect(pickRowPageTitle({ Username: 'alice' })).toBe('alice');
+});
+
+test('ensureRowDisplayName: fills blank DisplayName from Name', () => {
+  expect(ensureRowDisplayName({ Id: 'r1', Name: 'Terminology Editor' })).toEqual({
+    Id: 'r1',
+    Name: 'Terminology Editor',
+    DisplayName: 'Terminology Editor',
+  });
+  expect(ensureRowDisplayName({ Id: 'r1', DisplayName: 'Keep', Name: 'Other' })).toEqual({
+    Id: 'r1',
+    DisplayName: 'Keep',
+    Name: 'Other',
+  });
+  expect(ensureRowDisplayName({ Id: 'r1' })).toEqual({ Id: 'r1' });
 });

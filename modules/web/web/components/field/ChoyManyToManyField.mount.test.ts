@@ -534,6 +534,10 @@ describe('ChoyManyToManyField mount coverage', () => {
     await nextTick();
     expect(insertItem.calls.length).toBe(2);
     expect(items.value.map((r: any) => r.Id)).toEqual(['exist', 'new1', 'new2']);
+    // Picker rows with Name but no DisplayName still populate DisplayName for nested columns.
+    expect(items.value[1].DisplayName).toBe('N1');
+    expect(items.value[1].Name).toBe('N1');
+    expect(items.value[2].DisplayName).toBe('N2');
     expect(Object.prototype.propertyIsEnumerable.call(items.value[1], '__rowKey')).toBe(false);
     m.unmount();
   });

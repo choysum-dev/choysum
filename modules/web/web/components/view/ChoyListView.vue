@@ -275,6 +275,7 @@ import type { ConditionGroup, QueryUpdatePayload } from '@/web/web/query/types';
 import { ChoyMessage } from '../../composables/useChoyMessage';
 import {
   computed,
+  getCurrentInstance,
   onMounted,
   onBeforeUnmount,
   provide,
@@ -369,6 +370,11 @@ import {
 import { openRecordFromCollection } from '@/web/web/navigation/openRecordFromCollection';
 import { prepareOpenRecordPage } from '@/web/web/navigation/prepareOpenRecordPage';
 import { snapshotFromListStore } from '@/web/web/navigation/snapshotFromListStore';
+import {
+  resolveEffectiveForcedCondition,
+  syncStoreForcedCondition,
+  vnodeHasExplicitForcedConditionProp,
+} from '@/web/web/composables/useRouteForcedCondition';
 import { useRecordSetStore } from '@/web/web/stores/recordSetStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
@@ -507,6 +513,25 @@ try {
   router = null;
   route = null;
 }
+
+/** Explicit forcedCondition prop wins; otherwise adopt platform route.query.condition. */
+const hasExplicitForcedConditionProp = vnodeHasExplicitForcedConditionProp(
+  (getCurrentInstance()?.vnode.props as Record<string, unknown> | null) || null,
+);
+const effectiveForcedCondition = computed(() =>
+  resolveEffectiveForcedCondition({
+    hasExplicitProp: hasExplicitForcedConditionProp,
+    explicitProp: props.forcedCondition as any,
+    routeQuery: route ? (route.query as Record<string, unknown>) : null,
+  }),
+);
+watch(
+  effectiveForcedCondition,
+  (fc) => {
+    syncStoreForcedCondition(store as any, Array.isArray(fc) ? (fc as any) : fc);
+  },
+  { immediate: true },
+);
 
 const authStore = useAuthStore();
 
@@ -1001,7 +1026,7 @@ function afterLayoutRecompute() {
 }
 
 async function softRefreshDetailPathCollection(): Promise<void> {
-  await controller.apply({ forcedCondition: props.forcedCondition as any });
+  await controller.apply({ forcedCondition: effectiveForcedCondition.value as any });
   await afterLayoutRecompute();
 }
 
@@ -1036,7 +1061,7 @@ onMounted(async () => {
     firstApplied.value = true;
     await controller.apply({
       // Single entry point: pass only forcedCondition and let the controller merge the rest
-      forcedCondition: props.forcedCondition as any,
+      forcedCondition: effectiveForcedCondition.value as any,
     });
   }
   await afterLayoutRecompute();
@@ -1060,7 +1085,7 @@ async function loadData() {
   selectedItems.value = [];
   try {
     const totalBefore = Number(((store.state as any).result?.total ?? 0) as any);
-    await controller.apply({ forcedCondition: props.forcedCondition as any });
+    await controller.apply({ forcedCondition: effectiveForcedCondition.value as any });
     const totalAfter = Number(((store.state as any).result?.total ?? 0) as any);
     emit('load-success', { items: (items.value as any) || [], total: totalAfter || totalBefore || 0 });
     afterLayoutRecompute();
@@ -1079,7 +1104,7 @@ async function softRefresh() {
   softRefreshDepth += 1;
   suppressSelectionResetOnItems = true;
   try {
-    await controller.apply({ forcedCondition: props.forcedCondition as any });
+    await controller.apply({ forcedCondition: effectiveForcedCondition.value as any });
     await afterLayoutRecompute();
     // Let items watch from apply flush while still suppressed.
     await nextTick();
@@ -1103,7 +1128,7 @@ watch(
     writeQueryStateOrderBy((store.state as any), v);
     if (!firstApplied.value) return;
     controller
-      .apply({ forcedCondition: props.forcedCondition as any })
+      .apply({ forcedCondition: effectiveForcedCondition.value as any })
       .then(afterLayoutRecompute)
       .catch((e: unknown) => {
         emit('action-error', { action: 'sort', error: e instanceof Error ? e : new Error(String(e)) });
@@ -1131,7 +1156,7 @@ function onSearch(payload: QueryUpdatePayload<T>) {
       .then(() =>
         controller.apply({
           // The view layer passes only the external forced condition; the UI tag tree can use payload.appliedFilters directly
-          forcedCondition: props.forcedCondition as any,
+          forcedCondition: effectiveForcedCondition.value as any,
           appliedFilters: payload.appliedFilters as any,
           keyword: payload.keyword,
           keywordFields: props.keywordFields || undefined,
@@ -1421,14 +1446,15 @@ watch(
   { immediate: true }
 );
 
-// Watch dynamic forcedCondition changes; do not merge them in the view layer, let the controller handle them
+// Watch dynamic forcedCondition changes (explicit prop or route.query.condition).
 watch(
-  () => props.forcedCondition,
+  effectiveForcedCondition,
   () => {
+    if (!firstApplied.value) return;
     const base = lastSearchPayload.value;
     controller
       .apply({
-        forcedCondition: props.forcedCondition as any,
+        forcedCondition: effectiveForcedCondition.value as any,
         appliedFilters: (base?.appliedFilters || []) as any,
         keyword: base?.keyword,
         keywordFields: props.keywordFields || undefined,
@@ -1452,7 +1478,7 @@ watch(
     const base = lastSearchPayload.value;
     controller
       .apply({
-        forcedCondition: props.forcedCondition as any,
+        forcedCondition: effectiveForcedCondition.value as any,
         appliedFilters: (base?.appliedFilters || []) as any,
         keyword: base?.keyword,
         keywordFields: props.keywordFields || undefined,

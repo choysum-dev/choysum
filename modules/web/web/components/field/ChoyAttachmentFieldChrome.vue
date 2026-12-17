@@ -6,7 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <div
     :class="[
-      'choy-attachment-field flex w-full flex-col items-stretch gap-3',
+      'choy-attachment-field flex flex-col gap-3',
+      // Table image thumbs must shrink so list column align=center can center the box
+      // (w-full would leave the fixed avatar stuck at the start of a full-width flex child).
+      table && useImagePresentation ? 'w-auto items-center' : 'w-full items-stretch',
       rootClass,
     ]"
   >
@@ -15,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
       <template v-if="mode === 'edit'">
         <div
           v-if="hasValue"
-          class="choy-image-avatar group/image-avatar relative overflow-hidden border border-border bg-muted"
+          class="choy-image-avatar group/image-avatar relative overflow-hidden border border-border bg-transparent"
           :class="[{ 'opacity-60': actionsDisabled }, avatarRadiusClass, currentClass]"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -132,7 +135,7 @@ SPDX-License-Identifier: Apache-2.0
         <button
           v-if="hasValue && imageClickAction === 'preview'"
           type="button"
-          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-muted p-0 text-inherit"
+          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-transparent p-0 text-inherit"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -145,7 +148,7 @@ SPDX-License-Identifier: Apache-2.0
         </button>
         <a
           v-else-if="hasValue && openHref"
-          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-muted text-inherit no-underline"
+          class="choy-image-avatar choy-image-avatar--display relative block overflow-hidden border border-border bg-transparent text-inherit no-underline"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -161,7 +164,7 @@ SPDX-License-Identifier: Apache-2.0
         </a>
         <div
           v-else-if="hasValue"
-          class="choy-image-avatar choy-image-avatar--display relative overflow-hidden border border-border bg-muted"
+          class="choy-image-avatar choy-image-avatar--display relative overflow-hidden border border-border bg-transparent"
           :class="avatarRadiusClass"
           :style="avatarBoxStyle"
           :data-fit="effectiveFit"
@@ -170,7 +173,24 @@ SPDX-License-Identifier: Apache-2.0
             <slot name="media" />
           </div>
         </div>
-        <span v-else class="choy-field-display-empty inline-flex min-h-control items-center text-muted-foreground" />
+        <!-- Empty image display: same-size quiet frame (not an upload CTA). -->
+        <div
+          v-else
+          class="choy-image-avatar choy-image-avatar--display choy-image-avatar--empty-display relative flex items-center justify-center overflow-hidden border-0 bg-muted/50"
+          :class="avatarRadiusClass"
+          :style="avatarBoxStyle"
+          :data-fit="effectiveFit"
+          :data-empty-glyph="emptyGlyph"
+          aria-hidden="true"
+        >
+          <component
+            :is="emptyDisplayIcon"
+            v-if="emptyDisplayIcon"
+            class="shrink-0 text-muted-foreground/45"
+            :style="emptyDisplayIconStyle"
+            aria-hidden="true"
+          />
+        </div>
       </template>
     </template>
 
@@ -353,7 +373,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Download, RefreshCw, Trash2, Upload } from 'lucide-vue-next';
+import { Download, Image, RefreshCw, Trash2, Upload, User } from 'lucide-vue-next';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../vendor/ui/tooltip';
@@ -364,12 +384,16 @@ import AttachmentDescription from '../vendor/ui/attachment/AttachmentDescription
 import AttachmentTitle from '../vendor/ui/attachment/AttachmentTitle.vue';
 import { downloadAttachmentFromUrl } from './attachmentPreviewAuth';
 import {
+  DEFAULT_IMAGE_AVATAR_SIZE_PX,
   DEFAULT_IMAGE_TABLE_THUMB_SIZE_PX,
+  cssLengthToPx,
   resolveImageAvatarBoxStyle,
   resolveImageAvatarContainBoxStyle,
   resolveImageAvatarRadiusClass,
+  resolveImageEmptyDisplayIconSizePx,
   type ImageAvatarFit,
   type ImageAvatarRadius,
+  type ImageEmptyGlyph,
 } from './attachmentFieldHelpers';
 
 defineOptions({ name: 'ChoyAttachmentFieldChrome' });
@@ -396,6 +420,11 @@ const props = withDefaults(
     fit?: ImageAvatarFit;
     /** Corner radius token for the form image box. */
     radius?: ImageAvatarRadius;
+    /**
+     * Empty display glyph. `user` for profile avatars; default `image` for generic media.
+     * Shown in form and table empty states (table uses a smaller muted icon).
+     */
+    emptyGlyph?: ImageEmptyGlyph;
     /** Intrinsic pixels used when fit=contain. */
     naturalWidth?: number;
     naturalHeight?: number;
@@ -454,6 +483,7 @@ const props = withDefaults(
     height: undefined,
     fit: 'contain',
     radius: 'md',
+    emptyGlyph: 'image',
     naturalWidth: undefined,
     naturalHeight: undefined,
     imageClickAction: 'download',
@@ -500,6 +530,10 @@ const effectiveFit = computed<ImageAvatarFit>(() => (props.fit === 'cover' ? 'co
 
 const avatarRadiusClass = computed(() => resolveImageAvatarRadiusClass(props.radius));
 
+const emptyDisplayIcon = computed(() => {
+  return props.emptyGlyph === 'user' ? User : Image;
+});
+
 function hasExplicitImageBoxSize(value: number | string | undefined): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === 'number') return Number.isFinite(value) && value > 0;
@@ -538,6 +572,15 @@ const avatarBoxStyle = computed(() => {
     naturalWidth: props.naturalWidth,
     naturalHeight: props.naturalHeight,
   });
+});
+
+const emptyDisplayIconStyle = computed(() => {
+  const edge = Math.min(
+    cssLengthToPx(avatarBoxStyle.value.width, DEFAULT_IMAGE_AVATAR_SIZE_PX),
+    cssLengthToPx(avatarBoxStyle.value.height, DEFAULT_IMAGE_AVATAR_SIZE_PX)
+  );
+  const size = resolveImageEmptyDisplayIconSizePx(edge);
+  return { width: `${size}px`, height: `${size}px` };
 });
 
 const attachmentState = computed(() => {

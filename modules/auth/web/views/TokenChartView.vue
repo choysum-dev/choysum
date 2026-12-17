@@ -14,6 +14,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <ChoyChartView
+      :key="searchRemountKey"
       class="min-h-0 flex-1"
       :store="store"
       :show-header="showHeader"
@@ -55,7 +56,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type Token from '@/auth/service/models/token';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { tokenChartActionIds } from './token_actions';
-import { ensureTokenDefaultFilters } from './token_search_defaults';
+import { useTokenCollectionSearchDefaults } from './token_search_defaults';
 import {
   ChoyChartView,
   ChoyMessage,
@@ -77,7 +78,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenChartView');
-ensureTokenDefaultFilters(store, _t);
+const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =

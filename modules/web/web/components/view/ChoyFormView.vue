@@ -606,9 +606,9 @@ const viewMode = computed<ViewMode>(() => {
   return controller.vm.mode as ViewMode;
 });
 const loading = computed<boolean>(() => !!controller.vm.loading);
-/** Display load failure for BusyHost; create/edit drafts are frames, not load errors. */
+/** Display-mode load failure for BusyHost; create/edit keep the draft frame (toast covers save errors). */
 const formSurfaceError = computed(() =>
-  viewMode.value === 'create' ? null : controller.vm.error ?? null,
+  viewMode.value === 'display' ? controller.vm.error ?? null : null,
 );
 const formHasFrame = computed(
   () => !!(controller.vm.draft || controller.vm.original),
@@ -1309,7 +1309,7 @@ defineExpose({
   refresh: handleRefresh,
   /** Silent beginDisplay — for post-action sheet sync (e.g. Activate). */
   reloadDisplay,
-  /** BusyHost surface Retry — reloads display after optional dirty discard. */
+  /** BusyHost surface Retry — display-mode reload after optional dirty discard. */
   retrySurface: onFormSurfaceRetry,
   /** BusyHost soft-fail Cancel — clears error; embedded also emits surface-cancel. */
   cancelSurface: onFormSurfaceCancel,

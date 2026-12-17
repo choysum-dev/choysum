@@ -14,6 +14,7 @@ import {
   resolveImageAvatarBoxStyle,
   resolveImageAvatarContainBoxStyle,
   resolveImageAvatarRadiusClass,
+  resolveImageEmptyDisplayIconSizePx,
   resolveObjectId,
   resolvePreviewUrl,
   toAttachmentCompactMetaText,
@@ -150,5 +151,9 @@ describe('attachmentFieldHelpers', () => {
     expect(resolveImageAvatarRadiusClass('xl')).toBe('rounded-xl');
     expect(resolveImageAvatarRadiusClass('md')).toBe('rounded-md');
     expect(resolveImageAvatarRadiusClass(undefined)).toBe('rounded-md');
+    expect(resolveImageEmptyDisplayIconSizePx(112)).toBe(28);
+    expect(resolveImageEmptyDisplayIconSizePx(72)).toBe(20);
+    expect(resolveImageEmptyDisplayIconSizePx(32)).toBe(14);
+    expect(resolveImageEmptyDisplayIconSizePx(0)).toBe(20);
   });
 });

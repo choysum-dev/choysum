@@ -3076,22 +3076,32 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/UserFormView.vue:107
+#: web/views/UserFormView.vue:35
+msgctxt "web/views/UserFormView"
+msgid "Access"
+msgstr "授权"
+
+#: web/views/UserFormView.vue:113 web/views/UserFormView.vue:27
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/views/UserFormView.vue:11
-msgctxt "web/views/UserFormView"
-msgid "Account"
-msgstr "账户"
-
-#: web/views/UserFormView.vue:66
+#: web/views/UserFormView.vue:44
 msgctxt "web/views/UserFormView"
 msgid "Additional Companies"
 msgstr "其他公司"
 
-#: web/views/UserFormView.vue:57
+#: web/views/UserFormView.vue:86
+msgctxt "web/views/UserFormView"
+msgid "Appearance"
+msgstr "外观"
+
+#: web/views/UserFormView.vue:102
+msgctxt "web/views/UserFormView"
+msgid "Change password"
+msgstr "更改密码"
+
+#: web/views/UserFormView.vue:38
 msgctxt "web/views/UserFormView"
 msgid "Companies"
 msgstr "公司"
@@ -3116,62 +3126,62 @@ msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
 
-#: web/views/UserFormView.vue:69
+#: web/views/UserFormView.vue:12
 msgctxt "web/views/UserFormView"
-msgid "Enabled Companies"
-msgstr "启用的公司"
+msgid "Identity"
+msgstr "身份"
 
-#: web/views/UserFormView.vue:98
+#: web/views/UserFormView.vue:75
+msgctxt "web/views/UserFormView"
+msgid "Locale"
+msgstr "区域"
+
+#: web/views/UserFormView.vue:26 web/views/UserFormView.vue:99
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/views/UserFormView.vue:31
+#: web/views/UserFormView.vue:58
+msgctxt "web/views/UserFormView"
+msgid "Preferences"
+msgstr "偏好设置"
+
+#: web/views/UserFormView.vue:61
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
 
-#: web/views/UserFormView.vue:88
-msgctxt "web/views/UserFormView"
-msgid "Related"
-msgstr "关联"
-
-#: web/views/UserFormView.vue:71
+#: web/views/UserFormView.vue:74
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UserFormView.vue:90
+#: web/views/UserFormView.vue:25 web/views/UserFormView.vue:49
 msgctxt "web/views/UserFormView"
 msgid "Roles"
 msgstr "角色"
 
-#: web/views/UserFormView.vue:66 web/views/UserFormView.vue:69
+#: web/views/UserFormView.vue:44
 msgctxt "web/views/UserFormView"
 msgid "Select Company"
 msgstr "选择公司"
 
-#: web/views/UserFormView.vue:91
+#: web/views/UserFormView.vue:50
 msgctxt "web/views/UserFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/UserFormView.vue:46
+#: web/views/UserFormView.vue:81
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:6 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:102 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
 
-#: web/views/UserFormView.vue:74
-msgctxt "web/views/UserFormView"
-msgid "System"
-msgstr "系统"
-
-#: web/views/UserFormView.vue:52
+#: web/views/UserFormView.vue:55
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -3988,12 +3998,40 @@ msgstr "未吊销"
 #~ msgstr "\"未吊销"
 
 #~ msgctxt "web/views/UserFormView"
+#~ msgid "Account"
+#~ msgstr "账户"
+
+#~ msgctxt "web/views/UserFormView"
 #~ msgid "Account Information"
 #~ msgstr "账户信息"
 
 #~ msgctxt "web/views/UserFormView"
+#~ msgid "Active Company and Enabled Companies follow the signed-in Switch Company control. They are shown read-only here."
+#~ msgstr "当前公司与启用的公司由已登录用户的「切换公司」控制。此处只读展示。"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Current session scope"
+#~ msgstr "当前会话范围"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Enabled Companies"
+#~ msgstr "启用的公司"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Related"
+#~ msgstr "关联"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Security"
+#~ msgstr "安全"
+
+#~ msgctxt "web/views/UserFormView"
 #~ msgid "Sessions"
 #~ msgstr "会话"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Tokens"

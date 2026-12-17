@@ -215,6 +215,7 @@ import {
   resetM2MPickerQueryState,
   unwrapListSelectionRecords,
 } from './manyToManyRelationHelpers';
+import { ensureRowDisplayName } from '@/web/web/components/view/formTitleLabel';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyField' });
 
@@ -509,7 +510,10 @@ async function confirmAdd() {
     const newIds = ids.map(String).filter((id: any) => !existIds.has(id));
     if (!newIds.length) return;
     const records = selected.filter(x => newIds.includes(String(x?.Id)));
-    for (const rec of records) insertItem(createRowKey({ ...(rec || {}) }) as any);
+    for (const rec of records) {
+      // Picker Search rows often omit SqlCompute DisplayName; fill from Name/Title for nested columns.
+      insertItem(createRowKey(ensureRowDisplayName({ ...(rec || {}) })) as any);
+    }
   } finally {
     dialogVisible.value = false;
     await nextTick();

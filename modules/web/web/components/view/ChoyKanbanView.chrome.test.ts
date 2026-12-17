@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { encodeForcedCondition, FORCED_QUERY_KEY } from '@/web/web/navigation/forcedConditionQuery';
 import { computed, h, nextTick, shallowRef } from 'vue';
+import * as VueRouter from 'vue-router';
 import { PageContextKey, type PageActionTarget } from '@/web/web/composables/usePageContext';
 import ChoyKanbanView from './ChoyKanbanView.vue';
 import type { ChoyKanbanCard, ChoyKanbanLane, ChoyKanbanMove } from './kanbanViewHelpers';
@@ -598,6 +600,62 @@ describe('ChoyKanbanView chrome', () => {
     const state = mounted.setupState() as { onRefresh: () => void };
     state.onRefresh();
     await flushPromises();
+    mounted.unmount();
+  });
+
+  test('mounts without vue-router and leaves forced condition unset', async () => {
+    const store = makeStore();
+    const mounted = mountApp(ChoyKanbanView as any, {
+      props: {
+        store,
+        lanes: twoLanes(),
+        autoBootstrap: false,
+        showHeader: false,
+        showActions: false,
+      },
+    });
+    await flushPromises();
+    expect(store.state.queryState.forcedCondition).toBeUndefined();
+    mounted.unmount();
+  });
+
+  test('adopts route query condition and refreshes when condition changes', async () => {
+    const cond = encodeForcedCondition(['UserId', '=', 'u1'] as any)!;
+    const { router, route } = (VueRouter as any).createFeStubRouter({
+      route: {
+        path: '/kanban',
+        fullPath: '/kanban',
+        query: { [FORCED_QUERY_KEY]: cond },
+      },
+    });
+    const store = makeStore();
+    const mounted = mountApp(ChoyKanbanView as any, {
+      props: {
+        store,
+        lanes: twoLanes(),
+        autoBootstrap: false,
+        showHeader: false,
+        showActions: false,
+      },
+      plugins: [router],
+    });
+    await flushPromises();
+    expect(store.state.queryState.forcedCondition).toEqual(['UserId', '=', 'u1']);
+
+    const state = mounted.setupState() as {
+      engine: {
+        controller: { vm: { hasAppliedOnce?: boolean } };
+        refresh: () => Promise<void>;
+      };
+    };
+    let refreshed = 0;
+    state.engine.refresh = async () => {
+      refreshed += 1;
+    };
+    state.engine.controller.vm.hasAppliedOnce = true;
+    route.query = { [FORCED_QUERY_KEY]: encodeForcedCondition(['UserId', '=', 'u2'] as any)! };
+    await flushPromises();
+    expect(refreshed).toBe(1);
     mounted.unmount();
   });
 

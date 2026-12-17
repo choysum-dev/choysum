@@ -18,6 +18,7 @@ SPDX-License-Identifier: Apache-2.0
       v-if="isUserAvatarFieldVisible(collaborationCaps)"
       prop="Avatar"
       :store="store"
+      empty-glyph="user"
       data-testid="user-list-avatar"
     />
     <ChoyVarcharField prop="Username" :store="store" />
