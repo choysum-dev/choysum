@@ -5,6 +5,7 @@ import { computed, watch, type ComputedRef } from 'vue';
 import { useRoute } from 'vue-router';
 import type { QueryCondition } from '@/core/service/api/query';
 import { decodeForcedCondition } from '@/web/web/navigation/forcedConditionQuery';
+import { stableStringify } from '@/web/web/query/planner';
 
 type QueryStateHost = {
   state?: { queryState?: Record<string, unknown> };
@@ -16,8 +17,10 @@ export type UseRouteForcedConditionResult = {
 };
 
 /**
- * Align a model store's queryState.forcedCondition with route.query.condition.
- * Clears the stored hard domain when the query key is missing (menu entry).
+ * Align a model store's queryState.forcedCondition with the effective hard domain.
+ * Clears the stored key when condition is undefined (menu entry).
+ * When the value changes, resets pagination offset so a later apply still page-resets
+ * even though the store baseline already matches the override.
  */
 export function syncStoreForcedCondition(
   store: QueryStateHost | null | undefined,
@@ -25,7 +28,21 @@ export function syncStoreForcedCondition(
 ): void {
   const qs = store?.state?.queryState;
   if (!qs || typeof qs !== 'object') return;
-  qs.forcedCondition = condition;
+  const prev = qs.forcedCondition;
+  const changed = stableStringify(prev) !== stableStringify(condition);
+  if (condition === undefined) {
+    delete qs.forcedCondition;
+  } else {
+    qs.forcedCondition = condition;
+  }
+  if (!changed) return;
+  const pagination = qs.pagination as { limit?: unknown; offset?: unknown } | undefined;
+  if (!pagination || typeof pagination !== 'object') return;
+  const offset = Number(pagination.offset);
+  if (!Number.isFinite(offset) || offset === 0) return;
+  const limitRaw = Number(pagination.limit);
+  const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 20;
+  qs.pagination = { ...pagination, limit, offset: 0 };
 }
 
 /**

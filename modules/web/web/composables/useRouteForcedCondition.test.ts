@@ -14,6 +14,24 @@ test('syncStoreForcedCondition writes and clears queryState.forcedCondition', ()
   expect(store.state.queryState.forcedCondition).toEqual(['UserId', '=', 'u1']);
   syncStoreForcedCondition(store, undefined);
   expect(store.state.queryState.forcedCondition).toBeUndefined();
+  expect(Object.prototype.hasOwnProperty.call(store.state.queryState, 'forcedCondition')).toBe(
+    false,
+  );
+});
+
+test('syncStoreForcedCondition resets pagination offset when condition changes', () => {
+  const store = {
+    state: {
+      queryState: {
+        forcedCondition: ['UserId', '=', 'a'] as any,
+        pagination: { limit: 40, offset: 80 },
+      },
+    },
+  };
+  syncStoreForcedCondition(store, ['UserId', '=', 'b'] as any);
+  expect(store.state.queryState.pagination).toEqual({ limit: 40, offset: 0 });
+  syncStoreForcedCondition(store, ['UserId', '=', 'b'] as any);
+  expect(store.state.queryState.pagination.offset).toBe(0);
 });
 
 test('resolveEffectiveForcedCondition prefers explicit prop including undefined clear', () => {

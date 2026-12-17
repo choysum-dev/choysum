@@ -1450,6 +1450,7 @@ watch(
 watch(
   effectiveForcedCondition,
   () => {
+    if (!firstApplied.value) return;
     const base = lastSearchPayload.value;
     controller
       .apply({

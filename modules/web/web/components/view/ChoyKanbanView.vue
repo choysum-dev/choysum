@@ -578,8 +578,8 @@ const engine = useChoyKanbanStoreEngine({
 watch(
   effectiveForcedCondition,
   () => {
-    if (!engine.controller.vm.hasAppliedOnce) return;
-    void engine.refresh().catch(() => {});
+    if (!engine.controller.vm.hasAppliedOnce && !engine.controller.vm.loading) return;
+    void engine.refresh().catch((e) => emitActionError('load', e));
   },
   { flush: 'post' },
 );

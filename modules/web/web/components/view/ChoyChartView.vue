@@ -681,16 +681,10 @@ watch(
   effectiveForcedCondition,
   (fc) => {
     syncStoreForcedCondition(store as any, Array.isArray(fc) ? (fc as any) : fc);
-  },
-  { immediate: true },
-);
-watch(
-  effectiveForcedCondition,
-  () => {
-    if (!controller.vm.hasAppliedOnce) return;
+    if (!controller.vm.hasAppliedOnce && !controller.vm.loading) return;
     void applyQuery().catch((error) => emitActionError('load', error));
   },
-  { flush: 'post' },
+  { immediate: true, flush: 'post' },
 );
 
 const canCreate = computed(() =>

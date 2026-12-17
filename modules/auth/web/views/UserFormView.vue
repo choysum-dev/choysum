@@ -335,6 +335,9 @@ async function refreshPasswordProvisionFlag(): Promise<void> {
     setPasswordUsername.value = '';
     return;
   }
+  // Drop previous record's flag/username before Browse so the CTA stays hidden mid-switch.
+  hasUsablePassword.value = null;
+  setPasswordUsername.value = '';
   try {
     const row = (await (store as any).Browse(id, ['Id', 'Username', 'HasUsablePassword'])) as
       | Partial<User>
