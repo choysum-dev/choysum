@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * TokenFormView: Identity stats open User detail and Session related list.
+ * TokenFormView: ChoyFormSheetHeader identity; stats open User detail and Session list.
  */
 
 import { h, nextTick, reactive } from 'vue';
@@ -12,6 +12,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,
@@ -60,6 +61,24 @@ function stubPassthrough(Comp: any) {
           { 'data-stub': Comp.name || 'Stub', ...attrs },
           slots.default?.(),
         );
+    },
+  });
+}
+
+function stubFormSheetHeader() {
+  stubSfc(ChoyFormSheetHeader as any, {
+    name: 'ChoyFormSheetHeader',
+    props: ['emphasizeTitle', 'class'],
+    setup(_: unknown, { slots }: any) {
+      return () =>
+        h('div', { 'data-stub': 'ChoyFormSheetHeader', 'data-testid': 'choy-form-sheet-header' }, [
+          slots.title
+            ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
+            : null,
+          slots.stats
+            ? h('div', { 'data-testid': 'choy-form-sheet-stats' }, slots.stats())
+            : null,
+        ]);
     },
   });
 }
@@ -119,6 +138,7 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
   let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubFormSheetHeader();
     stubSfc(ChoyStatInfo as any, {
       name: 'ChoyStatInfo',
       props: ['value', 'label', 'icon', 'disabled'],
@@ -155,6 +175,7 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
     await flushPromises();
 
     expect(mounted.q('[data-testid=token-form-identity]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
     expect(mounted.q('[data-testid=token-form-identity-stats]')).not.toBeNull();
 
     const setup = mounted.setupState() as {
@@ -191,6 +212,7 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
     mounted?.unmount();
     restoreSession();
     for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
     clearModelRouteIndex();
@@ -226,6 +248,7 @@ test('TokenFormView clears session count when record id changes', async () => {
   let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubFormSheetHeader();
     stubSfc(ChoyStatInfo as any, {
       name: 'ChoyStatInfo',
       props: ['value'],
@@ -281,6 +304,7 @@ test('TokenFormView clears session count when record id changes', async () => {
     mounted?.unmount();
     restoreSession();
     for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
@@ -305,6 +329,7 @@ test('TokenFormView clearSessionCountForRecordSwitch blanks count marker', async
   let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubFormSheetHeader();
     stubSfc(ChoyStatInfo as any, {
       name: 'ChoyStatInfo',
       props: ['value'],
@@ -348,6 +373,7 @@ test('TokenFormView clearSessionCountForRecordSwitch blanks count marker', async
   } finally {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }

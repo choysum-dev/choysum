@@ -14,39 +14,34 @@ SPDX-License-Identifier: Apache-2.0
   >
     <template #default="{ formData }">
       <div data-anchor="choy.form.sheet" class="min-h-full">
-        <!-- Untitled identity: 421 field grid + related stats (no avatar profile stack). -->
-        <ChoySection>
-          <div
-            class="token-form-identity flex flex-col gap-4 sm:flex-row sm:items-start"
-            data-testid="token-form-identity"
-          >
-            <div class="token-form-identity__fields order-2 min-w-0 w-full flex-1 sm:order-1">
-              <ChoyGrid>
-                <ChoyCol>
-                  <ChoyManyToOneField
-                    :store="store"
-                    prop="UserId"
-                    :search-view="UserListView"
-                    :search-view-title="_t('Select User')"
-                  />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoySelectionField :store="store" prop="TokenType" />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoyDatetimeField :store="store" prop="ExpiresAt" />
-                </ChoyCol>
-              </ChoyGrid>
-            </div>
-            <div
-              v-if="effectiveRecordId"
-              class="token-form-identity__stats order-1 w-full sm:order-2 sm:ms-auto sm:w-auto sm:shrink-0"
-              data-testid="token-form-identity-stats"
-            >
-              <ChoyStatBox>
+        <!-- Sheet chrome (outside ChoySection): Header owns row; fields in #title. -->
+        <div class="token-form-identity" data-testid="token-form-identity">
+          <ChoyFormSheetHeader :emphasize-title="false">
+            <template #title>
+              <div class="token-form-identity__fields min-w-0 w-full">
+                <ChoyGrid>
+                  <ChoyCol>
+                    <ChoyManyToOneField
+                      :store="store"
+                      prop="UserId"
+                      :search-view="UserListView"
+                      :search-view-title="_t('Select User')"
+                    />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoySelectionField :store="store" prop="TokenType" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
+                  </ChoyCol>
+                  <ChoyCol>
+                    <ChoyDatetimeField :store="store" prop="ExpiresAt" />
+                  </ChoyCol>
+                </ChoyGrid>
+              </div>
+            </template>
+            <template v-if="effectiveRecordId" #stats>
+              <ChoyStatBox data-testid="token-form-identity-stats">
                 <ChoyStatInfo
                   :value="userStatLabel(formData)"
                   :label="_t('User')"
@@ -66,9 +61,9 @@ SPDX-License-Identifier: Apache-2.0
                   @click="openSessionsList(formData)"
                 />
               </ChoyStatBox>
-            </div>
-          </div>
-        </ChoySection>
+            </template>
+          </ChoyFormSheetHeader>
+        </div>
 
         <ChoySection :title="_t('Details')">
           <ChoyGrid>
@@ -129,6 +124,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,
@@ -213,10 +209,3 @@ function openSessionsList(formData: Record<string, unknown> | undefined): void {
   });
 }
 </script>
-
-<style scoped>
-.token-form-identity__stats {
-  display: flex;
-  align-items: flex-start;
-}
-</style>

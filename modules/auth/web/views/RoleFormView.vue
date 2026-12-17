@@ -29,34 +29,6 @@ SPDX-License-Identifier: Apache-2.0
                 :badge="showBuiltInBadge ? _t('Built-in') : undefined"
               />
             </template>
-            <template v-if="existingRecordId" #stats>
-              <ChoyStatBox data-testid="role-form-identity-stats">
-                <ChoyStatInfo
-                  :store="store"
-                  prop="Users"
-                  :label="_t('Users')"
-                  :icon="User"
-                  data-testid="role-form-stat-users"
-                  @click="openUsersTab"
-                />
-                <ChoyStatInfo
-                  :store="store"
-                  prop="IncludedRoles"
-                  :label="_t('Included Roles')"
-                  :icon="GitBranch"
-                  data-testid="role-form-stat-included-roles"
-                  @click="openIncludedRolesTab"
-                />
-                <ChoyStatInfo
-                  :store="store"
-                  prop="RecordRules"
-                  :label="_t('Record Rules')"
-                  :icon="Settings"
-                  data-testid="role-form-stat-record-rules"
-                  @click="openRecordRules"
-                />
-              </ChoyStatBox>
-            </template>
           </ChoyFormSheetHeader>
         </div>
         <ChoySection>
@@ -331,7 +303,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { roleActions } from './role_actions';
 
-import { CircleHelp, GitBranch, Menu, Settings, User } from 'lucide-vue-next';
+import { CircleHelp, GitBranch, Menu, Settings } from 'lucide-vue-next';
 
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -339,7 +311,6 @@ import { useI18n } from 'vue-i18n';
 import {
   ChoyBooleanField,
   ChoyCollapsible,
-  ChoyStatBox,
   ChoySection,
   ChoyFormSheetHeader,
   ChoyCol,
@@ -349,7 +320,6 @@ import {
   ChoyManyToManyField,
   ChoyOneToManyField,
   ChoySelectionField,
-  ChoyStatInfo,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
@@ -522,7 +492,7 @@ const defaultRecordRule: Record<string, any> = { Kind: 'grant' };
 /** New MethodAccess rows default to allow (deny is an explicit brake). */
 const defaultMethodAccess: Record<string, any> = { Mode: 'allow' };
 
-const activeTab = ref('users');
+const activeTab = ref('ui_permissions');
 const advancedPanels = ref('');
 
 /** Empty-tree / data-rule bypass banner for the UI Resource Access tab. */
@@ -544,20 +514,6 @@ function toggleAdvancedPanel(name: string) {
   advancedPanels.value = advancedPanels.value === name ? '' : name;
 }
 
-/** Identity stats switch Related tabs (assignments are edited on this form). */
-function openUsersTab() {
-  activeTab.value = 'users';
-}
-
-function openIncludedRolesTab() {
-  activeTab.value = 'included_roles';
-}
-
-function openRecordRules() {
-  activeTab.value = 'advanced';
-  advancedPanels.value = 'record_rules';
-}
-
 function openDataRulesTab() {
   activeTab.value = 'advanced';
   advancedPanels.value = '';
@@ -571,9 +527,6 @@ defineExpose({
   inspectedRequires,
   activeTab,
   advancedPanels,
-  openUsersTab,
-  openIncludedRolesTab,
-  openRecordRules,
   openDataRulesTab,
   toggleAdvancedPanel,
   onAdvancedOpen,

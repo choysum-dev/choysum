@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * RoleFormView: Identity hosts stats; UI Access empty/bypass banners.
+ * RoleFormView: Identity chrome (Name + Built-in badge); UI Access empty/bypass banners.
  */
 
 import { h } from 'vue';
@@ -23,8 +23,6 @@ import {
   ChoyFormSheetHeader,
   ChoySection,
   ChoySelectionField,
-  ChoyStatBox,
-  ChoyStatInfo,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
@@ -64,7 +62,6 @@ const stubTargets = [
   ChoyManyToManyIdsTreeField,
   ChoyCollapsible,
   ChoySection,
-  ChoyStatBox,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
@@ -124,7 +121,7 @@ function baseStore() {
   };
 }
 
-test('RoleFormView identity hosts stats; clicks switch Related tabs', async () => {
+test('RoleFormView identity shows Name and Built-in badge; default tab is UI Access', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -152,19 +149,6 @@ test('RoleFormView identity hosts stats; clicks switch Related tabs', async () =
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubVarcharField();
     stubFormSheetHeader();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['store', 'prop', 'label', 'icon'],
-      setup(_props: any, { emit, attrs }: any) {
-        return () =>
-          h('button', {
-            type: 'button',
-            'data-stub': 'ChoyStatInfo',
-            'data-testid': attrs['data-testid'],
-            onClick: () => emit('click'),
-          });
-      },
-    });
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
@@ -186,28 +170,15 @@ test('RoleFormView identity hosts stats; clicks switch Related tabs', async () =
     expect(mounted.q('[data-testid=choy-form-sheet-title]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-field-badge]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-field-badge]')?.textContent || '').toContain('Built-in');
-    expect(mounted.q('[data-testid=role-form-identity-stats]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-form-stat-users]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-form-stat-included-roles]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-form-stat-record-rules]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-identity-stats]')).toBeNull();
 
     const setup = mounted.setupState() as {
       activeTab: string | { value: string };
-      advancedPanels: string | { value: string };
       showBuiltInBadge: boolean | { value: boolean };
     };
-    expect(unwrapSetup(setup.activeTab)).toBe('users');
+    expect(unwrapSetup(setup.activeTab)).toBe('ui_permissions');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(true);
-
-    mounted.q('[data-testid=role-form-stat-included-roles]')!.dispatchEvent(new Event('click'));
-    expect(unwrapSetup(setup.activeTab)).toBe('included_roles');
-
-    mounted.q('[data-testid=role-form-stat-record-rules]')!.dispatchEvent(new Event('click'));
-    expect(unwrapSetup(setup.activeTab)).toBe('advanced');
-    expect(unwrapSetup(setup.advancedPanels)).toBe('record_rules');
-
-    mounted.q('[data-testid=role-form-stat-users]')!.dispatchEvent(new Event('click'));
-    expect(unwrapSetup(setup.activeTab)).toBe('users');
 
     mounted.unmount();
     mounted = null;
@@ -216,7 +187,6 @@ test('RoleFormView identity hosts stats; clicks switch Related tabs', async () =
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
     restoreSfc(ChoyFormSheetHeader as any);
-    restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
 });
@@ -245,13 +215,6 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubVarcharField();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['store', 'prop', 'label', 'icon'],
-      setup(_props: any, { attrs }: any) {
-        return () => h('span', { 'data-testid': attrs['data-testid'] });
-      },
-    });
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
@@ -282,7 +245,6 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
-    restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
 });
@@ -311,13 +273,6 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubVarcharField();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['store', 'prop', 'label', 'icon'],
-      setup(_props: any, { attrs }: any) {
-        return () => h('span', { 'data-testid': attrs['data-testid'] });
-      },
-    });
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
@@ -351,7 +306,6 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
-    restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
 });
@@ -380,13 +334,6 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubVarcharField();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['store', 'prop', 'label', 'icon'],
-      setup(_props: any, { attrs }: any) {
-        return () => h('span', { 'data-testid': attrs['data-testid'] });
-      },
-    });
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
@@ -419,7 +366,6 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
-    restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
 });

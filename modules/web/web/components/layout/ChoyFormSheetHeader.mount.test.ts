@@ -57,4 +57,29 @@ describe('ChoyFormSheetHeader mount', () => {
 
     mounted.unmount();
   });
+
+  test('emphasizeTitle defaults true and can be disabled', async () => {
+    const hero = mountApp(ChoyFormSheetHeader as any, {
+      slots: {
+        title: () => h('div', { 'data-testid': 'hero-title' }, 'Hero'),
+      },
+    });
+    await flushPromises();
+    expect(hero.q('[data-testid=choy-form-sheet-title]')?.getAttribute('data-emphasize')).toBe(
+      'true',
+    );
+    hero.unmount();
+
+    const plain = mountApp(ChoyFormSheetHeader as any, {
+      props: { emphasizeTitle: false },
+      slots: {
+        title: () => h('div', { 'data-testid': 'plain-title' }, 'Plain'),
+      },
+    });
+    await flushPromises();
+    expect(plain.q('[data-testid=choy-form-sheet-title]')?.getAttribute('data-emphasize')).toBe(
+      'false',
+    );
+    plain.unmount();
+  });
 });

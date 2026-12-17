@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 <!--
   Optional Form sheet chrome (sibling of ChoySection, not nested in one):
-  editable primary title (left) + related stats (right).
-  Action-bar titleProp remains navigation chrome; #title is the business field.
+  #title (left) + related #stats (right).
+  Action-bar titleProp remains navigation chrome; #title hosts the business identity.
 -->
 <template>
   <div
@@ -18,6 +18,7 @@ SPDX-License-Identifier: Apache-2.0
       v-if="$slots.title"
       data-slot="choy-form-sheet-title"
       data-testid="choy-form-sheet-title"
+      :data-emphasize="props.emphasizeTitle ? 'true' : 'false'"
       class="choy-form-sheet-title order-2 min-w-0 w-full flex-1 sm:order-1"
     >
       <slot name="title" />
@@ -39,11 +40,16 @@ import { cn, type ClassValue } from '../../lib/utils';
 defineOptions({ name: 'ChoyFormSheetHeader' });
 
 /**
- * Sheet header row for Form identity: #title (primary editable label) and optional #stats.
+ * Sheet header row for Form identity: #title (left) and optional #stats.
+ * emphasizeTitle enlarges hide-label title fields (Role Name); set false for compact stacks (User).
  */
-const props = defineProps<{
-  class?: ClassValue;
-}>();
+const props = withDefaults(
+  defineProps<{
+    class?: ClassValue;
+    emphasizeTitle?: boolean;
+  }>(),
+  { emphasizeTitle: true },
+);
 
 defineSlots<{
   title?(): any;
@@ -53,15 +59,15 @@ defineSlots<{
 
 <style scoped>
 /*
-  Title slot hosts a hide-label field: enlarge display + edit chrome like Odoo sheet name.
+  Hero title (default): enlarge display + edit chrome like Odoo sheet name.
   Width comes from ChoyFieldBase fitWidth on the title field — not from this header.
 */
-.choy-form-sheet-title :deep([data-slot='field'].choy-field-base) {
+.choy-form-sheet-title[data-emphasize='true'] :deep([data-slot='field'].choy-field-base) {
   gap: 0;
 }
 
-.choy-form-sheet-title :deep(.choy-field-display-text),
-.choy-form-sheet-title :deep(.choy-varchar-display) {
+.choy-form-sheet-title[data-emphasize='true'] :deep(.choy-field-display-text),
+.choy-form-sheet-title[data-emphasize='true'] :deep(.choy-varchar-display) {
   font-size: 1.5rem;
   line-height: 1.3;
   font-weight: 600;
@@ -71,9 +77,9 @@ defineSlots<{
   max-width: none;
 }
 
-.choy-form-sheet-title :deep(.choy-varchar-input-wrap),
-.choy-form-sheet-title :deep(input),
-.choy-form-sheet-title :deep([data-slot='input']) {
+.choy-form-sheet-title[data-emphasize='true'] :deep(.choy-varchar-input-wrap),
+.choy-form-sheet-title[data-emphasize='true'] :deep(input),
+.choy-form-sheet-title[data-emphasize='true'] :deep([data-slot='input']) {
   height: auto;
   min-height: 2.25rem;
   font-size: 1.5rem;
