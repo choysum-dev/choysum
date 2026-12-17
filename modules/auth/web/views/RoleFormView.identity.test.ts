@@ -121,7 +121,7 @@ function baseStore() {
   };
 }
 
-test('RoleFormView identity shows Name and Built-in badge; default tab is UI Access', async () => {
+test('RoleFormView identity shows Name and Built-in badge; default tab is Users', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -177,7 +177,7 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is UI Acc
       activeTab: string | { value: string };
       showBuiltInBadge: boolean | { value: boolean };
     };
-    expect(unwrapSetup(setup.activeTab)).toBe('ui_permissions');
+    expect(unwrapSetup(setup.activeTab)).toBe('users');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(true);
 
     mounted.unmount();

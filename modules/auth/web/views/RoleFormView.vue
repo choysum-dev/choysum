@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyGrid>
         </ChoySection>
 
-        <ChoySection :title="_t('Related')">
+        <ChoySection>
           <ChoyTabs v-model="activeTab">
             <ChoyTab :label="_t('Users')" value="users">
               <ChoyManyToManyField
@@ -64,6 +64,113 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyVarcharField :store="store" prop="Users.Username" />
                 <ChoyVarcharField :store="store" prop="Users.FullName" />
               </ChoyManyToManyField>
+            </ChoyTab>
+            <ChoyTab :label="_t('Included Roles')" value="included_roles">
+              <ChoyManyToManyField
+                :store="store"
+                prop="IncludedRoles"
+                label=""
+                :search-list="RoleListView"
+                :search-view-title="_t('Select Role')"
+              >
+                <ChoyVarcharField :store="store" prop="IncludedRoles.Name" />
+                <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
+              </ChoyManyToManyField>
+            </ChoyTab>
+            <ChoyTab :label="_t('Data rules')" value="advanced">
+              <p class="mb-3 text-sm leading-relaxed text-foreground/70">
+                {{
+                  _t(
+                    'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access.'
+                  )
+                }}
+              </p>
+              <div class="rfv-advanced mt-1 space-y-2">
+                <ChoyCollapsible
+                  class="rounded-md border border-border px-3 py-1"
+                  :title="_t('Record Rules')"
+                  :open="advancedPanels === 'record_rules'"
+                  @update:open="(open: boolean) => onAdvancedOpen('record_rules', open)"
+                >
+                  <div
+                    class="mb-2.5 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                    role="alert"
+                  >
+                    <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
+                    <p class="mt-1 text-foreground/80">
+                      {{
+                        _t(
+                          'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience.'
+                        )
+                      }}
+                    </p>
+                  </div>
+                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                    {{ _t('Without a matching grant, records are invisible or not writable (deny-default).') }}
+                  </p>
+                  <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
+                    <ChoySelectionField :store="store" prop="RecordRules.Kind" />
+                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
+                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
+                    <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
+                    <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
+                    <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
+                    <ChoyBooleanField :store="store" prop="RecordRules.PermCreate" />
+                    <ChoyBooleanField :store="store" prop="RecordRules.PermDelete" />
+                  </ChoyOneToManyField>
+                </ChoyCollapsible>
+
+                <ChoyCollapsible
+                  class="rounded-md border border-border px-3 py-1"
+                  :title="_t('Field Rules')"
+                  :open="advancedPanels === 'field_rules'"
+                  @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
+                >
+                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                    {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
+                  </p>
+                  <ChoyOneToManyField :store="store" prop="FieldRules" label="">
+                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
+                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
+                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
+                    <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
+                    <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
+                  </ChoyOneToManyField>
+                </ChoyCollapsible>
+
+                <ChoyCollapsible
+                  class="rounded-md border border-border px-3 py-1"
+                  :title="_t('Method Access')"
+                  :open="advancedPanels === 'method_accesses'"
+                  @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
+                >
+                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                    {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
+                  </p>
+                  <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
+                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
+                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
+                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
+                    <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
+                  </ChoyOneToManyField>
+                </ChoyCollapsible>
+
+                <ChoyCollapsible
+                  class="rounded-md border border-border px-3 py-1"
+                  :title="_t('UI Resource Details (manual bypass)')"
+                  :open="advancedPanels === 'ui_resources'"
+                  @update:open="(open: boolean) => onAdvancedOpen('ui_resources', open)"
+                >
+                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+                    {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
+                  </p>
+                  <ChoyOneToManyField :store="store" prop="UiResources" label="">
+                    <ChoySelectionField :store="store" prop="UiResources.Mode" />
+                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
+                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
+                  </ChoyOneToManyField>
+                </ChoyCollapsible>
+              </div>
             </ChoyTab>
             <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
               <div
@@ -179,114 +286,6 @@ SPDX-License-Identifier: Apache-2.0
                 <p v-else class="rfv-ui-requires__empty m-0 text-[13px] text-foreground/70">
                   {{ _t('No Requires on this resource — granting it does not derive Method access.') }}
                 </p>
-              </div>
-            </ChoyTab>
-            <ChoyTab :label="_t('Included Roles')" value="included_roles">
-              <ChoyManyToManyField
-                :store="store"
-                prop="IncludedRoles"
-                label=""
-                :search-list="RoleListView"
-                :search-view-title="_t('Select Role')"
-              >
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Name" />
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
-              </ChoyManyToManyField>
-            </ChoyTab>
-
-            <ChoyTab :label="_t('Data rules')" value="advanced">
-              <p class="mb-3 text-sm leading-relaxed text-foreground/70">
-                {{
-                  _t(
-                    'Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access.'
-                  )
-                }}
-              </p>
-              <div class="rfv-advanced mt-1 space-y-2">
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Record Rules')"
-                  :open="advancedPanels === 'record_rules'"
-                  @update:open="(open: boolean) => onAdvancedOpen('record_rules', open)"
-                >
-                  <div
-                    class="mb-2.5 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-                    role="alert"
-                  >
-                    <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
-                    <p class="mt-1 text-foreground/80">
-                      {{
-                        _t(
-                          'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience.'
-                        )
-                      }}
-                    </p>
-                  </div>
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Without a matching grant, records are invisible or not writable (deny-default).') }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
-                    <ChoySelectionField :store="store" prop="RecordRules.Kind" />
-                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="RecordRules.MetaModelId" />
-                    <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermCreate" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermDelete" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Field Rules')"
-                  :open="advancedPanels === 'field_rules'"
-                  @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes.') }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="FieldRules" label="">
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaModelId" />
-                    <ChoyManyToOneIdField :store="store" prop="FieldRules.MetaFieldId" />
-                    <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
-                    <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Method Access')"
-                  :open="advancedPanels === 'method_accesses'"
-                  @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake.') }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaModelId" />
-                    <ChoyManyToOneIdField :store="store" prop="MethodAccesses.MetaServiceId" />
-                    <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('UI Resource Details (manual bypass)')"
-                  :open="advancedPanels === 'ui_resources'"
-                  @update:open="(open: boolean) => onAdvancedOpen('ui_resources', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="UiResources" label="">
-                    <ChoySelectionField :store="store" prop="UiResources.Mode" />
-                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaApplicationId" />
-                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
               </div>
             </ChoyTab>
           </ChoyTabs>
@@ -492,7 +491,7 @@ const defaultRecordRule: Record<string, any> = { Kind: 'grant' };
 /** New MethodAccess rows default to allow (deny is an explicit brake). */
 const defaultMethodAccess: Record<string, any> = { Mode: 'allow' };
 
-const activeTab = ref('ui_permissions');
+const activeTab = ref('users');
 const advancedPanels = ref('');
 
 /** Empty-tree / data-rule bypass banner for the UI Resource Access tab. */
