@@ -5,7 +5,7 @@
  * TokenFormView: Identity stats open User detail and Session related list.
  */
 
-import { h } from 'vue';
+import { h, nextTick, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
@@ -194,5 +194,91 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
     clearModelRouteIndex();
+  }
+});
+
+test('TokenFormView clears session count when record id changes', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const store = {
+    modelName: 'auth.Token',
+    storeId: 'token-form-record-switch',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const restoreSession = replaceStoreFactory('auth.Session', () => ({
+    Count: async () => 4,
+  }));
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/tokens/t1',
+      params: { id: 't1' },
+      meta: { model: 'auth.Token', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubSfc(ChoyStatInfo as any, {
+      name: 'ChoyStatInfo',
+      props: ['value'],
+      setup: () => () => null,
+    });
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { TokenId: 'jti-1' },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    const props = reactive({ store, recordId: 't1' });
+    mounted = mountApp(TokenFormView as any, {
+      props,
+      reactiveProps: true,
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as {
+      refreshSessionCount: (tokenId: string) => Promise<void>;
+      sessionCount: number | string | { value: number | string };
+      sessionCountForTokenId: string | { value: string };
+    };
+    await setup.refreshSessionCount('jti-1');
+    await flushPromises();
+
+    props.recordId = 't2';
+    await nextTick();
+
+    const countVal =
+      typeof setup.sessionCount === 'object' && setup.sessionCount != null && 'value' in setup.sessionCount
+        ? (setup.sessionCount as { value: number | string }).value
+        : setup.sessionCount;
+    const forId =
+      typeof setup.sessionCountForTokenId === 'object' &&
+      setup.sessionCountForTokenId != null &&
+      'value' in setup.sessionCountForTokenId
+        ? (setup.sessionCountForTokenId as { value: string }).value
+        : setup.sessionCountForTokenId;
+    expect(countVal).toBe('');
+    expect(forId).toBe('');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSession();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyStatInfo as any);
+    restoreSfc(ChoyFormView as any);
   }
 });
