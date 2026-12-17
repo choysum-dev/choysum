@@ -34,6 +34,9 @@ SPDX-License-Identifier: Apache-2.0
           :submit-handler="onPreferencesSubmit"
           :cancel-handler="cancelHandler"
           @surface-cancel="cancelHandler"
+          @action-error="onFormActionError"
+          @load-success="onFormLoadSuccess"
+          @refresh-success="onFormLoadSuccess"
         >
           <template #default="{ formData, loading }">
             <SelfProfileDraftSeeder
@@ -49,6 +52,37 @@ SPDX-License-Identifier: Apache-2.0
               :active="visible && !saving"
               @apply="onThemeDraftApply"
             />
+
+            <div
+              v-if="loadErrorMessage"
+              class="choy-preferences-dialog__load-error mb-2 flex shrink-0 items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              role="alert"
+              data-testid="preferences-load-error"
+            >
+              <p class="min-w-0 flex-1">{{ loadErrorMessage }}</p>
+              <div class="flex shrink-0 items-center gap-1">
+                <ChoyButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="preferences-load-retry"
+                  :disabled="saving || loading"
+                  @click="onLoadRetry"
+                >
+                  {{ _t('Retry') }}
+                </ChoyButton>
+                <ChoyButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="preferences-load-error-dismiss"
+                  :disabled="saving"
+                  @click="clearLoadError"
+                >
+                  {{ _t('Close') }}
+                </ChoyButton>
+              </div>
+            </div>
 
             <!-- Compact identity chrome: First/Last order follows active Language.PersonNameFormat. -->
             <div class="choy-preferences-dialog__profile flex shrink-0 items-start gap-3">
@@ -299,6 +333,38 @@ const visible = computed({
 
 const formViewRef = ref<ChoyFormDialogViewApi | null>(null);
 const saving = ref(false);
+/** Soft-fail load/refresh message shown as an in-dialog banner (edit mode has no BusyHost surface). */
+const loadErrorMessage = ref('');
+
+function clearLoadError(): void {
+  loadErrorMessage.value = '';
+}
+
+function onFormLoadSuccess(): void {
+  clearLoadError();
+}
+
+function onFormActionError(payload: {
+  action: 'load' | 'create' | 'update' | 'delete' | 'refresh';
+  error: Error;
+}): void {
+  if (payload.action !== 'load' && payload.action !== 'refresh') return;
+  const message =
+    (payload.error && String(payload.error.message || '').trim()) ||
+    _t('Failed to load preferences');
+  loadErrorMessage.value = message;
+  ChoyMessage.error(message);
+}
+
+async function onLoadRetry(): Promise<void> {
+  const api = formViewRef.value as ChoyFormDialogViewApi & { refresh?: () => Promise<unknown> };
+  if (!api?.refresh) return;
+  try {
+    await api.refresh();
+  } catch (err) {
+    onFormActionError({ action: 'refresh', error: err as Error });
+  }
+}
 
 const {
   embeddedFormChrome,
@@ -413,6 +479,7 @@ function restoreOpeningThemeIfNeeded(): void {
 async function openAndLoad() {
   const gen = ++openGeneration;
   activeTab.value = 'general';
+  clearLoadError();
   // Capture shell appearance before any await so early dismiss restores correctly.
   const local = readChoyThemePreference();
   openedTheme = resolveThemeMode(local.theme);

@@ -279,4 +279,56 @@ describe('PreferencesDialog helpers / submit / security', () => {
     expect(unwrapRef(ss.saving)).toBe(false);
     m.unmount();
   });
+
+  test('load action-error toasts and banner state; Retry calls refresh', async () => {
+    const { m } = mountPrefs();
+    await flushPromises();
+    await nextTick();
+    const ss = m.setupState() as PrefSetup & {
+      onFormActionError: (p: { action: string; error: Error }) => void;
+      onFormLoadSuccess: () => void;
+      onLoadRetry: () => Promise<void>;
+      clearLoadError: () => void;
+      loadErrorMessage: string | { value: string };
+      formViewRef: { refresh?: () => Promise<unknown> } | null;
+    };
+
+    ss.onFormActionError({ action: 'update', error: new Error('save noise') });
+    expect(unwrapRef(ss.loadErrorMessage)).toBe('');
+    expect(messageErrors.some(s => /save noise/i.test(s))).toBe(false);
+
+    ss.onFormActionError({ action: 'load', error: new Error('browse offline') });
+    await nextTick();
+    expect(unwrapRef(ss.loadErrorMessage)).toContain('browse offline');
+    expect(messageErrors.some(s => /browse offline/i.test(s))).toBe(true);
+
+    const refresh = fnRecorder(async () => undefined);
+    // setupState is proxyRefs — assign the API object, not `{ value: … }`.
+    ss.formViewRef = { refresh } as any;
+    await ss.onLoadRetry();
+    expect(refresh.calls.length).toBe(1);
+
+    const refreshReject = fnRecorder(async () => {
+      throw new Error('refresh blew up');
+    });
+    ss.formViewRef = { refresh: refreshReject } as any;
+    ss.clearLoadError();
+    await ss.onLoadRetry();
+    expect(refreshReject.calls.length).toBe(1);
+    expect(unwrapRef(ss.loadErrorMessage)).toContain('refresh blew up');
+
+    ss.onFormLoadSuccess();
+    await nextTick();
+    expect(unwrapRef(ss.loadErrorMessage)).toBe('');
+
+    ss.onFormActionError({ action: 'load', error: new Error('browse offline again') });
+    ss.clearLoadError();
+    expect(unwrapRef(ss.loadErrorMessage)).toBe('');
+    ss.onFormActionError({ action: 'refresh', error: new Error('refresh failed') });
+    expect(unwrapRef(ss.loadErrorMessage)).toContain('refresh failed');
+    ss.onFormLoadSuccess();
+    expect(unwrapRef(ss.loadErrorMessage)).toBe('');
+
+    m.unmount();
+  });
 });
