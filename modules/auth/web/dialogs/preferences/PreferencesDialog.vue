@@ -361,8 +361,8 @@ async function onLoadRetry(): Promise<void> {
   if (!api?.refresh) return;
   try {
     await api.refresh();
-  } catch {
-    // refresh emits action-error; banner/toast already updated there.
+  } catch (err) {
+    onFormActionError({ action: 'refresh', error: err as Error });
   }
 }
 

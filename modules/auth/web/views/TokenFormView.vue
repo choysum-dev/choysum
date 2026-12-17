@@ -107,7 +107,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Monitor, User } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
@@ -171,6 +171,11 @@ const sessionCountSeqTracker = {
   bump: () => ++sessionCountSeq,
   isLatest: (seq: number) => seq === sessionCountSeq,
 };
+
+watch(effectiveRecordId, () => {
+  sessionCountForTokenId.value = '';
+  sessionCount.value = '';
+});
 
 async function refreshSessionCount(tokenId: string): Promise<void> {
   await refreshTokenSessionCount(

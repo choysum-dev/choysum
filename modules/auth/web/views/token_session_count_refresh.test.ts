@@ -50,6 +50,18 @@ test('refreshTokenSessionCount applies count and blanks when switching token', a
   expect(mutable.sessionCount.value).toBe(0);
 });
 
+test('refreshTokenSessionCount does not pin token id on non-finite count', async () => {
+  const mutable = makeMutable();
+  const seq = makeSeq();
+  await refreshTokenSessionCount('tok-a', mutable, seq, async () => Number.NaN);
+  expect(mutable.sessionCount.value).toBe('');
+  expect(mutable.sessionCountForTokenId.value).toBe('');
+
+  await refreshTokenSessionCount('tok-a', mutable, seq, async () => 1);
+  expect(mutable.sessionCountForTokenId.value).toBe('tok-a');
+  expect(mutable.sessionCount.value).toBe(1);
+});
+
 test('refreshTokenSessionCount ignores stale responses', async () => {
   const mutable = makeMutable();
   let latest = 0;

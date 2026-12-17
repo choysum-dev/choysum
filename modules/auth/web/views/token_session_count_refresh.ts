@@ -31,6 +31,10 @@ export async function refreshTokenSessionCount(
   try {
     const n = Number(await countSessions(tokenId));
     if (!seq.isLatest(requestSeq)) return;
+    if (!Number.isFinite(n)) {
+      mutable.sessionCount.value = '';
+      return;
+    }
     mutable.sessionCountForTokenId.value = tokenId;
     mutable.sessionCount.value = sessionCountStatValue(n);
   } catch {

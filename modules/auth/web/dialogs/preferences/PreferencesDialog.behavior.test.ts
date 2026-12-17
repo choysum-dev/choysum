@@ -308,6 +308,15 @@ describe('PreferencesDialog helpers / submit / security', () => {
     await ss.onLoadRetry();
     expect(refresh.calls.length).toBe(1);
 
+    const refreshReject = fnRecorder(async () => {
+      throw new Error('refresh blew up');
+    });
+    ss.formViewRef = { refresh: refreshReject } as any;
+    ss.clearLoadError();
+    await ss.onLoadRetry();
+    expect(refreshReject.calls.length).toBe(1);
+    expect(unwrapRef(ss.loadErrorMessage)).toContain('refresh blew up');
+
     ss.onFormLoadSuccess();
     await nextTick();
     expect(unwrapRef(ss.loadErrorMessage)).toBe('');
