@@ -10,3 +10,12 @@ export function accessTokenSessionCountCondition(tokenId: string): readonly ['Ac
 export function sessionCountStatValue(count: number): number | string {
   return Number.isFinite(count) ? count : '';
 }
+
+/** Blank the stat before fetching when switching to a different token JTI. */
+export function shouldBlankSessionCountBeforeFetch(
+  requestedTokenId: string,
+  displayedForTokenId: string,
+): boolean {
+  if (!requestedTokenId) return false;
+  return requestedTokenId !== displayedForTokenId;
+}

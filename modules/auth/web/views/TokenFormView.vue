@@ -124,6 +124,7 @@ import { createModelStore } from '@/web/web/stores/registry';
 import {
   accessTokenSessionCountCondition,
   sessionCountStatValue,
+  shouldBlankSessionCountBeforeFetch,
 } from './token_form_stats';
 import {
   ChoyBooleanField,
@@ -197,7 +198,7 @@ async function refreshSessionCount(tokenId: string): Promise<void> {
     sessionCountForTokenId.value = '';
     return;
   }
-  if (tokenId !== sessionCountForTokenId.value) {
+  if (shouldBlankSessionCountBeforeFetch(tokenId, sessionCountForTokenId.value)) {
     sessionCount.value = '';
   }
   try {
