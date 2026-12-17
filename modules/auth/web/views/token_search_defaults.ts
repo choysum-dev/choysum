@@ -53,6 +53,16 @@ export type EnsureTokenDefaultFiltersOptions = {
   tokenIdPinnedEntry?: boolean;
 };
 
+function deselectNotRevokedInDefaultFilters(qs: TokenQueryState): void {
+  if (!Array.isArray(qs.defaultFilters)) return;
+  qs.defaultFilters = qs.defaultFilters.map(filter => {
+    if (filter && isNotRevokedFilterQuery(filter.query)) {
+      return { ...filter, selected: false };
+    }
+    return filter;
+  });
+}
+
 export function stripNotRevokedFromAppliedFilters(qs: TokenQueryState): void {
   const applied = qs.appliedFilters;
   if (!Array.isArray(applied) || applied.length === 0) return;
@@ -168,6 +178,8 @@ export function ensureTokenDefaultFilters(
 
   if (opts?.tokenIdPinnedEntry) {
     stripNotRevokedFromAppliedFilters(qs);
+    deselectNotRevokedInDefaultFilters(qs);
+    qs.appliedFilters = Array.isArray(qs.appliedFilters) ? qs.appliedFilters : [];
     return;
   }
 

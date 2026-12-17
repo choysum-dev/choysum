@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { encodeForcedCondition, FORCED_QUERY_KEY } from '@/web/web/navigation/forcedConditionQuery';
+import { computeInitialAppliedFilters } from '@/web/web/query/utils/search/initialQueryState';
 import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue';
 import * as VueRouter from 'vue-router';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
@@ -65,6 +66,14 @@ test('ensureTokenDefaultFilters tokenId pin strips stale Not Revoked from applie
   };
   ensureTokenDefaultFilters(store, _t, { tokenIdPinnedEntry: true });
   expect(appliedIncludesNotRevoked(store.state.queryState)).toBe(false);
+  const initial = computeInitialAppliedFilters({
+    qs: store.state.queryState,
+    mounted: false,
+    initialEmit: true,
+    defaultFilters: store.state.queryState.defaultFilters,
+  });
+  expect(appliedIncludesNotRevoked({ appliedFilters: initial })).toBe(false);
+  expect(store.state.queryState.defaultFilters[0].selected).toBe(false);
 });
 
 test('stripNotRevokedFromAppliedFilters removes only Revoked=false groups', () => {
