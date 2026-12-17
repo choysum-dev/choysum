@@ -133,6 +133,7 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
       setup(_: unknown, { slots, attrs }: any) {
         // Fire change so session Count refresh runs (stub store has no Count path).
         queueMicrotask(() => {
+          attrs.onLoadSuccess?.({ record: formData });
           attrs.onChange?.({ formData });
         });
         return () =>
@@ -150,6 +151,16 @@ test('TokenFormView identity hosts stats; opens user and sessions related nav', 
 
     expect(mounted.q('[data-testid=token-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=token-form-identity-stats]')).not.toBeNull();
+
+    const setup = mounted.setupState() as {
+      onFormLoadSuccess: (p: { record: Record<string, unknown> | null }) => void;
+      openUserRecord: (fd: Record<string, unknown> | undefined) => void;
+      openSessionsList: (fd: Record<string, unknown> | undefined) => void;
+    };
+    setup.onFormLoadSuccess({ record: null });
+    setup.openUserRecord({ UserId: true });
+    setup.openSessionsList({});
+    await flushPromises();
 
     mounted.q('[data-testid=token-form-stat-user]')!.dispatchEvent(new Event('click'));
     mounted.q('[data-testid=token-form-stat-sessions]')!.dispatchEvent(new Event('click'));

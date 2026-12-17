@@ -122,10 +122,13 @@ import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollectio
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { createModelStore } from '@/web/web/stores/registry';
 import {
-  accessTokenSessionCountCondition,
-  sessionCountStatValue,
-  shouldBlankSessionCountBeforeFetch,
-} from './token_form_stats';
+  fieldText,
+  relationId,
+  tokenJtiFromForm,
+  userStatLabel,
+} from './auth_form_identity_helpers';
+import { accessTokenSessionCountCondition } from './token_form_stats';
+import { refreshTokenSessionCount } from './token_session_count_refresh';
 import {
   ChoyBooleanField,
   ChoyCol,
@@ -164,57 +167,23 @@ const sessionCount = ref<number | string>('');
 const sessionCountForTokenId = ref('');
 let sessionCountSeq = 0;
 
-function fieldText(value: unknown): string {
-  return value == null ? '' : String(value).trim();
-}
-
-function relationId(value: unknown): string {
-  if (value == null) return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
-  if (typeof value === 'object') {
-    return String((value as { Id?: unknown }).Id ?? '').trim();
-  }
-  return '';
-}
-
-function userStatLabel(formData: Record<string, unknown> | undefined): string {
-  const raw = formData?.UserId;
-  if (raw != null && typeof raw === 'object') {
-    const row = raw as { Username?: unknown; DisplayName?: unknown };
-    const label = fieldText(row.Username) || fieldText(row.DisplayName);
-    if (label) return label;
-  }
-  return relationId(raw);
-}
-
-function tokenJtiFromForm(formData: Record<string, unknown> | undefined): string {
-  return fieldText(formData?.TokenId);
-}
+const sessionCountSeqTracker = {
+  bump: () => ++sessionCountSeq,
+  isLatest: (seq: number) => seq === sessionCountSeq,
+};
 
 async function refreshSessionCount(tokenId: string): Promise<void> {
-  const seq = ++sessionCountSeq;
-  if (!tokenId) {
-    sessionCount.value = '';
-    sessionCountForTokenId.value = '';
-    return;
-  }
-  if (shouldBlankSessionCountBeforeFetch(tokenId, sessionCountForTokenId.value)) {
-    sessionCount.value = '';
-  }
-  try {
-    const sessionStore = createModelStore('auth.Session');
-    const n = Number(
-      await (sessionStore as any).Count(accessTokenSessionCountCondition(tokenId) as any),
-    );
-    if (seq !== sessionCountSeq) return;
-    sessionCountForTokenId.value = tokenId;
-    sessionCount.value = sessionCountStatValue(n);
-  } catch {
-    if (seq !== sessionCountSeq) return;
-    if (tokenId !== sessionCountForTokenId.value) {
-      sessionCount.value = '';
-    }
-  }
+  await refreshTokenSessionCount(
+    tokenId,
+    { sessionCount, sessionCountForTokenId },
+    sessionCountSeqTracker,
+    async id => {
+      const sessionStore = createModelStore('auth.Session');
+      return Number(
+        await (sessionStore as any).Count(accessTokenSessionCountCondition(id) as any),
+      );
+    },
+  );
 }
 
 function onFormLoadSuccess(payload: { record: Record<string, unknown> | null }): void {

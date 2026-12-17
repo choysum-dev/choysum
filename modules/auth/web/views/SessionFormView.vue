@@ -118,6 +118,13 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollection';
 import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import {
+  accessTokenIdFromSessionForm,
+  fieldText,
+  relationId,
+  shortTokenId,
+  userStatLabel,
+} from './auth_form_identity_helpers';
+import {
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormView,
@@ -151,35 +158,6 @@ const effectiveRecordId = computed(() =>
   String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim(),
 );
 
-function fieldText(value: unknown): string {
-  return value == null ? '' : String(value).trim();
-}
-
-function relationId(value: unknown): string {
-  if (value == null) return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
-  if (typeof value === 'object') {
-    return String((value as { Id?: unknown }).Id ?? '').trim();
-  }
-  return '';
-}
-
-function userStatLabel(formData: Record<string, unknown> | undefined): string {
-  const raw = formData?.UserId;
-  if (raw != null && typeof raw === 'object') {
-    const row = raw as { Username?: unknown; DisplayName?: unknown };
-    const label = fieldText(row.Username) || fieldText(row.DisplayName);
-    if (label) return label;
-  }
-  return relationId(raw);
-}
-
-function shortTokenId(value: unknown): string {
-  const id = fieldText(value);
-  if (!id) return '';
-  return id.length > 8 ? `${id.slice(0, 8)}…` : id;
-}
-
 function openUserRecord(formData: Record<string, unknown> | undefined): void {
   const id = relationId(formData?.UserId);
   if (!id) return;
@@ -187,7 +165,7 @@ function openUserRecord(formData: Record<string, unknown> | undefined): void {
 }
 
 function openAccessTokenList(formData: Record<string, unknown> | undefined): void {
-  const tokenId = fieldText(formData?.AccessTokenId);
+  const tokenId = accessTokenIdFromSessionForm(formData);
   if (!tokenId) return;
   openRelatedCollection({
     router,

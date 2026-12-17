@@ -156,6 +156,14 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
     expect(tokenTo.name).toBe('TokenList');
     expect(decodeForcedCondition(tokenTo.query)).toEqual(['TokenId', '=', 'tok-jti-abcdef']);
 
+    const setup = mounted.setupState() as {
+      openUserRecord: (fd: Record<string, unknown> | undefined) => void;
+      openAccessTokenList: (fd: Record<string, unknown> | undefined) => void;
+    };
+    setup.openUserRecord({});
+    setup.openAccessTokenList({});
+    expect(pushes).toHaveLength(2);
+
     mounted.unmount();
     mounted = null;
   } finally {
@@ -164,5 +172,76 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
     clearModelRouteIndex();
+  }
+});
+
+test('SessionFormView identity labels and short token id display', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const store = {
+    modelName: 'auth.Session',
+    storeId: 'session-form-identity-labels',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const sparseForm = {
+    UserId: { Id: 'u9', DisplayName: 'Display Only' },
+    AccessTokenId: '1234567890abcdef',
+    Status: 'active',
+  };
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/sessions/s9',
+      params: { id: 's9' },
+      meta: { model: 'auth.Session', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubSfc(ChoyStatInfo as any, {
+      name: 'ChoyStatInfo',
+      props: ['value', 'label', 'icon', 'disabled'],
+      setup(props: any, { attrs }: any) {
+        return () =>
+          h('span', {
+            'data-stub': 'ChoyStatInfo',
+            'data-testid': attrs['data-testid'],
+            'data-value': String(props.value ?? ''),
+          });
+      },
+    });
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: sparseForm, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(SessionFormView as any, {
+      props: { store, recordId: 's9' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=session-form-stat-user]')?.getAttribute('data-value')).toBe(
+      'Display Only',
+    );
+    expect(mounted.q('[data-testid=session-form-stat-token]')?.getAttribute('data-value')).toBe(
+      '12345678…',
+    );
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyStatInfo as any);
+    restoreSfc(ChoyFormView as any);
   }
 });
