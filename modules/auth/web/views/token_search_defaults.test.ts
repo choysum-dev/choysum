@@ -60,7 +60,10 @@ test('ensureTokenDefaultFilters tokenId pin strips stale Not Revoked from applie
             children: [{ field: 'Revoked', operator: '=', value: false }],
           },
         ],
-        defaultFilters: [],
+        defaultFilters: [
+          { name: 'Not Revoked', query: ['Revoked', '=', false], selected: true },
+          { name: 'Access', query: ['TokenType', '=', 'access'], selected: true },
+        ],
       } as any,
     },
   };
@@ -73,7 +76,12 @@ test('ensureTokenDefaultFilters tokenId pin strips stale Not Revoked from applie
     defaultFilters: store.state.queryState.defaultFilters,
   });
   expect(appliedIncludesNotRevoked({ appliedFilters: initial })).toBe(false);
-  expect(store.state.queryState.defaultFilters[0].selected).toBe(false);
+  const defaults = store.state.queryState.defaultFilters as Array<{
+    name: string;
+    selected?: boolean;
+  }>;
+  expect(defaults.find(f => f.name === 'Not Revoked')?.selected).toBe(false);
+  expect(defaults.find(f => f.name === 'Access')?.selected).toBe(true);
 });
 
 test('stripNotRevokedFromAppliedFilters removes only Revoked=false groups', () => {

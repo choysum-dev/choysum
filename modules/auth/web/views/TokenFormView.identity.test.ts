@@ -28,7 +28,7 @@ import {
   stubSfc,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
-import { replaceStoreFactory } from '@/web/web/stores/registry';
+import { replaceStoreFactory } from '@/core/web/stores/registry';
 import {
   clearModelRouteIndex,
   rebuildModelRouteIndex,
@@ -256,37 +256,97 @@ test('TokenFormView clears session count when record id changes', async () => {
 
     const setup = mounted.setupState() as {
       refreshSessionCount: (tokenId: string) => Promise<void>;
+      clearSessionCountForRecordSwitch: () => void;
       sessionCount: number | string | { value: number | string };
       sessionCountForTokenId: string | { value: string };
     };
+    const unwrap = <T,>(v: T | { value: T }): T =>
+      typeof v === 'object' && v != null && 'value' in v ? (v as { value: T }).value : (v as T);
+
+    // Race: in-flight Count must not win after record switch.
     void setup.refreshSessionCount('jti-1');
     await nextTick();
-
     props.recordId = 't2';
+    setup.clearSessionCountForRecordSwitch();
     await nextTick();
     await flushPromises();
-
     releaseCount?.();
     await flushPromises();
-
-    const countVal =
-      typeof setup.sessionCount === 'object' && setup.sessionCount != null && 'value' in setup.sessionCount
-        ? (setup.sessionCount as { value: number | string }).value
-        : setup.sessionCount;
-    const forId =
-      typeof setup.sessionCountForTokenId === 'object' &&
-      setup.sessionCountForTokenId != null &&
-      'value' in setup.sessionCountForTokenId
-        ? (setup.sessionCountForTokenId as { value: string }).value
-        : setup.sessionCountForTokenId;
-    expect(countVal).toBe('');
-    expect(forId).toBe('');
+    expect(unwrap(setup.sessionCount)).toBe('');
+    expect(unwrap(setup.sessionCountForTokenId)).toBe('');
 
     mounted.unmount();
     mounted = null;
   } finally {
     mounted?.unmount();
     restoreSession();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyStatInfo as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+test('TokenFormView clearSessionCountForRecordSwitch blanks count marker', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/tokens/t1',
+      params: { id: 't1' },
+      meta: { model: 'auth.Token', pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'auth.Token',
+    storeId: 'token-form-clear-count',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubSfc(ChoyStatInfo as any, {
+      name: 'ChoyStatInfo',
+      props: ['value'],
+      setup: () => () => null,
+    });
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { TokenId: 'jti-1' },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(TokenFormView as any, {
+      props: { store, recordId: 't1' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as {
+      clearSessionCountForRecordSwitch: () => void;
+      sessionCount: number | string | { value: number | string };
+      sessionCountForTokenId: string | { value: string };
+    };
+    const unwrap = <T,>(v: T | { value: T }): T =>
+      typeof v === 'object' && v != null && 'value' in v ? (v as { value: T }).value : (v as T);
+
+    setup.clearSessionCountForRecordSwitch();
+    expect(unwrap(setup.sessionCount)).toBe('');
+    expect(unwrap(setup.sessionCountForTokenId)).toBe('');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);

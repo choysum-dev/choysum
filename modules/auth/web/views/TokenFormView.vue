@@ -175,10 +175,12 @@ const sessionCountSeqTracker = {
   isLatest: (seq: number) => seq === sessionCountSeq,
 };
 
-watch(effectiveRecordId, () => {
+function clearSessionCountForRecordSwitch(): void {
   sessionCountSeqTracker.bump();
   resetTokenSessionCountDisplay({ sessionCount, sessionCountForTokenId });
-});
+}
+
+watch(effectiveRecordId, clearSessionCountForRecordSwitch);
 
 async function refreshSessionCount(tokenId: string): Promise<void> {
   await refreshTokenSessionCount(
