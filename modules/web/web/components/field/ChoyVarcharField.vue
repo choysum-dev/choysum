@@ -21,8 +21,13 @@ SPDX-License-Identifier: Apache-2.0
     :renderMode="renderMode"
     :showInlineError="showInlineError"
     :inline-error-space="inlineErrorSpace"
+    :badge="badge"
+    :fit-width="fitWidth"
     v-bind="$attrs"
   >
+    <template v-if="$slots.badge" #badge>
+      <slot name="badge" />
+    </template>
     <!-- Reuse the slot-provided fieldValue for both form and row rendering. -->
     <template #edit="{ fieldValue, inputId, describedBy, invalid}">
       <ChoyVarcharCell
@@ -135,6 +140,10 @@ const props = withDefaults(
     copyable?: boolean;
     /** Form display placeholder when empty (defaults to blank). */
     emptyText?: string;
+    /** Status chip after the value; forwarded to ChoyFieldBase (declare so it does not leak to the input). */
+    badge?: string;
+    /** Shrink to control width; forwarded to ChoyFieldBase. */
+    fitWidth?: boolean;
 
     required?: FieldStateExpr<T, V>;
     readonly?: FieldStateExpr<T, V>;

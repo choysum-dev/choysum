@@ -28,6 +28,7 @@ export { default as ChoyProgress } from './components/layout/ChoyProgress.vue';
 export { default as ChoyBadge } from './components/layout/ChoyBadge.vue';
 export { default as ChoyCard } from './components/layout/ChoyCard.vue';
 export { default as ChoySection } from './components/layout/ChoySection.vue';
+export { default as ChoyFormSheetHeader } from './components/layout/ChoyFormSheetHeader.vue';
 export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.vue';
 export { default as ChoyGrid } from './components/layout/ChoyGrid.vue';
 export { default as ChoyCol } from './components/layout/ChoyCol.vue';
