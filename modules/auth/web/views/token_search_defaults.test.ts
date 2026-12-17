@@ -8,6 +8,7 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import {
   appliedIncludesNotRevoked,
   ensureTokenDefaultFilters,
+  stripNotRevokedFromAppliedFilters,
   isTokenIdPinnedRelatedEntry,
   isTokenRelatedCollectionEntry,
   shouldRestoreTokenNotRevokedOnRelatedEntry,
@@ -46,6 +47,43 @@ test('TokenId pin related entry does not restore Not Revoked', () => {
   expect(isTokenIdPinnedRelatedEntry(tokenPin)).toBe(true);
   expect(shouldRestoreTokenNotRevokedOnRelatedEntry(userPin)).toBe(true);
   expect(shouldRestoreTokenNotRevokedOnRelatedEntry(tokenPin)).toBe(false);
+});
+
+test('ensureTokenDefaultFilters tokenId pin strips stale Not Revoked from appliedFilters', () => {
+  const store = {
+    state: {
+      queryState: {
+        appliedFilters: [
+          {
+            name: 'Not Revoked',
+            children: [{ field: 'Revoked', operator: '=', value: false }],
+          },
+        ],
+        defaultFilters: [],
+      } as any,
+    },
+  };
+  ensureTokenDefaultFilters(store, _t, { tokenIdPinnedEntry: true });
+  expect(appliedIncludesNotRevoked(store.state.queryState)).toBe(false);
+});
+
+test('stripNotRevokedFromAppliedFilters removes only Revoked=false groups', () => {
+  const qs = {
+    appliedFilters: [
+      {
+        name: 'Not Revoked',
+        children: [{ field: 'Revoked', operator: '=', value: false }],
+      },
+      {
+        name: 'Other',
+        children: [{ field: 'UserId', operator: '=', value: 'u1' }],
+      },
+    ],
+  } as any;
+  stripNotRevokedFromAppliedFilters(qs);
+  expect(appliedIncludesNotRevoked(qs)).toBe(false);
+  expect(qs.appliedFilters).toHaveLength(1);
+  expect((qs.appliedFilters[0] as { name: string }).name).toBe('Other');
 });
 
 test('ensureTokenDefaultFilters seeds defaultFilters and appliedFilters', () => {

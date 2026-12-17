@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { replaceStoreFactory } from '@/web/web/stores/registry';
-import { createModelStore } from '@/web/web/stores/registry';
+import { createModelStore, replaceStoreFactory } from '@/web/web/stores/registry';
 import {
   accessTokenSessionCountCondition,
   sessionCountStatValue,

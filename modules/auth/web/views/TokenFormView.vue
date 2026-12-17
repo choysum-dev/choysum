@@ -176,6 +176,7 @@ const sessionCountSeqTracker = {
 };
 
 watch(effectiveRecordId, () => {
+  sessionCountSeqTracker.bump();
   resetTokenSessionCountDisplay({ sessionCount, sessionCountForTokenId });
 });
 

@@ -49,7 +49,29 @@ export type EnsureTokenDefaultFiltersOptions = {
    * shared store (Form stat count must match the list again).
    */
   relatedCollectionEntry?: boolean;
+  /** Session Form pins one JTI; drop stale Not Revoked so revoked tokens stay visible. */
+  tokenIdPinnedEntry?: boolean;
 };
+
+export function stripNotRevokedFromAppliedFilters(qs: TokenQueryState): void {
+  const applied = qs.appliedFilters;
+  if (!Array.isArray(applied) || applied.length === 0) return;
+  const next = applied
+    .map(group => {
+      if (!group || typeof group !== 'object') return group;
+      const children = (group as { children?: unknown }).children;
+      if (!Array.isArray(children)) return group;
+      const filtered = children.filter(child => {
+        if (!child || typeof child !== 'object') return true;
+        const cond = child as { field?: unknown; operator?: unknown; value?: unknown };
+        return !(cond.field === 'Revoked' && cond.operator === '=' && cond.value === false);
+      });
+      if (filtered.length === 0) return null;
+      return { ...(group as object), children: filtered };
+    })
+    .filter((g): g is NonNullable<typeof g> => g != null);
+  qs.appliedFilters = next as TokenQueryState['appliedFilters'];
+}
 
 /** True when the route carries a platform hard `condition` (e.g. UserId from User Form). */
 export function isTokenRelatedCollectionEntry(
@@ -144,6 +166,11 @@ export function ensureTokenDefaultFilters(
 
   ensureNotRevokedPreset(qs, _t);
 
+  if (opts?.tokenIdPinnedEntry) {
+    stripNotRevokedFromAppliedFilters(qs);
+    return;
+  }
+
   if (opts?.relatedCollectionEntry) {
     // Fresh Form → list intent: restore defaults so the chip matches Form O2M counts.
     qs.userClearedDefaultFilters = undefined;
@@ -177,10 +204,16 @@ export function useTokenCollectionSearchDefaults(
 
   function sync() {
     const routeQuery = route.query as Record<string, unknown>;
+    const tokenIdPin = isTokenIdPinnedRelatedEntry(routeQuery);
     const restoreNotRevoked = shouldRestoreTokenNotRevokedOnRelatedEntry(routeQuery);
     const qs = store?.state?.queryState;
-    const needRemount = restoreNotRevoked && tokenRelatedDefaultsNeedUiRemount(qs);
-    ensureTokenDefaultFilters(store, _t, { relatedCollectionEntry: restoreNotRevoked });
+    const needRemount =
+      (restoreNotRevoked && tokenRelatedDefaultsNeedUiRemount(qs)) ||
+      (tokenIdPin && appliedIncludesNotRevoked(qs));
+    ensureTokenDefaultFilters(store, _t, {
+      relatedCollectionEntry: restoreNotRevoked,
+      tokenIdPinnedEntry: tokenIdPin,
+    });
     if (needRemount) {
       searchRemountKey.value += 1;
     }

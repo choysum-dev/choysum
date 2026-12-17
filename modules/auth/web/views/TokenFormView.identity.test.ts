@@ -206,8 +206,14 @@ test('TokenFormView clears session count when record id changes', async () => {
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
   };
+  let releaseCount: (() => void) | undefined;
   const restoreSession = replaceStoreFactory('auth.Session', () => ({
-    Count: async () => 4,
+    Count: async () => {
+      await new Promise<void>(resolve => {
+        releaseCount = resolve;
+      });
+      return 4;
+    },
   }));
   const { router } = createFeStubRouter({
     route: {
@@ -253,11 +259,14 @@ test('TokenFormView clears session count when record id changes', async () => {
       sessionCount: number | string | { value: number | string };
       sessionCountForTokenId: string | { value: string };
     };
-    await setup.refreshSessionCount('jti-1');
-    await flushPromises();
+    void setup.refreshSessionCount('jti-1');
+    await nextTick();
 
     props.recordId = 't2';
     await nextTick();
+    await flushPromises();
+
+    releaseCount?.();
     await flushPromises();
 
     const countVal =
