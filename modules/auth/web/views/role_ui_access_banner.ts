@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * Role Form UI Resource Access tab: detect empty tree vs data-rule bypass.
+ */
+
+/** Count granted UI resource ids on AccessUiResourceIds (array of id strings). */
+export function countAccessUiResourceIds(raw: unknown): number {
+  if (!Array.isArray(raw)) return 0;
+  let n = 0;
+  for (const item of raw) {
+    if (item == null) continue;
+    if (typeof item === 'string') {
+      if (item.trim()) n += 1;
+      continue;
+    }
+    if (typeof item === 'object') {
+      const id = String((item as { Id?: unknown }).Id ?? '').trim();
+      if (id) n += 1;
+    }
+  }
+  return n;
+}
+
+/** Length of an O2M / M2M form value (array or object with length). */
+export function relationRowCount(raw: unknown): number {
+  if (Array.isArray(raw)) return raw.length;
+  if (raw && typeof raw === 'object' && typeof (raw as { length?: unknown }).length === 'number') {
+    const n = (raw as { length: number }).length;
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  return 0;
+}
+
+export type RoleUiAccessBannerKind = 'none' | 'empty' | 'empty_with_bypass';
+
+export type RoleUiAccessBannerInput = {
+  accessUiResourceIds?: unknown;
+  recordRules?: unknown;
+  fieldRules?: unknown;
+  methodAccesses?: unknown;
+  uiResources?: unknown;
+};
+
+/**
+ * When the UI tree has no checked resources, surface empty vs data-rule bypass.
+ * Bypass = any Record/Field/Method/UI-detail rows on this role.
+ */
+export function resolveRoleUiAccessBanner(input: RoleUiAccessBannerInput): RoleUiAccessBannerKind {
+  if (countAccessUiResourceIds(input.accessUiResourceIds) > 0) return 'none';
+  const bypass =
+    relationRowCount(input.recordRules) +
+      relationRowCount(input.fieldRules) +
+      relationRowCount(input.methodAccesses) +
+      relationRowCount(input.uiResources) >
+    0;
+  return bypass ? 'empty_with_bypass' : 'empty';
+}

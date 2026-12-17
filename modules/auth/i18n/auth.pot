@@ -2595,22 +2595,32 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/RoleFormView.vue:67
+#: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: web/views/RoleFormView.vue:62
+#: web/views/RoleFormView.vue:68
 msgctxt "web/views/RoleFormView"
-msgid "Built-in system role; identity fields cannot be changed."
+msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:65
+#: web/views/RoleFormView.vue:94
+msgctxt "web/views/RoleFormView"
+msgid "Check menus and actions this role can open. Checking a resource also allows the related service calls listed under Requires. Use Data rules for record/field access, or UI Resource Details only as a manual override."
+msgstr ""
+
+#: web/views/RoleFormView.vue:86
+msgctxt "web/views/RoleFormView"
+msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
+msgstr ""
+
+#: web/views/RoleFormView.vue:100
 msgctxt "web/views/RoleFormView"
 msgid "Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant)."
 msgstr ""
 
-#: web/views/RoleFormView.vue:106
+#: web/views/RoleFormView.vue:143
 msgctxt "web/views/RoleFormView"
 msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access."
 msgstr ""
@@ -2625,7 +2635,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:103
+#: web/views/RoleFormView.vue:140
 msgctxt "web/views/RoleFormView"
 msgid "Data rules"
 msgstr ""
@@ -2640,69 +2650,70 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:138
+#: web/views/RoleFormView.vue:175
 msgctxt "web/views/RoleFormView"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:140
+#: web/views/RoleFormView.vue:177
 msgctxt "web/views/RoleFormView"
 msgid "Field visibility under deny-default. Leave Application/Model/Field empty for wider scopes."
 msgstr ""
 
-#: web/views/RoleFormView.vue:11
-msgctxt "web/views/RoleFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/RoleFormView.vue:50
-#: web/views/RoleFormView.vue:6
+#: web/views/RoleFormView.vue:15
+#: web/views/RoleFormView.vue:58
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:151
+#: web/views/RoleFormView.vue:188
 msgctxt "web/views/RoleFormView"
 msgid "Method Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:98
+#: web/views/RoleFormView.vue:135
 msgctxt "web/views/RoleFormView"
 msgid "No Requires on this resource — granting it does not derive Method access."
 msgstr ""
 
-#: web/views/RoleFormView.vue:117
+#: web/views/RoleFormView.vue:67
+#: web/views/RoleFormView.vue:82
+msgctxt "web/views/RoleFormView"
+msgid "No menus checked in this tree"
+msgstr ""
+
+#: web/views/RoleFormView.vue:154
 msgctxt "web/views/RoleFormView"
 msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience."
 msgstr ""
 
-#: web/views/RoleFormView.vue:59
+#: web/views/RoleFormView.vue:77
 msgctxt "web/views/RoleFormView"
-msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Data rules → UI Resource Details is a manual bypass only."
+msgid "Open Data rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:153
+#: web/views/RoleFormView.vue:190
 msgctxt "web/views/RoleFormView"
 msgid "RPC allow/deny under deny-default. New rows default to allow; use deny as an explicit brake."
 msgstr ""
 
-#: web/views/RoleFormView.vue:112
-#: web/views/RoleFormView.vue:7
+#: web/views/RoleFormView.vue:149
+#: web/views/RoleFormView.vue:16
 msgctxt "web/views/RoleFormView"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:42
+#: web/views/RoleFormView.vue:50
 msgctxt "web/views/RoleFormView"
 msgid "Related"
 msgstr ""
 
-#: web/views/RoleFormView.vue:61
+#: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/RoleFormView.vue:82
+#: web/views/RoleFormView.vue:117
 msgctxt "web/views/RoleFormView"
 msgid "Requires → derived Method RPCs"
 msgstr ""
@@ -2712,58 +2723,63 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:165
+#: web/views/RoleFormView.vue:202
 msgctxt "web/views/RoleFormView"
 msgid "Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants."
 msgstr ""
 
-#: web/views/RoleFormView.vue:51
+#: web/views/RoleFormView.vue:59
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:45
+#: web/views/RoleFormView.vue:53
 msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/RoleFormView.vue:31
+#: web/views/RoleFormView.vue:39
 msgctxt "web/views/RoleFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/RoleFormView.vue:114
+#: web/views/RoleFormView.vue:151
 msgctxt "web/views/RoleFormView"
 msgid "This form only edits rules for this role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:56
+#: web/views/RoleFormView.vue:71
+msgctxt "web/views/RoleFormView"
+msgid "This role has no UI tree grants. Access may still come from Data rules (record/field/method) or UI Resource Details. Open that tab to review, or check menus here for day-to-day UI access."
+msgstr ""
+
+#: web/views/RoleFormView.vue:64
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:163
+#: web/views/RoleFormView.vue:200
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Details (manual bypass)"
 msgstr ""
 
-#: web/views/RoleFormView.vue:43
+#: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
 
-#: web/views/RoleFormView.vue:87
-msgctxt "web/views/RoleFormView"
-msgid "Under UI-Option-A, these RPCs are uniformly Method-allow when this resource is granted (unless a manual Method deny brakes them). Record/Field rules are not derived from UI."
-msgstr ""
-
-#: web/views/RoleFormView.vue:44
-#: web/views/RoleFormView.vue:5
+#: web/views/RoleFormView.vue:14
+#: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
 msgid "Users"
 msgstr ""
 
 #: web/views/RoleFormView.vue:124
+msgctxt "web/views/RoleFormView"
+msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
+msgstr ""
+
+#: web/views/RoleFormView.vue:161
 msgctxt "web/views/RoleFormView"
 msgid "Without a matching grant, records are invisible or not writable (deny-default)."
 msgstr ""
@@ -2928,7 +2944,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/SessionFormView.vue:16
+#: web/views/SessionFormView.vue:27
 msgctxt "web/views/SessionFormView"
 msgid "Access Token"
 msgstr ""
@@ -2943,7 +2959,7 @@ msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:22
+#: web/views/SessionFormView.vue:33
 msgctxt "web/views/SessionFormView"
 msgid "Details"
 msgstr ""
@@ -2953,27 +2969,22 @@ msgctxt "web/views/SessionFormView"
 msgid "Edit Login Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:5
-msgctxt "web/views/SessionFormView"
-msgid "Identity"
-msgstr ""
-
 #: web/views/session_actions.ts:11
 msgctxt "web/views/SessionFormView"
 msgid "Login Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:8
+#: web/views/SessionFormView.vue:11
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/SessionFormView.vue:36
+#: web/views/SessionFormView.vue:47
 msgctxt "web/views/SessionFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/SessionFormView.vue:15
+#: web/views/SessionFormView.vue:26
 msgctxt "web/views/SessionFormView"
 msgid "User"
 msgstr ""
@@ -3038,7 +3049,7 @@ msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
 msgstr ""
 
-#: web/views/TokenFormView.vue:22
+#: web/views/TokenFormView.vue:33
 msgctxt "web/views/TokenFormView"
 msgid "Details"
 msgstr ""
@@ -3048,27 +3059,22 @@ msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
 msgstr ""
 
-#: web/views/TokenFormView.vue:5
-msgctxt "web/views/TokenFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/TokenFormView.vue:8
+#: web/views/TokenFormView.vue:11
 msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/TokenFormView.vue:16
+#: web/views/TokenFormView.vue:27
 msgctxt "web/views/TokenFormView"
 msgid "Sessions"
 msgstr ""
 
-#: web/views/TokenFormView.vue:33
+#: web/views/TokenFormView.vue:44
 msgctxt "web/views/TokenFormView"
 msgid "System"
 msgstr ""
 
-#: web/views/TokenFormView.vue:15
+#: web/views/TokenFormView.vue:26
 msgctxt "web/views/TokenFormView"
 msgid "User"
 msgstr ""
@@ -3170,22 +3176,22 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/UserFormView.vue:34
+#: web/views/UserFormView.vue:35
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr ""
 
-#: web/views/UserFormView.vue:26
+#: web/views/UserFormView.vue:27
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr ""
 
-#: web/views/UserFormView.vue:43
+#: web/views/UserFormView.vue:44
 msgctxt "web/views/UserFormView"
 msgid "Additional Companies"
 msgstr ""
 
-#: web/views/UserFormView.vue:90
+#: web/views/UserFormView.vue:91
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr ""
@@ -3195,7 +3201,7 @@ msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr ""
 
-#: web/views/UserFormView.vue:37
+#: web/views/UserFormView.vue:38
 msgctxt "web/views/UserFormView"
 msgid "Companies"
 msgstr ""
@@ -3220,27 +3226,22 @@ msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr ""
 
-#: web/views/UserFormView.vue:12
-msgctxt "web/views/UserFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/UserFormView.vue:79
+#: web/views/UserFormView.vue:80
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr ""
 
-#: web/views/UserFormView.vue:25
+#: web/views/UserFormView.vue:26
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr ""
 
-#: web/views/UserFormView.vue:62
+#: web/views/UserFormView.vue:63
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr ""
 
-#: web/views/UserFormView.vue:65
+#: web/views/UserFormView.vue:66
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr ""
@@ -3250,22 +3251,22 @@ msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UserFormView.vue:48
+#: web/views/UserFormView.vue:49
 msgctxt "web/views/UserFormView"
 msgid "Roles"
 msgstr ""
 
-#: web/views/UserFormView.vue:43
+#: web/views/UserFormView.vue:44
 msgctxt "web/views/UserFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/UserFormView.vue:49
+#: web/views/UserFormView.vue:50
 msgctxt "web/views/UserFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/UserFormView.vue:85
+#: web/views/UserFormView.vue:86
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr ""
