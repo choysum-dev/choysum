@@ -27,7 +27,7 @@ function makeSeq(): { bump: () => number; isLatest: (n: number) => boolean } {
 
 test('resetTokenSessionCountDisplay clears count and token id marker', () => {
   const mutable = makeMutable();
-  mutable.sessionCount.value = 2;
+  mutable.sessionCount.value = '2';
   mutable.sessionCountForTokenId.value = 'tok';
   resetTokenSessionCountDisplay(mutable);
   expect(mutable.sessionCount.value).toBe('');
@@ -36,11 +36,11 @@ test('resetTokenSessionCountDisplay clears count and token id marker', () => {
 
 test('refreshTokenSessionCount clears on empty tokenId', async () => {
   const mutable = makeMutable();
-  mutable.sessionCount.value = 3;
+  mutable.sessionCount.value = '3';
   mutable.sessionCountForTokenId.value = 'old';
   const seq = makeSeq();
   await refreshTokenSessionCount('', mutable, seq, async () => 1);
-  expect(String(mutable.sessionCount.value)).toBe('');
+  expect(mutable.sessionCount.value).toBe('');
   expect(mutable.sessionCountForTokenId.value).toBe('');
 });
 
