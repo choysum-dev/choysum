@@ -195,11 +195,11 @@ async function refreshSessionCount(tokenId: string): Promise<void> {
 }
 
 function onFormLoadSuccess(payload: { record: Record<string, unknown> | null }): void {
-  void refreshSessionCount(fieldText(payload?.record?.TokenId));
+  void refreshSessionCount(fieldText(payload?.record?.TokenId)).catch(() => undefined);
 }
 
 function onFormChange(payload: { formData: Record<string, unknown> }): void {
-  void refreshSessionCount(fieldText(payload?.formData?.TokenId));
+  void refreshSessionCount(fieldText(payload?.formData?.TokenId)).catch(() => undefined);
 }
 
 function openUserRecord(formData: Record<string, unknown> | undefined): void {

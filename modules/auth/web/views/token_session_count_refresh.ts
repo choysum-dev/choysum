@@ -43,8 +43,9 @@ export async function refreshTokenSessionCount(
     mutable.sessionCount.value = sessionCountStatValue(n);
   } catch {
     if (!seq.isLatest(requestSeq)) return;
+    mutable.sessionCount.value = '';
     if (tokenId !== mutable.sessionCountForTokenId.value) {
-      mutable.sessionCount.value = '';
+      mutable.sessionCountForTokenId.value = '';
     }
   }
 }
