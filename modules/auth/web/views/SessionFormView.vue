@@ -12,39 +12,32 @@ SPDX-License-Identifier: Apache-2.0
   >
     <template #default="{ formData }">
       <div data-anchor="choy.form.sheet" class="min-h-full">
-        <ChoySection :title="_t('Identity')">
+        <!-- Untitled identity: 421 field grid + related stats (no avatar profile stack). -->
+        <ChoySection>
           <div
             class="session-form-identity flex flex-col gap-4 sm:flex-row sm:items-start"
             data-testid="session-form-identity"
           >
-            <div class="session-form-identity__fields order-2 min-w-0 w-full max-w-md flex-1 sm:order-1">
-              <ChoyManyToOneField
-                :store="store"
-                prop="UserId"
-                :search-view="UserListView"
-                :search-view-title="_t('Select User')"
-                orientation="horizontal"
-                hide-help
-              />
-              <ChoySelectionField
-                :store="store"
-                prop="Status"
-                orientation="horizontal"
-                hide-help
-              />
-              <ChoyVarcharField
-                :store="store"
-                prop="IpAddress"
-                orientation="horizontal"
-                hide-help
-                :show-word-limit="false"
-              />
-              <ChoyDatetimeField
-                :store="store"
-                prop="LastActivityAt"
-                orientation="horizontal"
-                hide-help
-              />
+            <div class="session-form-identity__fields order-2 min-w-0 w-full flex-1 sm:order-1">
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="UserId"
+                    :search-view="UserListView"
+                    :search-view-title="_t('Select User')"
+                  />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoySelectionField :store="store" prop="Status" />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoyVarcharField :store="store" prop="IpAddress" />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoyDatetimeField :store="store" prop="LastActivityAt" />
+                </ChoyCol>
+              </ChoyGrid>
             </div>
             <div
               v-if="effectiveRecordId"
@@ -176,38 +169,6 @@ function openAccessTokenList(formData: Record<string, unknown> | undefined): voi
 </script>
 
 <style scoped>
-.session-form-identity {
-  --choy-control-height: 1.5rem;
-  --choy-field-stack-gap: 0.125rem;
-  --choy-field-label-min: 5.5rem;
-  --choy-field-label-max: 5.5rem;
-  --choy-field-label-control-gap: 0.5rem;
-}
-
-.session-form-identity__fields {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.session-form-identity__fields :deep([data-slot='field'].choy-field-base[data-orientation='horizontal']) {
-  column-gap: var(--choy-field-label-control-gap);
-  row-gap: var(--choy-field-stack-gap);
-}
-
-.session-form-identity__fields :deep(.choy-field-base__content) {
-  gap: 0;
-}
-
-.session-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row),
-.session-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap),
-.session-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
-  min-height: var(--choy-control-height);
-}
-
 .session-form-identity__stats {
   display: flex;
   align-items: flex-start;

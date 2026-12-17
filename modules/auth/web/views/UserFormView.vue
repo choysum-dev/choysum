@@ -28,7 +28,8 @@ SPDX-License-Identifier: Apache-2.0
 
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <!-- Odoo-style identity: avatar | fields | summary stats. -->
-      <ChoySection :title="_t('Identity')">
+      <!-- Untitled: page title already names the user; avatar/fields/stats read as identity. -->
+      <ChoySection>
         <div
           class="user-form-identity flex flex-col gap-4 sm:flex-row sm:items-start"
           data-testid="user-form-identity"
