@@ -21,7 +21,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyBooleanField prop="PermWrite" :store="store" />
     <ChoyBooleanField prop="PermCreate" :store="store" />
     <ChoyBooleanField prop="PermDelete" :store="store" />
-    <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
 
@@ -30,7 +29,15 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleRecordRule from '@/auth/service/models/role_record_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyListView,
+  ChoyManyToOneIdField,
+  ChoySearchView,
+  ChoySelectionField,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 import { recordRuleActions } from './role_record_rule_actions';
 
 defineOptions({ name: 'RoleRecordRuleListView', inheritAttrs: true });
