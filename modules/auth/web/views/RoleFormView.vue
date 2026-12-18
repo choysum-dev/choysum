@@ -58,7 +58,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyManyToManyField
                 :store="store"
                 prop="Users"
-                label=""
+                hide-label
                 :search-list="UserListView"
                 :search-view-title="_t('Select User')"
               >
@@ -70,7 +70,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyManyToManyField
                 :store="store"
                 prop="IncludedRoles"
-                label=""
+                hide-label
                 :search-list="RoleListView"
                 :search-view-title="_t('Select Role')"
               >
@@ -113,7 +113,7 @@ SPDX-License-Identifier: Apache-2.0
                       )
                     }}
                   </p>
-                  <ChoyOneToManyField :store="store" prop="RecordRules" label="" :default-record="defaultRecordRule">
+                  <ChoyOneToManyField :store="store" prop="RecordRules" hide-label :default-record="defaultRecordRule">
                     <ChoySelectionField :store="store" prop="RecordRules.Kind" />
                     <ChoyManyToOneIdField
                       :store="store"
@@ -146,7 +146,7 @@ SPDX-License-Identifier: Apache-2.0
                       )
                     }}
                   </p>
-                  <ChoyOneToManyField :store="store" prop="FieldRules" label="">
+                  <ChoyOneToManyField :store="store" prop="FieldRules" hide-label>
                     <ChoyManyToOneIdField
                       :store="store"
                       prop="FieldRules.MetaApplicationId"
@@ -180,7 +180,7 @@ SPDX-License-Identifier: Apache-2.0
                       )
                     }}
                   </p>
-                  <ChoyOneToManyField :store="store" prop="MethodAccesses" label="" :default-record="defaultMethodAccess">
+                  <ChoyOneToManyField :store="store" prop="MethodAccesses" hide-label :default-record="defaultMethodAccess">
                     <ChoyManyToOneIdField
                       :store="store"
                       prop="MethodAccesses.MetaApplicationId"
@@ -209,7 +209,7 @@ SPDX-License-Identifier: Apache-2.0
                   <p class="mb-2 text-sm leading-relaxed text-foreground/70">
                     {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
                   </p>
-                  <ChoyOneToManyField :store="store" prop="UiResources" label="">
+                  <ChoyOneToManyField :store="store" prop="UiResources" hide-label>
                     <ChoySelectionField :store="store" prop="UiResources.Mode" />
                     <ChoyManyToOneIdField
                       :store="store"

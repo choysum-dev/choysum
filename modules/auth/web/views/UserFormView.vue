@@ -134,7 +134,7 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyManyToManyField
                   :store="store"
                   prop="Roles"
-                  label=""
+                  hide-label
                   :search-list="RoleListView"
                   :search-view-title="_t('Select Role')"
                 >
