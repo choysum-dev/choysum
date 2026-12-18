@@ -143,10 +143,11 @@ func TestEnsureInitdataRuntime_bundleModeUpgradeAddsBundleWhenLivePrefixLostIt(t
 		t.Fatalf("reloadCount=%d want 1", exec.reloadCount)
 	}
 	if len(exec.reloaded) != 2 ||
-		exec.reloaded[0].FileName != "staging/message/index.js" ||
-		exec.reloaded[1].FileName != bundle.FileName ||
-		exec.reloaded[1].Content != bundle.Content {
-		t.Fatalf("reloaded=%#v want live message + published bundle", exec.reloaded)
+		exec.reloaded[0].FileName != bundle.FileName ||
+		exec.reloaded[0].Content != bundle.Content ||
+		exec.reloaded[1].FileName != "staging/message/index.js" ||
+		exec.reloaded[1].Content != "message-staging" {
+		t.Fatalf("reloaded=%#v want published bundle then staging (no dual live+bundle)", exec.reloaded)
 	}
 }
 

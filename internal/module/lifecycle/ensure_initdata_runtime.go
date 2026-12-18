@@ -126,7 +126,14 @@ func buildInitdataDesiredScripts(
 		// the executor. Sibling apps then live only in bundles/index.js (per-app
 		// dist is often absent in bundle mode), so cross-app initdata ORM needs
 		// the published bundle when the live prefix no longer includes it.
+		// Drop the live staging scripts first: bundles already eval every installed
+		// app with CHOYSUM_* seeds. Keeping migration/hook module-scoped entries
+		// alongside the bundle dual-registers @Hook*/@Migration and trips
+		// LIFECYCLE_HOOK_DUPLICATE_NAME. buildResult below re-applies the upgrade
+		// target's staging script (typically without a pre-eval seed).
 		if isBundleOnlyScripts(installed) && len(installed) == 1 && !scriptListIncludesBundle(desired) {
+			desired = desired[:0]
+			seen = make(map[string]int, 8)
 			appendOrReplace(installed[0])
 		}
 	case len(installed) > 0:

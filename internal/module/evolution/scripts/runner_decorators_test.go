@@ -140,11 +140,17 @@ func TestRunnerHelpers(t *testing.T) {
 	}
 
 	runner.module.Name = ""
-	if wrapper := runner.buildMigrationWrapperScript(); wrapper == nil || !strings.Contains(wrapper.Content, `__choysum_migration_list__`) || !strings.Contains(wrapper.Content, `MIGRATION_FAILED`) {
+	if wrapper := runner.buildMigrationWrapperScript("core", "base", true); wrapper == nil || !strings.Contains(wrapper.Content, `__choysum_migration_list__`) || !strings.Contains(wrapper.Content, `MIGRATION_FAILED`) {
 		t.Fatalf("unexpected migration wrapper: %#v", wrapper)
 	}
-	if wrapper := runner.buildMigrationWrapperScript(); wrapper == nil || !strings.Contains(wrapper.Content, `await fn()`) || strings.Contains(wrapper.Content, `fn.call(`) || strings.Contains(wrapper.Content, `fn.apply(`) {
+	if wrapper := runner.buildMigrationWrapperScript("core", "base", true); wrapper == nil || !strings.Contains(wrapper.Content, `await fn()`) || strings.Contains(wrapper.Content, `fn.call(`) || strings.Contains(wrapper.Content, `fn.apply(`) {
 		t.Fatalf("migration wrapper must invoke handlers with bare await fn() (no call/apply): %#v", wrapper)
+	}
+	if wrapper := runner.buildMigrationWrapperScript("core", "base", true); wrapper == nil || !strings.Contains(wrapper.Content, `globalThis.CHOYSUM_APP_NAME = "core"`) || !strings.Contains(wrapper.Content, `globalThis.CHOYSUM_MODULE_NAME = "base"`) || !strings.Contains(wrapper.Content, `__choysum_hook_module_roots__`) {
+		t.Fatalf("module-scoped migration wrapper must seed CHOYSUM_* and resolve stable roots: %#v", wrapper)
+	}
+	if wrapper := runner.buildMigrationWrapperScript("core", "base", false); wrapper == nil || strings.Contains(wrapper.Content, `globalThis.CHOYSUM_APP_NAME = "core"`) || !strings.Contains(wrapper.Content, `__choysum_hook_module_roots__`) {
+		t.Fatalf("shared-dist migration wrapper must not seed CHOYSUM_* but still use stable roots: %#v", wrapper)
 	}
 	runner.module.Name = "base"
 
@@ -152,7 +158,7 @@ func TestRunnerHelpers(t *testing.T) {
 	if script, err := runner.buildModuleEntryScript(context.Background()); err != nil || script != nil {
 		t.Fatalf("expected nil entry script for empty entrypoint, got %#v err=%v", script, err)
 	}
-	if resolved, err := runner.resolveScripts(context.Background(), false); err != nil || resolved != nil {
+	if resolved, _, err := runner.resolveScripts(context.Background(), false); err != nil || resolved != nil {
 		t.Fatalf("expected nil resolveScripts with no runtime scripts, got %#v err=%v", resolved, err)
 	}
 }
@@ -167,7 +173,7 @@ func TestResolveScripts_PrefersBuildErrorWhenRuntimeScriptsMissing(t *testing.T)
 	}
 
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ApplicationStr: "core", ServiceEntryPoint: "service/missing.ts"})
-	resolved, err := runner.resolveScripts(context.Background(), false)
+	resolved, _, err := runner.resolveScripts(context.Background(), false)
 	if err == nil {
 		t.Fatalf("expected resolveScripts error when fallback build fails, got scripts=%#v", resolved)
 	}
@@ -183,7 +189,7 @@ func TestResolveScripts_SourceFirstUnlessPhaseEnd(t *testing.T) {
 	bundlePath := writeScriptsRuntimeBundle(t, testRuntimeScope, "console.log('bundle')")
 
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ApplicationStr: "core", ServiceEntryPoint: "service/index.ts"})
-	sourceFirstScripts, err := runner.resolveScripts(context.Background(), false)
+	sourceFirstScripts, _, err := runner.resolveScripts(context.Background(), false)
 	if err != nil {
 		t.Fatalf("resolveScripts(source-first) error = %v", err)
 	}
@@ -194,7 +200,7 @@ func TestResolveScripts_SourceFirstUnlessPhaseEnd(t *testing.T) {
 		t.Fatalf("expected source-first resolution to avoid runtime bundle, got %#v", sourceFirstScripts[0])
 	}
 
-	runtimeFirstScripts, err := runner.resolveScripts(context.Background(), true)
+	runtimeFirstScripts, _, err := runner.resolveScripts(context.Background(), true)
 	if err != nil {
 		t.Fatalf("resolveScripts(runtime-first) error = %v", err)
 	}
@@ -346,7 +352,7 @@ func TestRunnerRunPhaseExecutesMigrationsAndRestoresScripts(t *testing.T) {
 	if !reflect.DeepEqual(executor.GetJsScripts(), prevScripts) {
 		t.Fatalf("expected executor scripts restored, got %#v", executor.GetJsScripts())
 	}
-	if got := loadedByService["__choysum_migration_list__"]; len(got) != 2 || got[0] == "" || strings.EqualFold(strings.TrimSpace(got[0]), strings.TrimSpace(bundlePath)) || got[1] != "migration_wrapper.js" {
+	if got := loadedByService["__choysum_migration_list__"]; len(got) != 2 || got[0] != "migration_wrapper.js" || got[1] == "" || strings.EqualFold(strings.TrimSpace(got[1]), strings.TrimSpace(bundlePath)) {
 		t.Fatalf("unexpected scripts used for registry load: %#v", got)
 	}
 	if !reflect.DeepEqual(services, []string{"__choysum_migration_list__", "__choysum_migration__", "__choysum_migration__"}) {

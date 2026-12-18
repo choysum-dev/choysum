@@ -355,7 +355,7 @@ func TestResolveScripts_PreferRuntimeReturnsBuildError(t *testing.T) {
 	}
 	testRuntimeScope := newScriptsTestScope(t)
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ServiceEntryPoint: "service/index.ts"})
-	_, err := runner.resolveScripts(context.Background(), true)
+	_, _, err := runner.resolveScripts(context.Background(), true)
 	if err == nil || !strings.Contains(err.Error(), "prefer build fail") {
 		t.Fatalf("err=%v", err)
 	}
@@ -373,7 +373,7 @@ func TestResolveScripts_ReturnsRuntimeErrAfterNilBuild(t *testing.T) {
 	osReadFileFn = func(string) ([]byte, error) { return nil, errors.New("runtime EOF") }
 	testRuntimeScope := newScriptsTestScope(t)
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ServiceEntryPoint: "service/index.ts"})
-	_, err := runner.resolveScripts(context.Background(), false)
+	_, _, err := runner.resolveScripts(context.Background(), false)
 	if err == nil || !strings.Contains(err.Error(), "runtime EOF") {
 		t.Fatalf("err=%v", err)
 	}
@@ -417,7 +417,7 @@ func TestResolveScripts_FallsBackToRuntimeAfterNilBuild(t *testing.T) {
 	testRuntimeScope := newScriptsTestScope(t)
 	bundlePath := writeScriptsRuntimeBundle(t, testRuntimeScope, "export const runtime = 1;\n")
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ApplicationStr: "core", ServiceEntryPoint: "service/index.ts"})
-	scripts, err := runner.resolveScripts(context.Background(), false)
+	scripts, _, err := runner.resolveScripts(context.Background(), false)
 	if err != nil || len(scripts) != 1 || scripts[0].FileName != bundlePath {
 		t.Fatalf("scripts=%#v err=%v", scripts, err)
 	}
@@ -427,7 +427,7 @@ func TestResolveScripts_SourceFirstReturnsBuildError(t *testing.T) {
 	testRuntimeScope := newScriptsTestScope(t)
 	writeScriptsRuntimeBundle(t, testRuntimeScope, "export {}")
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ServiceEntryPoint: "service/missing.ts"})
-	_, err := runner.resolveScripts(context.Background(), false)
+	_, _, err := runner.resolveScripts(context.Background(), false)
 	if err == nil {
 		t.Fatal("expected build error before runtime fallback")
 	}
@@ -441,7 +441,7 @@ func TestResolveScripts_PreferRuntimeUsesBuiltScript(t *testing.T) {
 	}
 	testRuntimeScope := newScriptsTestScope(t)
 	runner := NewRunner(testRuntimeScope, nil, &meta.Module{Name: "base", ServiceEntryPoint: "service/index.ts"})
-	scripts, err := runner.resolveScripts(context.Background(), true)
+	scripts, _, err := runner.resolveScripts(context.Background(), true)
 	if err != nil || len(scripts) != 1 || scripts[0].Content != "cached-scripts" {
 		t.Fatalf("scripts=%#v err=%v", scripts, err)
 	}
@@ -483,7 +483,7 @@ func TestResolveScripts_ReturnsRuntimeReadError(t *testing.T) {
 	}
 	base := newScriptsTestScope(t)
 	runner := NewRunner(base, nil, &meta.Module{Name: "base", ServiceEntryPoint: "service/index.ts"})
-	_, err := runner.resolveScripts(context.Background(), true)
+	_, _, err := runner.resolveScripts(context.Background(), true)
 	if err == nil || !strings.Contains(err.Error(), "runtime read failed") {
 		t.Fatalf("err=%v", err)
 	}

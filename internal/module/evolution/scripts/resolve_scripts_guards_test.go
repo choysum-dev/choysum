@@ -32,10 +32,10 @@ func TestDeriveRuntimeScopeFallsBackWhenWithContextNil(t *testing.T) {
 
 func TestBuildMigrationWrapperScriptNilGuards(t *testing.T) {
 	t.Parallel()
-	if got := (*Runner)(nil).buildMigrationWrapperScript(); got != nil {
+	if got := (*Runner)(nil).buildMigrationWrapperScript("core", "base", true); got != nil {
 		t.Fatalf("nil runner = %#v", got)
 	}
-	if got := (&Runner{}).buildMigrationWrapperScript(); got != nil {
+	if got := (&Runner{}).buildMigrationWrapperScript("core", "base", true); got != nil {
 		t.Fatalf("nil module = %#v", got)
 	}
 }
@@ -46,7 +46,7 @@ func TestResolveScriptsPreferRuntimeEmptyFallsThrough(t *testing.T) {
 		runtimeScope: newTestScope(t),
 		module:       &meta.Module{Name: "auth"},
 	}
-	got, err := runner.resolveScripts(context.Background(), true)
+	got, _, err := runner.resolveScripts(context.Background(), true)
 	if err != nil {
 		t.Fatalf("resolveScripts prefer-runtime empty: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestResolveScriptsPreferRuntimeEmptyFallsThrough(t *testing.T) {
 		t.Fatalf("expected nil scripts, got %#v", got)
 	}
 
-	got, err = runner.resolveScripts(context.Background(), false)
+	got, _, err = runner.resolveScripts(context.Background(), false)
 	if err != nil {
 		t.Fatalf("resolveScripts source-first empty: %v", err)
 	}
