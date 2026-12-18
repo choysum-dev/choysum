@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Access Rules standalone forms: compact sheet (no FormSheetHeader), readonly System timestamps.
+ * Access Rules standalone forms: FormSheetHeader identity + readonly System timestamps.
  */
 
 import { h } from 'vue';
@@ -12,6 +12,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
@@ -54,6 +55,29 @@ function stubPassthrough(Comp: any) {
   });
 }
 
+function stubFormSheetHeader() {
+  stubSfc(ChoyFormSheetHeader as any, {
+    name: 'ChoyFormSheetHeader',
+    props: ['emphasizeTitle'],
+    setup(props: any, { slots }: any) {
+      return () =>
+        h(
+          'div',
+          {
+            'data-stub': 'ChoyFormSheetHeader',
+            'data-testid': 'choy-form-sheet-header',
+            'data-emphasize': String(props.emphasizeTitle !== false),
+          },
+          [
+            slots.title
+              ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
+              : null,
+          ],
+        );
+    },
+  });
+}
+
 function stubDatetimeCapture(captured: Array<Record<string, unknown>>) {
   stubSfc(ChoyDatetimeField as any, {
     name: 'ChoyDatetimeField',
@@ -76,6 +100,7 @@ async function mountRuleForm(Comp: any, path: string, model: string, storeId: st
     },
   });
   for (const t of stubTargets) stubPassthrough(t);
+  stubFormSheetHeader();
   stubSfc(RoleRecordRuleAudienceHints as any, {
     name: 'RoleRecordRuleAudienceHints',
     setup: () => () => h('div', { 'data-stub': 'RoleRecordRuleAudienceHints' }),
@@ -108,6 +133,7 @@ async function mountRuleForm(Comp: any, path: string, model: string, storeId: st
 
 function restoreAll() {
   for (const t of stubTargets) restoreSfc(t);
+  restoreSfc(ChoyFormSheetHeader as any);
   restoreSfc(RoleRecordRuleAudienceHints as any);
   restoreSfc(ChoyFormView as any);
   restoreSfc(ChoyDatetimeField as any);
@@ -119,35 +145,43 @@ const cases = [
     path: '/auth/record-rules/r1',
     model: 'auth.RoleRecordRule',
     sheet: 'record-rule-form-sheet',
+    identity: 'record-rule-form-identity',
   },
   {
     Comp: RoleFieldRuleFormView,
     path: '/auth/field-rules/r1',
     model: 'auth.RoleFieldRule',
     sheet: 'field-rule-form-sheet',
+    identity: 'field-rule-form-identity',
   },
   {
     Comp: RoleMethodAccessFormView,
     path: '/auth/method-accesses/r1',
     model: 'auth.RoleMethodAccess',
     sheet: 'method-access-form-sheet',
+    identity: 'method-access-form-identity',
   },
   {
     Comp: RoleUiResourceFormView,
     path: '/auth/ui-resource-grants/r1',
     model: 'auth.RoleUiResource',
     sheet: 'ui-resource-form-sheet',
+    identity: 'ui-resource-form-identity',
   },
 ] as const;
 
-for (const { Comp, path, model, sheet } of cases) {
-  test(`${(Comp as any).name || Comp} uses compact sheet and readonly System timestamps`, async () => {
+for (const { Comp, path, model, sheet, identity } of cases) {
+  test(`${(Comp as any).name || Comp} uses FormSheetHeader identity and readonly System timestamps`, async () => {
     let mounted: { unmount: () => void; q: (s: string) => Element | null } | null = null;
     try {
       const result = await mountRuleForm(Comp, path, model, `access-rule-${sheet}`);
       mounted = result.mounted as any;
       expect(mounted!.q(`[data-testid=${sheet}]`)).not.toBeNull();
-      expect(mounted!.q('[data-stub=ChoyFormSheetHeader]')).toBeNull();
+      expect(mounted!.q(`[data-testid=${identity}]`)).not.toBeNull();
+      expect(mounted!.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
+      expect(mounted!.q('[data-testid=choy-form-sheet-header]')?.getAttribute('data-emphasize')).toBe(
+        'false',
+      );
       const created = result.datetimeProps.find((p) => p.prop === 'CreatedAt');
       const updated = result.datetimeProps.find((p) => p.prop === 'UpdatedAt');
       expect(created?.readonly).toBe(true);

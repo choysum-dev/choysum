@@ -15,9 +15,31 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <!-- Compact cross-role editor: no FormSheetHeader; page title already names the rule kind. -->
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="ui-resource-form-sheet">
-      <ChoySection>
+      <!-- Sheet chrome: Role + Mode identity (cross-role catalog). -->
+      <div data-testid="ui-resource-form-identity">
+        <ChoyFormSheetHeader :emphasize-title="false">
+          <template #title>
+            <div class="min-w-0 w-full">
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="RoleId"
+                    :search-view="RoleListView"
+                    :search-view-title="_t('Select Role')"
+                  />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoySelectionField :store="store" prop="Mode" />
+                </ChoyCol>
+              </ChoyGrid>
+            </div>
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+
+      <ChoySection :title="_t('Details')">
         <div
           class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
           role="alert"
@@ -32,17 +54,6 @@ SPDX-License-Identifier: Apache-2.0
           </p>
         </div>
         <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneField
-              :store="store"
-              prop="RoleId"
-              :search-view="RoleListView"
-              :search-view-title="_t('Select Role')"
-            />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="Mode" />
-          </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
           </ChoyCol>
@@ -75,6 +86,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,

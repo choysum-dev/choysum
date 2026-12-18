@@ -15,22 +15,33 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <!-- Compact cross-role editor: no FormSheetHeader; page title already names the rule kind. -->
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="record-rule-form-sheet">
-      <ChoySection>
+      <!-- Sheet chrome: Role + Kind identity (cross-role catalog). -->
+      <div data-testid="record-rule-form-identity">
+        <ChoyFormSheetHeader :emphasize-title="false">
+          <template #title>
+            <div class="min-w-0 w-full">
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="RoleId"
+                    :search-view="RoleListView"
+                    :search-view-title="_t('Select Role')"
+                  />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoySelectionField :store="store" prop="Kind" />
+                </ChoyCol>
+              </ChoyGrid>
+            </div>
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+
+      <ChoySection :title="_t('Details')">
         <RoleRecordRuleAudienceHints />
         <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneField
-              :store="store"
-              prop="RoleId"
-              :search-view="RoleListView"
-              :search-view-title="_t('Select Role')"
-            />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="Kind" />
-          </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
           </ChoyCol>
@@ -82,6 +93,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
