@@ -191,6 +191,75 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
   }
 });
 
+test('RoleFormView create/copy draft hides Built-in badge and system banner', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  // Mimic Copy: route/recordId still point at the source built-in while mode is create.
+  const formData = {
+    Name: 'System Admin',
+    Code: 'sys.admin',
+    AccessUiResourceIds: [],
+    RecordRules: [{ Id: 'rr1' }],
+    FieldRules: [],
+    MethodAccesses: [],
+    UiResources: [],
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData, viewMode: 'create', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: { store: baseStore(), recordId: 'r1', viewMode: 'create' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as {
+      showBuiltInBadge: boolean | { value: boolean };
+      lockSystemRole: boolean | { value: boolean };
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    // viewMode=create while Browse still reports source IsSystem (Copy draft).
+    expect(unwrapSetup(setup.showBuiltInBadge)).toBe(false);
+    expect(unwrapSetup(setup.lockSystemRole)).toBe(false);
+    expect(setup.uiAccessBannerKind(formData)).toBe('empty_with_bypass');
+    expect(mounted.q('[data-testid=choy-field-badge]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).not.toBeNull();
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('RoleFormView UI Access shows system banner for built-in role with empty tree', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);

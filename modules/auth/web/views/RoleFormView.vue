@@ -508,8 +508,14 @@ const lockSystemRole = computed(() => {
   return loadedIsSystem.value;
 });
 
-/** Built-in chip next to Name; only when Browse confirmed IsSystem (not pending). */
-const showBuiltInBadge = computed(() => loadedIsSystem.value);
+/**
+ * Built-in chip next to Name; only for a stored built-in role.
+ * Create/copy drafts keep loadedIsSystem from the source Browse until route changes —
+ * exclude create so the draft does not inherit the chip or system-banner guidance.
+ */
+const showBuiltInBadge = computed(
+  () => loadedIsSystem.value && effectiveFormMode.value !== 'create',
+);
 
 function canRoleFormAction(actionId: string | undefined): boolean {
   if (!canAction(actionId)) return false;
@@ -572,13 +578,16 @@ const advancedPanels = ref('');
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
   // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
+  // Copy/create drafts are not stored built-ins even if Browse still holds source IsSystem.
+  const isStoredSystem =
+    loadedIsSystem.value && effectiveFormMode.value !== 'create';
   return resolveRoleUiAccessBanner({
     accessUiResourceIds: formData?.AccessUiResourceIds,
     recordRules: formData?.RecordRules,
     fieldRules: formData?.FieldRules,
     methodAccesses: formData?.MethodAccesses,
     uiResources: formData?.UiResources,
-    isSystem: loadedIsSystem.value,
+    isSystem: isStoredSystem,
   });
 }
 
