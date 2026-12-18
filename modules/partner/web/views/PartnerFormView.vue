@@ -145,7 +145,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyOneToManyKanbanField
                 :store="store"
                 prop="Contacts"
-                label=""
+                hide-label
                 :default-record="defaultContactRecord"
                 :editable="canEditContacts()"
                 :removable="canEditContacts()"

@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyOneToManyKanbanField
             :store="store"
             :prop="'PartnerIdentifiers' as any"
-            label=""
+            hide-label
             :default-record="defaultIdentifierRecord"
             :editable="canEditIdentifiers()"
             :removable="canEditIdentifiers()"

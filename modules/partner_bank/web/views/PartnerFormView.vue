@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyOneToManyKanbanField
           :store="store"
           :prop="'BankAccounts' as any"
-          label=""
+          hide-label
           :default-record="defaultBankAccountRecord"
           :editable="canEditBankAccounts()"
           :removable="canEditBankAccounts()"
