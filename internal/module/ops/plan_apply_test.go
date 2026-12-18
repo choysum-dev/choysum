@@ -27,8 +27,14 @@ func TestPlan_MatchesBuildPlanOrderAndPersistsDraft(t *testing.T) {
 		ApplicationStr: "auth",
 		DependsStr:     datatypes.JSON(`["core"]`),
 	}
+	audit := &pkgmeta.Module{
+		Name:           "audit",
+		Version:        "1.0.0",
+		ApplicationStr: "audit",
+		DependsStr:     datatypes.JSON(`["core","auth"]`),
+	}
 	resolver := &mapResolver{
-		peek: map[string]*pkgmeta.Module{"core": core, "auth": auth},
+		peek: map[string]*pkgmeta.Module{"core": core, "auth": auth, "audit": audit},
 		load: map[string]*pkgmeta.Module{},
 	}
 	o := &Ops{Scope: runtimeScope, Resolver: resolver}
