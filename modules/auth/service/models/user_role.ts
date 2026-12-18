@@ -28,6 +28,7 @@ export default class UserRole extends AuthzMutationModel {
     type: 'ManyToOne',
     relation: { targetModel: () => User },
     condition: ['IsActive', '=', true],
+    tracking: true,
     string: _lt('User', { scope: 'auth.model.UserRole.fields' }),
   })
   UserId: User;
@@ -39,6 +40,7 @@ export default class UserRole extends AuthzMutationModel {
     type: 'ManyToOne',
     relation: { targetModel: () => Role },
     condition: ['IsActive', '=', true],
+    tracking: true,
     string: _lt('Role', { scope: 'auth.model.UserRole.fields' }),
   })
   RoleId: Role;
@@ -54,6 +56,7 @@ export default class UserRole extends AuthzMutationModel {
     size: 20,
     index: true,
     renameFrom: 'CompanyId',
+    tracking: true,
     string: _lt('Grant Company', { scope: 'auth.model.UserRole.fields' }),
     help: _lt('Leave empty to grant the role in every company the user can access.', {
       scope: 'auth.model.UserRole.fields',

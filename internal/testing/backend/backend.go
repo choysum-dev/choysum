@@ -527,6 +527,9 @@ type unitAppInstaller interface {
 // shell for domain modules (SkipWebShell). Installing app "web" itself still
 // builds dist/web because web is in ModuleOrder. Backend suites that need UI
 // catalog rows seed MetaUiResource in the test (see auth permission_state).
+// After the target app, installs choysum.unitTest.hostModules roots (same idea
+// as e2e.hostModules) so dial targets like audit can load without a product
+// depends cycle.
 func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app string, modulesPath string) error {
 	req := lifecycle.InstallRequest{
 		Name:         app,
@@ -535,7 +538,21 @@ func installUnitAppModules(ctx context.Context, installer unitAppInstaller, app 
 	if rel := unitTestServiceEntryRel(modulesPath, app); rel != "" {
 		req.UnitTestServiceEntryRel = rel
 	}
-	return installer.Install(ctx, req)
+	if err := installer.Install(ctx, req); err != nil {
+		return err
+	}
+	for _, host := range unitTestHostModules(modulesPath, app) {
+		if host == "" || host == app {
+			continue
+		}
+		if err := installer.Install(ctx, lifecycle.InstallRequest{
+			Name:         host,
+			SkipWebShell: true,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func installUnitAppModulesFromTestScope(ctx context.Context, testScope scope.Scope, jsExec jsexecutor.JsExecutor, app string) error {
@@ -1388,12 +1405,8 @@ type moduleManifest struct {
 // unitTestServiceEntryRel reads choysum.unitTest.serviceEntry from package.json
 // (module-relative, trimmed of leading ./). Empty when unset or file missing.
 func unitTestServiceEntryRel(modulesPath, app string) string {
-	raw, err := os.ReadFile(filepath.Join(modulesPath, app, "package.json"))
-	if err != nil {
-		return ""
-	}
-	pkg, err := contract.DecodePackageJSON(raw)
-	if err != nil || pkg.Choysum.UnitTest == nil {
+	pkg := decodeUnitTestPackageJSON(modulesPath, app)
+	if pkg == nil || pkg.Choysum.UnitTest == nil {
 		return ""
 	}
 	rel := strings.TrimSpace(pkg.Choysum.UnitTest.ServiceEntry)
@@ -1406,6 +1419,37 @@ func unitTestServiceEntryRel(modulesPath, app string) string {
 		return ""
 	}
 	return rel
+}
+
+// unitTestHostModules reads choysum.unitTest.hostModules (deduped, trimmed).
+func unitTestHostModules(modulesPath, app string) []string {
+	pkg := decodeUnitTestPackageJSON(modulesPath, app)
+	if pkg == nil || pkg.Choysum.UnitTest == nil || len(pkg.Choysum.UnitTest.HostModules) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(pkg.Choysum.UnitTest.HostModules))
+	seen := map[string]bool{}
+	for _, name := range pkg.Choysum.UnitTest.HostModules {
+		name = strings.TrimSpace(name)
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	return out
+}
+
+func decodeUnitTestPackageJSON(modulesPath, app string) *contract.PackageJSON {
+	raw, err := os.ReadFile(filepath.Join(modulesPath, app, "package.json"))
+	if err != nil {
+		return nil
+	}
+	pkg, err := contract.DecodePackageJSON(raw)
+	if err != nil {
+		return nil
+	}
+	return pkg
 }
 
 func resolveServiceEntryPoint(runtimeScope scope.Scope, app string) (string, error) {

@@ -49,6 +49,40 @@ func TestInstallUnitAppModulesSetsUnitTestServiceEntryFromPackageJSON(t *testing
 	}
 }
 
+func TestInstallUnitAppModulesInstallsHostModules(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "entryPoints": {"service": "./service/index.ts"},
+    "unitTest": {"hostModules": [" audit ", "audit", "auth", ""]}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	inst := &recordingInstaller{}
+	if err := installUnitAppModules(context.Background(), inst, app, modulesPath); err != nil {
+		t.Fatalf("installUnitAppModules: %v", err)
+	}
+	if len(inst.calls) != 2 {
+		t.Fatalf("calls=%+v", inst.calls)
+	}
+	if inst.calls[0].Name != "auth" || !inst.calls[0].SkipWebShell {
+		t.Fatalf("first=%+v", inst.calls[0])
+	}
+	if inst.calls[1].Name != "audit" || !inst.calls[1].SkipWebShell {
+		t.Fatalf("second=%+v", inst.calls[1])
+	}
+}
+
 func TestInstallUnitAppModulesOmitsOverrideWithoutUnitTestDeclaration(t *testing.T) {
 	modulesPath := t.TempDir()
 	app := "base"

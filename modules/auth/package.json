@@ -31,13 +31,19 @@
       "web": "./web/index.ts"
     },
     "unitTest": {
-      "serviceEntry": "./service/tests/unit_test_service_entry.ts"
+      "serviceEntry": "./service/tests/unit_test_service_entry.ts",
+      "hostModules": [
+        "audit"
+      ]
     },
     "data": [
       "data/bootstrap.json"
     ],
     "e2e": {
       "specs": "e2e",
+      "hostModules": [
+        "audit"
+      ],
       "scenarios": {
         "default": {
           "fixtures": [

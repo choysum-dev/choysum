@@ -191,7 +191,8 @@ test('Role.Create with AccessUiResourceIds writes allow resource-scope grants', 
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const resourceA = await createUiResource({
       resourceId: `auth.route.access_create_a_${uid('X')}`,
       type: 'ROUTE',
@@ -227,7 +228,8 @@ test('MetaUiResource.Create keeps ParentPath empty for non-MENU resources', asyn
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_2 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_2, enabledCompanyIds: [companyId_2] } as any, async () => {
     const routeId = await createUiResource({
       resourceId: `auth.route.parent_path_route_${uid('X')}`,
       type: 'ROUTE',
@@ -246,7 +248,8 @@ test('MetaUiResource.Childs returns one-level sorted projection without recursio
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_3 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_3, enabledCompanyIds: [companyId_3] } as any, async () => {
     const menuRootId = await createUiResource({
       resourceId: `auth.menu.childs_root_${uid('X')}`,
       type: 'MENU',
@@ -324,7 +327,8 @@ test('Role.Update with AccessUiResourceIds rejects multi-record conditions', asy
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_4 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_4, enabledCompanyIds: [companyId_4] } as any, async () => {
     const roleA = await createRole(`ROLE_MULTI_A_${uid('R')}`);
     const roleB = await createRole(`ROLE_MULTI_B_${uid('R')}`);
     const resource = await createUiResource({
@@ -353,7 +357,8 @@ test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope onl
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_5 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_5, enabledCompanyIds: [companyId_5] } as any, async () => {
     const role = await createRole(`ROLE_ACCESS_UPDATE_${uid('R')}`);
     const appId = await resolveApplicationId('auth');
 
@@ -428,7 +433,8 @@ test('Role.UpdateById returns refreshed UiResources after clearing AccessUiResou
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_6 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_6, enabledCompanyIds: [companyId_6] } as any, async () => {
     const role = await createRole(`ROLE_ACCESS_RETURN_${uid('R')}`);
 
     const allowA = await createUiResource({

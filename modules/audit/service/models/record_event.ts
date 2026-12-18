@@ -3,6 +3,7 @@
 
 import { Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
 import { getCurrentReq, getUserId } from '@/core/service/api/context';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { getActiveCompanyId } from '@/core/service/runtime/context';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
@@ -515,9 +516,15 @@ export default class RecordEvent extends PolymorphicRecordModel {
                 'ResId',
               ])
             ) as FieldSelection<RecordEvent>);
-      const created = await this.sudo(() => this.CreateMany(createValues, createFields), {
-        hint: 'audit.RecordEvent.AppendMany',
-      });
+      // CompanyId is attributed from the tracked record (or session fallback), not the
+      // writer's enabled company set — skip company layer so anonymous Register and
+      // cross-company tracked writes can Append. sudo still bypasses record/field rules.
+      const created = await this.sudo(
+        () => withPermissionGraphBypass(() => this.CreateMany(createValues, createFields)),
+        {
+          hint: 'audit.RecordEvent.AppendMany',
+        }
+      );
       const first = created[0] as { Id?: unknown; CreatedAt?: Date | string | number | null } | undefined;
       const firstId = String(first?.Id || '').trim();
       if (!firstId) {

@@ -171,7 +171,8 @@ test('authz mutation CRUD coverage: RoleInheritance CreateMany/Update/Delete pat
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const parent = await createRole('INH_P');
     const child = await createRole('INH_C');
     const child2 = await createRole('INH_C2');

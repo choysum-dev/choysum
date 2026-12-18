@@ -51,6 +51,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Role },
+    tracking: true,
     string: _lt('Role', { scope: 'auth.model.RoleFieldRule.fields' }),
   })
   RoleId: Role;
@@ -64,6 +65,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Application', { scope: 'auth.model.RoleFieldRule.fields' }),
     help: _lt('Leave all scopes empty for global; otherwise pick one level (field scope also needs a model).', {
       scope: 'auth.model.RoleFieldRule.fields',
@@ -80,6 +82,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Model', { scope: 'auth.model.RoleFieldRule.fields' }),
     help: _lt('Leave all scopes empty for global; otherwise pick one level (field scope also needs a model).', {
       scope: 'auth.model.RoleFieldRule.fields',
@@ -95,6 +98,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
     notNull: false,
       size: 20,
       index: true,
+      tracking: true,
       checkConstraint: `(
         (
           (deleted_at IS NOT NULL)
@@ -124,6 +128,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
     notNull: false,
     size: 128,
     index: true,
+    tracking: true,
     string: _lt('Logical Model', { scope: 'auth.model.RoleFieldRule.fields' }),
     help: _lt(
       'Registered short name covering all installed host applications that inject the same model. Applies to all business fields on that logical model. Mutually exclusive with Application / Model / Field.',
@@ -142,6 +147,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
       { value: 'deny', label: _lt('Deny', { scope: 'auth.model.RoleFieldRule.fields' }) },
     ],
     notNull: false,
+    tracking: true,
     string: _lt('Read', { scope: 'auth.model.RoleFieldRule.fields' }),
     help: _lt('Override field visibility or editability; at least one of Read/Write must be set.', {
       scope: 'auth.model.RoleFieldRule.fields',
@@ -159,6 +165,7 @@ export default class RoleFieldRule extends AuthzMutationModel {
       { value: 'deny', label: _lt('Deny', { scope: 'auth.model.RoleFieldRule.fields' }) },
     ],
     notNull: false,
+    tracking: true,
     string: _lt('Write', { scope: 'auth.model.RoleFieldRule.fields' }),
     help: _lt('Override field visibility or editability; at least one of Read/Write must be set.', {
       scope: 'auth.model.RoleFieldRule.fields',

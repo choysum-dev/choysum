@@ -1145,7 +1145,8 @@ test('RoleRecordRule db check: deleted rows bypass scope xor', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const roleId = await createRole();
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
     const appId = await resolveApplicationId('auth');
@@ -1199,7 +1200,8 @@ test('RoleRecordRule: permission-only update must not rewrite scoped fields to g
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_2 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_2, enabledCompanyIds: [companyId_2] } as any, async () => {
     const roleId = await createRole();
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
@@ -1248,7 +1250,8 @@ test('RoleRecordRule Kind: create defaults to grant and accepts restrict', async
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_3 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_3, enabledCompanyIds: [companyId_3] } as any, async () => {
     const roleId = await createRole();
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
@@ -1294,7 +1297,8 @@ test('RoleRecordRule Kind: rejects invalid values', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_4 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_4, enabledCompanyIds: [companyId_4] } as any, async () => {
     const roleId = await createRole();
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
@@ -1323,7 +1327,8 @@ test('RoleRecordRule RoleId: null means everyone and warns on grant', async () =
   setupAllowlistForFixtures();
 
   await withWarnCapture(async warnings => {
-    await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+    const companyId_5 = uid('C');
+    await withModelContext({ activeCompanyId: companyId_5, enabledCompanyIds: [companyId_5] } as any, async () => {
       const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
       const row = await RoleRecordRule.Create(
@@ -1361,7 +1366,8 @@ test('RoleRecordRule RoleId: whitespace string normalizes to null (everyone)', a
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_6 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_6, enabledCompanyIds: [companyId_6] } as any, async () => {
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
     const row = await RoleRecordRule.Create(
@@ -1392,7 +1398,8 @@ test('RoleRecordRule RoleId: restrict with null RoleId does not emit grant warn'
   setupAllowlistForFixtures();
 
   await withWarnCapture(async warnings => {
-    await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+    const companyId_7 = uid('C');
+    await withModelContext({ activeCompanyId: companyId_7, enabledCompanyIds: [companyId_7] } as any, async () => {
       const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
       const row = await RoleRecordRule.Create(
@@ -1417,7 +1424,8 @@ test('RoleRecordRule coverage: empty RoleId string, CreateMany null, Field Kind 
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_8 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_8, enabledCompanyIds: [companyId_8] } as any, async () => {
     const roleId = await createRole();
     const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
@@ -1477,7 +1485,8 @@ test('RoleRecordRule coverage: CreateMany, blank object RoleId, Update Kind/Role
   setupAllowlistForFixtures();
 
   await withWarnCapture(async warnings => {
-    await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+    const companyId_9 = uid('C');
+    await withModelContext({ activeCompanyId: companyId_9, enabledCompanyIds: [companyId_9] } as any, async () => {
       const roleId = await createRole();
       const modelId = await resolveModelId('auth', 'CompanyScopedResource');
 
