@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FieldSelection } from '../api/selection';
+import { Field } from '../orm/decorator';
 import BaseModel from '../orm/model/model';
 import { dial } from '../orm/model/model_pool';
 import type { ModelConstructor } from '../../rpc/types';
+import { _lt } from '@/core/service/i18n_binder';
 import type {
   MessageThreadFollowReq,
   MessageThreadPostReq,
@@ -53,6 +55,18 @@ type FollowerModelStub = ModelConstructor & {
  * ```
  */
 export default abstract class MessageThreadModel extends BaseModel {
+  /**
+   * Non-column collaboration marker. Form hosts bind
+   * `<ChoyComments :store prop="Comments" />`; timeline dials message/audit.
+   */
+  @Field({
+    type: 'comments',
+    copy: false,
+    readonly: true,
+    string: _lt('Comments', { scope: 'core.model.MessageThreadModel.fields' }),
+  })
+  Comments!: null;
+
   /** Post a collaboration message on a business record (Unary). */
   public static async MessagePost(req: MessageThreadPostReq, fields?: FieldSelection<MessageThreadStubRow>): Promise<Partial<MessageThreadStubRow>> {
     return dial<MessageModelStub>('message.Message').Post(req, fields);

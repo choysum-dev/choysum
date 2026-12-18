@@ -3,6 +3,13 @@
 
 import { Model, Field, Compute } from '@/core/service';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
+import MessageThreadModel from '@/core/service/mixins/message_thread_model';
+import type {
+  AttachmentOwnerBindReq,
+  AttachmentOwnerBindResp,
+  AttachmentOwnerUnbindReq,
+  AttachmentOwnerUnbindResp,
+} from '@/core/service/mixins';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState, withContext } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
 import type { ConditionEnvelope, FieldRuleSpec, RecordRuleOp } from '@/core/service/api/authz';
@@ -146,11 +153,20 @@ function requireSessionEnvelope(req: unknown, verb: string): asserts req is Reco
  * extend via `@Model('User') export default class User extends UserBase` (import UserBase
  * from `@/auth/service/models` or `@/auth/service/models/user/user`).
  *
- * Extends {@link AttachmentOwnerMixin} for Avatar bind/unbind entry points (dial
- * `document.AttachmentBinding`; not on BaseModel).
+ * Extends {@link MessageThreadModel} for Comments; Avatar bind/unbind dials
+ * `document.AttachmentBinding` via {@link AttachmentOwnerMixin} static facades.
  */
 @Model('User')
-export default class User extends AttachmentOwnerMixin {
+export default class User extends MessageThreadModel {
+  /** Bind finalized attachment content to a user field (e.g. Avatar). */
+  public static async AttachmentBind(req: AttachmentOwnerBindReq): Promise<AttachmentOwnerBindResp> {
+    return AttachmentOwnerMixin.AttachmentBind(req);
+  }
+
+  /** Unbind an attachment from a user field. */
+  public static async AttachmentUnbind(req: AttachmentOwnerUnbindReq): Promise<AttachmentOwnerUnbindResp> {
+    return AttachmentOwnerMixin.AttachmentUnbind(req);
+  }
   /**
    * Unique username used for sign-in.
    */

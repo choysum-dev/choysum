@@ -126,6 +126,16 @@ test('AttachmentOwnerMixin: registered factory construction errors are not remap
   );
 });
 
+test('MessageThreadModel: declares non-column Comments field', async () => {
+  const { MetadataStorage } = await import('../orm/metadata/storage');
+  const meta = MetadataStorage.instance.getModelMetadata(MessageThreadHarness as any);
+  const comments = meta.fields?.get('Comments');
+  expect(comments?.type).toBe('comments');
+  expect(comments?.column).toBeUndefined();
+  expect(comments?.copy).toBe(false);
+  expect(comments?.readonly).toBe(true);
+});
+
 test('MessageThreadModel: MessagePost / Follow / Search dial message services', async () => {
   expect(MessageThreadHarness.prototype instanceof MessageThreadModel).toBe(true);
 
