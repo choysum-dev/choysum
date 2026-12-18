@@ -292,6 +292,26 @@ create/edit/delete (and restore when soft delete).
 Exemplars: `SandboxRecordFormView.vue`, audit `RecordEventFormView.vue`,
 message `*FormView.vue`.
 
+### Form comments (`ChoyComments`)
+
+Only when the service model **extends** `MessageThreadModel` (non-column
+`Comments` field). Bind on the **main record Form**, after the field sections:
+
+```vue
+<ChoyComments :store="store" prop="Comments" />
+```
+
+| Do | Do not |
+| --- | --- |
+| Field mode on collaboration subjects (User, Partner, sandbox record, …) | List / Kanban / Chart chrome |
+| Show after a persisted `Id` exists (unsaved drafts hide the footer) | Force a composer on create-before-save unless product explicitly needs it |
+| Keep the composer **in flow** after the ascending timeline (Form footer) | Sticky overlay composer that covers the record body by default |
+| | Hang comments on join/rule/token Forms — discuss on the parent subject |
+
+Chrome mode (props / emits without `store`+`prop`) is for tests and rare hosts;
+prefer field mode for product Forms. Exemplars: `UserFormView.vue`,
+`PartnerFormView.vue`, `SandboxRecordFormView.vue`.
+
 ### XPath + Form anchors
 
 Extend with **static**
@@ -347,7 +367,7 @@ sandbox / partner way — do not invent a parallel settings app.
 | App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus |
 | Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
 | Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
-| Message / followers / subtypes | Depend on `message`; embed chatter on Form via established host patterns | Do not fork message List/Form into the domain module |
+| Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
 | Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
 | Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
 
@@ -389,7 +409,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 1 Menu | path → real route; Settings roles; no store/logic in menu |
 | 2 Router | page component; collection/record meta; **literal** `actions`; restore on soft-delete |
 | 3 Page | ChoyPage + store + one view; shared collection `storeId`; `import type` only; name collision |
-| 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form Section+Grid; `title-prop`; static XPath |
+| 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form Section+Grid; `title-prop`; `ChoyComments` only with MessageThread; static XPath |
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
 | Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |

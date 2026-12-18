@@ -159,6 +159,55 @@ Platform contract when soft delete is on:
   not.
 - IMD extenders that override `invalidateAuthzCachesAfterWrite` should call
   `super` unless they fully replace the policy.
+- Collaboration / attachments: see **Field tracking** and **MessageThreadModel**
+  below (do not invent a parallel chatter base).
+
+### Field tracking (`tracking: true`)
+
+Opt-in audit history via `audit.RecordEvent` (see
+`modules/core/service/orm/model/field_tracking.ts`). Ask: *would an admin need
+to know who changed this value and when?*
+
+| Use `tracking: true` | Do **not** track |
+| --- | --- |
+| Identity / contact that affects sign-in or trust (Username, Email, Phone) | Secrets and hashes (`PasswordHash`, token secrets) |
+| Account / document **state** that gates access (`IsActive`, soft lifecycle flags that are product-visible) | Session / write-context **working set** (`ActiveCompanyId`, `EnabledCompanyIds`, `LastLogin`) |
+| Permission / ownership boundaries (primary/additional companies, role identity fields, ACL rule axes) | Pure UI prefs unless the product explicitly wants an audit trail (Theme / Density / Timezone are optional — prefer omit when noise > value) |
+| Stable scalar config that changes rarely and matters for compliance | Relation **collections** as fields (`OneToMany` / `ManyToMany` / `properties` / `comments`) — tracking skips these types; track id-like scalars / `*Ids` when needed |
+
+Contract:
+
+- Tracked models must have **`audit` in the install/upgrade closure** (module
+  `depends`, plan Ensure, or web-shell profile extras). Outside `install_mode`,
+  missing `audit.RecordEvent` **fail-closes** Create/Update/Delete. Under
+  `install_mode`, missing Append soft-skips (bootstrap seeds are not compliance
+  history).
+- Auth: when `auth` is in the plan, the planner Ensures `audit` as a companion —
+  do not rely on “standard profile has no audit” to skip tracking safety.
+- Do not track fields whose values must never appear in audit envelopes.
+
+### MessageThreadModel (collaboration)
+
+`MessageThreadModel` (`modules/core/service/mixins/message_thread_model.ts`) is
+the Odoo `mail.thread`-style opt-in: dials `message.Message` /
+`message.Follower`, and declares a non-column `Comments` field for Form hosts.
+
+| Extend `MessageThreadModel` | Do **not** extend |
+| --- | --- |
+| Collaboration **subjects** people discuss on (User, Partner, business documents) | Join / inheritance edges (`UserRole`, `RoleInheritance`, …) |
+| Rare: a policy parent that needs approval notes (e.g. **Role** — optional product call) | Rule **rows** (`RoleFieldRule`, `RoleRecordRule`, …) — discuss on the parent Role if anywhere |
+| | Ephemeral / credential rows (`Token`, `Session`) |
+| | App settings / projection-only models |
+
+Composition:
+
+- Prefer `extends MessageThreadModel` when the model’s primary collaboration
+  surface is messages. Attachment bind/unbind stay on `AttachmentOwnerMixin`;
+  if both are needed, inherit one and **forward** the other’s static facades
+  (see `auth.User`).
+- Cross-app: only `extends` from core mixins; never value-import another app’s
+  model as a base ([service-api](./service-api.md) P8).
+- Form UI for `Comments`: [web-resources](./web-resources.md) (`ChoyComments`).
 
 ### Constraints, computes, onchange
 
@@ -238,6 +287,8 @@ Conventions:
 When reviewing backend model behavior, report:
 
 - `@Model` / mixin mismatches (`companyField`, softDelete vs Restore pairing, missing authz base).
+- `tracking` on secrets / session working-set fields, or tracked models without an `audit` closure.
+- `MessageThreadModel` on join / rule / token rows; Comments Form without the mixin.
 - Missing or weak constraints / open enums / XOR only in UI.
 - CRUD bypass or password/secret side-channel policy gaps.
 - Cache invalidation holes or over-broad bypass.
@@ -278,6 +329,10 @@ Mixins compose shared field/behavior sets onto a model. Apply them in the same
 module (or an extension under the same `application`) so the merged class stays
 one logical model. Prefer following an existing family (partner / base) over
 inventing a new composition style.
+
+When stacking **MessageThread** vs **AttachmentOwner**, pick one as the class
+`extends` base and re-export the other mixin’s static APIs as thin facades —
+do not invent a third “comments + attachments” base in the domain module.
 
 ## Exports
 
