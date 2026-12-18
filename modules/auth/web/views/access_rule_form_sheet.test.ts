@@ -41,14 +41,24 @@ const stubTargets = [
   ChoyManyToOneIdField,
 ] as any[];
 
-function stubPassthrough(Comp: any) {
+type CapturedField = { stub: string; prop: string };
+
+function stubPassthrough(Comp: any, captured?: CapturedField[]) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    setup(_: unknown, { slots, attrs }: any) {
+    props: ['store', 'prop'],
+    setup(props: any, { slots, attrs }: any) {
+      if (captured && typeof props.prop === 'string' && props.prop) {
+        captured.push({ stub: String(Comp.name || 'Stub'), prop: props.prop });
+      }
       return () =>
         h(
           'div',
-          { 'data-stub': Comp.name || 'Stub', ...attrs },
+          {
+            'data-stub': Comp.name || 'Stub',
+            'data-prop': props.prop != null ? String(props.prop) : undefined,
+            ...attrs,
+          },
           typeof slots.default === 'function' ? slots.default() : slots.default,
         );
     },
@@ -99,7 +109,8 @@ async function mountRuleForm(Comp: any, path: string, model: string, storeId: st
       meta: { model, pageKind: 'record' },
     },
   });
-  for (const t of stubTargets) stubPassthrough(t);
+  const fieldProps: CapturedField[] = [];
+  for (const t of stubTargets) stubPassthrough(t, fieldProps);
   stubFormSheetHeader();
   stubSfc(RoleRecordRuleAudienceHints as any, {
     name: 'RoleRecordRuleAudienceHints',
@@ -128,7 +139,7 @@ async function mountRuleForm(Comp: any, path: string, model: string, storeId: st
     plugins: [pinia, router as any],
   });
   await flushPromises();
-  return { mounted, datetimeProps };
+  return { mounted, datetimeProps, fieldProps };
 }
 
 function restoreAll() {
@@ -146,6 +157,7 @@ const cases = [
     model: 'auth.RoleRecordRule',
     sheet: 'record-rule-form-sheet',
     identity: 'record-rule-form-identity',
+    headerProps: ['RoleId', 'Kind'],
   },
   {
     Comp: RoleFieldRuleFormView,
@@ -153,6 +165,7 @@ const cases = [
     model: 'auth.RoleFieldRule',
     sheet: 'field-rule-form-sheet',
     identity: 'field-rule-form-identity',
+    headerProps: ['RoleId', 'PermRead', 'PermWrite'],
   },
   {
     Comp: RoleMethodAccessFormView,
@@ -160,6 +173,7 @@ const cases = [
     model: 'auth.RoleMethodAccess',
     sheet: 'method-access-form-sheet',
     identity: 'method-access-form-identity',
+    headerProps: ['RoleId', 'Mode', 'Source'],
   },
   {
     Comp: RoleUiResourceFormView,
@@ -167,10 +181,11 @@ const cases = [
     model: 'auth.RoleUiResource',
     sheet: 'ui-resource-form-sheet',
     identity: 'ui-resource-form-identity',
+    headerProps: ['RoleId', 'Mode'],
   },
 ] as const;
 
-for (const { Comp, path, model, sheet, identity } of cases) {
+for (const { Comp, path, model, sheet, identity, headerProps } of cases) {
   test(`${(Comp as any).name || Comp} uses FormSheetHeader identity and readonly System timestamps`, async () => {
     let mounted: { unmount: () => void; q: (s: string) => Element | null } | null = null;
     try {
@@ -178,10 +193,15 @@ for (const { Comp, path, model, sheet, identity } of cases) {
       mounted = result.mounted as any;
       expect(mounted!.q(`[data-testid=${sheet}]`)).not.toBeNull();
       expect(mounted!.q(`[data-testid=${identity}]`)).not.toBeNull();
-      expect(mounted!.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
-      expect(mounted!.q('[data-testid=choy-form-sheet-header]')?.getAttribute('data-emphasize')).toBe(
-        'false',
-      );
+      const header = mounted!.q('[data-testid=choy-form-sheet-header]');
+      expect(header).not.toBeNull();
+      expect(header?.getAttribute('data-emphasize')).toBe('false');
+      const title = mounted!.q('[data-testid=choy-form-sheet-title]');
+      expect(title).not.toBeNull();
+      for (const prop of headerProps) {
+        expect(title!.querySelector(`[data-prop="${prop}"]`)).not.toBeNull();
+        expect(result.fieldProps.some((f) => f.prop === prop)).toBe(true);
+      }
       const created = result.datetimeProps.find((p) => p.prop === 'CreatedAt');
       const updated = result.datetimeProps.find((p) => p.prop === 'UpdatedAt');
       expect(created?.readonly).toBe(true);
