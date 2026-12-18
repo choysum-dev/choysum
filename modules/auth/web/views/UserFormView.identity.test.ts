@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * UserFormView: summary stats live in Identity (not Form #trailing).
+ * UserFormView: summary stats live in Identity via ChoyFormSheetHeader #stats (not Form #trailing).
  */
 
 import { h } from 'vue';
@@ -12,6 +12,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyImageField,
@@ -77,6 +78,25 @@ function stubPassthrough(Comp: any, testId?: string) {
   });
 }
 
+/** Forward #title / #stats so identity assertions still find avatar fields and ChoyStatBox. */
+function stubFormSheetHeader() {
+  stubSfc(ChoyFormSheetHeader as any, {
+    name: 'ChoyFormSheetHeader',
+    props: ['emphasizeTitle', 'class'],
+    setup(_: unknown, { slots }: any) {
+      return () =>
+        h('div', { 'data-stub': 'ChoyFormSheetHeader', 'data-testid': 'choy-form-sheet-header' }, [
+          slots.title
+            ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
+            : null,
+          slots.stats
+            ? h('div', { 'data-testid': 'choy-form-sheet-stats' }, slots.stats())
+            : null,
+        ]);
+    },
+  });
+}
+
 test('UserFormView identity hosts summary stats; Form trailing does not', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -101,6 +121,7 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     for (const Comp of stubTargets) {
       stubPassthrough(Comp);
     }
+    stubFormSheetHeader();
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
@@ -123,6 +144,7 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     await flushPromises();
 
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).not.toBeNull();
     const trailing = mounted.q('[data-testid=user-form-trailing]');
     expect(trailing).not.toBeNull();
@@ -138,6 +160,7 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     for (const Comp of stubTargets) {
       restoreSfc(Comp);
     }
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }
 });
@@ -188,6 +211,7 @@ test('UserFormView session/token stats open related lists with forced query', as
     for (const Comp of stubTargets) {
       stubPassthrough(Comp);
     }
+    stubFormSheetHeader();
     stubSfc(ChoyStatInfo as any, {
       name: 'ChoyStatInfo',
       props: ['store', 'prop', 'label', 'icon'],
@@ -238,6 +262,7 @@ test('UserFormView session/token stats open related lists with forced query', as
     for (const Comp of stubTargets) {
       restoreSfc(Comp);
     }
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
     clearModelRouteIndex();
   }
@@ -267,6 +292,7 @@ test('UserFormView create mode omits identity summary stats', async () => {
     for (const Comp of stubTargets) {
       stubPassthrough(Comp);
     }
+    stubFormSheetHeader();
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
@@ -285,7 +311,10 @@ test('UserFormView create mode omits identity summary stats', async () => {
     await flushPromises();
 
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-title]')).not.toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
 
     mounted.unmount();
     mounted = null;
@@ -294,6 +323,7 @@ test('UserFormView create mode omits identity summary stats', async () => {
     for (const Comp of stubTargets) {
       restoreSfc(Comp);
     }
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }
 });

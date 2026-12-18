@@ -27,67 +27,64 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <!-- Odoo-style identity: avatar | fields | summary stats. -->
-      <ChoySection :title="_t('Identity')">
-        <div
-          class="user-form-identity flex flex-col gap-4 sm:flex-row sm:items-start"
-          data-testid="user-form-identity"
-        >
-          <div
-            v-if="isUserAvatarFieldVisible(collaborationCaps)"
-            class="user-form-identity__avatar order-2 w-[112px] shrink-0 sm:order-1"
-            data-testid="user-form-avatar"
-          >
-            <ChoyImageField
-              :store="store"
-              prop="Avatar"
-              :width="112"
-              :height="112"
-              fit="cover"
-              radius="xl"
-              empty-glyph="user"
-              :drag="false"
-              hide-label
-              hide-help
-            />
-          </div>
-          <div class="user-form-identity__fields order-3 min-w-0 w-full max-w-md flex-1 sm:order-2">
-            <ChoyVarcharField
-              :store="store"
-              prop="Username"
-              :rules="requiredRules"
-              orientation="horizontal"
-              hide-help
-              :show-word-limit="false"
-            />
-            <ChoyVarcharField
-              :store="store"
-              prop="Email"
-              orientation="horizontal"
-              hide-help
-              :show-word-limit="false"
-            />
-            <ChoyVarcharField
-              :store="store"
-              prop="Phone"
-              orientation="horizontal"
-              hide-help
-              :show-word-limit="false"
-            />
-            <ChoyBooleanField
-              :store="store"
-              prop="IsActive"
-              widget="switch"
-              orientation="horizontal"
-              hide-help
-            />
-          </div>
-          <div
-            v-if="effectiveRecordId"
-            class="user-form-identity__stats order-1 w-full sm:order-3 sm:ms-auto sm:w-auto sm:shrink-0"
-            data-testid="user-form-identity-stats"
-          >
-            <ChoyStatBox>
+      <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
+      <div class="user-form-identity" data-testid="user-form-identity">
+        <ChoyFormSheetHeader :emphasize-title="false">
+          <template #title>
+            <div class="user-form-identity__main flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div
+                v-if="isUserAvatarFieldVisible(collaborationCaps)"
+                class="user-form-identity__avatar w-[112px] shrink-0"
+                data-testid="user-form-avatar"
+              >
+                <ChoyImageField
+                  :store="store"
+                  prop="Avatar"
+                  :width="112"
+                  :height="112"
+                  fit="cover"
+                  radius="xl"
+                  empty-glyph="user"
+                  :drag="false"
+                  hide-label
+                  hide-help
+                />
+              </div>
+              <div class="user-form-identity__fields min-w-0 w-full max-w-md flex-1">
+                <ChoyVarcharField
+                  :store="store"
+                  prop="Username"
+                  :rules="requiredRules"
+                  orientation="horizontal"
+                  hide-help
+                  :show-word-limit="false"
+                />
+                <ChoyVarcharField
+                  :store="store"
+                  prop="Email"
+                  orientation="horizontal"
+                  hide-help
+                  :show-word-limit="false"
+                />
+                <ChoyVarcharField
+                  :store="store"
+                  prop="Phone"
+                  orientation="horizontal"
+                  hide-help
+                  :show-word-limit="false"
+                />
+                <ChoyBooleanField
+                  :store="store"
+                  prop="IsActive"
+                  widget="switch"
+                  orientation="horizontal"
+                  hide-help
+                />
+              </div>
+            </div>
+          </template>
+          <template v-if="effectiveRecordId" #stats>
+            <ChoyStatBox data-testid="user-form-identity-stats">
               <ChoyStatInfo
                 :store="store"
                 prop="Sessions"
@@ -105,9 +102,9 @@ SPDX-License-Identifier: Apache-2.0
                 @click="openTokensList"
               />
             </ChoyStatBox>
-          </div>
-        </div>
-      </ChoySection>
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
 
       <ChoySection>
         <ChoyTabs v-model="userDetailTab">
@@ -241,6 +238,7 @@ import {
   ChoyComments,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyImageField,
@@ -450,10 +448,5 @@ function openSetPasswordDialog(
 .user-form-identity__fields
   :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
   min-height: var(--choy-control-height);
-}
-
-.user-form-identity__stats {
-  display: flex;
-  align-items: flex-start;
 }
 </style>

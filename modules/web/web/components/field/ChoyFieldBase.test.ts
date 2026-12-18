@@ -12,6 +12,7 @@ import { createTermReference } from '@/core/service/i18n';
 import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
+import ChoyBadge from '@/web/web/components/layout/ChoyBadge.vue';
 import ChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import { focusMovedIntoOwnedPortal } from './fieldOwnedPortalFocus';
@@ -79,6 +80,7 @@ const dialogSfcs = [FieldTranslationsDialog, FieldCompanyValuesDialog];
 
 function restoreAll() {
   restoreSfc(ChoyButton as any);
+  restoreSfc(ChoyBadge as any);
   for (const Comp of dialogSfcs) restoreSfc(Comp as any);
   restoreSfc(ChoyTableColumn as any);
 }
@@ -108,6 +110,26 @@ function installUiStubs() {
             onClick: (e: Event) => emit('click', e),
           },
           slots.default?.()
+        );
+    },
+  });
+  stubSfc(ChoyBadge as any, {
+    name: 'ChoyBadge',
+    inheritAttrs: false,
+    props: {
+      variant: { type: String, default: 'default' },
+      class: { type: [String, Object, Array], default: undefined },
+    },
+    setup(p: any, { slots, attrs }: any) {
+      return () =>
+        h(
+          'span',
+          {
+            'data-slot': 'badge',
+            'data-testid': attrs['data-testid'] || 'choy-field-badge',
+            class: p.class || attrs.class,
+          },
+          slots.default?.(),
         );
     },
   });
@@ -185,6 +207,61 @@ describe('ChoyFieldBase label and help', () => {
 
   test('component options name is ChoyFieldBase (not legacy FieldBase)', () => {
     expect((ChoyFieldBase as any).name || (ChoyFieldBase as any).__name).toBe('ChoyFieldBase');
+  });
+
+  test('renders badge prop after the form value', () => {
+    const m = mountBase({
+      binding: makeBinding({ string: 'Name' }, { isEditMode: false }),
+      renderMode: 'form',
+      badge: 'Built-in',
+    });
+    const badge = m.q('[data-testid=choy-field-badge]');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent || '').toContain('Built-in');
+    m.unmount();
+  });
+
+  test('badge slot overrides badge prop text', () => {
+    const m = mountBase(
+      {
+        binding: makeBinding({ string: 'Name' }, { isEditMode: false }),
+        renderMode: 'form',
+        badge: 'Built-in',
+      },
+      {
+        slots: {
+          edit: () => h(EditStub),
+          display: () => h(DisplayStub),
+          badge: () => 'Custom chip',
+        },
+      },
+    );
+    expect(m.q('[data-testid=choy-field-badge]')?.textContent || '').toContain('Custom chip');
+    m.unmount();
+  });
+
+  test('omits badge chrome when badge prop is empty', () => {
+    const m = mountBase({
+      binding: makeBinding({ string: 'Name' }, { isEditMode: false }),
+      renderMode: 'form',
+      badge: '   ',
+    });
+    expect(m.q('[data-testid=choy-field-badge]')).toBeNull();
+    m.unmount();
+  });
+
+  test('fitWidth shrinks form chrome instead of w-full', () => {
+    const m = mountBase({
+      binding: makeBinding({ string: 'Name' }, { isEditMode: true }),
+      renderMode: 'form',
+      fitWidth: true,
+    });
+    const root = m.q('[data-anchor="choy.field-base"]') as HTMLElement | null;
+    expect(root).not.toBeNull();
+    expect(root?.hasAttribute('data-fit-width')).toBe(true);
+    expect(root?.className || '').toContain('w-auto');
+    expect(root?.className || '').not.toMatch(/(^|\s)w-full(\s|$)/);
+    m.unmount();
   });
 
   test('omits props.label and shows meta string fallback', () => {

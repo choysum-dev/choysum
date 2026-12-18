@@ -12,6 +12,7 @@ SPDX-License-Identifier: Apache-2.0
     data-anchor="choy.field-base"
     :data-inline-error-space="inlineErrorSpace"
     :data-invalid="formInvalid ? 'true' : undefined"
+    :data-fit-width="fitWidthOn ? '' : undefined"
     :orientation="orientation"
     :class="formChromeClass"
     @focusout="onFieldFocusOut"
@@ -91,10 +92,25 @@ SPDX-License-Identifier: Apache-2.0
       <FieldDescription v-if="effectiveHelp" :id="formHelpId" class="sr-only">
         {{ effectiveHelp }}
       </FieldDescription>
-      <div class="choy-field-base__body w-full min-w-0" :class="formBodyClass">
+      <div
+        class="choy-field-base__body relative min-w-0"
+        :class="[formBodyClass, fitWidthOn ? 'w-auto max-w-full' : 'w-full']"
+      >
+      <div
+        class="choy-field-base__value-row min-w-0"
+        :class="showFieldBadge() || fitWidthOn ? 'flex items-center gap-2' : undefined"
+      >
+        <div
+          class="choy-field-base__value min-w-0"
+          :class="fitWidthOn || showFieldBadge() ? 'max-w-full' : 'w-full'"
+        >
       <template v-if="preserveModeSlotForm">
-        <div v-show="effectiveEditForm" class="choy-field-base__edit-wrap flex w-full items-center gap-0.5">
-          <div class="choy-field-base__edit-control min-w-0 flex-1">
+        <div
+          v-show="effectiveEditForm"
+          class="choy-field-base__edit-wrap flex items-center gap-0.5"
+          :class="fitWidthOn ? 'w-auto max-w-full' : 'w-full'"
+        >
+          <div class="choy-field-base__edit-control min-w-0" :class="fitWidthOn ? 'w-auto' : 'flex-1'">
             <slot
               name="edit"
               :fieldValue="valueForm"
@@ -158,8 +174,11 @@ SPDX-License-Identifier: Apache-2.0
       </template>
       <template v-else>
         <template v-if="effectiveEditForm">
-          <div class="choy-field-base__edit-wrap flex w-full items-center gap-0.5">
-            <div class="choy-field-base__edit-control min-w-0 flex-1">
+          <div
+            class="choy-field-base__edit-wrap flex items-center gap-0.5"
+            :class="fitWidthOn ? 'w-auto max-w-full' : 'w-full'"
+          >
+            <div class="choy-field-base__edit-control min-w-0" :class="fitWidthOn ? 'w-auto' : 'flex-1'">
               <slot
                 name="edit"
                 :fieldValue="valueForm"
@@ -220,6 +239,17 @@ SPDX-License-Identifier: Apache-2.0
           </div>
         </template>
       </template>
+        </div>
+        <ChoyBadge
+          v-if="showFieldBadge()"
+          variant="outline"
+          data-slot="field-badge"
+          data-testid="choy-field-badge"
+          class="choy-field-base__badge shrink-0 self-center px-1.5 py-0 text-[11px] font-medium text-muted-foreground"
+        >
+          <slot name="badge">{{ fieldBadgeText }}</slot>
+        </ChoyBadge>
+      </div>
       <FieldTranslationsDialog
         v-if="showTranslateAction"
         v-model="translationsOpen"
@@ -501,7 +531,7 @@ import type { TermReference } from '@/core/service/i18n';
 import ChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
 import type { UseField, FieldEnv } from '@/web/web/composables/useField';
 import type { ComputedRef, WritableComputedRef, Ref } from 'vue';
-import { computed, inject, nextTick, onMounted, onBeforeUnmount, ref, watch, getCurrentInstance } from 'vue';
+import { computed, inject, nextTick, onMounted, onBeforeUnmount, ref, useSlots, watch, getCurrentInstance } from 'vue';
 import { useProvidedOnchange, getOnchangeController } from '@/web/web/composables/useOnchange';
 import {
   FIELD_CLIENT_VALIDATORS_KEY,
@@ -517,6 +547,7 @@ import {
 import { CircleHelp, Languages, Building2 } from 'lucide-vue-next';
 import { cn, type ClassValue } from '@/web/web/lib/utils';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
+import ChoyBadge from '@/web/web/components/layout/ChoyBadge.vue';
 import Field from '@/web/web/components/vendor/ui/field/Field.vue';
 import FieldContent from '@/web/web/components/vendor/ui/field/FieldContent.vue';
 import FieldDescription from '@/web/web/components/vendor/ui/field/FieldDescription.vue';
@@ -590,6 +621,17 @@ const props = withDefaults(
      * where the tip competes with the control itself.
      */
     hideHelp?: boolean;
+    /**
+     * Optional status chip rendered after the form value (display + edit).
+     * Prefer this over wrapping the field for Built-in / Default style markers.
+     * `#badge` slot overrides the text when both are set.
+     */
+    badge?: string;
+    /**
+     * Shrink form chrome to the control (+ badge) instead of stretching `w-full`.
+     * Sheet title Name and other inline identity fields use this; default fields stay full width.
+     */
+    fitWidth?: boolean;
     toView?: (raw: V) => View;
     fromView?: (v: View) => V;
     required?: FieldStateExpr<T, V>;
@@ -613,6 +655,7 @@ const props = withDefaults(
     orientation: 'horizontal',
     hideLabel: false,
     hideHelp: false,
+    fitWidth: false,
     visible: true,
     cellVisible: true,
     required: false,
@@ -1067,6 +1110,22 @@ const requiredForm = computed(() => {
 /** Paint * only while editable; fieldRequired still reserves the slot in display. */
 const showRequiredMark = computed(() => requiredForm.value);
 
+const slots = useSlots();
+
+/** Trimmed badge prop text (empty/whitespace → hidden unless #badge slot is used). */
+const fieldBadgeText = computed(() => String(props.badge ?? '').trim());
+
+/**
+ * Form-mode status chip after the value; #badge slot or non-empty badge prop.
+ * Read slots each evaluation so conditional #badge mounts stay in sync.
+ */
+function showFieldBadge(): boolean {
+  return Boolean(slots.badge) || fieldBadgeText.value !== '';
+}
+
+/** Shrink form field to control width (see fitWidth prop). */
+const fitWidthOn = computed(() => props.fitWidth === true);
+
 /** Form label chrome (title / * / help tip). Off when hideLabel. */
 const showLabelRow = computed(
   () => !props.hideLabel && Boolean(resolvedLabel.value || effectiveHelp.value || fieldRequired.value)
@@ -1217,7 +1276,11 @@ watch(
   },
 );
 const formChromeClass = computed(() =>
-  cn('choy-field-base w-full p-0', props.formItemProps?.class),
+  cn(
+    'choy-field-base p-0',
+    fitWidthOn.value ? 'w-auto max-w-full' : 'w-full',
+    props.formItemProps?.class,
+  ),
 );
 
 let clientRulesEvalSeq = 0;
@@ -1360,6 +1423,8 @@ defineSlots<{
     triggerOnchange: (fp?: string | string[]) => Promise<void>;
     onchangeRunning: boolean | undefined;
   }): any;
+  /** Optional status chip content; overrides `badge` prop text when provided. */
+  badge(): any;
 }>();
 </script>
 
@@ -1391,6 +1456,20 @@ defineSlots<{
   ) {
     /* Beat layered Tailwind border-input / open-ring utilities. */
     border-color: var(--color-destructive) !important;
+  }
+
+  /* fitWidth: beat child w-full so the control sizes to content (+ badge). */
+  [data-anchor='choy.field-base'][data-fit-width] .choy-field-base__edit-control :is(
+    [data-slot='input'],
+    [data-slot='input-group'],
+    [data-slot='textarea'],
+    .choy-varchar-input,
+    .choy-varchar-input-wrap
+  ) {
+    width: auto;
+    min-width: 8rem;
+    max-width: 100%;
+    field-sizing: content;
   }
 </style>
 
