@@ -509,12 +509,15 @@ const lockSystemRole = computed(() => {
 });
 
 /**
- * Built-in chip next to Name; only for a stored built-in role.
- * Create/copy drafts keep loadedIsSystem from the source Browse until route changes —
- * exclude create so the draft does not inherit the chip or system-banner guidance.
+ * Built-in chip next to Name; only after Browse confirms a stored built-in role.
+ * Pending/failed lookup keeps the chip hidden (lock stays fail-closed separately).
+ * Create/copy drafts exclude create so they do not inherit source IsSystem chrome.
  */
 const showBuiltInBadge = computed(
-  () => loadedIsSystem.value && effectiveFormMode.value !== 'create',
+  () =>
+    systemLookup.value === 'ready' &&
+    loadedIsSystem.value &&
+    effectiveFormMode.value !== 'create',
 );
 
 function canRoleFormAction(actionId: string | undefined): boolean {
