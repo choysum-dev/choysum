@@ -55,6 +55,12 @@ const CREATE_APPEND_AFTER_CREATE_DEPTH = 'createAppendAfterCreateDepth';
 /** Fallback when no request carrier (same QuickJS isolate; shared across dual bundles). */
 const CREATE_APPEND_AFTER_CREATE_GLOBAL = '__choysumCreateAppendAfterCreateDepth';
 
+/**
+ * Models already logged for install_mode soft-skip in this isolate (avoid one WARN
+ * per seed row when upgrading auth before audit is in the same initdata pool).
+ */
+const INSTALL_MODE_SKIP_WARNED_GLOBAL = '__choysumFieldTrackingInstallSkipWarned';
+
 export type TrackedValueEnvelope = { t: string; v: unknown };
 
 type AppendEvent = {
@@ -183,6 +189,23 @@ function isTrackableScalar(fm: FieldMetadata | undefined): boolean {
   const t = String(fm.type || '');
   if (t === 'OneToMany' || t === 'ManyToMany' || t === 'properties') return false;
   return true;
+}
+
+/** One WARN per model per isolate when install_mode cannot Append to audit. */
+function warnInstallModeTrackingSkipOnce(trackedModel: string): void {
+  const g = globalThis as Record<string, unknown>;
+  let warned = g[INSTALL_MODE_SKIP_WARNED_GLOBAL];
+  if (!(warned instanceof Set)) {
+    warned = new Set<string>();
+    g[INSTALL_MODE_SKIP_WARNED_GLOBAL] = warned;
+  }
+  const set = warned as Set<string>;
+  if (set.has(trackedModel)) return;
+  set.add(trackedModel);
+  // eslint-disable-next-line no-console
+  console.warn(
+    `[FieldTracking] skip ${trackedModel} tracking under install_mode: ${AUDIT_RECORD_EVENT} not in local pool`
+  );
 }
 
 function newChangeSetId(): string {
@@ -328,10 +351,7 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
   const appendMany = installMode ? resolveLocalAppendMany() : resolveAppendMany();
   if (!appendMany) {
     if (installMode) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        `[FieldTracking] skip ${trackedModel} tracking under install_mode: ${AUDIT_RECORD_EVENT} not in local pool`
-      );
+      warnInstallModeTrackingSkipOnce(trackedModel);
       return;
     }
     throw new Error(`[FieldTracking] ${AUDIT_RECORD_EVENT} is not available but ${trackedModel} has tracking fields`);
