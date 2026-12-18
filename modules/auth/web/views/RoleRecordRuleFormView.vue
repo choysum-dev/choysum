@@ -15,54 +15,68 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Record Rule')">
-      <RoleRecordRuleAudienceHints />
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyManyToOneField
-            :store="store"
-            prop="RoleId"
-            :search-view="RoleListView"
-            :search-view-title="_t('Select Role')"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoySelectionField :store="store" prop="Kind" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="PermRead" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="PermWrite" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="PermCreate" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="PermDelete" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+    <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="record-rule-form-sheet">
+      <!-- Sheet chrome: Role + Kind identity (cross-role catalog). -->
+      <div data-testid="record-rule-form-identity">
+        <ChoyFormSheetHeader :emphasize-title="false">
+          <template #title>
+            <div class="min-w-0 w-full">
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="RoleId"
+                    :search-view="RoleListView"
+                    :search-view-title="_t('Select Role')"
+                  />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoySelectionField :store="store" prop="Kind" />
+                </ChoyCol>
+              </ChoyGrid>
+            </div>
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
 
-    <ChoySection :title="_t('System')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="CreatedAt" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+      <ChoySection :title="_t('Details')">
+        <RoleRecordRuleAudienceHints />
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="PermRead" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="PermWrite" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="PermCreate" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="PermDelete" />
+          </ChoyCol>
+          <ChoyCol :span="12">
+            <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+
+      <ChoySection :title="_t('System')">
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="CreatedAt" :readonly="true" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="UpdatedAt" :readonly="true" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -75,16 +89,28 @@ import { recordRuleActions } from './role_record_rule_actions';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import RoleRecordRuleAudienceHints from '@/auth/web/views/RoleRecordRuleAudienceHints.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoySection, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyJsonField, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyCol,
+  ChoyDatetimeField,
+  ChoyFormSheetHeader,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyJsonField,
+  ChoyManyToOneField,
+  ChoyManyToOneIdField,
+  ChoySection,
+  ChoySelectionField,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'RoleRecordRuleFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleRecordRuleFormView' });
 
 const props = defineProps<{
-    store?: ModelStore<RoleRecordRule>;
-    recordId?: string;
-    viewMode?: ViewMode;
+  store?: ModelStore<RoleRecordRule>;
+  recordId?: string;
+  viewMode?: ViewMode;
 }>();
 
 const store = resolvePageStore(props.store, 'RoleRecordRuleFormView');

@@ -26,6 +26,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="Email" :store="store" />
     <ChoyVarcharField prop="Phone" :store="store" />
     <ChoyVarcharField prop="FullName" :store="store" />
+    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" data-testid="user-list-active" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
@@ -35,7 +36,15 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyImageField, ChoyListView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField } from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyDatetimeField,
+  ChoyImageField,
+  ChoyListView,
+  ChoyManyToOneIdField,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 import UserSearchView from './UserSearchView.vue';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';

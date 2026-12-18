@@ -17,7 +17,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoySelectionField prop="Mode" :store="store" />
     <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
     <ChoyManyToOneIdField prop="MetaModelId" :store="store" />
-    <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
 
@@ -27,7 +26,6 @@ import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyDatetimeField,
   ChoyListView,
   ChoyManyToOneIdField,
   ChoySearchView,

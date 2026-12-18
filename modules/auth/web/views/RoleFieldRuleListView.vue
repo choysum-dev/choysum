@@ -20,7 +20,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoySelectionField prop="LogicalModelName" :store="store" />
     <ChoySelectionField prop="PermRead" :store="store" />
     <ChoySelectionField prop="PermWrite" :store="store" />
-    <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
 
@@ -29,7 +28,14 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneIdField} from '@/web';
+import {
+  ChoyListView,
+  ChoyManyToOneIdField,
+  ChoySearchView,
+  ChoySelectionField,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 import { fieldRuleActions } from './role_field_rule_actions';
 
 defineOptions({ name: 'RoleFieldRuleListView', inheritAttrs: true });

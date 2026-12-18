@@ -10,7 +10,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
   ChoyBooleanField,
-  ChoyDatetimeField,
   ChoyListView,
   ChoySearchView,
   ChoyTableColumn,
@@ -21,7 +20,7 @@ import RoleListView from './RoleListView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
-test('RoleListView renders IsSystem as readonly Built-in checkbox', async () => {
+test('RoleListView renders IsSystem as readonly Built-in checkbox; omits Description/CreatedAt', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -33,6 +32,7 @@ test('RoleListView renders IsSystem as readonly Built-in checkbox', async () => 
   });
 
   const boolProps: Array<Record<string, unknown>> = [];
+  const varcharProps: string[] = [];
   stubSfc(ChoyListView as any, {
     name: 'ChoyListView',
     props: ['store', 'searchView', 'actionIds'],
@@ -42,8 +42,14 @@ test('RoleListView renders IsSystem as readonly Built-in checkbox', async () => 
   });
   stubSfc(ChoySearchView as any, { name: 'ChoySearchView', setup: () => () => null });
   stubSfc(ChoyTableColumn as any, { name: 'ChoyTableColumn', setup: () => () => null });
-  stubSfc(ChoyVarcharField as any, { name: 'ChoyVarcharField', setup: () => () => null });
-  stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
+  stubSfc(ChoyVarcharField as any, {
+    name: 'ChoyVarcharField',
+    props: ['store', 'prop'],
+    setup(props: any) {
+      varcharProps.push(String(props.prop || ''));
+      return () => h('div', { 'data-stub': 'ChoyVarcharField', 'data-prop': props.prop });
+    },
+  });
   stubSfc(ChoyBooleanField as any, {
     name: 'ChoyBooleanField',
     props: ['store', 'prop', 'widget', 'readonly'],
@@ -86,13 +92,15 @@ test('RoleListView renders IsSystem as readonly Built-in checkbox', async () => 
     const isActive = boolProps.find((p) => p.prop === 'IsActive');
     expect(isActive?.readonly).not.toBe(true);
     expect(isActive?.widget).toBe('switch');
+
+    expect(varcharProps).toEqual(['Name', 'Code']);
+    expect(varcharProps).not.toContain('Description');
   } finally {
     mounted?.unmount();
     restoreSfc(ChoyListView as any);
     restoreSfc(ChoySearchView as any);
     restoreSfc(ChoyTableColumn as any);
     restoreSfc(ChoyVarcharField as any);
-    restoreSfc(ChoyDatetimeField as any);
     restoreSfc(ChoyBooleanField as any);
   }
 });

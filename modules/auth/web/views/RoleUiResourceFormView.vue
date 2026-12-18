@@ -15,51 +15,65 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('UI Resource Access')">
-      <div
-        class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-        role="alert"
-      >
-        <p class="font-medium text-foreground">{{ _t('Cross-role UI resource grant editor') }}</p>
-        <p class="mt-1 text-foreground/80">
-          {{
-            _t(
-              'Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role.'
-            )
-          }}
-        </p>
+    <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="ui-resource-form-sheet">
+      <!-- Sheet chrome: Role + Mode identity (cross-role catalog). -->
+      <div data-testid="ui-resource-form-identity">
+        <ChoyFormSheetHeader :emphasize-title="false">
+          <template #title>
+            <div class="min-w-0 w-full">
+              <ChoyGrid>
+                <ChoyCol>
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="RoleId"
+                    :search-view="RoleListView"
+                    :search-view-title="_t('Select Role')"
+                  />
+                </ChoyCol>
+                <ChoyCol>
+                  <ChoySelectionField :store="store" prop="Mode" />
+                </ChoyCol>
+              </ChoyGrid>
+            </div>
+          </template>
+        </ChoyFormSheetHeader>
       </div>
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyManyToOneField
-            :store="store"
-            prop="RoleId"
-            :search-view="RoleListView"
-            :search-view-title="_t('Select Role')"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoySelectionField :store="store" prop="Mode" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
 
-    <ChoySection :title="_t('System')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="CreatedAt" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+      <ChoySection :title="_t('Details')">
+        <div
+          class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+          role="alert"
+        >
+          <p class="font-medium text-foreground">{{ _t('Cross-role UI resource grant editor') }}</p>
+          <p class="mt-1 text-foreground/80">
+            {{
+              _t(
+                'Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role.'
+              )
+            }}
+          </p>
+        </div>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+
+      <ChoySection :title="_t('System')">
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="CreatedAt" :readonly="true" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="UpdatedAt" :readonly="true" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -69,7 +83,17 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoySection, ChoyCol, ChoyDatetimeField, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoySelectionField, ChoyManyToOneIdField} from '@/web';
+import {
+  ChoyCol,
+  ChoyDatetimeField,
+  ChoyFormSheetHeader,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyManyToOneField,
+  ChoyManyToOneIdField,
+  ChoySection,
+  ChoySelectionField,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 
@@ -77,9 +101,9 @@ defineOptions({ name: 'RoleUiResourceFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleUiResourceFormView' });
 
 const props = defineProps<{
-    store?: ModelStore<RoleUiResource>;
-    recordId?: string;
-    viewMode?: ViewMode;
+  store?: ModelStore<RoleUiResource>;
+  recordId?: string;
+  viewMode?: ViewMode;
 }>();
 
 const store = resolvePageStore(props.store, 'RoleUiResourceFormView');

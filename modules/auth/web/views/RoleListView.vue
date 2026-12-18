@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoyVarcharField prop="Code" :store="store" />
-    <ChoyVarcharField prop="Description" :store="store" />
     <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
     <!-- Built-in (IsSystem): read-only; column label comes from the field string. -->
     <ChoyBooleanField
@@ -25,7 +24,6 @@ SPDX-License-Identifier: Apache-2.0
       :readonly="true"
       data-testid="role-list-builtin"
     />
-    <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
   </ChoyListView>
 </template>
 
@@ -34,7 +32,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
+import { ChoyBooleanField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
 import { roleActions } from './role_actions';
 
 defineOptions({ name: 'RoleListView', inheritAttrs: true });
