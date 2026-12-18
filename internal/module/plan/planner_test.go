@@ -718,6 +718,30 @@ func TestBuildPlanSkipWebShell(t *testing.T) {
 	}
 }
 
+func TestEnsureExtraModuleRootsGuards(t *testing.T) {
+	t.Parallel()
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, nil, fakeResolver{}, nil, []string{"audit"}, "step", "label"); err == nil || !strings.Contains(err.Error(), "plan is nil") {
+		t.Fatalf("nil plan err=%v", err)
+	}
+	plan := &Plan{}
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, plan, fakeResolver{}, nil, nil, "step", "label"); err != nil {
+		t.Fatalf("empty roots: %v", err)
+	}
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, plan, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return &meta.Module{Name: "audit", ApplicationStr: "audit"}, nil
+			}
+			return nil, nil
+		},
+	}, func(*meta.Module) {}, []string{"", " audit ", ""}, "  ", "  "); err != nil {
+		t.Fatalf("blank roots/step/label: %v", err)
+	}
+	if !moduleOrderContains(plan.ModuleOrder, "audit") {
+		t.Fatalf("expected audit after blank-root filter, got %v", plan.ModuleOrder)
+	}
+}
+
 func TestBuildPlanSkipWebShellEnsuresAuditWhenAuthPresent(t *testing.T) {
 	root := &meta.Module{
 		Name:           "auth",

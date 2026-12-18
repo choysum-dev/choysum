@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/testing/jsexecutortest"
+	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -37,6 +38,10 @@ func TestBuildMigrationWrapperScriptNilGuards(t *testing.T) {
 	}
 	if got := (&Runner{}).buildMigrationWrapperScript("core", "base", true); got != nil {
 		t.Fatalf("nil module = %#v", got)
+	}
+	scripts := []*jsengine.JsScript{{FileName: "entry.ts"}}
+	if got := (&Runner{}).withMigrationWrapper(scripts, true); len(got) != 1 || got[0] != scripts[0] {
+		t.Fatalf("nil wrapper should leave scripts unchanged, got %#v", got)
 	}
 }
 

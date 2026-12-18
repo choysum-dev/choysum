@@ -103,6 +103,30 @@ func TestParseStringSliceAndBehaviorBindingGuards(t *testing.T) {
 	}
 }
 
+func TestBuildFieldResolvedSpecCommentsNonColumn(t *testing.T) {
+	t.Parallel()
+	field := &meta.Field{
+		Name: "Comments",
+		Decorators: []*meta.Decorator{{
+			Name: "Field",
+			Arguments: []*meta.Argument{{
+				Type:  "ObjectLiteral",
+				Value: `{"type":"comments","readonly":true,"copy":false}`,
+			}},
+		}},
+	}
+	spec, err := buildFieldResolvedSpec(field, nil, nil, "core", "core.model.MessageThreadModel.fields", nil)
+	if err != nil || spec == nil {
+		t.Fatalf("comments field: err=%v spec=%v", err, spec)
+	}
+	if spec.Migration.StorageKind != "virtualRuntime" ||
+		spec.Migration.ShouldCreateColumn ||
+		spec.Migration.ReasonCode != "COMMENTS_NON_COLUMN" ||
+		spec.Migration.ResolvedColumnType != "" {
+		t.Fatalf("unexpected comments migration: %+v", spec.Migration)
+	}
+}
+
 func TestBuildFieldResolvedSpecResidualGuards(t *testing.T) {
 	t.Parallel()
 

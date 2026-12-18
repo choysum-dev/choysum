@@ -5,6 +5,7 @@ package backend
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -80,6 +81,51 @@ func TestInstallUnitAppModulesInstallsHostModules(t *testing.T) {
 	}
 	if inst.calls[1].Name != "audit" || !inst.calls[1].SkipWebShell {
 		t.Fatalf("second=%+v", inst.calls[1])
+	}
+}
+
+func TestInstallUnitAppModulesPropagatesHostInstallError(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	pkg := `{
+  "name": "@choysum-dev/auth",
+  "version": "0.0.0",
+  "choysum": {
+    "moduleName": "auth",
+    "application": "auth",
+    "entryPoints": {"service": "./service/index.ts"},
+    "unitTest": {"hostModules": ["audit"]}
+  }
+}`
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte(pkg), 0o644); err != nil {
+		t.Fatalf("write package.json: %v", err)
+	}
+	inst := &recordingInstaller{err: errors.New("host install boom"), failOnName: "audit"}
+	if err := installUnitAppModules(context.Background(), inst, app, modulesPath); err == nil || err.Error() != "host install boom" {
+		t.Fatalf("err=%v", err)
+	}
+	if len(inst.calls) != 2 {
+		t.Fatalf("calls=%+v", inst.calls)
+	}
+}
+
+func TestDecodeUnitTestPackageJSONInvalidJSON(t *testing.T) {
+	modulesPath := t.TempDir()
+	app := "auth"
+	if err := os.MkdirAll(filepath.Join(modulesPath, app), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(modulesPath, app, "package.json"), []byte("{"), 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if pkg := decodeUnitTestPackageJSON(modulesPath, app); pkg != nil {
+		t.Fatalf("expected nil for invalid JSON, got %#v", pkg)
+	}
+	if got := unitTestHostModules(modulesPath, app); got != nil {
+		t.Fatalf("hostModules=%v", got)
 	}
 }
 
