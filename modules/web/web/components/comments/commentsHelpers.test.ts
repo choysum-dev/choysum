@@ -144,6 +144,16 @@ test('formatTrackedDisplay unwraps envelopes and relation ids', () => {
       { relationLabels: { co1: 'Acme' } },
     ),
   ).toBe('Acme');
+  expect(
+    formatTrackedDisplay(
+      { t: 'ManyToManyIds', v: ['co1', 'co2'] },
+      { relationLabels: { co1: 'Acme', co2: 'Beta' } },
+    ),
+  ).toBe('Acme, Beta');
+  expect(formatTrackedDisplay({ t: 'ManyToManyIds', v: [] })).toBeNull();
+  expect(formatTrackedDisplay({ t: 'ManyToManyIds', v: ['  ', 'co1'] }, { relationLabels: { co1: 'Acme' } })).toBe(
+    'Acme',
+  );
 });
 
 test('formatRecordEventSummary folds multi-field ChangeSet lines', () => {

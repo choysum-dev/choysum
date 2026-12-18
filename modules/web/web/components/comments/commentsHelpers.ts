@@ -9,6 +9,7 @@ import { formatUtcInTimeZone, getUserTimeZone } from '@/web/web/utils/datetime';
  * Formats a RecordEvent value envelope (or a plain display string) for Comments.
  */
 const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
+const RELATION_ID_LIST_TYPES = new Set(['ManyToManyIds']);
 
 export type FormatTrackedDisplayOpts = {
   /** Prefer this lang key when the envelope holds a translate map. */
@@ -82,6 +83,15 @@ export function formatTrackedDisplay(
       const id = String((inner as { id: unknown }).id ?? '').trim();
       if (!id) return null;
       return lookupLabel(opts.relationLabels, id) || id;
+    }
+    if (RELATION_ID_LIST_TYPES.has(type) && Array.isArray(inner)) {
+      const labels: string[] = [];
+      for (const item of inner) {
+        const id = String(item ?? '').trim();
+        if (!id) continue;
+        labels.push(lookupLabel(opts.relationLabels, id) || id);
+      }
+      return labels.length > 0 ? labels.join(', ') : null;
     }
     if (type === 'boolean') {
       const truthy = inner === true || inner === 'true' || inner === 1 || inner === '1';

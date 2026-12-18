@@ -205,13 +205,8 @@ SPDX-License-Identifier: Apache-2.0
       </div>
     </div>
 
-    <template v-if="props.recordId" #footer>
-      <ChoyComments
-        :key="props.recordId"
-        bind-store
-        model="auth.User"
-        :res-id="props.recordId"
-      />
+    <template #footer>
+      <ChoyComments :store="store" prop="Comments" />
     </template>
   </ChoyFormView>
 </template>

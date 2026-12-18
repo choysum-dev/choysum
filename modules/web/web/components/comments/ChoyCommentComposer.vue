@@ -11,10 +11,10 @@ SPDX-License-Identifier: Apache-2.0
   >
     <!--
       Soft panel: idle is one short row; focus / draft / posting expands height
-      and reveals the post toolbar. Not an Odoo-style hidden composer.
+      and reveals the post toolbar. Fill for focus uses sheet card color.
     -->
     <div
-      class="rounded-md border border-border/80 bg-muted/25 transition-[border-color,box-shadow,padding] focus-within:border-ring"
+      class="rounded-md border border-border/80 bg-transparent transition-[border-color,background-color,box-shadow,padding] focus-within:border-ring focus-within:bg-card"
       :class="isExpanded ? 'p-2.5' : 'px-2.5 py-1.5'"
       data-anchor="choy.comments.composer.panel"
       @mousedown="onPanelMouseDown"
@@ -24,14 +24,14 @@ SPDX-License-Identifier: Apache-2.0
         name="choy_comments_body"
         autocomplete="off"
         :model-value="body"
-        :rows="isExpanded ? 3 : 1"
+        :rows="isExpanded ? 2 : 1"
         :placeholder="resolvedPlaceholder"
         :aria-label="resolvedPlaceholder"
         :aria-expanded="isExpanded"
         :disabled="posting || disabled"
         :class="
           isExpanded
-            ? 'min-h-[3.5rem] resize-y'
+            ? 'min-h-[2.5rem] resize-y'
             : 'min-h-control h-control resize-none'
         "
         class="border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0"

@@ -28,12 +28,24 @@ describe('ChoyCommentComposer', () => {
     expect(String(ta!.getAttribute('id') || '').length).toBeGreaterThan(0);
     expect(String(ta!.getAttribute('autocomplete') || '')).toBe('off');
     expect(String(ta!.getAttribute('aria-label') || '')).toContain('Write a comment');
-    expect(mounted.q('[data-anchor="choy.comments.composer.panel"]')).toBeTruthy();
+    const root = mounted.q('[data-anchor="choy.comments.composer"]') as HTMLElement | null;
+    expect(root).toBeTruthy();
+    expect(root!.className).not.toContain('bg-muted');
+    const panel = mounted.q('[data-anchor="choy.comments.composer.panel"]') as HTMLElement | null;
+    expect(panel).toBeTruthy();
+    expect(panel!.className).toContain('border-border/80');
+    expect(panel!.className).toContain('focus-within:border-ring');
+    expect(panel!.className).toContain('focus-within:bg-card');
+    expect(panel!.className).toContain('bg-transparent');
+    const textarea = mounted.q('[data-slot="textarea"]') as HTMLElement | null;
+    expect(textarea).toBeTruthy();
+    expect(textarea!.className).toContain('bg-transparent');
     // Idle: compact; toolbar hidden until focus/draft.
     expect(mounted.q('[data-anchor="choy.comments.composer"]')?.getAttribute('data-expanded')).toBe(
       'false',
     );
     expect(mounted.q('[data-anchor="choy.comments.composer.toolbar"]')).toBeNull();
+    expect(mounted.q('textarea')?.getAttribute('rows')).toBe('1');
 
     const api = mounted.root as ComposerExposed;
     api.setDraft('  hello  ');
@@ -41,6 +53,7 @@ describe('ChoyCommentComposer', () => {
     expect(mounted.q('[data-anchor="choy.comments.composer"]')?.getAttribute('data-expanded')).toBe(
       'true',
     );
+    expect(mounted.q('textarea')?.getAttribute('rows')).toBe('2');
     const shortcut = mounted.q('[data-anchor="choy.comments.composer.shortcut"]');
     expect(shortcut).toBeTruthy();
     expect(String(shortcut!.textContent || '')).toMatch(/(Ctrl|⌘)\+Enter to post/);
@@ -50,7 +63,10 @@ describe('ChoyCommentComposer', () => {
 
     api.clear();
     await nextTick();
-    // After clear, empty submit is a no-op.
+    // After clear, empty submit is a no-op and chrome collapses.
+    expect(mounted.q('[data-anchor="choy.comments.composer"]')?.getAttribute('data-expanded')).toBe(
+      'false',
+    );
     api.submit();
     await flushPromises();
     expect(posts).toEqual(['hello']);
@@ -124,7 +140,7 @@ describe('ChoyCommentComposer', () => {
     state.onFocus();
     await nextTick();
     expect(root?.getAttribute('data-expanded')).toBe('true');
-    expect(mounted.q('textarea')?.getAttribute('rows')).toBe('3');
+    expect(mounted.q('textarea')?.getAttribute('rows')).toBe('2');
     expect(mounted.q('[data-anchor="choy.comments.composer.toolbar"]')).not.toBeNull();
 
     state.onBlur();
@@ -155,7 +171,6 @@ describe('ChoyCommentComposer', () => {
       onBlur: () => void;
     };
     const rootSel = '[data-anchor="choy.comments.composer"]';
-    // Plain stubs only; blur after any focusField nextTick to protect later FE focus tests.
     const textareaTarget = { closest: () => null, tagName: 'TEXTAREA' };
     state.onPanelMouseDown({ target: textareaTarget } as unknown as MouseEvent);
     await nextTick();
