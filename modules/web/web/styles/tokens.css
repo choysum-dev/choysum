@@ -97,11 +97,11 @@ html {
   --choy-layout-section-gap: 0.5rem;
   /*
    * View sheet tokens:
-   * gutter = paper vs canvas (header + body share this; wider than section-gap);
+   * gutter = paper vs canvas (header + body share this; tighter than content-padding);
    * pad = in-paper density; radius matches nav-pane.
    * Keep section-gap for vertical chrome rhythm / nav-pane end margin.
    */
-  --choy-view-sheet-gutter: var(--choy-layout-content-padding);
+  --choy-view-sheet-gutter: 0.5rem;
   --choy-view-sheet-pad: var(--choy-layout-content-padding);
   --choy-view-sheet-radius: var(--choy-radius-md);
 
@@ -310,7 +310,7 @@ html[data-density='compact'] {
   --choy-layout-content-padding: 0.75rem;
   --choy-layout-section-gap: 0.375rem;
   --choy-layout-chrome-padding: 0.375rem;
-  --choy-view-sheet-gutter: var(--choy-layout-content-padding);
+  --choy-view-sheet-gutter: 0.5rem;
   --choy-view-sheet-pad: var(--choy-layout-content-padding);
   --choy-control-height: 28px;
   --choy-control-height-sm: 24px;
