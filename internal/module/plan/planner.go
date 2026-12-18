@@ -97,6 +97,15 @@ func BuildPlan(ctx context.Context, op OpType, root *meta.Module, r Resolver, op
 	if buildOpts.SkipWebShell && !moduleOrderContains(plan.ModuleOrder, "web") {
 		plan.NeedsGlobalWebBuild = false
 	}
+	// Auth field tracking fail-closes without audit.RecordEvent outside install_mode
+	// (CompleteInitialSetup, unit seeds that Create User, etc.). Ensure audit whenever
+	// auth is in the install/upgrade plan — including --no-web and standard profile
+	// (which otherwise only pulls document).
+	if (op == OpInstall || op == OpUpgrade) && moduleOrderContains(plan.ModuleOrder, "auth") {
+		if err := ensureExtraModuleRoots(ctx, op, &plan, r, addApp, []string{"audit"}, "resolve_auth_field_tracking", "auth field-tracking"); err != nil {
+			return Plan{}, err
+		}
+	}
 
 	for app := range apps {
 		plan.AffectedApps = append(plan.AffectedApps, app)
@@ -221,26 +230,46 @@ func ensureWebShellProfileExtras(ctx context.Context, op OpType, plan *Plan, r R
 	if err != nil {
 		return err
 	}
+	return ensureExtraModuleRoots(ctx, op, plan, r, addApp, roots, "resolve_web_shell_profile", "web-shell-profile")
+}
+
+// ensureExtraModuleRoots merges each root's depends closure into ModuleOrder
+// (install) or EnsureOrder (upgrade). Idempotent when a root is already planned.
+func ensureExtraModuleRoots(ctx context.Context, op OpType, plan *Plan, r Resolver, addApp func(*meta.Module), roots []string, progressStep, errLabel string) error {
+	if plan == nil {
+		return fmt.Errorf("plan is nil")
+	}
 	if len(roots) == 0 {
 		return nil
+	}
+	step := strings.TrimSpace(progressStep)
+	if step == "" {
+		step = "resolve_extra_modules"
+	}
+	label := strings.TrimSpace(errLabel)
+	if label == "" {
+		label = step
 	}
 
 	for _, rootName := range roots {
 		rootName = strings.TrimSpace(rootName)
-		reportBuildPlanProgress(ctx, BuildPlanProgress{Step: "resolve_web_shell_profile", CurrentModule: rootName})
+		if rootName == "" {
+			continue
+		}
+		reportBuildPlanProgress(ctx, BuildPlanProgress{Step: step, CurrentModule: rootName})
 
 		mod, err := r.Load(rootName)
 		if err != nil {
-			return fmt.Errorf("load web-shell-profile module %s: %w", rootName, err)
+			return fmt.Errorf("load %s module %s: %w", label, rootName, err)
 		}
 		if mod == nil {
 			mod, err = r.Peek(ctx, rootName)
 			if err != nil {
-				return fmt.Errorf("peek web-shell-profile module %s: %w", rootName, err)
+				return fmt.Errorf("peek %s module %s: %w", label, rootName, err)
 			}
 		}
 		if mod == nil || strings.TrimSpace(mod.Name) == "" {
-			return fmt.Errorf("web-shell-profile module %s not found", rootName)
+			return fmt.Errorf("%s module %s not found", label, rootName)
 		}
 
 		// Upgrade only Ensures missing modules. Cache topo modules so we do not
@@ -254,7 +283,7 @@ func ensureWebShellProfileExtras(ctx context.Context, op OpType, plan *Plan, r R
 		}
 		order, err := topoByDependsStr(ctx, mod, r, orderAddApp)
 		if err != nil {
-			return fmt.Errorf("resolve web-shell-profile %s dependencies: %w", rootName, err)
+			return fmt.Errorf("resolve %s %s dependencies: %w", label, rootName, err)
 		}
 
 		switch op {

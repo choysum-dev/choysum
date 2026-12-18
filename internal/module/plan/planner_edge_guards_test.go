@@ -24,19 +24,35 @@ func TestRecordPlanAffectedAppNilGuard(t *testing.T) {
 func TestBuildPlanInstallPeeksNilDependencyModule(t *testing.T) {
 	root := &meta.Module{Name: "auth", ApplicationStr: "auth", DependsStr: []byte(`["ghost"]`)}
 	plan, err := BuildPlan(context.Background(), OpInstall, root, fakeResolver{
-		peek: func(context.Context, string) (*meta.Module, error) { return nil, nil },
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["auth"]`)}, nil
+			}
+			return nil, nil
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.AffectedApps) != 1 || plan.AffectedApps[0] != "auth" {
-		t.Fatalf("affected apps = %#v", plan.AffectedApps)
+	have := map[string]bool{}
+	for _, app := range plan.AffectedApps {
+		have[app] = true
+	}
+	if !have["auth"] {
+		t.Fatalf("affected apps = %#v, want auth", plan.AffectedApps)
 	}
 }
 
 func TestBuildPlanNilContextUsesBackground(t *testing.T) {
 	root := &meta.Module{Name: "auth", ApplicationStr: "auth"}
-	plan, err := BuildPlan(nil, OpUpgrade, root, fakeResolver{})
+	plan, err := BuildPlan(nil, OpUpgrade, root, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["auth"]`)}, nil
+			}
+			return nil, nil
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
