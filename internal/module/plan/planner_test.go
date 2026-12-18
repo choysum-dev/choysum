@@ -718,6 +718,22 @@ func TestBuildPlanSkipWebShell(t *testing.T) {
 	}
 }
 
+func TestBuildPlanAuthFieldTrackingPropagatesAuditError(t *testing.T) {
+	t.Parallel()
+	root := &meta.Module{Name: "auth", ApplicationStr: "auth"}
+	_, err := BuildPlan(context.Background(), OpInstall, root, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return nil, errors.New("audit peek boom")
+			}
+			return nil, nil
+		},
+	}, WithSkipWebShell(true))
+	if err == nil || !strings.Contains(err.Error(), "audit peek boom") {
+		t.Fatalf("expected audit ensure error, got %v", err)
+	}
+}
+
 func TestEnsureExtraModuleRootsGuards(t *testing.T) {
 	t.Parallel()
 	if err := ensureExtraModuleRoots(context.Background(), OpInstall, nil, fakeResolver{}, nil, []string{"audit"}, "step", "label"); err == nil || !strings.Contains(err.Error(), "plan is nil") {
