@@ -10,7 +10,8 @@ import (
 
 // WebShellProfile selects optional modules Ensure'd after the web SPA shell.
 //
-//	minimal  — web depends only (core/auth/meta); no document/message/audit
+//	minimal  — web depends + audit + message (first-run: tracking + ChoyComments;
+//	           message also pulls document)
 //	standard — also Ensure document (default for CLI install/upgrade)
 //	full     — also Ensure document + message + audit
 type WebShellProfile string
@@ -21,7 +22,7 @@ const (
 	WebShellProfileFull     WebShellProfile = "full"
 
 	// WebShellProfileFlagUsage is shared CLI help for --web-shell-profile.
-	WebShellProfileFlagUsage = "Optional modules installed after the web shell: minimal|standard|full (standard also installs document; full also installs message and audit)"
+	WebShellProfileFlagUsage = "Optional modules installed after the web shell: minimal|standard|full (minimal also installs audit and message; standard also installs document; full also installs message and audit)"
 )
 
 // BuildOptions configures BuildPlan behavior beyond the op/root/resolver inputs.

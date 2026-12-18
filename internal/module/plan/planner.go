@@ -198,7 +198,10 @@ func resolveWebModule(ctx context.Context, r Resolver) (*meta.Module, error) {
 func webShellProfileExtraRoots(profile WebShellProfile) ([]string, error) {
 	switch profile {
 	case WebShellProfileMinimal:
-		return nil, nil
+		// First-run setup needs audit (field tracking) and message (ChoyComments
+		// bind-store). message pulls document via depends. Auth seeds still
+		// soft-skip tracking under install_mode before audit is in the pool.
+		return []string{"audit", "message"}, nil
 	case WebShellProfileStandard:
 		return []string{"document"}, nil
 	case WebShellProfileFull:
@@ -208,7 +211,7 @@ func webShellProfileExtraRoots(profile WebShellProfile) ([]string, error) {
 	}
 }
 
-// ensureWebShellProfileExtras merges profile extras (document / message / audit)
+// ensureWebShellProfileExtras merges profile extras (audit / document / message)
 // into ModuleOrder (install) or EnsureOrder (upgrade) after the web shell.
 func ensureWebShellProfileExtras(ctx context.Context, op OpType, plan *Plan, r Resolver, addApp func(*meta.Module), profile WebShellProfile) error {
 	if plan == nil {
