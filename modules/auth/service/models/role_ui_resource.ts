@@ -53,6 +53,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     type: 'ManyToOne',
     relation: { targetModel: () => Role },
     uniqueIndex: 'uidx_auth_role_ui_resource_role_resource',
+    tracking: true,
     string: _lt('Role', { scope: 'auth.model.RoleUiResource.fields' }),
   })
   RoleId: Role;
@@ -69,6 +70,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     default: () => 'allow',
     size: 16,
     index: true,
+    tracking: true,
     string: _lt('Mode', { scope: 'auth.model.RoleUiResource.fields' }),
     help: _lt('Allow shows UI resources; deny hides them even if inherited.', {
       scope: 'auth.model.RoleUiResource.fields',
@@ -85,6 +87,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Application Scope', { scope: 'auth.model.RoleUiResource.fields' }),
   })
   MetaApplicationId: string | null;
@@ -98,6 +101,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     size: 20,
     index: true,
     uniqueIndex: 'uidx_auth_role_ui_resource_role_resource',
+    tracking: true,
     checkConstraint: `(
         (deleted_at IS NOT NULL)
         OR (meta_ui_resource_id IS NOT NULL AND meta_application_id IS NULL)

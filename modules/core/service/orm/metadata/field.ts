@@ -533,6 +533,8 @@ export type FieldType =
   | 'html'
   | 'binary'
   | 'image'
+  /** Non-column collaboration marker (MessageThreadModel.Comments); UI widget only. */
+  | 'comments'
   | 'int'
   | 'bigint'
   | 'number'

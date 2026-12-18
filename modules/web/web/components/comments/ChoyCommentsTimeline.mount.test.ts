@@ -167,7 +167,41 @@ describe('ChoyCommentsTimeline mount', () => {
     expect(created.q('[data-slot=bubble]')).toBeNull();
     expect(created.q('[data-anchor="choy.comments.record-event.lifecycle"]')).not.toBeNull();
     expect(created.text()).toContain('Record created');
+    // Absolute time stays on the header tooltip, not duplicated in the lifecycle body.
+    expect(created.q('[data-anchor="choy.comments.record-event.lifecycle"]')?.textContent || '').not.toMatch(/·/);
+    // pb-1 matches BubbleContent bottom pad so lifecycle→next optical gap matches update→update.
+    expect(String(created.q('[data-anchor="choy.comments.record-event.lifecycle"]')?.className || '')).toContain(
+      'pb-1',
+    );
+    expect(String(created.q('[data-slot=avatar]')?.className || '')).toContain('!size-5');
     created.unmount();
+
+    const firstSet = mountApp(ChoyCommentsEventItem as any, {
+      props: {
+        authorLabel: 'Bob',
+        entry: {
+          kind: 'recordEvent',
+          id: 'fc-set',
+          at: Date.UTC(2024, 0, 2, 13, 5, 0),
+          fieldName: 'Email',
+          eventType: 'update',
+          action: null,
+          oldValue: null,
+          newValue: 'a@example.com',
+          actorId: 'u2',
+          changeSetId: null,
+          changes: null,
+        },
+      },
+    });
+    await flushPromises();
+    expect(firstSet.q('[data-anchor="choy.comments.record-event.change"]')).not.toBeNull();
+    expect(firstSet.text()).toContain('a@example.com');
+    // Keep → even when old is empty so field name and value stay visually distinct.
+    expect(firstSet.q('[data-anchor="choy.comments.record-event.change-arrow"]')).not.toBeNull();
+    expect(firstSet.text()).toContain('→');
+    expect(String(firstSet.q('[data-slot=avatar]')?.className || '')).toContain('!size-7');
+    firstSet.unmount();
   });
 
   test('load-more control renders when hasMoreOlder and hides otherwise', async () => {

@@ -59,6 +59,7 @@ export default class Role extends AuthzMutationModel {
     notNull: true,
     translate: true,
     index: 'trigram',
+    tracking: true,
     string: _lt('Name', { scope: 'auth.model.Role.fields' }),
   })
   Name: string;
@@ -71,6 +72,7 @@ export default class Role extends AuthzMutationModel {
     size: 50,
     unique: true,
     notNull: true,
+    tracking: true,
     string: _lt('Code', { scope: 'auth.model.Role.fields' }),
     help: _lt('Stable programmatic id; also used as the display name.', {
       scope: 'auth.model.Role.fields',
@@ -97,6 +99,7 @@ export default class Role extends AuthzMutationModel {
     type: 'boolean',
     default: () => true,
     index: true,
+    tracking: true,
     string: _lt('Active', { scope: 'auth.model.Role.fields' }),
   })
   IsActive: boolean;
@@ -108,6 +111,7 @@ export default class Role extends AuthzMutationModel {
     type: 'boolean',
     default: () => false,
     index: true,
+    tracking: true,
     string: _lt('Built-in', { scope: 'auth.model.Role.fields' }),
     help: _lt('System roles are seeded and should not be deleted casually.', {
       scope: 'auth.model.Role.fields',
@@ -121,6 +125,7 @@ export default class Role extends AuthzMutationModel {
   @Field<MetaUiResource>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'meta.MetaUiResource' },
+    tracking: true,
     string: _lt('Accessible UI Resources', { scope: 'auth.model.Role.fields' }),
     help: _lt('UI tree selection; drives menu and action visibility for this role.', {
       scope: 'auth.model.Role.fields',

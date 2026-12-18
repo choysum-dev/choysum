@@ -63,6 +63,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
     type: 'ManyToOne',
     relation: { targetModel: () => Role },
     notNull: false,
+    tracking: true,
     string: _lt('Role', { scope: 'auth.model.RoleRecordRule.fields' }),
     help: _lt('Leave empty to apply this rule to every user.', {
       scope: 'auth.model.RoleRecordRule.fields',
@@ -83,6 +84,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
     default: () => 'grant',
     size: 16,
     index: true,
+    tracking: true,
     string: _lt('Kind', { scope: 'auth.model.RoleRecordRule.fields' }),
     help: _lt('Grant rules widen access; restrict rules narrow it.', {
       scope: 'auth.model.RoleRecordRule.fields',
@@ -99,6 +101,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Application', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   MetaApplicationId: string | null;
@@ -112,6 +115,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     checkConstraint: `(
         (deleted_at IS NOT NULL)
         OR (meta_model_id IS NOT NULL AND meta_application_id IS NULL)
@@ -128,6 +132,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
   @Field({
     type: 'jsonobject',
     notNull: false,
+    tracking: true,
     string: _lt('Filter Condition', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   Condition: UntypedQueryCondition;
@@ -138,6 +143,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
   @Field({
     type: 'boolean',
     default: () => false,
+    tracking: true,
     string: _lt('Read', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   PermRead: boolean;
@@ -148,6 +154,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
   @Field({
     type: 'boolean',
     default: () => false,
+    tracking: true,
     string: _lt('Write', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   PermWrite: boolean;
@@ -158,6 +165,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
   @Field({
     type: 'boolean',
     default: () => false,
+    tracking: true,
     string: _lt('Create', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   PermCreate: boolean;
@@ -168,6 +176,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
   @Field({
     type: 'boolean',
     default: () => false,
+    tracking: true,
     string: _lt('Delete', { scope: 'auth.model.RoleRecordRule.fields' }),
   })
   PermDelete: boolean;

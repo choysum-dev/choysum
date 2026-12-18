@@ -5,19 +5,20 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <Message
-    class="choy-comments-record-event"
+    class="choy-comments-record-event gap-1.5"
     data-anchor="choy.comments.record-event"
     :data-event-kind="eventKind"
     align="start"
   >
     <MessageAvatar class="self-start" aria-hidden="true">
-      <Avatar :class="isLifecycle ? 'size-6' : 'size-8'">
+      <!-- !size-* beats Avatar kit default size-control (twMerge does not collide them). -->
+      <Avatar :class="isLifecycle ? '!size-5' : '!size-7'">
         <AvatarImage v-if="authorAvatarSrc" :src="authorAvatarSrc" :alt="authorLabel" />
-        <AvatarFallback class="text-xs font-medium">{{ initials }}</AvatarFallback>
+        <AvatarFallback class="text-[0.65rem] font-medium">{{ initials }}</AvatarFallback>
       </Avatar>
     </MessageAvatar>
-    <MessageContent class="flex-1 gap-1">
-      <MessageHeader class="gap-1.5 px-0">
+    <MessageContent class="min-w-0 flex-1 gap-0.5">
+      <MessageHeader class="gap-1 px-0 text-xs">
         <span
           :class="
             isLifecycle
@@ -46,11 +47,12 @@ SPDX-License-Identifier: Apache-2.0
 
       <p
         v-if="isLifecycle"
-        class="text-sm text-foreground"
+        class="pb-1 text-xs text-foreground"
         data-anchor="choy.comments.record-event.lifecycle"
       >
+        <!-- Absolute time stays on the header tooltip; avoid duplicating it here.
+             pb-1 matches BubbleContent py-1 so lifecycle→next gap reads like update→update. -->
         <span class="font-medium">{{ lifecycleSummary }}</span>
-        <span v-if="absoluteTime" class="text-muted-foreground"> · {{ absoluteTime }}</span>
       </p>
 
       <Bubble
@@ -59,7 +61,7 @@ SPDX-License-Identifier: Apache-2.0
         align="start"
         class="border-border/70 bg-muted/20"
       >
-        <BubbleContent class="wrap-break-word text-foreground/80">
+        <BubbleContent class="wrap-break-word px-2 py-1 text-xs text-foreground/80">
           {{ actionSummary }}
         </BubbleContent>
       </Bubble>
@@ -71,11 +73,11 @@ SPDX-License-Identifier: Apache-2.0
         class="border-border/70 bg-muted/20"
         :aria-label="updateAriaLabel"
       >
-        <BubbleContent class="flex flex-col gap-1 text-foreground/80">
+        <BubbleContent class="flex flex-col gap-0.5 px-2 py-1 text-xs text-foreground/80">
           <button
             v-if="canCollapse"
             type="button"
-            class="self-start text-xs font-medium text-muted-foreground hover:text-foreground"
+            class="self-start text-[0.7rem] font-medium text-muted-foreground hover:text-foreground"
             data-anchor="choy.comments.record-event.fold-toggle"
             @click="expanded = !expanded"
           >
@@ -84,10 +86,10 @@ SPDX-License-Identifier: Apache-2.0
           <div
             v-for="(change, index) in visibleChangeLines"
             :key="`${change.field}:${index}`"
-            class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
+            class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0"
             data-anchor="choy.comments.record-event.change"
           >
-            <span class="min-w-0 shrink-0 text-xs font-semibold tracking-tight text-foreground">
+            <span class="min-w-0 shrink-0 text-[0.7rem] font-semibold tracking-tight text-foreground">
               {{ change.field }}
             </span>
             <!--

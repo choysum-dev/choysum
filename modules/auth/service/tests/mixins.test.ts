@@ -4,6 +4,7 @@
 import { BaseModel } from '@/core/service';
 import { ChoysumError } from '@/core/service/error';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
+import MessageThreadModel from '@/core/service/mixins/message_thread_model';
 import AuthzMutationModel, {
   mutateThenInvalidateAllAuthzCaches,
   mutateThenInvalidateAuthzCachesForUsers,
@@ -193,10 +194,12 @@ test('AuthzMutationModel: Restore and RestoreById invalidate after success', asy
   }
 });
 
-test('User: extends AttachmentOwnerMixin and exposes bind/unbind entry points', () => {
-  expect(User.prototype instanceof AttachmentOwnerMixin).toBe(true);
+test('User: extends MessageThreadModel and exposes attachment + Comments entry points', () => {
+  expect(User.prototype instanceof MessageThreadModel).toBe(true);
+  expect(User.prototype instanceof AttachmentOwnerMixin).toBe(false);
   expect(typeof User.AttachmentBind).toBe('function');
   expect(typeof User.AttachmentUnbind).toBe('function');
+  expect(Object.prototype.isPrototypeOf.call(MessageThreadModel, User)).toBe(true);
 });
 
 test('User: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding', async () => {

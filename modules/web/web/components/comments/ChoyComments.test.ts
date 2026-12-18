@@ -248,6 +248,38 @@ describe('ChoyComments', () => {
     mounted.unmount();
   });
 
+  test('field mode: resolves model/resId from store and hides without record Id', async () => {
+    const formRoot = reactive({
+      draft: {} as { Id?: string },
+      getField: (path: string) => (formRoot.draft as any)?.[path],
+      setField: () => undefined,
+    });
+    const hostStore = {
+      fullModelName: 'partner.Partner',
+      storeId: 'partner.Partner.test',
+      metadata: { fields: { Comments: { type: 'comments' } } },
+    };
+    const hidden = mountApp(ChoyComments as any, {
+      props: { store: hostStore, prop: 'Comments' },
+      plugins: [pinia],
+      provide: { ...storeProvide(), 'form-root': formRoot },
+    });
+    expect(hidden.q('[data-anchor="choy.comments"]')).toBeNull();
+    hidden.unmount();
+
+    formRoot.draft = { Id: 'res_field' };
+    SearchByRecord.mockImplementation(async () => []);
+    const shown = mountApp(ChoyComments as any, {
+      props: { store: hostStore, prop: 'Comments' },
+      plugins: [pinia],
+      provide: { ...storeProvide(), 'form-root': formRoot },
+    });
+    await flushPromises();
+    expect(shown.q('[data-anchor="choy.comments"]')).not.toBeNull();
+    expect(SearchByRecord.calls.some((c) => c[0] === 'partner.Partner' && c[1] === 'res_field')).toBe(true);
+    shown.unmount();
+  });
+
   test('bindStore: refreshes followers when caps.message becomes available and clears on removal', async () => {
     const caps = reactive({ message: false, channels: false, audit: false, document: true });
     SearchByRecord.mockImplementation(async () => [{ UserId: 'usr_test' }]);
@@ -315,6 +347,11 @@ describe('ChoyComments', () => {
     // Match in-sheet content pad so footer comments does not hug the gutter edges.
     expect(root!.className).toContain('px-[var(--choy-view-sheet-pad)]');
     expect(mounted.text()).toContain('Comments');
+    // Composer stays in document flow under the feed (no sticky overlay).
+    const composer = mounted.q('[data-anchor="choy.comments.canvas-composer"]') as HTMLElement | null;
+    expect(composer).not.toBeNull();
+    expect(composer!.className).toContain('mt-2');
+    expect(composer!.className).not.toContain('sticky');
     mounted.unmount();
   });
 

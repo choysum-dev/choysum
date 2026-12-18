@@ -55,7 +55,7 @@ SPDX-License-Identifier: Apache-2.0
         <MessageScroller class="!h-auto max-h-[28rem] w-full min-h-0 shrink-0 grow-0">
           <!-- overscroll-y-auto: allow scroll chaining to the form when the timeline hits top/bottom (kit default is overscroll-contain). -->
           <MessageScrollerViewport class="!h-auto max-h-[28rem] overscroll-y-auto px-0.5">
-            <MessageScrollerContent class="flex flex-col gap-1.5 py-0.5">
+            <MessageScrollerContent class="flex flex-col gap-1 py-0">
               <MessageScrollerItem
                 v-for="entry in entries"
                 :key="`${entry.kind}:${entry.id}`"

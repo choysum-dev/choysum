@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	internalbackendbuilder "github.com/choysum-dev/choysum/internal/module/artifact/build/backend"
@@ -123,16 +124,14 @@ func (r *Runner) RunPhase(ctx context.Context, opts RunOptions) error {
 		return nil
 	}
 
-	scripts, err := r.resolveScripts(ctx, opts.Phase == PhaseEnd)
+	scripts, moduleScoped, err := r.resolveScripts(ctx, opts.Phase == PhaseEnd)
 	if err != nil {
 		return err
 	}
 	if len(scripts) == 0 {
 		return nil
 	}
-	if wrapper := r.buildMigrationWrapperScript(); wrapper != nil {
-		scripts = append(scripts, wrapper)
-	}
+	scripts = r.withMigrationWrapper(scripts, moduleScoped)
 
 	registry, err := r.loadRegistry(ctx, scripts, opts.FromVersion, opts.ReuseExecutorScripts)
 	if err != nil {
@@ -167,16 +166,14 @@ func (r *Runner) Validate(ctx context.Context, fromVersion string, toVersion str
 		return fmt.Errorf("js executor is nil")
 	}
 
-	scripts, err := r.resolveScripts(ctx, false)
+	scripts, moduleScoped, err := r.resolveScripts(ctx, false)
 	if err != nil {
 		return err
 	}
 	if len(scripts) == 0 {
 		return nil
 	}
-	if wrapper := r.buildMigrationWrapperScript(); wrapper != nil {
-		scripts = append(scripts, wrapper)
-	}
+	scripts = r.withMigrationWrapper(scripts, moduleScoped)
 	if _, err := r.loadRegistry(ctx, scripts, fromVersion, reuseExecutorScripts); err != nil {
 		return err
 	}
@@ -200,41 +197,59 @@ func deriveRuntimeScope(ctx context.Context, baseScope scope.Scope) scope.Scope 
 	return baseScope
 }
 
-func (r *Runner) resolveScripts(ctx context.Context, preferRuntimeScripts bool) ([]*jsengine.JsScript, error) {
+// resolveScripts returns migration entry scripts and whether they are module-scoped
+// (Bundle of this module's service entry). Module-scoped loads need CHOYSUM_* seeded
+// before eval so @Migration registers; shared dist fallback must not seed.
+func (r *Runner) resolveScripts(ctx context.Context, preferRuntimeScripts bool) (scripts []*jsengine.JsScript, moduleScoped bool, err error) {
 	if preferRuntimeScripts {
 		runtimeScripts, runtimeErr := LoadRuntimeScripts(deriveRuntimeScope(ctx, r.runtimeScope), r.module)
 		if len(runtimeScripts) > 0 {
-			return runtimeScripts, nil
+			return runtimeScripts, false, nil
 		}
 		script, buildErr := r.buildModuleEntryScript(ctx)
 		if buildErr == nil && script != nil {
-			return []*jsengine.JsScript{script}, nil
+			return []*jsengine.JsScript{script}, true, nil
 		}
 		if buildErr != nil {
-			return nil, buildErr
+			return nil, false, buildErr
 		}
 		if runtimeErr != nil {
-			return nil, runtimeErr
+			return nil, false, runtimeErr
 		}
-		return nil, nil
+		return nil, false, nil
 	}
 
 	script, buildErr := r.buildModuleEntryScript(ctx)
 	if buildErr == nil && script != nil {
-		return []*jsengine.JsScript{script}, nil
+		return []*jsengine.JsScript{script}, true, nil
 	}
 	if buildErr != nil {
-		return nil, buildErr
+		return nil, false, buildErr
 	}
 
 	runtimeScripts, runtimeErr := LoadRuntimeScripts(deriveRuntimeScope(ctx, r.runtimeScope), r.module)
 	if len(runtimeScripts) > 0 {
-		return runtimeScripts, nil
+		return runtimeScripts, false, nil
 	}
 	if runtimeErr != nil {
-		return nil, runtimeErr
+		return nil, false, runtimeErr
 	}
-	return nil, nil
+	return nil, false, nil
+}
+
+func (r *Runner) withMigrationWrapper(scripts []*jsengine.JsScript, moduleScoped bool) []*jsengine.JsScript {
+	appName, moduleName := r.moduleSelector()
+	wrapper := r.buildMigrationWrapperScript(appName, moduleName, moduleScoped)
+	if wrapper == nil {
+		return scripts
+	}
+	// Module-scoped entry: seed CHOYSUM_* before eval so @Migration registers under
+	// the correct identity and survives ApplicationStr IIFE overwrite via stable roots.
+	// Shared dist fallback: append dispatcher only (do not seed before eval).
+	if moduleScoped {
+		return append([]*jsengine.JsScript{wrapper}, scripts...)
+	}
+	return append(scripts, wrapper)
 }
 
 func (r *Runner) moduleSelector() (string, string) {
@@ -288,19 +303,32 @@ func entryScriptCacheKey(entry string, runtimeScope scope.Scope) string {
 	return entry + "|" + token
 }
 
-func (r *Runner) buildMigrationWrapperScript() *jsengine.JsScript {
+func (r *Runner) buildMigrationWrapperScript(appName, moduleName string, seedIdentityBeforeEval bool) *jsengine.JsScript {
 	if r == nil || r.module == nil {
 		return nil
+	}
+	appLit := strconv.Quote(strings.TrimSpace(appName))
+	modLit := strconv.Quote(strings.TrimSpace(moduleName))
+	seed := ""
+	if seedIdentityBeforeEval {
+		seed = `globalThis.CHOYSUM_APP_NAME = ` + appLit + `;
+	globalThis.CHOYSUM_MODULE_NAME = ` + modLit + `;
+`
 	}
 	// Migration handlers are module-level callbacks (static, no this). Invoke with
 	// bare `await fn()` only — do not switch to fn.call/fn.apply unless the
 	// lifecycle this-boundary plan is explicitly upgraded past the near-term contract.
 	// See .dev/docs/core/service/lifecycle_hook_this_boundary_plan20260715.md.
+	// Resolve via __choysum_hook_module_roots__ first so ApplicationStr IIFE
+	// reassignment of globalThis[app] cannot drop the registered registry.
 	content := `(() => {
-	const resolveModuleRoot = (app, moduleName) => {
+	` + seed + `const resolveModuleRoot = (app, moduleName) => {
+		const stable = globalThis.__choysum_hook_module_roots__;
+		const fromStable = stable && stable[app] && stable[app][moduleName];
+		if (fromStable) return fromStable;
 		const root = globalThis[app];
 		return root && root[moduleName];
-  };
+	};
 
 	globalThis.__choysum_migration_list__ = function (app, moduleName) {
 		const moduleRoot = resolveModuleRoot(app, moduleName);
@@ -309,14 +337,19 @@ func (r *Runner) buildMigrationWrapperScript() *jsengine.JsScript {
 	};
 
 	globalThis.__choysum_migration__ = async function (app, moduleName, version, phase, name) {
+		if (!app || !moduleName || !version || !phase || !name) {
+			throw new Error('MIGRATION_FAILED: missing migration selector');
+		}
+		globalThis.CHOYSUM_APP_NAME = app;
+		globalThis.CHOYSUM_MODULE_NAME = moduleName;
 		const moduleRoot = resolveModuleRoot(app, moduleName);
 		const migration = moduleRoot && moduleRoot.migration;
-    const fn = migration && migration[version] && migration[version][phase] && migration[version][phase][name];
-    if (typeof fn !== 'function') {
+		const fn = migration && migration[version] && migration[version][phase] && migration[version][phase][name];
+		if (typeof fn !== 'function') {
 			throw new Error('MIGRATION_FAILED: migration not found ' + app + '.' + moduleName + '.migration.' + version + '.' + phase + '.' + name);
-    }
-    await fn();
-  };
+		}
+		await fn();
+	};
 })();`
 	return &jsengine.JsScript{FileName: "migration_wrapper.js", Content: content}
 }

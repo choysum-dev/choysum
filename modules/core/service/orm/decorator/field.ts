@@ -280,7 +280,10 @@ export function Field(
     if (optionBag.tracking !== undefined && typeof optionBag.tracking !== 'boolean') {
       throw new Error(`@Field(${name}) tracking must be a boolean`);
     }
-    if (optionBag.tracking === true && (type === 'OneToMany' || type === 'ManyToMany' || type === 'properties')) {
+    if (
+      optionBag.tracking === true &&
+      (type === 'OneToMany' || type === 'ManyToMany' || type === 'properties' || type === 'comments')
+    ) {
       throw new Error(`@Field(${name}) tracking is not supported on ${type} fields`);
     }
     const trackingFlag = optionBag.tracking === true;

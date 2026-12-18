@@ -17,13 +17,15 @@
  * Under install_mode, AppendMany is resolved only in-process from `globalThis.pool`
  * (same isolate as EnsureInitdataRuntime). Dial/gRPC is forbidden then because newly
  * installed apps are not registry children until process reload ("no children to
- * pick from"). If the Model is not in the pool yet, tracking soft-skips so install
- * can finish; seed history is written when audit is already loaded into that pool.
+ * pick from"). If RecordEvent is not in the pool yet (auth seeds before audit in
+ * ModuleOrder), tracking soft-skips quietly — bootstrap seed rows are not compliance
+ * history. When audit is already in that pool, seed writes Append normally.
  *
  * Callers that set `@Field({ tracking: true })` must ensure `audit` is installed
  * in the same closure (module depends or install profile); otherwise Create /
  * Update / Delete on that model fail closed when dialing RecordEvent (outside
- * install_mode).
+ * install_mode). First-run minimal profile Ensures audit (and message for
+ * ChoyComments) after the web shell so post-setup tracking/comments work.
  */
 
 import { dial } from './model_pool';
@@ -181,7 +183,7 @@ function fullModelName(ModelCtor: ModelCtor): string {
 function isTrackableScalar(fm: FieldMetadata | undefined): boolean {
   if (!fm || fm.tracking !== true) return false;
   const t = String(fm.type || '');
-  if (t === 'OneToMany' || t === 'ManyToMany' || t === 'properties') return false;
+  if (t === 'OneToMany' || t === 'ManyToMany' || t === 'properties' || t === 'comments') return false;
   return true;
 }
 
@@ -327,13 +329,8 @@ export async function recordFieldTrackingEvents(event: FieldTrackingWriteEvent):
   const installMode = isInstallModeContext();
   const appendMany = installMode ? resolveLocalAppendMany() : resolveAppendMany();
   if (!appendMany) {
-    if (installMode) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        `[FieldTracking] skip ${trackedModel} tracking under install_mode: ${AUDIT_RECORD_EVENT} not in local pool`
-      );
-      return;
-    }
+    // Expected when seeding auth before audit is in the initdata pool.
+    if (installMode) return;
     throw new Error(`[FieldTracking] ${AUDIT_RECORD_EVENT} is not available but ${trackedModel} has tracking fields`);
   }
 

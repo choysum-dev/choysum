@@ -44,12 +44,22 @@ func TestBuildPlanValidationAndGuardErrors(t *testing.T) {
 		t.Fatalf("unexpected unknown op error: %v", err)
 	}
 
-	plan, err := BuildPlan(context.TODO(), OpUpgrade, root, fakeResolver{})
+	plan, err := BuildPlan(context.TODO(), OpUpgrade, root, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["auth"]`)}, nil
+			}
+			return nil, nil
+		},
+	})
 	if err != nil {
 		t.Fatalf("BuildPlan(context.TODO()) error: %v", err)
 	}
 	if len(plan.ModuleOrder) != 1 || plan.ModuleOrder[0] != "auth" {
 		t.Fatalf("unexpected module order with context.TODO(): %v", plan.ModuleOrder)
+	}
+	if !moduleOrderContains(plan.EnsureOrder, "audit") {
+		t.Fatalf("auth upgrade should Ensure audit, got EnsureOrder=%v", plan.EnsureOrder)
 	}
 }
 
@@ -116,6 +126,12 @@ func TestBuildPlanInstallAutoIncludesWebShell(t *testing.T) {
 				return &meta.Module{Name: "auth", ApplicationStr: "auth", DependsStr: []byte(`["core"]`)}, nil
 			case "web":
 				return &meta.Module{Name: "web", ApplicationStr: "web", WebEntryPoint: "web/index.ts", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", ApplicationStr: "document", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", ApplicationStr: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
 			default:
 				return nil, nil
 			}
@@ -130,19 +146,16 @@ func TestBuildPlanInstallAutoIncludesWebShell(t *testing.T) {
 	if !plan.NeedsGlobalWebBuild {
 		t.Fatal("expected NeedsGlobalWebBuild")
 	}
-	want := []string{"core", "auth", "web", "partner"}
-	if len(plan.ModuleOrder) != len(want) {
-		t.Fatalf("module order=%v, want %v", plan.ModuleOrder, want)
-	}
-	for i, name := range want {
-		if plan.ModuleOrder[i] != name {
-			t.Fatalf("module order=%v, want %v", plan.ModuleOrder, want)
+	for _, name := range []string{"core", "auth", "web", "partner", "audit", "message", "document"} {
+		if !moduleOrderContains(plan.ModuleOrder, name) {
+			t.Fatalf("module order=%v missing %q", plan.ModuleOrder, name)
 		}
 	}
 }
 
 func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
-	// PC-7: web.depends is [core,auth,meta]; default profile=standard Ensures document but not message/audit.
+	// Default profile=standard Ensures document (+ audit when auth is present for
+	// field tracking) but not message.
 	root := &meta.Module{
 		Name:           "meta",
 		ApplicationStr: "meta",
@@ -164,6 +177,8 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 				return &meta.Module{Name: "document", ApplicationStr: "document", DependsStr: []byte(`["core","base","task","auth"]`)}, nil
 			case "task":
 				return &meta.Module{Name: "task", ApplicationStr: "task", DependsStr: []byte(`["core"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
 			case "web":
 				return &meta.Module{
 					Name:           "web",
@@ -171,7 +186,7 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 					WebEntryPoint:  "web/index.ts",
 					DependsStr:     []byte(`["core","auth","meta"]`),
 				}, nil
-			case "message", "audit":
+			case "message":
 				t.Fatalf("unexpected peek of optional collaboration module %q", name)
 				return nil, nil
 			default:
@@ -186,16 +201,16 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 		t.Fatalf("BuildPlan() error: %v", err)
 	}
 	for _, name := range plan.ModuleOrder {
-		if name == "message" || name == "audit" {
-			t.Fatalf("ModuleOrder=%v must not include message/audit", plan.ModuleOrder)
+		if name == "message" {
+			t.Fatalf("ModuleOrder=%v must not include message", plan.ModuleOrder)
 		}
 	}
 	for _, name := range plan.EnsureOrder {
-		if name == "message" || name == "audit" {
-			t.Fatalf("EnsureOrder=%v must not include message/audit", plan.EnsureOrder)
+		if name == "message" {
+			t.Fatalf("EnsureOrder=%v must not include message", plan.EnsureOrder)
 		}
 	}
-	wantContains := []string{"core", "auth", "meta", "document", "web"}
+	wantContains := []string{"core", "auth", "meta", "document", "web", "audit"}
 	have := map[string]bool{}
 	for _, name := range plan.ModuleOrder {
 		have[name] = true
@@ -254,12 +269,7 @@ func TestBuildPlanWebShellProfileMinimal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildPlan() error: %v", err)
 	}
-	for _, name := range []string{"document", "message", "audit"} {
-		if moduleOrderContains(plan.ModuleOrder, name) {
-			t.Fatalf("minimal ModuleOrder=%v must not include %q", plan.ModuleOrder, name)
-		}
-	}
-	for _, name := range []string{"core", "auth", "meta", "web"} {
+	for _, name := range []string{"core", "auth", "meta", "web", "audit", "message", "document"} {
 		if !moduleOrderContains(plan.ModuleOrder, name) {
 			t.Fatalf("minimal ModuleOrder=%v missing %q", plan.ModuleOrder, name)
 		}
@@ -280,10 +290,12 @@ func TestBuildPlanWebShellProfileStandard(t *testing.T) {
 	if !moduleOrderContains(plan.ModuleOrder, "document") {
 		t.Fatalf("standard ModuleOrder=%v missing document", plan.ModuleOrder)
 	}
-	for _, name := range []string{"message", "audit"} {
-		if moduleOrderContains(plan.ModuleOrder, name) {
-			t.Fatalf("standard ModuleOrder=%v must not include %q", plan.ModuleOrder, name)
-		}
+	// Auth is in the shell closure; field tracking Requires audit even on standard.
+	if !moduleOrderContains(plan.ModuleOrder, "audit") {
+		t.Fatalf("standard ModuleOrder=%v missing audit (auth field tracking)", plan.ModuleOrder)
+	}
+	if moduleOrderContains(plan.ModuleOrder, "message") {
+		t.Fatalf("standard ModuleOrder=%v must not include message", plan.ModuleOrder)
 	}
 }
 
@@ -647,6 +659,12 @@ func TestBuildPlanUpgradeEnsureOrderInstallsMissingWebShell(t *testing.T) {
 				return &meta.Module{Name: "auth", ApplicationStr: "auth", DependsStr: []byte(`["core"]`)}, nil
 			case "web":
 				return &meta.Module{Name: "web", ApplicationStr: "web", WebEntryPoint: "web/index.ts", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", ApplicationStr: "document", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", ApplicationStr: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
 			default:
 				return nil, nil
 			}
@@ -666,13 +684,9 @@ func TestBuildPlanUpgradeEnsureOrderInstallsMissingWebShell(t *testing.T) {
 	if len(plan.ModuleOrder) != 1 || plan.ModuleOrder[0] != "partner" {
 		t.Fatalf("ModuleOrder=%v, want [partner]", plan.ModuleOrder)
 	}
-	wantEnsure := []string{"auth", "web"}
-	if len(plan.EnsureOrder) != len(wantEnsure) {
-		t.Fatalf("EnsureOrder=%v, want %v", plan.EnsureOrder, wantEnsure)
-	}
-	for i, name := range wantEnsure {
-		if plan.EnsureOrder[i] != name {
-			t.Fatalf("EnsureOrder=%v, want %v", plan.EnsureOrder, wantEnsure)
+	for _, name := range []string{"auth", "web", "audit", "message", "document"} {
+		if !moduleOrderContains(plan.EnsureOrder, name) {
+			t.Fatalf("EnsureOrder=%v missing %q", plan.EnsureOrder, name)
 		}
 	}
 	if !plan.NeedsGlobalWebBuild {
@@ -701,6 +715,79 @@ func TestBuildPlanSkipWebShell(t *testing.T) {
 	}
 	if plan.NeedsGlobalWebBuild {
 		t.Fatal("SkipWebShell should disable NeedsGlobalWebBuild")
+	}
+}
+
+func TestBuildPlanAuthFieldTrackingPropagatesAuditError(t *testing.T) {
+	t.Parallel()
+	root := &meta.Module{Name: "auth", ApplicationStr: "auth"}
+	_, err := BuildPlan(context.Background(), OpInstall, root, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return nil, errors.New("audit peek boom")
+			}
+			return nil, nil
+		},
+	}, WithSkipWebShell(true))
+	if err == nil || !strings.Contains(err.Error(), "audit peek boom") {
+		t.Fatalf("expected audit ensure error, got %v", err)
+	}
+}
+
+func TestEnsureExtraModuleRootsGuards(t *testing.T) {
+	t.Parallel()
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, nil, fakeResolver{}, nil, []string{"audit"}, "step", "label"); err == nil || !strings.Contains(err.Error(), "plan is nil") {
+		t.Fatalf("nil plan err=%v", err)
+	}
+	plan := &Plan{}
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, plan, fakeResolver{}, nil, nil, "step", "label"); err != nil {
+		t.Fatalf("empty roots: %v", err)
+	}
+	if err := ensureExtraModuleRoots(context.Background(), OpInstall, plan, fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			if name == "audit" {
+				return &meta.Module{Name: "audit", ApplicationStr: "audit"}, nil
+			}
+			return nil, nil
+		},
+	}, func(*meta.Module) {}, []string{"", " audit ", ""}, "  ", "  "); err != nil {
+		t.Fatalf("blank roots/step/label: %v", err)
+	}
+	if !moduleOrderContains(plan.ModuleOrder, "audit") {
+		t.Fatalf("expected audit after blank-root filter, got %v", plan.ModuleOrder)
+	}
+}
+
+func TestBuildPlanSkipWebShellEnsuresAuditWhenAuthPresent(t *testing.T) {
+	root := &meta.Module{
+		Name:           "auth",
+		ApplicationStr: "auth",
+		DependsStr:     []byte(`["core"]`),
+	}
+	r := fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			switch name {
+			case "core":
+				return &meta.Module{Name: "core", ApplicationStr: "core"}, nil
+			case "auth":
+				return root, nil
+			case "audit":
+				return &meta.Module{Name: "audit", ApplicationStr: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			default:
+				return nil, nil
+			}
+		},
+		load: func(_ string) (*meta.Module, error) { return nil, nil },
+	}
+	plan, err := BuildPlan(context.Background(), OpInstall, root, r, WithSkipWebShell(true))
+	if err != nil {
+		t.Fatalf("BuildPlan() error: %v", err)
+	}
+	if moduleOrderContains(plan.ModuleOrder, "web") {
+		t.Fatalf("SkipWebShell must omit web, got %v", plan.ModuleOrder)
+	}
+	if !moduleOrderContains(plan.ModuleOrder, "audit") {
+		t.Fatalf("auth install with --no-web must still Ensure audit, got %v", plan.ModuleOrder)
 	}
 }
 
@@ -919,8 +1006,18 @@ func TestBuildPlan_UpgradeUsesRootOnly(t *testing.T) {
 	if len(plan.ModuleOrder) != 1 || plan.ModuleOrder[0] != "auth" {
 		t.Fatalf("expected ModuleOrder=[auth], got %v", plan.ModuleOrder)
 	}
-	if len(plan.AffectedApps) != 1 || plan.AffectedApps[0] != "auth" {
-		t.Fatalf("expected AffectedApps=[auth], got %v", plan.AffectedApps)
+	// Auth upgrade Ensures missing audit (field tracking companion).
+	if !moduleOrderContains(plan.EnsureOrder, "audit") {
+		t.Fatalf("expected EnsureOrder to include audit, got %v", plan.EnsureOrder)
+	}
+	have := map[string]bool{}
+	for _, app := range plan.AffectedApps {
+		have[app] = true
+	}
+	for _, want := range []string{"auth", "audit"} {
+		if !have[want] {
+			t.Fatalf("expected AffectedApps to include %q, got %v", want, plan.AffectedApps)
+		}
 	}
 }
 
@@ -1202,10 +1299,20 @@ func TestBuildPlanInstallWebAlreadyInOrder(t *testing.T) {
 	}
 	r := fakeResolver{
 		peek: func(_ context.Context, name string) (*meta.Module, error) {
-			if name == "core" {
+			switch name {
+			case "core":
 				return &meta.Module{Name: "core"}, nil
+			case "auth":
+				return &meta.Module{Name: "auth", DependsStr: []byte(`["core"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
+			default:
+				return nil, nil
 			}
-			return nil, nil
 		},
 		load: func(name string) (*meta.Module, error) {
 			if name == "web" {
@@ -1221,6 +1328,11 @@ func TestBuildPlanInstallWebAlreadyInOrder(t *testing.T) {
 	if !moduleOrderContains(plan.ModuleOrder, "web") {
 		t.Fatalf("expected web in order: %v", plan.ModuleOrder)
 	}
+	for _, name := range []string{"audit", "message", "document"} {
+		if !moduleOrderContains(plan.ModuleOrder, name) {
+			t.Fatalf("minimal expected %q in order: %v", name, plan.ModuleOrder)
+		}
+	}
 }
 
 func TestBuildPlanInstallAlreadyInstalledWebShell(t *testing.T) {
@@ -1231,10 +1343,22 @@ func TestBuildPlanInstallAlreadyInstalledWebShell(t *testing.T) {
 	}
 	r := fakeResolver{
 		peek: func(_ context.Context, name string) (*meta.Module, error) {
-			if name == "web" {
+			switch name {
+			case "web":
 				return &meta.Module{Name: "web", WebEntryPoint: "web/index.ts"}, nil
+			case "core":
+				return &meta.Module{Name: "core"}, nil
+			case "auth":
+				return &meta.Module{Name: "auth", DependsStr: []byte(`["core"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
+			default:
+				return nil, nil
 			}
-			return nil, nil
 		},
 		load: func(name string) (*meta.Module, error) {
 			if name == "web" {
@@ -1249,6 +1373,11 @@ func TestBuildPlanInstallAlreadyInstalledWebShell(t *testing.T) {
 	}
 	if moduleOrderContains(plan.ModuleOrder, "web") {
 		t.Fatalf("installed web should not be merged into ModuleOrder, got %v", plan.ModuleOrder)
+	}
+	for _, name := range []string{"audit", "message", "document"} {
+		if !moduleOrderContains(plan.ModuleOrder, name) {
+			t.Fatalf("minimal expected %q in ModuleOrder when web already installed, got %v", name, plan.ModuleOrder)
+		}
 	}
 	if !plan.NeedsGlobalWebBuild {
 		t.Fatal("expected NeedsGlobalWebBuild")
@@ -1286,6 +1415,22 @@ func TestBuildPlanUpgradeAlreadyInstalledWebShell(t *testing.T) {
 		WebEntryPoint:  "web/index.ts",
 	}
 	r := fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			switch name {
+			case "core":
+				return &meta.Module{Name: "core"}, nil
+			case "auth":
+				return &meta.Module{Name: "auth", DependsStr: []byte(`["core"]`)}, nil
+			case "audit":
+				return &meta.Module{Name: "audit", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", DependsStr: []byte(`["core","auth"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
+			default:
+				return nil, nil
+			}
+		},
 		load: func(name string) (*meta.Module, error) {
 			if name == "web" {
 				return &meta.Module{Name: "web", Status: meta.Installed, WebEntryPoint: "web/index.ts"}, nil
@@ -1297,8 +1442,11 @@ func TestBuildPlanUpgradeAlreadyInstalledWebShell(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildPlan: %v", err)
 	}
-	if len(plan.EnsureOrder) != 0 {
-		t.Fatalf("EnsureOrder=%v, want empty", plan.EnsureOrder)
+	// web already installed; minimal still Ensures missing audit/message (and document via message).
+	for _, name := range []string{"audit", "message", "document"} {
+		if !moduleOrderContains(plan.EnsureOrder, name) {
+			t.Fatalf("EnsureOrder=%v missing %q", plan.EnsureOrder, name)
+		}
 	}
 	if !plan.NeedsGlobalWebBuild {
 		t.Fatal("expected NeedsGlobalWebBuild")

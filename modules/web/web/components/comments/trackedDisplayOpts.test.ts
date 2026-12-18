@@ -13,6 +13,7 @@ test('relationIdFromEnvelope extracts ManyToOne(Id) ids and rejects noise', () =
   expect(relationIdFromEnvelope({ t: 'ManyToOneId', v: { id: ' co1 ' } })).toBe('co1');
   expect(relationIdFromEnvelope({ t: 'ManyToOne', v: { id: '' } })).toBeNull();
   expect(relationIdFromEnvelope({ t: 'ManyToOneId', v: ['nope'] })).toBeNull();
+  expect(relationIdFromEnvelope({ t: 'ManyToManyIds', v: ['co1', 'co2'] })).toBe('co1');
 });
 
 test('buildTrackedDisplayOpts returns empty maps for blank model or events', async () => {
@@ -185,6 +186,46 @@ test('buildTrackedDisplayOpts browses relation labels and tolerates Browse failu
     },
   );
   expect((failed.relationLabels as Map<string, string>).size).toBe(0);
+});
+
+test('buildTrackedDisplayOpts browses DisplayName for ManyToManyIds envelopes', async () => {
+  let browsedIds: string[] | undefined;
+  const opts = await buildTrackedDisplayOpts(
+    'auth.User',
+    [
+      {
+        Id: 'e1',
+        FieldName: 'RoleIds',
+        OldValue: { t: 'ManyToManyIds', v: ['role1'] },
+        NewValue: { t: 'ManyToManyIds', v: ['role1', 'role2', '  '] },
+      } as any,
+    ],
+    null,
+    null,
+    {
+      createModelStore: (model: string) => {
+        if (model === 'auth.Role') {
+          return {
+            BrowseMany: async (ids: string[], fields: string[]) => {
+              browsedIds = ids;
+              expect(fields).toEqual(['Id', 'DisplayName']);
+              return [
+                { Id: 'role1', DisplayName: 'Admin' },
+                { Id: 'role2', DisplayName: 'User' },
+              ];
+            },
+          };
+        }
+        return {
+          getFieldMeta: (name: string) =>
+            name === 'RoleIds' ? { relationModel: 'auth.Role' } : undefined,
+        };
+      },
+    },
+  );
+  expect(browsedIds?.sort()).toEqual(['role1', 'role2']);
+  expect((opts.relationLabels as Map<string, string>).get('role1')).toBe('Admin');
+  expect((opts.relationLabels as Map<string, string>).get('role2')).toBe('User');
 });
 
 test('buildTrackedDisplayOpts falls back to id when DisplayName is blank', async () => {

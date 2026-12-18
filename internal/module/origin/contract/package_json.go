@@ -49,6 +49,10 @@ type ChoysumUnitTest struct {
 	// test-only models (e.g. ./service/tests/unit_test_service_entry.ts). Product
 	// entryPoints.service stays the install/runtime entry.
 	ServiceEntry string `json:"serviceEntry,omitempty"`
+	// HostModules are extra install roots for backend unit tests only (not
+	// product depends). Use when field tracking / dial targets must be present
+	// without creating a package depends cycle (e.g. auth → audit).
+	HostModules []string `json:"hostModules,omitempty"`
 }
 
 // PackageToModuleResult is the canonical output of package.json parsing.

@@ -338,20 +338,14 @@ SPDX-License-Identifier: Apache-2.0
       }}
     </aside>
 
-    <template v-if="commentsResId" #footer>
-      <ChoyComments
-        :key="commentsResId"
-        bind-store
-        model="sandbox.SandboxRecord"
-        :res-id="commentsResId"
-      />
+    <template #footer>
+      <ChoyComments :store="store" prop="Comments" />
     </template>
   </ChoyFormView>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -438,8 +432,6 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'SandboxRecordFormView');
 const { recordId, initialValues, viewMode } = props;
 const { canAction } = usePermission();
-const route = useRoute();
-const commentsResId = computed(() => String(recordId || route.params.id || '').trim());
 
 const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));
 

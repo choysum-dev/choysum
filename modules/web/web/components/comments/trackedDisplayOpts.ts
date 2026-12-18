@@ -10,6 +10,7 @@ import type { CommentsRecordEventRow } from './commentsTypes';
 import type { FormatTrackedDisplayOpts } from './commentsHelpers';
 
 const RELATION_ENVELOPE_TYPES = new Set(['ManyToOne', 'ManyToOneId']);
+const RELATION_ID_LIST_TYPES = new Set(['ManyToManyIds']);
 
 type ModelStoreLike = {
   ensureFieldsGet?: (names: string[]) => Promise<unknown>;
@@ -34,13 +35,30 @@ function envelopeParts(
   return { type: String(t || '').trim(), inner: v };
 }
 
-/** Exported for unit coverage of relation envelope parsing. */
-export function relationIdFromEnvelope(value: unknown): string | null {
+/** Collect relation ids from a tracked value envelope (M2O or ManyToManyIds). */
+export function relationIdsFromEnvelope(value: unknown): string[] {
   const parts = envelopeParts(value);
-  if (!parts || !RELATION_ENVELOPE_TYPES.has(parts.type)) return null;
-  if (parts.inner == null || typeof parts.inner !== 'object' || Array.isArray(parts.inner)) return null;
-  const id = String((parts.inner as { id?: unknown }).id ?? '').trim();
-  return id || null;
+  if (!parts) return [];
+  if (RELATION_ENVELOPE_TYPES.has(parts.type)) {
+    if (parts.inner == null || typeof parts.inner !== 'object' || Array.isArray(parts.inner)) return [];
+    const id = String((parts.inner as { id?: unknown }).id ?? '').trim();
+    return id ? [id] : [];
+  }
+  if (RELATION_ID_LIST_TYPES.has(parts.type) && Array.isArray(parts.inner)) {
+    const out: string[] = [];
+    for (const item of parts.inner) {
+      const id = String(item ?? '').trim();
+      if (id) out.push(id);
+    }
+    return out;
+  }
+  return [];
+}
+
+/** Exported for unit coverage of relation envelope parsing (single M2O id). */
+export function relationIdFromEnvelope(value: unknown): string | null {
+  const ids = relationIdsFromEnvelope(value);
+  return ids[0] ?? null;
 }
 
 function collectTrackedFieldNames(recordEvents: CommentsRecordEventRow[]): string[] {
@@ -129,10 +147,10 @@ export async function buildTrackedDisplayOpts(
     const target = String(meta?.relationModel || '').trim();
     if (!target) continue;
     for (const raw of [row?.OldValue, row?.NewValue]) {
-      const id = relationIdFromEnvelope(raw);
-      if (!id) continue;
+      const ids = relationIdsFromEnvelope(raw);
+      if (ids.length === 0) continue;
       const bucket = idsByTarget.get(target) || new Set<string>();
-      bucket.add(id);
+      for (const id of ids) bucket.add(id);
       idsByTarget.set(target, bucket);
     }
   }

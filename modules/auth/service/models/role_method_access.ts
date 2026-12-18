@@ -52,6 +52,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Role },
+    tracking: true,
     string: _lt('Role', { scope: 'auth.model.RoleMethodAccess.fields' }),
   })
   RoleId: Role;
@@ -65,6 +66,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Application', { scope: 'auth.model.RoleMethodAccess.fields' }),
   })
   MetaApplicationId: string | null;
@@ -78,6 +80,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     notNull: false,
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Model', { scope: 'auth.model.RoleMethodAccess.fields' }),
   })
   MetaModelId: string | null;
@@ -90,6 +93,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     notNull: false,
       size: 20,
       index: true,
+      tracking: true,
       checkConstraint: `(
         (deleted_at IS NOT NULL)
         OR (meta_service_id IS NOT NULL AND meta_model_id IS NULL AND meta_application_id IS NULL AND logical_model_name IS NULL)
@@ -116,6 +120,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     notNull: false,
     size: 128,
     index: true,
+    tracking: true,
     string: _lt('Logical Model', { scope: 'auth.model.RoleMethodAccess.fields' }),
     help: _lt(
       'Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service.',
@@ -131,6 +136,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
   @Field({
     type: 'jsonobject',
     notNull: false,
+    tracking: true,
     string: _lt('Logical Methods', { scope: 'auth.model.RoleMethodAccess.fields' }),
     help: _lt(
       'Optional method names for logical-model scope (JSON string array). Leave empty to allow or deny all methods on that logical model.',
@@ -149,6 +155,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
       { value: 'deny', label: _lt('Deny', { scope: 'auth.model.RoleMethodAccess.fields' }) },
     ],
     default: () => 'deny',
+    tracking: true,
     string: _lt('Mode', { scope: 'auth.model.RoleMethodAccess.fields' }),
     help: _lt('Any matching deny overrides allow across scopes; default is deny.', {
       scope: 'auth.model.RoleMethodAccess.fields',

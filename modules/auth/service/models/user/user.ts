@@ -3,6 +3,13 @@
 
 import { Model, Field, Compute } from '@/core/service';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
+import MessageThreadModel from '@/core/service/mixins/message_thread_model';
+import type {
+  AttachmentOwnerBindReq,
+  AttachmentOwnerBindResp,
+  AttachmentOwnerUnbindReq,
+  AttachmentOwnerUnbindResp,
+} from '@/core/service/mixins';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState, withContext } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
 import type { ConditionEnvelope, FieldRuleSpec, RecordRuleOp } from '@/core/service/api/authz';
@@ -146,11 +153,20 @@ function requireSessionEnvelope(req: unknown, verb: string): asserts req is Reco
  * extend via `@Model('User') export default class User extends UserBase` (import UserBase
  * from `@/auth/service/models` or `@/auth/service/models/user/user`).
  *
- * Extends {@link AttachmentOwnerMixin} for Avatar bind/unbind entry points (dial
- * `document.AttachmentBinding`; not on BaseModel).
+ * Extends {@link MessageThreadModel} for Comments; Avatar bind/unbind dials
+ * `document.AttachmentBinding` via {@link AttachmentOwnerMixin} static facades.
  */
 @Model('User')
-export default class User extends AttachmentOwnerMixin {
+export default class User extends MessageThreadModel {
+  /** Bind finalized attachment content to a user field (e.g. Avatar). */
+  public static async AttachmentBind(req: AttachmentOwnerBindReq): Promise<AttachmentOwnerBindResp> {
+    return AttachmentOwnerMixin.AttachmentBind(req);
+  }
+
+  /** Unbind an attachment from a user field. */
+  public static async AttachmentUnbind(req: AttachmentOwnerUnbindReq): Promise<AttachmentOwnerUnbindResp> {
+    return AttachmentOwnerMixin.AttachmentUnbind(req);
+  }
   /**
    * Unique username used for sign-in.
    */
@@ -159,6 +175,7 @@ export default class User extends AttachmentOwnerMixin {
     size: 100,
     unique: true,
     notNull: true,
+    tracking: true,
     string: _lt('Username', { scope: 'auth.model.User.fields' }),
   })
   Username: string;
@@ -170,6 +187,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'varchar',
     size: 100,
     unique: true,
+    tracking: true,
     string: _lt('Email', { scope: 'auth.model.User.fields' }),
   })
   Email: string;
@@ -181,6 +199,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'varchar',
     size: 20,
     unique: true,
+    tracking: true,
     string: _lt('Phone', { scope: 'auth.model.User.fields' }),
   })
   Phone: string;
@@ -284,6 +303,7 @@ export default class User extends AttachmentOwnerMixin {
     condition: ['IsActive', '=', true],
     size: 20,
     index: true,
+    tracking: true,
     string: _lt('Language', { scope: 'auth.model.User.fields' }),
     help: _lt('Active base.Language row used for terminology.', {
       scope: 'auth.model.User.fields',
@@ -298,6 +318,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'selection',
     selection: () => listIanaTimezoneSelection(),
     size: 64,
+    tracking: true,
     string: _lt('Time Zone', { scope: 'auth.model.User.fields' }),
     help: _lt('Display timezone; empty uses browser timezone on first login.', {
       scope: 'auth.model.User.fields',
@@ -317,6 +338,7 @@ export default class User extends AttachmentOwnerMixin {
       { value: 'auto', label: _lt('System', { scope: 'auth.model.User.fields' }) },
     ],
     default: () => 'light',
+    tracking: true,
     string: _lt('Theme', { scope: 'auth.model.User.fields' }),
     help: _lt('UI color theme (light, dark, or follow the system).', {
       scope: 'auth.model.User.fields',
@@ -334,6 +356,7 @@ export default class User extends AttachmentOwnerMixin {
       { value: 'compact', label: _lt('Compact', { scope: 'auth.model.User.fields' }) },
     ],
     default: () => 'comfortable',
+    tracking: true,
     string: _lt('Density', { scope: 'auth.model.User.fields' }),
     help: _lt('Spacing density for lists and the app shell.', {
       scope: 'auth.model.User.fields',
@@ -348,6 +371,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
+    tracking: true,
     string: _lt('Primary Company', { scope: 'auth.model.User.fields' }),
     help: _lt('Home company for this user. Distinct from additional companies and from the active write company.', {
       scope: 'auth.model.User.fields',
@@ -362,6 +386,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
+    tracking: true,
     string: _lt('Additional Companies', { scope: 'auth.model.User.fields' }),
     help: _lt('Companies the user may access in addition to the primary company. The session working set is Enabled Companies.', {
       scope: 'auth.model.User.fields',
@@ -404,6 +429,7 @@ export default class User extends AttachmentOwnerMixin {
     type: 'boolean',
     default: () => true,
     index: true,
+    tracking: true,
     string: _lt('Active', { scope: 'auth.model.User.fields' }),
   })
   IsActive: boolean;

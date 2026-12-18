@@ -106,6 +106,7 @@ export default class Token extends BaseModel {
     default: () => false,
     index: true,
     copy: false,
+    tracking: true,
     string: _lt('Revoked', { scope: 'auth.model.Token.fields' }),
   })
   Revoked: boolean;
@@ -128,6 +129,7 @@ export default class Token extends BaseModel {
     type: 'varchar',
     size: 255,
     copy: false,
+    tracking: true,
     string: _lt('Revocation Reason', { scope: 'auth.model.Token.fields' }),
   })
   RevocationReason: string;

@@ -190,7 +190,8 @@ test('RoleUiResource delete grant: keeps manual ACL untouched', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const role = await createRole(`ROLE_UI_SYNC_${uid('R')}`);
 
     const modelId = await resolveModelId('auth', 'User');
@@ -244,7 +245,8 @@ test('RoleUiResource create: resource scope grant persists with mode', async () 
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_2 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_2, enabledCompanyIds: [companyId_2] } as any, async () => {
     const role = await createRole(`ROLE_UI_RESOURCE_SCOPE_${uid('R')}`);
     const resourceId = await createUiResource({
       resourceId: `auth.route.resource_scope_${uid('X')}`,
@@ -276,7 +278,8 @@ test('RoleUiResource create: application scope grant persists', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_3 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_3, enabledCompanyIds: [companyId_3] } as any, async () => {
     const role = await createRole(`ROLE_UI_APP_SCOPE_${uid('R')}`);
     const appId = await resolveApplicationId('auth');
 
@@ -304,7 +307,8 @@ test('RoleUiResource create: global scope grant persists', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_4 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_4, enabledCompanyIds: [companyId_4] } as any, async () => {
     const role = await createRole(`ROLE_UI_GLOBAL_SCOPE_${uid('R')}`);
 
     await RoleUiResource.Create(
@@ -331,7 +335,8 @@ test('RoleUiResource db check: deleted rows bypass scope xor', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_5 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_5, enabledCompanyIds: [companyId_5] } as any, async () => {
     const role = await createRole(`ROLE_UI_DELETED_CHECK_${uid('R')}`);
     const appId = await resolveApplicationId('auth');
     const resourceId = await createUiResource({
@@ -385,7 +390,8 @@ test('RoleUiResource: permission-only update must not rewrite scoped fields to g
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_6 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_6, enabledCompanyIds: [companyId_6] } as any, async () => {
     const role = await createRole(`ROLE_UI_SCOPE_SAFE_${uid('R')}`);
     const resourceId = await createUiResource({
       resourceId: `auth.route.scope_safe_${uid('X')}`,
@@ -432,7 +438,8 @@ test('RoleUiResource coverage: condition Update hits assertExclusiveScope', asyn
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_7 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_7, enabledCompanyIds: [companyId_7] } as any, async () => {
     const role = await createRole(`ROLE_UI_SCOPE_COV_${uid('R')}`);
     const resourceId = await createUiResource({
       resourceId: `auth.route.scope_cov_${uid('X')}`,

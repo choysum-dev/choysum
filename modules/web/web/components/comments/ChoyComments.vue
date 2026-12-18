@@ -64,11 +64,11 @@ SPDX-License-Identifier: Apache-2.0
 
     <div
       v-else
-      class="flex flex-col gap-2 border-t border-border/70 pt-3"
+      class="flex flex-col gap-1.5 pt-2"
       data-anchor="choy.comments.canvas"
     >
       <div
-        class="sticky top-0 z-[1] -mx-1 flex w-full items-center justify-between gap-2 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        class="sticky top-0 z-[1] -mx-1 flex w-full items-center justify-between gap-2 px-1 py-0.5"
         data-anchor="choy.comments.canvas-header"
       >
         <span class="text-sm font-semibold tracking-tight text-foreground">{{ resolvedTitle }}</span>
@@ -102,9 +102,10 @@ SPDX-License-Identifier: Apache-2.0
         @load-more="onLoadMoreOlder"
       />
 
+      <!-- In-flow after the timeline (Form footer); no sticky overlay. -->
       <div
         v-if="composerVisible"
-        class="sticky bottom-0 z-[1] -mx-1 bg-background/95 px-1 py-1 backdrop-blur-sm"
+        class="mt-2"
         data-anchor="choy.comments.canvas-composer"
       >
         <ChoyCommentComposer
@@ -130,8 +131,10 @@ import {
 } from '@/web/web/composables/comments/commentsStores';
 import { useInjectedCommentsTimeline } from '@/web/web/composables/comments/useCommentsTimeline';
 import { useInjectedCommentsThreadTips } from '@/web/web/composables/comments/useCommentsThreadTips';
+import { useField } from '@/web/web/composables/useField';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { createTranslate } from '@/web/web/i18n';
+import type { ModelStore } from '@/web/web/stores/modelStore';
 import ChoyCard from '../layout/ChoyCard.vue';
 import type { CommentsTimelineEntry } from './commentsTypes';
 import { resolveCommentsAvatarDisplaySrc } from './commentsAvatarSrc';
@@ -146,16 +149,21 @@ const { _t } = createTranslate('web', { scope: 'web/components/comments/ChoyComm
 const caps = useReactiveCollaborationCaps();
 
 /**
- * Comments shell. Chrome mode: timeline / composer / followers via props + emits.
- * Store mode (`bindStore`): loads timeline, posts, and follow state from message stores.
+ * Comments shell.
+ * - Field mode (`:store` + `prop`): product forms; model/resId from the ModelStore.
+ * - Chrome mode: timeline / composer / followers via props + emits (tests / hosts).
+ * - Legacy `bindStore` + `model`/`resId` still binds message stores for older call sites.
  */
 const props = withDefaults(
   defineProps<{
-    model: string;
+    store?: ModelStore<any>;
+    /** Field name on the host model (default Comments). */
+    prop?: string;
+    model?: string;
     resId?: string;
     disabled?: boolean;
     showComposer?: boolean;
-    /** When true, bind message/follower stores (product forms). */
+    /** @deprecated Prefer `:store` + `prop`. */
     bindStore?: boolean;
     entries?: CommentsTimelineEntry[];
     loading?: boolean;
@@ -178,6 +186,8 @@ const props = withDefaults(
     surface?: 'canvas' | 'card';
   }>(),
   {
+    prop: 'Comments',
+    model: '',
     resId: '',
     disabled: false,
     showComposer: true,
@@ -200,10 +210,44 @@ const props = withDefaults(
   },
 );
 
+const fieldBinding = useField({
+  store: props.store,
+  prop: props.prop || 'Comments',
+  autoRegister: !!props.store,
+});
+
+const fieldMode = computed(() => !!props.store);
+const wantsThread = computed(() => fieldMode.value || props.bindStore);
+
+const threadModel = computed(() => {
+  if (fieldMode.value) {
+    return String(props.store?.fullModelName || '').trim();
+  }
+  return String(props.model || '').trim();
+});
+
+const threadResId = computed(() => {
+  if (fieldMode.value) {
+    const rec = fieldBinding.recordRef().value as { Id?: string } | null | undefined;
+    return String(rec?.Id || '').trim();
+  }
+  return String(props.resId || '').trim();
+});
+
 const resolvedTitle = computed(() => props.title?.trim() || _t('Comments'));
-/** Chrome mode stays available without message; store mode requires caps.message. */
-const commentsVisible = computed(() => !props.bindStore || caps.value.message);
-const storeBound = computed(() => props.bindStore && caps.value.message);
+/**
+ * Chrome stays available without message. Field/legacy thread mode needs caps.message;
+ * field mode also waits for a persisted record id (no Form-level effectiveRecordId gate).
+ */
+const commentsVisible = computed(() => {
+  if (!wantsThread.value) return true;
+  if (!caps.value.message) return false;
+  if (fieldMode.value) return !!threadResId.value;
+  return true;
+});
+const storeBound = computed(
+  () => wantsThread.value && caps.value.message && !!threadModel.value && !!threadResId.value,
+);
 
 const emit = defineEmits<{
   post: [body: string];
@@ -234,8 +278,8 @@ function resolveFollowerStore() {
 }
 
 /** Empty model/resId when chrome-only so store timeline stays idle. */
-const boundModel = computed(() => (storeBound.value ? String(props.model || '') : ''));
-const boundResId = computed(() => (storeBound.value ? props.resId : undefined));
+const boundModel = computed(() => (storeBound.value ? threadModel.value : ''));
+const boundResId = computed(() => (storeBound.value ? threadResId.value : undefined));
 
 const {
   entries: storeEntries,
@@ -275,7 +319,7 @@ const currentUserIdResolved = computed(() => {
   if (props.currentUserId != null && String(props.currentUserId).trim() !== '') {
     return String(props.currentUserId).trim();
   }
-  if (!props.bindStore) return '';
+  if (!wantsThread.value) return '';
   return String((authStore.currentUser as { Id?: string } | null)?.Id || '').trim();
 });
 
@@ -283,7 +327,7 @@ const currentUserNameResolved = computed(() => {
   if (props.currentUserName != null && String(props.currentUserName).trim() !== '') {
     return String(props.currentUserName).trim();
   }
-  if (!props.bindStore) return '';
+  if (!wantsThread.value) return '';
   const user = authStore.currentUser as {
     FullName?: string;
     DisplayName?: string;
@@ -302,8 +346,8 @@ function isPostingContextCurrent(targetModel: string, targetResId: string): bool
   return (
     postingModel.value === targetModel &&
     postingResId.value === targetResId &&
-    String(props.model || '') === targetModel &&
-    String(props.resId || '') === targetResId
+    threadModel.value === targetModel &&
+    threadResId.value === targetResId
   );
 }
 
@@ -311,10 +355,10 @@ async function refreshFollowers(): Promise<void> {
   const followerStore = resolveFollowerStore();
   if (!followerStore) return;
   const generation = ++followersGeneration;
-  const threadModel = String(props.model || '').trim();
-  const threadResId = String(props.resId || '').trim();
+  const model = threadModel.value;
+  const resId = threadResId.value;
   const userId = currentUserIdResolved.value;
-  if (!threadModel || !threadResId) {
+  if (!model || !resId) {
     if (generation !== followersGeneration) return;
     storeFollowing.value = false;
     storeFollowerCount.value = 0;
@@ -323,7 +367,7 @@ async function refreshFollowers(): Promise<void> {
   }
   storeFollowersLoading.value = true;
   try {
-    const rows = await followerStore.SearchByRecord(threadModel, threadResId, ['UserId']);
+    const rows = await followerStore.SearchByRecord(model, resId, ['UserId']);
     if (generation !== followersGeneration) return;
     storeFollowerCount.value = rows.length;
     storeFollowing.value = rows.some(
@@ -343,7 +387,7 @@ async function refreshFollowers(): Promise<void> {
 
 watch(
   () =>
-    [props.bindStore, props.model, props.resId, currentUserIdResolved.value, storeBound.value] as const,
+    [wantsThread.value, threadModel.value, threadResId.value, currentUserIdResolved.value, storeBound.value] as const,
   (next, prev) => {
     const becameBound = next[4] === true && prev?.[4] !== true;
     const leftBound = next[4] === false && prev?.[4] === true;
@@ -362,7 +406,7 @@ watch(
 );
 
 watch(
-  () => [props.model, props.resId] as const,
+  () => [threadModel.value, threadResId.value] as const,
   () => {
     // Invalidate in-flight post so switching model/resId (incl. A→B→A) cannot
     // let a stale completion clear a draft typed for the new context.
@@ -374,48 +418,45 @@ watch(
 );
 
 const resolvedEntries = computed(() =>
-  props.bindStore ? storeEntries.value : (props.entries ?? []),
+  wantsThread.value ? storeEntries.value : (props.entries ?? []),
 );
 const resolvedLoading = computed(() =>
-  props.bindStore ? storeLoading.value : !!props.loading,
+  wantsThread.value ? storeLoading.value : !!props.loading,
 );
 const resolvedLoadingMore = computed(() =>
-  props.bindStore ? storeLoadingMore.value : !!props.loadingMore,
+  wantsThread.value ? storeLoadingMore.value : !!props.loadingMore,
 );
 const resolvedHasMoreOlder = computed(() =>
-  props.bindStore ? storeHasMoreOlder.value : !!props.hasMoreOlder,
+  wantsThread.value ? storeHasMoreOlder.value : !!props.hasMoreOlder,
 );
 const resolvedLoadMoreError = computed(() =>
-  props.bindStore ? storeLoadMoreError.value : (props.loadMoreError ?? null),
+  wantsThread.value ? storeLoadMoreError.value : (props.loadMoreError ?? null),
 );
 const resolvedError = computed(() =>
-  props.bindStore ? storeError.value : (props.error ?? null),
+  wantsThread.value ? storeError.value : (props.error ?? null),
 );
 const resolvedFollowing = computed(() =>
-  props.bindStore ? storeFollowing.value : !!props.following,
+  wantsThread.value ? storeFollowing.value : !!props.following,
 );
 const resolvedFollowerCount = computed(() =>
-  props.bindStore ? storeFollowerCount.value : (props.followerCount ?? 0),
+  wantsThread.value ? storeFollowerCount.value : (props.followerCount ?? 0),
 );
 const resolvedFollowersLoading = computed(() =>
-  props.bindStore ? storeFollowersLoading.value : !!props.followersLoading,
+  wantsThread.value ? storeFollowersLoading.value : !!props.followersLoading,
 );
 const resolvedPosting = computed(() =>
-  props.bindStore ? storePosting.value : !!props.posting,
+  wantsThread.value ? storePosting.value : !!props.posting,
 );
 const resolvedPostError = computed(() =>
-  props.bindStore ? storePostError.value : (props.postError ?? null),
+  wantsThread.value ? storePostError.value : (props.postError ?? null),
 );
 
 const composerVisible = computed(
-  () => props.showComposer && !!String(props.resId || '').trim() && !props.disabled,
+  () => props.showComposer && !!threadResId.value && !props.disabled,
 );
 
 const canToggleFollow = computed(
-  () =>
-    !!currentUserIdResolved.value &&
-    !!String(props.model || '').trim() &&
-    !!String(props.resId || '').trim(),
+  () => !!currentUserIdResolved.value && !!threadModel.value && !!threadResId.value,
 );
 
 const authorLabels = ref<Map<string, string>>(new Map());
@@ -455,7 +496,7 @@ function resolveAuthorAvatar(userId: string | null | undefined): string {
 
 function resolveFieldLabel(fieldName: string): string {
   void fieldLabelEpoch.value;
-  return resolveTrackedFieldLabel(String(props.model || ''), fieldName);
+  return resolveTrackedFieldLabel(threadModel.value, fieldName);
 }
 
 function collectTrackedFieldNames(entries: CommentsTimelineEntry[]): string[] {
@@ -476,7 +517,7 @@ function collectTrackedFieldNames(entries: CommentsTimelineEntry[]): string[] {
 }
 
 async function refreshTrackedFieldLabels(entries: CommentsTimelineEntry[]): Promise<void> {
-  const model = String(props.model || '').trim();
+  const model = threadModel.value;
   const names = collectTrackedFieldNames(entries);
   if (!model || names.length === 0) return;
   const generation = ++fieldLabelGeneration;
@@ -591,11 +632,11 @@ watch(
 );
 
 watch(
-  () => [storeBound.value, storeLoading.value, storeFollowing.value, props.model, props.resId, storeEntries.value] as const,
+  () => [storeBound.value, storeLoading.value, storeFollowing.value, threadModel.value, threadResId.value, storeEntries.value] as const,
   async ([bound, loading, following]) => {
     if (!bound || loading || !following) return;
-    const model = String(props.model || '').trim();
-    const resId = String(props.resId || '').trim();
+    const model = threadModel.value;
+    const resId = threadResId.value;
     if (!model || !resId) return;
     let latestId = '';
     let latestAt = -1;
@@ -633,13 +674,13 @@ watch(
 );
 
 async function onPost(body: string): Promise<void> {
-  if (props.bindStore) {
+  if (wantsThread.value) {
     const messageStore = resolveMessageStore();
     if (!messageStore) return;
     const text = body.trim();
     if (!text || storePosting.value || props.disabled) return;
-    const targetModel = String(props.model || '');
-    const targetResId = String(props.resId || '');
+    const targetModel = threadModel.value;
+    const targetResId = threadResId.value;
     storePosting.value = true;
     storePostError.value = null;
     postingModel.value = targetModel;
@@ -674,12 +715,12 @@ async function onPost(body: string): Promise<void> {
 }
 
 async function onFollow(): Promise<void> {
-  if (props.bindStore) {
+  if (wantsThread.value) {
     const followerStore = resolveFollowerStore();
     if (!followerStore || !canToggleFollow.value || storeFollowersLoading.value || props.disabled) return;
     storeFollowersLoading.value = true;
     try {
-      await followerStore.Follow({ Model: props.model, ResId: String(props.resId || '') });
+      await followerStore.Follow({ Model: threadModel.value, ResId: threadResId.value });
       await refreshFollowers();
     } catch {
       // Leave prior follow snapshot; loading cleared below.
@@ -692,12 +733,12 @@ async function onFollow(): Promise<void> {
 }
 
 async function onUnfollow(): Promise<void> {
-  if (props.bindStore) {
+  if (wantsThread.value) {
     const followerStore = resolveFollowerStore();
     if (!followerStore || !canToggleFollow.value || storeFollowersLoading.value || props.disabled) return;
     storeFollowersLoading.value = true;
     try {
-      await followerStore.Unfollow({ Model: props.model, ResId: String(props.resId || '') });
+      await followerStore.Unfollow({ Model: threadModel.value, ResId: threadResId.value });
       await refreshFollowers();
     } catch {
       // Leave prior follow snapshot; loading cleared below.
@@ -712,18 +753,18 @@ async function onUnfollow(): Promise<void> {
 watch(
   () => props.posting,
   (next, prev) => {
-    if (props.bindStore) return;
+    if (wantsThread.value) return;
     if (next === true) {
-      postingModel.value = String(props.model || '');
-      postingResId.value = String(props.resId || '');
+      postingModel.value = threadModel.value;
+      postingResId.value = threadResId.value;
       return;
     }
     // Clear only when the finished post still belongs to the current context.
     if (
       prev === true &&
       next === false &&
-      postingModel.value === String(props.model || '') &&
-      postingResId.value === String(props.resId || '')
+      postingModel.value === threadModel.value &&
+      postingResId.value === threadResId.value
     ) {
       // Hosts may flip posting false before assigning postError in the same
       // tick (sync flush sees posting first). Re-check on the next microtask.
@@ -731,8 +772,8 @@ watch(
         if (
           !props.posting &&
           !props.postError &&
-          postingModel.value === String(props.model || '') &&
-          postingResId.value === String(props.resId || '')
+          postingModel.value === threadModel.value &&
+          postingResId.value === threadResId.value
         ) {
           composerRef.value?.clear();
         }

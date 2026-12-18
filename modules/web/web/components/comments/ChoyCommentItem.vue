@@ -5,18 +5,19 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <Message
-    class="choy-comments-message"
+    class="choy-comments-message gap-1.5"
     data-anchor="choy.comments.message"
     align="start"
   >
     <MessageAvatar class="self-start" aria-hidden="true">
-      <Avatar class="size-8">
+      <!-- !size-* beats Avatar kit default size-control (twMerge does not collide them). -->
+      <Avatar class="!size-7">
         <AvatarImage v-if="authorAvatarSrc" :src="authorAvatarSrc" :alt="authorLabel" />
-        <AvatarFallback class="text-xs font-medium">{{ initials }}</AvatarFallback>
+        <AvatarFallback class="text-[0.65rem] font-medium">{{ initials }}</AvatarFallback>
       </Avatar>
     </MessageAvatar>
-    <MessageContent class="flex-1 gap-1">
-      <MessageHeader class="gap-1.5 px-0">
+    <MessageContent class="min-w-0 flex-1 gap-0.5">
+      <MessageHeader class="gap-1 px-0 text-xs">
         <button
           v-if="entry.authorUid && canOpenAuthorChat"
           type="button"
@@ -36,7 +37,7 @@ SPDX-License-Identifier: Apache-2.0
         </time>
       </MessageHeader>
       <Bubble variant="outline" align="start">
-        <BubbleContent class="whitespace-pre-wrap wrap-break-word">
+        <BubbleContent class="whitespace-pre-wrap wrap-break-word px-2.5 py-1.5 text-sm">
           {{ entry.body }}
         </BubbleContent>
       </Bubble>

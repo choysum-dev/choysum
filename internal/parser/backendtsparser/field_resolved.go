@@ -779,6 +779,12 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 		spec.Migration.ShouldCreateColumn = false
 		spec.Migration.ReasonCode = "RELATION_NON_COLUMN"
 		spec.Migration.ResolvedColumnType = ""
+	case fieldType == "comments":
+		// Collaboration marker on MessageThreadModel; no physical column.
+		spec.Migration.StorageKind = "virtualRuntime"
+		spec.Migration.ShouldCreateColumn = false
+		spec.Migration.ReasonCode = "COMMENTS_NON_COLUMN"
+		spec.Migration.ResolvedColumnType = ""
 	case spec.Structural.Related != nil && !spec.Structural.Related.Store:
 		spec.Migration.StorageKind = "virtualRuntime"
 		spec.Migration.ShouldCreateColumn = false

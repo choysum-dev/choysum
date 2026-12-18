@@ -140,7 +140,8 @@ test('RoleMethodAccess: LogicalMethods normalize, reject non-logical, clear on n
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const role = await createRole(`ROLE_LM_COV_${uid('R')}`);
     const userModelId = await resolveModelId('auth', 'User');
     const browse = await resolveService(userModelId, 'browse');

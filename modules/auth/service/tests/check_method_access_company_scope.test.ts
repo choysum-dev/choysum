@@ -565,7 +565,8 @@ test('RoleMethodAccess db check: deleted rows bypass scope xor', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_1 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_1, enabledCompanyIds: [companyId_1] } as any, async () => {
     const role = await createRole('ROLE_METHOD_DELETED_CHECK');
     const userModelId = await resolveModelId('auth', 'User');
     const browse = await resolveService(userModelId, 'browse');
@@ -618,7 +619,8 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_2 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_2, enabledCompanyIds: [companyId_2] } as any, async () => {
     const role = await createRole('ROLE_METHOD_SCOPE_SAFE');
     const userModelId = await resolveModelId('auth', 'User');
     const browse = await resolveService(userModelId, 'browse');
@@ -664,7 +666,8 @@ test('RoleMethodAccess coverage: CreateMany and condition Update hit assertExclu
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_3 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_3, enabledCompanyIds: [companyId_3] } as any, async () => {
     const role = await createRole('ROLE_METHOD_SCOPE_COV');
     const userModelId = await resolveModelId('auth', 'User');
     const browse = await resolveService(userModelId, 'browse');
@@ -705,7 +708,8 @@ test('RoleMethodAccess: Create/Update coerce Source=ui to manual (UI-Option-A)',
   resetRequestContext();
   setupAllowlistForFixtures();
 
-  await withModelContext({ activeCompanyId: uid('C'), enabledCompanyIds: [uid('C')] } as any, async () => {
+  const companyId_4 = uid('C');
+  await withModelContext({ activeCompanyId: companyId_4, enabledCompanyIds: [companyId_4] } as any, async () => {
     const role = await createRole('ROLE_METHOD_SOURCE_MANUAL');
     const userModelId = await resolveModelId('auth', 'User');
     const browse = await resolveService(userModelId, 'browse');
