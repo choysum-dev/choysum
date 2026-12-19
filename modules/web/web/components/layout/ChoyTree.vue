@@ -10,7 +10,8 @@ SPDX-License-Identifier: Apache-2.0
     role="tree"
     :tabindex="visibleRows.length ? -1 : 0"
     :aria-label="ariaLabel || undefined"
-    :class="cn('choy-tree', props.class)"
+    :data-density="density"
+    :class="cn('choy-tree', navDensity ? 'choy-tree--nav' : '', props.class)"
     @focus="onTreeFocus"
     @keydown="onTreeKeydown"
   >
@@ -26,7 +27,10 @@ SPDX-License-Identifier: Apache-2.0
     >
       {{ emptyTextResolved }}
     </div>
-    <ul v-else class="choy-tree__list m-0 list-none p-0">
+    <ul
+      v-else
+      class="choy-tree__list m-0 list-none p-0"
+    >
       <li
         v-for="row in visibleRows"
         :key="row.key"
@@ -40,20 +44,30 @@ SPDX-License-Identifier: Apache-2.0
         @focus="onRowFocus(row)"
       >
         <div
-          class="choy-tree__row flex cursor-pointer items-center gap-1 rounded-sm py-0.5 text-sm hover:bg-muted"
-          :class="{
-            'bg-muted font-medium': mode === 'select' && row.key === selectedKey,
-            'ring-1 ring-ring': row.key === focusedKey,
-          }"
-          :style="{ paddingInlineStart: `${row.depth * 16}px` }"
+          class="choy-tree__row relative flex cursor-pointer items-center gap-1 text-sm"
+          :class="rowClass(row)"
+          :style="rowPadStyle(row)"
           @click="onRowClick(row, $event)"
           @dblclick="onRowDblClick(row, $event)"
         >
+          <template v-for="(continues, guideIndex) in row.guides" :key="`${row.key}-guide-${guideIndex}`">
+            <span
+              v-if="continues || guideIndex === row.guides.length - 1"
+              class="choy-tree__guide pointer-events-none absolute top-0 bottom-0"
+              :class="{
+                'choy-tree__guide--continue': continues,
+                'choy-tree__guide--elbow': guideIndex === row.guides.length - 1,
+              }"
+              :style="guideStyle(guideIndex)"
+              aria-hidden="true"
+            />
+          </template>
           <button
             v-if="!row.isLeaf"
             type="button"
             tabindex="-1"
-            class="choy-tree__expand inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
+            class="choy-tree__expand inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
+            :class="navDensity ? '' : 'hover:bg-muted'"
             :aria-expanded="row.expanded ? 'true' : 'false'"
             :aria-label="row.expanded ? collapseLabel : expandLabel"
             @click.stop="toggleExpanded(row.key)"
@@ -102,6 +116,8 @@ import Checkbox from '../vendor/ui/checkbox/Checkbox.vue';
 import { createTranslate } from '@/web/web/i18n';
 
 export type ChoyTreeMode = 'select' | 'check';
+/** `default` is compact form/dialog chrome; `nav` is lighter collection-tree chrome. */
+export type ChoyTreeDensity = 'default' | 'nav';
 
 export type ChoyTreePropsMap = {
   label?: string;
@@ -132,6 +148,8 @@ type VisibleRow = {
   expanded: boolean;
   isLeaf: boolean;
   loadingChildren: boolean;
+  /** Ancestor guide columns; true when that ancestor still has later siblings. */
+  guides: boolean[];
 };
 
 type CheckboxDisplayState = boolean | 'indeterminate';
@@ -174,6 +192,11 @@ const props = withDefaults(
     /** When true, checkboxes render current state but cannot be toggled. */
     checkboxDisabled?: boolean;
     ariaLabel?: string;
+    /**
+     * `default` keeps compact rows for field/dialog trees.
+     * `nav` uses lighter collection-tree chrome, distinct from sidebar menu rows.
+     */
+    density?: ChoyTreeDensity;
   }>(),
   {
     data: () => [],
@@ -188,6 +211,7 @@ const props = withDefaults(
     loading: false,
     checkboxDisabled: false,
     ariaLabel: '',
+    density: 'default',
   },
 );
 
@@ -214,6 +238,48 @@ const emptyTextResolved = computed(() => props.emptyText || _t('No data'));
 const loadingText = computed(() => _t('Loading…'));
 const expandLabel = computed(() => _t('Expand'));
 const collapseLabel = computed(() => _t('Collapse'));
+const navDensity = computed(() => props.density === 'nav');
+
+const TREE_INDENT_PX = 20;
+const TREE_GUIDE_CENTER_PX = 10;
+const TREE_ELBOW_PX = TREE_INDENT_PX - TREE_GUIDE_CENTER_PX;
+
+/** Nav rows pad 8px plus one indent per depth; compact rows only indent. */
+function rowPadStyle(row: VisibleRow): Record<string, string> {
+  if (navDensity.value) {
+    return {
+      paddingInlineStart: `${8 + row.depth * TREE_INDENT_PX}px`,
+      paddingInlineEnd: '8px',
+    };
+  }
+  return { paddingInlineStart: `${row.depth * TREE_INDENT_PX}px` };
+}
+
+/** Place a guide under the expand chevron of the ancestor at `guideIndex`. */
+function guideStyle(guideIndex: number): Record<string, string> {
+  const base = navDensity.value ? 8 : 0;
+  return {
+    insetInlineStart: `${base + guideIndex * TREE_INDENT_PX + TREE_GUIDE_CENTER_PX}px`,
+    marginInlineStart: '-0.5px',
+    '--choy-tree-elbow': `${TREE_ELBOW_PX}px`,
+  };
+}
+
+/** Hover / selected chrome for the current density. Compact trees keep the persistent focus ring. */
+function rowClass(row: VisibleRow): Record<string, boolean> {
+  const selected = props.mode === 'select' && row.key === selectedKey.value;
+  if (navDensity.value) {
+    return {
+      'h-7 rounded-sm hover:bg-muted/60': true,
+      'bg-muted/70 font-medium': selected,
+    };
+  }
+  return {
+    'rounded-sm py-0.5 hover:bg-muted': true,
+    'bg-muted font-medium': selected,
+    'ring-1 ring-ring': row.key === focusedKey.value,
+  };
+}
 
 const expandedSet = reactive(new Set<string>());
 /** Explicit selection written by the host / user (M2M values). */
@@ -392,14 +458,16 @@ watch(
 
 const visibleRows = computed<VisibleRow[]>(() => {
   const out: VisibleRow[] = [];
-  const walk = (nodes: any[] | undefined, depth: number) => {
+  const walk = (nodes: any[] | undefined, depth: number, guides: boolean[]) => {
     if (!Array.isArray(nodes)) return;
-    for (const data of nodes) {
+    const keyed = nodes.filter((data) => !!nodeKeyOf(data));
+    keyed.forEach((data, index) => {
       const key = nodeKeyOf(data);
-      if (!key) continue;
       const expanded = expandedSet.has(key);
       const kids = childrenOf(data);
       const leaf = isLeafOf(data);
+      const isLast = index === keyed.length - 1;
+      const rowGuides = depth === 0 ? [] : [...guides, !isLast];
       out.push({
         key,
         data,
@@ -409,13 +477,14 @@ const visibleRows = computed<VisibleRow[]>(() => {
         expanded,
         isLeaf: leaf,
         loadingChildren: loadingChildKeys.has(key),
+        guides: rowGuides,
       });
       if (expanded && Array.isArray(kids) && kids.length) {
-        walk(kids, depth + 1);
+        walk(kids, depth + 1, rowGuides);
       }
-    }
+    });
   };
-  walk(props.data, 0);
+  walk(props.data, 0, []);
   return out;
 });
 
@@ -732,9 +801,41 @@ defineExpose({
 .choy-tree__item:focus {
   outline: none;
 }
-.choy-tree__list > .choy-tree__item:first-child > .choy-tree__row {
+.choy-tree:not(.choy-tree--nav) .choy-tree__list > .choy-tree__item:first-child > .choy-tree__row {
   min-height: var(--choy-control-height, 2rem);
   padding-top: 0;
   padding-bottom: 0;
+}
+.choy-tree__guide {
+  z-index: 1;
+  width: 1px;
+}
+.choy-tree__guide::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: calc(50% + 0.5px);
+  background-color: var(--color-border, var(--border));
+}
+.choy-tree__guide--continue::before {
+  height: 100%;
+}
+.choy-tree__guide--elbow::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: var(--choy-tree-elbow, 10px);
+  border-top: 1px solid var(--color-border, var(--border));
+}
+.choy-tree--nav .choy-tree__item:focus-visible > .choy-tree__row {
+  outline: none;
+  background-color: color-mix(in oklab, var(--color-muted, var(--muted)) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-ring, var(--ring)) 50%, transparent);
+}
+.choy-tree--nav .choy-tree__item[aria-selected='true']:focus-visible > .choy-tree__row {
+  background-color: color-mix(in oklab, var(--color-muted, var(--muted)) 70%, transparent);
 }
 </style>

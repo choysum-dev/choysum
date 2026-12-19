@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyTree
     mode="select"
+    density="nav"
     node-key="__id"
     :data="treeData"
     :props="treeProps"

@@ -37,6 +37,7 @@ describe('ChoyModelTree mount', () => {
     await flushPromises();
     expect(mounted.text()).toContain('All');
     expect(mounted.text()).toContain('Root');
+    expect(mounted.q('.choy-tree')?.getAttribute('data-density')).toBe('nav');
     expect(Search.calls.length).toBeGreaterThan(0);
     mounted.unmount();
   });

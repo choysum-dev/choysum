@@ -33,6 +33,7 @@ export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.
 export { default as ChoyTree } from './components/layout/ChoyTree.vue';
 export type {
   ChoyTreeMode,
+  ChoyTreeDensity,
   ChoyTreePropsMap,
   ChoyTreeLoadFn,
   ChoyTreeNodeProxy,

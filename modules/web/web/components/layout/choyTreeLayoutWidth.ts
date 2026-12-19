@@ -32,7 +32,7 @@ export const CHOY_TREE_CHECKBOX_PX = 20;
 /** Slack so measured labels are not flush against the handle. */
 export const CHOY_TREE_AUTO_SLACK_PX = 8;
 /** Per-depth indent applied by ChoyTree rows. */
-export const CHOY_TREE_INDENT_PX = 16;
+export const CHOY_TREE_INDENT_PX = 20;
 
 export type ChoyTreeNavWidthBounds = {
   minPx: number;
@@ -119,12 +119,25 @@ function measureLabelPx(text: string, measure?: ListTextMeasureFn | null): numbe
   return estimateListTextWidthByChars(s);
 }
 
-function readIndentPx(row: Element): number {
+function readPadPx(
+  row: Element,
+  keys: Array<'paddingInlineStart' | 'paddingInlineEnd' | 'paddingLeft' | 'paddingRight'>,
+): number {
   const style = (row as HTMLElement).style;
-  const raw = style?.paddingInlineStart || style?.paddingLeft || '';
-  const n = Number.parseFloat(String(raw));
-  if (Number.isFinite(n) && n >= 0) return n;
+  for (const key of keys) {
+    const raw = style?.[key] || '';
+    const n = Number.parseFloat(String(raw));
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
   return 0;
+}
+
+function readIndentPx(row: Element): number {
+  return readPadPx(row, ['paddingInlineStart', 'paddingLeft']);
+}
+
+function readEndPadPx(row: Element): number {
+  return readPadPx(row, ['paddingInlineEnd', 'paddingRight']);
 }
 
 /**
@@ -146,6 +159,7 @@ export function measureTreeNavContentWidthPx(
     const loadingPx = row.querySelector('.choy-tree__node-loading') ? 12 : 0;
     const rowPx =
       readIndentPx(row) +
+      readEndPadPx(row) +
       CHOY_TREE_EXPAND_PX +
       CHOY_TREE_ROW_GAP_PX +
       checkPx +

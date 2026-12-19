@@ -149,6 +149,56 @@ describe('ChoyTree cascade selection', () => {
     expect(m.qa('.choy-tree__expand').length).toBe(1);
     const rowClass = String(m.q('.choy-tree__row')?.className || '');
     expect(rowClass).toContain('hover:bg-muted');
+    ss.focusedKey = 'leaf-missing';
+    await nextTick();
+    expect(String(m.q('.choy-tree__row')?.className || '')).toContain('ring-1');
+    m.unmount();
+  });
+
+  test('nav density uses light muted chrome without a persistent focus ring', async () => {
+    const data = [
+      { __id: 'all', __label: 'All', __leafKnown: true, children: [] },
+      {
+        __id: 'root',
+        __label: 'Root',
+        children: [
+          { __id: 'child-a', __label: 'Child A', children: [] },
+          { __id: 'child-b', __label: 'Child B', children: [] },
+        ],
+      },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        density: 'nav',
+        selectedKey: 'all',
+        defaultExpandAll: true,
+        props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
+      },
+    });
+    await nextTick();
+    const tree = m.q('.choy-tree');
+    expect(tree?.getAttribute('data-density')).toBe('nav');
+    const selected = m.q('.choy-tree__row');
+    const selectedClass = String(selected?.className || '');
+    expect(selectedClass).toContain('hover:bg-muted/60');
+    expect(selectedClass).toContain('bg-muted/70');
+    expect(selectedClass).not.toContain('bg-sidebar-accent');
+    expect(selectedClass).not.toContain('ring-1');
+    const ss = m.setupState() as { focusedKey: string };
+    ss.focusedKey = 'all';
+    await nextTick();
+    expect(String(m.q('.choy-tree__row')?.className || '')).not.toContain('ring-1');
+    expect((selected as HTMLElement | null)?.style.paddingInlineStart).toBe('8px');
+    const childA = m.q('[data-node-key="child-a"]');
+    const childB = m.q('[data-node-key="child-b"]');
+    expect(childA?.querySelectorAll('.choy-tree__guide').length).toBe(1);
+    expect(childB?.querySelectorAll('.choy-tree__guide').length).toBe(1);
+    expect(String(childA?.querySelector('.choy-tree__guide')?.className || '')).toContain('choy-tree__guide--continue');
+    expect(String(childA?.querySelector('.choy-tree__guide')?.className || '')).toContain('choy-tree__guide--elbow');
+    expect(String(childB?.querySelector('.choy-tree__guide')?.className || '')).not.toContain('choy-tree__guide--continue');
+    expect(String(childB?.querySelector('.choy-tree__guide')?.className || '')).toContain('choy-tree__guide--elbow');
     m.unmount();
   });
 
