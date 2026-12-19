@@ -17,6 +17,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyKanbanView
       :store="store"
       :show-header="showHeader"
+      :forced-condition="forcedCondition"
       :create-label="_t('New')"
       :flat-lane-label="_t('All')"
       :lane-label="laneLabel"
@@ -24,6 +25,22 @@ SPDX-License-Identifier: Apache-2.0
       :resolve-move-record-id="resolveMoveRecordId"
       @action-error="onActionError"
     >
+      <template #nav>
+        <ChoyModelTree
+          ref="categoryTreeRef"
+          model="sandbox.SandboxCategory"
+          parent-field="ParentId"
+          label-field="Name"
+          :lazy="false"
+          :default-expand-all="true"
+          show-all
+          :all-label="_t('All categories')"
+          :aria-label="_t('Categories')"
+          v-model:selected-key="selectedKey"
+          @select="onSelect"
+        />
+      </template>
+
       <template #search="{ onQueryUpdate }">
         <ChoySearchView
           class="min-w-0 w-full"
@@ -82,13 +99,14 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import {
   ChoyButton,
   ChoyKanbanView,
   ChoyMessage,
+  ChoyModelTree,
   ChoySearchView,
   ChoyViewSwitcher,
   ChoyVirtualField,
@@ -100,6 +118,7 @@ import {
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import type { GroupBySpec, Lane } from '@/web/web/query/types';
+import { useSandboxRecordCategoryNav } from '../composables/useSandboxRecordCategoryNav';
 
 defineOptions({ name: 'SandboxRecordKanbanView' });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordKanbanView' });
@@ -113,6 +132,11 @@ const props = withDefaults(
 );
 const store = resolvePageStore(props.store, 'SandboxRecordKanbanView');
 const { showHeader } = props;
+const categoryTreeRef = ref<{
+  collectSubtreeIds?: (id: string) => Promise<string[]>;
+  hasKey?: (id: string) => Promise<boolean>;
+} | null>(null);
+const { selectedKey, forcedCondition, onSelect } = useSandboxRecordCategoryNav(categoryTreeRef);
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =
   useChoyViewRouteSwitch({ store });
 
