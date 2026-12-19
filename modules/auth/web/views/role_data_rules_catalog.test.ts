@@ -23,6 +23,21 @@ test('refId reads strings and { Id } objects', () => {
   expect(refId({ Id: 'm1' })).toBe('m1');
 });
 
+test('parseRoleDataRulesLeaf accepts kind leaves and rejects catalog groups', () => {
+  const tree = buildRoleDataRulesCatalog(
+    [{ Id: 'app-auth', Name: 'auth' }],
+    [{ Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false }],
+    labels,
+  );
+  expect(parseRoleDataRulesLeaf(tree[0])).toBeNull();
+  expect(parseRoleDataRulesLeaf(tree[0]?.children?.[0])?.kind).toBe('record');
+  const auth = tree.find((n) => n.__id === 'app:app-auth');
+  expect(parseRoleDataRulesLeaf(auth)).toBeNull();
+  const model = auth?.children?.find((n) => n.__id === 'model:model-role');
+  expect(parseRoleDataRulesLeaf(model)).toBeNull();
+  expect(parseRoleDataRulesLeaf(model?.children?.[0])?.scope).toBe('model');
+});
+
 test('buildRoleDataRulesCatalog groups models under application name and adds kind leaves', () => {
   const tree = buildRoleDataRulesCatalog(
     [{ Id: 'app-auth', Name: 'auth' }],

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h } from 'vue';
+import { h, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 import {
@@ -87,6 +87,76 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     expect(mounted.text()).toContain('Role');
     expect(mounted.text()).toContain('Record Rules');
     expect(mounted.text()).not.toContain('UI Resource Details');
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    restoreModel();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleDataRulesField group click folds without dropping the selected kind leaf', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
+  const modelSearch = fnRecorder(async () => [
+    { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
+  ]);
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') {
+      return { fullModelName: model, Search: appSearch };
+    }
+    if (model === 'meta.MetaModel') {
+      return { fullModelName: model, Search: modelSearch };
+    }
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    fullModelName: 'meta.MetaApplication',
+    Search: appSearch,
+  }));
+  const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
+    fullModelName: 'meta.MetaModel',
+    Search: modelSearch,
+  }));
+
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store: { modelName: 'auth.Role' } },
+    plugins: [pinia, testI18n()],
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    const rowClick = () => {
+      const ev = new Event('click', { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'detail', { value: 1 });
+      return ev;
+    };
+    const recordLeaf = mounted.q('[data-node-key="kind:record:global"]') as HTMLElement | null;
+    expect(recordLeaf).not.toBeNull();
+    recordLeaf!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
+    await nextTick();
+    expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).toBeNull();
+    expect(mounted.q('[data-node-key="kind:record:global"]')?.getAttribute('aria-selected')).toBe('true');
+
+    const globalGroup = mounted.q('[data-node-key="global"]') as HTMLElement | null;
+    expect(globalGroup).not.toBeNull();
+    expect(globalGroup?.getAttribute('aria-selected')).toBeNull();
+    globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
+    await nextTick();
+    expect(mounted.q('[data-node-key="kind:record:global"]')).toBeNull();
+    expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).toBeNull();
+    const selectedKey = (mounted.setupState() as { selectedKey?: string | { value: string } }).selectedKey;
+    expect(selectedKey && typeof selectedKey === 'object' ? selectedKey.value : selectedKey).toBe(
+      'kind:record:global',
+    );
   } finally {
     mounted.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);

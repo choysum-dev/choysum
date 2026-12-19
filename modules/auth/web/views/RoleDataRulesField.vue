@@ -34,6 +34,7 @@ SPDX-License-Identifier: Apache-2.0
           :loading="catalogLoading"
           :empty-text="_t('No applications')"
           :aria-label="_t('Data rule catalog')"
+          :is-selectable="isCatalogNodeSelectable"
           v-model:selected-key="selectedKey"
           @select="onSelect"
         />
@@ -221,6 +222,11 @@ async function loadCatalog(): Promise<void> {
   } finally {
     catalogLoading.value = false;
   }
+}
+
+/** Kind leaves edit rules; Global / Application / Model groups only fold the tree. */
+function isCatalogNodeSelectable(node: unknown): boolean {
+  return parseRoleDataRulesLeaf(node) != null;
 }
 
 function onSelect(node: RoleDataRulesNode | null): void {
