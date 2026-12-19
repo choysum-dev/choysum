@@ -370,6 +370,110 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
+  test('non-selectable parent click toggles expand and keeps the selected leaf', async () => {
+    const selected: string[] = [];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        selectedKey: 'a',
+        defaultExpandAll: true,
+        isSelectable: (data: { __leafKnown?: boolean }) => data?.__leafKnown === true,
+      },
+      on: {
+        'onUpdate:selectedKey': (key: string) => {
+          selected.push(String(key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const root = (ss.visibleRows as Array<{ key: string; data: any }>).find(r => r.key === 'root');
+    ss.onRowClick(root, { detail: 1, target: null });
+    await nextTick();
+    expect(selected).toEqual([]);
+    expect(ss.selectedKey).toBe('a');
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root']);
+    expect(m.q('[data-node-key="root"]')?.getAttribute('aria-selected')).toBeNull();
+    ss.onRowClick(root, { detail: 1, target: null });
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    expect(m.q('[data-node-key="a"]')?.getAttribute('aria-selected')).toBe('true');
+    m.unmount();
+  });
+
+  test('selectable parent still selects on click without toggling expand', async () => {
+    const selected: string[] = [];
+    const data = [
+      {
+        __id: 'root',
+        __label: 'Root',
+        children: [{ __id: 'child', __label: 'Child', children: [] }],
+      },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        selectedKey: null,
+        defaultExpandAll: true,
+      },
+      on: {
+        'onUpdate:selectedKey': (key: string) => {
+          selected.push(String(key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const root = (ss.visibleRows as Array<{ key: string; data: any }>).find(r => r.key === 'root');
+    ss.onRowClick(root, { detail: 1, target: null });
+    await nextTick();
+    expect(selected).toEqual(['root']);
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'child']);
+    m.unmount();
+  });
+
+  test('props.selectable false marks a folder that Enter toggles instead of selecting', async () => {
+    const selected: string[] = [];
+    const data = [
+      {
+        __id: 'folder',
+        __label: 'Folder',
+        __selectable: false,
+        children: [{ __id: 'leaf', __label: 'Leaf', __selectable: true, children: [] }],
+      },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        selectedKey: 'leaf',
+        defaultExpandAll: true,
+        props: {
+          label: '__label',
+          children: 'children',
+          isLeaf: '__leafKnown',
+          selectable: '__selectable',
+        },
+      },
+      on: {
+        'onUpdate:selectedKey': (key: string) => {
+          selected.push(String(key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'folder';
+    ss.onTreeKeydown({ key: 'Enter', preventDefault() {} });
+    await nextTick();
+    expect(selected).toEqual([]);
+    expect(ss.selectedKey).toBe('leaf');
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['folder']);
+    m.unmount();
+  });
+
   test('keyboard arrows move focus and Enter selects', async () => {
     const selected: string[] = [];
     const data = [

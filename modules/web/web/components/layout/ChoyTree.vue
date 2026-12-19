@@ -38,7 +38,13 @@ SPDX-License-Identifier: Apache-2.0
         role="treeitem"
         :tabindex="row.key === tabbableKey ? 0 : -1"
         :aria-expanded="row.isLeaf ? undefined : row.expanded ? 'true' : 'false'"
-        :aria-selected="mode === 'select' ? (row.key === selectedKey ? 'true' : 'false') : undefined"
+        :aria-selected="
+          mode === 'select' && isNodeSelectable(row.data)
+            ? row.key === selectedKey
+              ? 'true'
+              : 'false'
+            : undefined
+        "
         :data-node-key="row.key"
         :data-focused="row.key === focusedKey ? 'true' : undefined"
         @focus="onRowFocus(row)"
@@ -123,7 +129,12 @@ export type ChoyTreePropsMap = {
   label?: string;
   children?: string;
   isLeaf?: string;
+  /** Node field that is false when the row is a folder, not a select target. */
+  selectable?: string;
 };
+
+/** Return false to treat the node as a folder: click toggles expand and does not select. */
+export type ChoyTreeSelectableFn = (data: any) => boolean;
 
 export type ChoyTreeLoadFn = (
   node: ChoyTreeNodeProxy,
@@ -171,8 +182,10 @@ const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyTree' 
  * When checkStrictly=false, checking a node cascades down into descendants.
  * Upward parent state is display-only and never invents a parent id.
  *
- * Keyboard: Tab enters a treeitem; arrows move / expand / collapse; Enter selects.
- * Changing selectedKey expands that node's ancestor path. Collapse still hides a selected descendant.
+ * Keyboard: Tab enters a treeitem; arrows move / expand / collapse; Enter selects a selectable node
+ * or toggles a folder. Changing selectedKey expands that node's ancestor path.
+ * Collapse still hides a selected descendant.
+ * Selectable defaults to every node; folders skip selectedKey and toggle expand on row click.
  */
 const props = withDefaults(
   defineProps<{
@@ -187,6 +200,11 @@ const props = withDefaults(
     checkStrictly?: boolean;
     defaultExpandAll?: boolean;
     expandOnClickNode?: boolean;
+    /**
+     * When set, only nodes that return true can become selectedKey.
+     * Folder nodes (false) toggle expand on row click and keep the current selection.
+     */
+    isSelectable?: ChoyTreeSelectableFn;
     emptyText?: string;
     loading?: boolean;
     /** When true, checkboxes render current state but cannot be toggled. */
@@ -233,6 +251,7 @@ const focusedKey = ref('');
 const labelKey = computed(() => String(props.props?.label || '__label'));
 const childrenKey = computed(() => String(props.props?.children || 'children'));
 const isLeafKey = computed(() => String(props.props?.isLeaf || '__leafKnown'));
+const selectableKey = computed(() => String(props.props?.selectable || '').trim());
 const keyField = computed(() => String(props.nodeKey || '__id'));
 const emptyTextResolved = computed(() => props.emptyText || _t('No data'));
 const loadingText = computed(() => _t('Loading…'));
@@ -265,9 +284,22 @@ function guideStyle(guideIndex: number): Record<string, string> {
   };
 }
 
+/** True unless the host marks the node as a non-selectable folder. */
+function isNodeSelectable(data: any): boolean {
+  if (typeof props.isSelectable === 'function') {
+    return props.isSelectable(data) !== false;
+  }
+  const key = selectableKey.value;
+  if (key && data && typeof data === 'object' && key in data) {
+    return (data as Record<string, unknown>)[key] !== false;
+  }
+  return true;
+}
+
 /** Hover / selected chrome for the current density. Compact trees keep the persistent focus ring. */
 function rowClass(row: VisibleRow): Record<string, boolean> {
-  const selected = props.mode === 'select' && row.key === selectedKey.value;
+  const selected =
+    props.mode === 'select' && isNodeSelectable(row.data) && row.key === selectedKey.value;
   if (navDensity.value) {
     return {
       'h-7 rounded-sm hover:bg-muted/60': true,
@@ -594,11 +626,13 @@ function onRowClick(row: VisibleRow, event: MouseEvent): void {
   focusedKey.value = row.key;
   const proxy = toTreeNodeProxy(row);
   emit('node-click', row.data, proxy, null, event);
-  if (props.mode === 'select') {
+  const selectable = isNodeSelectable(row.data);
+  if (props.mode === 'select' && selectable) {
     selectedKey.value = row.key;
     emit('select', row.data, proxy, event);
   }
-  if (!props.expandOnClickNode || row.isLeaf) return;
+  const folderToggle = !selectable && !row.isLeaf;
+  if (!folderToggle && (!props.expandOnClickNode || row.isLeaf)) return;
   if (event.detail !== 1) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest('.choy-tree__checkbox')) return;
@@ -612,6 +646,10 @@ function onRowDblClick(row: VisibleRow, event: MouseEvent): void {
 function activateRow(row: VisibleRow): void {
   const proxy = toTreeNodeProxy(row);
   if (props.mode === 'select') {
+    if (!isNodeSelectable(row.data)) {
+      if (!row.isLeaf) toggleExpanded(row.key);
+      return;
+    }
     selectedKey.value = row.key;
     emit('select', row.data, proxy, { detail: 0 } as MouseEvent);
     return;

@@ -35,6 +35,7 @@ export type {
   ChoyTreeMode,
   ChoyTreeDensity,
   ChoyTreePropsMap,
+  ChoyTreeSelectableFn,
   ChoyTreeLoadFn,
   ChoyTreeNodeProxy,
 } from './components/layout/ChoyTree.vue';
