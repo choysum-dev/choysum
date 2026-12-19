@@ -82,10 +82,12 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     expect(modelSearch.calls.length).toBeGreaterThan(0);
     expect(mounted.q('[data-testid=role-data-rules-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
+    expect(mounted.q('[data-node-key="global"]')?.getAttribute('aria-expanded')).toBe('false');
+    expect(mounted.q('[data-node-key="app:app-auth"]')?.getAttribute('aria-expanded')).toBe('false');
     expect(mounted.text()).toContain('Global');
     expect(mounted.text()).toContain('auth');
-    expect(mounted.text()).toContain('Role');
-    expect(mounted.text()).toContain('Record Rules');
+    expect(mounted.q('[data-node-key="kind:record:global"]')).toBeNull();
+    expect(mounted.q('[data-node-key="model:model-role"]')).toBeNull();
     expect(mounted.text()).not.toContain('UI Resource Details');
   } finally {
     mounted.unmount();
@@ -139,6 +141,11 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
       Object.defineProperty(ev, 'detail', { value: 1 });
       return ev;
     };
+    const globalGroup = mounted.q('[data-node-key="global"]') as HTMLElement | null;
+    expect(globalGroup).not.toBeNull();
+    expect(globalGroup?.getAttribute('aria-expanded')).toBe('false');
+    globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
+    await nextTick();
     const recordLeaf = mounted.q('[data-node-key="kind:record:global"]') as HTMLElement | null;
     expect(recordLeaf).not.toBeNull();
     recordLeaf!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
@@ -146,8 +153,6 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).toBeNull();
     expect(mounted.q('[data-node-key="kind:record:global"]')?.getAttribute('aria-selected')).toBe('true');
 
-    const globalGroup = mounted.q('[data-node-key="global"]') as HTMLElement | null;
-    expect(globalGroup).not.toBeNull();
     expect(globalGroup?.getAttribute('aria-selected')).toBeNull();
     globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
     await nextTick();

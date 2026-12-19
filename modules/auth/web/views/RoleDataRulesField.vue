@@ -30,7 +30,6 @@ SPDX-License-Identifier: Apache-2.0
           node-key="__id"
           :data="catalog"
           :props="treeProps"
-          :default-expand-all="true"
           :loading="catalogLoading"
           :empty-text="_t('No applications')"
           :aria-label="_t('Data rule catalog')"
