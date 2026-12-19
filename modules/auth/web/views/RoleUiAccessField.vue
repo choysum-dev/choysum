@@ -168,11 +168,11 @@ const UiAccessPane = defineComponent({
   },
   setup(paneProps) {
     return () =>
-      h('div', { class: 'role-ui-access-field space-y-2', 'data-testid': 'role-ui-access-field' }, [
+      h('div', { class: 'role-ui-access-field flex min-h-0 flex-col gap-2', 'data-testid': 'role-ui-access-field' }, [
         h(
           ChoyTreeLayout as any,
           {
-            class: 'role-ui-access-field__layout min-h-[28rem] rounded-md border border-border',
+            class: 'role-ui-access-field__layout min-h-0 overflow-hidden rounded-md border border-border',
             storageKey: 'auth.Role.ui-access',
           },
           {

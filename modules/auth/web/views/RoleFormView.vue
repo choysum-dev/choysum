@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
     @mode-change="onFormModeChange"
   >
     <template #default="{ formData }">
-      <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div ref="sheetEl" data-anchor="choy.form.sheet" class="min-h-full">
         <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
         <div data-testid="role-form-identity">
           <ChoyFormSheetHeader>
@@ -236,7 +236,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
@@ -338,6 +338,11 @@ watch(
   },
 );
 onBeforeUnmount(() => {
+  treeWorkspaceObserver?.disconnect();
+  treeWorkspaceObserver = null;
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', scheduleTreeWorkspaceHeight);
+  }
   if (!registeredUiResourcesStoreId) return;
   unregisterUiResourcesCompanions(registeredUiResourcesStoreId);
   registeredUiResourcesStoreId = '';
@@ -420,6 +425,110 @@ function canRoleFormAction(actionId: string | undefined): boolean {
 }
 
 const activeTab = ref('users');
+const sheetEl = ref<HTMLElement | null>(null);
+const TREE_WORKSPACE_TABS = new Set(['advanced', 'ui_permissions']);
+let treeWorkspaceObserver: ResizeObserver | null = null;
+let treeWorkspaceSyncing = false;
+
+/** True when Data rules or UI Resource Access is the open notebook tab. */
+function treeWorkspaceActive(): boolean {
+  return TREE_WORKSPACE_TABS.has(activeTab.value);
+}
+
+/** Data-rules and UI-access tree layouts under the Role form sheet. */
+function treeLayouts(): HTMLElement[] {
+  const sheet = sheetEl.value;
+  if (!sheet) return [];
+  return [
+    ...([...sheet.querySelectorAll('.role-data-rules-field__layout')] as HTMLElement[]),
+    ...([...sheet.querySelectorAll('.role-ui-access-field__layout')] as HTMLElement[]),
+  ];
+}
+
+/** Visible Role tree layout; force-mounted inactive panes stay display:none. */
+function visibleTreeLayout(): HTMLElement | null {
+  return treeLayouts().find((el) => el.getClientRects().length > 0) || null;
+}
+
+/** Clear pixel heights so Users / Included Roles keep content-sized form scroll. */
+function clearTreeLayoutHeights(): void {
+  for (const layout of treeLayouts()) {
+    layout.style.height = '';
+  }
+}
+
+/** Size the open Role tree layout to the remaining form scrollport. */
+function syncTreeWorkspaceHeight(): void {
+  if (treeWorkspaceSyncing) return;
+  treeWorkspaceSyncing = true;
+  try {
+    if (!treeWorkspaceActive()) {
+      clearTreeLayoutHeights();
+      return;
+    }
+    const sheet = sheetEl.value;
+    const layout = visibleTreeLayout();
+    const scroller = sheet?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
+    if (!sheet || !layout || !scroller) return;
+    const bodyHost = layout.closest('[data-slot="view-body-host"]') as HTMLElement | null;
+    const sheetHost = layout.closest('[data-anchor="choy.view.sheet"]') as HTMLElement | null;
+    const padBottom = bodyHost ? Number.parseFloat(getComputedStyle(bodyHost).paddingBottom) || 0 : 0;
+    const borderBottom = sheetHost
+      ? Number.parseFloat(getComputedStyle(sheetHost).borderBottomWidth) || 0
+      : 0;
+    const next = Math.floor(
+      scroller.getBoundingClientRect().bottom -
+        layout.getBoundingClientRect().top -
+        padBottom -
+        borderBottom,
+    );
+    if (next <= 0) return;
+    if (Math.abs((Number.parseFloat(layout.style.height) || 0) - next) < 1) return;
+    layout.style.height = `${next}px`;
+  } finally {
+    treeWorkspaceSyncing = false;
+  }
+}
+
+/** Measure after the notebook pane is visible. */
+function scheduleTreeWorkspaceHeight(): void {
+  void nextTick(() => {
+    syncTreeWorkspaceHeight();
+  });
+}
+
+/** Observe sheet and form scroller size changes that move the remaining viewport. */
+function bindTreeWorkspaceObserver(): void {
+  treeWorkspaceObserver?.disconnect();
+  treeWorkspaceObserver = null;
+  const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+  const sheet = sheetEl.value;
+  const scroller = sheet?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
+  if (!Observer || !sheet) return;
+  treeWorkspaceObserver = new Observer(() => {
+    syncTreeWorkspaceHeight();
+  });
+  treeWorkspaceObserver.observe(sheet as unknown as Element);
+  if (scroller) treeWorkspaceObserver.observe(scroller as unknown as Element);
+}
+
+onMounted(() => {
+  bindTreeWorkspaceObserver();
+  scheduleTreeWorkspaceHeight();
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', scheduleTreeWorkspaceHeight);
+  }
+});
+
+watch(sheetEl, (el) => {
+  if (!el) return;
+  bindTreeWorkspaceObserver();
+  scheduleTreeWorkspaceHeight();
+});
+
+watch(activeTab, () => {
+  scheduleTreeWorkspaceHeight();
+});
 
 /** Empty-tree / data-rule / UI-grant banner for the UI Resource Access tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {

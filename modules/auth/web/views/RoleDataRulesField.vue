@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <div class="role-data-rules-field space-y-3" data-testid="role-data-rules-field">
+  <div class="role-data-rules-field flex min-h-0 flex-col gap-3" data-testid="role-data-rules-field">
     <div
       class="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
       role="alert"
@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
     </div>
 
     <ChoyTreeLayout
-      class="role-data-rules-field__layout min-h-[28rem] rounded-md border border-border"
+      class="role-data-rules-field__layout min-h-0 overflow-hidden rounded-md border border-border"
       storage-key="auth.Role.data-rules"
     >
       <template #nav>
