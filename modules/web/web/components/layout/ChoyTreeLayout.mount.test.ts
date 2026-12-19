@@ -24,6 +24,7 @@ describe('ChoyTreeLayout mount', () => {
     );
     await flushPromises();
     expect(mounted.q('[data-testid=choy-tree-layout]')).not.toBeNull();
+    expect(String(mounted.q('[data-testid=choy-tree-layout]')?.className || '')).toContain('flex-col');
     expect(mounted.q('[data-testid=tree-nav]')).not.toBeNull();
     expect(mounted.q('[data-testid=tree-main]')).not.toBeNull();
     mounted.unmount();

@@ -10,11 +10,11 @@ SPDX-License-Identifier: Apache-2.0
     data-testid="choy-tree-layout"
     :data-nav-mode="navMode"
     :data-nav-width="String(navWidthPx)"
-    :class="cn('choy-tree-layout flex h-full min-h-0 min-w-0', props.class)"
+    :class="cn('choy-tree-layout flex h-full min-h-0 min-w-0 flex-col', props.class)"
   >
     <ChoySplitPane
       ref="splitRef"
-      class="h-full min-h-0 min-w-0 flex-1"
+      class="h-full min-h-0 min-w-0 w-full flex-1"
       start-size-unit="px"
       :start-size="navWidthPx"
       :start-min-size="navMinPx"
