@@ -87,6 +87,10 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="trailing" />
     </template>
 
+    <template v-if="slots.nav" #nav>
+      <slot name="nav" />
+    </template>
+
       <div v-if="laneCount > 0 && !isFlatBoard" class="md:hidden">
         <Select :model-value="mobileLaneKey" @update:model-value="onMobileLaneChange">
           <SelectTrigger

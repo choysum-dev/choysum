@@ -250,6 +250,35 @@ describe('ChoyViewBase', () => {
     mounted.unmount();
   });
 
+  test('renders #nav in view-body under view-header and keeps busy host on the main pane', async () => {
+    setActivePinia(createPinia());
+    const mounted = mountApp(ChoyViewBase as any, {
+      props: {
+        showActions: true,
+        pageTitle: 'Records',
+        busy: false,
+        hasFrame: true,
+        hasSettled: true,
+      },
+      slots: {
+        nav: () => h('div', { 'data-testid': 'view-nav' }, 'Categories'),
+        default: () => h('div', { 'data-testid': 'body' }, 'Body'),
+      },
+    });
+    await flushPromises();
+    const header = mounted.q('[data-slot=view-header]') as HTMLElement | null;
+    const body = mounted.q('[data-slot=view-body]') as HTMLElement | null;
+    const nav = mounted.q('[data-testid=view-nav]') as HTMLElement | null;
+    const host = mounted.q('[data-slot=view-body-host]') as HTMLElement | null;
+    expect(header).not.toBeNull();
+    expect(body?.querySelector('[data-testid=choy-tree-layout]')).not.toBeNull();
+    expect(header?.querySelector('[data-testid=view-nav]')).toBeNull();
+    expect(nav?.textContent).toBe('Categories');
+    expect(host?.querySelector('[data-testid=view-nav]')).toBeNull();
+    expect(host?.querySelector('[data-testid=body]')?.textContent).toBe('Body');
+    mounted.unmount();
+  });
+
   test('merges default page-title classes with BEM pageTitleClass', async () => {
     setActivePinia(createPinia());
     const mounted = mountApp(ChoyViewBase as any, {
