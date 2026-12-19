@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access: empty tree vs data-rule bypass.
+ * Role Form UI Resource Access: empty tree vs data-rule or UI-grant rows.
  */
 
 import {
@@ -53,7 +53,7 @@ test('resolveRoleUiAccessBanner: empty when tree and data rules are vacant', () 
   ).toBe('empty');
 });
 
-test('resolveRoleUiAccessBanner: empty_with_bypass when only data/UI-detail rows exist', () => {
+test('resolveRoleUiAccessBanner: empty_with_bypass when only data-rule rows exist', () => {
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
@@ -66,12 +66,22 @@ test('resolveRoleUiAccessBanner: empty_with_bypass when only data/UI-detail rows
       methodAccesses: { length: 2 },
     }),
   ).toBe('empty_with_bypass');
+});
+
+test('resolveRoleUiAccessBanner: UI grant rows use the UI-grant banner kinds', () => {
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
       uiResources: [{ Id: 'uir1' }],
     }),
-  ).toBe('empty_with_bypass');
+  ).toBe('empty_with_ui_grants');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      recordRules: [{ Id: 'rr1' }],
+      uiResources: [{ Id: 'uir1' }],
+    }),
+  ).toBe('empty_with_bypass_and_ui_grants');
 });
 
 test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data rules', () => {

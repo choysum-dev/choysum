@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access tab: detect empty tree vs data-rule bypass.
+ * Role Form UI Resource Access tab: detect empty tree vs data-rule or UI-grant rows.
  */
 
 /** Count granted UI resource ids on AccessUiResourceIds (array of id strings). */
@@ -48,7 +48,13 @@ export function relationRowCount(raw: unknown): number {
   return 0;
 }
 
-export type RoleUiAccessBannerKind = 'none' | 'empty' | 'empty_with_bypass' | 'empty_system';
+export type RoleUiAccessBannerKind =
+  | 'none'
+  | 'empty'
+  | 'empty_with_bypass'
+  | 'empty_with_ui_grants'
+  | 'empty_with_bypass_and_ui_grants'
+  | 'empty_system';
 
 export type RoleUiAccessBannerInput = {
   accessUiResourceIds?: unknown;
@@ -61,18 +67,21 @@ export type RoleUiAccessBannerInput = {
 };
 
 /**
- * When the UI tree has no checked resources, surface empty vs data-rule bypass.
- * System roles get empty_system (neutral copy) ahead of empty / empty_with_bypass.
- * Bypass = any Record/Field/Method/UI-detail rows on this role.
+ * When the UI tree has no checked resources, surface empty vs remaining grants.
+ * System roles get empty_system (neutral copy) ahead of empty / data-rule / UI-grant banners.
+ * Data-rule bypass = Record/Field/Method rows. UI grants = RoleUiResource rows edited off this form.
  */
 export function resolveRoleUiAccessBanner(input: RoleUiAccessBannerInput): RoleUiAccessBannerKind {
   if (countAccessUiResourceIds(input.accessUiResourceIds) > 0) return 'none';
   if (input.isSystem) return 'empty_system';
-  const bypass =
+  const dataRules =
     relationRowCount(input.recordRules) +
       relationRowCount(input.fieldRules) +
-      relationRowCount(input.methodAccesses) +
-      relationRowCount(input.uiResources) >
+      relationRowCount(input.methodAccesses) >
     0;
-  return bypass ? 'empty_with_bypass' : 'empty';
+  const uiGrants = relationRowCount(input.uiResources) > 0;
+  if (dataRules && uiGrants) return 'empty_with_bypass_and_ui_grants';
+  if (dataRules) return 'empty_with_bypass';
+  if (uiGrants) return 'empty_with_ui_grants';
+  return 'empty';
 }

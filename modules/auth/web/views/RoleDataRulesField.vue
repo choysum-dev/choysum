@@ -134,26 +134,6 @@ SPDX-License-Identifier: Apache-2.0
         </div>
       </div>
     </ChoyTreeLayout>
-
-    <ChoyCollapsible
-      class="rounded-md border border-border px-3 py-1"
-      :title="_t('UI Resource Details (manual bypass)')"
-      :open="uiDetailsOpen"
-      @update:open="(open: boolean) => (uiDetailsOpen = open)"
-    >
-      <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-        {{ _t('Secondary to the UI Resource Access tab. Prefer that tab for day-to-day grants.') }}
-      </p>
-      <ChoyOneToManyField :store="store" prop="UiResources" hide-label>
-        <ChoySelectionField :store="store" prop="UiResources.Mode" />
-        <ChoyManyToOneIdField
-          :store="store"
-          prop="UiResources.MetaApplicationId"
-          :empty-display="_t('Global')"
-        />
-        <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
-      </ChoyOneToManyField>
-    </ChoyCollapsible>
   </div>
 </template>
 
@@ -164,7 +144,6 @@ import type Role from '@/auth/service/models/role';
 import { createModelStore } from '@/web/web/stores/registry';
 import {
   ChoyBooleanField,
-  ChoyCollapsible,
   ChoyJsonField,
   ChoyManyToOneIdField,
   ChoyOneToManyField,
@@ -197,7 +176,6 @@ const catalog = ref<RoleDataRulesNode[]>([]);
 const catalogLoading = ref(false);
 const selectedKey = ref<string | null>(null);
 const selectedNode = ref<RoleDataRulesNode | null>(null);
-const uiDetailsOpen = ref(false);
 
 const activeLeaf = computed(() => parseRoleDataRulesLeaf(selectedNode.value));
 

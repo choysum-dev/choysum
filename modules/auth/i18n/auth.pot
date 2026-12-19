@@ -2550,12 +2550,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:62
+#: web/views/RoleDataRulesField.vue:60
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:52
+#: web/views/RoleDataRulesField.vue:50
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes."
 msgstr ""
@@ -2568,13 +2568,12 @@ msgstr ""
 #: web/views/RoleDataRulesField.vue:52
 #: web/views/RoleDataRulesField.vue:53
 #: web/views/RoleDataRulesField.vue:54
-#: web/views/RoleDataRulesField.vue:59
-#: web/views/RoleDataRulesField.vue:67
+#: web/views/RoleDataRulesField.vue:57
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:63
+#: web/views/RoleDataRulesField.vue:61
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
@@ -2589,19 +2588,14 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:54
+#: web/views/RoleDataRulesField.vue:52
 msgctxt "web/views/RoleDataRulesField"
 msgid "RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:61
+#: web/views/RoleDataRulesField.vue:59
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
-msgstr ""
-
-#: web/views/RoleDataRulesField.vue:63
-msgctxt "web/views/RoleDataRulesField"
-msgid "Secondary to the UI Resource Access tab. Prefer that tab for day-to-day grants."
 msgstr ""
 
 #: web/views/RoleDataRulesField.vue:21
@@ -2614,17 +2608,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "This form only edits rules for this role"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:61
-msgctxt "web/views/RoleDataRulesField"
-msgid "UI Resource Details (manual bypass)"
-msgstr ""
-
-#: web/views/RoleDataRulesField.vue:60
+#: web/views/RoleDataRulesField.vue:58
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:49
+#: web/views/RoleDataRulesField.vue:47
 msgctxt "web/views/RoleDataRulesField"
 msgid "Without a matching grant, records are invisible or not writable (deny by default)."
 msgstr ""
@@ -2679,6 +2668,13 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "System"
 msgstr ""
 
+#: web/views/RoleFieldRuleListView.vue:6
+#: web/views/RoleFieldRuleListView.vue:7
+#: web/views/RoleFieldRuleListView.vue:8
+msgctxt "web/views/RoleFieldRuleListView"
+msgid "Global"
+msgstr ""
+
 #: web/views/RoleFormView.vue:9
 msgctxt "web/views/RoleFormView"
 msgid "Built-in"
@@ -2689,17 +2685,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in role: UI tree is optional"
 msgstr ""
 
-#: web/views/RoleFormView.vue:52
+#: web/views/RoleFormView.vue:53
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:88
+#: web/views/RoleFormView.vue:123
 msgctxt "web/views/RoleFormView"
 msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
 msgstr ""
 
-#: web/views/RoleFormView.vue:102
+#: web/views/RoleFormView.vue:137
 msgctxt "web/views/RoleFormView"
 msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
 msgstr ""
@@ -2739,7 +2735,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:84
+#: web/views/RoleFormView.vue:119
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked in this tree"
 msgstr ""
@@ -2749,13 +2745,30 @@ msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules may still apply"
 msgstr ""
 
+#: web/views/RoleFormView.vue:99
+msgctxt "web/views/RoleFormView"
+msgid "No menus checked; Data rules or UI resource grants may still apply"
+msgstr ""
+
+#: web/views/RoleFormView.vue:84
+msgctxt "web/views/RoleFormView"
+msgid "No menus checked; UI resource grants may still apply"
+msgstr ""
+
+#: web/views/RoleFormView.vue:110
 #: web/views/RoleFormView.vue:64
 #: web/views/RoleFormView.vue:79
 msgctxt "web/views/RoleFormView"
 msgid "Open Data rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:51
+#: web/views/RoleFormView.vue:113
+#: web/views/RoleFormView.vue:94
+msgctxt "web/views/RoleFormView"
+msgid "Open UI resource grants"
+msgstr ""
+
+#: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
@@ -2775,14 +2788,24 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/RoleFormView.vue:96
+#: web/views/RoleFormView.vue:131
 msgctxt "web/views/RoleFormView"
-msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access, or UI Resource Details only as a manual override."
+msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
+msgstr ""
+
+#: web/views/RoleFormView.vue:88
+msgctxt "web/views/RoleFormView"
+msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
+msgstr ""
+
+#: web/views/RoleFormView.vue:103
+msgctxt "web/views/RoleFormView"
+msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
 msgstr ""
 
 #: web/views/RoleFormView.vue:73
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but record/field/method or UI Resource Detail rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
+msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
 msgstr ""
 
 #: web/views/RoleFormView.vue:58
@@ -2795,7 +2818,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:33
+#: web/views/RoleFormView.vue:34
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
@@ -2853,6 +2876,12 @@ msgstr ""
 #: web/views/RoleMethodAccessFormView.vue:60
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "System"
+msgstr ""
+
+#: web/views/RoleMethodAccessListView.vue:7
+#: web/views/RoleMethodAccessListView.vue:8
+msgctxt "web/views/RoleMethodAccessListView"
+msgid "Global"
 msgstr ""
 
 #: web/views/RoleRecordRuleAudienceHints.vue:4
@@ -2913,6 +2942,12 @@ msgstr ""
 #: web/views/RoleRecordRuleFormView.vue:54
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "System"
+msgstr ""
+
+#: web/views/RoleRecordRuleListView.vue:7
+#: web/views/RoleRecordRuleListView.vue:8
+msgctxt "web/views/RoleRecordRuleListView"
+msgid "Global"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:2
@@ -3013,6 +3048,12 @@ msgstr ""
 #: web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource"
+msgstr ""
+
+#: web/views/RoleUiResourceListView.vue:7
+#: web/views/RoleUiResourceListView.vue:8
+msgctxt "web/views/RoleUiResourceListView"
+msgid "Global"
 msgstr ""
 
 #: web/views/SessionFormView.vue:29

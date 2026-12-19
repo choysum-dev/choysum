@@ -6,7 +6,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 import {
   ChoyBooleanField,
-  ChoyCollapsible,
   ChoyJsonField,
   ChoyManyToOneIdField,
   ChoyOneToManyField,
@@ -36,7 +35,6 @@ function stubPassthrough(Comp: any) {
 
 const stubTargets = [
   ChoyBooleanField,
-  ChoyCollapsible,
   ChoyJsonField,
   ChoyManyToOneIdField,
   ChoyOneToManyField,
@@ -88,6 +86,7 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     expect(mounted.text()).toContain('auth');
     expect(mounted.text()).toContain('Role');
     expect(mounted.text()).toContain('Record Rules');
+    expect(mounted.text()).not.toContain('UI Resource Details');
   } finally {
     mounted.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);

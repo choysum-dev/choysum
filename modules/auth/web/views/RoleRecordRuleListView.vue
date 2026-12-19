@@ -15,8 +15,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
     <ChoySelectionField prop="Kind" :store="store" />
-    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneIdField prop="MetaModelId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" :empty-display="_t('Global')" />
+    <ChoyManyToOneIdField prop="MetaModelId" :store="store" :empty-display="_t('Global')" />
     <ChoyBooleanField prop="PermRead" :store="store" />
     <ChoyBooleanField prop="PermWrite" :store="store" />
     <ChoyBooleanField prop="PermCreate" :store="store" />
@@ -38,9 +38,11 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
 import { recordRuleActions } from './role_record_rule_actions';
 
 defineOptions({ name: 'RoleRecordRuleListView', inheritAttrs: true });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleRecordRuleListView' });
 
 
 const props = defineProps<{ store?: ModelStore<RoleRecordRule> }>();

@@ -126,7 +126,7 @@ SPDX-License-Identifier: Apache-2.0
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants, but record/field/method or UI Resource Detail rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility.'
+                      'This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility.'
                     )
                   }}
                 </p>
@@ -138,6 +138,66 @@ SPDX-License-Identifier: Apache-2.0
                 >
                   {{ _t('Open Data rules') }}
                 </button>
+              </div>
+              <div
+                v-else-if="uiAccessBannerKind(formData) === 'empty_with_ui_grants'"
+                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="status"
+                data-testid="role-form-ui-access-ui-grants-banner"
+              >
+                <p class="font-medium text-foreground">
+                  {{ _t('No menus checked; UI resource grants may still apply') }}
+                </p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility.'
+                    )
+                  }}
+                </p>
+                <button
+                  type="button"
+                  class="mt-2 inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                  data-testid="role-form-ui-access-open-ui-grants"
+                  @click="openUiResourceGrants"
+                >
+                  {{ _t('Open UI resource grants') }}
+                </button>
+              </div>
+              <div
+                v-else-if="uiAccessBannerKind(formData) === 'empty_with_bypass_and_ui_grants'"
+                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="status"
+                data-testid="role-form-ui-access-bypass-ui-grants-banner"
+              >
+                <p class="font-medium text-foreground">
+                  {{ _t('No menus checked; Data rules or UI resource grants may still apply') }}
+                </p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility.'
+                    )
+                  }}
+                </p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                    data-testid="role-form-ui-access-open-data-rules"
+                    @click="openDataRulesTab"
+                  >
+                    {{ _t('Open Data rules') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                    data-testid="role-form-ui-access-open-ui-grants"
+                    @click="openUiResourceGrants"
+                  >
+                    {{ _t('Open UI resource grants') }}
+                  </button>
+                </div>
               </div>
               <div
                 v-else-if="uiAccessBannerKind(formData) === 'empty'"
@@ -159,7 +219,7 @@ SPDX-License-Identifier: Apache-2.0
               <p v-else class="mb-3 text-sm leading-relaxed text-foreground/70">
                 {{
                   _t(
-                    'Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access, or UI Resource Details only as a manual override.'
+                    'Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources.'
                   )
                 }}
               </p>
@@ -176,8 +236,8 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { roleActions } from './role_actions';
@@ -199,6 +259,7 @@ import {
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 import { resolveRoleUiAccessBanner } from '@/auth/web/views/role_ui_access_banner';
+import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import RoleDataRulesField from './RoleDataRulesField.vue';
 import RoleUiAccessField from './RoleUiAccessField.vue';
 
@@ -239,7 +300,48 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode } = props;
 const route = useRoute();
+const router = useRouter();
 const { canAction } = usePermission();
+
+/** Keep UiResources on Browse so empty-tree banners can see grants edited off this form. */
+const UI_RESOURCES_COMPANION_PATHS = [
+  'UiResources.Id',
+  'UiResources.Mode',
+  'UiResources.MetaApplicationId',
+  'UiResources.MetaUiResourceId',
+] as const;
+let registeredUiResourcesStoreId = '';
+/** Drop companion UiResources Browse paths registered for this form store. */
+function unregisterUiResourcesCompanions(storeId: string) {
+  for (const path of UI_RESOURCES_COMPANION_PATHS) {
+    unregisterFieldPath(storeId, path);
+  }
+}
+/** Register companion UiResources paths on the current form store. */
+function syncUiResourcesRegistration() {
+  const nextStoreId = String((store as { storeId?: string } | undefined)?.storeId || '').trim();
+  if (registeredUiResourcesStoreId && registeredUiResourcesStoreId !== nextStoreId) {
+    unregisterUiResourcesCompanions(registeredUiResourcesStoreId);
+    registeredUiResourcesStoreId = '';
+  }
+  if (!nextStoreId) return;
+  for (const path of UI_RESOURCES_COMPANION_PATHS) {
+    registerFieldPath(nextStoreId, path, { companion: true });
+  }
+  registeredUiResourcesStoreId = nextStoreId;
+}
+syncUiResourcesRegistration();
+watch(
+  () => (store as { storeId?: string } | undefined)?.storeId,
+  () => {
+    syncUiResourcesRegistration();
+  },
+);
+onBeforeUnmount(() => {
+  if (!registeredUiResourcesStoreId) return;
+  unregisterUiResourcesCompanions(registeredUiResourcesStoreId);
+  registeredUiResourcesStoreId = '';
+});
 
 /** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
 const systemLookup = ref<'pending' | 'ready'>('pending');
@@ -319,7 +421,7 @@ function canRoleFormAction(actionId: string | undefined): boolean {
 
 const activeTab = ref('users');
 
-/** Empty-tree / data-rule bypass banner for the UI Resource Access tab. */
+/** Empty-tree / data-rule / UI-grant banner for the UI Resource Access tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
   // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
@@ -340,9 +442,14 @@ function openDataRulesTab() {
   activeTab.value = 'advanced';
 }
 
+function openUiResourceGrants() {
+  void router.push('/auth/ui-resource-grants');
+}
+
 defineExpose({
   activeTab,
   openDataRulesTab,
+  openUiResourceGrants,
   lockSystemRole,
   showBuiltInBadge,
   uiAccessBannerKind,

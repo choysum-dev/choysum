@@ -15,8 +15,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
     <ChoySelectionField prop="Mode" :store="store" />
-    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" :empty-display="_t('Global')" />
+    <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" :empty-display="_t('Global')" />
   </ChoyListView>
 </template>
 
@@ -33,9 +33,11 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 
 defineOptions({ name: 'RoleUiResourceListView', inheritAttrs: true });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleUiResourceListView' });
 
 
 const props = defineProps<{ store?: ModelStore<RoleUiResource> }>();
