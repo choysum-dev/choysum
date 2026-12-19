@@ -286,7 +286,7 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
-  test('selected descendant keeps ancestor expanded and blocks collapse', async () => {
+  test('collapsing an ancestor hides a selected descendant and keeps selectedKey', async () => {
     const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
@@ -300,8 +300,57 @@ describe('ChoyTree cascade selection', () => {
     expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
     ss.toggleExpanded('root');
     await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root']);
+    expect(m.q('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('false');
+    expect(ss.selectedKey).toBe('a');
+    expect(ss.focusedKey).toBe('root');
+    ss.toggleExpanded('root');
+    await nextTick();
     expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
-    expect(m.q('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    expect(m.q('[data-node-key="a"]')?.getAttribute('aria-selected')).toBe('true');
+    m.unmount();
+  });
+
+  test('ArrowLeft collapses a parent even when a descendant is selected', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        selectedKey: 'a',
+        defaultExpandAll: true,
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'root';
+    ss.onTreeKeydown({ key: 'ArrowLeft', preventDefault() {} });
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root']);
+    expect(ss.selectedKey).toBe('a');
+    expect(ss.focusedKey).toBe('root');
+    m.unmount();
+  });
+
+  test('changing selectedKey re-expands a collapsed ancestor path', async () => {
+    const m = mountApp(ChoyTree as any, {
+      reactiveProps: true,
+      props: {
+        data: treeData,
+        mode: 'select',
+        selectedKey: 'a',
+        defaultExpandAll: true,
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.toggleExpanded('root');
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root']);
+    m.props.selectedKey = 'b';
+    await nextTick();
+    await flushPromises();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    expect(m.q('[data-node-key="b"]')?.getAttribute('aria-selected')).toBe('true');
     m.unmount();
   });
 

@@ -172,7 +172,7 @@ const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyTree' 
  * Upward parent state is display-only and never invents a parent id.
  *
  * Keyboard: Tab enters a treeitem; arrows move / expand / collapse; Enter selects.
- * A selected node keeps its ancestor path expanded.
+ * Changing selectedKey expands that node's ancestor path. Collapse still hides a selected descendant.
  */
 const props = withDefaults(
   defineProps<{
@@ -325,26 +325,10 @@ function collectKeys(nodes: any[] | undefined, out: string[]): void {
   }
 }
 
-function hasDescendantKey(data: any, target: string): boolean {
-  const kids = childrenOf(data);
-  if (!Array.isArray(kids)) return false;
-  for (const n of kids) {
-    if (nodeKeyOf(n) === target) return true;
-    if (hasDescendantKey(n, target)) return true;
-  }
-  return false;
-}
-
-function canCollapse(key: string, data: any): boolean {
-  if (props.mode !== 'select') return true;
-  const selected = String(selectedKey.value || '');
-  if (!selected || selected === key) return true;
-  return !hasDescendantKey(data, selected);
-}
-
-function collapseKey(key: string, data: any): void {
-  if (!canCollapse(key, data)) return;
+/** Collapse a node and keep focus on it even when the selected descendant is hidden. */
+function collapseKey(key: string): void {
   expandedSet.delete(key);
+  focusRow(key);
 }
 
 function findPath(
@@ -515,13 +499,13 @@ function toTreeNodeProxy(row: VisibleRow): ChoyTreeNodeProxy {
     },
     set expanded(v: boolean) {
       if (v) expandedSet.add(row.key);
-      else collapseKey(row.key, row.data);
+      else collapseKey(row.key);
     },
     expand: () => {
       void expandKey(row.key, row.data, row.level);
     },
     collapse: () => {
-      collapseKey(row.key, row.data);
+      collapseKey(row.key);
     },
   };
 }
@@ -545,7 +529,7 @@ async function expandKey(key: string, data: any, level: number): Promise<void> {
       expanded: true,
       expand: () => {},
       collapse: () => {
-        collapseKey(key, data);
+        collapseKey(key);
       },
     } satisfies ChoyTreeNodeProxy;
     const children = await new Promise<any[]>((resolve) => {
@@ -564,7 +548,7 @@ function toggleExpanded(key: string): void {
   const row = visibleRows.value.find((r) => r.key === key);
   if (!row) return;
   if (expandedSet.has(key)) {
-    collapseKey(key, row.data);
+    collapseKey(key);
     return;
   }
   void expandKey(key, row.data, row.level);
@@ -680,8 +664,8 @@ function onTreeKeydown(event: TreeKeyEvent): void {
   }
   if (key === 'ArrowLeft') {
     event.preventDefault?.();
-    if (!row.isLeaf && row.expanded && canCollapse(row.key, row.data)) {
-      collapseKey(row.key, row.data);
+    if (!row.isLeaf && row.expanded) {
+      collapseKey(row.key);
       return;
     }
     const parent = parentKeyOf(row.key);

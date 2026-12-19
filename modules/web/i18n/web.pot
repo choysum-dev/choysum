@@ -860,23 +860,23 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:251
+#: web/components/field/ChoyOneToManyField.vue:287
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:256
+#: web/components/field/ChoyOneToManyField.vue:292
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:252
+#: web/components/field/ChoyOneToManyField.vue:288
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyField.vue:14
-#: web/components/field/ChoyOneToManyField.vue:255
+#: web/components/field/ChoyOneToManyField.vue:291
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
 msgstr ""
@@ -2048,22 +2048,22 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:120
+#: web/components/layout/ChoyTree.vue:130
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:119
+#: web/components/layout/ChoyTree.vue:129
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:118
+#: web/components/layout/ChoyTree.vue:128
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:117
+#: web/components/layout/ChoyTree.vue:127
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr ""
