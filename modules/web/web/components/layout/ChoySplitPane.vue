@@ -8,10 +8,11 @@ SPDX-License-Identifier: Apache-2.0
     ref="rootEl"
     data-anchor="choy.split-pane"
     data-testid="choy-split-pane"
+    :data-stacked="stacked ? 'true' : 'false'"
     :class="cn('choy-split-pane flex min-h-0 min-w-0 flex-1', stacked ? 'flex-col' : '', props.class)"
   >
     <template v-if="stacked">
-      <div class="choy-split-pane__start max-h-[40%] min-h-0 overflow-auto border-b border-border">
+      <div class="choy-split-pane__start max-h-[40vh] min-h-0 overflow-auto border-b border-border">
         <slot name="start" />
       </div>
       <div class="choy-split-pane__end flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -141,8 +142,15 @@ function onHandleDblClick(event: MouseEvent): void {
 }
 
 onMounted(() => {
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    media = window.matchMedia(`(max-width: ${props.stackBelow}px)`);
+  const matchMediaFn =
+    (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia.bind(window)
+      : null) ||
+    (typeof (globalThis as { matchMedia?: typeof window.matchMedia }).matchMedia === 'function'
+      ? (globalThis as { matchMedia: typeof window.matchMedia }).matchMedia.bind(globalThis)
+      : null);
+  if (matchMediaFn) {
+    media = matchMediaFn(`(max-width: ${props.stackBelow}px)`);
     syncStacked();
     media.addEventListener('change', syncStacked);
   }

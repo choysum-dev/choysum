@@ -72,7 +72,7 @@ SPDX-License-Identifier: Apache-2.0
                   class="size-7 text-muted-foreground hover:text-destructive"
                   :aria-label="_t('Delete')"
                   data-testid="choy-o2m-row-remove"
-                  @click="onRemove($index)"
+                  @click="onRemoveVisible($index)"
                 >
                   <Trash2 class="size-3.5" aria-hidden="true" />
                 </ChoyButton>
@@ -198,6 +198,11 @@ const props = withDefaults(
     showHandle?: boolean;
     /** Confirm before removing a row (aligned with O2M Kanban). */
     confirmOnRemove?: boolean;
+    /**
+     * Display-only predicate. Hidden rows stay in the Form collection and still
+     * participate in Save. Add still appends to the full collection.
+     */
+    rowFilter?: (row: any, index: number) => boolean;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;
     /** collapse | reserve | overlay; forwarded to ChoyFieldBase. */
@@ -228,6 +233,7 @@ const props = withDefaults(
     handleField: 'Sequence',
     showHandle: true,
     confirmOnRemove: true,
+    rowFilter: undefined,
     renderMode: 'auto',
     showInlineError: false,
   }
@@ -264,19 +270,48 @@ const embedColumnWidthBucket = computed<ListColumnWidthBucket>(() => {
 });
 
 const itemCount = computed(() => getItems()?.length ?? 0);
+const hasRowFilter = computed(() => typeof props.rowFilter === 'function');
+
+function rowMatchesFilter(row: any, index: number): boolean {
+  if (!hasRowFilter.value) return true;
+  try {
+    return props.rowFilter!(row, index) !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** Map a visible table index back to the full Form collection index. */
+function sourceIndexOfVisible(visibleIndex: number): number {
+  const items = getItems() || [];
+  if (!hasRowFilter.value) return visibleIndex;
+  let seen = 0;
+  for (let i = 0; i < items.length; i++) {
+    if (!rowMatchesFilter(items[i], i)) continue;
+    if (seen === visibleIndex) return i;
+    seen += 1;
+  }
+  return -1;
+}
+
 /** Explicit length dep so the embedded table refreshes when the collection is replaced. */
 const tableRows = computed(() => {
   const items = getItems() || [];
   void items.length;
-  return items;
+  if (!hasRowFilter.value) return items;
+  return items.filter((row, index) => rowMatchesFilter(row, index));
 });
+const visibleCount = computed(() => tableRows.value.length);
 
 // List/Kanban cells: count summary instead of embedding a full nested table.
 const showCellSummary = computed(() => binding.env?.isForm === false);
 const cellSummaryText = computed(() => formatRelationCountSummary(itemCount.value, _t));
 
 const showHandleColumn = computed(
-  () => props.showHandle !== false && hasHandleField(binding.relationStore, props.handleField)
+  () =>
+    !hasRowFilter.value &&
+    props.showHandle !== false &&
+    hasHandleField(binding.relationStore, props.handleField),
 );
 
 const o2mHandleEnabled = computed(() => showHandleColumn.value && binding.env.isEditMode);
@@ -319,10 +354,10 @@ function computeTableHeight(
 }
 
 const tableHeightEdit = computed(() =>
-  computeTableHeight(itemCount.value, rowHeightEditRes.value, props.headerHeight!, addLineFooterHeight)
+  computeTableHeight(visibleCount.value, rowHeightEditRes.value, props.headerHeight!, addLineFooterHeight)
 );
 const tableHeightDisplay = computed(() =>
-  computeTableHeight(itemCount.value, rowHeightDisplayRes.value, props.headerHeight!)
+  computeTableHeight(visibleCount.value, rowHeightDisplayRes.value, props.headerHeight!)
 );
 
 const ovTableRef = ref<InstanceType<typeof ChoyTableHost> | null>(null);
@@ -377,6 +412,7 @@ function ensureArrayInitialized() {
 }
 
 async function onRemove(i: number) {
+  if (i < 0) return;
   if (!props.confirmOnRemove) {
     removeItemAt(i);
     return;
@@ -397,12 +433,20 @@ async function onRemove(i: number) {
   }
 }
 
+/** Table Actions pass the visible row index; remove the matching Form collection row. */
+async function onRemoveVisible(visibleIndex: number) {
+  await onRemove(sourceIndexOfVisible(visibleIndex));
+}
+
 async function handleAddItem() {
   ensureArrayInitialized();
-  const targetIndex = getItems().length;
+  const sourceIndex = getItems().length;
   insertItem(makeDefaultItem());
   await nextTick();
-  ovTableRef.value?.scrollToRow?.(targetIndex, 'end');
+  const items = getItems() || [];
+  const added = items[sourceIndex] ?? items[items.length - 1];
+  const visibleIndex = tableRows.value.indexOf(added);
+  ovTableRef.value?.scrollToRow?.(visibleIndex >= 0 ? visibleIndex : sourceIndex, 'end');
 }
 
 function makeDefaultItem(): Record<string, any> {

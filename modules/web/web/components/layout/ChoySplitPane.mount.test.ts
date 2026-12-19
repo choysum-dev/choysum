@@ -55,4 +55,47 @@ describe('ChoySplitPane mount', () => {
     expect(panel?.getAttribute('data-size-unit')).toBe('px');
     mounted.unmount();
   });
+
+  test('stacks start and end panes below the stackBelow width', async () => {
+    const media = ((query: string) =>
+      ({
+        matches: true,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList) as (query: string) => MediaQueryList;
+    const g = globalThis as typeof globalThis & { matchMedia?: (query: string) => MediaQueryList };
+    const previous = g.matchMedia;
+    // FE host matchMedia may ignore assignment; a huge stackBelow still matches a real viewport.
+    if (typeof g.matchMedia !== 'function') g.matchMedia = media;
+
+    const mounted = mountApp(
+      {
+        setup() {
+          return () =>
+            h(
+              ChoySplitPane as any,
+              { stackBelow: 100000 },
+              {
+                start: () => h('div', { 'data-testid': 'pane-start' }, 'Nav'),
+                end: () => h('div', { 'data-testid': 'pane-end' }, 'Main'),
+              },
+            );
+        },
+      } as any,
+    );
+    try {
+      await flushPromises();
+      const root = mounted.q('[data-testid=choy-split-pane]') as HTMLElement | null;
+      expect(root?.getAttribute('data-stacked')).toBe('true');
+      expect(root?.className || '').toContain('flex-col');
+      const start = mounted.q('.choy-split-pane__start') as HTMLElement | null;
+      expect(start?.className || '').toContain('max-h-[40vh]');
+      expect(mounted.q('[data-testid=pane-start]')).not.toBeNull();
+      expect(mounted.q('[data-testid=pane-end]')).not.toBeNull();
+      mounted.unmount();
+    } finally {
+      g.matchMedia = previous;
+    }
+  });
 });

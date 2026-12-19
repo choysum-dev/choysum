@@ -12,21 +12,17 @@ import * as VueRouter from 'vue-router';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyCollapsible,
   ChoyFormView,
   ChoyGrid,
-  ChoyJsonField,
   ChoyManyToManyField,
-  ChoyManyToManyIdsTreeField,
-  ChoyManyToOneIdField,
-  ChoyOneToManyField,
   ChoyFormSheetHeader,
   ChoySection,
-  ChoySelectionField,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
+import RoleDataRulesField from './RoleDataRulesField.vue';
+import RoleUiAccessField from './RoleUiAccessField.vue';
 import {
   flushPromises,
   mountApp,
@@ -54,14 +50,10 @@ const stubTargets = [
   ChoyTabs,
   ChoyTab,
   ChoyBooleanField,
-  ChoySelectionField,
-  ChoyJsonField,
   ChoyManyToManyField,
-  ChoyManyToOneIdField,
-  ChoyOneToManyField,
-  ChoyManyToManyIdsTreeField,
-  ChoyCollapsible,
   ChoySection,
+  RoleDataRulesField,
+  RoleUiAccessField,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
