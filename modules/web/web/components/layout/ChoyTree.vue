@@ -5,30 +5,46 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <div
-    data-anchor="choy.internal.relation-tree"
-    :class="cn('choy-relation-tree', props.class)"
+    ref="rootEl"
+    data-anchor="choy.tree"
+    role="tree"
+    :tabindex="visibleRows.length ? -1 : 0"
+    :aria-label="ariaLabel || undefined"
+    :class="cn('choy-tree', props.class)"
+    @focus="onTreeFocus"
+    @keydown="onTreeKeydown"
   >
     <div
       v-if="loading && !visibleRows.length"
-      class="choy-relation-tree__status px-2 py-3 text-sm text-foreground/60"
+      class="choy-tree__status px-2 py-3 text-sm text-muted-foreground"
     >
-      Loading…
+      {{ loadingText }}
     </div>
     <div
       v-else-if="!visibleRows.length"
-      class="choy-relation-tree__status px-2 py-3 text-sm text-foreground/60"
+      class="choy-tree__status px-2 py-3 text-sm text-muted-foreground"
     >
-      {{ emptyText || 'No data' }}
+      {{ emptyTextResolved }}
     </div>
-    <ul v-else class="choy-relation-tree__list">
+    <ul v-else class="choy-tree__list m-0 list-none p-0">
       <li
         v-for="row in visibleRows"
         :key="row.key"
-        class="choy-relation-tree__item"
+        class="choy-tree__item"
+        role="treeitem"
+        :tabindex="row.key === tabbableKey ? 0 : -1"
+        :aria-expanded="row.isLeaf ? undefined : row.expanded ? 'true' : 'false'"
+        :aria-selected="mode === 'select' ? (row.key === selectedKey ? 'true' : 'false') : undefined"
         :data-node-key="row.key"
+        :data-focused="row.key === focusedKey ? 'true' : undefined"
+        @focus="onRowFocus(row)"
       >
         <div
-          class="choy-relation-tree__row flex items-center gap-1 rounded-sm py-0.5 text-sm hover:bg-muted"
+          class="choy-tree__row flex cursor-pointer items-center gap-1 rounded-sm py-0.5 text-sm hover:bg-muted"
+          :class="{
+            'bg-muted font-medium': mode === 'select' && row.key === selectedKey,
+            'ring-1 ring-ring': row.key === focusedKey,
+          }"
           :style="{ paddingInlineStart: `${row.depth * 16}px` }"
           @click="onRowClick(row, $event)"
           @dblclick="onRowDblClick(row, $event)"
@@ -36,31 +52,39 @@ SPDX-License-Identifier: Apache-2.0
           <button
             v-if="!row.isLeaf"
             type="button"
-            class="choy-relation-tree__expand inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground/70 hover:bg-muted"
+            tabindex="-1"
+            class="choy-tree__expand inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
             :aria-expanded="row.expanded ? 'true' : 'false'"
+            :aria-label="row.expanded ? collapseLabel : expandLabel"
             @click.stop="toggleExpanded(row.key)"
           >
-            <span class="choy-relation-tree__expand-icon inline-block leading-none transition-transform duration-150 ease-in-out" :class="{ 'choy-relation-tree__expand-icon--open rotate-90': row.expanded }">
-              ›
-            </span>
+            <ChevronRight
+              class="choy-tree__expand-icon size-3.5 transition-transform duration-150 ease-in-out"
+              :class="row.expanded ? 'rotate-90' : 'rtl:rotate-180'"
+              aria-hidden="true"
+            />
           </button>
           <span v-else class="inline-block size-5 shrink-0" aria-hidden="true" />
           <Checkbox
-            v-if="showCheckbox"
-            class="choy-relation-tree__checkbox"
+            v-if="mode === 'check'"
+            class="choy-tree__checkbox"
+            tabindex="-1"
             :model-value="checkboxDisplayState(row.data)"
             :disabled="checkboxDisabled"
             @update:model-value="(v) => onCheckboxChange(row, v === true)"
             @click.stop
           />
-          <div class="choy-relation-tree__label min-w-0 flex-1">
+          <div
+            class="choy-tree__label min-w-0 flex-1 truncate"
+            :title="row.label"
+          >
             <slot name="default" :node="toTreeNodeProxy(row)" :data="row.data">
               {{ row.label }}
             </slot>
           </div>
           <span
             v-if="row.loadingChildren"
-            class="choy-relation-tree__node-loading shrink-0 text-xs text-foreground/50"
+            class="choy-tree__node-loading shrink-0 text-xs text-muted-foreground"
           >
             …
           </span>
@@ -71,23 +95,27 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { ChevronRight } from 'lucide-vue-next';
 import { cn, type ClassValue } from '../../lib/utils';
 import Checkbox from '../vendor/ui/checkbox/Checkbox.vue';
+import { createTranslate } from '@/web/web/i18n';
 
-export type RelationTreePropsMap = {
+export type ChoyTreeMode = 'select' | 'check';
+
+export type ChoyTreePropsMap = {
   label?: string;
   children?: string;
   isLeaf?: string;
 };
 
-export type RelationTreeLoadFn = (
-  node: RelationTreeNodeProxy,
+export type ChoyTreeLoadFn = (
+  node: ChoyTreeNodeProxy,
   resolve: (children: any[]) => void,
 ) => void | Promise<void>;
 
-/** Lazy tree node surface used by relation tree fields. */
-export type RelationTreeNodeProxy = {
+/** Lazy tree node surface used by relation fields and model trees. */
+export type ChoyTreeNodeProxy = {
   level: number;
   data: any;
   expanded: boolean;
@@ -108,23 +136,36 @@ type VisibleRow = {
 
 type CheckboxDisplayState = boolean | 'indeterminate';
 
+type TreeKeyEvent = {
+  key: string;
+  preventDefault?: () => void;
+};
+
+defineOptions({ name: 'ChoyTree' });
+
+const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyTree' });
+
 /**
- * Checkbox tree for relation M2M pickers (lazy roots/children).
+ * Presentational tree: expand/lazy-load, select or checkbox.
+ * Does not fetch model records; hosts supply `data` and optional `load`.
  *
- * `checkedSet` is the stored selection (what getCheckedKeys returns).
- * When checkStrictly=false: checking a node cascades down into descendants
- * (writes those ids). Upward parent state is display-only (checked / half)
- * and never invents a parent id into checkedSet.
+ * Check mode: `checkedSet` is the stored selection.
+ * When checkStrictly=false, checking a node cascades down into descendants.
+ * Upward parent state is display-only and never invents a parent id.
+ *
+ * Keyboard: Tab enters a treeitem; arrows move / expand / collapse; Enter selects.
+ * A selected node keeps its ancestor path expanded.
  */
 const props = withDefaults(
   defineProps<{
     class?: ClassValue;
     data?: any[];
     nodeKey?: string;
-    props?: RelationTreePropsMap;
+    props?: ChoyTreePropsMap;
     lazy?: boolean;
-    load?: RelationTreeLoadFn;
-    showCheckbox?: boolean;
+    load?: ChoyTreeLoadFn;
+    /** `select` highlights one node; `check` shows checkboxes. */
+    mode?: ChoyTreeMode;
     checkStrictly?: boolean;
     defaultExpandAll?: boolean;
     expandOnClickNode?: boolean;
@@ -132,35 +173,47 @@ const props = withDefaults(
     loading?: boolean;
     /** When true, checkboxes render current state but cannot be toggled. */
     checkboxDisabled?: boolean;
+    ariaLabel?: string;
   }>(),
   {
     data: () => [],
     nodeKey: '__id',
     props: () => ({ label: '__label', children: 'children', isLeaf: '__leafKnown' }),
     lazy: false,
-    showCheckbox: true,
+    mode: 'select',
     checkStrictly: true,
     defaultExpandAll: false,
     expandOnClickNode: false,
     emptyText: '',
     loading: false,
     checkboxDisabled: false,
+    ariaLabel: '',
   },
 );
+
+const selectedKey = defineModel<string | null>('selectedKey', { default: null });
 
 const emit = defineEmits<{
   check: [
     data: any,
     info: { checkedKeys: string[]; checkedNodes: any[]; halfCheckedKeys: string[] },
   ];
-  'node-click': [data: any, node: RelationTreeNodeProxy, treeNode: null, event: MouseEvent];
-  'node-dblclick': [data: any, node: RelationTreeNodeProxy, treeNode: null, event: MouseEvent];
+  select: [data: any, node: ChoyTreeNodeProxy, event: MouseEvent];
+  'node-click': [data: any, node: ChoyTreeNodeProxy, treeNode: null, event: MouseEvent];
+  'node-dblclick': [data: any, node: ChoyTreeNodeProxy, treeNode: null, event: MouseEvent];
 }>();
+
+const rootEl = ref<HTMLElement | null>(null);
+const focusedKey = ref('');
 
 const labelKey = computed(() => String(props.props?.label || '__label'));
 const childrenKey = computed(() => String(props.props?.children || 'children'));
 const isLeafKey = computed(() => String(props.props?.isLeaf || '__leafKnown'));
 const keyField = computed(() => String(props.nodeKey || '__id'));
+const emptyTextResolved = computed(() => props.emptyText || _t('No data'));
+const loadingText = computed(() => _t('Loading…'));
+const expandLabel = computed(() => _t('Expand'));
+const collapseLabel = computed(() => _t('Collapse'));
 
 const expandedSet = reactive(new Set<string>());
 /** Explicit selection written by the host / user (M2M values). */
@@ -194,7 +247,6 @@ function isLeafOf(data: any): boolean {
   if (flag === false) return false;
   const kids = childrenOf(data);
   if (Array.isArray(kids)) return kids.length === 0 && !props.lazy;
-  // Missing children: leaf when not lazy (no load path); expandable when lazy.
   return !props.lazy;
 }
 
@@ -205,6 +257,51 @@ function collectKeys(nodes: any[] | undefined, out: string[]): void {
     if (k) out.push(k);
     collectKeys(childrenOf(n), out);
   }
+}
+
+function hasDescendantKey(data: any, target: string): boolean {
+  const kids = childrenOf(data);
+  if (!Array.isArray(kids)) return false;
+  for (const n of kids) {
+    if (nodeKeyOf(n) === target) return true;
+    if (hasDescendantKey(n, target)) return true;
+  }
+  return false;
+}
+
+function canCollapse(key: string, data: any): boolean {
+  if (props.mode !== 'select') return true;
+  const selected = String(selectedKey.value || '');
+  if (!selected || selected === key) return true;
+  return !hasDescendantKey(data, selected);
+}
+
+function collapseKey(key: string, data: any): void {
+  if (!canCollapse(key, data)) return;
+  expandedSet.delete(key);
+}
+
+function findPath(
+  nodes: any[] | undefined,
+  target: string,
+  ancestors: Array<{ key: string; data: any; level: number }>,
+): Array<{ key: string; data: any; level: number }> | null {
+  if (!Array.isArray(nodes)) return null;
+  for (const data of nodes) {
+    const key = nodeKeyOf(data);
+    if (!key) continue;
+    const level = ancestors.length + 1;
+    if (key === target) return [...ancestors, { key, data, level }];
+    const found = findPath(childrenOf(data), target, [...ancestors, { key, data, level }]);
+    if (found) return found;
+  }
+  return null;
+}
+
+function parentKeyOf(key: string): string | null {
+  const path = findPath(props.data, key, []);
+  if (!path || path.length < 2) return null;
+  return path[path.length - 2]?.key || null;
 }
 
 /**
@@ -260,6 +357,17 @@ function expandAllFromData(): void {
   for (const k of keys) expandedSet.add(k);
 }
 
+async function revealSelectedPath(target: string): Promise<void> {
+  const key = String(target || '').trim();
+  if (!key) return;
+  const path = findPath(props.data, key, []);
+  if (!path || path.length < 2) return;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const node = path[i]!;
+    await expandKey(node.key, node.data, node.level);
+  }
+}
+
 watch(
   () => [props.data, props.defaultExpandAll] as const,
   () => {
@@ -267,8 +375,19 @@ watch(
     if (props.defaultExpandAll) {
       expandAllFromData();
     }
+    void revealSelectedPath(String(selectedKey.value || ''));
   },
   { immediate: true, deep: true },
+);
+
+watch(
+  () => selectedKey.value,
+  (key) => {
+    const next = String(key || '');
+    if (next) focusedKey.value = next;
+    void revealSelectedPath(next);
+  },
+  { immediate: true },
 );
 
 const visibleRows = computed<VisibleRow[]>(() => {
@@ -300,7 +419,25 @@ const visibleRows = computed<VisibleRow[]>(() => {
   return out;
 });
 
-function toTreeNodeProxy(row: VisibleRow): RelationTreeNodeProxy {
+const tabbableKey = computed(() => {
+  const rows = visibleRows.value;
+  if (!rows.length) return '';
+  if (focusedKey.value && rows.some((r) => r.key === focusedKey.value)) return focusedKey.value;
+  const selected = String(selectedKey.value || '');
+  if (selected && rows.some((r) => r.key === selected)) return selected;
+  return rows[0]!.key;
+});
+
+watch(visibleRows, (rows) => {
+  if (!rows.length) {
+    focusedKey.value = '';
+    return;
+  }
+  if (focusedKey.value && rows.some((r) => r.key === focusedKey.value)) return;
+  focusedKey.value = tabbableKey.value;
+});
+
+function toTreeNodeProxy(row: VisibleRow): ChoyTreeNodeProxy {
   return {
     level: row.level,
     data: row.data,
@@ -309,13 +446,13 @@ function toTreeNodeProxy(row: VisibleRow): RelationTreeNodeProxy {
     },
     set expanded(v: boolean) {
       if (v) expandedSet.add(row.key);
-      else expandedSet.delete(row.key);
+      else collapseKey(row.key, row.data);
     },
     expand: () => {
       void expandKey(row.key, row.data, row.level);
     },
     collapse: () => {
-      expandedSet.delete(row.key);
+      collapseKey(row.key, row.data);
     },
   };
 }
@@ -339,18 +476,15 @@ async function expandKey(key: string, data: any, level: number): Promise<void> {
       expanded: true,
       expand: () => {},
       collapse: () => {
-        expandedSet.delete(key);
+        collapseKey(key, data);
       },
-    } satisfies RelationTreeNodeProxy;
+    } satisfies ChoyTreeNodeProxy;
     const children = await new Promise<any[]>((resolve) => {
       void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : [])));
     });
     lazyChildren.value = { ...lazyChildren.value, [key]: children };
-    if (Array.isArray(data) === false && data && typeof data === 'object') {
-      // Prefer host-owned children when the load path mutates the node.
-      if (!Array.isArray(data[childrenKey.value])) {
-        data[childrenKey.value] = children;
-      }
+    if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
+      data[childrenKey.value] = children;
     }
   } finally {
     loadingChildKeys.delete(key);
@@ -361,25 +495,134 @@ function toggleExpanded(key: string): void {
   const row = visibleRows.value.find((r) => r.key === key);
   if (!row) return;
   if (expandedSet.has(key)) {
-    expandedSet.delete(key);
+    collapseKey(key, row.data);
     return;
   }
   void expandKey(key, row.data, row.level);
 }
 
+function rowElement(key: string): HTMLElement | null {
+  const root = rootEl.value;
+  if (!root) return null;
+  const nodes = root.querySelectorAll('[data-node-key]');
+  for (const node of Array.from(nodes)) {
+    if ((node as HTMLElement).getAttribute('data-node-key') === key) {
+      return node as HTMLElement;
+    }
+  }
+  return null;
+}
+
+function focusRow(key: string): void {
+  focusedKey.value = key;
+  void nextTick(() => {
+    rowElement(key)?.focus();
+  });
+}
+
+function currentRow(): VisibleRow | undefined {
+  const rows = visibleRows.value;
+  if (!rows.length) return undefined;
+  const key = focusedKey.value || String(selectedKey.value || '');
+  return rows.find((r) => r.key === key) || rows[0];
+}
+
+function onTreeFocus(event: FocusEvent): void {
+  if (event.target !== rootEl.value) return;
+  const row = currentRow();
+  if (row) focusRow(row.key);
+}
+
+function onRowFocus(row: VisibleRow): void {
+  focusedKey.value = row.key;
+}
+
 function onRowClick(row: VisibleRow, event: MouseEvent): void {
+  focusedKey.value = row.key;
   const proxy = toTreeNodeProxy(row);
   emit('node-click', row.data, proxy, null, event);
+  if (props.mode === 'select') {
+    selectedKey.value = row.key;
+    emit('select', row.data, proxy, event);
+  }
   if (!props.expandOnClickNode || row.isLeaf) return;
-  // Ignore the 2nd click of a double-click so expand does not toggle then collapse.
   if (event.detail !== 1) return;
   const target = event.target as HTMLElement | null;
-  if (target?.closest('.choy-relation-tree__checkbox')) return;
+  if (target?.closest('.choy-tree__checkbox')) return;
   toggleExpanded(row.key);
 }
 
 function onRowDblClick(row: VisibleRow, event: MouseEvent): void {
   emit('node-dblclick', row.data, toTreeNodeProxy(row), null, event);
+}
+
+function activateRow(row: VisibleRow): void {
+  const proxy = toTreeNodeProxy(row);
+  if (props.mode === 'select') {
+    selectedKey.value = row.key;
+    emit('select', row.data, proxy, { detail: 0 } as MouseEvent);
+    return;
+  }
+  const checked = checkboxDisplayState(row.data) !== true;
+  onCheckboxChange(row, checked);
+}
+
+function onTreeKeydown(event: TreeKeyEvent): void {
+  const rows = visibleRows.value;
+  if (!rows.length) return;
+  const row = currentRow();
+  if (!row) return;
+  const index = rows.findIndex((r) => r.key === row.key);
+  const key = event.key;
+
+  if (key === 'ArrowDown') {
+    event.preventDefault?.();
+    const next = rows[Math.min(index + 1, rows.length - 1)];
+    if (next) focusRow(next.key);
+    return;
+  }
+  if (key === 'ArrowUp') {
+    event.preventDefault?.();
+    const prev = rows[Math.max(index - 1, 0)];
+    if (prev) focusRow(prev.key);
+    return;
+  }
+  if (key === 'Home') {
+    event.preventDefault?.();
+    focusRow(rows[0]!.key);
+    return;
+  }
+  if (key === 'End') {
+    event.preventDefault?.();
+    focusRow(rows[rows.length - 1]!.key);
+    return;
+  }
+  if (key === 'ArrowRight') {
+    event.preventDefault?.();
+    if (!row.isLeaf && !row.expanded) {
+      void expandKey(row.key, row.data, row.level);
+      return;
+    }
+    const child = rows[index + 1];
+    if (row.expanded && child && child.depth === row.depth + 1) {
+      focusRow(child.key);
+    }
+    return;
+  }
+  if (key === 'ArrowLeft') {
+    event.preventDefault?.();
+    if (!row.isLeaf && row.expanded && canCollapse(row.key, row.data)) {
+      collapseKey(row.key, row.data);
+      return;
+    }
+    const parent = parentKeyOf(row.key);
+    if (parent) focusRow(parent);
+    return;
+  }
+  if (key === 'Enter' || key === ' ') {
+    event.preventDefault?.();
+    activateRow(row);
+  }
 }
 
 function emitCheck(data: any): void {
@@ -406,8 +649,6 @@ function onCheckboxChange(row: VisibleRow, checked: boolean): void {
   if (checked) checkedSet.add(row.key);
   else checkedSet.delete(row.key);
 
-  // Non-strict: cascade down into loaded descendants (writes those ids).
-  // Upward parent appearance is derived in checkboxDisplayState only.
   if (!props.checkStrictly) {
     const kids = childrenOf(row.data) || [];
     const cascade = (nodes: any[]) => {
@@ -450,7 +691,6 @@ function getCheckedKeys(leafOnly?: boolean): string[] {
     }
   };
   walk(props.data);
-  // Keys not found in the current tree still count as leaves (e.g. unloaded).
   for (const k of checkedSet) {
     if (!leaves.includes(k)) {
       let found = false;
@@ -486,8 +726,13 @@ defineExpose({
 </script>
 
 <style scoped>
-/* First visible row matches the form label band (control height). */
-.choy-relation-tree__list > .choy-relation-tree__item:first-child > .choy-relation-tree__row {
+.choy-tree:focus {
+  outline: none;
+}
+.choy-tree__item:focus {
+  outline: none;
+}
+.choy-tree__list > .choy-tree__item:first-child > .choy-tree__row {
   min-height: var(--choy-control-height, 2rem);
   padding-top: 0;
   padding-bottom: 0;

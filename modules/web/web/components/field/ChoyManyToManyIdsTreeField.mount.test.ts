@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Patch coverage for checkbox-click early returns on RelationTree handlers.
+ * Patch coverage for checkbox-click early returns on ChoyTree handlers.
  */
 
 import { computed, defineComponent, h, ref } from 'vue';
@@ -11,10 +11,10 @@ import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToManyIdsTreeField from './ChoyManyToManyIdsTreeField.vue';
-import RelationTree from '@/web/web/components/internal/RelationTree.vue';
+import ChoyTree from '@/web/web/components/layout/ChoyTree.vue';
 
-const RelationTreeStub = defineComponent({
-  name: 'RelationTreeStub',
+const ChoyTreeStub = defineComponent({
+  name: 'ChoyTreeStub',
   inheritAttrs: false,
   setup(_: any, { slots }: any) {
     return () => h('div', { class: 'relation-tree-stub' }, slots.default?.({ node: {}, data: {} }));
@@ -78,12 +78,12 @@ describe('ChoyManyToManyIdsTreeField patch coverage', () => {
         return () => h('div', { class: 'field-base-stub' }, [slots.edit?.({}), slots.display?.({})]);
       },
     });
-    stubSfc(RelationTree as any, RelationTreeStub as any);
+    stubSfc(ChoyTree as any, ChoyTreeStub as any);
   });
 
   afterEach(() => {
     restoreSfc(ChoyFieldBase as any);
-    restoreSfc(RelationTree as any);
+    restoreSfc(ChoyTree as any);
   });
 
   test('checkbox closest skips expand and stops display capture', async () => {
@@ -100,7 +100,7 @@ describe('ChoyManyToManyIdsTreeField patch coverage', () => {
     const expand = fnRecorder();
     const collapse = fnRecorder();
     const checkboxTarget = {
-      closest: (sel: string) => (sel === '.choy-relation-tree__checkbox' ? {} : null),
+      closest: (sel: string) => (sel === '.choy-tree__checkbox' ? {} : null),
     } as any;
     const plainTarget = {
       closest: () => null,

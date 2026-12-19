@@ -30,6 +30,16 @@ export { default as ChoyCard } from './components/layout/ChoyCard.vue';
 export { default as ChoySection } from './components/layout/ChoySection.vue';
 export { default as ChoyFormSheetHeader } from './components/layout/ChoyFormSheetHeader.vue';
 export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.vue';
+export { default as ChoyTree } from './components/layout/ChoyTree.vue';
+export type {
+  ChoyTreeMode,
+  ChoyTreePropsMap,
+  ChoyTreeLoadFn,
+  ChoyTreeNodeProxy,
+} from './components/layout/ChoyTree.vue';
+export { default as ChoyModelTree } from './components/layout/ChoyModelTree.vue';
+export { default as ChoySplitPane } from './components/layout/ChoySplitPane.vue';
+export { default as ChoyTreeLayout } from './components/layout/ChoyTreeLayout.vue';
 export { default as ChoyGrid } from './components/layout/ChoyGrid.vue';
 export { default as ChoyCol } from './components/layout/ChoyCol.vue';
 export { default as ChoyTabs } from './components/layout/ChoyTabs.vue';

@@ -170,7 +170,7 @@ SPDX-License-Identifier: Apache-2.0
 <style scoped>
 /*
  * Height chain: dialog body → FormView → form-sheet → <form> → ExportPathsField host → dual-pane.
- * Only RelationTree / ordered list scroll. Do NOT apply flex height-chain styles to nested
+ * Only ChoyTree / ordered list scroll. Do NOT apply flex height-chain styles to nested
  * fields in the template bar (SelectionField) — that caused first-focus layout jump.
  */
 .export-panel-form :deep([data-testid='form-sheet']),

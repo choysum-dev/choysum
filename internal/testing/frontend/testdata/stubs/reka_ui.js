@@ -311,6 +311,43 @@ export const ScrollAreaRoot = stub('ScrollAreaRoot');
 export const ScrollAreaScrollbar = stub('ScrollAreaScrollbar');
 export const ScrollAreaThumb = stub('ScrollAreaThumb');
 export const ScrollAreaViewport = stub('ScrollAreaViewport');
+export const SplitterGroup = stub('SplitterGroup');
+export const SplitterPanel = defineComponent({
+  name: 'SplitterPanel',
+  inheritAttrs: false,
+  props: {
+    defaultSize: { type: Number, default: undefined },
+    minSize: { type: Number, default: undefined },
+    maxSize: { type: Number, default: undefined },
+    sizeUnit: { type: String, default: '%' },
+  },
+  setup(props, { slots, attrs, expose }) {
+    const size = ref(props.defaultSize ?? 0);
+    expose({
+      resize(next) {
+        const n = Number(next);
+        if (Number.isFinite(n)) size.value = n;
+      },
+      getSize() {
+        return size.value;
+      },
+      collapse() {},
+      expand() {},
+    });
+    return () =>
+      h(
+        'div',
+        {
+          'data-reka-stub': 'SplitterPanel',
+          'data-panel-size': String(size.value),
+          'data-size-unit': props.sizeUnit || '%',
+          ...attrs,
+        },
+        slots.default ? slots.default({}) : null,
+      );
+  },
+});
+export const SplitterResizeHandle = stub('SplitterResizeHandle');
 export const SelectContent = stub('SelectContent');
 export const SelectIcon = stub('SelectIcon');
 export const SelectItem = stub('SelectItem');

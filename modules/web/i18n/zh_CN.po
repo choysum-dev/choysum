@@ -121,27 +121,27 @@ msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "⌘+Enter to post"
 msgstr "⌘+Enter 发布"
 
-#: web/components/comments/ChoyComments.vue:310
+#: web/components/comments/ChoyComments.vue:350
 msgctxt "web/components/comments/ChoyComments"
 msgid "%s changed from %s to %s"
 msgstr "%s 从 %s 改为 %s"
 
-#: web/components/comments/ChoyComments.vue:315
+#: web/components/comments/ChoyComments.vue:355
 msgctxt "web/components/comments/ChoyComments"
 msgid "%s minutes ago"
 msgstr "%s 分钟前"
 
-#: web/components/comments/ChoyComments.vue:312
+#: web/components/comments/ChoyComments.vue:352
 msgctxt "web/components/comments/ChoyComments"
 msgid "Action: %s"
 msgstr "动作：%s"
 
-#: web/components/comments/ChoyComments.vue:82
+#: web/components/comments/ChoyComments.vue:115
 msgctxt "web/components/comments/ChoyComments"
 msgid "Comments"
 msgstr "评论"
 
-#: web/components/comments/ChoyComments.vue:313
+#: web/components/comments/ChoyComments.vue:353
 msgctxt "web/components/comments/ChoyComments"
 msgid "Field"
 msgstr "字段"
@@ -166,32 +166,32 @@ msgctxt "web/components/comments/ChoyComments"
 msgid "No comments yet"
 msgstr "暂无评论"
 
-#: web/components/comments/ChoyComments.vue:308
+#: web/components/comments/ChoyComments.vue:348
 msgctxt "web/components/comments/ChoyComments"
 msgid "Record created"
 msgstr "记录已创建"
 
-#: web/components/comments/ChoyComments.vue:309
+#: web/components/comments/ChoyComments.vue:349
 msgctxt "web/components/comments/ChoyComments"
 msgid "Record removed"
 msgstr "记录已删除"
 
-#: web/components/comments/ChoyComments.vue:316
+#: web/components/comments/ChoyComments.vue:356
 msgctxt "web/components/comments/ChoyComments"
 msgid "Show %s more fields"
 msgstr "显示其余 %s 个字段"
 
-#: web/components/comments/ChoyComments.vue:317
+#: web/components/comments/ChoyComments.vue:357
 msgctxt "web/components/comments/ChoyComments"
 msgid "Show fewer fields"
 msgstr "收起字段"
 
-#: web/components/comments/ChoyComments.vue:325
+#: web/components/comments/ChoyComments.vue:365
 msgctxt "web/components/comments/ChoyComments"
 msgid "System"
 msgstr "系统"
 
-#: web/components/comments/ChoyComments.vue:314
+#: web/components/comments/ChoyComments.vue:354
 msgctxt "web/components/comments/ChoyComments"
 msgid "just now"
 msgstr "刚刚"
@@ -341,27 +341,27 @@ msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr "总位数不得超过 %s"
 
-#: web/components/field/ChoyFieldBase.vue:326
+#: web/components/field/ChoyFieldBase.vue:339
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values"
 msgstr "公司值"
 
-#: web/components/field/ChoyFieldBase.vue:326
+#: web/components/field/ChoyFieldBase.vue:339
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values: %s"
 msgstr "公司值：%s"
 
-#: web/components/field/ChoyFieldBase.vue:739
+#: web/components/field/ChoyFieldBase.vue:772
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Required"
 msgstr "必填"
 
-#: web/components/field/ChoyFieldBase.vue:319
+#: web/components/field/ChoyFieldBase.vue:332
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate field"
 msgstr "翻译字段"
 
-#: web/components/field/ChoyFieldBase.vue:319
+#: web/components/field/ChoyFieldBase.vue:332
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate: %s"
 msgstr "翻译：%s"
@@ -451,7 +451,7 @@ msgctxt "web/components/field/ChoyHtmlField"
 msgid "Write rich text…"
 msgstr "输入富文本…"
 
-#: web/components/field/ChoyImageField.vue:115 web/components/field/ChoyImageField.vue:414
+#: web/components/field/ChoyImageField.vue:119 web/components/field/ChoyImageField.vue:418
 msgctxt "web/components/field/ChoyImageField"
 msgid "Document module is not installed; image upload is unavailable."
 msgstr "未安装 document 模块，无法上传图片。"
@@ -461,7 +461,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Download"
 msgstr "下载"
 
-#: web/components/field/ChoyImageField.vue:251
+#: web/components/field/ChoyImageField.vue:255
 msgctxt "web/components/field/ChoyImageField"
 msgid "Drop image here or click to upload"
 msgstr "拖放图片到此处，或点击上传"
@@ -476,7 +476,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image height exceeds maximum (%s px)"
 msgstr "图片高度超过上限（%s 像素）"
 
-#: web/components/field/ChoyImageField.vue:136 web/components/field/ChoyImageField.vue:14 web/components/field/ChoyImageField.vue:260
+#: web/components/field/ChoyImageField.vue:14 web/components/field/ChoyImageField.vue:140 web/components/field/ChoyImageField.vue:264
 msgctxt "web/components/field/ChoyImageField"
 msgid "Image preview"
 msgstr "图片预览"
@@ -486,7 +486,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image width exceeds maximum (%s px)"
 msgstr "图片宽度超过上限（%s 像素）"
 
-#: web/components/field/ChoyImageField.vue:239
+#: web/components/field/ChoyImageField.vue:243
 msgctxt "web/components/field/ChoyImageField"
 msgid "Only raster image files are supported."
 msgstr "仅支持栅格图片文件。"
@@ -496,12 +496,12 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Remove"
 msgstr "移除"
 
-#: web/components/field/ChoyImageField.vue:253
+#: web/components/field/ChoyImageField.vue:257
 msgctxt "web/components/field/ChoyImageField"
 msgid "Replace image"
 msgstr "替换图片"
 
-#: web/components/field/ChoyImageField.vue:249
+#: web/components/field/ChoyImageField.vue:253
 msgctxt "web/components/field/ChoyImageField"
 msgid "Upload image"
 msgstr "上传图片"
@@ -616,7 +616,7 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Picker is not configured"
 msgstr "未配置选择器"
 
-#: web/components/field/ChoyManyToManyField.vue:128
+#: web/components/field/ChoyManyToManyField.vue:129
 msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr "选择关联项"
@@ -1251,32 +1251,32 @@ msgctxt "web/components/field/ChoyTimeField"
 msgid "Select time"
 msgstr "选择时间"
 
-#: web/components/field/ChoyVarcharField.vue:176
+#: web/components/field/ChoyVarcharField.vue:180
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copied"
 msgstr "已复制"
 
-#: web/components/field/ChoyVarcharField.vue:146
+#: web/components/field/ChoyVarcharField.vue:150
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copy"
 msgstr "复制"
 
-#: web/components/field/ChoyVarcharField.vue:178
+#: web/components/field/ChoyVarcharField.vue:182
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copy failed"
 msgstr "复制失败"
 
-#: web/components/field/ChoyVarcharField.vue:318
+#: web/components/field/ChoyVarcharField.vue:322
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Length must not exceed %s"
 msgstr "长度不得超过 %s"
 
-#: web/components/field/ChoyVarcharField.vue:312
+#: web/components/field/ChoyVarcharField.vue:316
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Value is required"
 msgstr "值为必填项"
 
-#: web/components/field/ChoyVarcharField.vue:314
+#: web/components/field/ChoyVarcharField.vue:318
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Value must be a string"
 msgstr "值必须为字符串"
@@ -1901,6 +1901,16 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
 msgstr "我："
 
+#: web/components/layout/ChoyModelTree.vue:75
+msgctxt "web/components/layout/ChoyModelTree"
+msgid "All"
+msgstr "全部"
+
+#: web/components/layout/ChoyModelTree.vue:74
+msgctxt "web/components/layout/ChoyModelTree"
+msgid "No data"
+msgstr "暂无数据"
+
 #: web/components/layout/ChoyPageIoMenu.vue:147
 msgctxt "web/components/layout/ChoyPageIoMenu"
 msgid "Customize export fields"
@@ -1950,6 +1960,31 @@ msgstr "主题"
 msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr "暂无可用菜单"
+
+#: web/components/layout/ChoyTree.vue:120
+msgctxt "web/components/layout/ChoyTree"
+msgid "Collapse"
+msgstr "折叠"
+
+#: web/components/layout/ChoyTree.vue:119
+msgctxt "web/components/layout/ChoyTree"
+msgid "Expand"
+msgstr "展开"
+
+#: web/components/layout/ChoyTree.vue:118
+msgctxt "web/components/layout/ChoyTree"
+msgid "Loading…"
+msgstr "加载中…"
+
+#: web/components/layout/ChoyTree.vue:117
+msgctxt "web/components/layout/ChoyTree"
+msgid "No data"
+msgstr "暂无数据"
+
+#: web/components/layout/ChoyTreeLayout.vue:37
+msgctxt "web/components/layout/ChoyTreeLayout"
+msgid "Resize navigation"
+msgstr "调整导航宽度"
 
 #: web/components/layout/ChoyViewLoadError.vue:25
 msgctxt "web/components/layout/ChoyViewLoadError"
@@ -2111,22 +2146,22 @@ msgctxt "web/components/terminology/TerminologyExportMenu"
 msgid "PO download failed"
 msgstr "PO 下载失败"
 
-#: web/components/view/ChoyChartView.vue:788
+#: web/components/view/ChoyChartView.vue:820
 msgctxt "web/components/view/ChartView"
 msgid "Bar"
 msgstr "柱状图"
 
-#: web/components/view/ChoyChartView.vue:87
+#: web/components/view/ChoyChartView.vue:91
 msgctxt "web/components/view/ChartView"
 msgid "Chart type"
 msgstr "图表类型"
 
-#: web/components/view/ChoyChartView.vue:379
+#: web/components/view/ChoyChartView.vue:400
 msgctxt "web/components/view/ChartView"
 msgid "Count"
 msgstr "计数"
 
-#: web/components/view/ChoyChartView.vue:57 web/components/view/ChoyChartView.vue:58
+#: web/components/view/ChoyChartView.vue:61 web/components/view/ChoyChartView.vue:62
 msgctxt "web/components/view/ChartView"
 msgid "Cumulative"
 msgstr "累计"
@@ -2136,67 +2171,67 @@ msgctxt "web/components/view/ChartView"
 msgid "Failed to load"
 msgstr "加载失败"
 
-#: web/components/view/ChoyChartView.vue:789
+#: web/components/view/ChoyChartView.vue:821
 msgctxt "web/components/view/ChartView"
 msgid "Line"
 msgstr "折线图"
 
-#: web/components/view/ChoyChartView.vue:363 web/components/view/ChoyChartView.vue:40
+#: web/components/view/ChoyChartView.vue:384 web/components/view/ChoyChartView.vue:44
 msgctxt "web/components/view/ChartView"
 msgid "Metric"
 msgstr "度量"
 
-#: web/components/view/ChoyChartView.vue:40
+#: web/components/view/ChoyChartView.vue:44
 msgctxt "web/components/view/ChartView"
 msgid "Metric selection"
 msgstr "度量选择"
 
-#: web/components/view/ChoyChartView.vue:251
+#: web/components/view/ChoyChartView.vue:272
 msgctxt "web/components/view/ChartView"
 msgid "New"
 msgstr "新建"
 
-#: web/components/view/ChoyChartView.vue:254
+#: web/components/view/ChoyChartView.vue:275
 msgctxt "web/components/view/ChartView"
 msgid "No data or grouping not configured"
 msgstr "暂无数据或未配置分组"
 
-#: web/components/view/ChoyChartView.vue:794
+#: web/components/view/ChoyChartView.vue:826
 msgctxt "web/components/view/ChartView"
 msgid "No sort"
 msgstr "不排序"
 
-#: web/components/view/ChoyChartView.vue:790
+#: web/components/view/ChoyChartView.vue:822
 msgctxt "web/components/view/ChartView"
 msgid "Pie"
 msgstr "饼图"
 
-#: web/components/view/ChoyChartView.vue:252
+#: web/components/view/ChoyChartView.vue:273
 msgctxt "web/components/view/ChartView"
 msgid "Refresh"
 msgstr "刷新"
 
-#: web/components/view/ChoyChartView.vue:72
+#: web/components/view/ChoyChartView.vue:76
 msgctxt "web/components/view/ChartView"
 msgid "Sort"
 msgstr "排序"
 
-#: web/components/view/ChoyChartView.vue:795
+#: web/components/view/ChoyChartView.vue:827
 msgctxt "web/components/view/ChartView"
 msgid "Sort ascending"
 msgstr "升序"
 
-#: web/components/view/ChoyChartView.vue:796
+#: web/components/view/ChoyChartView.vue:828
 msgctxt "web/components/view/ChartView"
 msgid "Sort descending"
 msgstr "降序"
 
-#: web/components/view/ChoyChartView.vue:65 web/components/view/ChoyChartView.vue:66
+#: web/components/view/ChoyChartView.vue:69 web/components/view/ChoyChartView.vue:70
 msgctxt "web/components/view/ChartView"
 msgid "Stack"
 msgstr "堆叠"
 
-#: web/components/view/ChoyChartView.vue:1356
+#: web/components/view/ChoyChartView.vue:1388
 msgctxt "web/components/view/ChartView"
 msgid "Total"
 msgstr "合计"
@@ -2231,17 +2266,17 @@ msgctxt "web/components/view/ChoySearchFit"
 msgid "Show search"
 msgstr "显示搜索"
 
-#: web/composables/useFormViewLifecycle.ts:430
+#: web/composables/useFormViewLifecycle.ts:436
 msgctxt "web/components/view/FormView"
 msgid "Are you sure you want to restore the current record?"
 msgstr "确定要恢复当前记录吗？"
 
-#: web/components/view/ChoyFormView.vue:36 web/composables/useFormViewLifecycle.ts:435
+#: web/components/view/ChoyFormView.vue:36 web/composables/useFormViewLifecycle.ts:440
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/composables/useFormViewLifecycle.ts:431
+#: web/composables/useFormViewLifecycle.ts:437
 msgctxt "web/components/view/FormView"
 msgid "Confirm restore"
 msgstr "确认恢复"
@@ -2261,12 +2296,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr "删除"
 
-#: web/components/view/ChoyFormView.vue:85
+#: web/components/view/ChoyFormView.vue:90
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:737
+#: web/components/view/ChoyFormView.vue:756
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
@@ -2301,17 +2336,17 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr "请先修正表单中的错误"
 
-#: web/composables/useFormViewLifecycle.ts:444
+#: web/composables/useFormViewLifecycle.ts:449
 msgctxt "web/components/view/FormView"
 msgid "Record restored"
 msgstr "记录已恢复"
 
-#: web/composables/useFormViewLifecycle.ts:358
+#: web/composables/useFormViewLifecycle.ts:365
 msgctxt "web/components/view/FormView"
 msgid "Refresh failed"
 msgstr "刷新失败"
 
-#: web/composables/useFormViewLifecycle.ts:355
+#: web/composables/useFormViewLifecycle.ts:362
 msgctxt "web/components/view/FormView"
 msgid "Refreshed"
 msgstr "已刷新"
@@ -2321,17 +2356,17 @@ msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr "重置"
 
-#: web/components/view/ChoyFormView.vue:71 web/composables/useFormViewLifecycle.ts:434
+#: web/components/view/ChoyFormView.vue:71 web/composables/useFormViewLifecycle.ts:439
 msgctxt "web/components/view/FormView"
 msgid "Restore"
 msgstr "恢复"
 
-#: web/composables/useFormViewLifecycle.ts:449
+#: web/composables/useFormViewLifecycle.ts:454
 msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr "恢复失败"
 
-#: web/components/view/ChoyFormView.vue:728 web/components/view/ChoyFormView.vue:735
+#: web/components/view/ChoyFormView.vue:747 web/components/view/ChoyFormView.vue:754
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -2341,7 +2376,7 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:728 web/components/view/ChoyFormView.vue:735
+#: web/components/view/ChoyFormView.vue:747 web/components/view/ChoyFormView.vue:754
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
@@ -2356,7 +2391,7 @@ msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/components/view/ChoyKanbanView.vue:107 web/components/view/ChoyKanbanView.vue:74
+#: web/components/view/ChoyKanbanView.vue:111 web/components/view/ChoyKanbanView.vue:78
 msgctxt "web/components/view/KanbanView"
 msgid "%s more"
 msgstr "还有 %s 条"
@@ -2366,37 +2401,37 @@ msgctxt "web/components/view/KanbanView"
 msgid "Failed to load"
 msgstr "加载失败"
 
-#: web/components/view/ChoyKanbanView.vue:57 web/components/view/ChoyKanbanView.vue:81
+#: web/components/view/ChoyKanbanView.vue:61 web/components/view/ChoyKanbanView.vue:85
 msgctxt "web/components/view/KanbanView"
 msgid "Kanban board"
 msgstr "看板"
 
-#: web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "Move to %s"
 msgstr "移至 %s"
 
-#: web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "Move to lane"
 msgstr "移至泳道"
 
-#: web/components/view/ChoyKanbanView.vue:330
+#: web/components/view/ChoyKanbanView.vue:381
 msgctxt "web/components/view/KanbanView"
 msgid "New"
 msgstr "新建"
 
-#: web/components/view/ChoyKanbanView.vue:100 web/components/view/ChoyKanbanView.vue:66 web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:104 web/components/view/ChoyKanbanView.vue:70 web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "No cards"
 msgstr "暂无卡片"
 
-#: web/components/view/ChoyKanbanView.vue:114
+#: web/components/view/ChoyKanbanView.vue:118
 msgctxt "web/components/view/KanbanView"
 msgid "No lanes"
 msgstr "暂无泳道"
 
-#: web/components/view/ChoyKanbanView.vue:47
+#: web/components/view/ChoyKanbanView.vue:51
 msgctxt "web/components/view/KanbanView"
 msgid "Select lane"
 msgstr "选择泳道"
@@ -2411,12 +2446,12 @@ msgctxt "web/components/view/ListView"
 msgid "Are you sure you want to delete the selected %s record(s)? This action cannot be undone."
 msgstr "确定要删除选中的 %s 条记录吗？此操作无法撤销。"
 
-#: web/composables/useListViewActions.ts:132
+#: web/composables/useListViewActions.ts:133
 msgctxt "web/components/view/ListView"
 msgid "Are you sure you want to restore the selected %s record(s)?"
 msgstr "确定要恢复所选的 %s 条记录吗？"
 
-#: web/composables/useListViewActions.ts:137 web/composables/useListViewActions.ts:95
+#: web/composables/useListViewActions.ts:138 web/composables/useListViewActions.ts:98
 msgctxt "web/components/view/ListView"
 msgid "Cancel"
 msgstr "取消"
@@ -2426,27 +2461,27 @@ msgctxt "web/components/view/ListView"
 msgid "Clear selection"
 msgstr "清除选择"
 
-#: web/components/view/ChoyListView.vue:96
+#: web/components/view/ChoyListView.vue:100
 msgctxt "web/components/view/ListView"
 msgid "Click to load more (%s remaining)"
 msgstr "点击加载更多（剩余 %s 条）"
 
-#: web/composables/useListViewActions.ts:91
+#: web/composables/useListViewActions.ts:94
 msgctxt "web/components/view/ListView"
 msgid "Confirm delete"
 msgstr "确认删除"
 
-#: web/composables/useListViewActions.ts:133
+#: web/composables/useListViewActions.ts:134
 msgctxt "web/components/view/ListView"
 msgid "Confirm restore"
 msgstr "确认恢复"
 
-#: web/components/view/ChoyListView.vue:30 web/composables/useListViewActions.ts:94
+#: web/components/view/ChoyListView.vue:30 web/composables/useListViewActions.ts:97
 msgctxt "web/components/view/ListView"
 msgid "Delete"
 msgstr "删除"
 
-#: web/composables/useListViewActions.ts:122
+#: web/composables/useListViewActions.ts:124
 msgctxt "web/components/view/ListView"
 msgid "Delete failed"
 msgstr "删除失败"
@@ -2456,17 +2491,17 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/components/view/ChoyListView.vue:408
+#: web/components/view/ChoyListView.vue:446
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr "该行已不可见，编辑已放弃。"
 
-#: web/components/view/ChoyListView.vue:2 web/components/view/ChoyListView.vue:787
+#: web/components/view/ChoyListView.vue:2 web/components/view/ChoyListView.vue:823
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr "列表加载失败"
 
-#: web/components/view/ChoyListView.vue:474
+#: web/components/view/ChoyListView.vue:512
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr "重排后刷新失败"
@@ -2476,7 +2511,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr "列表刷新失败"
 
-#: web/components/view/ChoyListView.vue:474
+#: web/components/view/ChoyListView.vue:512
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr "行重排失败"
@@ -2486,17 +2521,17 @@ msgctxt "web/components/view/ListView"
 msgid "List data refreshed"
 msgstr "列表数据已刷新"
 
-#: web/components/view/ChoyListView.vue:110 web/components/view/ChoyListView.vue:48
+#: web/components/view/ChoyListView.vue:114 web/components/view/ChoyListView.vue:48
 msgctxt "web/components/view/ListView"
 msgid "New"
 msgstr "新建"
 
-#: web/components/view/ChoyListView.vue:105
+#: web/components/view/ChoyListView.vue:109
 msgctxt "web/components/view/ListView"
 msgid "No data"
 msgstr "暂无数据"
 
-#: web/components/view/ChoyListView.vue:35 web/composables/useListViewActions.ts:136
+#: web/components/view/ChoyListView.vue:35 web/composables/useListViewActions.ts:137
 msgctxt "web/components/view/ListView"
 msgid "Restore"
 msgstr "恢复"
@@ -2511,7 +2546,7 @@ msgctxt "web/components/view/ListView"
 msgid "Save"
 msgstr "保存"
 
-#: web/composables/useListViewActions.ts:103 web/composables/useListViewActions.ts:142
+#: web/composables/useListViewActions.ts:105 web/composables/useListViewActions.ts:142
 msgctxt "web/components/view/ListView"
 msgid "Selected records are missing valid IDs"
 msgstr "所选记录缺少有效 ID"
@@ -2526,7 +2561,7 @@ msgctxt "web/components/view/ListView"
 msgid "Selection includes soft-deleted records. Clear deleted rows from the selection before deleting."
 msgstr "所选包含已删除记录。请先从选择中清除已删除行再执行删除。"
 
-#: web/composables/useListViewActions.ts:113
+#: web/composables/useListViewActions.ts:115
 msgctxt "web/components/view/ListView"
 msgid "Successfully deleted %s record(s)"
 msgstr "已成功删除 %s 条记录"
@@ -2536,7 +2571,7 @@ msgctxt "web/components/view/ListView"
 msgid "Successfully restored %s record(s)"
 msgstr "已成功恢复 %s 条记录"
 
-#: web/components/view/ChoyListView.vue:89
+#: web/components/view/ChoyListView.vue:93
 msgctxt "web/components/view/ListView"
 msgid "Toggle group %s"
 msgstr "切换分组 %s"
@@ -2561,12 +2596,12 @@ msgctxt "web/components/view/SearchView"
 msgid "Search..."
 msgstr "搜索…"
 
-#: web/components/view/ChoyViewBase.vue:109
+#: web/components/view/ChoyViewBase.vue:111
 msgctxt "web/components/view/ViewBase"
 msgid "Primary actions"
 msgstr "主要操作"
 
-#: web/components/view/ChoyViewBase.vue:110
+#: web/components/view/ChoyViewBase.vue:112
 msgctxt "web/components/view/ViewBase"
 msgid "Secondary actions"
 msgstr "次要操作"
@@ -2591,12 +2626,12 @@ msgctxt "web/components/view/ViewSurfaceError"
 msgid "Retry"
 msgstr "重试"
 
-#: web/components/view/search/Search.vue:754
+#: web/components/view/search/Search.vue:767
 msgctxt "web/components/view/search/Search"
 msgid "Add at least one complete condition before confirming"
 msgstr "确认前请至少添加一条完整条件"
 
-#: web/components/view/search/Search.vue:185 web/components/view/search/Search.vue:404
+#: web/components/view/search/Search.vue:185 web/components/view/search/Search.vue:416
 msgctxt "web/components/view/search/Search"
 msgid "Cancel"
 msgstr "取消"
@@ -2616,7 +2651,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Clear grouping"
 msgstr "清除分组"
 
-#: web/components/view/search/Search.vue:400
+#: web/components/view/search/Search.vue:412
 msgctxt "web/components/view/search/Search"
 msgid "Confirm delete"
 msgstr "确认删除"
@@ -2641,12 +2676,12 @@ msgctxt "web/components/view/search/Search"
 msgid "Day"
 msgstr "日"
 
-#: web/components/view/search/Search.vue:403
+#: web/components/view/search/Search.vue:415
 msgctxt "web/components/view/search/Search"
 msgid "Delete"
 msgstr "删除"
 
-#: web/components/view/search/Search.vue:399
+#: web/components/view/search/Search.vue:411
 msgctxt "web/components/view/search/Search"
 msgid "Delete favorite \"%s\"? This cannot be undone."
 msgstr "删除收藏「%s」？此操作无法撤销。"
@@ -2656,7 +2691,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Delete favorite %s"
 msgstr "删除收藏 %s"
 
-#: web/components/view/search/Search.vue:300
+#: web/components/view/search/Search.vue:312
 msgctxt "web/components/view/search/Search"
 msgid "Edit favorite"
 msgstr "编辑收藏"
@@ -2671,7 +2706,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Edit filter"
 msgstr "编辑筛选"
 
-#: web/components/view/search/Search.vue:458
+#: web/components/view/search/Search.vue:470
 msgctxt "web/components/view/search/Search"
 msgid "Enter a favorite name"
 msgstr "请输入收藏名称"
@@ -2681,7 +2716,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Failed to load favorites"
 msgstr "加载收藏失败"
 
-#: web/components/view/search/Search.vue:416
+#: web/components/view/search/Search.vue:428
 msgctxt "web/components/view/search/Search"
 msgid "Favorite deleted"
 msgstr "收藏已删除"
@@ -2691,12 +2726,12 @@ msgctxt "web/components/view/search/Search"
 msgid "Favorite name"
 msgstr "收藏名称"
 
-#: web/components/view/search/Search.vue:477
+#: web/components/view/search/Search.vue:489
 msgctxt "web/components/view/search/Search"
 msgid "Favorite saved"
 msgstr "收藏已保存"
 
-#: web/components/view/search/Search.vue:470
+#: web/components/view/search/Search.vue:482
 msgctxt "web/components/view/search/Search"
 msgid "Favorite updated"
 msgstr "收藏已更新"
@@ -2721,7 +2756,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Month"
 msgstr "月"
 
-#: web/components/view/search/Search.vue:321
+#: web/components/view/search/Search.vue:333
 msgctxt "web/components/view/search/Search"
 msgid "Name"
 msgstr "名称"
@@ -2771,7 +2806,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Save"
 msgstr "保存"
 
-#: web/components/view/search/Search.vue:300
+#: web/components/view/search/Search.vue:312
 msgctxt "web/components/view/search/Search"
 msgid "Save current filters"
 msgstr "保存当前筛选"
@@ -2781,7 +2816,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Save current filters…"
 msgstr "保存当前筛选…"
 
-#: web/components/view/search/Search.vue:244
+#: web/components/view/search/Search.vue:256
 msgctxt "web/components/view/search/Search"
 msgid "Search..."
 msgstr "搜索…"
@@ -2791,7 +2826,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Select a field…"
 msgstr "选择字段…"
 
-#: web/components/view/search/Search.vue:323
+#: web/components/view/search/Search.vue:335
 msgctxt "web/components/view/search/Search"
 msgid "Share with all users"
 msgstr "与所有用户共享"
@@ -2806,7 +2841,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Toggle search menu"
 msgstr "切换搜索菜单"
 
-#: web/components/view/search/Search.vue:322
+#: web/components/view/search/Search.vue:334
 msgctxt "web/components/view/search/Search"
 msgid "Use by default"
 msgstr "设为默认"
@@ -3071,22 +3106,22 @@ msgctxt "web/composables/useChoyMessage"
 msgid "Warning"
 msgstr "警告"
 
-#: web/composables/useFormViewLifecycle.ts:148
+#: web/composables/useFormViewLifecycle.ts:150
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/composables/useFormViewLifecycle.ts:147
+#: web/composables/useFormViewLifecycle.ts:149
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/composables/useFormViewLifecycle.ts:144
+#: web/composables/useFormViewLifecycle.ts:146
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
-#: web/composables/useFormViewLifecycle.ts:143
+#: web/composables/useFormViewLifecycle.ts:145
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "You have unsaved changes. Discard them?"
 msgstr "有未保存的更改。要放弃吗？"

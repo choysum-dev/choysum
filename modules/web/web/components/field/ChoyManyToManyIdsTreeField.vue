@@ -30,14 +30,14 @@ SPDX-License-Identifier: Apache-2.0
         :aria-describedby="describedBy || undefined"
         :aria-invalid="invalid ? 'true' : undefined"
       >
-        <RelationTree
+        <ChoyTree
           ref="editTreeRef"
           node-key="__id"
           :data="treeData"
           :props="treeProps"
           :lazy="lazy"
           :load="loadTreeNode"
-          :show-checkbox="true"
+          mode="check"
           :check-strictly="checkStrictly"
           :default-expand-all="defaultExpandAll"
           :expand-on-click-node="false"
@@ -53,20 +53,20 @@ SPDX-License-Identifier: Apache-2.0
               </slot>
             </slot>
           </template>
-        </RelationTree>
+        </ChoyTree>
       </div>
     </template>
 
     <template #display>
-      <div class="w-full overflow-auto [&_.choy-relation-tree__checkbox]:cursor-default" :style="treeBoxStyle" @click.capture="onDisplayTreeClickCapture">
-        <RelationTree
+      <div class="w-full overflow-auto [&_.choy-tree__checkbox]:cursor-default" :style="treeBoxStyle" @click.capture="onDisplayTreeClickCapture">
+        <ChoyTree
           ref="displayTreeRef"
           node-key="__id"
           :data="treeData"
           :props="treeProps"
           :lazy="lazy"
           :load="loadTreeNode"
-          :show-checkbox="true"
+          mode="check"
           :checkbox-disabled="true"
           :check-strictly="checkStrictly"
           :default-expand-all="defaultExpandAll"
@@ -82,7 +82,7 @@ SPDX-License-Identifier: Apache-2.0
               </slot>
             </slot>
           </template>
-        </RelationTree>
+        </ChoyTree>
       </div>
     </template>
   </ChoyFieldBase>
@@ -101,7 +101,7 @@ import { createModelStore } from '@/web/web/stores/registry';
 import { createTranslate } from '@/web/web/i18n';
 import { normalizeTreeRefId as normalizeRefId } from './treeRefId';
 import { resolveTreeBoxStyle, type TreeBoxHeight } from './treeBoxHeight';
-import RelationTree from '@/web/web/components/internal/RelationTree.vue';
+import ChoyTree from '@/web/web/components/layout/ChoyTree.vue';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyIdsTreeField' });
 
@@ -596,13 +596,13 @@ function toggleNodeExpanded(node: any) {
 function onNodeClick(_data: any, node: any, _treeNode: any, event?: MouseEvent) {
   if (!props.expandOnClickNode) return;
   const target = event?.target as HTMLElement | null;
-  if (target?.closest('.choy-relation-tree__checkbox')) return;
+  if (target?.closest('.choy-tree__checkbox')) return;
   toggleNodeExpanded(node);
 }
 
 function onDisplayTreeClickCapture(event: MouseEvent) {
   const target = event.target as HTMLElement | null;
-  if (!target?.closest('.choy-relation-tree__checkbox')) return;
+  if (!target?.closest('.choy-tree__checkbox')) return;
   event.preventDefault();
   event.stopPropagation();
 }

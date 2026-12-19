@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { h } from 'vue';
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import ChoySplitPane from './ChoySplitPane.vue';
+
+describe('ChoySplitPane mount', () => {
+  test('renders start and end slots', async () => {
+    const mounted = mountApp(
+      {
+        setup() {
+          return () =>
+            h(
+              ChoySplitPane as any,
+              {},
+              {
+                start: () => h('div', { 'data-testid': 'pane-start' }, 'Nav'),
+                end: () => h('div', { 'data-testid': 'pane-end' }, 'Main'),
+              },
+            );
+        },
+      } as any,
+    );
+    await flushPromises();
+    expect(mounted.q('[data-testid=choy-split-pane]')).not.toBeNull();
+    expect(mounted.text()).toContain('Nav');
+    expect(mounted.text()).toContain('Main');
+    mounted.unmount();
+  });
+
+  test('forwards pixel size unit to the start panel', async () => {
+    const mounted = mountApp(
+      {
+        setup() {
+          return () =>
+            h(
+              ChoySplitPane as any,
+              {
+                startSize: 240,
+                startMinSize: 192,
+                startMaxSize: 384,
+                startSizeUnit: 'px',
+              },
+              {
+                start: () => h('div', { 'data-testid': 'pane-start' }, 'Nav'),
+                end: () => h('div', { 'data-testid': 'pane-end' }, 'Main'),
+              },
+            );
+        },
+      } as any,
+    );
+    await flushPromises();
+    const panel = mounted.q('[data-reka-stub=SplitterPanel]') as HTMLElement | null;
+    expect(panel?.getAttribute('data-size-unit')).toBe('px');
+    mounted.unmount();
+  });
+});

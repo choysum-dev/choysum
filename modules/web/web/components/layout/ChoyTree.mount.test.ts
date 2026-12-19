@@ -7,7 +7,7 @@
 
 import { nextTick } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
-import RelationTree from './RelationTree.vue';
+import ChoyTree from './ChoyTree.vue';
 
 const treeData = [
   {
@@ -21,14 +21,14 @@ const treeData = [
   },
 ];
 
-describe('RelationTree cascade selection', () => {
+describe('ChoyTree cascade selection', () => {
   test('checkStrictly=false: checking parent writes parent and descendants', async () => {
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
         checkStrictly: false,
         defaultExpandAll: true,
-        showCheckbox: true,
+        mode: 'check',
       },
     });
     await nextTick();
@@ -42,12 +42,12 @@ describe('RelationTree cascade selection', () => {
   });
 
   test('checkStrictly=false: all children selected shows parent checked without writing parent id', async () => {
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
         checkStrictly: false,
         defaultExpandAll: true,
-        showCheckbox: true,
+        mode: 'check',
       },
     });
     await nextTick();
@@ -62,12 +62,12 @@ describe('RelationTree cascade selection', () => {
   });
 
   test('checkStrictly=false: partial children yields indeterminate parent', async () => {
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
         checkStrictly: false,
         defaultExpandAll: true,
-        showCheckbox: true,
+        mode: 'check',
       },
     });
     await nextTick();
@@ -82,12 +82,12 @@ describe('RelationTree cascade selection', () => {
   });
 
   test('unchecking a display-only full parent clears descendants without inventing parent id', async () => {
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
         checkStrictly: false,
         defaultExpandAll: true,
-        showCheckbox: true,
+        mode: 'check',
       },
     });
     await nextTick();
@@ -104,12 +104,12 @@ describe('RelationTree cascade selection', () => {
   });
 
   test('checkStrictly=true does not cascade or derive parent state', async () => {
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data: treeData,
         checkStrictly: true,
         defaultExpandAll: true,
-        showCheckbox: true,
+        mode: 'check',
       },
     });
     await nextTick();
@@ -132,11 +132,11 @@ describe('RelationTree cascade selection', () => {
         children: [{ __id: 'child', __label: 'Child', children: [] }],
       },
     ];
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data,
         lazy: false,
-        showCheckbox: false,
+        mode: 'select',
         props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
       },
     });
@@ -146,8 +146,8 @@ describe('RelationTree cascade selection', () => {
     expect(rows.find(r => r.key === 'leaf-missing')?.isLeaf).toBe(true);
     expect(rows.find(r => r.key === 'leaf-empty')?.isLeaf).toBe(true);
     expect(rows.find(r => r.key === 'branch')?.isLeaf).toBe(false);
-    expect(m.qa('.choy-relation-tree__expand').length).toBe(1);
-    const rowClass = String(m.q('.choy-relation-tree__row')?.className || '');
+    expect(m.qa('.choy-tree__expand').length).toBe(1);
+    const rowClass = String(m.q('.choy-tree__row')?.className || '');
     expect(rowClass).toContain('hover:bg-muted');
     m.unmount();
   });
@@ -162,11 +162,11 @@ describe('RelationTree cascade selection', () => {
       },
       { __id: 'leaf', __label: 'Leaf', children: [] },
     ];
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data,
         lazy: false,
-        showCheckbox: false,
+        mode: 'select',
         expandOnClickNode: true,
         props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
       },
@@ -184,11 +184,10 @@ describe('RelationTree cascade selection', () => {
     expect(branch).toBeTruthy();
     ss.onRowClick(branch, { detail: 1, target: null });
     await nextTick();
-    expect(m.q('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
-    // Second click of a double-click must not collapse.
+    expect(m.q('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
     ss.onRowClick(branch, { detail: 2, target: null });
     await nextTick();
-    expect(m.q('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    expect(m.q('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
     ss.onRowDblClick(branch, { detail: 2, target: null });
     await nextTick();
     expect(dblclicks).toEqual(['branch']);
@@ -197,11 +196,11 @@ describe('RelationTree cascade selection', () => {
 
   test('lazy: missing children are expandable stubs, not leaves', async () => {
     const data = [{ __id: 'lazy-parent', __label: 'Lazy parent' }];
-    const m = mountApp(RelationTree as any, {
+    const m = mountApp(ChoyTree as any, {
       props: {
         data,
         lazy: true,
-        showCheckbox: false,
+        mode: 'select',
         props: { label: '__label', children: 'children', isLeaf: '__leafKnown' },
       },
     });
@@ -209,7 +208,125 @@ describe('RelationTree cascade selection', () => {
     const ss = m.setupState() as any;
     const rows = ss.visibleRows as Array<{ key: string; isLeaf: boolean }>;
     expect(rows.find(r => r.key === 'lazy-parent')?.isLeaf).toBe(false);
-    expect(m.qa('.choy-relation-tree__expand').length).toBe(1);
+    expect(m.qa('.choy-tree__expand').length).toBe(1);
+    m.unmount();
+  });
+
+  test('select mode highlights the clicked node', async () => {
+    const data = [{ __id: 'leaf', __label: 'Leaf', children: [] }];
+    const selected: string[] = [];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        selectedKey: null,
+      },
+      on: {
+        'onUpdate:selectedKey': (key: string) => {
+          selected.push(String(key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const leaf = (ss.visibleRows as Array<{ key: string; data: any }>).find(r => r.key === 'leaf');
+    ss.onRowClick(leaf, { detail: 1, target: null });
+    await nextTick();
+    expect(selected).toEqual(['leaf']);
+    m.unmount();
+  });
+
+  test('selected descendant keeps ancestor expanded and blocks collapse', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        selectedKey: 'a',
+        defaultExpandAll: true,
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    ss.toggleExpanded('root');
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    expect(m.q('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    m.unmount();
+  });
+
+  test('selectedKey expands collapsed ancestors', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        selectedKey: 'a',
+        defaultExpandAll: false,
+      },
+    });
+    await nextTick();
+    await flushPromises();
+    const ss = m.setupState() as any;
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    m.unmount();
+  });
+
+  test('keyboard arrows move focus and Enter selects', async () => {
+    const selected: string[] = [];
+    const data = [
+      { __id: 'one', __label: 'One', children: [] },
+      { __id: 'two', __label: 'Two', children: [] },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        selectedKey: 'one',
+      },
+      on: {
+        'onUpdate:selectedKey': (key: string) => {
+          selected.push(String(key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    expect(m.q('[data-node-key="one"]')?.getAttribute('tabindex')).toBe('0');
+    expect(m.q('.choy-tree__expand')).toBeNull();
+    ss.onTreeKeydown({ key: 'ArrowDown', preventDefault() {} });
+    await nextTick();
+    expect(ss.focusedKey).toBe('two');
+    ss.onTreeKeydown({ key: 'Enter', preventDefault() {} });
+    await nextTick();
+    expect(selected).toEqual(['two']);
+    m.unmount();
+  });
+
+  test('ArrowRight expands and ArrowLeft collapses a parent without a selected descendant', async () => {
+    const data = [
+      {
+        __id: 'branch',
+        __label: 'Branch',
+        children: [{ __id: 'child', __label: 'Child', children: [] }],
+      },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data,
+        mode: 'select',
+        selectedKey: null,
+        defaultExpandAll: false,
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'branch';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['branch', 'child']);
+    ss.onTreeKeydown({ key: 'ArrowLeft', preventDefault() {} });
+    await nextTick();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['branch']);
     m.unmount();
   });
 });

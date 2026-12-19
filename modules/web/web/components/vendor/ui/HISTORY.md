@@ -36,6 +36,29 @@ new HISTORY entry describing what was re-copied vs re-patched.
 
 ## Entries (newest first)
 
+### 2026-12-19 — Resizable panel pixel sizeUnit and imperative resize
+
+- **What:** `resizable/ResizablePanel.vue` forwards Reka `sizeUnit` and exposes
+  `resize` / `getSize` / `collapse` / `expand` from the inner `SplitterPanel`.
+- **Why product-layer override was insufficient:** Pixel nav bounds need the
+  upstream splitter contract (`sizeUnit="px"` and programmatic `resize`). The
+  local kit wrapper previously dropped those props/methods, so `ChoySplitPane`
+  could not size or restore the start pane in pixels from outside.
+- **Do not regress:** Keep `sizeUnit` passthrough and the exposed panel methods.
+  Do not restore reka type-only `defineProps<…>()`.
+
+### 2026-12-19 — Resizable kit props without reka type imports
+
+- **What:** `resizable/ResizablePanelGroup.vue`, `ResizablePanel.vue`, and
+  `ResizableHandle.vue` declare local runtime props instead of
+  `defineProps<Splitter*Props>()` imported from `reka-ui`.
+- **Why product-layer override was insufficient:** First product import of the
+  unused resizable kit failed QuickJS FE SFC compile (`Type import from
+  non-relative sources is not supported`). The break is in the kit files
+  themselves, same class of defect as Sonner avoiding `ToasterProps`.
+- **Do not regress:** Keep local props; do not restore reka type-only
+  `defineProps<…>()` on these three files.
+
 ### 2026-12-10 — Sheet supports non-modal docked panels
 
 - **What:** `Sheet` accepts `modal` (default `true`, passed to Reka `DialogRoot`);

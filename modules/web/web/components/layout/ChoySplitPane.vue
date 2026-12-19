@@ -1,0 +1,167 @@
+<!--
+SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+SPDX-License-Identifier: Apache-2.0
+-->
+
+<template>
+  <div
+    ref="rootEl"
+    data-anchor="choy.split-pane"
+    data-testid="choy-split-pane"
+    :class="cn('choy-split-pane flex min-h-0 min-w-0 flex-1', stacked ? 'flex-col' : '', props.class)"
+  >
+    <template v-if="stacked">
+      <div class="choy-split-pane__start max-h-[40%] min-h-0 overflow-auto border-b border-border">
+        <slot name="start" />
+      </div>
+      <div class="choy-split-pane__end flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <slot name="end" />
+      </div>
+    </template>
+    <ResizablePanelGroup
+      v-else
+      direction="horizontal"
+      class="min-h-0 min-w-0 flex-1"
+      @layout="onLayout"
+    >
+      <ResizablePanel
+        ref="startPanelRef"
+        :default-size="startSize"
+        :min-size="startMinSize"
+        :max-size="startMaxSize"
+        :size-unit="startSizeUnit"
+        class="min-h-0"
+        @resize="onStartResize"
+      >
+        <div class="choy-split-pane__start h-full min-h-0 overflow-auto">
+          <slot name="start" />
+        </div>
+      </ResizablePanel>
+      <ResizableHandle
+        with-handle
+        :aria-label="handleLabel || undefined"
+        @dblclick="onHandleDblClick"
+      />
+      <ResizablePanel
+        :default-size="endDefaultSize"
+        :min-size="endMinSize"
+        class="min-h-0"
+      >
+        <div class="choy-split-pane__end flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+          <slot name="end" />
+        </div>
+      </ResizablePanel>
+    </ResizablePanelGroup>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { cn, type ClassValue } from '../../lib/utils';
+import ResizableHandle from '../vendor/ui/resizable/ResizableHandle.vue';
+import ResizablePanel from '../vendor/ui/resizable/ResizablePanel.vue';
+import ResizablePanelGroup from '../vendor/ui/resizable/ResizablePanelGroup.vue';
+
+defineOptions({ name: 'ChoySplitPane' });
+
+const props = withDefaults(
+  defineProps<{
+    class?: ClassValue;
+    /** Left / start panel size. Percent unless `startSizeUnit` is `px`. */
+    startSize?: number;
+    startMinSize?: number;
+    startMaxSize?: number;
+    /** `%` (default) or `px` for a fixed-width start pane. */
+    startSizeUnit?: '%' | 'px';
+    /** End / main panel minimum size (percent). */
+    endMinSize?: number;
+    /** Accessible name for the resize handle. */
+    handleLabel?: string;
+    /** Viewport width (px) at or below which panes stack vertically. */
+    stackBelow?: number;
+  }>(),
+  {
+    startSize: 22,
+    startMinSize: 14,
+    startMaxSize: 40,
+    startSizeUnit: '%',
+    endMinSize: 40,
+    handleLabel: '',
+    stackBelow: 768,
+  },
+);
+
+const emit = defineEmits<{
+  /** Start pane size in the current `startSizeUnit`. */
+  startResize: [size: number];
+  handleDblclick: [];
+}>();
+
+const rootEl = ref<HTMLElement | null>(null);
+const startPanelRef = ref<{
+  resize?: (size: number) => void;
+  getSize?: () => number;
+} | null>(null);
+const stacked = ref(false);
+let media: MediaQueryList | null = null;
+let applyingSize = false;
+
+const endDefaultSize = computed(() => {
+  if (props.startSizeUnit === 'px') return undefined;
+  return 100 - Number(props.startSize || 0);
+});
+
+function syncStacked(): void {
+  stacked.value = !!media?.matches;
+}
+
+function applyStartSize(size: number): void {
+  if (stacked.value) return;
+  const panel = startPanelRef.value;
+  if (!panel?.resize) return;
+  applyingSize = true;
+  panel.resize(size);
+  void nextTick(() => {
+    applyingSize = false;
+  });
+}
+
+function onStartResize(size: number): void {
+  if (applyingSize) return;
+  emit('startResize', size);
+}
+
+function onLayout(): void {
+  // Layout is driven by panel resize events; keep the group listener for Reka.
+}
+
+function onHandleDblClick(event: MouseEvent): void {
+  event.preventDefault();
+  emit('handleDblclick');
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    media = window.matchMedia(`(max-width: ${props.stackBelow}px)`);
+    syncStacked();
+    media.addEventListener('change', syncStacked);
+  }
+  if (typeof props.startSize === 'number') applyStartSize(props.startSize);
+});
+
+onBeforeUnmount(() => {
+  media?.removeEventListener('change', syncStacked);
+  media = null;
+});
+
+defineExpose({
+  rootEl,
+  stacked,
+  getStartSize(): number | undefined {
+    return startPanelRef.value?.getSize?.();
+  },
+  resizeStart(size: number): void {
+    applyStartSize(size);
+  },
+});
+</script>
