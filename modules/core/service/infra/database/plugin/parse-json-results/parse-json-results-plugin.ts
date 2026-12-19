@@ -134,7 +134,20 @@ function camelCaseFast(str: string): string {
   return out;
 }
 
+/** POSIX translate lang keys such as en_US / zh_CN / zh_Hans; camelCase would turn en_US into EnUs. */
+function isTranslateLangKey(key: string): boolean {
+  return /^[a-z]{2,3}_(?:[A-Z]{2}|[0-9]{3}|[A-Z][a-z]{3})(?:_[A-Za-z0-9]+)*$/.test(key);
+}
+
+/** True when every key is a POSIX translate lang code, so nested camelize must leave the map intact. */
+function isTranslateLangMap(v: unknown): boolean {
+  if (!isObjectRecord(v)) return false;
+  const keys = Object.keys(v);
+  return keys.length > 0 && keys.every(isTranslateLangKey);
+}
+
 // Recurse only through $rel$ values, converting object keys to PascalCase and descending into arrays.
+// Translate lang maps keep their keys so nested Name/Description can still unwrap.
 function camelizeDeepInPlace(v: unknown): unknown {
   if (Array.isArray(v)) {
     for (let i = 0; i < v.length; i++) {
@@ -146,6 +159,7 @@ function camelizeDeepInPlace(v: unknown): unknown {
     return v;
   }
   if (isObjectRecord(v)) {
+    if (isTranslateLangMap(v)) return v;
     const keys = Object.keys(v);
     for (const k of keys) {
       const val = v[k];
