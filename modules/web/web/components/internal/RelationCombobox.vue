@@ -430,6 +430,29 @@ watch(
   },
 );
 
+/** Closed trigger must show a late-hydrated DisplayName, not the raw id left in the input. */
+function showSelectedLabelWhenClosed(): void {
+  if (open.value || userEdited.value || isPlainChrome.value) {
+    return;
+  }
+  const label = String(selected.value?.label ?? '').trim();
+  if (!label) {
+    return;
+  }
+  const id = String(modelValue.value ?? '').trim();
+  const current = String(query.value ?? '').trim();
+  if (!current || current === id || current !== label) {
+    query.value = label;
+  }
+}
+
+watch(
+  [() => selected.value?.label, modelValue, open, userEdited],
+  () => {
+    showSelectedLabelWhenClosed();
+  },
+);
+
 // A different search target (e.g. a reused field pointing at another relation)
 // must not keep stale options or a stale pinned label.
 watch(searchIdentity, () => {
@@ -516,8 +539,17 @@ function onInputFocus(ev: FocusEvent): void {
   const el = ev.target as HTMLInputElement | null;
   const saved = String(selected.value?.label ?? '').trim();
   const current = String(el?.value ?? query.value ?? '').trim();
+  const id = String(modelValue.value ?? '').trim();
+  // Combobox may still show the raw id after Browse filled the DisplayName.
+  const staleId = Boolean(id && current === id && saved && saved !== id);
   // Same heuristic as Odoo: input already differs from the saved display → search it.
-  userEdited.value = Boolean(saved && current && current !== saved);
+  userEdited.value = Boolean(saved && current && current !== saved && !staleId);
+  if (staleId) {
+    query.value = saved;
+    if (el) {
+      el.value = saved;
+    }
+  }
   if (!open.value) {
     open.value = true;
   }

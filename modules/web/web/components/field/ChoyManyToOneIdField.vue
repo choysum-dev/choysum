@@ -364,6 +364,29 @@ function selectedOptionFor(val: any): RelationOption | null {
   return { id, label: getDisplayLabel(val) || id, raw: typeof val === 'object' ? val : resolveDisplayItem(val) };
 }
 
+const hydratingIds = new Set<string>();
+const hydrateAttemptedIds = new Set<string>();
+
+/** Table/O2M cells read row values via fieldRefOf; setup watch only sees form-level fieldRef. */
+function ensureHydrated(id: string): void {
+  const key = String(id || '').trim();
+  if (!key || !relationStore.value || typeof relationStore.value.Browse !== 'function') return;
+  const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === key);
+  if (opt?.label) return;
+  if (hydratingIds.has(key) || hydrateAttemptedIds.has(key)) return;
+  hydratingIds.add(key);
+  relationStore.value
+    .Browse(key, ['Id', 'DisplayName'] as any)
+    .then((res: any) => {
+      if (res) upsertOption(res);
+    })
+    .catch(() => {})
+    .finally(() => {
+      hydratingIds.delete(key);
+      hydrateAttemptedIds.add(key);
+    });
+}
+
 // Enhanced display-label resolution.
 function getDisplayLabel(val: any): string {
   if (!val) return '';
@@ -374,6 +397,7 @@ function getDisplayLabel(val: any): string {
     if (id) {
       const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === id);
       if (opt?.label) return opt.label;
+      ensureHydrated(id);
     }
     return '';
   }
@@ -385,7 +409,8 @@ function getDisplayLabel(val: any): string {
     // Prefer a non-empty option label; empty labels must not hide the raw id.
     const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === id);
     if (opt?.label) return opt.label;
-    // Fall back to the raw id and let the watcher hydrate it asynchronously.
+    // Fall back to the raw id and hydrate from the value this cell actually renders.
+    ensureHydrated(id);
     return id;
   }
 
@@ -447,12 +472,10 @@ function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
 }
 
 // Cross-app: load DisplayName via relation store into local options only (do not rewrite draft).
+// Nested O2M cells can mount before useField resolves relationStore; retry when the store appears.
 watch(
-  () => {
-    const val = binding.fieldRef().value;
-    return val;
-  },
-  val => {
+  [() => binding.fieldRef().value, relationStore],
+  ([val]) => {
     if (!relationStore.value || !val) return;
     const id =
       typeof val === 'string'
@@ -471,12 +494,7 @@ watch(
       return;
     }
 
-    relationStore.value
-      .Browse(id, ['Id', 'DisplayName'] as any)
-      .then((res: any) => {
-        if (res) upsertOption(res);
-      })
-      .catch(() => {});
+    ensureHydrated(id);
   },
   { immediate: true }
 );

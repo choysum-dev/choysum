@@ -130,6 +130,33 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     m.unmount();
   });
 
+  test('Browse retries when the relation store appears after mount', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: '人民币', Code: 'CNY' }));
+    const storeRef = ref<any>(undefined);
+    const { binding } = makeBinding({
+      value: 'cur-cny-1',
+      meta: { type: 'ManyToOneId' },
+    });
+    Object.defineProperty(binding, 'relationStore', {
+      configurable: true,
+      enumerable: true,
+      get: () => storeRef.value,
+    });
+
+    const m = mountRef(binding);
+    await flushPromises();
+    expect(Browse.calls.length).toBe(0);
+
+    storeRef.value = { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' };
+    await flushPromises();
+    await nextTick();
+
+    expect(Browse.calls.length).toBe(1);
+    expect(Browse.calls[0]?.[0]).toBe('cur-cny-1');
+    expect(m.text()).toContain('人民币');
+    m.unmount();
+  });
+
   test('id object without DisplayName Browses and fills label via local options', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'US Dollar' }));
     const { binding } = makeBinding({
@@ -298,6 +325,44 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     ss.onDisplayValueKeydown({ Id: 'cur-1' }, { key: 'Tab', preventDefault: () => {} });
     value.value = null;
     await nextTick();
+    m.unmount();
+  });
+
+  test('table cell hydrates DisplayName from fieldRefOf when form fieldRef is empty', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Role' }));
+    const formValue = ref<any>(null);
+    const rowValue = ref<any>('model-role');
+    const { binding } = makeBinding({
+      value: null,
+      prop: 'RecordRules.MetaModelId',
+      relationStore: { Browse, fullModelName: 'meta.MetaModel', storeId: 'meta.MetaModel:1' },
+    });
+    binding.fieldRef = () => formValue as any;
+    binding.fieldRefOf = () => rowValue as any;
+    binding.env = { ...binding.env, isForm: false, fieldPresentation: 'cell' };
+
+    restoreSfc(ChoyFieldBase as any);
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBase',
+      inheritAttrs: false,
+      props: { binding: { type: Object, required: true } },
+      setup(p: any, { slots }: any) {
+        const fieldValue = () => (p.binding as UseField).fieldRefOf({ Id: 'row' } as any);
+        return () =>
+          h('div', { class: 'ob' }, [
+            slots.display?.({ fieldValue, record: { Id: 'row' } }),
+          ]);
+      },
+    });
+
+    const m = mountApp(ChoyManyToOneIdField as any, {
+      props: { binding, renderMode: 'table' },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(Browse.calls.length).toBe(1);
+    expect(Browse.calls[0]?.[0]).toBe('model-role');
+    expect(m.text()).toContain('Role');
     m.unmount();
   });
 

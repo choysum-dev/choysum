@@ -177,6 +177,39 @@ describe('RelationCombobox mount', () => {
     m.unmount();
   });
 
+  test('closed input shows DisplayName after selectedOption label hydrates', async () => {
+    const m = mountApp(RelationCombobox as any, {
+      reactiveProps: true,
+      props: {
+        modelValue: 'm1',
+        selectedOption: { id: 'm1', label: 'm1', raw: { Id: 'm1' } },
+        search: async () => [],
+        searchKey: 'meta.MetaModel',
+        debounce: 0,
+      },
+    });
+    await nextTick();
+    const input = m.q('input') as HTMLInputElement | null;
+    expect(input).toBeTruthy();
+    // Combobox can keep the raw id as the closed display until the label arrives.
+    input!.value = 'm1';
+    const state = m.setupState() as { query?: string } | undefined;
+    state!.query = 'm1';
+
+    m.props.selectedOption = {
+      id: 'm1',
+      label: 'Role',
+      raw: { Id: 'm1', DisplayName: 'Role' },
+    };
+    await nextTick();
+    await flushPromises();
+
+    const shown = String((m.q('input') as HTMLInputElement | null)?.value || input!.placeholder || '');
+    expect(shown).toContain('Role');
+    expect(String(state?.query ?? '')).toBe('Role');
+    m.unmount();
+  });
+
   test('focus with a selected value NameSearches empty string (full page)', async () => {
     const calls: string[] = [];
     const m = mountApp(RelationCombobox as any, {
