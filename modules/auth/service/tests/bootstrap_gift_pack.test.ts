@@ -158,26 +158,31 @@ async function createBareUser(companyId: string): Promise<string> {
   return String((created as any)?.Id || '').trim();
 }
 
-test('auth bootstrap seeds platform FieldDefault/AppSetting/PropertyDefinition logical packs', async () => {
+test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefinition packs', async () => {
   resetRequestContext();
-  const expected: Array<{ name: string; model: string }> = [
-    { name: 'rma_base_user_field_default_logical', model: 'RoleMethodAccess' },
-    { name: 'rfr_base_user_field_default_logical', model: 'RoleFieldRule' },
-    { name: 'rma_sys_admin_field_default_logical', model: 'RoleMethodAccess' },
-    { name: 'rfr_sys_admin_field_default_logical', model: 'RoleFieldRule' },
-    { name: 'rma_sys_admin_app_setting_logical', model: 'RoleMethodAccess' },
-    { name: 'rfr_sys_admin_app_setting_logical', model: 'RoleFieldRule' },
-    { name: 'rma_base_user_property_definition_logical', model: 'RoleMethodAccess' },
-    { name: 'rfr_base_user_property_definition_logical', model: 'RoleFieldRule' },
-    { name: 'rma_sys_admin_property_definition_logical', model: 'RoleMethodAccess' },
-    { name: 'rfr_sys_admin_property_definition_logical', model: 'RoleFieldRule' },
+  const expected: Array<{ module: string; name: string; model: string }> = [
+    { module: 'base', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_base_user_field_default_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rfr_base_user_field_default_write', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rma_sys_admin_field_default_search', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_sys_admin_field_default_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rfr_sys_admin_field_default_write', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rma_sys_admin_app_setting_get', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_sys_admin_app_setting_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rfr_sys_admin_app_setting_write', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rma_base_user_property_definition_search', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_base_user_property_definition_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rma_sys_admin_property_definition_search', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_sys_admin_property_definition_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rfr_sys_admin_property_definition_write', model: 'RoleFieldRule' },
+    { module: 'auth', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
   ];
   await withPermissionGraphBypass(async () => {
-    for (const { name, model } of expected) {
+    for (const { module, name, model } of expected) {
       const rows = await MetaModelData.Search(
         {
           And: [
-            ['Module', '=', 'auth'],
+            ['Module', '=', module],
             ['Name', '=', name],
           ],
         } as any,
@@ -188,6 +193,44 @@ test('auth bootstrap seeds platform FieldDefault/AppSetting/PropertyDefinition l
       expect(String((rows as any)[0].ModelName)).toBe(model);
     }
   });
+});
+
+test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Delete', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          {
+            UserId: { Id: userId } as any,
+            RoleId: { Id: roleId } as any,
+            GrantCompanyId: null as any,
+          } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const allowGet = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.FieldDefault/Get',
+      });
+      const denyDelete = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.FieldDefault/Delete',
+      });
+      return { allowGet, denyDelete };
+    },
+    { merge: false }
+  );
+  expect(out.allowGet?.allowed).toBe(true);
+  expect(out.denyDelete?.allowed).toBe(false);
 });
 
 test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app packs', async () => {
@@ -228,13 +271,28 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
             ['MetaModelId', 'is', null],
             ['MetaApplicationId', 'is', null],
             ['MetaFieldId', 'is', null],
-            ['PermRead', '=', 'allow'],
-            ['PermWrite', '=', 'allow'],
+            ['Op', '=', 'read'],
+            ['Allow', '=', true],
           ],
         } as any,
         { fields: ['Id'], limit: 1 } as any
       );
       expect((sysAdminFr || []).length > 0).toBe(true);
+
+      const sysAdminFrWrite = await RoleFieldRule.Search(
+        {
+          And: [
+            ['RoleId', '=', sysAdminRoleId],
+            ['MetaModelId', 'is', null],
+            ['MetaApplicationId', 'is', null],
+            ['MetaFieldId', 'is', null],
+            ['Op', '=', 'write'],
+            ['Allow', '=', true],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((sysAdminFrWrite || []).length > 0).toBe(true);
 
       const userModelId = await metaModelId('auth', 'User');
       expect(Boolean(userModelId)).toBe(true);
@@ -257,13 +315,26 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
               ['RoleId', '=', roleId],
               ['MetaModelId', '=', userModelId],
               ['MetaFieldId', '=', passwordFieldId],
-              ['PermRead', '=', 'deny'],
-              ['PermWrite', '=', 'deny'],
+              ['Op', '=', 'read'],
+              ['Allow', '=', false],
             ],
           } as any,
           { fields: ['Id'], limit: 1 } as any
         );
         expect((passwordDeny || []).length > 0).toBe(true);
+        const passwordWriteDeny = await RoleFieldRule.Search(
+          {
+            And: [
+              ['RoleId', '=', roleId],
+              ['MetaModelId', '=', userModelId],
+              ['MetaFieldId', '=', passwordFieldId],
+              ['Op', '=', 'write'],
+              ['Allow', '=', false],
+            ],
+          } as any,
+          { fields: ['Id'], limit: 1 } as any
+        );
+        expect((passwordWriteDeny || []).length > 0).toBe(true);
       }
 
       for (const appId of [authAppId, baseAppId, metaAppId]) {
@@ -288,7 +359,8 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
               ['MetaApplicationId', '=', appId],
               ['MetaModelId', 'is', null],
               ['MetaFieldId', 'is', null],
-              ['PermRead', '=', 'allow'],
+              ['Op', '=', 'read'],
+              ['Allow', '=', true],
             ],
           } as any,
           { fields: ['Id'], limit: 1 } as any

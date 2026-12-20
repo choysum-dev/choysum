@@ -11,10 +11,9 @@
         "MetaServiceId": {
           "serviceRef": "audit.RecordEvent/SearchByRecord"
         },
-        "Mode": "allow",
-        "LogicalModelName": null,
         "MetaModelId": null,
-        "MetaApplicationId": null
+        "MetaApplicationId": null,
+        "Allow": true
       }
     },
     {

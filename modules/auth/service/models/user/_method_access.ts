@@ -21,7 +21,6 @@ import {
   sortStrings,
   withPermissionGraphBypass,
 } from './_authz_shared';
-import { logicalMethodsAllow } from '../_logical_model_registry';
 
 const MetaApplication = createServiceByModel<typeof MetaApplicationModel>('meta.MetaApplication');
 const MetaModel = createServiceByModel<typeof MetaModelModel>('meta.MetaModel');
@@ -120,7 +119,6 @@ export async function resolveMethodAccessMeta(
             ['MetaServiceId', '=', irServiceId],
             ['MetaModelId', 'is', null],
             ['MetaApplicationId', 'is', null],
-            ['LogicalModelName', 'is', null],
           ],
         },
         {
@@ -128,7 +126,6 @@ export async function resolveMethodAccessMeta(
             ['MetaServiceId', 'is', null],
             ['MetaModelId', '=', modelId],
             ['MetaApplicationId', 'is', null],
-            ['LogicalModelName', 'is', null],
           ],
         },
         {
@@ -136,27 +133,17 @@ export async function resolveMethodAccessMeta(
             ['MetaServiceId', 'is', null],
             ['MetaModelId', 'is', null],
             ['MetaApplicationId', 'is', null],
-            ['LogicalModelName', '=', modelName],
-          ],
-        },
-        {
-          And: [
-            ['MetaServiceId', 'is', null],
-            ['MetaModelId', 'is', null],
-            ['MetaApplicationId', 'is', null],
-            ['LogicalModelName', 'is', null],
           ],
         },
       ];
 
       if (irApplicationId) {
-        // Insert Application between MetaModel and LogicalModel (index 2).
+        // Insert Application between MetaModel and Global (index 2).
         scopeOr.splice(2, 0, {
           And: [
             ['MetaServiceId', 'is', null],
             ['MetaModelId', 'is', null],
             ['MetaApplicationId', '=', irApplicationId],
-            ['LogicalModelName', 'is', null],
           ],
         });
       }
@@ -175,52 +162,31 @@ export async function resolveMethodAccessMeta(
 
 /**
  * Evaluate explicit RoleMethodAccess rules with deny-wins semantics.
- *
- * LogicalModel rows may include LogicalMethods; callers pass methodLower so
- * method-restricted logical rules only apply when the method matches.
  */
 export async function evaluateRoleMethodAccess(
   roleIds: string[],
-  scopeOr: UntypedQueryCondition[],
-  methodLower?: string
+  scopeOr: UntypedQueryCondition[]
 ): Promise<{ denied: boolean; allowed: boolean; hitRuleIds: string[]; reason: string }> {
   const accessesRaw = await RoleMethodAccess.Search(
     condition({
       And: [['RoleId', 'in', roleIds], { Or: scopeOr }],
     }),
-    { fields: ['Id', 'Mode', 'Source', 'LogicalModelName', 'LogicalMethods'], limit: 5000 }
+    { fields: ['Id', 'Allow', 'Source'], limit: 5000 }
   );
   // UI-Option-A: Source=ui rows are not manual ACL (runtime ui-derived path owns UI→Method).
-  const methodKey = String(methodLower || '')
-    .trim()
-    .toLowerCase();
-  const accesses = (accessesRaw || []).filter(a => {
-    if (String(a.Source || 'manual').toLowerCase() === 'ui') return false;
-    const logicalName = String(a.LogicalModelName || '').trim();
-    if (!logicalName) return true;
-    if (!methodKey) return false;
-    try {
-      return logicalMethodsAllow(a.LogicalMethods, methodKey);
-    } catch {
-      // Malformed LogicalMethods: keep deny (fail closed), drop broken allow.
-      return String(a.Mode || '').toLowerCase() === 'deny';
-    }
-  });
+  const accesses = (accessesRaw || []).filter(a => String(a.Source || 'manual').toLowerCase() !== 'ui');
 
   let allowed = false;
   const allowHitRuleIds: string[] = [];
   for (const a of accesses || []) {
-    const mode = String(a.Mode || '').toLowerCase();
     const ruleId = String(a?.Id ?? '').trim();
-    if (mode === 'deny') {
+    if (a.Allow !== true) {
       // Deny wins: only the deciding deny rule participates in diagnostics.
       const hitRuleIds = ruleId ? [ruleId] : [];
       return { denied: true, allowed: false, hitRuleIds, reason: 'method_access_deny' };
     }
-    if (mode === 'allow') {
-      allowed = true;
-      if (ruleId) allowHitRuleIds.push(ruleId);
-    }
+    allowed = true;
+    if (ruleId) allowHitRuleIds.push(ruleId);
   }
 
   const uniqueHitRuleIds = Array.from(new Set(allowHitRuleIds)).sort();
@@ -248,7 +214,7 @@ export async function loadUiGrantExpansionForRoles(roleIds: string[]): Promise<U
 
   const grants = await RoleUiResource.Search(
     { And: [['RoleId', 'in', ids]] },
-    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Mode'], limit: 100000 }
+    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Allow'], limit: 100000 }
   );
 
   let hasGlobalAllow = false;
@@ -261,12 +227,7 @@ export async function loadUiGrantExpansionForRoles(roleIds: string[]): Promise<U
     Array.from(new Set(modes)).sort((a, b) => a.localeCompare(b)) as Array<'allow' | 'deny'>;
 
   for (const g of grants || []) {
-    const mode =
-      String(g.Mode ?? 'allow')
-        .trim()
-        .toLowerCase() === 'deny'
-        ? 'deny'
-        : 'allow';
+    const mode = g.Allow === false ? 'deny' : 'allow';
     const appID = normalizeScopeRefId(g.MetaApplicationId);
     const uiID = normalizeUiResourceId(g.MetaUiResourceId);
     if (!appID && !uiID) {

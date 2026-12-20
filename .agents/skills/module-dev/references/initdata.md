@@ -11,25 +11,25 @@ adding or moving records in `modules/**/data/**/*.json` or
    `base.Company` → `modules/base/data`).
 2. **Domain-targeted authz** (`RoleRecordRule` / `RoleFieldRule` /
    `RoleMethodAccess` scoped to a **domain model** via `MetaModelId` /
-   `modelRef`, or a **domain-owned** logical name) belongs in that **domain
-   module**. Use `application: "auth"`; `module` / xml_id stay under the
-   applying module (example: `web/data/bootstrap.json` → `web.rrr_…` for
-   `web.UserFilter`).
-3. **Platform roles, global break-glass, and platform LogicalModel default
-   packs** stay in `modules/auth/data`: `base.user` / `sys.admin` / optional
-   `terminology.editor` role shell, global RR/FR/RMA/RUI, auth User/Token/Session
-   packs, and cross-app logical defaults for `FieldDefault` / `AppSetting` (same
-   registry as core’s `registerLogicalModelName`). TranslationTerm editing
-   defaults to **sys.admin** (no global LogicalModel gift pack); platform terms
-   are `core.TranslationTerm`.
+   `modelRef`) belongs in that **domain module**. Use `application: "auth"`;
+   `module` / xml_id stay under the applying module (example:
+   `web/data/bootstrap.json` → `web.rrr_…` for `web.UserFilter`).
+3. **Platform roles, global break-glass, and platform ACL templates** stay
+   with `auth`: `base.user` / `sys.admin` / optional `terminology.editor` role
+   shell, global RR/FR/RMA/RUI, and auth User/Token/Session packs live in
+   `modules/auth/data`. `FieldDefault` / `AppSetting` / `PropertyDefinition`
+   packs are TypeScript templates in auth, expanded onto each host
+   application at install/upgrade late-apply. Mapping xml_id `module` equals
+   the host. TranslationTerm editing defaults to **sys.admin** (no template
+   pack); platform terms are `core.TranslationTerm`.
 4. Rule (2) requires the applying module to install **after** auth: it must
    `depends` on `auth`, and `auth` must **not** depend on it. Modules that auth
    already depends on (`base`, `meta`) cannot own domain authz init data without
-   a cycle — leave those app-level gift packs in auth (or use a future
-   late-apply mechanism).
+   a cycle — leave those app-level gift packs in auth. Platform isomorphic
+   models use the auth template + Go late-apply path instead of host bootstrap.
 5. **Do not** pile new **domain-model** RR/RFR/RMA into `auth/data`. Prefer the
    UserFilter pattern under the domain module’s `data/bootstrap.json`. Platform
-   logical defaults (rule 3) are the exception and belong in auth.
+   isomorphic grants belong in the auth templates, not domain bootstrap.
 
 Do **not** add `web` to domain `depends`. The install/upgrade planner
 auto-includes the web SPA shell when a module declares `entryPoints.web` (opt

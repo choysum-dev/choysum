@@ -91,7 +91,7 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
       MetaServiceId: browseId,
       MetaModelId: null,
       MetaApplicationId: null,
-      Mode: 'allow',
+      Allow: true,
     } as any,
     ['Id'] as any,
   );
@@ -115,39 +115,53 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
   const recordRow = (await RoleRecordRule.Browse(recordId, ['DisplayName'] as any)) as { DisplayName?: string };
   expect(String(recordRow.DisplayName || '')).toContain(roleCode);
 
-  const fieldRule = await RoleFieldRule.Create(
+  await RoleFieldRule.Create(
     {
+
       RoleId: { Id: roleId } as any,
       MetaModelId: null,
       MetaFieldId: null,
       MetaApplicationId: null,
-      LogicalModelName: 'TranslationTerm',
-      PermRead: 'allow',
-      PermWrite: 'deny',
+      Op: 'read',
+      Allow: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const fieldRule = await RoleFieldRule.Create(
+    {
+
+      RoleId: { Id: roleId } as any,
+      MetaModelId: null,
+      MetaFieldId: null,
+      MetaApplicationId: null,
+      Op: 'write',
+      Allow: false,
     } as any,
     ['Id'] as any,
   );
   const fieldRuleId = String((fieldRule as any)?.Id || '').trim();
   const fieldRuleRow = (await RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any)) as { DisplayName?: string };
   expect(String(fieldRuleRow.DisplayName || '')).toContain(roleCode);
-  expect(String(fieldRuleRow.DisplayName || '')).toContain('TranslationTerm');
+  expect(String(fieldRuleRow.DisplayName || '')).toContain('write');
 
   const ui = await RoleUiResource.Create(
     {
       RoleId: { Id: roleId } as any,
       MetaUiResourceId: null,
       MetaApplicationId: null,
-      Mode: 'deny',
+      Allow: false,
     } as any,
     ['Id'] as any,
   );
   const uiId = String((ui as any)?.Id || '').trim();
-  const uiRow = (await RoleUiResource.Browse(uiId, ['DisplayName', 'Mode'] as any)) as {
+  const uiRow = (await RoleUiResource.Browse(uiId, ['DisplayName', 'Allow'] as any)) as {
     DisplayName?: string;
-    Mode?: string;
+    Allow?: boolean;
   };
   expect(String(uiRow.DisplayName || '')).toContain(roleCode);
-  expect(String(uiRow.DisplayName || '')).toContain('deny');
+  expect(uiRow.Allow).toBe(false);
+  // SQLite stores boolean Allow as 0/1; SqlCompute concatenates the stored token.
+  expect(String(uiRow.DisplayName || '')).toMatch(/(?:^| · )(?:false|0)(?: · |$)/);
 });
 
 test('auth chrome DisplayName: Session and Token titles include username segment', async () => {
@@ -214,7 +228,7 @@ test('auth chrome DisplayName: Session and Token titles include username segment
   });
 });
 
-test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () => {
+test('RoleMethodAccess and RoleUiResource reject invalid Allow values', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('mode validation tests require QuickJS request context');
@@ -223,9 +237,9 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
 
   const role = (await Role.Create(
     {
-      Name: uid('ModeRole'),
-      Code: uid('mode_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
-      Description: 'mode validation',
+      Name: uid('AllowRole'),
+      Code: uid('allow_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
+      Description: 'allow validation',
       IsActive: true,
       IsSystem: false,
     } as any,
@@ -241,7 +255,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
         MetaServiceId: null,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'maybe',
+        Allow: 'maybe',
       } as any,
       ['Id'] as any,
     );
@@ -249,7 +263,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
     methodErr = e;
   }
   expect(methodErr).toBeTruthy();
-  expect(String((methodErr as { message?: string }).message || '')).toMatch(/allow or deny/i);
+  expect(String((methodErr as { message?: string }).message || '')).toMatch(/must be a boolean/i);
 
   let uiErr: unknown;
   try {
@@ -258,7 +272,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
         RoleId: { Id: roleId } as any,
         MetaUiResourceId: null,
         MetaApplicationId: null,
-        Mode: 'maybe',
+        Allow: 'maybe',
       } as any,
       ['Id'] as any,
     );
@@ -266,5 +280,5 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
     uiErr = e;
   }
   expect(uiErr).toBeTruthy();
-  expect(String((uiErr as { message?: string }).message || '')).toMatch(/allow' or 'deny'/i);
+  expect(String((uiErr as { message?: string }).message || '')).toMatch(/must be a boolean/i);
 });

@@ -311,6 +311,8 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('kind:field:global');
     expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.Op"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.Allow"]')).not.toBeNull();
     expect(mounted.q('[data-prop="FieldRules.MetaApplicationId"]')).toBeNull();
     expect(mounted.q('[data-prop="FieldRules.MetaModelId"]')).toBeNull();
     expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-condition')).toBe(
@@ -321,6 +323,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('kind:method:global');
     expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses.Allow"]')).not.toBeNull();
     expect(mounted.q('[data-prop="MethodAccesses.MetaApplicationId"]')).toBeNull();
     expect(mounted.q('[data-prop="MethodAccesses.MetaModelId"]')).toBeNull();
     expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-condition')).toBe(
@@ -368,10 +371,11 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
     const fieldDefaults = (mounted.setupState() as { defaultFieldRule?: () => Record<string, unknown> })
       .defaultFieldRule;
     expect(fieldDefaults!()).toEqual({
-      PermRead: 'allow',
-      PermWrite: 'allow',
+      Op: 'read',
+      Allow: true,
       MetaApplicationId: null,
       MetaModelId: 'model-role',
+      MetaFieldId: null,
     });
 
     await clickNode('kind:method:model:model-role');
@@ -393,3 +397,4 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
     else g.__choysumFeCreateModelStore = previous;
   }
 });
+

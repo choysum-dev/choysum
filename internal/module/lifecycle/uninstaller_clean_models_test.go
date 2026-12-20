@@ -377,7 +377,7 @@ func TestModuleUninstallerCleanModelsDeletesRoleUiResourceGrants(t *testing.T) {
 	if err := db.Exec(`CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
 	)`).Error; err != nil {
@@ -387,7 +387,7 @@ func TestModuleUninstallerCleanModelsDeletesRoleUiResourceGrants(t *testing.T) {
 	dropGrantID := xid.New().String()
 	keepGrantID := xid.New().String()
 	if err := db.Exec(
-		`INSERT INTO auth_role_ui_resource (id, role_id, mode, meta_ui_resource_id) VALUES (?, ?, 'allow', ?), (?, ?, 'allow', ?)`,
+		`INSERT INTO auth_role_ui_resource (id, role_id, allow, meta_ui_resource_id) VALUES (?, ?, 1, ?), (?, ?, 1, ?)`,
 		dropGrantID, "role_demo", seed.menuUI.Id.String,
 		keepGrantID, "role_other", keepID,
 	).Error; err != nil {
@@ -429,14 +429,14 @@ func TestModuleUninstallerCleanModelsPropagatesRoleUiResourceGrantDeleteError(t 
 	if err := db.Exec(`CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
 	)`).Error; err != nil {
 		t.Fatalf("create auth_role_ui_resource: %v", err)
 	}
 	if err := db.Exec(
-		`INSERT INTO auth_role_ui_resource (id, role_id, mode, meta_ui_resource_id) VALUES (?, ?, 'allow', ?)`,
+		`INSERT INTO auth_role_ui_resource (id, role_id, allow, meta_ui_resource_id) VALUES (?, ?, 1, ?)`,
 		xid.New().String(), "role_demo", seed.menuUI.Id.String,
 	).Error; err != nil {
 		t.Fatalf("seed role ui grant: %v", err)

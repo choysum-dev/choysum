@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="method-access-form-sheet">
-      <!-- Sheet chrome: Role + Mode identity (cross-role catalog). -->
+      <!-- Sheet chrome: Role + Allow identity (cross-role catalog). -->
       <div data-testid="method-access-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
           <template #title>
@@ -31,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </ChoyCol>
                 <ChoyCol>
-                  <ChoySelectionField :store="store" prop="Mode" />
+                  <ChoyBooleanField :store="store" prop="Allow" />
                 </ChoyCol>
                 <ChoyCol>
                   <ChoySelectionField :store="store" prop="Source" />
@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mt-1 text-foreground/80">
             {{
               _t(
-                'Role is required. Pick exactly one scope: Service, Model, Application, Logical Model (all host apps sharing that short name), or leave all empty for Global. New rows default to Mode=deny; prefer allow for grants. Source is always manual under UI-Option-A.'
+                'Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A.'
               )
             }}
           </p>
@@ -65,12 +65,6 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="MetaServiceId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="LogicalModelName" />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyJsonField :store="store" prop="LogicalMethods" :allow-array="true" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
@@ -96,12 +90,12 @@ import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
-  ChoyJsonField,
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySection,

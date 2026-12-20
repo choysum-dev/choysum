@@ -249,8 +249,6 @@ export function buildServiceModelIndex(
 
 /**
  * Whether an O2M rule row belongs on the current kind leaf.
- * Logical-model-only rows (no Application / Model id) stay visible under Global
- * so they are not dropped from the Form collection view.
  * Service-scoped method rows hang under the service's model leaf when the
  * catalog knows that model; otherwise they stay on Global.
  */
@@ -322,6 +320,10 @@ export function defaultRoleDataRuleRecord(
   if (!leaf) return row;
   row.MetaApplicationId = null;
   row.MetaModelId = null;
+  if (leaf.kind !== 'record') {
+    if (leaf.kind === 'method') row.MetaServiceId = null;
+    if (leaf.kind === 'field') row.MetaFieldId = null;
+  }
   if (leaf.scope === 'application' && leaf.applicationId) {
     row.MetaApplicationId = leaf.applicationId;
   }

@@ -7,162 +7,154 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/role.ts:129
+#: service/models/role.ts:134
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: service/models/role.ts:103
+#: service/models/role.ts:108
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/role.ts:115
+#: service/models/role.ts:120
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr ""
 
-#: service/models/role.ts:76
+#: service/models/role.ts:81
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/role.ts:91
+#: service/models/role.ts:96
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/role.ts:44
+#: service/models/role.ts:49
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role.ts:213
+#: service/models/role.ts:218
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr ""
 
-#: service/models/role.ts:183
+#: service/models/role.ts:188
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr ""
 
-#: service/models/role.ts:164
+#: service/models/role.ts:169
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr ""
 
-#: service/models/role.ts:203
+#: service/models/role.ts:208
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr ""
 
-#: service/models/role.ts:63
+#: service/models/role.ts:68
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/role.ts:165
+#: service/models/role.ts:170
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr ""
 
-#: service/models/role.ts:193
+#: service/models/role.ts:198
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr ""
 
-#: service/models/role.ts:77
+#: service/models/role.ts:82
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr ""
 
-#: service/models/role.ts:116
+#: service/models/role.ts:121
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr ""
 
-#: service/models/role.ts:223
+#: service/models/role.ts:228
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr ""
 
-#: service/models/role.ts:130
+#: service/models/role.ts:135
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr ""
 
-#: service/models/role.ts:148
+#: service/models/role.ts:153
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr ""
 
-#: service/models/role_field_rule.ts:146
-#: service/models/role_field_rule.ts:164
+#: service/models/role_field_rule.ts:155
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_field_rule.ts:69
+#: service/models/role_field_rule.ts:156
+msgctxt "auth.model.RoleFieldRule.fields"
+msgid "Allow grants the operation at this scope; unchecking stores an explicit deny. No row falls through to a broader scope."
+msgstr ""
+
+#: service/models/role_field_rule.ts:80
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_field_rule.ts:147
-#: service/models/role_field_rule.ts:165
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Deny"
-msgstr ""
-
-#: service/models/role_field_rule.ts:32
+#: service/models/role_field_rule.ts:43
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_field_rule.ts:113
+#: service/models/role_field_rule.ts:142
+msgctxt "auth.model.RoleFieldRule.fields"
+msgid "Each row covers one operation. Add a second row when both read and write need an override."
+msgstr ""
+
+#: service/models/role_field_rule.ts:124
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Field"
 msgstr ""
 
-#: service/models/role_field_rule.ts:114
-#: service/models/role_field_rule.ts:70
-#: service/models/role_field_rule.ts:87
+#: service/models/role_field_rule.ts:125
+#: service/models/role_field_rule.ts:81
+#: service/models/role_field_rule.ts:98
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Leave all scopes empty for global; otherwise pick one level (field scope also needs a model)."
 msgstr ""
 
-#: service/models/role_field_rule.ts:132
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Logical Model"
-msgstr ""
-
-#: service/models/role_field_rule.ts:86
+#: service/models/role_field_rule.ts:97
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_field_rule.ts:152
-#: service/models/role_field_rule.ts:170
+#: service/models/role_field_rule.ts:141
 msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Override field visibility or editability; at least one of Read/Write must be set."
+msgid "Operation"
 msgstr ""
 
-#: service/models/role_field_rule.ts:151
+#: service/models/role_field_rule.ts:137
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/role_field_rule.ts:133
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Registered short name covering all installed host applications that inject the same model. Applies to all business fields on that logical model. Mutually exclusive with Application / Model / Field."
-msgstr ""
-
-#: service/models/role_field_rule.ts:55
+#: service/models/role_field_rule.ts:66
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_field_rule.ts:169
+#: service/models/role_field_rule.ts:138
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr ""
@@ -177,87 +169,57 @@ msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:154
+#: service/models/role_method_access.ts:116
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_method_access.ts:160
+#: service/models/role_method_access.ts:117
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Any matching deny overrides allow across scopes; default is deny."
 msgstr ""
 
-#: service/models/role_method_access.ts:70
+#: service/models/role_method_access.ts:68
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_method_access.ts:155
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Deny"
-msgstr ""
-
-#: service/models/role_method_access.ts:32
+#: service/models/role_method_access.ts:31
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_method_access.ts:106
+#: service/models/role_method_access.ts:103
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins."
 msgstr ""
 
-#: service/models/role_method_access.ts:140
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Logical Methods"
-msgstr ""
-
-#: service/models/role_method_access.ts:124
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Logical Model"
-msgstr ""
-
-#: service/models/role_method_access.ts:176
+#: service/models/role_method_access.ts:133
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr ""
 
-#: service/models/role_method_access.ts:159
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Mode"
-msgstr ""
-
-#: service/models/role_method_access.ts:84
+#: service/models/role_method_access.ts:82
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_method_access.ts:141
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Optional method names for logical-model scope (JSON string array). Leave empty to allow or deny all methods on that logical model."
-msgstr ""
-
-#: service/models/role_method_access.ts:125
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service."
-msgstr ""
-
-#: service/models/role_method_access.ts:56
+#: service/models/role_method_access.ts:54
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:105
+#: service/models/role_method_access.ts:102
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/role_method_access.ts:182
+#: service/models/role_method_access.ts:139
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr ""
 
-#: service/models/role_method_access.ts:177
+#: service/models/role_method_access.ts:134
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr ""
@@ -332,42 +294,32 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:67
+#: service/models/role_ui_resource.ts:64
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:75
+#: service/models/role_ui_resource.ts:65
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources; deny hides them even if inherited."
 msgstr ""
 
-#: service/models/role_ui_resource.ts:91
+#: service/models/role_ui_resource.ts:81
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:68
-msgctxt "auth.model.RoleUiResource.fields"
-msgid "Deny"
-msgstr ""
-
-#: service/models/role_ui_resource.ts:34
+#: service/models/role_ui_resource.ts:29
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:74
-msgctxt "auth.model.RoleUiResource.fields"
-msgid "Mode"
-msgstr ""
-
-#: service/models/role_ui_resource.ts:57
+#: service/models/role_ui_resource.ts:52
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:111
+#: service/models/role_ui_resource.ts:101
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr ""
@@ -702,19 +654,35 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/role.ts:452
+#: service/models/role.ts:473
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr ""
 
-#: service/models/role.ts:388
+#: service/models/role.ts:461
+msgctxt "service/models/role"
+msgid "MaterializePlatformAcl is only available during module install or upgrade"
+msgstr ""
+
+#: service/models/role.ts:393
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr ""
 
-#: service/models/role_field_rule.ts:218
+#: service/models/role_field_rule.ts:187
 msgctxt "service/models/role_field_rule"
-msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
+msgid "RoleFieldRule Allow must be a boolean"
+msgstr ""
+
+#: service/models/role_field_rule.ts:170
+msgctxt "service/models/role_field_rule"
+msgid "RoleFieldRule Op must be read or write"
+msgstr ""
+
+#: service/models/role_field_rule.ts:263
+#: service/models/role_field_rule.ts:326
+msgctxt "service/models/role_field_rule"
+msgid "invalid RoleFieldRule: a row already exists for this role, scope, and operation"
 msgstr ""
 
 #: service/models/role_inheritance.ts:18
@@ -722,24 +690,14 @@ msgctxt "service/models/role_inheritance"
 msgid "A role cannot include itself"
 msgstr ""
 
-#: service/models/role_method_access.ts:273
+#: service/models/role_method_access.ts:188
 msgctxt "service/models/role_method_access"
-msgid "Role method access mode must be allow or deny"
+msgid "Role method access Allow must be a boolean"
 msgstr ""
 
-#: service/models/role_method_access.ts:243
-msgctxt "service/models/role_method_access"
-msgid "invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated"
-msgstr ""
-
-#: service/models/role_method_access.ts:230
-msgctxt "service/models/role_method_access"
-msgid "invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope"
-msgstr ""
-
-#: service/models/role_ui_resource.ts:125
+#: service/models/role_ui_resource.ts:119
 msgctxt "service/models/role_ui_resource"
-msgid "invalid RoleUiResource mode: must be 'allow' or 'deny'"
+msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr ""
 
 #: service/models/session.ts:176
@@ -1057,7 +1015,7 @@ msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr ""
 
-#: service/models/user/_field_rule_eval.ts:153
+#: service/models/user/_field_rule_eval.ts:154
 msgctxt "service/models/user/_field_rule_eval"
 msgid "Model does not exist"
 msgstr ""
@@ -2545,12 +2503,12 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:114
+#: web/views/RoleDataRulesField.vue:115
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:120
+#: web/views/RoleDataRulesField.vue:121
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr ""
@@ -2560,19 +2518,19 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:115
-#: web/views/RoleDataRulesField.vue:121
-#: web/views/RoleDataRulesField.vue:152
+#: web/views/RoleDataRulesField.vue:116
+#: web/views/RoleDataRulesField.vue:122
+#: web/views/RoleDataRulesField.vue:153
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:157
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
@@ -2582,7 +2540,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:154
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr ""
@@ -2592,7 +2550,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:153
+#: web/views/RoleDataRulesField.vue:154
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""
@@ -2634,7 +2592,7 @@ msgstr ""
 
 #: web/views/RoleFieldRuleFormView.vue:35
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global."
+msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global."
 msgstr ""
 
 #: web/views/RoleFieldRuleFormView.vue:16
@@ -2642,7 +2600,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleFieldRuleFormView.vue:57
+#: web/views/RoleFieldRuleFormView.vue:54
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "System"
 msgstr ""
@@ -2664,12 +2622,12 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:104
+#: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
 msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
 msgstr ""
 
-#: web/views/RoleFormView.vue:118
+#: web/views/RoleFormView.vue:120
 msgctxt "web/views/RoleFormView"
 msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
 msgstr ""
@@ -2704,39 +2662,39 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:100
+#: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked in this tree"
 msgstr ""
 
-#: web/views/RoleFormView.vue:50
+#: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:80
+#: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules or UI resource grants may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:65
+#: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:60
-#: web/views/RoleFormView.vue:91
+#: web/views/RoleFormView.vue:62
+#: web/views/RoleFormView.vue:93
 msgctxt "web/views/RoleFormView"
 msgid "Open Data rules"
 msgstr ""
 
-#: web/views/RoleFormView.vue:75
-#: web/views/RoleFormView.vue:94
+#: web/views/RoleFormView.vue:77
+#: web/views/RoleFormView.vue:96
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr ""
 
-#: web/views/RoleFormView.vue:44
+#: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr ""
@@ -2761,27 +2719,27 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/RoleFormView.vue:112
+#: web/views/RoleFormView.vue:114
 msgctxt "web/views/RoleFormView"
 msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
 msgstr ""
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
 msgstr ""
 
-#: web/views/RoleFormView.vue:84
+#: web/views/RoleFormView.vue:86
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
 msgstr ""
 
-#: web/views/RoleFormView.vue:54
+#: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
 msgstr ""
 
-#: web/views/RoleFormView.vue:47
+#: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
@@ -2833,7 +2791,7 @@ msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:35
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Role is required. Pick exactly one scope: Service, Model, Application, Logical Model (all host apps sharing that short name), or leave all empty for Global. New rows default to Mode=deny; prefer allow for grants. Source is always manual under UI-Option-A."
+msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
 msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:16
@@ -2841,9 +2799,14 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleMethodAccessFormView.vue:60
+#: web/views/RoleMethodAccessFormView.vue:54
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "System"
+msgstr ""
+
+#: web/views/RoleMethodAccessListView.vue:9
+msgctxt "web/views/RoleMethodAccessListView"
+msgid "All methods"
 msgstr ""
 
 #: web/views/RoleMethodAccessListView.vue:7

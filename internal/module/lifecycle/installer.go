@@ -498,6 +498,9 @@ func (m *moduleInstaller) finalizeInstall(buildResult *module.BuildResult) error
 	if m.module != nil {
 		name = m.module.Name
 	}
+	if err := applyPlatformAclLateApplyFn(m.runtimeScope, installerCompilerExecutor(m), name); err != nil {
+		return err
+	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepFinalize, finalizeStarted)
 
 	return nil

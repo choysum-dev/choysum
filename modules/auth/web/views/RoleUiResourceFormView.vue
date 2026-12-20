@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="ui-resource-form-sheet">
-      <!-- Sheet chrome: Role + Mode identity (cross-role catalog). -->
+      <!-- Sheet chrome: Role + Allow identity (cross-role catalog). -->
       <div data-testid="ui-resource-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
           <template #title>
@@ -31,7 +31,7 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </ChoyCol>
                 <ChoyCol>
-                  <ChoySelectionField :store="store" prop="Mode" />
+                  <ChoyBooleanField :store="store" prop="Allow" />
                 </ChoyCol>
               </ChoyGrid>
             </div>
@@ -84,6 +84,7 @@ import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormSheetHeader,
@@ -92,7 +93,6 @@ import {
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySection,
-  ChoySelectionField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { uiResourceGrantActions } from './role_ui_resource_actions';

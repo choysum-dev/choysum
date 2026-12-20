@@ -11,13 +11,12 @@ type BootstrapRecord = {
   name: string;
   model: string;
   values: {
-    Mode?: string;
+    Allow?: boolean;
     Kind?: string;
     RoleId?: RoleRef;
     MetaServiceId?: ServiceRef;
     MetaModelId?: { modelRef?: string };
     MetaApplicationId?: unknown;
-    LogicalModelName?: string | null;
     Condition?: { And?: unknown[] };
     PermRead?: boolean;
     PermWrite?: boolean;
@@ -52,7 +51,7 @@ function baseUserRmaByService(): Map<string, BootstrapRecord[]> {
  * and could deny-wins over SearchByRecord/Post.
  */
 function isBroaderDeny(row: BootstrapRecord): boolean {
-  if (row.values.Mode !== 'deny') return false;
+  if (row.values.Allow !== false) return false;
   return !String(row.values.MetaServiceId?.serviceRef || '').trim();
 }
 
@@ -63,14 +62,14 @@ function assertAllowDeny(
 ): void {
   for (const service of allow) {
     const rows = byService.get(service) || [];
-    expect(rows.some(r => r.values.Mode === 'allow')).toBe(true);
+    expect(rows.some(r => r.values.Allow === true)).toBe(true);
     // Deny-wins: an allow coexisting with deny would still block the client path.
-    expect(rows.every(r => r.values.Mode !== 'deny')).toBe(true);
+    expect(rows.every(r => r.values.Allow !== false)).toBe(true);
   }
   for (const service of deny) {
     const rows = byService.get(service) || [];
-    expect(rows.some(r => r.values.Mode === 'deny')).toBe(true);
-    expect(rows.every(r => r.values.Mode !== 'allow')).toBe(true);
+    expect(rows.some(r => r.values.Allow === false)).toBe(true);
+    expect(rows.every(r => r.values.Allow !== true)).toBe(true);
   }
 }
 
@@ -253,7 +252,7 @@ test('message bootstrap ChannelMember read RR is self UserId; roster uses ListCh
   // Self-only RR cannot express co-member roster; ListChannelMembers enforces membership server-side.
   expect(memberRead?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });
   const byService = baseUserRmaByService();
-  expect(byService.get('message.ChannelMember/ListChannelMembers')?.some(r => r.values.Mode === 'allow')).toBe(
+  expect(byService.get('message.ChannelMember/ListChannelMembers')?.some(r => r.values.Allow === true)).toBe(
     true
   );
 });

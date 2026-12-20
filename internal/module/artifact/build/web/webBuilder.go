@@ -93,7 +93,7 @@ type roleCodeRow struct {
 type roleUiResourceGrantRow struct {
 	meta.BaseModel
 	RoleId            sql.NullString `gorm:"type:char(20);not null;uniqueIndex:uidx_auth_role_ui_resource_role_resource;index"`
-	Mode              string         `gorm:"type:varchar(16);not null;default:allow;index"`
+	Allow             bool           `gorm:"type:boolean;not null;default:true;index"`
 	MetaApplicationId sql.NullString `gorm:"type:char(20);index"`
 	MetaUiResourceId  sql.NullString `gorm:"type:char(20);uniqueIndex:uidx_auth_role_ui_resource_role_resource;index"`
 }
@@ -2251,7 +2251,7 @@ func collectUiResourceDefaultRoleRows(
 
 			rows = append(rows, roleUiResourceGrantRow{
 				RoleId:           sql.NullString{String: roleID, Valid: true},
-				Mode:             "allow",
+				Allow:            true,
 				MetaUiResourceId: sql.NullString{String: resource.Id.String, Valid: true},
 			})
 		}
@@ -2322,7 +2322,7 @@ func (b *WebModuleBuilder) persistUiResourceDefaultRoles(uiResources []*meta.UiR
 			Select("role_id").
 			Where("role_id IN ?", roleIDs).
 			Where("deleted_at IS NULL").
-			Where("mode = ?", "allow").
+			Where("allow = ?", true).
 			Where("meta_ui_resource_id IS NULL").
 			Where("meta_application_id IS NULL").
 			Find(&globalRows); result.Error != nil {
@@ -2384,7 +2384,7 @@ func (b *WebModuleBuilder) persistUiResourceDefaultRoles(uiResources []*meta.UiR
 		})
 	} else {
 		// Without the unique index, ON CONFLICT is unavailable — skip live pairs
-		// so re-seeding does not duplicate grants (including conflicting modes).
+		// so re-seeding does not duplicate grants (including conflicting allows).
 		grantRows, err = filterNewUiResourceDefaultRoleRowsFn(session, grantRows)
 		if err != nil {
 			return err

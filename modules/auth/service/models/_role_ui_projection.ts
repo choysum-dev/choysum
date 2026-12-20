@@ -3,7 +3,7 @@
 
 import { normalizeRefId, normalizeRefIdList } from '@/core/service/utils/normalization';
 import type { Insertable } from '@/core/service/api/input';
-import RoleUiResource, { type RoleUiResourceMode } from './role_ui_resource';
+import RoleUiResource from './role_ui_resource';
 
 /**
  * Role rows passed into AccessUiResourceIds hydration.
@@ -16,19 +16,20 @@ export type RoleAccessUiIdsRow = {
 
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
 
+function isAllowTrue(v: unknown): boolean {
+  return v !== false;
+}
+
 function isAllowResourceScope(row: unknown): boolean {
   const rec = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
-  const mode = String(rec.Mode ?? 'allow')
-    .trim()
-    .toLowerCase();
   const uiResourceId = normalizeRefId(rec.MetaUiResourceId);
   const appId = normalizeRefId(rec.MetaApplicationId);
-  return mode === 'allow' && !!uiResourceId && appId == null;
+  return isAllowTrue(rec.Allow) && !!uiResourceId && appId == null;
 }
 
 function makeAllowResourceEntries(ids: string[]): Array<Partial<RoleUiResource>> {
   return ids.map(id => ({
-    Mode: 'allow',
+    Allow: true,
     MetaApplicationId: null,
     MetaUiResourceId: id,
   }));
@@ -47,19 +48,14 @@ async function loadUiResourcesForRole(roleId: string): Promise<Array<Partial<Rol
     {
       And: [['RoleId', '=', roleId]],
     },
-    { fields: ['Id', 'Mode', 'MetaApplicationId', 'MetaUiResourceId'] }
+    { fields: ['Id', 'Allow', 'MetaApplicationId', 'MetaUiResourceId'] }
   );
 
   return (rows || []).map(row => {
     const rec = row as unknown as Record<string, unknown>;
-    const modeRaw = String(rec.Mode ?? 'allow')
-      .trim()
-      .toLowerCase();
-    // Only 'allow' is an allow grant; deny and unsupported values stay non-allow so sync can recreate.
-    const mode: RoleUiResourceMode = modeRaw === 'allow' ? 'allow' : 'deny';
     return {
       Id: normalizeRefId(rec.Id) ?? undefined,
-      Mode: mode,
+      Allow: rec.Allow !== false,
       MetaApplicationId: normalizeRefId(rec.MetaApplicationId) ?? null,
       MetaUiResourceId: normalizeRefId(rec.MetaUiResourceId) ?? null,
     };
@@ -134,7 +130,7 @@ export async function syncAllowResourceGrants(roleId: string, accessIds: string[
     .filter(resourceId => !existingByResource.has(resourceId))
     .map(resourceId => ({
       RoleId: { Id: roleId },
-      Mode: 'allow',
+      Allow: true,
       MetaApplicationId: null,
       MetaUiResourceId: resourceId,
     }));
@@ -152,7 +148,7 @@ async function buildAccessMap(roleIds: string[]): Promise<Map<string, string[]>>
     {
       And: [['RoleId', 'in', roleIds]],
     },
-    { fields: ['RoleId', 'Mode', 'MetaApplicationId', 'MetaUiResourceId'], limit: Math.max(1000, roleIds.length * 200) }
+    { fields: ['RoleId', 'Allow', 'MetaApplicationId', 'MetaUiResourceId'], limit: Math.max(1000, roleIds.length * 200) }
   );
 
   const map = new Map<string, Set<string>>();

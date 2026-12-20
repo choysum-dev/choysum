@@ -682,9 +682,13 @@ test('RoleFormView keeps deferred-tab collections on Browse before those panes m
     const paths = exportFieldSelection(storeId);
     expect(paths).toContain('RecordRules.Kind');
     expect(paths).toContain('FieldRules.MetaFieldId');
+    expect(paths).toContain('FieldRules.Op');
+    expect(paths).toContain('FieldRules.Allow');
     expect(paths).toContain('MethodAccesses.MetaServiceId');
+    expect(paths).toContain('MethodAccesses.Allow');
     expect(paths).toContain('AccessUiResourceIds');
     expect(paths).toContain('UiResources.MetaUiResourceId');
+    expect(paths).toContain('UiResources.Allow');
 
     mounted.unmount();
     mounted = null;

@@ -8,7 +8,6 @@ import { raiseDomainError } from '@/core/service/error';
 import { withRecordRuleAndFieldRuleBypass } from '../repository/authz';
 import BaseModel from './model';
 import type { ModelCtor, RowOf } from './types';
-import { registerLogicalModelName } from './logical_model_registry';
 import type {
   Insertable,
   Updateable,
@@ -689,6 +688,3 @@ export default class TranslationTermBaseModel extends BaseModel {
 function hostApplication(ctor: ModelCtor): string {
   return String(storeMeta(ctor as ModelCtor<TranslationTermBaseModel>)?.application || '').trim();
 }
-
-// LogicalModel ACL eligibility (auth RoleMethodAccess / RoleFieldRule).
-registerLogicalModelName('TranslationTerm');

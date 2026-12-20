@@ -17,7 +17,6 @@ import { resolveEffectiveFieldDefaults } from './field_default_resolve';
 import { resolveModelConstructor } from './model_registry';
 import type { ModelCtor, RowOf } from './types';
 import type { Insertable, QueryCondition, Updateable } from '../repository/types';
-import { registerLogicalModelName } from './logical_model_registry';
 import { resolveChoysum } from '../../runtime/choysum_runtime';
 
 /** Align Odoo: False→global; True→current; id→specific. */
@@ -470,6 +469,3 @@ export function __resetFieldDefaultUniqueIndexTablesForTest(): void {
 export function __invalidateFieldDefaultMemoForTest(application: string, modelShort: string): void {
   invalidateFieldDefaultMemo(application, modelShort);
 }
-
-// LogicalModel ACL eligibility (auth RoleMethodAccess / RoleFieldRule).
-registerLogicalModelName('FieldDefault');

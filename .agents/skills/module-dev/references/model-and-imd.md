@@ -273,7 +273,7 @@ Conventions:
 - Messages use the module service translator (`_t` / `_lt`); do not hardcode user-facing English in throw sites when a catalog path exists.
 - Attach `withMetadata` for operators (ids, scope) — never put secrets / password hashes / raw tokens in metadata.
 - Map to `GrpcCode` (or the module’s HTTP status table) consistently with sibling codes; do not invent ad-hoc status integers at throw sites.
-- Role-rule CRUD validators (`Kind` / `Mode` / XOR scope / logical model name) are **user-visible** — use domain errors, not bare `Error`.
+- Role-rule CRUD validators (`Kind` / exclusive Meta scope) are **user-visible** — use domain errors, not bare `Error`.
 
 ### Fixtures and comments
 

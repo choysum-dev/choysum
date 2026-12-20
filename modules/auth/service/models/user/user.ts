@@ -1610,7 +1610,7 @@ export default class User extends MessageThreadModel {
         const accessMeta = await resolveMethodAccessMeta(appName, modelName, methodName);
         if (!accessMeta) return deny('method_meta_not_found', []);
 
-        const accessResult = await evaluateRoleMethodAccess(roleIds, accessMeta.scopeOr, accessMeta.methodLower);
+        const accessResult = await evaluateRoleMethodAccess(roleIds, accessMeta.scopeOr);
 
         if (accessResult.denied) {
           const decision = deny(accessResult.reason, accessResult.hitRuleIds);

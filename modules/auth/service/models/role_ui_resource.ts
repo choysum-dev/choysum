@@ -15,18 +15,13 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import { assertExclusiveScope } from './_rule_scope_helpers';
 
 /**
- * Permission mode for a role-to-UI-resource grant.
- */
-export type RoleUiResourceMode = 'allow' | 'deny';
-
-/**
  * RoleUiResource stores role-level UI permission overrides at global,
  * application, or concrete UI-resource scope.
  */
 @Model('RoleUiResource')
 export default class RoleUiResource extends AuthzMutationModel {
   /**
-   * Chrome title: role · mode · UI resource/app scope ids (ManyToOneId has no .Name path).
+   * Chrome title: role · allow · UI resource/app scope ids (ManyToOneId has no .Name path).
    */
   @Field({
     type: 'varchar',
@@ -40,7 +35,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     return this.$sql.str.concatWs!(
       ' · ',
       this.$sql.field('RoleId.Code'),
-      this.$sql.field('Mode'),
+      this.$sql.field('Allow'),
       this.$sql.field('MetaUiResourceId'),
       this.$sql.field('MetaApplicationId')
     );
@@ -59,24 +54,19 @@ export default class RoleUiResource extends AuthzMutationModel {
   RoleId: Role;
 
   /**
-   * Whether the matching UI scope is allowed or denied.
+   * Whether the matching UI scope is allowed (`true`) or explicitly denied (`false`).
    */
   @Field({
-    type: 'selection',
-    selection: [
-      { value: 'allow', label: _lt('Allow', { scope: 'auth.model.RoleUiResource.fields' }) },
-      { value: 'deny', label: _lt('Deny', { scope: 'auth.model.RoleUiResource.fields' }) },
-    ],
-    default: () => 'allow',
-    size: 16,
+    type: 'boolean',
+    default: () => true,
     index: true,
     tracking: true,
-    string: _lt('Mode', { scope: 'auth.model.RoleUiResource.fields' }),
+    string: _lt('Allow', { scope: 'auth.model.RoleUiResource.fields' }),
     help: _lt('Allow shows UI resources; deny hides them even if inherited.', {
       scope: 'auth.model.RoleUiResource.fields',
     }),
   })
-  Mode: RoleUiResourceMode;
+  Allow: boolean;
 
   /**
    * Application-level scope. Mutually exclusive with MetaUiResourceId.
@@ -113,37 +103,41 @@ export default class RoleUiResource extends AuthzMutationModel {
   MetaUiResourceId: string | null;
 
   /**
-   * Normalize the permission mode and reject unsupported values.
+   * Normalize Allow and reject unsupported values. Missing create values default to allow.
    */
-  private static _normalizeMode(v: unknown): RoleUiResourceMode {
-    const mode = String(v ?? 'allow')
+  private static _normalizeAllow(v: unknown): boolean {
+    if (v == null) return true;
+    if (v === true || v === false) return v;
+    if (v === 1 || v === 0) return Boolean(v);
+    const s = String(v)
       .trim()
       .toLowerCase();
-    if (mode === 'allow' || mode === 'deny') return mode;
+    if (s === 'true' || s === '1') return true;
+    if (s === 'false' || s === '0') return false;
     throw newAuthError({
       code: AuthErrCode.VALIDATION_FAILED,
-      message: _t("invalid RoleUiResource mode: must be 'allow' or 'deny'", {
+      message: _t('invalid RoleUiResource Allow: must be a boolean', {
         scope: 'service/models/role_ui_resource',
       }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
 
   /**
-   * Normalize and validate the Mode field for create and update operations.
+   * Normalize and validate the Allow field for create and update operations.
    */
-  private static _validateMode(values: Record<string, unknown>, mode: 'create' | 'update'): void {
-    const touchesMode = Object.prototype.hasOwnProperty.call(values, 'Mode');
-    if (!touchesMode && mode !== 'create') return;
+  private static _validateAllow(values: Record<string, unknown>, mode: 'create' | 'update'): void {
+    const touchesAllow = Object.prototype.hasOwnProperty.call(values, 'Allow');
+    if (!touchesAllow && mode !== 'create') return;
 
-    values.Mode = this._normalizeMode(values.Mode);
+    values.Allow = this._normalizeAllow(values.Allow);
   }
 
   /**
-   * Run scope and mode validation before mutating RoleUiResource rows.
+   * Run scope and allow validation before mutating RoleUiResource rows.
    */
   private static _prepareValues(values: Record<string, unknown>, mode: 'create' | 'update'): void {
     assertExclusiveScope(values, mode, 'ui');
-    this._validateMode(values, mode);
+    this._validateAllow(values, mode);
   }
 
   /**
@@ -171,7 +165,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     await this.UpdateById(
       id,
       {
-        Mode: this._normalizeMode(values.Mode),
+        Allow: this._normalizeAllow(values.Allow),
         MetaApplicationId: (values.MetaApplicationId as string | null | undefined) ?? null,
         DeletedAt: null,
       } as any,

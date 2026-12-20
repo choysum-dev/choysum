@@ -14,7 +14,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
-    <ChoySelectionField prop="Mode" :store="store" />
+    <ChoyBooleanField prop="Allow" :store="store" />
     <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" :empty-display="_t('Global')" />
     <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" :empty-display="_t('Global')" />
   </ChoyListView>
@@ -26,10 +26,10 @@ import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyListView,
   ChoyManyToOneIdField,
   ChoySearchView,
-  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';

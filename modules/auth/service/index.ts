@@ -6,3 +6,4 @@ export * from './mixins';
 export * from './error';
 
 import './hook/post_upgrade';
+import './platform_acl_materializer';

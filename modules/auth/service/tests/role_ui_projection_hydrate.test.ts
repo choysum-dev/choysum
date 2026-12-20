@@ -10,25 +10,25 @@ test('hydrateAccessUiResourceIds maps allow MetaUiResourceId grants into AccessU
     (RoleUiResource as any).Search = async () => [
       {
         RoleId: 'role_1',
-        Mode: 'allow',
+        Allow: true,
         MetaApplicationId: null,
         MetaUiResourceId: 'res_allow',
       },
       {
         RoleId: 'role_1',
-        Mode: 'deny',
+        Allow: false,
         MetaApplicationId: null,
         MetaUiResourceId: 'res_deny',
       },
       {
         RoleId: 'role_1',
-        Mode: 'allow',
+        Allow: true,
         MetaApplicationId: 'app_1',
         MetaUiResourceId: null,
       },
       {
         RoleId: 'role_2',
-        Mode: 'allow',
+        Allow: true,
         MetaApplicationId: null,
         MetaUiResourceId: 'res_other',
       },

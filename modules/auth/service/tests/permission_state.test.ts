@@ -238,7 +238,7 @@ async function createUiResource(input: {
   });
 }
 
-async function createRoleUiResourceGrant(input: { roleId: string; resourceId: string; Mode?: 'allow' | 'deny' }): Promise<void> {
+async function createRoleUiResourceGrant(input: { roleId: string; resourceId: string; Allow?: boolean }): Promise<void> {
   const uiResourceId = await withPermissionGraphBypass(async () => {
     const rows = await MetaUiResource.Search(
       {
@@ -255,13 +255,13 @@ async function createRoleUiResourceGrant(input: { roleId: string; resourceId: st
       RoleId: { Id: input.roleId } as any,
       MetaApplicationId: null,
       MetaUiResourceId: uiResourceId,
-      Mode: input.Mode ?? 'allow',
+      Allow: input.Allow ?? true,
     } as any,
     ['Id'] as any
   );
 }
 
-async function createRoleUiGrant(input: { roleId: string; resourceId?: string; irApplicationId?: string | null; Mode?: 'allow' | 'deny' }): Promise<void> {
+async function createRoleUiGrant(input: { roleId: string; resourceId?: string; irApplicationId?: string | null; Allow?: boolean }): Promise<void> {
   let uiResourceId: string | null = null;
   if (input.resourceId) {
     uiResourceId =
@@ -282,7 +282,7 @@ async function createRoleUiGrant(input: { roleId: string; resourceId?: string; i
       RoleId: { Id: input.roleId } as any,
       MetaApplicationId: input.irApplicationId ?? null,
       MetaUiResourceId: uiResourceId,
-      Mode: input.Mode ?? 'allow',
+      Allow: input.Allow ?? true,
     } as any,
     ['Id'] as any
   );
@@ -477,11 +477,11 @@ test('PermissionState: rpc allow/deny emits method keys only on mixed service', 
 
       // allow browse, deny logout (same service => mixed)
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Mode: 'deny' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
         ['Id'] as any
       );
 
@@ -525,7 +525,7 @@ test('PermissionState: model wildcard allow emits service wildcard', async () =>
       const modelId = await resolveModelId('meta', 'MetaModel');
 
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: modelId, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: modelId, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -556,7 +556,7 @@ test('PermissionState: application wildcard allow emits service wildcard', async
 
       const metaAppId = await resolveApplicationId('meta');
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: metaAppId, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: metaAppId, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -587,14 +587,14 @@ test('PermissionState: global wildcard deny suppresses allow output (deny-wins U
 
       // deny everything
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Mode: 'deny' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
         ['Id'] as any
       );
 
       // add a narrower allow; should not surface in output for a denied service
       const metaAppId = await resolveApplicationId('meta');
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: metaAppId, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: metaAppId, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -762,7 +762,7 @@ test('PermissionState: maps UI resources from requires and backfills menu parent
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -809,7 +809,7 @@ test('PermissionState: emits UI wildcard when role has global wildcard allow', a
           MetaServiceId: null,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -1031,8 +1031,8 @@ test('PermissionState: explicit action allow + route deny must not project route
         actionResourceId: 'auth.action.explicit_action_deny_edit',
       });
 
-      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.action.explicit_action_deny_edit', Mode: 'allow' });
-      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.explicit_action_deny_page', Mode: 'deny' });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.action.explicit_action_deny_edit', Allow: true });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.explicit_action_deny_page', Allow: false });
 
       disableAllowlist();
       const ps = await User.GetPermissionState();
@@ -1097,14 +1097,14 @@ test('PermissionState: Method deny brakes explicit ACTION even when UI grants it
         actionResourceId: 'auth.action.method_deny_edit',
       });
 
-      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.action.method_deny_edit', Mode: 'allow' });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.action.method_deny_edit', Allow: true });
       await RoleMethodAccess.Create(
         {
           RoleId: { Id: r.id } as any,
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'deny',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -1162,7 +1162,7 @@ test('PermissionState: Method deny prevents ACTION wildcard under global UI allo
           RoleId: { Id: r.id } as any,
           MetaApplicationId: null as any,
           MetaUiResourceId: null as any,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -1172,7 +1172,7 @@ test('PermissionState: Method deny prevents ACTION wildcard under global UI allo
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'deny',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -1348,7 +1348,7 @@ test('PermissionState: explicit ui deny removes resource from whitelist', async 
         requires: ['rpc:/auth.User/DefinitelyMissingMethod'],
       });
 
-      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.deny_target', Mode: 'deny' });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.deny_target', Allow: false });
 
       disableAllowlist();
       const ps = await User.GetPermissionState();
@@ -1393,8 +1393,8 @@ test('PermissionState: explicit ui deny blocks wildcard materialization', async 
         requires: ['rpc:/auth.User/DefinitelyMissingMethod'],
       });
 
-      await createRoleUiGrant({ roleId: r.id, Mode: 'allow' });
-      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.deny_hidden', Mode: 'deny' });
+      await createRoleUiGrant({ roleId: r.id, Allow: true });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.deny_hidden', Allow: false });
 
       disableAllowlist();
       const ps = await User.GetPermissionState();

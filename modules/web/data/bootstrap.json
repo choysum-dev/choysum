@@ -13,8 +13,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Search"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -30,8 +29,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Browse"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -47,8 +45,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Count"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -64,8 +61,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Create"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -81,8 +77,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Update"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -98,8 +93,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/UpdateById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -115,8 +109,7 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Delete"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -132,12 +125,11 @@
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/DeleteById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_web_user_filter_rw",
+      "name": "rfr_base_user_web_user_filter_rw__read",
       "application": "auth",
       "model": "RoleFieldRule",
       "values": {
@@ -149,9 +141,25 @@
           "modelRef": "web.UserFilter"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_base_user_web_user_filter_rw__write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "web.UserFilter"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
       }
     },
     {
@@ -261,8 +269,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Search"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -278,8 +285,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Browse"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -295,8 +301,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Count"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -312,8 +317,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Create"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -329,8 +333,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Update"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -346,8 +349,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/UpdateById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -363,8 +365,7 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Delete"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
@@ -380,12 +381,11 @@
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/DeleteById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_web_export_template_rw",
+      "name": "rfr_base_user_web_export_template_rw__read",
       "application": "auth",
       "model": "RoleFieldRule",
       "values": {
@@ -397,9 +397,25 @@
           "modelRef": "web.ExportTemplate"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_base_user_web_export_template_rw__write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_base_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "web.ExportTemplate"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
       }
     },
     {

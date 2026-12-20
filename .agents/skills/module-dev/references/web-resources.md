@@ -371,8 +371,8 @@ sandbox / partner way — do not invent a parallel settings app.
 | Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
 | Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
 
-Initdata for LogicalModel defaults / cross-app packs stays under the ownership
-rules in [initdata](./initdata.md) (often auth for platform logical packs).
+Initdata for platform isomorphic packs stays under the ownership rules in
+[initdata](./initdata.md) (auth templates + install/upgrade late-apply).
 
 ## Copy, import, export (UI)
 

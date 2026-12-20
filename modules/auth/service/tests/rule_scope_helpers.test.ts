@@ -21,32 +21,26 @@ function expectValidationFailed(fn: () => void, messageIncludes?: string | RegEx
   }
 }
 
-test('rule scope helpers: method accepts service/model/application/logical/global shapes', () => {
-  const service = { MetaServiceId: 'svc1', MetaModelId: null, MetaApplicationId: null, LogicalModelName: null };
+test('rule scope helpers: method accepts service/model/application/global shapes', () => {
+  const service = { MetaServiceId: 'svc1', MetaModelId: null, MetaApplicationId: null };
   assertExclusiveScope(service, 'create', 'method');
   expect(service.MetaServiceId).toBe('svc1');
   expect(service.MetaModelId).toBe(null);
   expect(service.MetaApplicationId).toBe(null);
-  expect(service.LogicalModelName).toBe(null);
 
-  const model = { MetaServiceId: null, MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null };
+  const model = { MetaServiceId: null, MetaModelId: 'm1', MetaApplicationId: null };
   assertExclusiveScope(model, 'create', 'method');
   expect(model.MetaModelId).toBe('m1');
 
-  const app = { MetaServiceId: null, MetaModelId: null, MetaApplicationId: 'a1', LogicalModelName: null };
+  const app = { MetaServiceId: null, MetaModelId: null, MetaApplicationId: 'a1' };
   assertExclusiveScope(app, 'create', 'method');
   expect(app.MetaApplicationId).toBe('a1');
 
-  const logical = { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: 'TranslationTerm' };
-  assertExclusiveScope(logical, 'create', 'method');
-  expect(logical.LogicalModelName).toBe('TranslationTerm');
-
-  const global = { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: null };
+  const global = { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null };
   assertExclusiveScope(global, 'create', 'method');
   expect(global.MetaServiceId).toBe(null);
   expect(global.MetaModelId).toBe(null);
   expect(global.MetaApplicationId).toBe(null);
-  expect(global.LogicalModelName).toBe(null);
 });
 
 test('rule scope helpers: record accepts model/application/global shapes', () => {
@@ -65,30 +59,24 @@ test('rule scope helpers: record accepts model/application/global shapes', () =>
   expect(global.MetaApplicationId).toBe(null);
 });
 
-test('rule scope helpers: field accepts field/model/application/logical/global shapes', () => {
-  const field = { MetaFieldId: 'f1', MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null };
+test('rule scope helpers: field accepts field/model/application/global shapes', () => {
+  const field = { MetaFieldId: 'f1', MetaModelId: 'm1', MetaApplicationId: null };
   assertExclusiveScope(field, 'create', 'field');
   expect(field.MetaFieldId).toBe('f1');
   expect(field.MetaModelId).toBe('m1');
   expect(field.MetaApplicationId).toBe(null);
-  expect(field.LogicalModelName).toBe(null);
 
-  const model = { MetaFieldId: null, MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null };
+  const model = { MetaFieldId: null, MetaModelId: 'm1', MetaApplicationId: null };
   assertExclusiveScope(model, 'create', 'field');
   expect(model.MetaModelId).toBe('m1');
 
-  const app = { MetaFieldId: null, MetaModelId: null, MetaApplicationId: 'a1', LogicalModelName: null };
+  const app = { MetaFieldId: null, MetaModelId: null, MetaApplicationId: 'a1' };
   assertExclusiveScope(app, 'create', 'field');
   expect(app.MetaApplicationId).toBe('a1');
 
-  const logical = { MetaFieldId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: 'AppSetting' };
-  assertExclusiveScope(logical, 'create', 'field');
-  expect(logical.LogicalModelName).toBe('AppSetting');
-
-  const global = { MetaFieldId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: null };
+  const global = { MetaFieldId: null, MetaModelId: null, MetaApplicationId: null };
   assertExclusiveScope(global, 'create', 'field');
   expect(global.MetaFieldId).toBe(null);
-  expect(global.LogicalModelName).toBe(null);
 });
 
 test('rule scope helpers: ui accepts resource/application/global shapes', () => {
@@ -110,20 +98,11 @@ test('rule scope helpers: mixed scope throws VALIDATION_FAILED', () => {
   expectValidationFailed(
     () =>
       assertExclusiveScope(
-        { MetaServiceId: 's1', MetaModelId: 'm1', MetaApplicationId: null, LogicalModelName: null },
+        { MetaServiceId: 's1', MetaModelId: 'm1', MetaApplicationId: null },
         'create',
         'method'
       ),
     'invalid RoleMethodAccess scope'
-  );
-  expectValidationFailed(
-    () =>
-      assertExclusiveScope(
-        { MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, LogicalModelName: 'Partner' },
-        'create',
-        'method'
-      ),
-    /not a registered logical model/
   );
   expectValidationFailed(
     () => assertExclusiveScope({ MetaModelId: 'm1', MetaApplicationId: 'a1' }, 'create', 'record'),
@@ -132,7 +111,7 @@ test('rule scope helpers: mixed scope throws VALIDATION_FAILED', () => {
   expectValidationFailed(
     () =>
       assertExclusiveScope(
-        { MetaFieldId: 'f1', MetaModelId: null, MetaApplicationId: null, LogicalModelName: null },
+        { MetaFieldId: 'f1', MetaModelId: null, MetaApplicationId: null },
         'create',
         'field'
       ),
@@ -147,7 +126,7 @@ test('rule scope helpers: mixed scope throws VALIDATION_FAILED', () => {
 test('rule scope helpers: update missing sibling fields throws VALIDATION_FAILED', () => {
   expectValidationFailed(
     () => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'method'),
-    'must provide MetaServiceId/MetaModelId/MetaApplicationId/LogicalModelName together'
+    'must provide MetaServiceId/MetaModelId/MetaApplicationId together'
   );
   expectValidationFailed(
     () => assertExclusiveScope({ MetaModelId: 'm1' }, 'update', 'record'),
@@ -155,7 +134,7 @@ test('rule scope helpers: update missing sibling fields throws VALIDATION_FAILED
   );
   expectValidationFailed(
     () => assertExclusiveScope({ MetaFieldId: 'f1' }, 'update', 'field'),
-    'must provide MetaFieldId/MetaModelId/MetaApplicationId/LogicalModelName together'
+    'must provide MetaFieldId/MetaModelId/MetaApplicationId together'
   );
   expectValidationFailed(
     () => assertExclusiveScope({ MetaUiResourceId: 'u1' }, 'update', 'ui'),
@@ -169,7 +148,6 @@ test('rule scope helpers: field empty create normalizes to global', () => {
   expect(values.MetaFieldId).toBe(null);
   expect(values.MetaModelId).toBe(null);
   expect(values.MetaApplicationId).toBe(null);
-  expect(values.LogicalModelName).toBe(null);
 });
 
 test('rule scope helpers: method/record/ui empty create is a no-op', () => {
@@ -199,24 +177,22 @@ test('rule scope helpers: normalizes object/string refs and blank strings', () =
     MetaServiceId: { Id: 'svc-x' },
     MetaModelId: null,
     MetaApplicationId: undefined,
-    LogicalModelName: null,
   };
   assertExclusiveScope(method, 'create', 'method');
   expect(method.MetaServiceId).toBe('svc-x');
   expect(method.MetaModelId).toBe(null);
   expect(method.MetaApplicationId).toBe(null);
-  expect(method.LogicalModelName).toBe(null);
 });
 
 test('rule scope helpers: update without scope keys is a no-op', () => {
-  const values: Record<string, any> = { Mode: 'allow' };
+  const values: Record<string, any> = { Allow: true };
   assertExclusiveScope(values, 'update', 'method');
-  expect(values.Mode).toBe('allow');
+  expect(values.Allow).toBe(true);
   expect(Object.prototype.hasOwnProperty.call(values, 'MetaServiceId')).toBe(false);
 
-  const fieldOnlyPerm: Record<string, any> = { PermRead: 'allow' };
+  const fieldOnlyPerm: Record<string, any> = { Op: 'read', Allow: true };
   assertExclusiveScope(fieldOnlyPerm, 'update', 'field');
-  expect(fieldOnlyPerm.PermRead).toBe('allow');
+  expect(fieldOnlyPerm.Allow).toBe(true);
   expect(Object.prototype.hasOwnProperty.call(fieldOnlyPerm, 'MetaFieldId')).toBe(false);
 });
 
@@ -234,9 +210,7 @@ test('rule scope helpers: update with all sibling fields succeeds', () => {
     MetaServiceId: null,
     MetaModelId: null,
     MetaApplicationId: 'a1',
-    LogicalModelName: null,
   };
   assertExclusiveScope(method, 'update', 'method');
   expect(method.MetaApplicationId).toBe('a1');
-  expect(method.LogicalModelName).toBe(null);
 });

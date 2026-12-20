@@ -1,157 +1,152 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/role.ts:129
+#: service/models/role.ts:134
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:103
+#: service/models/role.ts:108
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:115
+#: service/models/role.ts:120
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:76
+#: service/models/role.ts:81
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:91
+#: service/models/role.ts:96
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/role.ts:44
+#: service/models/role.ts:49
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:213
+#: service/models/role.ts:218
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:183
+#: service/models/role.ts:188
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr "被以下角色隐含"
 
-#: service/models/role.ts:164
+#: service/models/role.ts:169
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: service/models/role.ts:203
+#: service/models/role.ts:208
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
 
-#: service/models/role.ts:63
+#: service/models/role.ts:68
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:165
+#: service/models/role.ts:170
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr "所含角色的权限会合并进本角色。"
 
-#: service/models/role.ts:193
+#: service/models/role.ts:198
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:77
+#: service/models/role.ts:82
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr "稳定的程序化标识；也用作显示名。"
 
-#: service/models/role.ts:116
+#: service/models/role.ts:121
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr "系统角色由种子数据生成，请勿随意删除。"
 
-#: service/models/role.ts:223
+#: service/models/role.ts:228
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:130
+#: service/models/role.ts:135
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
 
-#: service/models/role.ts:148
+#: service/models/role.ts:153
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
 
-#: service/models/role_field_rule.ts:146 service/models/role_field_rule.ts:164
+#: service/models/role_field_rule.ts:155
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_field_rule.ts:69
+#: service/models/role_field_rule.ts:156
+msgctxt "auth.model.RoleFieldRule.fields"
+msgid "Allow grants the operation at this scope; unchecking stores an explicit deny. No row falls through to a broader scope."
+msgstr "勾选允许表示在此作用域授予该操作；取消勾选表示显式拒绝。没有该行时向下穿透到更宽的作用域。"
+
+#: service/models/role_field_rule.ts:80
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_field_rule.ts:147 service/models/role_field_rule.ts:165
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Deny"
-msgstr "拒绝"
-
-#: service/models/role_field_rule.ts:32
+#: service/models/role_field_rule.ts:43
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_field_rule.ts:113
+#: service/models/role_field_rule.ts:142
+msgctxt "auth.model.RoleFieldRule.fields"
+msgid "Each row covers one operation. Add a second row when both read and write need an override."
+msgstr "每行只覆盖一种操作。读和写都需要覆盖时再添加一行。"
+
+#: service/models/role_field_rule.ts:124
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Field"
 msgstr "字段"
 
-#: service/models/role_field_rule.ts:114 service/models/role_field_rule.ts:70 service/models/role_field_rule.ts:87
+#: service/models/role_field_rule.ts:125 service/models/role_field_rule.ts:81 service/models/role_field_rule.ts:98
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Leave all scopes empty for global; otherwise pick one level (field scope also needs a model)."
 msgstr "全部留空表示全局作用域；否则只选一级（字段级还需指定模型）。"
 
-#: service/models/role_field_rule.ts:132
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Logical Model"
-msgstr "逻辑模型"
-
-#: service/models/role_field_rule.ts:86
+#: service/models/role_field_rule.ts:97
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_field_rule.ts:152 service/models/role_field_rule.ts:170
+#: service/models/role_field_rule.ts:141
 msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Override field visibility or editability; at least one of Read/Write must be set."
-msgstr "覆盖字段可见性或可编辑性；读/写至少设置一项。"
+msgid "Operation"
+msgstr "操作"
 
-#: service/models/role_field_rule.ts:151
+#: service/models/role_field_rule.ts:137
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Read"
 msgstr "读"
 
-#: service/models/role_field_rule.ts:133
-msgctxt "auth.model.RoleFieldRule.fields"
-msgid "Registered short name covering all installed host applications that inject the same model. Applies to all business fields on that logical model. Mutually exclusive with Application / Model / Field."
-msgstr "已注册的短名，覆盖所有注入同一模型的已安装宿主应用；作用于该逻辑模型上的全部业务字段。与应用 / 模型 / 字段互斥。"
-
-#: service/models/role_field_rule.ts:55
+#: service/models/role_field_rule.ts:66
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_field_rule.ts:169
+#: service/models/role_field_rule.ts:138
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr "写"
@@ -166,87 +161,57 @@ msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr "父角色"
 
-#: service/models/role_method_access.ts:154
+#: service/models/role_method_access.ts:116
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_method_access.ts:160
+#: service/models/role_method_access.ts:117
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Any matching deny overrides allow across scopes; default is deny."
 msgstr "任一匹配的拒绝都会覆盖允许（跨作用域）；未设置时默认为拒绝。"
 
-#: service/models/role_method_access.ts:70
+#: service/models/role_method_access.ts:68
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_method_access.ts:155
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Deny"
-msgstr "拒绝"
-
-#: service/models/role_method_access.ts:32
+#: service/models/role_method_access.ts:31
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_method_access.ts:106
+#: service/models/role_method_access.ts:103
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins."
 msgstr "全部留空为全局规则；匹配的作用域按或运算，任一拒绝优先。"
 
-#: service/models/role_method_access.ts:140
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Logical Methods"
-msgstr "逻辑方法"
-
-#: service/models/role_method_access.ts:124
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Logical Model"
-msgstr "逻辑模型"
-
-#: service/models/role_method_access.ts:176
+#: service/models/role_method_access.ts:133
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr "手动"
 
-#: service/models/role_method_access.ts:159
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Mode"
-msgstr "模式"
-
-#: service/models/role_method_access.ts:84
+#: service/models/role_method_access.ts:82
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_method_access.ts:141
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Optional method names for logical-model scope (JSON string array). Leave empty to allow or deny all methods on that logical model."
-msgstr "逻辑模型作用域下的可选方法名（JSON 字符串数组）。留空表示对该逻辑模型的全部方法允许或拒绝。"
-
-#: service/models/role_method_access.ts:125
-msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service."
-msgstr "已注册的短名，覆盖所有注入同一模型的已安装宿主应用（例如 TranslationTerm）。与应用 / 模型 / 服务互斥。"
-
-#: service/models/role_method_access.ts:56
+#: service/models/role_method_access.ts:54
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_method_access.ts:105
+#: service/models/role_method_access.ts:102
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/role_method_access.ts:182
+#: service/models/role_method_access.ts:139
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/models/role_method_access.ts:177
+#: service/models/role_method_access.ts:134
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr "界面（遗留）"
@@ -321,42 +286,32 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr "写"
 
-#: service/models/role_ui_resource.ts:67
+#: service/models/role_ui_resource.ts:64
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_ui_resource.ts:75
+#: service/models/role_ui_resource.ts:65
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources; deny hides them even if inherited."
 msgstr "允许显示 UI 资源；即使资源来自继承，拒绝也会将其隐藏。"
 
-#: service/models/role_ui_resource.ts:91
+#: service/models/role_ui_resource.ts:81
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr "应用范围"
 
-#: service/models/role_ui_resource.ts:68
-msgctxt "auth.model.RoleUiResource.fields"
-msgid "Deny"
-msgstr "拒绝"
-
-#: service/models/role_ui_resource.ts:34
+#: service/models/role_ui_resource.ts:29
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_ui_resource.ts:74
-msgctxt "auth.model.RoleUiResource.fields"
-msgid "Mode"
-msgstr "模式"
-
-#: service/models/role_ui_resource.ts:57
+#: service/models/role_ui_resource.ts:52
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_ui_resource.ts:111
+#: service/models/role_ui_resource.ts:101
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr "界面资源"
@@ -691,45 +646,50 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/role.ts:452
+#: service/models/role.ts:473
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:388
+#: service/models/role.ts:461
+msgctxt "service/models/role"
+msgid "MaterializePlatformAcl is only available during module install or upgrade"
+msgstr "MaterializePlatformAcl 仅在模块安装或升级期间可用"
+
+#: service/models/role.ts:393
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
 
-#: service/models/role_field_rule.ts:218
+#: service/models/role_field_rule.ts:187
 msgctxt "service/models/role_field_rule"
-msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
-msgstr "无效的 RoleFieldRule：至少需要提供 PermRead 或 PermWrite 之一"
+msgid "RoleFieldRule Allow must be a boolean"
+msgstr "RoleFieldRule 的 Allow 必须是布尔值"
+
+#: service/models/role_field_rule.ts:170
+msgctxt "service/models/role_field_rule"
+msgid "RoleFieldRule Op must be read or write"
+msgstr "RoleFieldRule 的 Op 必须是 read 或 write"
+
+#: service/models/role_field_rule.ts:263 service/models/role_field_rule.ts:326
+msgctxt "service/models/role_field_rule"
+msgid "invalid RoleFieldRule: a row already exists for this role, scope, and operation"
+msgstr "无效的 RoleFieldRule：该角色、作用域和操作已存在一行"
 
 #: service/models/role_inheritance.ts:18
 msgctxt "service/models/role_inheritance"
 msgid "A role cannot include itself"
 msgstr "角色不能包含自身"
 
-#: service/models/role_method_access.ts:273
+#: service/models/role_method_access.ts:188
 msgctxt "service/models/role_method_access"
-msgid "Role method access mode must be allow or deny"
-msgstr "角色方法访问模式必须是 allow 或 deny"
+msgid "Role method access Allow must be a boolean"
+msgstr "角色方法访问的 Allow 必须是布尔值"
 
-#: service/models/role_method_access.ts:243
-msgctxt "service/models/role_method_access"
-msgid "invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated"
-msgstr "无效的 RoleMethodAccess：更新 LogicalModelName 时必须提供 LogicalMethods"
-
-#: service/models/role_method_access.ts:230
-msgctxt "service/models/role_method_access"
-msgid "invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope"
-msgstr "无效的 RoleMethodAccess：LogicalMethods 需要逻辑模型作用域"
-
-#: service/models/role_ui_resource.ts:125
+#: service/models/role_ui_resource.ts:119
 msgctxt "service/models/role_ui_resource"
-msgid "invalid RoleUiResource mode: must be 'allow' or 'deny'"
-msgstr "无效的 RoleUiResource 模式：必须是 'allow' 或 'deny'"
+msgid "invalid RoleUiResource Allow: must be a boolean"
+msgstr "无效的 RoleUiResource Allow：必须是布尔值"
 
 #: service/models/session.ts:176
 msgctxt "service/models/session"
@@ -1036,7 +996,7 @@ msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
 
-#: service/models/user/_field_rule_eval.ts:153
+#: service/models/user/_field_rule_eval.ts:154
 msgctxt "service/models/user/_field_rule_eval"
 msgid "Model does not exist"
 msgstr "模型不存在"
@@ -2501,12 +2461,12 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleDataRulesField.vue:114
+#: web/views/RoleDataRulesField.vue:115
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr "全部字段"
 
-#: web/views/RoleDataRulesField.vue:120
+#: web/views/RoleDataRulesField.vue:121
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr "全部方法"
@@ -2516,17 +2476,17 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr "数据规则目录"
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:115 web/views/RoleDataRulesField.vue:121 web/views/RoleDataRulesField.vue:152
+#: web/views/RoleDataRulesField.vue:116 web/views/RoleDataRulesField.vue:122 web/views/RoleDataRulesField.vue:153
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:157
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
@@ -2536,7 +2496,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:154
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
@@ -2546,7 +2506,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:153
+#: web/views/RoleDataRulesField.vue:154
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"
@@ -2574,7 +2534,7 @@ msgstr "删除字段"
 #: web/views/RoleFieldRuleFormView.vue:30
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Details"
-msgstr ""
+msgstr "详情"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
@@ -2588,15 +2548,15 @@ msgstr "字段"
 
 #: web/views/RoleFieldRuleFormView.vue:35
 msgctxt "web/views/RoleFieldRuleFormView"
-msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global."
-msgstr "角色为必填。请恰好选择一个作用域：字段（需含模型）、模型、应用、逻辑模型（该短名下全部宿主应用 / 全部业务字段），或全部留空表示全局。"
+msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global."
+msgstr "角色为必填。请恰好选择一个作用域：字段（需含模型）、模型、应用，或全部留空表示全局。"
 
 #: web/views/RoleFieldRuleFormView.vue:16
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleFieldRuleFormView.vue:57
+#: web/views/RoleFieldRuleFormView.vue:54
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "System"
 msgstr "系统"
@@ -2616,12 +2576,12 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:104
+#: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
 msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
 msgstr "勾选该角色应看到的菜单与动作。在勾选之前，此树不会授予任何菜单或动作可见性。"
 
-#: web/views/RoleFormView.vue:118
+#: web/views/RoleFormView.vue:120
 msgctxt "web/views/RoleFormView"
 msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
 msgstr "点击授权行可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
@@ -2656,37 +2616,37 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: web/views/RoleFormView.vue:100
+#: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked in this tree"
 msgstr "此树尚未勾选任何菜单"
 
-#: web/views/RoleFormView.vue:50
+#: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules may still apply"
 msgstr "尚未勾选菜单；数据规则仍可能生效"
 
-#: web/views/RoleFormView.vue:80
+#: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules or UI resource grants may still apply"
 msgstr "尚未勾选菜单；数据规则或 UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:65
+#: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr "尚未勾选菜单；UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:60 web/views/RoleFormView.vue:91
+#: web/views/RoleFormView.vue:62 web/views/RoleFormView.vue:93
 msgctxt "web/views/RoleFormView"
 msgid "Open Data rules"
 msgstr "打开数据规则"
 
-#: web/views/RoleFormView.vue:75 web/views/RoleFormView.vue:94
+#: web/views/RoleFormView.vue:77 web/views/RoleFormView.vue:96
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
 
-#: web/views/RoleFormView.vue:44
+#: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
@@ -2711,27 +2671,27 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/RoleFormView.vue:112
+#: web/views/RoleFormView.vue:114
 msgctxt "web/views/RoleFormView"
 msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
 msgstr "先选择菜单，再授予该菜单及其路由与动作。授予资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」。全局、应用级或拒绝类 UI 授权请到「授权规则 → UI 资源」。"
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有 UI 资源授权，仍可能授予访问。可打开「授权规则 → UI 资源」查看，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:84
+#: web/views/RoleFormView.vue:86
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有数据规则或 UI 资源授权，仍可能授予访问。可查看这些授权，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:54
+#: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有记录、字段或方法规则，仍可能授予访问。可打开「数据规则」查看，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:47
+#: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr "界面资源访问"
@@ -2769,7 +2729,7 @@ msgstr "删除方法"
 #: web/views/RoleMethodAccessFormView.vue:30
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Details"
-msgstr ""
+msgstr "详情"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -2783,18 +2743,23 @@ msgstr "方法"
 
 #: web/views/RoleMethodAccessFormView.vue:35
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Role is required. Pick exactly one scope: Service, Model, Application, Logical Model (all host apps sharing that short name), or leave all empty for Global. New rows default to Mode=deny; prefer allow for grants. Source is always manual under UI-Option-A."
-msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用、逻辑模型（共享该短名的全部宿主应用），或全部留空表示全局。新建行默认 Mode=deny；授权请优先用 allow。UI-Option-A 下 Source 恒为 manual。"
+msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
+msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用，或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
 
 #: web/views/RoleMethodAccessFormView.vue:16
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleMethodAccessFormView.vue:60
+#: web/views/RoleMethodAccessFormView.vue:54
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "System"
 msgstr "系统"
+
+#: web/views/RoleMethodAccessListView.vue:9
+msgctxt "web/views/RoleMethodAccessListView"
+msgid "All methods"
+msgstr "全部方法"
 
 #: web/views/RoleMethodAccessListView.vue:7 web/views/RoleMethodAccessListView.vue:8
 msgctxt "web/views/RoleMethodAccessListView"
@@ -2839,7 +2804,7 @@ msgstr "删除记录"
 #: web/views/RoleRecordRuleFormView.vue:27
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Details"
-msgstr ""
+msgstr "详情"
 
 #: web/views/role_record_rule_actions.ts:10
 msgctxt "web/views/RoleRecordRuleFormView"
@@ -2939,7 +2904,7 @@ msgstr "删除 UI 资源"
 #: web/views/RoleUiResourceFormView.vue:27
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Details"
-msgstr ""
+msgstr "详情"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
@@ -3333,6 +3298,54 @@ msgstr "未吊销"
 #~ msgid "Name"
 #~ msgstr "名称"
 
+#~ msgctxt "auth.model.RoleFieldRule.fields"
+#~ msgid "Deny"
+#~ msgstr "拒绝"
+
+#~ msgctxt "auth.model.RoleFieldRule.fields"
+#~ msgid "Logical Model"
+#~ msgstr "逻辑模型"
+
+#~ msgctxt "auth.model.RoleFieldRule.fields"
+#~ msgid "Override field visibility or editability; at least one of Read/Write must be set."
+#~ msgstr "覆盖字段可见性或可编辑性；读/写至少设置一项。"
+
+#~ msgctxt "auth.model.RoleFieldRule.fields"
+#~ msgid "Registered short name covering all installed host applications that inject the same model. Applies to all business fields on that logical model. Mutually exclusive with Application / Model / Field."
+#~ msgstr "已注册的短名，覆盖所有注入同一模型的已安装宿主应用；作用于该逻辑模型上的全部业务字段。与应用 / 模型 / 字段互斥。"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Deny"
+#~ msgstr "拒绝"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Logical Methods"
+#~ msgstr "逻辑方法"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Logical Model"
+#~ msgstr "逻辑模型"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Mode"
+#~ msgstr "模式"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Optional method names for logical-model scope (JSON string array). Leave empty to allow or deny all methods on that logical model."
+#~ msgstr "逻辑模型作用域下的可选方法名（JSON 字符串数组）。留空表示对该逻辑模型的全部方法允许或拒绝。"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service."
+#~ msgstr "已注册的短名，覆盖所有注入同一模型的已安装宿主应用（例如 TranslationTerm）。与应用 / 模型 / 服务互斥。"
+
+#~ msgctxt "auth.model.RoleUiResource.fields"
+#~ msgid "Deny"
+#~ msgstr "拒绝"
+
+#~ msgctxt "auth.model.RoleUiResource.fields"
+#~ msgid "Mode"
+#~ msgstr "模式"
+
 #~ msgctxt "auth.model.Token.fields"
 #~ msgid "Shows the token id (JTI), not the bearer secret."
 #~ msgstr "显示令牌 ID（JTI），不是明文密钥。"
@@ -3340,6 +3353,26 @@ msgstr "未吊销"
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Preferences"
 #~ msgstr "偏好设置"
+
+#~ msgctxt "service/models/role_field_rule"
+#~ msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
+#~ msgstr "无效的 RoleFieldRule：至少需要提供 PermRead 或 PermWrite 之一"
+
+#~ msgctxt "service/models/role_method_access"
+#~ msgid "Role method access mode must be allow or deny"
+#~ msgstr "角色方法访问模式必须是 allow 或 deny"
+
+#~ msgctxt "service/models/role_method_access"
+#~ msgid "invalid RoleMethodAccess: LogicalMethods must be provided when LogicalModelName is updated"
+#~ msgstr "无效的 RoleMethodAccess：更新 LogicalModelName 时必须提供 LogicalMethods"
+
+#~ msgctxt "service/models/role_method_access"
+#~ msgid "invalid RoleMethodAccess: LogicalMethods requires LogicalModel scope"
+#~ msgstr "无效的 RoleMethodAccess：LogicalMethods 需要逻辑模型作用域"
+
+#~ msgctxt "service/models/role_ui_resource"
+#~ msgid "invalid RoleUiResource mode: must be 'allow' or 'deny'"
+#~ msgstr "无效的 RoleUiResource 模式：必须是 'allow' 或 'deny'"
 
 #~ msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 #~ msgid "Database handle is not available"
@@ -3762,6 +3795,10 @@ msgstr "未吊销"
 #~ msgstr "默认拒绝下的字段可见性。应用/模型/字段留空表示更宽（全局）作用域。"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Logical models"
+#~ msgstr "逻辑模型"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
 #~ msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色的记录/字段/方法/UI 规则请到「访问控制 → 授权规则」管理，不要在此编辑。应用/模型为空表示全局作用域（全部模型），与「全体用户」适用轴不是同一概念。"
 
@@ -3804,6 +3841,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "Field Rule"
 #~ msgstr "字段规则"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global."
+#~ msgstr "角色为必填。请恰好选择一个作用域：字段（需含模型）、模型、应用、逻辑模型（该短名下全部宿主应用 / 全部业务字段），或全部留空表示全局。"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "System Information"
@@ -4028,6 +4069,14 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "Method Access"
 #~ msgstr "方法访问"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Role is required. Pick exactly one scope: Service, Model, Application, Logical Model (all host apps sharing that short name), or leave all empty for Global. New rows default to Mode=deny; prefer allow for grants. Source is always manual under UI-Option-A."
+#~ msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用、逻辑模型（共享该短名的全部宿主应用），或全部留空表示全局。新建行默认 Mode=deny；授权请优先用 allow。UI-Option-A 下 Source 恒为 manual。"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Role is required. Pick exactly one scope: Service, Model, Application, Logical Model (all host apps sharing that short name), or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
+#~ msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用、逻辑模型（共享该短名的全部宿主应用），或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
 
 #~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "System Information"

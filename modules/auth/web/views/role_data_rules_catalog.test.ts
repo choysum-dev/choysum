@@ -80,7 +80,7 @@ test('parseRoleDataRulesLeaf ignores group nodes', () => {
   });
 });
 
-test('matchesRoleDataRuleRow filters by exclusive scope; logical-model rows stay on Global', () => {
+test('matchesRoleDataRuleRow filters by exclusive scope', () => {
   const globalLeaf = {
     kind: 'field' as const,
     scope: 'global' as const,
@@ -101,7 +101,6 @@ test('matchesRoleDataRuleRow filters by exclusive scope; logical-model rows stay
   };
 
   expect(matchesRoleDataRuleRow({ MetaApplicationId: null, MetaModelId: null }, globalLeaf)).toBe(true);
-  expect(matchesRoleDataRuleRow({ LogicalModelName: 'Partner' }, globalLeaf)).toBe(true);
   expect(matchesRoleDataRuleRow({ MetaApplicationId: 'app-auth' }, globalLeaf)).toBe(false);
   expect(matchesRoleDataRuleRow({ MetaApplicationId: 'app-auth' }, appLeaf)).toBe(true);
   expect(matchesRoleDataRuleRow({ MetaApplicationId: { Id: 'app-auth' } }, appLeaf)).toBe(true);
@@ -207,7 +206,12 @@ test('defaultRoleDataRuleRecord prefills exclusive application or model scope', 
   expect(
     defaultRoleDataRuleRecord(
       { kind: 'method', scope: 'model', applicationId: 'app-auth', modelId: 'model-role' },
-      { Mode: 'allow' },
+      { Allow: true },
     ),
-  ).toEqual({ Mode: 'allow', MetaApplicationId: null, MetaModelId: 'model-role' });
+  ).toEqual({
+    Allow: true,
+    MetaApplicationId: null,
+    MetaModelId: 'model-role',
+    MetaServiceId: null,
+  });
 });

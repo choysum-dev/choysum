@@ -228,7 +228,7 @@ test('P3-1: authz context is request-scoped memoized', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -408,7 +408,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -466,7 +466,7 @@ test('P3-1: same request UserRole.CreateMany invalidates authz context', async (
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -539,7 +539,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
             MetaServiceId: browse.id,
             MetaModelId: null,
             MetaApplicationId: null,
-            Mode: 'allow',
+            Allow: true,
           } as any,
           ['Id'] as any
         );

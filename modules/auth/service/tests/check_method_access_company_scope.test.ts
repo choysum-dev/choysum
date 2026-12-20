@@ -252,7 +252,7 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -311,7 +311,7 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -359,7 +359,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
           MetaServiceId: null,
           MetaModelId: null,
           MetaApplicationId: authAppId,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -394,7 +394,7 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
 
       const authAppId = await resolveApplicationId('auth');
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: authAppId, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: authAppId, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -404,7 +404,7 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
 
       // more specific deny overrides broader allow
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Mode: 'deny' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
         ['Id'] as any
       );
 
@@ -435,7 +435,7 @@ test('P3-2: CheckMethodAccess global wildcard allow grants access across apps', 
       await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
 
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -474,8 +474,8 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
         MetaApplicationId: authAppId,
       });
 
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: authAppId, MetaUiResourceId: null, Mode: 'allow' } as any, ['Id'] as any);
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Mode: 'deny' } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: authAppId, MetaUiResourceId: null, Allow: true } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Allow: false } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -496,8 +496,8 @@ test('P3-2: evaluateUiDerivedMethodDecision marks denied when allow and deny bot
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: 'APP-1', MetaUiResourceId: null, Mode: 'allow' },
-    { MetaApplicationId: null, MetaUiResourceId: 'RES-DENY', Mode: 'deny' },
+    { MetaApplicationId: 'APP-1', MetaUiResourceId: null, Allow: true },
+    { MetaApplicationId: null, MetaUiResourceId: 'RES-DENY', Allow: false },
   ];
 
   (MetaUiResource as any).Search = async () => [
@@ -546,10 +546,10 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       });
 
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Mode: 'deny' } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Allow: false } as any, ['Id'] as any);
 
       disableAllowlist();
       const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
@@ -577,7 +577,7 @@ test('RoleMethodAccess db check: deleted rows bypass scope xor', async () => {
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -631,7 +631,7 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -642,14 +642,14 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
     await RoleMethodAccess.UpdateById(
       id,
       {
-        Mode: 'deny',
+        Allow: false,
       } as any,
       ['Id'] as any
     );
 
     const rows = await RoleMethodAccess.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow'], limit: 1 } as any
     );
 
     expect(rows.length).toBe(1);
@@ -657,8 +657,8 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
     expect(String((rows[0] as any)?.MetaServiceId || '').trim()).toBe(browse.id);
     expect(String((rows[0] as any)?.MetaModelId || '').trim()).toBe('');
     expect(String((rows[0] as any)?.MetaApplicationId || '').trim()).toBe('');
-    // Mode must reflect the update.
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    // Allow must reflect the update.
+    expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
 
@@ -683,24 +683,24 @@ test('RoleMethodAccess coverage: CreateMany and condition Update hit assertExclu
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
       ],
-      ['Id', 'Mode'] as any
+      ['Id', 'Allow'] as any
     );
     expect(many.length).toBe(1);
     const id = String((many[0] as any)?.Id || '').trim();
     expect(id.length > 0).toBe(true);
 
-    await RoleMethodAccess.Update(['Id', '=', id] as any, { Mode: 'deny' } as any, ['Id'] as any);
+    await RoleMethodAccess.Update(['Id', '=', id] as any, { Allow: false } as any, ['Id'] as any);
 
     const rows = await RoleMethodAccess.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow'], limit: 1 } as any
     );
     expect(rows.length).toBe(1);
     expect(String((rows[0] as any)?.MetaServiceId || '').trim()).toBe(browse.id);
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
 
@@ -720,7 +720,7 @@ test('RoleMethodAccess: Create/Update coerce Source=ui to manual (UI-Option-A)',
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
         Source: 'ui',
       } as any,
       ['Id', 'Source'] as any

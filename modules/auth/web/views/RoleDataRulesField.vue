@@ -83,8 +83,8 @@ SPDX-License-Identifier: Apache-2.0
               :readonly="fieldPickerReadonly"
               :condition="[fieldPickerCondition]"
             />
-            <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
-            <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
+            <ChoySelectionField :store="store" prop="FieldRules.Op" />
+            <ChoyBooleanField :store="store" prop="FieldRules.Allow" />
           </ChoyOneToManyField>
         </div>
 
@@ -104,7 +104,7 @@ SPDX-License-Identifier: Apache-2.0
               :readonly="methodPickerReadonly"
               :condition="[methodPickerCondition]"
             />
-            <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
+            <ChoyBooleanField :store="store" prop="MethodAccesses.Allow" />
           </ChoyOneToManyField>
         </div>
       </div>
@@ -369,11 +369,11 @@ function defaultRecordRule(): Record<string, any> {
 }
 
 function defaultFieldRule(): Record<string, any> {
-  return defaultRoleDataRuleRecord(activeLeaf.value, { PermRead: 'allow', PermWrite: 'allow' });
+  return defaultRoleDataRuleRecord(activeLeaf.value, { Op: 'read', Allow: true });
 }
 
 function defaultMethodAccess(): Record<string, any> {
-  return defaultRoleDataRuleRecord(activeLeaf.value, { Mode: 'allow' });
+  return defaultRoleDataRuleRecord(activeLeaf.value, { Allow: true });
 }
 
 /** In edit mode, a concrete service grant drops Application / Model ids. */

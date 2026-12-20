@@ -17,7 +17,12 @@ import RoleFieldRule from './role_field_rule';
 import RoleUiResource from './role_ui_resource';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import type MetaUiResource from '@/meta/service/models/ui_resource';
+import { isInstallModeContext } from '@/core/service/api/authz';
 import { withRecordRuleBypass } from '@/core/service/api/authz_bypass';
+import {
+  materializePlatformAcl,
+  type MaterializePlatformAclReq,
+} from '../platform_acl_materializer';
 import {
   applyAccessWriteTransformOnCreate,
   applyAccessWriteTransformOnUpdate,
@@ -443,6 +448,22 @@ export default class Role extends AuthzMutationModel {
       await hydrateAccessUiResourceIds([row]);
     }
     return row;
+  }
+
+  /**
+   * Install/upgrade late-apply entry: expand platform ACL templates onto host Meta rows.
+   * Callable only under install_mode so interactive sessions cannot rewrite seed grants.
+   */
+  public static async MaterializePlatformAcl(req: MaterializePlatformAclReq = {}): Promise<void> {
+    if (!isInstallModeContext()) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('MaterializePlatformAcl is only available during module install or upgrade', {
+          scope: 'service/models/role',
+        }),
+      }).withGrpcCode(GrpcCode.FailedPrecondition);
+    }
+    await materializePlatformAcl(req);
   }
 }
 

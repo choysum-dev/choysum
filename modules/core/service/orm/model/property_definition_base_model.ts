@@ -6,7 +6,6 @@ import { raiseDomainError } from '@/core/service/error';
 import { _lt } from '@/core/service/i18n_binder';
 import { MetadataStorage } from '../metadata/storage';
 import BaseModel from './model';
-import { registerLogicalModelName } from './logical_model_registry';
 import { assertValidPropertyDefinitionItems } from './properties_types';
 import type { ModelCtor, RowOf } from './types';
 import type { Insertable, Updateable, FieldSelection,
@@ -369,5 +368,3 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     return await super.DeleteById<C>(id, options);
   }
 }
-
-registerLogicalModelName('PropertyDefinition');

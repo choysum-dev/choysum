@@ -19,6 +19,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/persistence/sqliteretry"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
@@ -447,6 +448,13 @@ func (m *moduleUpgrader) finalizeUpgrade(target *meta.Module, fromVersion string
 		m.ctx.reportStepStart(target.Name, moduleStepHook(hooks.PhasePostUpgrade))
 	}
 	if err := m.runUpgradeHookPhase(hooks.PhasePostUpgrade, target, fromVersion, buildResult, reuseExec, "post_upgrade"); err != nil {
+		return err
+	}
+	var jsExec jsexecutor.ScriptExecutor
+	if m.moduleManager != nil {
+		jsExec = m.moduleManager.compilerExecutor
+	}
+	if err := applyPlatformAclLateApplyFn(m.runtimeScope, jsExec, target.Name); err != nil {
 		return err
 	}
 	m.logUpgradeStep(target.Name, moduleStepFinalize, finalizeStarted, "from_version", fromVersion, "to_version", target.Version)

@@ -31,10 +31,10 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </ChoyCol>
                 <ChoyCol>
-                  <ChoySelectionField :store="store" prop="PermRead" />
+                  <ChoySelectionField :store="store" prop="Op" />
                 </ChoyCol>
                 <ChoyCol>
-                  <ChoySelectionField :store="store" prop="PermWrite" />
+                  <ChoyBooleanField :store="store" prop="Allow" />
                 </ChoyCol>
               </ChoyGrid>
             </div>
@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mt-1 text-foreground/80">
             {{
               _t(
-                'Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global.'
+                'Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global.'
               )
             }}
           </p>
@@ -65,9 +65,6 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="MetaFieldId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="LogicalModelName" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
@@ -93,6 +90,7 @@ import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormSheetHeader,

@@ -165,7 +165,7 @@ const cases = [
     model: 'auth.RoleFieldRule',
     sheet: 'field-rule-form-sheet',
     identity: 'field-rule-form-identity',
-    headerProps: ['RoleId', 'PermRead', 'PermWrite'],
+    headerProps: ['RoleId', 'Op', 'Allow'],
   },
   {
     Comp: RoleMethodAccessFormView,
@@ -173,7 +173,7 @@ const cases = [
     model: 'auth.RoleMethodAccess',
     sheet: 'method-access-form-sheet',
     identity: 'method-access-form-identity',
-    headerProps: ['RoleId', 'Mode', 'Source'],
+    headerProps: ['RoleId', 'Allow', 'Source'],
   },
   {
     Comp: RoleUiResourceFormView,
@@ -181,7 +181,7 @@ const cases = [
     model: 'auth.RoleUiResource',
     sheet: 'ui-resource-form-sheet',
     identity: 'ui-resource-form-identity',
-    headerProps: ['RoleId', 'Mode'],
+    headerProps: ['RoleId', 'Allow'],
   },
 ] as const;
 

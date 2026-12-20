@@ -54,7 +54,7 @@ export async function buildUiPermissionProjection(
 
   // 3) Generate ui.routes, ui.menus, and ui.actions from UI grants and RPC requires.
   const uiGrants = await RoleUiResource.Search(['RoleId', 'in', roleIds], {
-    fields: [{ RoleId: ['Id'] }, 'MetaApplicationId', 'MetaUiResourceId', 'Mode'],
+    fields: [{ RoleId: ['Id'] }, 'MetaApplicationId', 'MetaUiResourceId', 'Allow'],
     limit: 50000,
   });
 
@@ -102,11 +102,8 @@ export async function buildUiPermissionProjection(
     const roleId = maybeId(g.RoleId);
     const appId = normalizeScopeRefId(g.MetaApplicationId);
     const resourceId = normalizeUiResourceId(g.MetaUiResourceId);
-    const mode = String(g.Mode ?? 'allow')
-      .trim()
-      .toLowerCase();
+    const mode = g.Allow === false ? 'deny' : 'allow';
     if (!roleId) continue;
-    if (mode !== 'allow' && mode !== 'deny') continue;
 
     if (!appId && !resourceId) {
       scope(roleId)(companyKey => {

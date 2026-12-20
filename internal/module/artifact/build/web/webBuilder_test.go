@@ -3793,8 +3793,8 @@ func TestCollectUiResourceDefaultRoleRows_BuildsDistinctRows(t *testing.T) {
 	pairSet := map[string]bool{}
 	for _, row := range rows {
 		pairSet[row.RoleId.String+"/"+row.MetaUiResourceId.String] = true
-		if strings.TrimSpace(row.Mode) != "allow" {
-			t.Fatalf("expected defaultRoles seed mode allow, got %q", row.Mode)
+		if !row.Allow {
+			t.Fatalf("expected defaultRoles seed allow, got %#v", row.Allow)
 		}
 	}
 
@@ -4518,8 +4518,8 @@ func TestPersistUiResourceDefaultRolesInsertsAndDedupes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, row := range rows {
 		seen[row.RoleId.String+"/"+row.MetaUiResourceId.String] = true
-		if row.Mode != "allow" {
-			t.Fatalf("expected allow mode, got %#v", row)
+		if !row.Allow {
+			t.Fatalf("expected allow grant, got %#v", row)
 		}
 	}
 	for _, key := range []string{"role_admin/ui_1", "role_user/ui_1", "role_user/ui_2"} {
@@ -4546,7 +4546,7 @@ func TestPersistUiResourceDefaultRolesSkipsRolesWithGlobalAllow(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId: sql.NullString{String: "role_admin", Valid: true},
-		Mode:   "allow",
+		Allow:  true,
 	}).Error; err != nil {
 		t.Fatalf("seed global allow failed: %v", err)
 	}
@@ -4609,8 +4609,8 @@ func TestDeleteUiResourceGrantsByIDsRemovesMatchingRows(t *testing.T) {
 	}
 
 	seed := []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_a", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
-		{RoleId: sql.NullString{String: "role_b", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
+		{RoleId: sql.NullString{String: "role_a", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
+		{RoleId: sql.NullString{String: "role_b", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
 	}
 	for i := range seed {
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&seed[i]).Error; err != nil {
@@ -4657,8 +4657,8 @@ func TestPersistModuleUiResourcesRemovesGrantsOnEmptyAndPrune(t *testing.T) {
 		}
 	}
 	for _, grant := range []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_keep", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
-		{RoleId: sql.NullString{String: "role_drop", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
+		{RoleId: sql.NullString{String: "role_keep", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
+		{RoleId: sql.NullString{String: "role_drop", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
 	} {
 		row := grant
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&row).Error; err != nil {
@@ -4712,7 +4712,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairsInBatches(t *testing
 		})
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 			RoleId:           sql.NullString{String: "role_user", Valid: true},
-			Mode:             "allow",
+			Allow:            true,
 			MetaUiResourceId: sql.NullString{String: uiID, Valid: true},
 		}).Error; err != nil {
 			t.Fatalf("seed grant %s: %v", uiID, err)
@@ -4747,7 +4747,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairs(t *testing.T) {
 	}
 	tombstone := roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&tombstone).Error; err != nil {
@@ -4761,7 +4761,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairs(t *testing.T) {
 	}
 	unrelated := roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_other", Valid: true},
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&unrelated).Error; err != nil {
@@ -4804,15 +4804,15 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
 	)`)
 	session := testRuntimeScope.Session()
 
 	empty, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_a", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "   ", Valid: true}},
-		{RoleId: sql.NullString{String: "role_b", Valid: true}, Mode: "allow"},
+		{RoleId: sql.NullString{String: "role_a", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "   ", Valid: true}},
+		{RoleId: sql.NullString{String: "role_b", Valid: true}, Allow: true},
 	})
 	if err != nil {
 		t.Fatalf("empty resource ids: %v", err)
@@ -4822,16 +4822,16 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 	}
 
 	if err := testRuntimeScope.db.Exec(
-		`INSERT INTO auth_role_ui_resource (id, role_id, mode, meta_ui_resource_id) VALUES (?, ?, 'allow', ?)`,
+		`INSERT INTO auth_role_ui_resource (id, role_id, allow, meta_ui_resource_id) VALUES (?, ?, 1, ?)`,
 		"g1", "role_user", "ui_1",
 	).Error; err != nil {
 		t.Fatalf("seed live grant: %v", err)
 	}
 	filtered, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "", Valid: true}},
 	})
 	if err != nil {
 		t.Fatalf("filter live pairs: %v", err)
@@ -4842,7 +4842,7 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 
 	mustExec(t, testRuntimeScope.db, `DROP TABLE auth_role_ui_resource`)
 	if _, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
 	}); err == nil || !strings.Contains(err.Error(), "query existing defaultRoles grants failed") {
 		t.Fatalf("expected query failure after drop, got %v", err)
 	}
@@ -4854,7 +4854,7 @@ func TestPersistUiResourceDefaultRolesFilterErrorWithoutUniqueIndex(t *testing.T
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_application_id TEXT,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
@@ -4888,7 +4888,7 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 		updated_uid TEXT,
 		deleted_uid TEXT,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_application_id TEXT,
 		meta_ui_resource_id TEXT
 	)`)
@@ -4913,7 +4913,7 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 
 	// Re-seed with an existing live grant (deny) must not duplicate or overwrite.
 	if err := testRuntimeScope.db.Exec(
-		`UPDATE auth_role_ui_resource SET mode = 'deny' WHERE role_id = ? AND meta_ui_resource_id = ?`,
+		`UPDATE auth_role_ui_resource SET allow = 0 WHERE role_id = ? AND meta_ui_resource_id = ?`,
 		"role_user", "ui_1",
 	).Error; err != nil {
 		t.Fatalf("flip live grant to deny: %v", err)
@@ -4925,7 +4925,7 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Find(&rows).Error; err != nil {
 		t.Fatalf("query grants after re-persist: %v", err)
 	}
-	if len(rows) != 1 || rows[0].Mode != "deny" {
+	if len(rows) != 1 || rows[0].Allow {
 		t.Fatalf("expected existing live deny grant kept (no duplicate), got %#v", rows)
 	}
 }
@@ -4947,7 +4947,7 @@ func TestDeleteUiResourceGrantsByIDsPropagatesDeleteError(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_a", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed grant: %v", err)
@@ -4978,7 +4978,7 @@ func TestDeleteUiResourceGrantsByIDsPropagatesDeleteError(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_b", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed second grant: %v", err)
@@ -5058,7 +5058,7 @@ func TestPersistUiResourceDefaultRolesSkipsBlankRoleRowsAndEmptyGrants(t *testin
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId: sql.NullString{String: "role_admin", Valid: true},
-		Mode:   "allow",
+		Allow:  true,
 	}).Error; err != nil {
 		t.Fatalf("seed global allow: %v", err)
 	}
@@ -5122,9 +5122,9 @@ func TestPersistUiResourceDefaultRolesSkipsEmptyPairClauses(t *testing.T) {
 		skipRoleIDs map[string]bool,
 	) ([]roleUiResourceGrantRow, error) {
 		return []roleUiResourceGrantRow{
-			{RoleId: sql.NullString{String: "   ", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-			{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "", Valid: true}},
-			{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+			{RoleId: sql.NullString{String: "   ", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+			{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "", Valid: true}},
+			{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
 		}, nil
 	}
 	t.Cleanup(func() { collectUiResourceDefaultRoleRowsFn = prev })
@@ -5161,7 +5161,7 @@ func TestPersistUiResourceDefaultRolesPurgeSoftDeletedError(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed grant: %v", err)

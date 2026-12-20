@@ -13,7 +13,7 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
   const orig = (RoleMethodAccess as any).Search;
 
   try {
-    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_deny', Mode: 'deny' }, { Id: 'ma_allow', Mode: 'allow' }];
+    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_deny', Allow: false }, { Id: 'ma_allow', Allow: true }];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
       denied: true,
       allowed: false,
@@ -23,9 +23,9 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
 
     // Allow rows before deny must not leak into deny diagnostics.
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_allow_first', Mode: 'allow' },
-      { Id: 'ma_deny_wins', Mode: 'deny' },
-      { Id: 'ma_allow_after', Mode: 'allow' },
+      { Id: 'ma_allow_first', Allow: true },
+      { Id: 'ma_deny_wins', Allow: false },
+      { Id: 'ma_allow_after', Allow: true },
     ];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
       denied: true,
@@ -35,19 +35,19 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
     });
 
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_2', Mode: 'allow' },
-      { Id: '', Mode: 'allow' },
-      { Id: 'ma_1', Mode: 'allow' },
-      { Mode: 'other' },
+      { Id: 'ma_2', Allow: true },
+      { Id: '', Allow: true },
+      { Id: 'ma_1', Allow: true },
+      { Id: 'ma_malformed', Allow: 'other' },
     ];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
-      denied: false,
-      allowed: true,
-      hitRuleIds: ['ma_1', 'ma_2'],
-      reason: 'method_access_allow',
+      denied: true,
+      allowed: false,
+      hitRuleIds: ['ma_malformed'],
+      reason: 'method_access_deny',
     });
 
-    (RoleMethodAccess as any).Search = async () => [{ Id: null, Mode: 'allow' }, { Mode: 'deny' }];
+    (RoleMethodAccess as any).Search = async () => [{ Id: null, Allow: true }, { Allow: false }];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
       denied: true,
       allowed: false,
@@ -73,8 +73,8 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
 
     // UI-Option-A: Source=ui rows are ignored by the manual ACL evaluator.
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_ui_only', Mode: 'allow', Source: 'ui' },
-      { Id: 'ma_manual', Mode: 'allow', Source: 'manual' },
+      { Id: 'ma_ui_only', Allow: true, Source: 'ui' },
+      { Id: 'ma_manual', Allow: true, Source: 'manual' },
     ];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
       denied: false,
@@ -83,98 +83,8 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
       reason: 'method_access_allow',
     });
 
-    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_ui_deny', Mode: 'deny', Source: 'ui' }];
+    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_ui_deny', Allow: false, Source: 'ui' }];
     expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
-      denied: false,
-      allowed: false,
-      hitRuleIds: [],
-      reason: 'method_access_no_manual_rule',
-    });
-
-    // LogicalModel + LogicalMethods: only matching methods participate.
-    (RoleMethodAccess as any).Search = async () => [
-      {
-        Id: 'ma_logical_search',
-        Mode: 'allow',
-        Source: 'manual',
-        LogicalModelName: 'TranslationTerm',
-        LogicalMethods: ['Search', 'Browse'],
-      },
-    ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any], 'search')).toEqual({
-      denied: false,
-      allowed: true,
-      hitRuleIds: ['ma_logical_search'],
-      reason: 'method_access_allow',
-    });
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any], 'update')).toEqual({
-      denied: false,
-      allowed: false,
-      hitRuleIds: [],
-      reason: 'method_access_no_manual_rule',
-    });
-
-    // Malformed LogicalMethods: deny kept (fail closed); allow dropped.
-    (RoleMethodAccess as any).Search = async () => [
-      {
-        Id: 'ma_logical_bad_deny',
-        Mode: 'deny',
-        Source: 'manual',
-        LogicalModelName: 'TranslationTerm',
-        LogicalMethods: '{not-json',
-      },
-    ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any], 'search')).toEqual({
-      denied: true,
-      allowed: false,
-      hitRuleIds: ['ma_logical_bad_deny'],
-      reason: 'method_access_deny',
-    });
-
-    (RoleMethodAccess as any).Search = async () => [
-      {
-        Id: 'ma_logical_bad_allow',
-        Mode: 'allow',
-        Source: 'manual',
-        LogicalModelName: 'TranslationTerm',
-        LogicalMethods: '{not-json',
-      },
-    ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any], 'search')).toEqual({
-      denied: false,
-      allowed: false,
-      hitRuleIds: [],
-      reason: 'method_access_no_manual_rule',
-    });
-
-    // Malformed + empty Mode: catch path uses Mode || '' (not deny → drop).
-    (RoleMethodAccess as any).Search = async () => [
-      {
-        Id: 'ma_logical_bad_empty_mode',
-        Mode: null,
-        Source: 'manual',
-        LogicalModelName: 'TranslationTerm',
-        LogicalMethods: '{not-json',
-      },
-    ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any], 'search')).toEqual({
-      denied: false,
-      allowed: false,
-      hitRuleIds: [],
-      reason: 'method_access_no_manual_rule',
-    });
-
-    // Logical row without methodLower is filtered out.
-    (RoleMethodAccess as any).Search = async () => [
-      {
-        Id: 'ma_logical_no_method',
-        Mode: 'allow',
-        Source: 'manual',
-        LogicalModelName: 'TranslationTerm',
-        LogicalMethods: null,
-      },
-    ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['LogicalModelName', '=', 'TranslationTerm']] as any])).toEqual({
       denied: false,
       allowed: false,
       hitRuleIds: [],
@@ -198,8 +108,8 @@ test('evaluateUiDerivedMethodDecision returns reason and hitRuleIds', async () =
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: null, MetaUiResourceId: null, Mode: 'allow' },
-    { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-ALLOW', Mode: 'allow' },
+    { MetaApplicationId: null, MetaUiResourceId: null, Allow: true },
+    { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-ALLOW', Allow: true },
   ];
   (MetaUiResource as any).Search = async () => [
     {
