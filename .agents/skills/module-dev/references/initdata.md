@@ -14,22 +14,26 @@ adding or moving records in `modules/**/data/**/*.json` or
    `modelRef`) belongs in that **domain module**. Use `application: "auth"`;
    `module` / xml_id stay under the applying module (example:
    `web/data/bootstrap.json` → `web.rrr_…` for `web.UserFilter`).
-3. **Platform roles, global break-glass, and platform ACL templates** stay
+3. **Platform roles, global break-glass, and platform ACL policy** stay
    with `auth`: `base.user` / `sys.admin` / optional `terminology.editor` role
    shell, global RR/FR/RMA/RUI, and auth User/Token/Session packs live in
-   `modules/auth/data`. `FieldDefault` / `AppSetting` / `PropertyDefinition`
-   packs are TypeScript templates in auth, expanded onto each host
-   application at install/upgrade late-apply. Mapping xml_id `module` equals
-   the host. TranslationTerm editing defaults to **sys.admin** (no template
-   pack); platform terms are `core.TranslationTerm`.
+   `modules/auth/data`. Core catalogs the per-app platform model names;
+   auth keeps grant policy in `modules/auth/data/platform_acl.json`
+   (`role × model × action × Allow`) for `FieldDefault` / `AppSetting` /
+   `PropertyDefinition`. That pack is **not** listed in `choysum.data`.
+   After `applyInitdata` in the install/upgrade commit, Go expands the pack
+   onto each host application through the existing install_mode ORM path.
+   Mapping xml_id `module` equals the host. TranslationTerm editing defaults
+   to **sys.admin** (no grant pack); platform terms are `core.TranslationTerm`.
 4. Rule (2) requires the applying module to install **after** auth: it must
    `depends` on `auth`, and `auth` must **not** depend on it. Modules that auth
    already depends on (`base`, `meta`) cannot own domain authz init data without
    a cycle — leave those app-level gift packs in auth. Platform isomorphic
-   models use the auth template + Go late-apply path instead of host bootstrap.
+   models use the core catalog + auth grant policy + Go initdata expansion
+   instead of host bootstrap.
 5. **Do not** pile new **domain-model** RR/RFR/RMA into `auth/data`. Prefer the
    UserFilter pattern under the domain module’s `data/bootstrap.json`. Platform
-   isomorphic grants belong in the auth templates, not domain bootstrap.
+   isomorphic grants belong in the auth grant policy, not domain bootstrap.
 
 Do **not** add `web` to domain `depends`. The install/upgrade planner
 auto-includes the web SPA shell when a module declares `entryPoints.web` (opt

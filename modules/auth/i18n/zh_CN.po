@@ -1,92 +1,92 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/role.ts:134
+#: service/models/role.ts:129
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:108
+#: service/models/role.ts:103
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:120
+#: service/models/role.ts:115
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:81
+#: service/models/role.ts:76
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:96
+#: service/models/role.ts:91
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/role.ts:49
+#: service/models/role.ts:44
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:218
+#: service/models/role.ts:213
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:188
+#: service/models/role.ts:183
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr "被以下角色隐含"
 
-#: service/models/role.ts:169
+#: service/models/role.ts:164
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: service/models/role.ts:208
+#: service/models/role.ts:203
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
 
-#: service/models/role.ts:68
+#: service/models/role.ts:63
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:170
+#: service/models/role.ts:165
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr "所含角色的权限会合并进本角色。"
 
-#: service/models/role.ts:198
+#: service/models/role.ts:193
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:82
+#: service/models/role.ts:77
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr "稳定的程序化标识；也用作显示名。"
 
-#: service/models/role.ts:121
+#: service/models/role.ts:116
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr "系统角色由种子数据生成，请勿随意删除。"
 
-#: service/models/role.ts:228
+#: service/models/role.ts:223
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:135
+#: service/models/role.ts:130
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
 
-#: service/models/role.ts:153
+#: service/models/role.ts:148
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
@@ -646,17 +646,12 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/role.ts:473
+#: service/models/role.ts:452
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:461
-msgctxt "service/models/role"
-msgid "MaterializePlatformAcl is only available during module install or upgrade"
-msgstr "MaterializePlatformAcl 仅在模块安装或升级期间可用"
-
-#: service/models/role.ts:393
+#: service/models/role.ts:388
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
@@ -3353,6 +3348,14 @@ msgstr "未吊销"
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Preferences"
 #~ msgstr "偏好设置"
+
+#~ msgctxt "service/hook/platform_acl_lifecycle"
+#~ msgid "Platform ACL materialize is only available during module install or upgrade"
+#~ msgstr "平台 ACL 物化仅在模块安装或升级期间可用"
+
+#~ msgctxt "service/models/role"
+#~ msgid "MaterializePlatformAcl is only available during module install or upgrade"
+#~ msgstr "MaterializePlatformAcl 仅在模块安装或升级期间可用"
 
 #~ msgctxt "service/models/role_field_rule"
 #~ msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"

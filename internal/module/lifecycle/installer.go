@@ -379,6 +379,9 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	if err := applyInitdata(applyCtx, m.runtimeScope, m.module, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerCompilerExecutor(m)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", m.module.Name, err)
 	}
+	if err := expandPlatformAclFn(m.runtimeScope, installerCompilerExecutor(m), m.module); err != nil {
+		return nil, xfmt.Errorf("error expanding platform ACL for module %s: %w", m.module.Name, err)
+	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepData, dataStarted)
 
 	saveStarted := time.Now()
@@ -497,9 +500,6 @@ func (m *moduleInstaller) finalizeInstall(buildResult *module.BuildResult) error
 	name := ""
 	if m.module != nil {
 		name = m.module.Name
-	}
-	if err := applyPlatformAclLateApplyFn(m.runtimeScope, installerCompilerExecutor(m), name); err != nil {
-		return err
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepFinalize, finalizeStarted)
 

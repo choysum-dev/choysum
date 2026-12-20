@@ -7,92 +7,92 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/role.ts:134
+#: service/models/role.ts:129
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: service/models/role.ts:108
+#: service/models/role.ts:103
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/role.ts:120
+#: service/models/role.ts:115
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr ""
 
-#: service/models/role.ts:81
+#: service/models/role.ts:76
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/role.ts:96
+#: service/models/role.ts:91
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/role.ts:49
+#: service/models/role.ts:44
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role.ts:218
+#: service/models/role.ts:213
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr ""
 
-#: service/models/role.ts:188
+#: service/models/role.ts:183
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr ""
 
-#: service/models/role.ts:169
+#: service/models/role.ts:164
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr ""
 
-#: service/models/role.ts:208
+#: service/models/role.ts:203
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr ""
 
-#: service/models/role.ts:68
+#: service/models/role.ts:63
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/role.ts:170
+#: service/models/role.ts:165
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr ""
 
-#: service/models/role.ts:198
+#: service/models/role.ts:193
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr ""
 
-#: service/models/role.ts:82
+#: service/models/role.ts:77
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr ""
 
-#: service/models/role.ts:121
+#: service/models/role.ts:116
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr ""
 
-#: service/models/role.ts:228
+#: service/models/role.ts:223
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr ""
 
-#: service/models/role.ts:135
+#: service/models/role.ts:130
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr ""
 
-#: service/models/role.ts:153
+#: service/models/role.ts:148
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr ""
@@ -654,17 +654,12 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/role.ts:473
+#: service/models/role.ts:452
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr ""
 
-#: service/models/role.ts:461
-msgctxt "service/models/role"
-msgid "MaterializePlatformAcl is only available during module install or upgrade"
-msgstr ""
-
-#: service/models/role.ts:393
+#: service/models/role.ts:388
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr ""

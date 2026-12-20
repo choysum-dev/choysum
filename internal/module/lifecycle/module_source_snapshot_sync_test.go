@@ -23,6 +23,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	statepkg "github.com/choysum-dev/choysum/pkg/state"
@@ -965,8 +966,15 @@ func TestModuleManagerInstallRunsAppStageCallbacks(t *testing.T) {
 	}
 }
 
+func skipPlatformAclExpandInTest(t *testing.T) {
+	t.Helper()
+	prev := expandPlatformAclFn
+	expandPlatformAclFn = func(scope.Scope, jsexecutor.ScriptExecutor, *meta.Module) error { return nil }
+	t.Cleanup(func() { expandPlatformAclFn = prev })
+}
+
 func TestModuleManagerInstallPhaseEndRunsForTouchedModule(t *testing.T) {
-	t.Parallel()
+	skipPlatformAclExpandInTest(t)
 	modulesPath := t.TempDir()
 	distPath := filepath.Join(t.TempDir(), "dist")
 	tmpPath := filepath.Join(t.TempDir(), "tmp")
@@ -1218,7 +1226,7 @@ func TestModuleManagerUpgradePropagatesGeneratedAPIRootError(t *testing.T) {
 }
 
 func TestModuleManagerUpgradeRunsAppStageCallbacks(t *testing.T) {
-	t.Parallel()
+	skipPlatformAclExpandInTest(t)
 	modulesPath := t.TempDir()
 	distPath := filepath.Join(t.TempDir(), "dist")
 	tmpPath := filepath.Join(t.TempDir(), "tmp")
@@ -1283,7 +1291,7 @@ func TestModuleManagerUpgradeRunsAppStageCallbacks(t *testing.T) {
 }
 
 func TestModuleManagerUpgradeRefreshModuleIndexError(t *testing.T) {
-	t.Parallel()
+	skipPlatformAclExpandInTest(t)
 	modulesPath := t.TempDir()
 	distPath := filepath.Join(t.TempDir(), "dist")
 	tmpPath := filepath.Join(t.TempDir(), "tmp")

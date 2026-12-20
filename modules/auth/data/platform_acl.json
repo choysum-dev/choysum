@@ -1,0 +1,75 @@
+{
+  "roles": [
+    { "xmlId": "auth.role_base_user", "key": "base_user" },
+    { "xmlId": "auth.role_sys_admin", "key": "sys_admin" }
+  ],
+  "fields": [
+    { "role": "base_user", "model": "FieldDefault", "op": "read", "allow": true },
+    { "role": "base_user", "model": "FieldDefault", "op": "write", "allow": true },
+    { "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true },
+    { "role": "sys_admin", "model": "FieldDefault", "op": "read", "allow": true },
+    { "role": "sys_admin", "model": "FieldDefault", "op": "write", "allow": true },
+    { "role": "sys_admin", "model": "AppSetting", "op": "read", "allow": true },
+    { "role": "sys_admin", "model": "AppSetting", "op": "write", "allow": true },
+    { "role": "sys_admin", "model": "PropertyDefinition", "op": "read", "allow": true },
+    { "role": "sys_admin", "model": "PropertyDefinition", "op": "write", "allow": true }
+  ],
+  "methods": [
+    { "role": "base_user", "model": "FieldDefault", "methods": ["Get", "Set"], "allow": true },
+    { "role": "base_user", "model": "PropertyDefinition", "methods": ["Search", "Browse", "Count"], "allow": true },
+    {
+      "role": "sys_admin",
+      "model": "FieldDefault",
+      "methods": [
+        "Create",
+        "CreateMany",
+        "Update",
+        "UpdateById",
+        "Delete",
+        "DeleteById",
+        "Restore",
+        "RestoreById",
+        "Search",
+        "Browse",
+        "Count"
+      ],
+      "allow": true
+    },
+    {
+      "role": "sys_admin",
+      "model": "AppSetting",
+      "methods": [
+        "Get",
+        "Set",
+        "Search",
+        "Browse",
+        "Count",
+        "Create",
+        "CreateMany",
+        "Update",
+        "UpdateById",
+        "Delete",
+        "DeleteById"
+      ],
+      "allow": true
+    },
+    {
+      "role": "sys_admin",
+      "model": "PropertyDefinition",
+      "methods": [
+        "Create",
+        "CreateMany",
+        "Update",
+        "UpdateById",
+        "Delete",
+        "DeleteById",
+        "Restore",
+        "RestoreById",
+        "Search",
+        "Browse",
+        "Count"
+      ],
+      "allow": true
+    }
+  ]
+}

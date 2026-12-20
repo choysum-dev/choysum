@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -96,6 +97,39 @@ func TestSpecs_BuiltinsRegistered(t *testing.T) {
 	}
 	if specs[1].EnsureServiceEntry || specs[2].EnsureServiceEntry || specs[3].EnsureServiceEntry {
 		t.Fatal("FieldDefault/AppSetting/PropertyDefinition must leave EnsureServiceEntry false")
+	}
+}
+
+func TestDefaultSpecsMatchCorePlatformModelCatalog(t *testing.T) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller")
+	}
+	root := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "..", ".."))
+	raw, err := os.ReadFile(filepath.Join(root, "modules", "core", "service", "api", "platform_models.ts"))
+	if err != nil {
+		t.Fatalf("read core catalog: %v", err)
+	}
+	src := string(raw)
+	start := strings.Index(src, "PLATFORM_APP_MODEL_NAMES")
+	if start < 0 {
+		t.Fatal("PLATFORM_APP_MODEL_NAMES missing from core catalog")
+	}
+	block := src[start:]
+	end := strings.Index(block, "] as const")
+	if end < 0 {
+		t.Fatal("core catalog array terminator missing")
+	}
+	block = block[:end]
+	specs := Specs()
+	for _, spec := range specs {
+		needle := "'" + spec.ModelName + "'"
+		if !strings.Contains(block, needle) {
+			t.Fatalf("core catalog missing %s", spec.ModelName)
+		}
+	}
+	if strings.Count(block, "'") != len(specs)*2 {
+		t.Fatalf("core catalog name count drifted from DefaultSpecs: %q", block)
 	}
 }
 

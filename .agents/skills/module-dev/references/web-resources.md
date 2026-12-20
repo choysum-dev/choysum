@@ -372,7 +372,7 @@ sandbox / partner way — do not invent a parallel settings app.
 | Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
 
 Initdata for platform isomorphic packs stays under the ownership rules in
-[initdata](./initdata.md) (auth templates + install/upgrade late-apply).
+[initdata](./initdata.md) (auth `platform_acl.json` + install/upgrade commit expansion).
 
 ## Copy, import, export (UI)
 

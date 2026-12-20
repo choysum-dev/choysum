@@ -19,7 +19,6 @@ import (
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/persistence/sqliteretry"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
-	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
@@ -403,6 +402,9 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	if err := applyInitdata(applyCtx, m.runtimeScope, target, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerCompilerExecutor(installer)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", target.Name, err)
 	}
+	if err := expandPlatformAclFn(m.runtimeScope, installerCompilerExecutor(installer), target); err != nil {
+		return nil, xfmt.Errorf("error expanding platform ACL for module %s: %w", target.Name, err)
+	}
 	m.logUpgradeStep(target.Name, moduleStepData, dataApplyStarted, "from_version", fromVersion, "to_version", target.Version)
 
 	persistModuleStarted := time.Now()
@@ -448,13 +450,6 @@ func (m *moduleUpgrader) finalizeUpgrade(target *meta.Module, fromVersion string
 		m.ctx.reportStepStart(target.Name, moduleStepHook(hooks.PhasePostUpgrade))
 	}
 	if err := m.runUpgradeHookPhase(hooks.PhasePostUpgrade, target, fromVersion, buildResult, reuseExec, "post_upgrade"); err != nil {
-		return err
-	}
-	var jsExec jsexecutor.ScriptExecutor
-	if m.moduleManager != nil {
-		jsExec = m.moduleManager.compilerExecutor
-	}
-	if err := applyPlatformAclLateApplyFn(m.runtimeScope, jsExec, target.Name); err != nil {
 		return err
 	}
 	m.logUpgradeStep(target.Name, moduleStepFinalize, finalizeStarted, "from_version", fromVersion, "to_version", target.Version)
