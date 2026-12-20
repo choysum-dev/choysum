@@ -521,67 +521,82 @@ msgctxt "web/components/field/ChoyIntField"
 msgid "Range %s ~ %s"
 msgstr "范围 %s ~ %s"
 
-#: web/components/field/ChoyJsonField.vue:157 web/components/field/ChoyJsonField.vue:188
+#: web/components/field/ChoyJsonField.vue:179 web/components/field/ChoyJsonField.vue:210
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Arrays are not allowed"
 msgstr "不允许数组"
 
-#: web/components/field/ChoyJsonField.vue:185 web/components/field/ChoyJsonField.vue:268 web/components/field/ChoyJsonField.vue:296
+#: web/components/field/ChoyJsonField.vue:575
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/components/field/ChoyJsonField.vue:207 web/components/field/ChoyJsonField.vue:291 web/components/field/ChoyJsonField.vue:319
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Cannot be empty"
 msgstr "不能为空"
 
-#: web/components/field/ChoyJsonField.vue:93
+#: web/components/field/ChoyJsonField.vue:32 web/components/field/ChoyJsonField.vue:552
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Edit JSON"
+msgstr "编辑 JSON"
+
+#: web/components/field/ChoyJsonField.vue:104 web/components/field/ChoyJsonField.vue:532
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Enter a JSON object"
 msgstr "请输入 JSON 对象"
 
-#: web/components/field/ChoyJsonField.vue:352
+#: web/components/field/ChoyJsonField.vue:383
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Format"
 msgstr "格式化"
 
-#: web/components/field/ChoyJsonField.vue:19
+#: web/components/field/ChoyJsonField.vue:26
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON"
 msgstr "无效的 JSON"
 
-#: web/components/field/ChoyJsonField.vue:24
+#: web/components/field/ChoyJsonField.vue:31
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON at position %s"
 msgstr "JSON 无效（位置 %s）"
 
-#: web/components/field/ChoyJsonField.vue:23
+#: web/components/field/ChoyJsonField.vue:30
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON near line %s, column %s"
 msgstr "JSON 无效（约第 %s 行，第 %s 列）"
 
-#: web/components/field/ChoyJsonField.vue:161
+#: web/components/field/ChoyJsonField.vue:183
 msgctxt "web/components/field/ChoyJsonField"
 msgid "JSON parse failed"
 msgstr "JSON 解析失败"
 
-#: web/components/field/ChoyJsonField.vue:158 web/components/field/ChoyJsonField.vue:187
+#: web/components/field/ChoyJsonField.vue:180 web/components/field/ChoyJsonField.vue:209
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Must be an object"
 msgstr "必须是对象"
 
-#: web/components/field/ChoyJsonField.vue:274 web/components/field/ChoyJsonField.vue:301
+#: web/components/field/ChoyJsonField.vue:589
+msgctxt "web/components/field/ChoyJsonField"
+msgid "OK"
+msgstr "确定"
+
+#: web/components/field/ChoyJsonField.vue:297 web/components/field/ChoyJsonField.vue:324
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Parse failed"
 msgstr "解析失败"
 
-#: web/components/field/ChoyJsonField.vue:21
+#: web/components/field/ChoyJsonField.vue:28
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (line %s, column %s)"
 msgstr "JSON 结束后仍有多余字符（第 %s 行，第 %s 列）"
 
-#: web/components/field/ChoyJsonField.vue:22
+#: web/components/field/ChoyJsonField.vue:29
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (position %s)"
 msgstr "JSON 结束后仍有多余字符（位置 %s）"
 
-#: web/components/field/ChoyJsonField.vue:20
+#: web/components/field/ChoyJsonField.vue:27
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected end of JSON"
 msgstr "JSON 未完整结束"
@@ -1961,22 +1976,22 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr "暂无可用菜单"
 
-#: web/components/layout/ChoyTree.vue:130
+#: web/components/layout/ChoyTree.vue:143
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr "折叠"
 
-#: web/components/layout/ChoyTree.vue:129
+#: web/components/layout/ChoyTree.vue:142
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr "展开"
 
-#: web/components/layout/ChoyTree.vue:128
+#: web/components/layout/ChoyTree.vue:141
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/components/layout/ChoyTree.vue:127
+#: web/components/layout/ChoyTree.vue:140
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr "暂无数据"

@@ -112,6 +112,31 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     restoreSfc(RelationCombobox as any);
   });
 
+  test('bare currency id stays blank until Browse fills DisplayName', async () => {
+    let resolveBrowse: ((row: { Id: string; DisplayName: string }) => void) | undefined;
+    const Browse = fnRecorder(
+      (id: string) =>
+        new Promise<{ Id: string; DisplayName: string }>((resolve) => {
+          resolveBrowse = resolve;
+        }),
+    );
+    const { binding } = makeBinding({
+      value: 'cur-cny-1',
+      relationStore: { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' },
+    });
+
+    const m = mountRef(binding);
+    await nextTick();
+    expect(Browse.calls.length).toBe(1);
+    expect(m.text()).not.toContain('cur-cny-1');
+
+    resolveBrowse?.({ Id: 'cur-cny-1', DisplayName: '人民币' });
+    await flushPromises();
+    await nextTick();
+    expect(m.text()).toContain('人民币');
+    m.unmount();
+  });
+
   test('bare currency id Browses relation store and shows DisplayName', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: '人民币', Code: 'CNY' }));
     const { binding } = makeBinding({

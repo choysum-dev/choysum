@@ -540,72 +540,89 @@ msgctxt "web/components/field/ChoyIntField"
 msgid "Range %s ~ %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:157
-#: web/components/field/ChoyJsonField.vue:188
+#: web/components/field/ChoyJsonField.vue:179
+#: web/components/field/ChoyJsonField.vue:210
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Arrays are not allowed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:185
-#: web/components/field/ChoyJsonField.vue:268
-#: web/components/field/ChoyJsonField.vue:296
+#: web/components/field/ChoyJsonField.vue:575
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Cancel"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:207
+#: web/components/field/ChoyJsonField.vue:291
+#: web/components/field/ChoyJsonField.vue:319
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Cannot be empty"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:93
+#: web/components/field/ChoyJsonField.vue:32
+#: web/components/field/ChoyJsonField.vue:552
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Edit JSON"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:104
+#: web/components/field/ChoyJsonField.vue:532
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Enter a JSON object"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:352
+#: web/components/field/ChoyJsonField.vue:383
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Format"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:19
+#: web/components/field/ChoyJsonField.vue:26
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:24
+#: web/components/field/ChoyJsonField.vue:31
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON at position %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:23
+#: web/components/field/ChoyJsonField.vue:30
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON near line %s, column %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:161
+#: web/components/field/ChoyJsonField.vue:183
 msgctxt "web/components/field/ChoyJsonField"
 msgid "JSON parse failed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:158
-#: web/components/field/ChoyJsonField.vue:187
+#: web/components/field/ChoyJsonField.vue:180
+#: web/components/field/ChoyJsonField.vue:209
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Must be an object"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:274
-#: web/components/field/ChoyJsonField.vue:301
+#: web/components/field/ChoyJsonField.vue:589
+msgctxt "web/components/field/ChoyJsonField"
+msgid "OK"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:297
+#: web/components/field/ChoyJsonField.vue:324
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Parse failed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:21
+#: web/components/field/ChoyJsonField.vue:28
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (line %s, column %s)"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:22
+#: web/components/field/ChoyJsonField.vue:29
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (position %s)"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:20
+#: web/components/field/ChoyJsonField.vue:27
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected end of JSON"
 msgstr ""
@@ -2048,22 +2065,22 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:130
+#: web/components/layout/ChoyTree.vue:143
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:129
+#: web/components/layout/ChoyTree.vue:142
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:128
+#: web/components/layout/ChoyTree.vue:141
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:127
+#: web/components/layout/ChoyTree.vue:140
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr ""

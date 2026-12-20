@@ -8,6 +8,13 @@ import type { UseField } from '@/web/web/composables/useField';
 import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyJsonField from './ChoyJsonField.vue';
+import {
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
+} from '@/web/web/components/layout/choyDialog';
 
 function makeBinding(
   record: Record<string, unknown>,
@@ -86,6 +93,53 @@ function jsonCm(m: { q: (s: string) => Element | null }) {
   return m.q('[data-testid=choy-json-cm]') as HTMLTextAreaElement | null;
 }
 
+function installDialogStubs() {
+  stubSfc(ChoyDialog as any, {
+    name: 'ChoyDialog',
+    props: { open: { type: Boolean, default: false } },
+    emits: ['update:open'],
+    setup(props: any, { slots }: any) {
+      return () =>
+        h('div', { class: 'dialog-stub', 'data-open': props.open ? '1' : '0' }, [
+          props.open ? slots.default?.() : null,
+        ]);
+    },
+  });
+  stubSfc(ChoyDialogContent as any, {
+    name: 'ChoyDialogContent',
+    props: { class: { type: [String, Array, Object], default: undefined } },
+    setup(props: any, { slots }: any) {
+      return () => h('div', { class: ['dialog-content-stub', props.class] }, slots.default?.());
+    },
+  });
+  stubSfc(ChoyDialogHeader as any, {
+    name: 'ChoyDialogHeader',
+    setup(_: any, { slots }: any) {
+      return () => h('div', { class: 'dialog-header-stub' }, slots.default?.());
+    },
+  });
+  stubSfc(ChoyDialogTitle as any, {
+    name: 'ChoyDialogTitle',
+    setup(_: any, { slots }: any) {
+      return () => h('div', { class: 'dialog-title-stub' }, slots.default?.());
+    },
+  });
+  stubSfc(ChoyDialogFooter as any, {
+    name: 'ChoyDialogFooter',
+    setup(_: any, { slots }: any) {
+      return () => h('div', { class: 'dialog-footer-stub' }, slots.default?.());
+    },
+  });
+}
+
+function restoreDialogStubs() {
+  restoreSfc(ChoyDialog as any);
+  restoreSfc(ChoyDialogContent as any);
+  restoreSfc(ChoyDialogHeader as any);
+  restoreSfc(ChoyDialogTitle as any);
+  restoreSfc(ChoyDialogFooter as any);
+}
+
 describe('ChoyJsonField', () => {
   afterEach(() => {
     restoreSfc(ChoyFieldBase as any);
@@ -118,7 +172,7 @@ describe('ChoyJsonField', () => {
       });
       await nextTick();
       expect(m.q('.vue-json-pretty-stub')).toBeFalsy();
-      expect(m.q('.choy-json-display')?.textContent || '').toContain('hello');
+      expect(m.q('.choy-json-display')?.textContent || '').toBe('{"hello":"world"}');
       m.unmount();
     }
   });
@@ -133,7 +187,7 @@ describe('ChoyJsonField', () => {
     });
     await nextTick();
     expect(listMount.q('.vue-json-pretty-stub')).toBeFalsy();
-    expect(listMount.q('.choy-json-display')?.textContent || '').toContain('"k"');
+    expect(listMount.q('.choy-json-display')?.textContent || '').toBe('{"k":1}');
     listMount.unmount();
 
     const formBinding = makeBinding({ Payload: { k: 1 } }, { isForm: true });
@@ -403,5 +457,83 @@ describe('ChoyJsonField', () => {
     circular2.self = circular2;
     expect(ss.jsonEquals(circular, circular2)).toBe(false);
     m.unmount();
+  });
+
+  test('popup edit shows a compact preview and commits from the dialog', async () => {
+    installFieldBaseStub();
+    installPrettyStub();
+    installDialogStubs();
+    const binding = makeBinding(
+      { Payload: { And: [] } },
+      { isForm: true, isEditMode: true, viewMode: 'edit', fieldPrefix: null }
+    );
+    const m = mountApp(ChoyJsonField as any, {
+      props: { binding, renderMode: 'table', popup: true, allowArray: true, nullable: true },
+    });
+    try {
+      await nextTick();
+      await flushPromises();
+      const trigger = m.q('[data-testid=choy-json-popup-trigger]') as HTMLButtonElement | null;
+      expect(trigger).toBeTruthy();
+      expect(trigger?.textContent || '').toContain('And');
+      expect(m.q('.choy-json-cm-host')).toBeFalsy();
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('0');
+
+      trigger!.click();
+      await nextTick();
+      await flushPromises();
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('1');
+      expect(m.q('.dialog-content-stub')?.className || '').toContain('choy-json-popup-dialog');
+      expect(m.q('.dialog-content-stub')?.className || '').toContain('w-[min(90vw,48rem)]');
+      const ta = jsonCm(m)!;
+      expect(ta).toBeTruthy();
+      ta.value = '{"And":[{"field":"Id"}]}';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushPromises();
+      const ok = m.q('[data-testid=choy-json-popup-ok]') as HTMLButtonElement | null;
+      expect(ok).toBeTruthy();
+      ok!.click();
+      await nextTick();
+      await flushPromises();
+      expect(binding.__value.value).toEqual({ And: [{ field: 'Id' }] });
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('0');
+    } finally {
+      m.unmount();
+      restoreDialogStubs();
+    }
+  });
+
+  test('popup Cancel discards dialog edits', async () => {
+    installFieldBaseStub();
+    installPrettyStub();
+    installDialogStubs();
+    const binding = makeBinding(
+      { Payload: { keep: true } },
+      { isForm: true, isEditMode: true, viewMode: 'edit', fieldPrefix: null }
+    );
+    const m = mountApp(ChoyJsonField as any, {
+      props: { binding, renderMode: 'table', popup: true, nullable: true },
+    });
+    try {
+      await nextTick();
+      await flushPromises();
+      (m.q('[data-testid=choy-json-popup-trigger]') as HTMLButtonElement).click();
+      await nextTick();
+      await flushPromises();
+      const ta = jsonCm(m)!;
+      ta.value = '{"keep":false}';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushPromises();
+      const cancel = m.q('[data-testid=choy-json-popup-cancel]') as HTMLButtonElement | null;
+      expect(cancel).toBeTruthy();
+      cancel!.click();
+      await nextTick();
+      await flushPromises();
+      expect(binding.__value.value).toEqual({ keep: true });
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('0');
+    } finally {
+      m.unmount();
+      restoreDialogStubs();
+    }
   });
 });
