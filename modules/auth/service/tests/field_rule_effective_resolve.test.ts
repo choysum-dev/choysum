@@ -166,7 +166,9 @@ test('evaluateFieldRules skips app-scope Or when applicationId empty and drops m
     });
     expect(hasAppBranch).toBe(false);
 
-    expect(out.denyReadFields).toEqual([]);
+    // Model allow covers Login; PasswordHash stays denied as a secret column.
+    expect(out.denyReadFields).toEqual(['PasswordHash']);
+    expect(out.denyWriteFields).toEqual(['PasswordHash']);
     expect(out.hitRuleIds || []).toContain('rule-ok__read');
     expect(out.hitRuleIds || []).not.toContain('rule-mismatch-field__read');
     expect(out.hitRuleIds || []).not.toContain('rule-app__read');

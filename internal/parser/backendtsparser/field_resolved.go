@@ -625,6 +625,27 @@ func buildFieldResolvedSpec(field *meta.Field, binding *resolvedFieldBehaviorBin
 	if v, ok := options["readonly"].(bool); ok && v {
 		spec.Structural.Readonly = toBoolPtr(true)
 	}
+	if raw, exists := options["secret"]; exists {
+		v, ok := raw.(bool)
+		if !ok {
+			return nil, fmt.Errorf("@Field(%s) secret must be a boolean", field.Name)
+		}
+		if v {
+			if fieldType == "OneToMany" || fieldType == "ManyToMany" || fieldType == "properties" || fieldType == "comments" {
+				return nil, fmt.Errorf("@Field(%s) secret is not supported on %s fields", field.Name, fieldType)
+			}
+			if tracking, ok := options["tracking"].(bool); ok && tracking {
+				return nil, fmt.Errorf("@Field(%s) cannot combine secret and tracking", field.Name)
+			}
+			if copyTrue, ok := options["copy"].(bool); ok && copyTrue {
+				return nil, fmt.Errorf("@Field(%s) secret cannot combine with copy: true", field.Name)
+			}
+			spec.Structural.Secret = toBoolPtr(true)
+			if spec.Structural.Copy == nil {
+				spec.Structural.Copy = toBoolPtr(false)
+			}
+		}
+	}
 	if raw, exists := options["renameFrom"]; exists {
 		v, ok := raw.(string)
 		if !ok || strings.TrimSpace(v) == "" {

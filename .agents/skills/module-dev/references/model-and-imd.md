@@ -23,6 +23,10 @@ field graph is coherent. Do not “fix” UI or envelopes on a muddy schema.
 - Annotate the class with `@Model('ShortName', options?)`.
 - Fields use `@Field({ type, string, … })`; computed fields pair `@Field` with
   `@Compute`.
+- Secrets and hashes use `@Field({ secret: true })`. Interactive ORM denies
+  read and write for every role; Login / install / explicit field-rule skip or
+  bypass still reach the column. Do not seed per-role `RoleFieldRule` denies
+  for those columns. `secret` cannot combine with `tracking` or `copy: true`.
 - User-visible `string` / `help` use service `_lt` with a stable scope
   (e.g. `partner.model.Partner.fields`). Dual-track i18n details:
   [i18n-and-tests](./i18n-and-tests.md).
@@ -170,7 +174,7 @@ to know who changed this value and when?*
 
 | Use `tracking: true` | Do **not** track |
 | --- | --- |
-| Identity / contact that affects sign-in or trust (Username, Email, Phone) | Secrets and hashes (`PasswordHash`, token secrets) |
+| Identity / contact that affects sign-in or trust (Username, Email, Phone) | Secrets and hashes (`PasswordHash`, token secrets) — mark those columns `secret: true` instead |
 | Account / document **state** that gates access (`IsActive`, soft lifecycle flags that are product-visible) | Session / write-context **working set** (`ActiveCompanyId`, `EnabledCompanyIds`, `LastLogin`) |
 | Permission / ownership boundaries (primary/additional companies, role identity fields, ACL rule axes) | Pure UI prefs unless the product explicitly wants an audit trail (Theme / Density / Timezone are optional — prefer omit when noise > value) |
 | Stable scalar config that changes rarely and matters for compliance | Relation **collections** as fields (`OneToMany` / `ManyToMany` / `properties` / `comments`) — tracking skips these types; track id-like scalars / `*Ids` when needed |

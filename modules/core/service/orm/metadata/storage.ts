@@ -434,6 +434,20 @@ export class MetadataStorage {
     }
   }
 
+  /**
+   * Find merged metadata for a loaded model by `fullModelName` (e.g. `auth.User`).
+   * Returns undefined when that model is not registered in this isolate.
+   */
+  public findModelMetadataByFullName(fullModelName: string): ModelMetadata | undefined {
+    const want = String(fullModelName || '').trim();
+    if (!want) return undefined;
+    for (const ctor of this.models.keys()) {
+      const meta = this.getModelMetadata(ctor);
+      if (String(meta.fullModelName || '').trim() === want) return meta;
+    }
+    return undefined;
+  }
+
   public getModelMetadata<T extends BaseModel>(target: ModelCtor<T>): ModelMetadata {
     // 1. Check the cache first.
     if (this.mergedMetadataCache.has(target)) {

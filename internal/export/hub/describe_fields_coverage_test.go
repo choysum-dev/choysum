@@ -222,6 +222,17 @@ func TestShouldSkipExportFieldEdgeCases(t *testing.T) {
 	if !shouldSkipExportField(&meta.Field{Name: "Payload", FieldType: "jsonb"}, false) {
 		t.Fatal("jsonb should skip")
 	}
+	secret := &meta.Field{Name: "PasswordHash", FieldType: "varchar"}
+	trueVal := true
+	if err := secret.SetResolvedSpec(&meta.FieldResolvedSpec{
+		FieldName:  "PasswordHash",
+		Structural: meta.FieldStructuralSpec{Name: "PasswordHash", FieldType: "varchar", Secret: &trueVal},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !shouldSkipExportField(secret, false) {
+		t.Fatal("secret should skip export")
+	}
 }
 
 func TestImportwriterFieldIsManyToOneNil(t *testing.T) {

@@ -139,6 +139,12 @@ type FlatCommonOptions = {
    */
   tracking?: boolean;
   /**
+   * When true, interactive ORM denies read and write for every role.
+   * Login / install / explicit field-rule skip or bypass still see the column.
+   * Mutually exclusive with `tracking`. Default `copy: false` when omitted.
+   */
+  secret?: boolean;
+  /**
    * Odoo-style check_company: when true on ManyToOne / ManyToOneId, related-row
    * ownership must match the parent row. Each side uses its model `companyField`
    * (falls back to `CompanyId` only for non-isolated parents). Related shared/NULL passes.
@@ -802,6 +808,11 @@ export interface FieldMetadata {
    * When true, Write path dials `audit.RecordEvent` for this scalar field.
    */
   tracking?: boolean;
+  /**
+   * When true, interactive ORM denies read and write for every role.
+   * Mutually exclusive with `tracking`.
+   */
+  secret?: boolean;
   /**
    * When true on ManyToOne / ManyToOneId, enforce parent↔related ownership
    * compatibility via each side's `companyField` (Odoo check_company).

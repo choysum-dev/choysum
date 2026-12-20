@@ -66,6 +66,41 @@ const FIELD_RULE_SYSTEM_FIELDS = new Set([
 /**
  * Build a deny-all (non-system) field-rule spec for fail-closed fallbacks.
  */
+/**
+ * Secret columns from `@Field({ secret: true })` on the repository model metadata.
+ * System fields are never listed.
+ */
+export function listSecretFieldNames(meta: Pick<ModelMetadata, 'fields'> | null | undefined): string[] {
+  const fields = meta?.fields;
+  const names: string[] = [];
+  if (!(fields instanceof Map)) return names;
+  for (const [key, field] of fields.entries()) {
+    const name = String(key ?? '').trim();
+    if (!name || FIELD_RULE_SYSTEM_FIELDS.has(name)) continue;
+    if (field && typeof field === 'object' && (field as { secret?: unknown }).secret === true) {
+      names.push(name);
+    }
+  }
+  names.sort();
+  return names;
+}
+
+function mergeSecretFieldDenials(spec: RepositoryFieldRuleSpec, meta: Pick<ModelMetadata, 'fields'> | null | undefined): RepositoryFieldRuleSpec {
+  const secrets = listSecretFieldNames(meta);
+  if (!secrets.length) return spec;
+  const denyRead = new Set(spec.denyReadFields || []);
+  const denyWrite = new Set(spec.denyWriteFields || []);
+  for (const name of secrets) {
+    denyRead.add(name);
+    denyWrite.add(name);
+  }
+  return {
+    ...spec,
+    denyReadFields: Array.from(denyRead).sort(),
+    denyWriteFields: Array.from(denyWrite).sort(),
+  };
+}
+
 export function buildFailClosedFieldRuleSpec(meta: Pick<ModelMetadata, 'fields'> | null | undefined, reason: string): RepositoryFieldRuleSpec {
   const fields = meta?.fields;
   const names: string[] = [];
@@ -140,7 +175,7 @@ function buildRepositoryFieldRuleCacheKey(params: Pick<RepositoryFieldRuleDeps, 
 
 export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps): Promise<RepositoryFieldRuleSpec> {
   if (!repositoryFieldRuleEnabled()) {
-    return { denyReadFields: [], denyWriteFields: [], reason: 'field_rule_disabled' };
+    return mergeSecretFieldDenials({ denyReadFields: [], denyWriteFields: [], reason: 'field_rule_disabled' }, params.meta);
   }
 
   if (params.isFieldRuleControlPlaneModel()) {
@@ -160,7 +195,7 @@ export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps
   // Auth requires "<app>.<Model>"; short names cannot evaluate rules — fail closed
   // (deny non-system fields) instead of caching an empty allow-all spec.
   if (!parseModelFullName(model)) {
-    const spec = buildFailClosedFieldRuleSpec(params.meta, 'invalid_model_full_name');
+    const spec = mergeSecretFieldDenials(buildFailClosedFieldRuleSpec(params.meta, 'invalid_model_full_name'), params.meta);
     cache.set(key, spec);
     return spec;
   }
@@ -168,15 +203,18 @@ export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps
   try {
     result = await params.withRecordRuleBypass(async () => params.withFieldRuleBypass(async () => AuthUserService.GetFieldRuleSpec(model)));
   } catch (error) {
-    // Auth not deployed with this app: no FR to enforce.
+    // Auth not deployed with this app: no FR to enforce, but secret columns stay denied.
     if (isAuthServiceNotPresent(error)) {
-      const spec = { denyReadFields: [], denyWriteFields: [], reason: 'auth_service_not_present' };
+      const spec = mergeSecretFieldDenials(
+        { denyReadFields: [], denyWriteFields: [], reason: 'auth_service_not_present' },
+        params.meta
+      );
       cache.set(key, spec);
       return spec;
     }
     // Auth expected but temporarily unreachable: fail-closed deny-all.
     if (isAuthServiceUnavailable(error)) {
-      const spec = buildFailClosedFieldRuleSpec(params.meta, 'auth_service_unavailable');
+      const spec = mergeSecretFieldDenials(buildFailClosedFieldRuleSpec(params.meta, 'auth_service_unavailable'), params.meta);
       cache.set(key, spec);
       return spec;
     }
@@ -197,6 +235,7 @@ export async function getRepositoryFieldRuleSpec(params: RepositoryFieldRuleDeps
       { model, detail: formatAuthzParseFailureDetail(error) }
     );
   }
+  spec = mergeSecretFieldDenials(spec, params.meta);
   cache.set(key, spec);
   return spec;
 }

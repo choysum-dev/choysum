@@ -13,6 +13,7 @@ import type MetaFieldModel from '@/meta/service/models/field';
 import type MetaModelModel from '@/meta/service/models/model';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { withPermissionGraphBypass } from './_authz_shared';
+import { MetadataStorage } from '@/core/service/api/metadata';
 
 const MetaApplication = createServiceByModel<typeof MetaApplicationModel>('meta.MetaApplication');
 const MetaField = createServiceByModel<typeof MetaFieldModel>('meta.MetaField');
@@ -126,10 +127,46 @@ function denyAllNonSystemFields(fieldNames: string[], reason: string, hitRuleIds
 }
 
 /**
+ * Secret columns declared on the live model (`@Field({ secret: true })`).
+ * Missing isolate metadata yields an empty list; repository merge still denies
+ * secrets for interactive ORM on the owning app.
+ */
+function secretFieldNamesForModel(modelFullName: string, knownFieldNames: string[]): string[] {
+  const meta = MetadataStorage.instance.findModelMetadataByFullName(modelFullName);
+  if (!meta?.fields) return [];
+  const known = new Set(knownFieldNames);
+  const names: string[] = [];
+  for (const [rawName, field] of meta.fields.entries()) {
+    const name = String(rawName || '').trim();
+    if (!name || SYSTEM_FIELDS.has(name) || !known.has(name)) continue;
+    if (field?.secret === true) names.push(name);
+  }
+  names.sort();
+  return names;
+}
+
+function withSecretFieldDenials(result: FieldRuleEvalResult, modelFullName: string, fieldNames: string[]): FieldRuleEvalResult {
+  const secrets = secretFieldNamesForModel(modelFullName, fieldNames);
+  if (!secrets.length) return result;
+  const denyRead = new Set(result.denyReadFields || []);
+  const denyWrite = new Set(result.denyWriteFields || []);
+  for (const name of secrets) {
+    denyRead.add(name);
+    denyWrite.add(name);
+  }
+  return {
+    ...result,
+    denyReadFields: Array.from(denyRead).sort(),
+    denyWriteFields: Array.from(denyWrite).sort(),
+  };
+}
+
+/**
  * Core FieldRule evaluation: resolve meta, load rules, partition by scope, and decide per-field.
  *
  * Deny-by-default: no matching allow ⇒ field enters deny lists.
  * More-specific scope wins; same-scope deny-wins; read-deny ⇒ write-deny.
+ * `@Field({ secret: true })` columns stay denied for every role after rule evaluation.
  *
  * Permission-graph reads (meta + RoleFieldRule) run under bypass — same need as
  * evaluateRecordRuleCondition wrapping RoleRecordRule.Search. In-memory partition
@@ -137,13 +174,18 @@ function denyAllNonSystemFields(fieldNames: string[], reason: string, hitRuleIds
  */
 export async function evaluateFieldRules(input: FieldRuleEvalInput): Promise<FieldRuleEvalResult> {
   const loaded = await withPermissionGraphBypass(async () => loadFieldRuleEvalMaterial(input));
-  if (loaded.kind === 'early') return loaded.result;
-  return decideFieldRulesFromMaterial(loaded.material);
+  if (loaded.kind === 'early') {
+    return withSecretFieldDenials(loaded.result, input.modelFullName, loaded.fieldNames || []);
+  }
+  return withSecretFieldDenials(decideFieldRulesFromMaterial(loaded.material), input.modelFullName, loaded.material.fieldNames);
 }
 
 async function loadFieldRuleEvalMaterial(
   input: FieldRuleEvalInput
-): Promise<{ kind: 'early'; result: FieldRuleEvalResult } | { kind: 'decide'; material: FieldRuleEvalMaterial }> {
+): Promise<
+  | { kind: 'early'; result: FieldRuleEvalResult; fieldNames: string[] }
+  | { kind: 'decide'; material: FieldRuleEvalMaterial }
+> {
   const [applicationId, modelId] = await Promise.all([
     resolveApplicationId(input.appName),
     resolveModelId(input.appName, input.modelName),
@@ -178,11 +220,15 @@ async function loadFieldRuleEvalMaterial(
 
   if (fieldIdsByName.size === 0) {
     // Nothing to deny (system fields are never listed).
-    return { kind: 'early', result: { denyReadFields: [], denyWriteFields: [], reason: 'no_fields_deny_by_default' } };
+    return {
+      kind: 'early',
+      result: { denyReadFields: [], denyWriteFields: [], reason: 'no_fields_deny_by_default' },
+      fieldNames,
+    };
   }
 
   if (input.roleIds.length === 0) {
-    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_roles_deny_by_default') };
+    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_roles_deny_by_default'), fieldNames };
   }
 
   // Load rules
@@ -230,7 +276,7 @@ async function loadFieldRuleEvalMaterial(
   )) as RoleFieldRuleEvalRow[] | null | undefined;
 
   if (!rules || rules.length === 0) {
-    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_field_rules_deny_by_default') };
+    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_field_rules_deny_by_default'), fieldNames };
   }
 
   return {

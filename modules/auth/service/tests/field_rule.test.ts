@@ -1415,6 +1415,49 @@ test('RoleFieldRule: permission-only update must not rewrite scoped fields to gl
 // PR-C-1: FieldRule deny-by-default
 // ---------------------------------------------------------------------------
 
+test('P4 field rule: secret PasswordHash stays denied even with a global allow', async () => {
+  resetRequestContext();
+  setReq({ depth: 0, fieldRuleMode: '' });
+
+  const origSearch = (RoleFieldRule as any).Search;
+  (RoleFieldRule as any).Search = async () => [
+    {
+      Id: 'fr_global_allow_read',
+      MetaApplicationId: null,
+      MetaModelId: null,
+      MetaFieldId: null,
+      Op: 'read',
+      Allow: true,
+    },
+    {
+      Id: 'fr_global_allow_write',
+      MetaApplicationId: null,
+      MetaModelId: null,
+      MetaFieldId: null,
+      Op: 'write',
+      Allow: true,
+    },
+  ];
+
+  try {
+    const out = await withModelContext({} as any, async () => {
+      return await evaluateFieldRules({
+        appName: 'auth',
+        modelName: 'User',
+        modelFullName: 'auth.User',
+        roleIds: ['role_secret'],
+      });
+    }, { merge: false });
+
+    expect(out.reason).toBe('ok');
+    expect(out.denyReadFields.includes('PasswordHash')).toBe(true);
+    expect(out.denyWriteFields.includes('PasswordHash')).toBe(true);
+    expect(out.denyReadFields.includes('Username')).toBe(false);
+  } finally {
+    (RoleFieldRule as any).Search = origSearch;
+  }
+});
+
 test('P4 field rule deny-default: no roles denies all non-system fields', async () => {
   resetRequestContext();
   setReq({ depth: 0, fieldRuleMode: '' });

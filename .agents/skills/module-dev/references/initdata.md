@@ -76,7 +76,7 @@ model surface** ([model-and-imd](./model-and-imd.md),
 | Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. |
 | Soft delete pair | Soft-delete models exposed in UI seed Delete **and** Restore method access (and UI `*_delete` / `*_restore` action ids — [web-resources](./web-resources.md)). Pure `softDelete: false` joins skip Restore. |
 | Record rules ↔ company | RR / company domain filters align with the model’s `companyField` and nullable “empty = global” product rule. |
-| Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column (e.g. hash); prefer column-scoped deny/allow, or write under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |
+| Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column. Mark hashes/secrets `@Field({ secret: true })` so interactive ORM denies them for every role; write those columns under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |
 | UI action ids | `defineAction` / `defineModelActions` ids used by List/Form match the RMA narrative for the same verb (create/edit/delete/restore/…). |
 | Workers | `Execute*` / cleaner / fan-out verbs stay off interactive role packs (service-api P5) — do not gift them on end-user roles. |
 

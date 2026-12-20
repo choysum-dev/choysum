@@ -9,6 +9,8 @@ import (
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
 
+func ptrBool(v bool) *bool { return &v }
+
 func TestFieldIsManyToOne(t *testing.T) {
 	if FieldIsManyToOne(nil) {
 		t.Fatal("nil")
@@ -57,6 +59,19 @@ func TestSkipUnsupportedAndImportWritable(t *testing.T) {
 	}
 	if !SkipImportWritable(nil) {
 		t.Fatal("nil import")
+	}
+	secret := &meta.Field{Name: "PasswordHash", FieldType: "varchar"}
+	if err := secret.SetResolvedSpec(&meta.FieldResolvedSpec{
+		FieldName:  "PasswordHash",
+		Structural: meta.FieldStructuralSpec{Name: "PasswordHash", FieldType: "varchar", Secret: ptrBool(true)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !SkipUnsupportedRelationOrBlob(secret) {
+		t.Fatal("secret skipped in export catalog")
+	}
+	if !SkipImportWritable(secret) {
+		t.Fatal("secret skipped for import")
 	}
 	if !SkipImportWritable(&meta.Field{Name: "Blob", FieldType: "binary"}) {
 		t.Fatal("binary import")

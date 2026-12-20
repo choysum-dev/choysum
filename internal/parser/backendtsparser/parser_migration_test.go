@@ -2924,6 +2924,52 @@ export default class ReadonlyPilot extends BaseModel {
 	}
 }
 
+func TestTsParser_SecretTrueField(t *testing.T) {
+	runtimeScope := newBackendParserTestScope()
+	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}
+	p := NewTsParser(runtimeScope, module)
+
+	path := "/virtual/modules/test/service/secret_field.ts"
+	content := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+@Model('SecretPilot')
+export default class SecretPilot extends BaseModel {
+  @Field({ type: 'varchar', size: 64, secret: true })
+  public TokenHash: string
+
+  @Field({ type: 'varchar', size: 64 })
+  public Name: string
+}
+`
+
+	r, err := p.Parse(map[string]string{}, path, content)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	fieldByName := map[string]*meta.Field{}
+	for _, f := range r.Model.Fields {
+		fieldByName[f.Name] = f
+	}
+
+	hash := fieldByName["TokenHash"]
+	if hash == nil || !hash.IsSecret() {
+		t.Fatalf("expected TokenHash IsSecret=true, got %#v", hash)
+	}
+	hashSpec, err := hash.GetResolvedSpec()
+	if err != nil || hashSpec == nil || hashSpec.Structural.Secret == nil || !*hashSpec.Structural.Secret {
+		t.Fatalf("expected Structural.Secret=true: err=%v %#v", err, hashSpec)
+	}
+	if hashSpec.Structural.Copy == nil || *hashSpec.Structural.Copy {
+		t.Fatalf("secret default Copy=false, got %#v", hashSpec.Structural.Copy)
+	}
+
+	name := fieldByName["Name"]
+	if name == nil || name.IsSecret() {
+		t.Fatalf("omitted secret must leave IsSecret false, got %#v", name)
+	}
+}
+
 func TestTsParser_RenameFromDropAfter(t *testing.T) {
 	runtimeScope := newBackendParserTestScope()
 	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}

@@ -206,12 +206,15 @@ export default class User extends MessageThreadModel {
 
   /**
    * Stored password hash for local authentication.
+   * Interactive ORM denies read/write for every role; Login and password verbs
+   * reach the column through field-rule skip or bypass.
    */
   @Field({
     type: 'varchar',
     size: 255,
     notNull: true,
     copy: false,
+    secret: true,
     string: _lt('Password Hash', { scope: 'auth.model.User.fields' }),
   })
   PasswordHash: string;

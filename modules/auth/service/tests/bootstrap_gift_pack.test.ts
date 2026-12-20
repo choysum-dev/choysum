@@ -9,12 +9,10 @@ import RoleRecordRule from '@/auth/service/models/role_record_rule';
 import RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { createServiceByModel } from '@/core/service/rpc';
-import type MetaFieldModel from '@/meta/service/models/field';
 import type MetaModelDataModel from '@/meta/service/models/model_data';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
 import { metaApplicationId, metaModelId } from './_meta_ids';
 
-const MetaField = createServiceByModel<typeof MetaFieldModel>('meta.MetaField');
 const MetaModelData = createServiceByModel<typeof MetaModelDataModel>('meta.MetaModelData');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
@@ -305,47 +303,23 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
       );
       expect((sysAdminFrWrite || []).length > 0).toBe(true);
 
-      const userModelId = await metaModelId('auth', 'User');
-      expect(Boolean(userModelId)).toBe(true);
-      const passwordFieldRows = await MetaField.Search(
-        {
-          And: [
-            ['Name', '=', 'PasswordHash'],
-            ['ModelId', '=', userModelId],
-          ],
-        } as any,
-        { fields: ['Id'], limit: 1 } as any
-      );
-      const passwordFieldId = String((passwordFieldRows as any)?.[0]?.Id || '').trim();
-      expect(Boolean(passwordFieldId)).toBe(true);
-
-      for (const roleId of [sysAdminRoleId, baseUserRoleId]) {
-        const passwordDeny = await RoleFieldRule.Search(
+      const passwordHashDenyXmlIds = [
+        'rfr_sys_admin_auth_user_password_hash_deny__read',
+        'rfr_sys_admin_auth_user_password_hash_deny__write',
+        'rfr_base_user_auth_user_password_hash_deny__read',
+        'rfr_base_user_auth_user_password_hash_deny__write',
+      ];
+      for (const name of passwordHashDenyXmlIds) {
+        const rows = await MetaModelData.Search(
           {
             And: [
-              ['RoleId', '=', roleId],
-              ['MetaModelId', '=', userModelId],
-              ['MetaFieldId', '=', passwordFieldId],
-              ['Op', '=', 'read'],
-              ['Allow', '=', false],
+              ['Module', '=', 'auth'],
+              ['Name', '=', name],
             ],
           } as any,
           { fields: ['Id'], limit: 1 } as any
         );
-        expect((passwordDeny || []).length > 0).toBe(true);
-        const passwordWriteDeny = await RoleFieldRule.Search(
-          {
-            And: [
-              ['RoleId', '=', roleId],
-              ['MetaModelId', '=', userModelId],
-              ['MetaFieldId', '=', passwordFieldId],
-              ['Op', '=', 'write'],
-              ['Allow', '=', false],
-            ],
-          } as any,
-          { fields: ['Id'], limit: 1 } as any
-        );
-        expect((passwordWriteDeny || []).length > 0).toBe(true);
+        expect(Array.isArray(rows) && rows.length === 0).toBe(true);
       }
 
       for (const appId of [authAppId, baseAppId, metaAppId]) {
@@ -437,7 +411,7 @@ test('PR-C-2 gift pack: admin with sys.admin can read Company rows and columns',
   expect(Array.isArray((out.fr as any)?.denyReadFields)).toBe(true);
   expect(((out.fr as any)?.denyReadFields || []).includes('Name')).toBe(false);
   expect(((out.fr as any)?.denyWriteFields || []).includes('Name')).toBe(false);
-  // PR-D-2: global FR allow still clamps PasswordHash via field-scope deny overlay.
+  // PasswordHash is @Field({ secret: true }); interactive field rules deny it for every role.
   expect(((out.frUser as any)?.denyReadFields || []).includes('PasswordHash')).toBe(true);
   expect(((out.frUser as any)?.denyWriteFields || []).includes('PasswordHash')).toBe(true);
   expect(out.ps?.byCompany?.['*']?.ui?.routes).toEqual(['*']);
@@ -487,7 +461,7 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
   expect(((out.frCompany as any)?.denyWriteFields || []).includes('Name')).toBe(true);
 
   // Profile writes are field-allowlisted; sensitive auth.User fields stay deny-write.
-  // PR-D-2: PasswordHash also has an explicit field-scope deny overlay (deny-read + deny-write).
+  // PasswordHash is secret: interactive field rules deny read and write for every role.
   expect(((out.frUser as any)?.denyWriteFields || []).includes('LanguageId')).toBe(false);
   expect(((out.frUser as any)?.denyWriteFields || []).includes('Timezone')).toBe(false);
   expect(((out.frUser as any)?.denyReadFields || []).includes('PasswordHash')).toBe(true);

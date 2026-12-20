@@ -7,7 +7,7 @@ description: >-
   modules/**/package.json choysum keys (moduleName, application, depends,
   entryPoints, data, demo, e2e); adding or extending @Model/@Field/mixin;
   reviewing model fields (relation targets, cardinality, inverse/join,
-  naming/semantics, `tracking`, MessageThread / Comments) before RPC or UI;
+  naming/semantics, `tracking`, `secret`, MessageThread / Comments) before RPC or UI;
   writing or reviewing modules/*/service/** public static PascalCase async
   methods, XxxReq/Params envelopes, or Service API design vs Odoo / DTO /
   auth.User vs Token; editing modules/**/data/**/*.json or modules/**/demo/**/*.json
