@@ -56,6 +56,39 @@ describe('ChoySplitPane mount', () => {
     mounted.unmount();
   });
 
+  test('pixel resize waits until the splitter group publishes a layout', async () => {
+    const mounted = mountApp(ChoySplitPane as any, {
+      props: {
+        startSize: 240,
+        startMinSize: 192,
+        startMaxSize: 384,
+        startSizeUnit: 'px',
+      },
+      slots: {
+        start: () => h('div', { 'data-testid': 'pane-start' }, 'Nav'),
+        end: () => h('div', { 'data-testid': 'pane-end' }, 'Main'),
+      },
+    });
+    try {
+      await flushPromises();
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const panel = mounted.q('[data-reka-stub=SplitterPanel]') as HTMLElement | null;
+      expect(panel).not.toBeNull();
+      expect(panel?.getAttribute('data-size-unit')).toBe('px');
+      expect(typeof mounted.root?.resizeStart).toBe('function');
+      mounted.root.resizeStart(200);
+      await flushPromises();
+      expect(panel?.getAttribute('data-panel-size')).toBe('240');
+      const state = mounted.setupState() as { onLayout?: (sizes: number[]) => void } | null;
+      expect(typeof state?.onLayout).toBe('function');
+      state?.onLayout?.([22, 78]);
+      await flushPromises();
+      expect(panel?.getAttribute('data-panel-size')).toBe('200');
+    } finally {
+      mounted.unmount();
+    }
+  });
+
   test('stacks start and end panes below the stackBelow width', async () => {
     const media = ((query: string) =>
       ({

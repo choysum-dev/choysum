@@ -104,8 +104,14 @@ const startPanelRef = ref<{
   getSize?: () => number;
 } | null>(null);
 const stacked = ref(false);
+const layoutReady = ref(false);
 let media: MediaQueryList | null = null;
 let applyingSize = false;
+let pendingStartSize: number | null = null;
+const START_SIZE_RETRY_LIMIT = 8;
+let startSizeRetry = 0;
+let startSizeRetryQueued = false;
+let startSizeRetryHandle: number | null = null;
 
 const endDefaultSize = computed(() => {
   if (props.startSizeUnit === 'px') return undefined;
@@ -116,10 +122,50 @@ function syncStacked(): void {
   stacked.value = !!media?.matches;
 }
 
+/** Imperative Reka resize asserts until the group has published a layout. */
+function startPanelLayoutReady(): boolean {
+  return layoutReady.value;
+}
+
+function clearStartSizeRetry(): void {
+  if (startSizeRetryHandle != null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(startSizeRetryHandle);
+  }
+  startSizeRetryHandle = null;
+  startSizeRetryQueued = false;
+}
+
+function queueStartSizeRetry(size: number): void {
+  pendingStartSize = size;
+  if (startSizeRetryQueued || startSizeRetry >= START_SIZE_RETRY_LIMIT) return;
+  startSizeRetryQueued = true;
+  startSizeRetry += 1;
+  const retry = () => {
+    startSizeRetryHandle = null;
+    startSizeRetryQueued = false;
+    const pending = pendingStartSize;
+    if (pending == null) return;
+    applyStartSize(pending);
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    startSizeRetryHandle = requestAnimationFrame(() => {
+      void nextTick(retry);
+    });
+    return;
+  }
+  void nextTick(retry);
+}
+
 function applyStartSize(size: number): void {
   if (stacked.value) return;
   const panel = startPanelRef.value;
   if (!panel?.resize) return;
+  if (!startPanelLayoutReady()) {
+    queueStartSizeRetry(size);
+    return;
+  }
+  pendingStartSize = null;
+  startSizeRetry = 0;
   applyingSize = true;
   panel.resize(size);
   void nextTick(() => {
@@ -132,8 +178,12 @@ function onStartResize(size: number): void {
   emit('startResize', size);
 }
 
-function onLayout(): void {
-  // Layout is driven by panel resize events; keep the group listener for Reka.
+function onLayout(sizes: number[]): void {
+  if (!Array.isArray(sizes) || sizes.length < 2) return;
+  if (!sizes.every((size) => typeof size === 'number' && Number.isFinite(size))) return;
+  layoutReady.value = true;
+  const pending = pendingStartSize;
+  if (pending != null) applyStartSize(pending);
 }
 
 function onHandleDblClick(event: MouseEvent): void {
@@ -154,12 +204,16 @@ onMounted(() => {
     syncStacked();
     media.addEventListener('change', syncStacked);
   }
-  if (typeof props.startSize === 'number') applyStartSize(props.startSize);
+  if (typeof props.startSize === 'number') {
+    void nextTick(() => applyStartSize(props.startSize as number));
+  }
 });
 
 onBeforeUnmount(() => {
   media?.removeEventListener('change', syncStacked);
   media = null;
+  pendingStartSize = null;
+  clearStartSizeRetry();
 });
 
 defineExpose({
