@@ -4,21 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <div class="role-data-rules-field flex min-h-0 flex-col gap-3" data-testid="role-data-rules-field">
-    <div
-      class="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-      role="alert"
-    >
-      <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
-      <p class="mt-1 text-foreground/80">
-        {{
-          _t(
-            'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience.'
-          )
-        }}
-      </p>
-    </div>
-
+  <div class="role-data-rules-field flex min-h-0 flex-col" data-testid="role-data-rules-field">
     <ChoyTreeLayout
       class="role-data-rules-field__layout min-h-0 overflow-hidden rounded-md border border-border"
       storage-key="auth.Role.data-rules"
@@ -46,9 +32,6 @@ SPDX-License-Identifier: Apache-2.0
           data-testid="role-data-rules-pick-kind"
         >
           {{ _t('Select a record, field, or method leaf to edit rules for that scope.') }}
-        </p>
-        <p v-else class="mb-2 text-sm leading-relaxed text-foreground/70">
-          {{ leafHint }}
         </p>
 
         <div v-show="activeLeaf?.kind === 'record'">
@@ -178,18 +161,6 @@ const selectedKey = ref<string | null>(null);
 const selectedNode = ref<RoleDataRulesNode | null>(null);
 
 const activeLeaf = computed(() => parseRoleDataRulesLeaf(selectedNode.value));
-
-const leafHint = computed(() => {
-  const leaf = activeLeaf.value;
-  if (!leaf) return '';
-  if (leaf.kind === 'record') {
-    return _t('Without a matching grant, records are invisible or not writable (deny by default).');
-  }
-  if (leaf.kind === 'field') {
-    return _t('Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes.');
-  }
-  return _t('RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake.');
-});
 
 function catalogLabels() {
   return {

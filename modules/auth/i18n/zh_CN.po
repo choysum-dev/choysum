@@ -2501,70 +2501,45 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleDataRulesField.vue:16
+#: web/views/RoleDataRulesField.vue:5
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr "数据规则目录"
 
-#: web/views/RoleDataRulesField.vue:60
+#: web/views/RoleDataRulesField.vue:48
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:50
-msgctxt "web/views/RoleDataRulesField"
-msgid "Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes."
-msgstr "默认拒绝下的字段可见性。应用/模型/字段留空表示更宽（全局）作用域。"
-
-#: web/views/RoleDataRulesField.vue:30 web/views/RoleDataRulesField.vue:31 web/views/RoleDataRulesField.vue:42 web/views/RoleDataRulesField.vue:43 web/views/RoleDataRulesField.vue:44 web/views/RoleDataRulesField.vue:52 web/views/RoleDataRulesField.vue:53 web/views/RoleDataRulesField.vue:54 web/views/RoleDataRulesField.vue:57
+#: web/views/RoleDataRulesField.vue:16 web/views/RoleDataRulesField.vue:17 web/views/RoleDataRulesField.vue:28 web/views/RoleDataRulesField.vue:29 web/views/RoleDataRulesField.vue:30 web/views/RoleDataRulesField.vue:38 web/views/RoleDataRulesField.vue:39 web/views/RoleDataRulesField.vue:40 web/views/RoleDataRulesField.vue:45
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:61
+#: web/views/RoleDataRulesField.vue:49
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: web/views/RoleDataRulesField.vue:16
+#: web/views/RoleDataRulesField.vue:5
 msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:7
-msgctxt "web/views/RoleDataRulesField"
-msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
-msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色的记录/字段/方法/UI 规则请到「访问控制 → 授权规则」管理，不要在此编辑。应用/模型为空表示全局作用域（全部模型），与「全体用户」适用轴不是同一概念。"
-
-#: web/views/RoleDataRulesField.vue:52
-msgctxt "web/views/RoleDataRulesField"
-msgid "RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake."
-msgstr "默认拒绝下的 RPC 允许/拒绝。新建默认允许；用拒绝作显式刹车。"
-
-#: web/views/RoleDataRulesField.vue:59
+#: web/views/RoleDataRulesField.vue:47
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/views/RoleDataRulesField.vue:21
+#: web/views/RoleDataRulesField.vue:10
 msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:4
-msgctxt "web/views/RoleDataRulesField"
-msgid "This form only edits rules for this role"
-msgstr "本表单只编辑当前角色的规则"
-
-#: web/views/RoleDataRulesField.vue:58
+#: web/views/RoleDataRulesField.vue:46
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"
-
-#: web/views/RoleDataRulesField.vue:47
-msgctxt "web/views/RoleDataRulesField"
-msgid "Without a matching grant, records are invisible or not writable (deny by default)."
-msgstr "没有匹配的授权时，记录不可见或不可写（默认拒绝）。"
 
 #: web/views/role_field_rule_actions.ts:10
 msgctxt "web/views/RoleFieldRuleFormView"
@@ -2626,30 +2601,20 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr "内置"
 
-#: web/views/RoleFormView.vue:54
-msgctxt "web/views/RoleFormView"
-msgid "Built-in role: UI tree is optional"
-msgstr "内置角色：界面树可选"
-
 #: web/views/RoleFormView.vue:53
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:123
+#: web/views/RoleFormView.vue:104
 msgctxt "web/views/RoleFormView"
 msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
 msgstr "勾选该角色应看到的菜单与动作。在勾选之前，此树不会授予任何菜单或动作可见性。"
 
-#: web/views/RoleFormView.vue:137
+#: web/views/RoleFormView.vue:118
 msgctxt "web/views/RoleFormView"
 msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
 msgstr "点击授权行可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
-
-#: web/views/RoleFormView.vue:44
-msgctxt "web/views/RoleFormView"
-msgid "Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access."
-msgstr "在默认拒绝策略下配置记录、字段与 RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2681,35 +2646,40 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: web/views/RoleFormView.vue:119
+#: web/views/RoleFormView.vue:100
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked in this tree"
 msgstr "此树尚未勾选任何菜单"
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:50
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules may still apply"
 msgstr "尚未勾选菜单；数据规则仍可能生效"
 
-#: web/views/RoleFormView.vue:99
+#: web/views/RoleFormView.vue:80
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Data rules or UI resource grants may still apply"
 msgstr "尚未勾选菜单；数据规则或 UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:84
+#: web/views/RoleFormView.vue:65
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr "尚未勾选菜单；UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:110 web/views/RoleFormView.vue:64 web/views/RoleFormView.vue:79
+#: web/views/RoleFormView.vue:60 web/views/RoleFormView.vue:91
 msgctxt "web/views/RoleFormView"
 msgid "Open Data rules"
 msgstr "打开数据规则"
 
-#: web/views/RoleFormView.vue:113 web/views/RoleFormView.vue:94
+#: web/views/RoleFormView.vue:75 web/views/RoleFormView.vue:94
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
+
+#: web/views/RoleFormView.vue:44
+msgctxt "web/views/RoleFormView"
+msgid "Record, field, and method grants are deny-by-default."
+msgstr "记录、字段与方法按默认拒绝授权。"
 
 #: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
@@ -2731,32 +2701,27 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/RoleFormView.vue:131
+#: web/views/RoleFormView.vue:112
 msgctxt "web/views/RoleFormView"
 msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
 msgstr "先选择菜单，再授予该菜单及其路由与动作。授予资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」。全局、应用级或拒绝类 UI 授权请到「授权规则 → UI 资源」。"
 
-#: web/views/RoleFormView.vue:88
+#: web/views/RoleFormView.vue:69
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有 UI 资源授权，仍可能授予访问。可打开「授权规则 → UI 资源」查看，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:103
+#: web/views/RoleFormView.vue:84
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有数据规则或 UI 资源授权，仍可能授予访问。可查看这些授权，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:73
+#: web/views/RoleFormView.vue:54
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
 msgstr "此角色没有 UI 树授权，但已有记录、字段或方法规则，仍可能授予访问。可打开「数据规则」查看，或在此勾选菜单以配置日常界面可见性。"
 
-#: web/views/RoleFormView.vue:58
-msgctxt "web/views/RoleFormView"
-msgid "This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility."
-msgstr "此系统角色通常通过数据规则授权，而非勾选菜单。如需可查看「数据规则」，或在此勾选菜单以配置日常界面可见性。"
-
-#: web/views/RoleFormView.vue:51
+#: web/views/RoleFormView.vue:47
 msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr "界面资源访问"
@@ -3783,12 +3748,32 @@ msgstr "未吊销"
 #~ msgstr "用户列表"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes."
+#~ msgstr "默认拒绝下的字段可见性。应用/模型/字段留空表示更宽（全局）作用域。"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
+#~ msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色的记录/字段/方法/UI 规则请到「访问控制 → 授权规则」管理，不要在此编辑。应用/模型为空表示全局作用域（全部模型），与「全体用户」适用轴不是同一概念。"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake."
+#~ msgstr "默认拒绝下的 RPC 允许/拒绝。新建默认允许；用拒绝作显式刹车。"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "Secondary to the UI Resource Access tab. Prefer that tab for day-to-day grants."
 #~ msgstr "相对「界面资源访问」页签为旁路；日常授权请优先用该页签。"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "This form only edits rules for this role"
+#~ msgstr "本表单只编辑当前角色的规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "UI Resource Details (manual bypass)"
 #~ msgstr "界面资源明细（手动旁路）"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Without a matching grant, records are invisible or not writable (deny by default)."
+#~ msgstr "没有匹配的授权时，记录不可见或不可写（默认拒绝）。"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "Copy Field Rule"
@@ -3847,6 +3832,10 @@ msgstr "未吊销"
 #~ msgstr "基本信息"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Built-in role: UI tree is optional"
+#~ msgstr "内置角色：界面树可选"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Built-in system role; identity fields cannot be changed."
 #~ msgstr "内置系统角色；身份字段不可修改。"
 
@@ -3857,6 +3846,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant)."
 #~ msgstr "点击节点标签可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access."
+#~ msgstr "在默认拒绝策略下配置记录、字段与 RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; Advanced is the main place for data and method access."
@@ -3961,6 +3954,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "This role has no UI tree grants. Access may still come from Data rules (record/field/method) or UI Resource Details. Open that tab to review, or check menus here for day-to-day UI access."
 #~ msgstr "此角色没有 UI 树授权。访问仍可能来自「数据规则」（记录/字段/方法）或「界面资源明细」。可打开该页签查看，或在此勾选菜单以配置日常界面访问。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility."
+#~ msgstr "此系统角色通常通过数据规则授权，而非勾选菜单。如需可查看「数据规则」，或在此勾选菜单以配置日常界面可见性。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "UI Resource Details (manual bypass)"

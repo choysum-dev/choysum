@@ -17,7 +17,17 @@ function uiResourceStore() {
       );
       // Roots only; returning the same row for child queries would recurse forever.
       if (isRoot) {
-        return [{ Id: 'menu-users', Title: 'Users', Name: 'users', Type: 'MENU', ParentId: null, Sequence: 1 }];
+        return [
+          { Id: 'menu-access', Title: 'Access Control', Name: 'access', Type: 'MENU', ParentId: null, Sequence: 1 },
+        ];
+      }
+      const parentId = parts.find(
+        (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === '=',
+      ) as unknown[] | undefined;
+      if (parentId?.[2] === 'menu-access') {
+        return [
+          { Id: 'menu-users', Title: 'Users', Name: 'users', Type: 'MENU', ParentId: 'menu-access', Sequence: 1 },
+        ];
       }
       return [];
     },
@@ -55,7 +65,9 @@ test('RoleUiAccessField asks to pick a menu before showing grant rows', async ()
     await flushPromises();
     expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-menu]')).not.toBeNull();
-    expect(mounted.text()).toContain('Users');
+    expect(mounted.text()).toContain('Access Control');
+    expect(mounted.text()).not.toContain('Users');
+    expect(mounted.q('[data-node-key="menu-access"]')?.getAttribute('aria-expanded')).toBe('false');
   } finally {
     mounted.unmount();
     restoreFactory();

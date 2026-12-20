@@ -252,7 +252,7 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
   }
 });
 
-test('RoleFormView UI Access shows system banner for built-in role with empty tree', async () => {
+test('RoleFormView UI Access hides banners for built-in role with empty tree', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -293,13 +293,13 @@ test('RoleFormView UI Access shows system banner for built-in role with empty tr
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
-
-    mounted.q('[data-testid=role-form-ui-access-open-data-rules]')!.dispatchEvent(new Event('click'));
-    const setup = mounted.setupState() as { activeTab: string | { value: string } };
-    expect(unwrapSetup(setup.activeTab)).toBe('advanced');
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('empty_system');
 
     mounted.unmount();
     mounted = null;

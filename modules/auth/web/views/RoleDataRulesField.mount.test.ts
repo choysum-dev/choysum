@@ -152,6 +152,9 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
     await nextTick();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).toBeNull();
     expect(mounted.q('[data-node-key="kind:record:global"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(mounted.text()).not.toContain('Without a matching grant');
+    expect(mounted.text()).not.toContain('Field visibility under deny by default');
+    expect(mounted.text()).not.toContain('RPC allow/deny under deny by default');
 
     expect(globalGroup?.getAttribute('aria-selected')).toBeNull();
     globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());

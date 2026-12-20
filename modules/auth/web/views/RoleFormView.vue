@@ -79,43 +79,17 @@ SPDX-License-Identifier: Apache-2.0
               </ChoyManyToManyField>
             </ChoyTab>
             <ChoyTab :label="_t('Data rules')" value="advanced">
-              <p class="mb-3 text-sm leading-relaxed text-foreground/70">
-                {{
-                  _t(
-                    'Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access.'
-                  )
-                }}
-              </p>
               <RoleDataRulesField :store="store" />
+              <p
+                class="mt-2 text-sm leading-relaxed text-foreground/70"
+                data-testid="role-data-rules-deny-hint"
+              >
+                {{ _t('Record, field, and method grants are deny-by-default.') }}
+              </p>
             </ChoyTab>
             <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
               <div
-                v-if="uiAccessBannerKind(formData) === 'empty_system'"
-                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-                role="status"
-                data-testid="role-form-ui-access-system-banner"
-              >
-                <p class="font-medium text-foreground">
-                  {{ _t('Built-in role: UI tree is optional') }}
-                </p>
-                <p class="mt-1 text-foreground/80">
-                  {{
-                    _t(
-                      'This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility.'
-                    )
-                  }}
-                </p>
-                <button
-                  type="button"
-                  class="mt-2 inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
-                  data-testid="role-form-ui-access-open-data-rules"
-                  @click="openDataRulesTab"
-                >
-                  {{ _t('Open Data rules') }}
-                </button>
-              </div>
-              <div
-                v-else-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
+                v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
                 class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
                 role="status"
                 data-testid="role-form-ui-access-bypass-banner"
@@ -457,7 +431,7 @@ function clearTreeLayoutHeights(): void {
   }
 }
 
-/** Size the open Role tree layout to the remaining form scrollport. */
+/** Size the open Role tree layout to the remaining form scrollport, leaving room for the data-rules deny hint. */
 function syncTreeWorkspaceHeight(): void {
   if (treeWorkspaceSyncing) return;
   treeWorkspaceSyncing = true;
@@ -476,11 +450,21 @@ function syncTreeWorkspaceHeight(): void {
     const borderBottom = sheetHost
       ? Number.parseFloat(getComputedStyle(sheetHost).borderBottomWidth) || 0
       : 0;
+    const hint = sheet.querySelector('[data-testid="role-data-rules-deny-hint"]') as HTMLElement | null;
+    let hintReserve = 0;
+    if (hint && hint.getClientRects().length > 0) {
+      const hintStyle = getComputedStyle(hint);
+      hintReserve =
+        hint.getBoundingClientRect().height +
+        (Number.parseFloat(hintStyle.marginTop) || 0) +
+        (Number.parseFloat(hintStyle.marginBottom) || 0);
+    }
     const next = Math.floor(
       scroller.getBoundingClientRect().bottom -
         layout.getBoundingClientRect().top -
         padBottom -
-        borderBottom,
+        borderBottom -
+        hintReserve,
     );
     if (next <= 0) return;
     if (Math.abs((Number.parseFloat(layout.style.height) || 0) - next) < 1) return;
