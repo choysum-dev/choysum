@@ -19,12 +19,14 @@ adding or moving records in `modules/**/data/**/*.json` or
    shell, global RR/FR/RMA/RUI, and auth User/Token/Session packs live in
    `modules/auth/data`. Core catalogs the per-app platform model names;
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
-   (`role × model × action × Allow`) for `FieldDefault` / `AppSetting` /
+   (`role × model × action × Allow`) for `base.user` on `FieldDefault` /
    `PropertyDefinition`. That pack is **not** listed in `choysum.data`.
-   After `applyInitdata` in the install/upgrade commit, Go expands the pack
-   onto each host application through the existing install_mode ORM path.
-   Mapping xml_id `module` equals the host. TranslationTerm editing defaults
-   to **sys.admin** (no grant pack); platform terms are `core.TranslationTerm`.
+   `sys.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
+   per-host platform rows. After `applyInitdata` in the install/upgrade commit,
+   Go expands the pack onto each host application through the existing
+   install_mode ORM path. Mapping xml_id `module` equals the host.
+   TranslationTerm editing defaults to **sys.admin** (no grant pack); platform
+   terms are `core.TranslationTerm`.
 4. Rule (2) requires the applying module to install **after** auth: it must
    `depends` on `auth`, and `auth` must **not** depend on it. Modules that auth
    already depends on (`base`, `meta`) cannot own domain authz init data without

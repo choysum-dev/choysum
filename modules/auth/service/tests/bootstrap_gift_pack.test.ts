@@ -164,18 +164,17 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
     { module: 'base', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
     { module: 'base', name: 'rfr_base_user_field_default_read', model: 'RoleFieldRule' },
     { module: 'base', name: 'rfr_base_user_field_default_write', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rma_sys_admin_field_default_search', model: 'RoleMethodAccess' },
-    { module: 'base', name: 'rfr_sys_admin_field_default_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rfr_sys_admin_field_default_write', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rma_sys_admin_app_setting_get', model: 'RoleMethodAccess' },
-    { module: 'base', name: 'rfr_sys_admin_app_setting_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rfr_sys_admin_app_setting_write', model: 'RoleFieldRule' },
     { module: 'base', name: 'rma_base_user_property_definition_search', model: 'RoleMethodAccess' },
     { module: 'base', name: 'rfr_base_user_property_definition_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rma_sys_admin_property_definition_search', model: 'RoleMethodAccess' },
-    { module: 'base', name: 'rfr_sys_admin_property_definition_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rfr_sys_admin_property_definition_write', model: 'RoleFieldRule' },
     { module: 'auth', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
+  ];
+  const absentSysAdmin: Array<{ module: string; name: string }> = [
+    { module: 'base', name: 'rma_sys_admin_field_default_search' },
+    { module: 'base', name: 'rfr_sys_admin_field_default_read' },
+    { module: 'base', name: 'rma_sys_admin_app_setting_get' },
+    { module: 'base', name: 'rfr_sys_admin_app_setting_read' },
+    { module: 'base', name: 'rma_sys_admin_property_definition_search' },
+    { module: 'base', name: 'rfr_sys_admin_property_definition_read' },
   ];
   await withPermissionGraphBypass(async () => {
     for (const { module, name, model } of expected) {
@@ -191,6 +190,18 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
       expect(Array.isArray(rows) && rows.length === 1).toBe(true);
       expect(String((rows as any)[0].Application)).toBe('auth');
       expect(String((rows as any)[0].ModelName)).toBe(model);
+    }
+    for (const { module, name } of absentSysAdmin) {
+      const rows = await MetaModelData.Search(
+        {
+          And: [
+            ['Module', '=', module],
+            ['Name', '=', name],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect(Array.isArray(rows) && rows.length === 0).toBe(true);
     }
   });
 });

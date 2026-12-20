@@ -37,6 +37,19 @@ func TestLoadPlatformAclPack_authModuleValid(t *testing.T) {
 	if len(pack.Roles) == 0 || len(pack.Fields) == 0 || len(pack.Methods) == 0 {
 		t.Fatalf("auth pack is empty: %+v", pack)
 	}
+	for _, grant := range pack.Fields {
+		if grant.Role == "sys_admin" {
+			t.Fatal("sys.admin platform field grants belong to the global bootstrap pack")
+		}
+	}
+	for _, grant := range pack.Methods {
+		if grant.Role == "sys_admin" {
+			t.Fatal("sys.admin platform method grants belong to the global bootstrap pack")
+		}
+	}
+	if _, ok := pack.roleByKey("sys_admin"); !ok {
+		t.Fatal("sys_admin role key is required so stale host xml_ids can be swept")
+	}
 }
 
 func TestValidatePlatformAclPack_rejectsUnknownModel(t *testing.T) {
@@ -52,13 +65,19 @@ func TestValidatePlatformAclPack_rejectsUnknownModel(t *testing.T) {
 
 func TestPlatformAclPack_isPlatformAclXmlName(t *testing.T) {
 	pack := &platformAclPack{
-		Roles: []platformAclRole{{XmlID: "auth.role_base_user", Key: "base_user"}},
+		Roles: []platformAclRole{
+			{XmlID: "auth.role_base_user", Key: "base_user"},
+			{XmlID: "auth.role_sys_admin", Key: "sys_admin"},
+		},
 	}
 	if !pack.isPlatformAclXmlName("rfr_base_user_field_default_read") {
 		t.Fatal("expected platform field xml name")
 	}
 	if !pack.isPlatformAclXmlName("rma_base_user_field_default_get") {
 		t.Fatal("expected platform method xml name")
+	}
+	if !pack.isPlatformAclXmlName("rma_sys_admin_field_default_search") {
+		t.Fatal("stale sys.admin platform xml name must still match for sweep")
 	}
 	if pack.isPlatformAclXmlName("rma_base_user_web_user_filter_search") {
 		t.Fatal("domain xml name must stay unmatched")
