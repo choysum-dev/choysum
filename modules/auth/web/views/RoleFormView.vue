@@ -53,7 +53,10 @@ SPDX-License-Identifier: Apache-2.0
         </ChoySection>
 
         <ChoySection>
-          <ChoyTabs v-model="activeTab">
+          <ChoyTabs
+            v-model="activeTab"
+            :class="treeWorkspaceActive() ? 'role-form-tabs--workspace' : undefined"
+          >
             <ChoyTab :label="_t('Users')" value="users">
               <ChoyManyToManyField
                 :store="store"
@@ -203,6 +206,11 @@ SPDX-License-Identifier: Apache-2.0
               <RoleUiAccessField :store="store" />
             </ChoyTab>
           </ChoyTabs>
+          <div
+            v-if="treeWorkspaceActive()"
+            data-testid="role-tree-workspace-spacer"
+            aria-hidden="true"
+          />
         </ChoySection>
       </div>
     </template>
@@ -314,6 +322,7 @@ watch(
 onBeforeUnmount(() => {
   treeWorkspaceObserver?.disconnect();
   treeWorkspaceObserver = null;
+  unbindTreeWorkspaceScroll();
   if (typeof window !== 'undefined') {
     window.removeEventListener('resize', scheduleTreeWorkspaceHeight);
   }
@@ -402,7 +411,10 @@ const activeTab = ref('users');
 const sheetEl = ref<HTMLElement | null>(null);
 const TREE_WORKSPACE_TABS = new Set(['advanced', 'ui_permissions']);
 let treeWorkspaceObserver: ResizeObserver | null = null;
+let treeWorkspaceScroller: HTMLElement | null = null;
 let treeWorkspaceSyncing = false;
+let clampTreeWorkspaceScroll: number | null = null;
+let clampTreeWorkspaceScroller: HTMLElement | null = null;
 
 /** True when Data rules or UI Resource Access is the open notebook tab. */
 function treeWorkspaceActive(): boolean {
@@ -431,13 +443,26 @@ function clearTreeLayoutHeights(): void {
   }
 }
 
-/** Size the open Role tree layout to the remaining form scrollport, leaving room for the data-rules deny hint. */
+/** Drop the extra scroll range used to park identity above the tree workspace. */
+function clearTreeWorkspaceSpacer(): void {
+  const spacer = sheetEl.value?.querySelector(
+    '[data-testid="role-tree-workspace-spacer"]',
+  ) as HTMLElement | null;
+  if (spacer) spacer.style.height = '';
+}
+
+/**
+ * Landing keeps identity visible and sizes the tree to leftover space.
+ * Scrolling grows the tree and shrinks the spacer so tabs can stick and the
+ * tree fills the remaining scrollport.
+ */
 function syncTreeWorkspaceHeight(): void {
   if (treeWorkspaceSyncing) return;
   treeWorkspaceSyncing = true;
   try {
     if (!treeWorkspaceActive()) {
       clearTreeLayoutHeights();
+      clearTreeWorkspaceSpacer();
       return;
     }
     const sheet = sheetEl.value;
@@ -459,18 +484,45 @@ function syncTreeWorkspaceHeight(): void {
         (Number.parseFloat(hintStyle.marginTop) || 0) +
         (Number.parseFloat(hintStyle.marginBottom) || 0);
     }
-    const next = Math.floor(
-      scroller.getBoundingClientRect().bottom -
-        layout.getBoundingClientRect().top -
-        padBottom -
-        borderBottom -
-        hintReserve,
-    );
-    if (next <= 0) return;
-    if (Math.abs((Number.parseFloat(layout.style.height) || 0) - next) < 1) return;
-    layout.style.height = `${next}px`;
+    const inset = padBottom + borderBottom + hintReserve;
+    const scrollerRect = scroller.getBoundingClientRect();
+    const layoutOffset =
+      layout.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
+    const landingHeight = Math.floor(scroller.clientHeight - layoutOffset - inset);
+    const tabsList = sheet.querySelector('[data-slot="tabs-list"]') as HTMLElement | null;
+    const workspaceLead =
+      tabsList && tabsList.getClientRects().length > 0 ? tabsList.offsetHeight : 0;
+    const workspaceHeight = Math.floor(scroller.clientHeight - workspaceLead - inset);
+    const scrollRange = Math.max(0, Math.floor(layoutOffset - workspaceLead));
+    const grown = Math.min(scrollRange, Math.max(0, scroller.scrollTop));
+    const next = Math.min(workspaceHeight, landingHeight + grown);
+    const spacer = sheet.querySelector(
+      '[data-testid="role-tree-workspace-spacer"]',
+    ) as HTMLElement | null;
+    let spacerHeight = Math.max(0, scrollRange - grown);
+    if (spacer) spacer.style.height = `${spacerHeight}px`;
+    if (next > 0 && Math.abs((Number.parseFloat(layout.style.height) || 0) - next) >= 1) {
+      layout.style.height = `${next}px`;
+    }
+    if (spacer) {
+      const overflow = scroller.scrollHeight - scroller.clientHeight;
+      if (overflow > scrollRange + 1) {
+        spacerHeight = Math.max(0, spacerHeight - (overflow - scrollRange));
+        spacer.style.height = `${spacerHeight}px`;
+      }
+    }
+    clampTreeWorkspaceScroll = scroller.scrollTop > scrollRange ? scrollRange : null;
+    clampTreeWorkspaceScroller = scroller;
   } finally {
     treeWorkspaceSyncing = false;
+  }
+  if (clampTreeWorkspaceScroll != null && clampTreeWorkspaceScroller) {
+    const nextScroll = clampTreeWorkspaceScroll;
+    const scroller = clampTreeWorkspaceScroller;
+    clampTreeWorkspaceScroll = null;
+    clampTreeWorkspaceScroller = null;
+    scroller.scrollTop = nextScroll;
+    syncTreeWorkspaceHeight();
   }
 }
 
@@ -481,10 +533,20 @@ function scheduleTreeWorkspaceHeight(): void {
   });
 }
 
+function onTreeWorkspaceScroll(): void {
+  syncTreeWorkspaceHeight();
+}
+
+function unbindTreeWorkspaceScroll(): void {
+  treeWorkspaceScroller?.removeEventListener('scroll', onTreeWorkspaceScroll);
+  treeWorkspaceScroller = null;
+}
+
 /** Observe sheet and form scroller size changes that move the remaining viewport. */
 function bindTreeWorkspaceObserver(): void {
   treeWorkspaceObserver?.disconnect();
   treeWorkspaceObserver = null;
+  unbindTreeWorkspaceScroll();
   const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
   const sheet = sheetEl.value;
   const scroller = sheet?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
@@ -493,7 +555,11 @@ function bindTreeWorkspaceObserver(): void {
     syncTreeWorkspaceHeight();
   });
   treeWorkspaceObserver.observe(sheet as unknown as Element);
-  if (scroller) treeWorkspaceObserver.observe(scroller as unknown as Element);
+  if (scroller) {
+    treeWorkspaceObserver.observe(scroller as unknown as Element);
+    scroller.addEventListener('scroll', onTreeWorkspaceScroll, { passive: true });
+    treeWorkspaceScroller = scroller;
+  }
 }
 
 onMounted(() => {
@@ -511,6 +577,8 @@ watch(sheetEl, (el) => {
 });
 
 watch(activeTab, () => {
+  const scroller = sheetEl.value?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
+  if (scroller) scroller.scrollTop = 0;
   scheduleTreeWorkspaceHeight();
 });
 
@@ -548,3 +616,12 @@ defineExpose({
   uiAccessBannerKind,
 });
 </script>
+
+<style scoped>
+.role-form-tabs--workspace.choy-tabs[data-variant='line'] :deep([data-slot='tabs-list'].choy-tabs__list--line) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--color-card);
+}
+</style>
