@@ -81,16 +81,18 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
               </ChoyManyToManyField>
             </ChoyTab>
-            <ChoyTab :label="_t('Data rules')" value="advanced">
-              <RoleDataRulesField :store="store" />
-              <p
-                class="mt-2 text-sm leading-relaxed text-foreground/70"
-                data-testid="role-data-rules-deny-hint"
-              >
-                {{ _t('Record, field, and method grants are deny-by-default.') }}
-              </p>
+            <ChoyTab :label="_t('Data rules')" value="advanced" :force-mount="dataRulesPaneMounted">
+              <template v-if="dataRulesPaneMounted">
+                <RoleDataRulesField :store="store" />
+                <p
+                  class="mt-2 text-sm leading-relaxed text-foreground/70"
+                  data-testid="role-data-rules-deny-hint"
+                >
+                  {{ _t('Record, field, and method grants are deny-by-default.') }}
+                </p>
+              </template>
             </ChoyTab>
-            <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
+            <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions" :force-mount="uiAccessPaneMounted">
               <div
                 v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
                 class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
@@ -203,7 +205,7 @@ SPDX-License-Identifier: Apache-2.0
               <p class="mb-2 text-sm leading-relaxed text-foreground/70">
                 {{ _t('Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant).') }}
               </p>
-              <RoleUiAccessField :store="store" />
+              <RoleUiAccessField v-if="uiAccessPaneMounted" :store="store" />
             </ChoyTab>
           </ChoyTabs>
           <div
@@ -285,50 +287,81 @@ const route = useRoute();
 const router = useRouter();
 const { canAction } = usePermission();
 
-/** Keep UiResources on Browse so empty-tree banners can see grants edited off this form. */
-const UI_RESOURCES_COMPANION_PATHS = [
+/**
+ * Heavy tabs mount on first visit. Keep these collections on Browse/Save so
+ * banners and later pane mounts still see the same Role payload.
+ */
+const HEAVY_TAB_COMPANION_PATHS = [
+  'RecordRules.Id',
+  'RecordRules.Kind',
+  'RecordRules.Condition',
+  'RecordRules.PermRead',
+  'RecordRules.PermWrite',
+  'RecordRules.PermCreate',
+  'RecordRules.PermDelete',
+  'RecordRules.MetaApplicationId',
+  'RecordRules.MetaModelId',
+  'FieldRules.Id',
+  'FieldRules.MetaFieldId',
+  'FieldRules.MetaFieldId.DisplayName',
+  'FieldRules.PermRead',
+  'FieldRules.PermWrite',
+  'FieldRules.MetaApplicationId',
+  'FieldRules.MetaModelId',
+  'MethodAccesses.Id',
+  'MethodAccesses.MetaServiceId',
+  'MethodAccesses.MetaServiceId.DisplayName',
+  'MethodAccesses.Mode',
+  'MethodAccesses.MetaApplicationId',
+  'MethodAccesses.MetaModelId',
+  'AccessUiResourceIds',
   'UiResources.Id',
   'UiResources.Mode',
   'UiResources.MetaApplicationId',
   'UiResources.MetaUiResourceId',
 ] as const;
-let registeredUiResourcesStoreId = '';
-/** Drop companion UiResources Browse paths registered for this form store. */
-function unregisterUiResourcesCompanions(storeId: string) {
-  for (const path of UI_RESOURCES_COMPANION_PATHS) {
+let registeredHeavyTabStoreId = '';
+/** Drop companion Browse paths registered for deferred Role form tabs. */
+function unregisterHeavyTabCompanions(storeId: string) {
+  for (const path of HEAVY_TAB_COMPANION_PATHS) {
     unregisterFieldPath(storeId, path);
   }
 }
-/** Register companion UiResources paths on the current form store. */
-function syncUiResourcesRegistration() {
+/** Register deferred-tab companion paths on the current form store. */
+function syncHeavyTabCompanionRegistration() {
   const nextStoreId = String((store as { storeId?: string } | undefined)?.storeId || '').trim();
-  if (registeredUiResourcesStoreId && registeredUiResourcesStoreId !== nextStoreId) {
-    unregisterUiResourcesCompanions(registeredUiResourcesStoreId);
-    registeredUiResourcesStoreId = '';
+  if (registeredHeavyTabStoreId === nextStoreId) return;
+  if (registeredHeavyTabStoreId) {
+    unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
+    registeredHeavyTabStoreId = '';
   }
   if (!nextStoreId) return;
-  for (const path of UI_RESOURCES_COMPANION_PATHS) {
+  for (const path of HEAVY_TAB_COMPANION_PATHS) {
     registerFieldPath(nextStoreId, path, { companion: true });
   }
-  registeredUiResourcesStoreId = nextStoreId;
+  registeredHeavyTabStoreId = nextStoreId;
 }
-syncUiResourcesRegistration();
+syncHeavyTabCompanionRegistration();
 watch(
   () => (store as { storeId?: string } | undefined)?.storeId,
   () => {
-    syncUiResourcesRegistration();
+    syncHeavyTabCompanionRegistration();
   },
 );
 onBeforeUnmount(() => {
-  treeWorkspaceObserver?.disconnect();
-  treeWorkspaceObserver = null;
-  unbindTreeWorkspaceScroll();
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('resize', scheduleTreeWorkspaceHeight);
+  try {
+    treeWorkspaceObserver?.disconnect();
+    treeWorkspaceObserver = null;
+    unbindTreeWorkspaceScroll();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', scheduleTreeWorkspaceHeight);
+    }
+  } finally {
+    if (registeredHeavyTabStoreId) {
+      unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
+      registeredHeavyTabStoreId = '';
+    }
   }
-  if (!registeredUiResourcesStoreId) return;
-  unregisterUiResourcesCompanions(registeredUiResourcesStoreId);
-  registeredUiResourcesStoreId = '';
 });
 
 /** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
@@ -408,6 +441,15 @@ function canRoleFormAction(actionId: string | undefined): boolean {
 }
 
 const activeTab = ref('users');
+/** Keep the data-rules pane after the first visit so leaf selection survives tab switches. */
+const dataRulesPaneMounted = ref(false);
+/** Keep the UI-access pane after the first visit so menu selection survives tab switches. */
+const uiAccessPaneMounted = ref(false);
+/** Mount a heavy tab the first time it becomes active. */
+function rememberHeavyTab(tab: string): void {
+  if (tab === 'advanced') dataRulesPaneMounted.value = true;
+  if (tab === 'ui_permissions') uiAccessPaneMounted.value = true;
+}
 const sheetEl = ref<HTMLElement | null>(null);
 const TREE_WORKSPACE_TABS = new Set(['advanced', 'ui_permissions']);
 let treeWorkspaceObserver: ResizeObserver | null = null;
@@ -576,7 +618,8 @@ watch(sheetEl, (el) => {
   scheduleTreeWorkspaceHeight();
 });
 
-watch(activeTab, () => {
+watch(activeTab, (tab) => {
+  rememberHeavyTab(String(tab || ''));
   const scroller = sheetEl.value?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
   if (scroller) scroller.scrollTop = 0;
   scheduleTreeWorkspaceHeight();

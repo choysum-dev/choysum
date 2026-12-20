@@ -46,6 +46,23 @@ export type RoleDataRulesModel = {
   Abstract?: unknown;
 };
 
+export type RoleDataRulesService = {
+  Id?: unknown;
+  ModelId?: unknown;
+  Name?: unknown;
+};
+
+/** Service id → owning model id, used to place service-scoped method rows. */
+export type RoleDataRulesMatchContext = {
+  serviceModelById?: ReadonlyMap<string, string> | Record<string, string>;
+};
+
+export type RoleDataRulesCollections = {
+  record: Array<Record<string, any>>;
+  field: Array<Record<string, any>>;
+  method: Array<Record<string, any>>;
+};
+
 /** Normalize ManyToOneId / string / { Id } values to a comparable id. */
 export function refId(value: unknown): string {
   if (value == null || value === '') return '';
@@ -183,36 +200,128 @@ export function parseRoleDataRulesLeaf(node: unknown): RoleDataRulesLeaf | null 
 function rowScopeIds(row: Record<string, any> | null | undefined): {
   applicationId: string;
   modelId: string;
+  serviceId: string;
 } {
   return {
     applicationId: refId(row?.MetaApplicationId),
     modelId: refId(row?.MetaModelId),
+    serviceId: refId(row?.MetaServiceId),
   };
+}
+
+function serviceModelId(
+  serviceId: string,
+  context?: RoleDataRulesMatchContext,
+): string {
+  if (!serviceId || !context?.serviceModelById) return '';
+  const map = context.serviceModelById;
+  if (map instanceof Map) return String(map.get(serviceId) || '').trim();
+  return String((map as Record<string, string>)[serviceId] || '').trim();
+}
+
+/** Unique MetaService ids referenced by method-access rows. */
+export function methodAccessServiceIds(
+  rows: Array<Record<string, any>> | null | undefined,
+): string[] {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows || []) {
+    const id = refId(row?.MetaServiceId);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+/** Index MetaService rows by id so method matching can hang services under models. */
+export function buildServiceModelIndex(
+  services: RoleDataRulesService[] | null | undefined,
+): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const row of services || []) {
+    const id = refId(row?.Id);
+    const modelId = refId(row?.ModelId);
+    if (id && modelId) index.set(id, modelId);
+  }
+  return index;
 }
 
 /**
  * Whether an O2M rule row belongs on the current kind leaf.
  * Logical-model-only rows (no Application / Model id) stay visible under Global
  * so they are not dropped from the Form collection view.
+ * Service-scoped method rows hang under the service's model leaf when the
+ * catalog knows that model; otherwise they stay on Global.
  */
 export function matchesRoleDataRuleRow(
   row: Record<string, any> | null | undefined,
   leaf: RoleDataRulesLeaf | null,
+  context?: RoleDataRulesMatchContext,
 ): boolean {
   if (!leaf) return false;
-  const { applicationId, modelId } = rowScopeIds(row);
+  const { applicationId, modelId, serviceId } = rowScopeIds(row);
+  if (leaf.kind === 'method' && serviceId) {
+    const ownerModelId = serviceModelId(serviceId, context);
+    if (ownerModelId) return leaf.scope === 'model' && leaf.modelId === ownerModelId;
+    return leaf.scope === 'global' && !applicationId && !modelId;
+  }
   if (leaf.scope === 'global') return !applicationId && !modelId;
   if (leaf.scope === 'application') return applicationId === leaf.applicationId && !modelId;
   return modelId === leaf.modelId;
 }
 
-/** Prefill a new O2M row for the current kind leaf, plus kind-specific defaults. */
+function rowsForKind(
+  collections: RoleDataRulesCollections,
+  kind: RoleDataRuleKind,
+): Array<Record<string, any>> {
+  if (kind === 'record') return collections.record || [];
+  if (kind === 'field') return collections.field || [];
+  return collections.method || [];
+}
+
+/** Count matching rule rows for a catalog leaf, or the descendant sum for a group. */
+export function countRoleDataRulesForNode(
+  node: RoleDataRulesNode | null | undefined,
+  collections: RoleDataRulesCollections,
+  context?: RoleDataRulesMatchContext,
+): number {
+  if (!node) return 0;
+  const leaf = parseRoleDataRulesLeaf(node);
+  if (leaf) {
+    return rowsForKind(collections, leaf.kind).filter((row) =>
+      matchesRoleDataRuleRow(row, leaf, context),
+    ).length;
+  }
+  let total = 0;
+  for (const child of node.children || []) {
+    total += countRoleDataRulesForNode(child, collections, context);
+  }
+  return total;
+}
+
+/**
+ * Service grants are exclusive with Application / Model. Clear those ids once a
+ * concrete service is chosen so the row can persist and stay on the model leaf.
+ */
+export function exclusiveMethodAccessScope(row: Record<string, any> | null | undefined): void {
+  if (!row || !refId(row.MetaServiceId)) return;
+  if (row.MetaApplicationId != null) row.MetaApplicationId = null;
+  if (row.MetaModelId != null) row.MetaModelId = null;
+}
+
+/**
+ * Prefill a new O2M row for the current kind leaf, plus kind-specific defaults.
+ * Application / Model / Global scopes stay exclusive: only the matching id is set.
+ */
 export function defaultRoleDataRuleRecord(
   leaf: RoleDataRulesLeaf | null,
   extras?: Record<string, any>,
 ): Record<string, any> {
   const row: Record<string, any> = { ...(extras || {}) };
   if (!leaf) return row;
+  row.MetaApplicationId = null;
+  row.MetaModelId = null;
   if (leaf.scope === 'application' && leaf.applicationId) {
     row.MetaApplicationId = leaf.applicationId;
   }

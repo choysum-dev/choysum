@@ -3,36 +3,47 @@
 
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
-import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountApp';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import RoleUiAccessField from './RoleUiAccessField.vue';
 
-function uiResourceStore() {
+function uiResourceStore(Search: (condition: any) => Promise<any[]>) {
   return {
     fullModelName: 'meta.MetaUiResource',
-    Search: async (condition: any) => {
-      const parts = Array.isArray(condition?.And) ? condition.And : [condition];
-      const isRoot = parts.some(
-        (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === 'is',
-      );
-      // Roots only; returning the same row for child queries would recurse forever.
-      if (isRoot) {
-        return [
-          { Id: 'menu-access', Title: 'Access Control', Name: 'access', Type: 'MENU', ParentId: null, Sequence: 1 },
-        ];
-      }
-      const parentId = parts.find(
-        (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === '=',
-      ) as unknown[] | undefined;
-      if (parentId?.[2] === 'menu-access') {
-        return [
-          { Id: 'menu-users', Title: 'Users', Name: 'users', Type: 'MENU', ParentId: 'menu-access', Sequence: 1 },
-        ];
-      }
-      return [];
-    },
+    Search,
     Browse: async () => null,
   };
+}
+
+function searchConditionParts(condition: unknown): unknown[] {
+  if (Array.isArray(condition)) return condition;
+  if (condition && typeof condition === 'object' && 'And' in condition) {
+    const and = (condition as { And?: unknown }).And;
+    if (Array.isArray(and)) return and;
+  }
+  return [condition];
+}
+
+async function searchUiResources(condition: unknown) {
+  const parts = searchConditionParts(condition);
+  const isRoot = parts.some(
+    (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === 'is',
+  );
+  // Roots only; returning the same row for child queries would recurse forever.
+  if (isRoot) {
+    return [
+      { Id: 'menu-access', Title: 'Access Control', Name: 'access', Type: 'MENU', ParentId: null, Sequence: 1 },
+    ];
+  }
+  const parentId = parts.find(
+    (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === '=',
+  ) as unknown[] | undefined;
+  if (parentId?.[2] === 'menu-access') {
+    return [
+      { Id: 'menu-users', Title: 'Users', Name: 'users', Type: 'MENU', ParentId: 'menu-access', Sequence: 1 },
+    ];
+  }
+  return [];
 }
 
 function testI18n() {
@@ -46,11 +57,12 @@ test('RoleUiAccessField asks to pick a menu before showing grant rows', async ()
     __choysumFeCreateModelStore?: (model: string) => unknown;
   };
   const previous = g.__choysumFeCreateModelStore;
+  const Search = fnRecorder(searchUiResources);
   g.__choysumFeCreateModelStore = (model: string) => {
     if (model !== 'meta.MetaUiResource') return previous ? previous(model) : null;
-    return uiResourceStore();
+    return uiResourceStore(Search);
   };
-  const restoreFactory = replaceStoreFactory('meta.MetaUiResource', () => uiResourceStore());
+  const restoreFactory = replaceStoreFactory('meta.MetaUiResource', () => uiResourceStore(Search));
 
   const mounted = mountApp(RoleUiAccessField as any, {
     props: {
@@ -68,6 +80,14 @@ test('RoleUiAccessField asks to pick a menu before showing grant rows', async ()
     expect(mounted.text()).toContain('Access Control');
     expect(mounted.text()).not.toContain('Users');
     expect(mounted.q('[data-node-key="menu-access"]')?.getAttribute('aria-expanded')).toBe('false');
+    expect(Search.calls.length).toBe(1);
+    const childSearch = Search.calls.some((call) => {
+      const parts = searchConditionParts(call[0]);
+      return parts.some(
+        (part: unknown) => Array.isArray(part) && part[0] === 'ParentId' && part[1] === '=',
+      );
+    });
+    expect(childSearch).toBe(false);
   } finally {
     mounted.unmount();
     restoreFactory();

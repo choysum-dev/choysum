@@ -2501,22 +2501,32 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
+#: web/views/RoleDataRulesField.vue:114
+msgctxt "web/views/RoleDataRulesField"
+msgid "All fields"
+msgstr "全部字段"
+
+#: web/views/RoleDataRulesField.vue:120
+msgctxt "web/views/RoleDataRulesField"
+msgid "All methods"
+msgstr "全部方法"
+
 #: web/views/RoleDataRulesField.vue:5
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr "数据规则目录"
 
-#: web/views/RoleDataRulesField.vue:48
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:16 web/views/RoleDataRulesField.vue:17 web/views/RoleDataRulesField.vue:28 web/views/RoleDataRulesField.vue:29 web/views/RoleDataRulesField.vue:30 web/views/RoleDataRulesField.vue:38 web/views/RoleDataRulesField.vue:39 web/views/RoleDataRulesField.vue:40 web/views/RoleDataRulesField.vue:45
+#: web/views/RoleDataRulesField.vue:115 web/views/RoleDataRulesField.vue:121 web/views/RoleDataRulesField.vue:152
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:49
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
@@ -2526,17 +2536,17 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:47
+#: web/views/RoleDataRulesField.vue:154
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/views/RoleDataRulesField.vue:10
+#: web/views/RoleDataRulesField.vue:17
 msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:46
+#: web/views/RoleDataRulesField.vue:153
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"

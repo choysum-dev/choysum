@@ -2545,30 +2545,34 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr ""
 
+#: web/views/RoleDataRulesField.vue:114
+msgctxt "web/views/RoleDataRulesField"
+msgid "All fields"
+msgstr ""
+
+#: web/views/RoleDataRulesField.vue:120
+msgctxt "web/views/RoleDataRulesField"
+msgid "All methods"
+msgstr ""
+
 #: web/views/RoleDataRulesField.vue:5
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:48
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:16
-#: web/views/RoleDataRulesField.vue:17
-#: web/views/RoleDataRulesField.vue:28
-#: web/views/RoleDataRulesField.vue:29
-#: web/views/RoleDataRulesField.vue:30
-#: web/views/RoleDataRulesField.vue:38
-#: web/views/RoleDataRulesField.vue:39
-#: web/views/RoleDataRulesField.vue:40
-#: web/views/RoleDataRulesField.vue:45
+#: web/views/RoleDataRulesField.vue:115
+#: web/views/RoleDataRulesField.vue:121
+#: web/views/RoleDataRulesField.vue:152
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:49
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
@@ -2578,17 +2582,17 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:47
+#: web/views/RoleDataRulesField.vue:154
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:10
+#: web/views/RoleDataRulesField.vue:17
 msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:46
+#: web/views/RoleDataRulesField.vue:153
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""

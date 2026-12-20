@@ -13,6 +13,7 @@ import {
 } from '@/web';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import { replaceStoreFactory } from '@/web/web/stores/registry';
+import { exportFieldSelection } from '@/web/web/query/utils/registry/field';
 import RoleDataRulesField from './RoleDataRulesField.vue';
 
 function testI18n() {
@@ -22,11 +23,19 @@ function testI18n() {
 function stubPassthrough(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    setup(_: unknown, { slots, attrs }: any) {
+    props: ['store', 'prop', 'condition', 'emptyDisplay', 'readonly', 'defaultRecord', 'rowFilter'],
+    setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
           'div',
-          { 'data-stub': Comp.name || 'Stub', ...attrs },
+          {
+            'data-stub': Comp.name || 'Stub',
+            'data-prop': props.prop || undefined,
+            'data-condition': props.condition ? JSON.stringify(props.condition) : undefined,
+            'data-empty-display': props.emptyDisplay || undefined,
+            'data-readonly': props.readonly ? 'true' : undefined,
+            ...attrs,
+          },
           typeof slots.default === 'function' ? slots.default() : slots.default,
         );
     },
@@ -48,6 +57,7 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
   const modelSearch = fnRecorder(async () => [
     { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
   ]);
+  const serviceSearch = fnRecorder(async () => [{ Id: 'svc-browse', Name: 'Browse', ModelId: 'model-role' }]);
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
   };
@@ -59,6 +69,9 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     if (model === 'meta.MetaModel') {
       return { fullModelName: model, Search: modelSearch };
     }
+    if (model === 'meta.MetaService') {
+      return { fullModelName: model, Search: serviceSearch };
+    }
     return previous ? previous(model) : null;
   };
   const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
@@ -68,6 +81,10 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
   const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
     fullModelName: 'meta.MetaModel',
     Search: modelSearch,
+  }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({
+    fullModelName: 'meta.MetaService',
+    Search: serviceSearch,
   }));
 
   for (const Comp of stubTargets) stubPassthrough(Comp);
@@ -80,6 +97,7 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     await flushPromises();
     expect(appSearch.calls.length).toBeGreaterThan(0);
     expect(modelSearch.calls.length).toBeGreaterThan(0);
+    expect(serviceSearch.calls.length).toBe(0);
     expect(mounted.q('[data-testid=role-data-rules-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
     expect(mounted.q('[data-node-key="global"]')?.getAttribute('aria-expanded')).toBe('false');
@@ -94,6 +112,7 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreApp();
     restoreModel();
+    restoreService();
     if (previous === undefined) delete g.__choysumFeCreateModelStore;
     else g.__choysumFeCreateModelStore = previous;
   }
@@ -106,6 +125,7 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
   const modelSearch = fnRecorder(async () => [
     { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
   ]);
+  const serviceSearch = fnRecorder(async () => []);
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
   };
@@ -117,6 +137,9 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
     if (model === 'meta.MetaModel') {
       return { fullModelName: model, Search: modelSearch };
     }
+    if (model === 'meta.MetaService') {
+      return { fullModelName: model, Search: serviceSearch };
+    }
     return previous ? previous(model) : null;
   };
   const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
@@ -126,6 +149,10 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
   const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
     fullModelName: 'meta.MetaModel',
     Search: modelSearch,
+  }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({
+    fullModelName: 'meta.MetaService',
+    Search: serviceSearch,
   }));
 
   for (const Comp of stubTargets) stubPassthrough(Comp);
@@ -170,6 +197,198 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreApp();
     restoreModel();
+    restoreService();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleDataRulesField hides Application and Model columns and keeps scope ids on Browse', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const storeId = 'role-data-rules-scope-columns';
+  const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
+  const modelSearch = fnRecorder(async () => [
+    { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
+  ]);
+  const serviceSearch = fnRecorder(async () => [{ Id: 'svc-browse', Name: 'Browse', ModelId: 'model-role' }]);
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') {
+      return { fullModelName: model, Search: appSearch };
+    }
+    if (model === 'meta.MetaModel') {
+      return { fullModelName: model, Search: modelSearch };
+    }
+    if (model === 'meta.MetaService') {
+      return { fullModelName: model, Search: serviceSearch };
+    }
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    fullModelName: 'meta.MetaApplication',
+    Search: appSearch,
+  }));
+  const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
+    fullModelName: 'meta.MetaModel',
+    Search: modelSearch,
+  }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({
+    fullModelName: 'meta.MetaService',
+    Search: serviceSearch,
+  }));
+
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store: { modelName: 'auth.Role', storeId } },
+    plugins: [pinia, testI18n()],
+    provide: {
+      'form-root': {
+        mode: 'edit',
+        draft: {
+          RecordRules: [{ MetaApplicationId: null, MetaModelId: null }],
+          FieldRules: [{ MetaApplicationId: null, MetaModelId: null }],
+          MethodAccesses: [
+            { MetaServiceId: null, MetaApplicationId: null, MetaModelId: null },
+            { MetaServiceId: 'svc-browse', MetaApplicationId: null, MetaModelId: null },
+          ],
+        },
+      },
+    },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    const paths = exportFieldSelection(storeId);
+    expect(paths).toContain('RecordRules.MetaApplicationId');
+    expect(paths).toContain('RecordRules.MetaModelId');
+    expect(paths).toContain('FieldRules.MetaApplicationId');
+    expect(paths).toContain('FieldRules.MetaModelId');
+    expect(paths).toContain('MethodAccesses.MetaApplicationId');
+    expect(paths).toContain('MethodAccesses.MetaModelId');
+    expect(serviceSearch.calls.length).toBe(1);
+    expect(serviceSearch.calls[0]?.[0]).toEqual(['Id', 'in', ['svc-browse']]);
+    expect(serviceSearch.calls[0]?.[1]).toEqual({
+      fields: ['Id', { ModelId: ['Id'] }],
+      limit: 1,
+    });
+    expect(mounted.q('[data-node-key="global"]')?.textContent || '').toContain('3');
+    expect(mounted.q('[data-node-key="app:app-auth"]')?.textContent || '').toContain('1');
+    const globalNode = mounted.q('[data-node-key="global"]') as HTMLElement | null;
+    const globalCount = globalNode?.querySelector('[data-testid=role-data-rules-count]');
+    expect(globalCount?.textContent || '').toBe('3');
+    expect(globalCount?.className || '').toContain('ml-auto');
+
+    const rowClick = () => {
+      const ev = new Event('click', { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'detail', { value: 1 });
+      return ev;
+    };
+    const clickNode = async (key: string) => {
+      const node = mounted.q(`[data-node-key="${key}"]`) as HTMLElement | null;
+      expect(node).not.toBeNull();
+      node!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
+      await nextTick();
+    };
+
+    await clickNode('global');
+    await clickNode('kind:record:global');
+    expect(mounted.q('[data-prop="RecordRules.Kind"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="RecordRules.MetaApplicationId"]')).toBeNull();
+    expect(mounted.q('[data-prop="RecordRules.MetaModelId"]')).toBeNull();
+    const recordDefaults = (mounted.setupState() as { defaultRecordRule?: () => Record<string, unknown> })
+      .defaultRecordRule;
+    expect(typeof recordDefaults).toBe('function');
+    expect(recordDefaults!()).toEqual({
+      Kind: 'grant',
+      PermRead: true,
+      MetaApplicationId: null,
+      MetaModelId: null,
+    });
+
+    await clickNode('kind:field:global');
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.MetaApplicationId"]')).toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.MetaModelId"]')).toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-condition')).toBe(
+      '[["Id","=","0"]]',
+    );
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-readonly')).toBe('true');
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-empty-display')).toBe('Global');
+
+    await clickNode('kind:method:global');
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')).not.toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses.MetaApplicationId"]')).toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses.MetaModelId"]')).toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-condition')).toBe(
+      '[["Id","=","0"]]',
+    );
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-readonly')).toBe('true');
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-empty-display')).toBe(
+      'Global',
+    );
+
+    await clickNode('app:app-auth');
+    await clickNode('kind:record:app:app-auth');
+    const appRecordDefaults = (mounted.setupState() as { defaultRecordRule?: () => Record<string, unknown> })
+      .defaultRecordRule;
+    expect(appRecordDefaults!()).toEqual({
+      Kind: 'grant',
+      PermRead: true,
+      MetaApplicationId: 'app-auth',
+      MetaModelId: null,
+    });
+
+    await clickNode('kind:field:app:app-auth');
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-readonly')).toBe('true');
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-empty-display')).toBe(
+      'All fields',
+    );
+
+    await clickNode('kind:method:app:app-auth');
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-readonly')).toBe(
+      'true',
+    );
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-empty-display')).toBe(
+      'All methods',
+    );
+
+    await clickNode('model:model-role');
+    await clickNode('kind:field:model:model-role');
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-condition')).toBe(
+      '[["ModelId","=","model-role"]]',
+    );
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-readonly')).toBeNull();
+    expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-empty-display')).toBe(
+      'All fields',
+    );
+    const fieldDefaults = (mounted.setupState() as { defaultFieldRule?: () => Record<string, unknown> })
+      .defaultFieldRule;
+    expect(fieldDefaults!()).toEqual({
+      PermRead: 'allow',
+      PermWrite: 'allow',
+      MetaApplicationId: null,
+      MetaModelId: 'model-role',
+    });
+
+    await clickNode('kind:method:model:model-role');
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-condition')).toBe(
+      '[["ModelId","=","model-role"]]',
+    );
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-readonly')).toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')?.getAttribute('data-empty-display')).toBe(
+      'All methods',
+    );
+  } finally {
+    mounted.unmount();
+    expect(exportFieldSelection(storeId)).not.toContain('RecordRules.MetaApplicationId');
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    restoreModel();
+    restoreService();
     if (previous === undefined) delete g.__choysumFeCreateModelStore;
     else g.__choysumFeCreateModelStore = previous;
   }

@@ -30,6 +30,7 @@ import {
   stubSfc,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
+import { exportFieldSelection } from '@/web/web/query/utils/registry/field';
 import RoleFormView from './RoleFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -616,6 +617,83 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView keeps deferred-tab collections on Browse before those panes mount', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const storeId = 'role-form-deferred-tabs';
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: {
+                Id: 'r1',
+                Name: 'System Admin',
+                AccessUiResourceIds: [],
+                RecordRules: [],
+                FieldRules: [],
+                MethodAccesses: [],
+                UiResources: [],
+              },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: { store: { ...baseStore(), storeId }, recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as {
+      activeTab: string | { value: string };
+      dataRulesPaneMounted: boolean | { value: boolean };
+      uiAccessPaneMounted: boolean | { value: boolean };
+    };
+    expect(unwrapSetup(setup.activeTab)).toBe('users');
+    expect(unwrapSetup(setup.dataRulesPaneMounted)).toBe(false);
+    expect(unwrapSetup(setup.uiAccessPaneMounted)).toBe(false);
+    expect(mounted.q('[data-stub=RoleDataRulesField]')).toBeNull();
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).toBeNull();
+
+    const paths = exportFieldSelection(storeId);
+    expect(paths).toContain('RecordRules.Kind');
+    expect(paths).toContain('FieldRules.MetaFieldId');
+    expect(paths).toContain('MethodAccesses.MetaServiceId');
+    expect(paths).toContain('AccessUiResourceIds');
+    expect(paths).toContain('UiResources.MetaUiResourceId');
+
+    mounted.unmount();
+    mounted = null;
+    expect(exportFieldSelection(storeId)).not.toContain('AccessUiResourceIds');
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }
 });

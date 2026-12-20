@@ -3,7 +3,11 @@
 
 import {
   buildRoleDataRulesCatalog,
+  buildServiceModelIndex,
+  countRoleDataRulesForNode,
+  methodAccessServiceIds,
   defaultRoleDataRuleRecord,
+  exclusiveMethodAccessScope,
   matchesRoleDataRuleRow,
   parseRoleDataRulesLeaf,
   refId,
@@ -106,18 +110,104 @@ test('matchesRoleDataRuleRow filters by exclusive scope; logical-model rows stay
   expect(matchesRoleDataRuleRow({}, null)).toBe(false);
 });
 
-test('defaultRoleDataRuleRecord prefills application or model scope', () => {
+test('matchesRoleDataRuleRow hangs service grants under the owning model leaf', () => {
+  const globalMethod = {
+    kind: 'method' as const,
+    scope: 'global' as const,
+    applicationId: '',
+    modelId: '',
+  };
+  const userMethod = {
+    kind: 'method' as const,
+    scope: 'model' as const,
+    applicationId: 'app-auth',
+    modelId: 'model-user',
+  };
+  const roleMethod = {
+    kind: 'method' as const,
+    scope: 'model' as const,
+    applicationId: 'app-auth',
+    modelId: 'model-role',
+  };
+  const context = {
+    serviceModelById: buildServiceModelIndex([
+      { Id: 'svc-browse', ModelId: 'model-user', Name: 'Browse' },
+      { Id: 'svc-create', ModelId: { Id: 'model-user' }, Name: 'Create' },
+    ]),
+  };
+
+  expect(matchesRoleDataRuleRow({ MetaServiceId: null }, globalMethod, context)).toBe(true);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: 'svc-browse' }, globalMethod, context)).toBe(false);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: 'svc-browse' }, userMethod, context)).toBe(true);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: { Id: 'svc-create' } }, userMethod, context)).toBe(true);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: 'svc-browse' }, roleMethod, context)).toBe(false);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: 'svc-missing' }, globalMethod, context)).toBe(true);
+  expect(matchesRoleDataRuleRow({ MetaServiceId: 'svc-missing' }, userMethod, context)).toBe(false);
+});
+
+test('methodAccessServiceIds keeps unique MetaService ids from method rows', () => {
+  expect(methodAccessServiceIds(null)).toEqual([]);
+  expect(
+    methodAccessServiceIds([
+      { MetaServiceId: null },
+      { MetaServiceId: 'svc-browse' },
+      { MetaServiceId: { Id: 'svc-browse' } },
+      { MetaServiceId: 'svc-create' },
+    ]),
+  ).toEqual(['svc-browse', 'svc-create']);
+});
+
+test('countRoleDataRulesForNode sums descendant leaves using live collections', () => {
+  const tree = buildRoleDataRulesCatalog(
+    [{ Id: 'app-auth', Name: 'auth' }],
+    [{ Id: 'model-user', Name: 'User', Application: 'auth', Abstract: false }],
+    labels,
+  );
+  const context = {
+    serviceModelById: buildServiceModelIndex([{ Id: 'svc-browse', ModelId: 'model-user' }]),
+  };
+  const collections = {
+    record: [{ MetaApplicationId: null, MetaModelId: null }, { MetaModelId: 'model-user' }],
+    field: [{ MetaApplicationId: 'app-auth', MetaModelId: null }],
+    method: [{ MetaServiceId: null }, { MetaServiceId: 'svc-browse' }],
+  };
+  expect(countRoleDataRulesForNode(tree[0], collections, context)).toBe(2);
+  expect(countRoleDataRulesForNode(tree[0]?.children?.[2], collections, context)).toBe(1);
+  const auth = tree.find((n) => n.__id === 'app:app-auth');
+  expect(countRoleDataRulesForNode(auth, collections, context)).toBe(3);
+  const user = auth?.children?.find((n) => n.__id === 'model:model-user');
+  expect(countRoleDataRulesForNode(user?.children?.[2], collections, context)).toBe(1);
+});
+
+test('exclusiveMethodAccessScope clears Application and Model once a service is set', () => {
+  const row = { MetaServiceId: 'svc-browse', MetaApplicationId: 'app-auth', MetaModelId: 'model-user' };
+  exclusiveMethodAccessScope(row);
+  expect(row).toEqual({
+    MetaServiceId: 'svc-browse',
+    MetaApplicationId: null,
+    MetaModelId: null,
+  });
+  exclusiveMethodAccessScope({ MetaServiceId: null, MetaModelId: 'model-user' });
+});
+
+test('defaultRoleDataRuleRecord prefills exclusive application or model scope', () => {
   expect(defaultRoleDataRuleRecord(null, { Kind: 'grant' })).toEqual({ Kind: 'grant' });
+  expect(
+    defaultRoleDataRuleRecord(
+      { kind: 'record', scope: 'global', applicationId: '', modelId: '' },
+      { Kind: 'grant' },
+    ),
+  ).toEqual({ Kind: 'grant', MetaApplicationId: null, MetaModelId: null });
   expect(
     defaultRoleDataRuleRecord(
       { kind: 'record', scope: 'application', applicationId: 'app-auth', modelId: '' },
       { Kind: 'grant' },
     ),
-  ).toEqual({ Kind: 'grant', MetaApplicationId: 'app-auth' });
+  ).toEqual({ Kind: 'grant', MetaApplicationId: 'app-auth', MetaModelId: null });
   expect(
     defaultRoleDataRuleRecord(
       { kind: 'method', scope: 'model', applicationId: 'app-auth', modelId: 'model-role' },
       { Mode: 'allow' },
     ),
-  ).toEqual({ Mode: 'allow', MetaModelId: 'model-role' });
+  ).toEqual({ Mode: 'allow', MetaApplicationId: null, MetaModelId: 'model-role' });
 });

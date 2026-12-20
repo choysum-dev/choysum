@@ -184,7 +184,7 @@ const UiAccessPane = defineComponent({
                 orderField: 'Sequence',
                 fields: ['Type', 'Title', 'TitleText', 'Name', 'Requires', 'Sequence'],
                 condition: menuTreeCondition,
-                lazy: false,
+                lazy: true,
                 defaultExpandAll: false,
                 ariaLabel: _t('Menus'),
                 selectedKey: selectedMenuId.value,
