@@ -2456,17 +2456,17 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleDataRulesField.vue:116
+#: web/views/RoleDataRulesField.vue:117
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr "全部字段"
 
-#: web/views/RoleDataRulesField.vue:122
+#: web/views/RoleDataRulesField.vue:123
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr "全部方法"
 
-#: web/views/RoleDataRulesField.vue:154
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data Rules"
 msgstr "数据规则"
@@ -2476,27 +2476,27 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr "数据规则目录"
 
-#: web/views/RoleDataRulesField.vue:157
+#: web/views/RoleDataRulesField.vue:158
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:160
+#: web/views/RoleDataRulesField.vue:161
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr "字段规则（全局）"
 
-#: web/views/RoleDataRulesField.vue:117 web/views/RoleDataRulesField.vue:123
+#: web/views/RoleDataRulesField.vue:118 web/views/RoleDataRulesField.vue:124
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:158
+#: web/views/RoleDataRulesField.vue:159
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: web/views/RoleDataRulesField.vue:161
+#: web/views/RoleDataRulesField.vue:162
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr "方法访问（全局）"
@@ -2506,12 +2506,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:157
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/views/RoleDataRulesField.vue:159
+#: web/views/RoleDataRulesField.vue:160
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr "记录规则（全局）"
@@ -2521,7 +2521,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"
@@ -2591,16 +2591,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:106
-msgctxt "web/views/RoleFormView"
-msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
-msgstr "勾选该角色应看到的菜单与动作。在勾选之前，此树不会授予任何菜单或动作可见性。"
-
-#: web/views/RoleFormView.vue:120
-msgctxt "web/views/RoleFormView"
-msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
-msgstr "点击授权行可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
-
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Copy Role"
@@ -2626,6 +2616,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
 
+#: web/views/RoleFormView.vue:116
+msgctxt "web/views/RoleFormView"
+msgid "Explicit deny stays on Access Rules → UI Resources."
+msgstr "显式拒绝请在授权规则 → 界面资源中维护。"
+
 #: web/views/RoleFormView.vue:35
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
@@ -2633,13 +2628,13 @@ msgstr "包含的角色"
 
 #: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked in this tree"
-msgstr "此树尚未勾选任何菜单"
+msgid "No UI resource grants in this tree"
+msgstr "此树尚无界面资源授权"
 
 #: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked; Data rules may still apply"
-msgstr "尚未勾选菜单；数据规则仍可能生效"
+msgid "No UI resource grants; Data rules may still apply"
+msgstr "尚无界面资源授权；数据规则仍可能生效"
 
 #: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
@@ -2676,6 +2671,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
 
+#: web/views/RoleFormView.vue:106
+msgctxt "web/views/RoleFormView"
+msgid "Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+msgstr "请选择通用资源、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
+
 #: web/views/RoleFormView.vue:36
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
@@ -2686,25 +2686,20 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/RoleFormView.vue:114
-msgctxt "web/views/RoleFormView"
-msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
-msgstr "先选择菜单，再授予该菜单及其路由与动作。授予资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」。全局、应用级或拒绝类 UI 授权请到「授权规则 → UI 资源」。"
-
 #: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
-msgstr "此角色没有 UI 树授权，但已有 UI 资源授权，仍可能授予访问。可打开「授权规则 → UI 资源」查看，或在此勾选菜单以配置日常界面可见性。"
+msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
+msgstr "该角色已有可在此树中编辑的界面资源授权。选择菜单查看开关，或打开 访问规则 → 界面资源 查看跨角色账本。"
 
 #: web/views/RoleFormView.vue:86
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
-msgstr "此角色没有 UI 树授权，但已有数据规则或 UI 资源授权，仍可能授予访问。可查看这些授权，或在此勾选菜单以配置日常界面可见性。"
+msgid "This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
+msgstr "该角色已有数据规则或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
 
 #: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
-msgstr "此角色没有 UI 树授权，但已有记录、字段或方法规则，仍可能授予访问。可打开「数据规则」查看，或在此勾选菜单以配置日常界面可见性。"
+msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches."
+msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开数据规则核对，或在此选择菜单打开界面访问开关。"
 
 #: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
@@ -2846,52 +2841,117 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleUiAccessField.vue:2
-msgctxt "web/views/RoleUiAccessField"
-msgid "Accessible UI Resources"
-msgstr "可访问的界面资源"
-
-#: web/views/RoleUiAccessField.vue:86
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr "动作"
 
-#: web/views/RoleUiAccessField.vue:187
+#: web/views/RoleUiAccessField.vue:266
+msgctxt "web/views/RoleUiAccessField"
+msgid "Actions"
+msgstr "操作"
+
+#: web/views/RoleUiAccessField.vue:196
+msgctxt "web/views/RoleUiAccessField"
+msgid "Allow all UI resources"
+msgstr "允许全部界面资源"
+
+#: web/views/RoleUiAccessField.vue:207
+msgctxt "web/views/RoleUiAccessField"
+msgid "Allow all UI resources in this application"
+msgstr "允许该应用下的全部界面资源"
+
+#: web/views/RoleUiAccessField.vue:204
+msgctxt "web/views/RoleUiAccessField"
+msgid "Application"
+msgstr "应用"
+
+#: web/views/RoleUiAccessField.vue:36
+msgctxt "web/views/RoleUiAccessField"
+msgid "Covered by Global Allow. Turning this switch off does not revoke that broader grant."
+msgstr "已由全局允许覆盖。关闭此开关不会撤销该更大范围的允许。"
+
+#: web/views/RoleUiAccessField.vue:37
+msgctxt "web/views/RoleUiAccessField"
+msgid "Covered by application Allow. Turning this switch off does not revoke that broader grant."
+msgstr "已由应用级允许覆盖。关闭此开关不会撤销该更大范围的允许。"
+
+#: web/views/RoleUiAccessField.vue:31
+msgctxt "web/views/RoleUiAccessField"
+msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
+msgstr "界面资源账本中已拒绝。打开开关可将该范围改为允许。"
+
+#: web/views/RoleUiAccessField.vue:195 web/views/RoleUiAccessField.vue:330
+msgctxt "web/views/RoleUiAccessField"
+msgid "General resources"
+msgstr "通用资源"
+
+#: web/views/RoleUiAccessField.vue:48
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/views/RoleUiAccessField.vue:82
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr "菜单"
 
-#: web/views/RoleUiAccessField.vue:168
+#: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "Menus"
-msgstr "菜单"
+msgid "No UI resources"
+msgstr "暂无界面资源"
 
-#: web/views/RoleUiAccessField.vue:267
+#: web/views/RoleUiAccessField.vue:51
 msgctxt "web/views/RoleUiAccessField"
-msgid "No Requires on this resource — granting it does not derive Method access."
-msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
+msgid "No derived Method access."
+msgstr "该资源不会派生 Method 访问。"
 
-#: web/views/RoleUiAccessField.vue:246
+#: web/views/RoleUiAccessField.vue:53 web/views/RoleUiAccessField.vue:55
 msgctxt "web/views/RoleUiAccessField"
 msgid "Requires → derived Method RPCs"
 msgstr "Requires → 派生 Method RPC"
 
-#: web/views/RoleUiAccessField.vue:84
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr "路由"
 
-#: web/views/RoleUiAccessField.vue:183
+#: web/views/RoleUiAccessField.vue:250
 msgctxt "web/views/RoleUiAccessField"
-msgid "Select a menu to grant that menu and its routes and actions."
-msgstr "请选择一个菜单，以授予该菜单及其路由与动作。"
+msgid "Routes"
+msgstr "路由"
 
-#: web/views/RoleUiAccessField.vue:252
+#: web/views/RoleUiAccessField.vue:18
+msgctxt "web/views/RoleUiAccessField"
+msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
+msgstr "请选择通用资源、某个应用或某个菜单，以编辑其开关、路由和动作。"
+
+#: web/views/RoleUiAccessField.vue:221
+msgctxt "web/views/RoleUiAccessField"
+msgid "This menu"
+msgstr "本菜单"
+
+#: web/views/RoleUiAccessField.vue:234
+msgctxt "web/views/RoleUiAccessField"
+msgid "This route"
+msgstr "本路由"
+
+#: web/views/RoleUiAccessField.vue:329
+msgctxt "web/views/RoleUiAccessField"
+msgid "UI Resources"
+msgstr "界面资源"
+
+#: web/views/RoleUiAccessField.vue:5
+msgctxt "web/views/RoleUiAccessField"
+msgid "UI resource catalog"
+msgstr "界面资源目录"
+
+#: web/views/RoleUiAccessField.vue:331
+msgctxt "web/views/RoleUiAccessField"
+msgid "Ungrouped routes"
+msgstr "未分组路由"
+
+#: web/views/RoleUiAccessField.vue:60
 msgctxt "web/views/RoleUiAccessField"
 msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
 msgstr "授予该资源后，这些服务调用会被允许，除非方法访问中的 deny 将其拦住。记录与字段规则不会从 UI 树派生。"
@@ -3918,6 +3978,14 @@ msgstr "未吊销"
 #~ msgstr "勾选该角色可打开的菜单与动作。勾选资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」；「界面资源明细」仅作手动覆盖。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
+#~ msgstr "勾选该角色应看到的菜单与动作。在勾选之前，此树不会授予任何菜单或动作可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
+#~ msgstr "点击授权行可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant)."
 #~ msgstr "点击节点标签可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
 
@@ -3954,12 +4022,24 @@ msgstr "未吊销"
 #~ msgstr "身份"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
+#~ msgstr "点选一行可查看 Requires → 派生 Method RPC。记录/字段访问请用数据规则。显式拒绝仍在 访问规则 → 界面资源 账本中维护。"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Method Access"
 #~ msgstr "方法访问"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "No Requires on this resource — granting it does not derive Method access."
 #~ msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "No menus checked in this tree"
+#~ msgstr "此树尚未勾选任何菜单"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "No menus checked; Data rules may still apply"
+#~ msgstr "尚未勾选菜单；数据规则仍可能生效"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
@@ -3990,6 +4070,10 @@ msgstr "未吊销"
 #~ msgstr "记录规则"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Record and field access stays on Data rules. Explicit deny stays on Access Rules → UI Resources."
+#~ msgstr "记录与字段访问请用数据规则。显式拒绝请在授权规则 → 界面资源中维护。"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Related"
 #~ msgstr "关联"
 
@@ -4006,8 +4090,36 @@ msgstr "未吊销"
 #~ msgstr "相对上方「UI 资源访问」树为旁路；日常授权请优先用树。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+#~ msgstr "请选择全局、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select Wildcard, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+#~ msgstr "请选择通配、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select a Global, application, or UI resource leaf and add Allow rows this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+#~ msgstr "选择全局、应用级或界面资源叶子，并添加该角色应看到的 Allow 行。在出现授权之前，界面树不会授予菜单或动作可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select a leaf to edit Allow for that scope. Resource leaves also show Requires → derived Method RPCs. Use Data rules for record/field access. The Access Rules → UI Resources ledger remains available for cross-role review."
+#~ msgstr "点选叶子以编辑该作用域的 Allow。资源叶子还会显示 Requires → 派生 Method RPC。记录/字段访问请用「数据规则」。跨角色账本仍可在「访问规则 → 界面资源」查看。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select a menu to edit its switches, pages, and actions. Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
+#~ msgstr "选择菜单以编辑其开关、页面和动作。点选一行可查看 Requires → 派生 Method RPC。记录/字段访问请用数据规则。显式拒绝仍在 访问规则 → 界面资源 账本中维护。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select a menu to edit its switches, routes, and actions. Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
+#~ msgstr "选择菜单以编辑其开关、路由和动作。点选一行可查看 Requires → 派生 Method RPC。记录/字段访问请用数据规则。显式拒绝仍在 访问规则 → 界面资源 账本中维护。"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access, or UI Resource Details only as a manual override."
 #~ msgstr "先选择菜单，再授予该菜单及其路由与动作。授予资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」；「界面资源明细」仅作手动覆盖。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
+#~ msgstr "先选择菜单，再授予该菜单及其路由与动作。授予资源后还会允许 Requires 下列出的相关服务调用。记录/字段访问请用「数据规则」。全局、应用级或拒绝类 UI 授权请到「授权规则 → UI 资源」。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "System"
@@ -4020,6 +4132,30 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "This form only edits rules for this role"
 #~ msgstr "本表单只编辑当前角色的规则"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has UI resource grants editable on this tree. Select a leaf to review Allow rows, or open Access Rules → UI Resources for the cross-role ledger."
+#~ msgstr "此角色的界面资源授权可在此树中编辑。点选叶子查看 Allow 行，或打开「访问规则 → 界面资源」查看跨角色账本。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has data rules or UI resource grants. Review those grants, or select a leaf here to edit Allow for day-to-day UI visibility."
+#~ msgstr "此角色已有数据规则或界面资源授权。可复查这些授权，或在此点选叶子编辑 Allow 以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a leaf here to edit Allow for day-to-day UI visibility."
+#~ msgstr "此角色尚无界面资源授权，但已有记录/字段/方法规则，仍可能授予访问。可打开「数据规则」复查，或在此点选叶子编辑 Allow 以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
+#~ msgstr "此角色没有 UI 树授权，但已有 UI 资源授权，仍可能授予访问。可打开「授权规则 → UI 资源」查看，或在此勾选菜单以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
+#~ msgstr "此角色没有 UI 树授权，但已有数据规则或 UI 资源授权，仍可能授予访问。可查看这些授权，或在此勾选菜单以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
+#~ msgstr "此角色没有 UI 树授权，但已有记录、字段或方法规则，仍可能授予访问。可打开「数据规则」查看，或在此勾选菜单以配置日常界面可见性。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "This role has no UI tree grants, but record/field/method or UI Resource Detail rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
@@ -4168,6 +4304,74 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleRecordRuleListView"
 #~ msgid "Record Rule"
 #~ msgstr "记录规则"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Accessible UI Resources"
+#~ msgstr "可访问的界面资源"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Applications"
+#~ msgstr "应用级"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Covered by Global Allow. Turning this switch off does not revoke that wildcard."
+#~ msgstr "已由全局允许覆盖。关闭此开关不会撤销该通配授权。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Covered by application Allow. Turning this switch off does not revoke that wildcard."
+#~ msgstr "已由应用级允许覆盖。关闭此开关不会撤销该通配授权。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Global"
+#~ msgstr "全局"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
+#~ msgstr "点选一行可查看 Requires → 派生 Method RPC。记录/字段访问请用数据规则。显式拒绝仍在 访问规则 → 界面资源 账本中维护。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Menus"
+#~ msgstr "菜单"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "No Requires on this resource — granting it does not derive Method access."
+#~ msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Page"
+#~ msgstr "页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Pages"
+#~ msgstr "页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select General resources, an application, or a menu to edit UI access switches."
+#~ msgstr "请选择通用资源、某个应用或某个菜单，以编辑界面访问开关。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select Global, an application, or a menu to edit UI access switches."
+#~ msgstr "请选择全局、某个应用或某个菜单，以编辑界面访问开关。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select Wildcard, an application, or a menu to edit UI access switches."
+#~ msgstr "请选择通配、某个应用或某个菜单，以编辑界面访问开关。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select a Global, application, or UI resource leaf to edit Allow for that scope."
+#~ msgstr "选择全局、应用级或界面资源叶子，以编辑该作用域的 Allow。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select a menu to grant that menu and its routes and actions."
+#~ msgstr "请选择一个菜单，以授予该菜单及其路由与动作。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "This page"
+#~ msgstr "本页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Wildcard"
+#~ msgstr "通配"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Copy UI Resource Access"

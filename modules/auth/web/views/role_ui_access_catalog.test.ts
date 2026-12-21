@@ -1,0 +1,416 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  actionsForRoutes,
+  applyRoleUiAccessSwitch,
+  buildRoleUiAccessCatalog,
+  buildRoleUiAccessIndex,
+  countRoleUiAccessForNode,
+  defaultRoleUiAccessRecord,
+  isRoleUiAccessDenied,
+  isRoleUiAccessSwitchOn,
+  matchesRoleUiAccessRow,
+  pagesForMenu,
+  parseRoleUiAccessLeaf,
+  applicationProductLabel,
+  routePathBelongsToMenu,
+  settingsAppNameFromMenu,
+  ungroupedRoutes,
+} from './role_ui_access_catalog';
+
+const labels = {
+  catalog: 'UI Resources',
+  global: 'General resources',
+  ungroupedRoutes: 'Ungrouped routes',
+};
+
+const sampleResources = [
+  {
+    Id: 'menu-access',
+    Title: 'Access Control',
+    Name: 'access',
+    Type: 'MENU',
+    ParentId: null,
+    Sequence: 1,
+  },
+  {
+    Id: 'menu-users',
+    Title: 'Users',
+    Name: 'users',
+    Type: 'MENU',
+    ParentId: 'menu-access',
+    Sequence: 1,
+    UiPath: '/auth/users',
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'menu-roles',
+    Title: 'Roles',
+    Name: 'roles',
+    Type: 'MENU',
+    ParentId: 'menu-access',
+    Sequence: 2,
+    UiPath: '/auth/roles',
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'route-users',
+    Title: 'User List',
+    Name: 'users.list',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 1,
+    UiPath: '/auth/users',
+    Requires: ['auth.User.Search'],
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'route-user-detail',
+    Title: 'User',
+    Name: 'users.detail',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 2,
+    UiPath: '/auth/users/:id',
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'route-user-create',
+    Title: 'Create User',
+    Name: 'users.create',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 3,
+    UiPath: '/auth/users/new',
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'route-roles',
+    Title: 'Role List',
+    Name: 'roles.list',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 1,
+    UiPath: '/auth/roles',
+    MetaApplicationId: 'app-auth',
+  },
+  {
+    Id: 'route-login',
+    Title: 'Login',
+    Name: 'login',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 1,
+    UiPath: '/login',
+  },
+  {
+    Id: 'action-create',
+    Title: 'Create',
+    Name: 'users.create',
+    Type: 'ACTION',
+    ParentId: null,
+    Sequence: 1,
+  },
+  {
+    Id: 'action-edit',
+    Title: 'Edit',
+    Name: 'users.edit',
+    Type: 'ACTION',
+    ParentId: null,
+    Sequence: 2,
+  },
+  {
+    Id: 'menu-base',
+    Title: 'Base Data',
+    Name: 'base',
+    Type: 'MENU',
+    ParentId: null,
+    Sequence: 2,
+  },
+];
+
+const sampleMenuRoutes = [
+  { MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-users' },
+  { MenuUiResourceId: 'menu-roles', RouteUiResourceId: 'route-roles' },
+];
+const sampleRouteActions = [
+  { RouteUiResourceId: 'route-users', ActionUiResourceId: 'action-create' },
+  { RouteUiResourceId: 'route-user-detail', ActionUiResourceId: 'action-create' },
+  { RouteUiResourceId: 'route-user-detail', ActionUiResourceId: 'action-edit' },
+];
+
+function sampleIndex() {
+  return buildRoleUiAccessIndex(sampleResources, sampleMenuRoutes, sampleRouteActions);
+}
+
+test('parseRoleUiAccessLeaf accepts selectable leaves and rejects folders', () => {
+  const tree = buildRoleUiAccessCatalog(
+    [{ Id: 'app-auth', Name: 'auth' }],
+    sampleResources,
+    sampleMenuRoutes,
+    sampleRouteActions,
+    labels,
+  );
+  expect(parseRoleUiAccessLeaf(tree[0])).toBeNull();
+  expect(parseRoleUiAccessLeaf(tree[0]?.children?.[0])).toEqual({ scope: 'global' });
+  expect(parseRoleUiAccessLeaf(tree[0]?.children?.[0]?.children?.[0])).toEqual({
+    scope: 'application',
+    applicationId: 'app-auth',
+  });
+  const menu = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  expect(parseRoleUiAccessLeaf(menu)).toEqual({ scope: 'menu', resourceId: 'menu-access' });
+});
+
+test('buildRoleUiAccessCatalog keeps ParentId menus and omits ROUTE/ACTION leaves', () => {
+  const tree = buildRoleUiAccessCatalog(
+    [
+      { Id: 'app-auth', Name: 'auth' },
+      { Id: 'app-base', Name: 'base' },
+    ],
+    sampleResources,
+    sampleMenuRoutes,
+    sampleRouteActions,
+    labels,
+  );
+
+  expect(tree).toHaveLength(1);
+  expect(tree[0]?.__id).toBe('catalog');
+  expect(tree[0]?.__icon).toBeUndefined();
+  expect(tree[0]?.children?.map((n) => n.__id)).toEqual([
+    'global',
+    'resource:menu-access',
+    'resource:menu-base',
+    'ungrouped-routes',
+  ]);
+
+  const general = tree[0]?.children?.find((n) => n.__id === 'global');
+  expect(general?.__label).toBe('General resources');
+  expect(general?.__icon).toBeUndefined();
+  expect(general?.__leafKnown).toBe(false);
+  expect(general?.children?.map((n) => n.__id)).toEqual(['app:app-auth', 'app:app-base']);
+  expect(general?.children?.map((n) => n.__label)).toEqual(['auth', 'base']);
+  expect(general?.children?.every((n) => !n.__icon && n.__leafKnown && n.leaf?.scope === 'application')).toBe(
+    true,
+  );
+
+  const access = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  expect(access?.__icon).toBe('menu');
+  expect(access?.__leafKnown).toBe(false);
+  expect(access?.leaf).toEqual({ scope: 'menu', resourceId: 'menu-access' });
+  expect(access?.children?.map((n) => n.__id)).toEqual([
+    'resource:menu-users',
+    'resource:menu-roles',
+  ]);
+
+  const users = access?.children?.[0];
+  expect(users?.children).toBeUndefined();
+  expect(users?.leaf).toEqual({ scope: 'menu', resourceId: 'menu-users' });
+  expect(users?.paneRouteIds).toEqual(['route-users', 'route-user-detail', 'route-user-create']);
+  expect(users?.paneActionIds).toEqual(['action-create', 'action-edit']);
+
+  const ungrouped = tree[0]?.children?.find((n) => n.__id === 'ungrouped-routes');
+  expect(ungrouped?.children?.map((n) => n.__id)).toEqual(['resource:route-login']);
+  expect(ungrouped?.children?.[0]?.leaf).toEqual({
+    scope: 'ungrouped-route',
+    resourceId: 'route-login',
+  });
+});
+
+test('pagesForMenu adds prefix siblings and does not steal another menu path', () => {
+  const index = sampleIndex();
+  expect(pagesForMenu(index, 'menu-users')).toEqual([
+    'route-users',
+    'route-user-detail',
+    'route-user-create',
+  ]);
+  expect(pagesForMenu(index, 'menu-roles')).toEqual(['route-roles']);
+  expect(pagesForMenu(index, 'menu-access')).toEqual([]);
+  expect(ungroupedRoutes(index)).toEqual(['route-login']);
+  expect(actionsForRoutes(index, pagesForMenu(index, 'menu-users'))).toEqual([
+    'action-create',
+    'action-edit',
+  ]);
+});
+
+test('pagesForMenu attaches parameterized shared create/detail routes to each app menu', () => {
+  const resources = [
+    {
+      Id: 'menu-props-auth',
+      Title: 'Property Definitions',
+      Name: 'auth.menu.property_definitions',
+      Type: 'MENU',
+      Sequence: 1,
+      UiPath: '/web/property-definitions/auth',
+    },
+    {
+      Id: 'menu-props-sandbox',
+      Title: 'Property Definitions',
+      Name: 'sandbox.menu.property_definitions',
+      Type: 'MENU',
+      Sequence: 2,
+      UiPath: '/web/property-definitions/sandbox',
+    },
+    {
+      Id: 'route-props-auth',
+      Title: 'Property Definitions',
+      Name: 'auth.route.property_definition_list',
+      Type: 'ROUTE',
+      Sequence: 1,
+      UiPath: '/web/property-definitions/auth',
+    },
+    {
+      Id: 'route-props-create',
+      Title: 'New Property Definition',
+      Name: 'web.route.property_definition_create',
+      Type: 'ROUTE',
+      Sequence: 2,
+      UiPath: '/web/property-definitions/:application/new',
+    },
+    {
+      Id: 'route-props-detail',
+      Title: 'Property Definition',
+      Name: 'web.route.property_definition_detail',
+      Type: 'ROUTE',
+      Sequence: 3,
+      UiPath: '/web/property-definitions/:application/:id',
+    },
+    {
+      Id: 'route-login',
+      Title: 'Login',
+      Name: 'login',
+      Type: 'ROUTE',
+      UiPath: '/login',
+    },
+  ];
+  const index = buildRoleUiAccessIndex(
+    resources,
+    [{ MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-auth' }],
+    [],
+  );
+  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/property-definitions/:application/new')).toBe(
+    true,
+  );
+  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/terminology/:application/:id')).toBe(false);
+  expect(pagesForMenu(index, 'menu-props-auth')).toEqual([
+    'route-props-auth',
+    'route-props-create',
+    'route-props-detail',
+  ]);
+  expect(pagesForMenu(index, 'menu-props-sandbox')).toEqual(['route-props-create', 'route-props-detail']);
+  expect(ungroupedRoutes(index)).toEqual(['route-login']);
+});
+
+test('applicationProductLabel prefers root menu title then module category', () => {
+  expect(
+    applicationProductLabel(
+      'auth',
+      [{ Name: 'auth', Category: 'User/Authentication' }],
+      [{ Name: 'auth.menu.root', Title: 'Access Control', Type: 'MENU' }],
+    ),
+  ).toBe('Access Control');
+  expect(applicationProductLabel('audit', [{ Name: 'audit', Category: 'Platform/Audit' }], [])).toBe(
+    'Platform/Audit',
+  );
+  expect(applicationProductLabel('web', [{ Name: 'web', Category: '' }], [])).toBe('web');
+  expect(settingsAppNameFromMenu('auth.menu.settings_app')).toBe('auth');
+  expect(settingsAppNameFromMenu('web.menu.settings_app_core')).toBe('core');
+});
+
+test('matchesRoleUiAccessRow filters exclusive scopes', () => {
+  expect(
+    matchesRoleUiAccessRow(
+      { MetaApplicationId: null, MetaUiResourceId: null },
+      { scope: 'global' },
+    ),
+  ).toBe(true);
+  expect(
+    matchesRoleUiAccessRow(
+      { MetaApplicationId: 'app-auth', MetaUiResourceId: null },
+      { scope: 'global' },
+    ),
+  ).toBe(false);
+  expect(
+    matchesRoleUiAccessRow(
+      { MetaApplicationId: 'app-auth', MetaUiResourceId: null },
+      { scope: 'application', applicationId: 'app-auth' },
+    ),
+  ).toBe(true);
+  expect(
+    matchesRoleUiAccessRow(
+      { MetaApplicationId: 'app-auth', MetaUiResourceId: 'menu-1' },
+      { scope: 'application', applicationId: 'app-auth' },
+    ),
+  ).toBe(false);
+  expect(
+    matchesRoleUiAccessRow(
+      { MetaApplicationId: null, MetaUiResourceId: 'route-users' },
+      { scope: 'resource', resourceId: 'route-users' },
+    ),
+  ).toBe(true);
+});
+
+test('countRoleUiAccessForNode rolls pane routes/actions and descendant menus', () => {
+  const tree = buildRoleUiAccessCatalog(
+    [{ Id: 'app-auth', Name: 'auth' }],
+    sampleResources,
+    sampleMenuRoutes,
+    sampleRouteActions,
+    labels,
+  );
+  const rows = [
+    { Id: 'g1', MetaApplicationId: null, MetaUiResourceId: null },
+    { Id: 'a1', MetaApplicationId: 'app-auth', MetaUiResourceId: null },
+    { Id: 'r1', MetaApplicationId: null, MetaUiResourceId: 'route-users' },
+    { Id: 'r2', MetaApplicationId: null, MetaUiResourceId: 'action-create' },
+  ];
+  expect(countRoleUiAccessForNode(tree[0], rows)).toBe(4);
+  expect(countRoleUiAccessForNode(tree[0]?.children?.[0], rows)).toBe(2);
+  const access = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  expect(countRoleUiAccessForNode(access, rows)).toBe(2);
+  expect(countRoleUiAccessForNode(access, [])).toBe(0);
+  const users = access?.children?.find((n) => n.__id === 'resource:menu-users');
+  expect(countRoleUiAccessForNode(users, rows)).toBe(2);
+});
+
+test('applyRoleUiAccessSwitch upserts Allow and deletes the scope row', () => {
+  const target = { scope: 'resource' as const, resourceId: 'menu-users' };
+  const on = applyRoleUiAccessSwitch([], target, true);
+  expect(on).toEqual([
+    { Allow: true, MetaApplicationId: null, MetaUiResourceId: 'menu-users' },
+  ]);
+  expect(isRoleUiAccessSwitchOn(on, target)).toBe(true);
+
+  const denied = [{ Allow: false, MetaApplicationId: null, MetaUiResourceId: 'menu-users' }];
+  expect(isRoleUiAccessDenied(denied, target)).toBe(true);
+  expect(isRoleUiAccessSwitchOn(denied, target)).toBe(false);
+  const allowed = applyRoleUiAccessSwitch(denied, target, true);
+  expect(allowed[0]?.Allow).toBe(true);
+
+  expect(applyRoleUiAccessSwitch(allowed, target, false)).toEqual([]);
+});
+
+test('defaultRoleUiAccessRecord prefills exclusive scope ids', () => {
+  expect(defaultRoleUiAccessRecord({ scope: 'global' })).toEqual({
+    Allow: true,
+    MetaApplicationId: null,
+    MetaUiResourceId: null,
+  });
+  expect(
+    defaultRoleUiAccessRecord({ scope: 'application', applicationId: 'app-auth' }),
+  ).toEqual({
+    Allow: true,
+    MetaApplicationId: 'app-auth',
+    MetaUiResourceId: null,
+  });
+  expect(
+    defaultRoleUiAccessRecord({
+      scope: 'resource',
+      resourceId: 'route-users',
+    }),
+  ).toEqual({
+    Allow: true,
+    MetaApplicationId: null,
+    MetaUiResourceId: 'route-users',
+  });
+});

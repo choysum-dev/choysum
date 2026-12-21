@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access tab: detect empty tree vs data-rule or UI-grant rows.
+ * Role Form UI Resource Access tab: detect empty tree vs data-rule rows.
+ * UiResources (and AccessUiResourceIds hydrate) are the form grant surface.
  */
 
 /** Count granted UI resource ids on AccessUiResourceIds (array of id strings). */
@@ -67,21 +68,20 @@ export type RoleUiAccessBannerInput = {
 };
 
 /**
- * When the UI tree has no checked resources, surface empty vs remaining grants.
- * System roles get empty_system (neutral copy) ahead of empty / data-rule / UI-grant banners.
- * Data-rule bypass = Record/Field/Method rows. UI grants = RoleUiResource rows edited off this form.
+ * When the UI access tree has no grants, surface empty vs remaining data-rule rows.
+ * Any UiResources row (global / app / resource / deny) or AccessUiResourceIds hydrate
+ * clears empty banners — the Role form tree can edit those scopes directly.
+ * System roles get empty_system ahead of empty / data-rule banners.
  */
 export function resolveRoleUiAccessBanner(input: RoleUiAccessBannerInput): RoleUiAccessBannerKind {
   if (countAccessUiResourceIds(input.accessUiResourceIds) > 0) return 'none';
+  if (relationRowCount(input.uiResources) > 0) return 'none';
   if (input.isSystem) return 'empty_system';
   const dataRules =
     relationRowCount(input.recordRules) +
       relationRowCount(input.fieldRules) +
       relationRowCount(input.methodAccesses) >
     0;
-  const uiGrants = relationRowCount(input.uiResources) > 0;
-  if (dataRules && uiGrants) return 'empty_with_bypass_and_ui_grants';
   if (dataRules) return 'empty_with_bypass';
-  if (uiGrants) return 'empty_with_ui_grants';
   return 'empty';
 }

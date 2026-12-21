@@ -2498,17 +2498,17 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:116
+#: web/views/RoleDataRulesField.vue:117
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:122
+#: web/views/RoleDataRulesField.vue:123
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:154
+#: web/views/RoleDataRulesField.vue:155
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data Rules"
 msgstr ""
@@ -2518,28 +2518,28 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:157
+#: web/views/RoleDataRulesField.vue:158
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:160
+#: web/views/RoleDataRulesField.vue:161
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:117
-#: web/views/RoleDataRulesField.vue:123
+#: web/views/RoleDataRulesField.vue:118
+#: web/views/RoleDataRulesField.vue:124
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:158
+#: web/views/RoleDataRulesField.vue:159
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:161
+#: web/views/RoleDataRulesField.vue:162
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr ""
@@ -2549,12 +2549,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:157
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:159
+#: web/views/RoleDataRulesField.vue:160
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr ""
@@ -2564,7 +2564,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:156
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""
@@ -2636,16 +2636,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:106
-msgctxt "web/views/RoleFormView"
-msgid "Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility."
-msgstr ""
-
-#: web/views/RoleFormView.vue:120
-msgctxt "web/views/RoleFormView"
-msgid "Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant)."
-msgstr ""
-
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Copy Role"
@@ -2671,6 +2661,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
+#: web/views/RoleFormView.vue:116
+msgctxt "web/views/RoleFormView"
+msgid "Explicit deny stays on Access Rules → UI Resources."
+msgstr ""
+
 #: web/views/RoleFormView.vue:35
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
@@ -2678,12 +2673,12 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked in this tree"
+msgid "No UI resource grants in this tree"
 msgstr ""
 
 #: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked; Data rules may still apply"
+msgid "No UI resource grants; Data rules may still apply"
 msgstr ""
 
 #: web/views/RoleFormView.vue:82
@@ -2723,6 +2718,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr ""
 
+#: web/views/RoleFormView.vue:106
+msgctxt "web/views/RoleFormView"
+msgid "Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+msgstr ""
+
 #: web/views/RoleFormView.vue:36
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
@@ -2733,24 +2733,19 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/RoleFormView.vue:114
-msgctxt "web/views/RoleFormView"
-msgid "Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources."
-msgstr ""
-
 #: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
+msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr ""
 
 #: web/views/RoleFormView.vue:86
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility."
+msgid "This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
 msgstr ""
 
 #: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility."
+msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches."
 msgstr ""
 
 #: web/views/RoleFormView.vue:49
@@ -2895,52 +2890,119 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:2
-msgctxt "web/views/RoleUiAccessField"
-msgid "Accessible UI Resources"
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:86
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:187
+#: web/views/RoleUiAccessField.vue:266
+msgctxt "web/views/RoleUiAccessField"
+msgid "Actions"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:196
+msgctxt "web/views/RoleUiAccessField"
+msgid "Allow all UI resources"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:207
+msgctxt "web/views/RoleUiAccessField"
+msgid "Allow all UI resources in this application"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:204
+msgctxt "web/views/RoleUiAccessField"
+msgid "Application"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:36
+msgctxt "web/views/RoleUiAccessField"
+msgid "Covered by Global Allow. Turning this switch off does not revoke that broader grant."
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:37
+msgctxt "web/views/RoleUiAccessField"
+msgid "Covered by application Allow. Turning this switch off does not revoke that broader grant."
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:31
+msgctxt "web/views/RoleUiAccessField"
+msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:195
+#: web/views/RoleUiAccessField.vue:330
+msgctxt "web/views/RoleUiAccessField"
+msgid "General resources"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:48
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:82
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:168
+#: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "Menus"
+msgid "No UI resources"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:267
+#: web/views/RoleUiAccessField.vue:51
 msgctxt "web/views/RoleUiAccessField"
-msgid "No Requires on this resource — granting it does not derive Method access."
+msgid "No derived Method access."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:246
+#: web/views/RoleUiAccessField.vue:53
+#: web/views/RoleUiAccessField.vue:55
 msgctxt "web/views/RoleUiAccessField"
 msgid "Requires → derived Method RPCs"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:84
+#: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:183
+#: web/views/RoleUiAccessField.vue:250
 msgctxt "web/views/RoleUiAccessField"
-msgid "Select a menu to grant that menu and its routes and actions."
+msgid "Routes"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:252
+#: web/views/RoleUiAccessField.vue:18
+msgctxt "web/views/RoleUiAccessField"
+msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:221
+msgctxt "web/views/RoleUiAccessField"
+msgid "This menu"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:234
+msgctxt "web/views/RoleUiAccessField"
+msgid "This route"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:329
+msgctxt "web/views/RoleUiAccessField"
+msgid "UI Resources"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:5
+msgctxt "web/views/RoleUiAccessField"
+msgid "UI resource catalog"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:331
+msgctxt "web/views/RoleUiAccessField"
+msgid "Ungrouped routes"
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:60
 msgctxt "web/views/RoleUiAccessField"
 msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
 msgstr ""

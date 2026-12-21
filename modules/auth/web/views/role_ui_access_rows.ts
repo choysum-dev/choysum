@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI access: flatten a MENU's grant candidates and toggle AccessUiResourceIds.
+ * Helpers for AccessUiResourceIds normalize/toggle and MENU→ROUTE→ACTION flatten.
+ * The Role form tree now edits UiResources via role_ui_access_catalog; these remain
+ * for hydrate/tests and any callers that still work with the projection field.
  */
 
 export type UiGrantRow = {

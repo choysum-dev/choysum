@@ -421,6 +421,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
     await flushPromises();
 
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).not.toBeNull();
+    expect(mounted.text()).toContain('turn on the switches this role should see');
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=choy-field-badge]')).toBeNull();
 
@@ -434,7 +435,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
   }
 });
 
-test('RoleFormView UI Access shows UI-grant banner when tree empty but grant rows exist', async () => {
+test('RoleFormView UI Access hides banners when UiResources rows exist (tree edits them)', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -481,13 +482,13 @@ test('RoleFormView UI Access shows UI-grant banner when tree empty but grant row
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=role-form-ui-access-ui-grants-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-ui-grants-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
-
-    mounted.q('[data-testid=role-form-ui-access-open-ui-grants]')!.dispatchEvent(new Event('click'));
-    await flushPromises();
-    expect((router as any).currentRoute.value.path).toBe('/auth/ui-resource-grants');
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('none');
 
     mounted.unmount();
     mounted = null;
@@ -499,7 +500,7 @@ test('RoleFormView UI Access shows UI-grant banner when tree empty but grant row
   }
 });
 
-test('RoleFormView UI Access shows combined banner when data rules and UI grants exist', async () => {
+test('RoleFormView UI Access hides banners when data rules and UiResources both exist', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -546,10 +547,13 @@ test('RoleFormView UI Access shows combined banner when data rules and UI grants
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=role-form-ui-access-bypass-ui-grants-banner]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-form-ui-access-open-data-rules]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-form-ui-access-open-ui-grants]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-ui-grants-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('none');
 
     mounted.unmount();
     mounted = null;
@@ -560,7 +564,6 @@ test('RoleFormView UI Access shows combined banner when data rules and UI grants
     restoreSfc(ChoyFormView as any);
   }
 });
-
 test('RoleFormView UI Access hides banners when tree has grants', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -698,6 +701,72 @@ test('RoleFormView keeps deferred-tab collections on Browse before those panes m
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
     restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView UI Access keeps the standing hint under RoleUiAccessField', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: {
+                Id: 'r1',
+                AccessUiResourceIds: ['menu-home'],
+                RecordRules: [],
+                FieldRules: [],
+                MethodAccesses: [],
+                UiResources: [{ Id: 'uir1' }],
+              },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: { store: baseStore(), recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as { activeTab: string | { value: string } };
+    if (typeof setup.activeTab === 'object' && setup.activeTab && 'value' in setup.activeTab) {
+      setup.activeTab.value = 'ui_permissions';
+    } else {
+      (setup as { activeTab: string }).activeTab = 'ui_permissions';
+    }
+    await flushPromises();
+
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-ui-access-hint]')).not.toBeNull();
+    expect(mounted.text()).toContain('Explicit deny stays on Access Rules');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
     restoreSfc(ChoyFormView as any);
   }
 });

@@ -100,12 +100,12 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="role-form-ui-access-bypass-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked; Data rules may still apply') }}
+                  {{ _t('No UI resource grants; Data rules may still apply') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility.'
+                      'This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches.'
                     )
                   }}
                 </p>
@@ -130,7 +130,7 @@ SPDX-License-Identifier: Apache-2.0
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility.'
+                      'This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger.'
                     )
                   }}
                 </p>
@@ -155,7 +155,7 @@ SPDX-License-Identifier: Apache-2.0
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants, but data rules or UI resource grants are present and can still grant access. Review those grants, or check menus here for day-to-day UI visibility.'
+                      'This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches.'
                     )
                   }}
                 </p>
@@ -185,27 +185,29 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="role-form-ui-access-empty-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked in this tree') }}
+                  {{ _t('No UI resource grants in this tree') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility.'
+                      'Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility.'
                     )
                   }}
                 </p>
               </div>
-              <p v-else class="mb-3 text-sm leading-relaxed text-foreground/70">
-                {{
-                  _t(
-                    'Select a menu, then grant that menu and its routes and actions. Granting a resource also allows the related service calls listed under Requires. Use Data rules for record/field access. Global, application, or deny UI grants belong under Access Rules → UI Resources.'
-                  )
-                }}
-              </p>
-              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                {{ _t('Click a grant row to inspect Requires → derived RPCs (the checkbox still controls the grant).') }}
-              </p>
-              <RoleUiAccessField v-if="uiAccessPaneMounted" :store="store" />
+              <template v-if="uiAccessPaneMounted">
+                <RoleUiAccessField :store="store" />
+                <p
+                  class="mt-2 text-sm leading-relaxed text-foreground/70"
+                  data-testid="role-ui-access-hint"
+                >
+                  {{
+                    _t(
+                      'Explicit deny stays on Access Rules → UI Resources.',
+                    )
+                  }}
+                </p>
+              </template>
             </ChoyTab>
           </ChoyTabs>
           <div
@@ -517,7 +519,13 @@ function syncTreeWorkspaceHeight(): void {
     const borderBottom = sheetHost
       ? Number.parseFloat(getComputedStyle(sheetHost).borderBottomWidth) || 0
       : 0;
-    const hint = sheet.querySelector('[data-testid="role-data-rules-deny-hint"]') as HTMLElement | null;
+    const hint = (
+      [
+        ...sheet.querySelectorAll(
+          '[data-testid="role-data-rules-deny-hint"], [data-testid="role-ui-access-hint"]',
+        ),
+      ] as HTMLElement[]
+    ).find((el) => el.getClientRects().length > 0);
     let hintReserve = 0;
     if (hint && hint.getClientRects().length > 0) {
       const hintStyle = getComputedStyle(hint);

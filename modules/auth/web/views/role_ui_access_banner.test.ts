@@ -68,20 +68,26 @@ test('resolveRoleUiAccessBanner: empty_with_bypass when only data-rule rows exis
   ).toBe('empty_with_bypass');
 });
 
-test('resolveRoleUiAccessBanner: UI grant rows use the UI-grant banner kinds', () => {
+test('resolveRoleUiAccessBanner: UiResources rows clear empty banners (form tree edits them)', () => {
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
       uiResources: [{ Id: 'uir1' }],
     }),
-  ).toBe('empty_with_ui_grants');
+  ).toBe('none');
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
       recordRules: [{ Id: 'rr1' }],
       uiResources: [{ Id: 'uir1' }],
     }),
-  ).toBe('empty_with_bypass_and_ui_grants');
+  ).toBe('none');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      uiResources: [{ Id: 'deny-global', Allow: false }],
+    }),
+  ).toBe('none');
 });
 
 test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data rules', () => {
@@ -101,6 +107,13 @@ test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data 
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: ['menu-1'],
+      isSystem: true,
+    }),
+  ).toBe('none');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      uiResources: [{ Id: 'uir1' }],
       isSystem: true,
     }),
   ).toBe('none');
