@@ -10,7 +10,7 @@ const { _lt: formLt } = createTranslate('partner', { scope: 'web/views/PartnerFo
 /** Action used to open partner detail from the list. */
 export const partnerOpenDetailAction = defineAction('partner.action.partner_open_detail', {
   title: listLt('Open Partner Detail'),
-  requires: [{ model: 'partner.Partner' }],
+  requires: [{ model: 'partner.Partner', method: 'Browse' }],
 });
 
 /** Standard CRUD action ids for partner.Partner list/form views. */

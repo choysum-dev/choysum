@@ -26,7 +26,7 @@ defineRoute('auth.route.user_list', {
 	path: '/users',
 	defaultRoles: ['admin', "manager"],
 	override: true,
-	meta: { pageTitle: 'Users', requiresAuth: true },
+	meta: { pageTitle: 'Users', requiresAuth: true, pageKind: 'collection', model: 'auth.User' },
 })
 
 defineMenu('auth.menu.management', {
@@ -77,6 +77,9 @@ defineModelActions('auth.User', {
 	if route.Path != "/users" || !route.Override {
 		t.Fatalf("unexpected route path/override: %#v", route)
 	}
+	if route.PageKind != "collection" || route.Model != "auth.User" {
+		t.Fatalf("unexpected route pageKind/model: %#v", route)
+	}
 	if len(route.DefaultRoles) != 2 || route.DefaultRoles[0] != "admin" || route.DefaultRoles[1] != "manager" {
 		t.Fatalf("unexpected route default roles: %#v", route.DefaultRoles)
 	}
@@ -103,7 +106,7 @@ defineModelActions('auth.User', {
 	if editAction == nil || editAction.Title != "Edit User" {
 		t.Fatalf("unexpected edit model action: %#v", editAction)
 	}
-	if len(editAction.Requires) != 1 || editAction.Requires[0] != "rpc:/auth.User/Update" {
+	if len(editAction.Requires) != 1 || editAction.Requires[0] != "rpc:/auth.User/UpdateById" {
 		t.Fatalf("unexpected edit model action requires: %#v", editAction.Requires)
 	}
 	if declByID["auth.action.user_delete"] != nil || declByID["auth.action.user_copy"] != nil {
@@ -113,7 +116,7 @@ defineModelActions('auth.User', {
 	if restoreAction == nil || restoreAction.Title != "Restore User" {
 		t.Fatalf("unexpected restore model action: %#v", restoreAction)
 	}
-	if len(restoreAction.Requires) != 1 || restoreAction.Requires[0] != "rpc:/auth.User/Restore" {
+	if len(restoreAction.Requires) != 2 || restoreAction.Requires[0] != "rpc:/auth.User/Restore" || restoreAction.Requires[1] != "rpc:/auth.User/RestoreById" {
 		t.Fatalf("unexpected restore model action requires: %#v", restoreAction.Requires)
 	}
 
@@ -389,6 +392,15 @@ func TestUiResourceHelperFunctions(t *testing.T) {
 	}
 	if requires := requiresForModelAction("auth", "User", "create"); len(requires) != 1 || requires[0] != "rpc:/auth.User/Create" {
 		t.Fatalf("requiresForModelAction(create) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "edit"); len(requires) != 1 || requires[0] != "rpc:/auth.User/UpdateById" {
+		t.Fatalf("requiresForModelAction(edit) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "delete"); len(requires) != 2 || requires[0] != "rpc:/auth.User/Delete" || requires[1] != "rpc:/auth.User/DeleteById" {
+		t.Fatalf("requiresForModelAction(delete) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "restore"); len(requires) != 2 || requires[0] != "rpc:/auth.User/Restore" || requires[1] != "rpc:/auth.User/RestoreById" {
+		t.Fatalf("requiresForModelAction(restore) = %#v", requires)
 	}
 
 	if got := uiTypeByFactory("defineMenu"); got != parser.UiResourceTypeMenu {

@@ -82,13 +82,13 @@ msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Value"
 msgstr ""
 
-#: service/models/partner_identifier.ts:301
+#: service/models/partner_identifier.ts:303
 msgctxt "service/models/partner_identifier"
 msgid "Ambiguous partner identifier match"
 msgstr ""
 
 #: service/models/partner_identifier.ts:249
-#: service/models/partner_identifier.ts:287
+#: service/models/partner_identifier.ts:288
 msgctxt "service/models/partner_identifier"
 msgid "CompanyId is required"
 msgstr ""
@@ -125,7 +125,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Copy Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:17
+#: web/views/PartnerFormView.vue:21
 msgctxt "web/views/PartnerFormView"
 msgid "Country"
 msgstr ""
@@ -135,7 +135,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Create Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:22
+#: web/views/PartnerFormView.vue:30
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr ""
@@ -145,7 +145,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:21
+#: web/views/PartnerFormView.vue:28
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr ""
@@ -166,7 +166,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Identifiers and Commercial Extensions"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:13
+#: web/views/PartnerFormView.vue:16
 msgctxt "web/views/PartnerFormView"
 msgid "Inactive"
 msgstr ""
@@ -176,7 +176,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "New Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:12
+#: web/views/PartnerFormView.vue:13
 msgctxt "web/views/PartnerFormView"
 msgid "Primary"
 msgstr ""
@@ -186,17 +186,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Unnamed Type"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:18
+#: web/views/PartnerFormView.vue:23
 msgctxt "web/views/PartnerFormView"
 msgid "Valid From"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:19
+#: web/views/PartnerFormView.vue:25
 msgctxt "web/views/PartnerFormView"
 msgid "Valid To"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:16
+#: web/views/PartnerFormView.vue:20
 msgctxt "web/views/PartnerFormView"
 msgid "Value"
 msgstr ""

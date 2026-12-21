@@ -1174,18 +1174,18 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr ""
 
-#: service/models/model_data.ts:162
+#: service/models/model_data.ts:164
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr ""
 
-#: service/models/model_data.ts:111
-#: service/models/model_data.ts:121
+#: service/models/model_data.ts:113
+#: service/models/model_data.ts:123
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr ""
 
-#: service/models/model_data.ts:104
+#: service/models/model_data.ts:106
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr ""
@@ -1552,52 +1552,87 @@ msgctxt "web/pages/ModuleCatalog"
 msgid "Module not found."
 msgstr ""
 
-#: web/route/routes.ts:23
+#: web/route/routes.ts:28
 msgctxt "web/route/routes"
 msgid "Catalog"
 msgstr ""
 
-#: web/route/routes.ts:167
+#: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "External ID"
 msgstr ""
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:185
 msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr ""
 
-#: web/route/routes.ts:138
+#: web/route/routes.ts:254
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr ""
+
+#: web/route/routes.ts:152
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:96
+#: web/route/routes.ts:101
 msgctxt "web/route/routes"
 msgid "Module"
 msgstr ""
 
-#: web/route/routes.ts:49
+#: web/route/routes.ts:54
 msgctxt "web/route/routes"
 msgid "Module List"
 msgstr ""
 
-#: web/route/routes.ts:73
+#: web/route/routes.ts:78
 msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr ""
 
-#: web/route/routes.ts:147
+#: web/route/routes.ts:239
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr ""
+
+#: web/route/routes.ts:271
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr ""
+
+#: web/route/routes.ts:207
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:286
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr ""
+
+#: web/route/routes.ts:168
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:129
+#: web/route/routes.ts:222
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:136
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:120
+#: web/route/routes.ts:303
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr ""
+
+#: web/route/routes.ts:125
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
@@ -2362,5 +2397,85 @@ msgstr ""
 #: web/views/module_catalog_actions.ts:20
 msgctxt "web/views/module_catalog_actions"
 msgid "Upgrade Module"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr ""
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
 msgstr ""
 

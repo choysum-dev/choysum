@@ -1976,27 +1976,27 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr "暂无可用菜单"
 
-#: web/components/layout/ChoyTree.vue:143
+#: web/components/layout/ChoyTree.vue:146
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr "折叠"
 
-#: web/components/layout/ChoyTree.vue:142
+#: web/components/layout/ChoyTree.vue:145
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr "展开"
 
-#: web/components/layout/ChoyTree.vue:141
+#: web/components/layout/ChoyTree.vue:144
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/components/layout/ChoyTree.vue:140
+#: web/components/layout/ChoyTree.vue:143
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr "暂无数据"
 
-#: web/components/layout/ChoyTreeLayout.vue:37
+#: web/components/layout/ChoyTreeLayout.vue:48
 msgctxt "web/components/layout/ChoyTreeLayout"
 msgid "Resize navigation"
 msgstr "调整导航宽度"
@@ -3456,37 +3456,42 @@ msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr "高级"
 
-#: web/menu/menus.ts:78
+#: web/menu/menus.ts:85
 msgctxt "web/menu/menus"
 msgid "Export Templates"
 msgstr "导出模板"
 
-#: web/menu/menus.ts:66
+#: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:48
+#: web/menu/menus.ts:21
+msgctxt "web/menu/menus"
+msgid "Home"
+msgstr "首页"
+
+#: web/menu/menus.ts:55
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:60
+#: web/menu/menus.ts:67
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:72
+#: web/menu/menus.ts:79
 msgctxt "web/menu/menus"
 msgid "Saved Filters"
 msgstr "已保存筛选"
 
-#: web/menu/menus.ts:21
+#: web/menu/menus.ts:28
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr "设置"
 
-#: web/menu/menus.ts:34 web/menu/menus.ts:54
+#: web/menu/menus.ts:41 web/menu/menus.ts:61
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -3586,6 +3591,16 @@ msgctxt "web/pages/FieldDefaultList"
 msgid "Field Defaults: %s"
 msgstr "字段默认值：%s"
 
+#: web/pages/Home.vue:8
+msgctxt "web/pages/Home"
+msgid "Home"
+msgstr "首页"
+
+#: web/pages/Home.vue:9
+msgctxt "web/pages/Home"
+msgid "Welcome. Use the header to switch company or open preferences."
+msgstr "欢迎。使用页头切换公司或打开偏好设置。"
+
 #: web/pages/property_definition_list_page.ts:38
 msgctxt "web/pages/PropertyDefinitionList"
 msgid "Property Definitions: %s"
@@ -3671,22 +3686,22 @@ msgctxt "web/query/utils/filter/operators"
 msgid "Not in"
 msgstr "不属于"
 
-#: web/route/appSettingRoutes.ts:47
+#: web/route/appSettingRoutes.ts:34
 msgctxt "web/route/appSettingRoutes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/appSettingRoutes.ts:62
+#: web/route/appSettingRoutes.ts:49
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/appSettingRoutes.ts:31
+#: web/route/appSettingRoutes.ts:17
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/exportTemplateRoutes.ts:57
+#: web/route/exportTemplateRoutes.ts:58
 msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Template"
 msgstr "导出模板"
@@ -3696,57 +3711,62 @@ msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Templates"
 msgstr "导出模板"
 
-#: web/route/exportTemplateRoutes.ts:42
+#: web/route/exportTemplateRoutes.ts:43
 msgctxt "web/route/exportTemplateRoutes"
 msgid "New Export Template"
 msgstr "新建导出模板"
 
-#: web/route/fieldDefaultRoutes.ts:62
+#: web/route/fieldDefaultRoutes.ts:49
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/fieldDefaultRoutes.ts:31
+#: web/route/fieldDefaultRoutes.ts:17
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/fieldDefaultRoutes.ts:47
+#: web/route/fieldDefaultRoutes.ts:34
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/propertyDefinitionRoutes.ts:47
+#: web/route/homeRoutes.ts:16
+msgctxt "web/route/homeRoutes"
+msgid "Home"
+msgstr "首页"
+
+#: web/route/propertyDefinitionRoutes.ts:34
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/propertyDefinitionRoutes.ts:62
+#: web/route/propertyDefinitionRoutes.ts:49
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/propertyDefinitionRoutes.ts:31
+#: web/route/propertyDefinitionRoutes.ts:17
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/terminologyRoutes.ts:43
+#: web/route/terminologyRoutes.ts:40 web/route/terminologyRoutes.ts:52
 msgctxt "web/route/terminologyRoutes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/terminologyRoutes.ts:25 web/route/terminologyRoutes.ts:34
+#: web/route/terminologyRoutes.ts:17 web/route/terminologyRoutes.ts:28
 msgctxt "web/route/terminologyRoutes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/userFilterRoutes.ts:43
+#: web/route/userFilterRoutes.ts:44
 msgctxt "web/route/userFilterRoutes"
 msgid "New Saved Filter"
 msgstr "新建已保存筛选"
 
-#: web/route/userFilterRoutes.ts:58
+#: web/route/userFilterRoutes.ts:59
 msgctxt "web/route/userFilterRoutes"
 msgid "Saved Filter"
 msgstr "已保存筛选"
@@ -3771,32 +3791,32 @@ msgctxt "web/stores/connectivityStore"
 msgid "Connection restored"
 msgstr "连接已恢复"
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Copy Parameter"
 msgstr "复制参数"
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Create Parameter"
 msgstr "创建参数"
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Delete Parameter"
 msgstr "删除参数"
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Edit Parameter"
 msgstr "编辑参数"
 
-#: web/views/AppSettingFormView.vue:12
+#: web/views/AppSettingFormView.vue:7
 msgctxt "web/views/AppSettingFormView"
 msgid "Key"
 msgstr "键"
 
-#: web/views/AppSettingFormView.vue:9 web/views/app_setting_actions.ts:15
+#: web/views/AppSettingFormView.vue:4 web/views/app_setting_actions.ts:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr "参数"
@@ -3806,22 +3826,22 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/AppSettingFormView.vue:15
+#: web/views/AppSettingFormView.vue:10
 msgctxt "web/views/AppSettingFormView"
 msgid "Value"
 msgstr "值"
 
-#: web/views/AppSettingListView.vue:11
+#: web/views/AppSettingListView.vue:8
 msgctxt "web/views/AppSettingListView"
 msgid "Key"
 msgstr "键"
 
-#: web/views/AppSettingListView.vue:12
+#: web/views/AppSettingListView.vue:9
 msgctxt "web/views/AppSettingListView"
 msgid "Value"
 msgstr "值"
 
-#: web/views/AppSettingListView.vue:7
+#: web/views/AppSettingListView.vue:4
 msgctxt "web/views/AppSettingListView"
 msgid "View switcher"
 msgstr "视图切换"
@@ -3931,42 +3951,42 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr "用户"
 
-#: web/views/FieldDefaultFormView.vue:26
+#: web/views/FieldDefaultFormView.vue:21
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Company Id"
 msgstr "公司 Id"
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Copy Field Default"
 msgstr "复制字段默认值"
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Create Field Default"
 msgstr "创建字段默认值"
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Delete Field Default"
 msgstr "删除字段默认值"
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr "编辑字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:15
+#: web/views/FieldDefaultFormView.vue:10
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field"
 msgstr "字段"
 
-#: web/views/field_default_actions.ts:15
+#: web/views/field_default_actions.ts:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:12
+#: web/views/FieldDefaultFormView.vue:7
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr "模型"
@@ -3976,92 +3996,92 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/FieldDefaultFormView.vue:20
+#: web/views/FieldDefaultFormView.vue:15
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Scope"
 msgstr "作用域"
 
-#: web/views/FieldDefaultFormView.vue:9
+#: web/views/FieldDefaultFormView.vue:4
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Target"
 msgstr "目标"
 
-#: web/views/FieldDefaultFormView.vue:23
+#: web/views/FieldDefaultFormView.vue:18
 msgctxt "web/views/FieldDefaultFormView"
 msgid "User Id"
 msgstr "用户 Id"
 
-#: web/views/FieldDefaultFormView.vue:31
+#: web/views/FieldDefaultFormView.vue:26
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Value"
 msgstr "值"
 
-#: web/views/FieldDefaultListView.vue:11
+#: web/views/FieldDefaultListView.vue:8
 msgctxt "web/views/FieldDefaultListView"
 msgid "Company Id"
 msgstr "公司 Id"
 
-#: web/views/FieldDefaultListView.vue:9
+#: web/views/FieldDefaultListView.vue:6
 msgctxt "web/views/FieldDefaultListView"
 msgid "Field"
 msgstr "字段"
 
-#: web/views/FieldDefaultListView.vue:8
+#: web/views/FieldDefaultListView.vue:5
 msgctxt "web/views/FieldDefaultListView"
 msgid "Model"
 msgstr "模型"
 
-#: web/views/FieldDefaultListView.vue:10
+#: web/views/FieldDefaultListView.vue:7
 msgctxt "web/views/FieldDefaultListView"
 msgid "User Id"
 msgstr "用户 Id"
 
-#: web/views/FieldDefaultListView.vue:12
+#: web/views/FieldDefaultListView.vue:9
 msgctxt "web/views/FieldDefaultListView"
 msgid "Value"
 msgstr "值"
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:16
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Id"
 msgstr "容器 ID"
 
-#: web/views/PropertyDefinitionFormView.vue:18
+#: web/views/PropertyDefinitionFormView.vue:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Model"
 msgstr "容器模型"
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Copy Property Definition"
 msgstr "复制属性定义"
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Create Property Definition"
 msgstr "创建属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:26
+#: web/views/PropertyDefinitionFormView.vue:21
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Definition"
 msgstr "定义"
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Delete Property Definition"
 msgstr "删除属性定义"
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Edit Property Definition"
 msgstr "编辑属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:15
+#: web/views/PropertyDefinitionFormView.vue:10
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Properties Field"
 msgstr "属性字段"
 
-#: web/views/property_definition_actions.ts:15
+#: web/views/property_definition_actions.ts:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr "属性定义"
@@ -4071,45 +4091,40 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/PropertyDefinitionFormView.vue:9
+#: web/views/PropertyDefinitionFormView.vue:4
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Scope"
 msgstr "作用域"
 
-#: web/views/PropertyDefinitionFormView.vue:12
+#: web/views/PropertyDefinitionFormView.vue:7
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Target Model"
 msgstr "目标模型"
 
-#: web/views/PropertyDefinitionListView.vue:11
+#: web/views/PropertyDefinitionListView.vue:8
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Container Id"
 msgstr "容器 ID"
 
-#: web/views/PropertyDefinitionListView.vue:10
+#: web/views/PropertyDefinitionListView.vue:7
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Container Model"
 msgstr "容器模型"
 
-#: web/views/PropertyDefinitionListView.vue:12
+#: web/views/PropertyDefinitionListView.vue:9
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Definition"
 msgstr "定义"
 
-#: web/views/PropertyDefinitionListView.vue:9
+#: web/views/PropertyDefinitionListView.vue:6
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Properties Field"
 msgstr "属性字段"
 
-#: web/views/PropertyDefinitionListView.vue:8
+#: web/views/PropertyDefinitionListView.vue:5
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
 msgstr "目标模型"
-
-#: web/views/TranslationTermFormView.vue:30
-msgctxt "web/views/TranslationTermFormView"
-msgid "Edit Translation Term"
-msgstr "编辑术语"
 
 #: web/views/TranslationTermFormView.vue:4
 msgctxt "web/views/TranslationTermFormView"
@@ -4235,6 +4250,11 @@ msgstr "作用域键"
 msgctxt "web/views/UserFilterListView"
 msgid "User"
 msgstr "用户"
+
+#: web/views/translation_term_actions.ts:11 web/views/translation_term_actions.ts:16
+msgctxt "web/views/translation_term_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
 
 #~ msgid "Showing first %s sample rows (%s total)"
 #~ msgstr "显示前 %s 行样例（共 %s 行）"
@@ -4998,6 +5018,10 @@ msgstr "用户"
 #~ msgctxt "web/views/ExportTemplateFormView"
 #~ msgid "User"
 #~ msgstr "用户"
+
+#~ msgctxt "web/views/TranslationTermFormView"
+#~ msgid "Edit Translation Term"
+#~ msgstr "编辑术语"
 
 #~ msgctxt "web/views/UserFilterFormView"
 #~ msgid "Copy Favorite"

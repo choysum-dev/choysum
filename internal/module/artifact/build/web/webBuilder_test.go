@@ -1891,9 +1891,9 @@ const userActions = defineModelActions('auth.User', {
 		title    string
 	}{
 		"auth.action.user_create":  {requires: []string{"rpc:/auth.User/Create"}, title: "Create User"},
-		"auth.action.user_edit":    {requires: []string{"rpc:/auth.User/Update"}, title: "Edit User"},
-		"auth.action.user_delete":  {requires: []string{"rpc:/auth.User/Delete"}, title: "Deactivate User"},
-		"auth.action.user_restore": {requires: []string{"rpc:/auth.User/Restore"}, title: "Restore User"},
+		"auth.action.user_edit":    {requires: []string{"rpc:/auth.User/UpdateById"}, title: "Edit User"},
+		"auth.action.user_delete":  {requires: []string{"rpc:/auth.User/Delete", "rpc:/auth.User/DeleteById"}, title: "Deactivate User"},
+		"auth.action.user_restore": {requires: []string{"rpc:/auth.User/Restore", "rpc:/auth.User/RestoreById"}, title: "Restore User"},
 	}
 	for id, expectedDecl := range expected {
 		decl, ok := declByID[id]
@@ -3564,6 +3564,37 @@ func TestExtractUiResources_DanglingParentWarnsAndFallsBack(t *testing.T) {
 	}
 }
 
+func TestExtractUiResources_RouteMissingRequiresWarns(t *testing.T) {
+	module := &meta.Module{Name: "base"}
+
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{
+			ID:       "base.route.company_list",
+			Type:     parser.UiResourceTypeRoute,
+			Path:     "/base/companies",
+			PageKind: "collection",
+			Model:    "base.Company",
+		},
+	}}
+
+	resources, warnings, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	if len(resources) != 1 {
+		t.Fatalf("expected 1 resource, got %d", len(resources))
+	}
+	if len(warnings) == 0 {
+		t.Fatalf("expected UI_VAL_010 warning")
+	}
+	if warnings[0].code != "UI_VAL_010" {
+		t.Fatalf("expected UI_VAL_010, got %s", warnings[0].code)
+	}
+	if !strings.Contains(warnings[0].message, "[UI_VAL_010]") {
+		t.Fatalf("expected UI_VAL_010 in message, got: %s", warnings[0].message)
+	}
+}
+
 func TestExtractUiResources_ParserWarningCarriesCodeAndHint(t *testing.T) {
 	module := &meta.Module{Name: "auth"}
 
@@ -3642,7 +3673,7 @@ func TestExtractUiResources_ExternalLeafMenuDoesNotRequireRouteMatch(t *testing.
 	}
 }
 
-func TestExtractUiResources_ActionWithRequiresCannotDeclareDefaultRoles(t *testing.T) {
+func TestExtractUiResources_ActionWithRequiresCanDeclareDefaultRoles(t *testing.T) {
 	module := &meta.Module{Name: "auth"}
 
 	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
@@ -3654,9 +3685,12 @@ func TestExtractUiResources_ActionWithRequiresCannotDeclareDefaultRoles(t *testi
 		},
 	}}
 
-	_, _, err := extractUiResources(module, []*parser.ParserResult{pr})
-	if err == nil {
-		t.Fatalf("expected action defaultRoles validation error")
+	resources, _, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("expected action with requires and defaultRoles to pass, got %v", err)
+	}
+	if len(resources) != 1 {
+		t.Fatalf("expected 1 resource, got %d", len(resources))
 	}
 }
 
@@ -4623,6 +4657,67 @@ func TestPersistUiResourceDefaultRolesSkipsRolesWithGlobalAllow(t *testing.T) {
 	}
 	if seen["role_admin/ui_1"] || seen["role_admin/ui_2"] {
 		t.Fatalf("sys.admin with global allow must not receive per-resource defaultRoles, got %#v", rows)
+	}
+}
+
+func TestPersistUiResourceDefaultRolesSeedsMethodFromRequires(t *testing.T) {
+	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_application (id TEXT PRIMARY KEY, name TEXT, deleted_at DATETIME)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_model (id TEXT PRIMARY KEY, name TEXT, application TEXT, deleted_at DATETIME)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_service (id TEXT PRIMARY KEY, name TEXT, model_id TEXT, deleted_at DATETIME)`)
+	if err := testRuntimeScope.db.AutoMigrate(&roleUiResourceGrantRow{}, &roleMethodAccessGrantRow{}); err != nil {
+		t.Fatalf("automigrate grant tables failed: %v", err)
+	}
+	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
+
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "base.user", "role_admin", "sys.admin").Error; err != nil {
+		t.Fatalf("seed auth_role failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Exec(`INSERT INTO meta_model (id, name, application) VALUES (?, ?, ?)`, "model_user", "User", "auth").Error; err != nil {
+		t.Fatalf("seed meta_model failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Exec(`INSERT INTO meta_service (id, name, model_id) VALUES (?, ?, ?)`, "svc_search", "Search", "model_user").Error; err != nil {
+		t.Fatalf("seed meta_service failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Table("auth_role_method_access").Create(&roleMethodAccessGrantRow{
+		RoleId: sql.NullString{String: "role_admin", Valid: true},
+		Allow:  true,
+		Source: "manual",
+	}).Error; err != nil {
+		t.Fatalf("seed sys.admin global Method allow failed: %v", err)
+	}
+
+	resources := []*meta.UiResource{
+		{
+			BaseModel:    meta.BaseModel{Id: sql.NullString{String: "ui_route", Valid: true}},
+			Name:         "auth.route.user_list",
+			Requires:     []byte(`["rpc:/auth.User/Search"]`),
+			DefaultRoles: []byte(`["base.user","sys.admin"]`),
+		},
+	}
+	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
+		t.Fatalf("persistUiResourceDefaultRoles returned error: %v", err)
+	}
+
+	var methodRows []roleMethodAccessGrantRow
+	if err := testRuntimeScope.db.Table("auth_role_method_access").Order("role_id").Find(&methodRows).Error; err != nil {
+		t.Fatalf("query auth_role_method_access failed: %v", err)
+	}
+	if len(methodRows) != 2 {
+		t.Fatalf("expected sys.admin global allow + base.user Search allow, got %d (%#v)", len(methodRows), methodRows)
+	}
+	foundUserSearch := false
+	for _, row := range methodRows {
+		if row.RoleId.String == "role_user" && row.MetaServiceId.String == "svc_search" && row.Allow {
+			foundUserSearch = true
+		}
+		if row.RoleId.String == "role_admin" && row.MetaServiceId.Valid {
+			t.Fatalf("sys.admin with global Method allow must not receive per-service defaultRoles, got %#v", methodRows)
+		}
+	}
+	if !foundUserSearch {
+		t.Fatalf("expected base.user Search Method allow, got %#v", methodRows)
 	}
 }
 

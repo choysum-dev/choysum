@@ -41,14 +41,14 @@ type collectedUiDecls struct {
 }
 
 const (
-	uiRuleDuplicateWithoutOverride   = "UI_VAL_002"
-	uiRuleOverrideIncompatible       = "UI_VAL_003"
-	uiRuleActionDefaultRolesRequires = "UI_VAL_004"
-	uiRuleDanglingParentFallback     = "UI_VAL_005"
-	uiRuleMenuPathNoRoute            = "UI_VAL_006"
-	uiRuleRouteActionTargetInvalid   = "UI_VAL_007"
-	uiRuleMenuPathAmbiguousRoute     = "UI_VAL_008"
-	uiRuleMenuPathDuplicateMenus     = "UI_VAL_009"
+	uiRuleDuplicateWithoutOverride = "UI_VAL_002"
+	uiRuleOverrideIncompatible     = "UI_VAL_003"
+	uiRuleDanglingParentFallback   = "UI_VAL_005"
+	uiRuleMenuPathNoRoute          = "UI_VAL_006"
+	uiRuleRouteActionTargetInvalid = "UI_VAL_007"
+	uiRuleMenuPathAmbiguousRoute   = "UI_VAL_008"
+	uiRuleMenuPathDuplicateMenus   = "UI_VAL_009"
+	uiRuleRouteMissingRequires     = "UI_VAL_010"
 )
 
 func collectFinalUiResourceDecls(parseResults []*parser.ParserResult) (*collectedUiDecls, error) {
@@ -208,18 +208,20 @@ func buildUiResources(module *meta.Module, decls *collectedUiDecls) ([]*meta.UiR
 			v.ModuleId = module.Id
 		}
 
-		if v.Type == meta.UiResourceTypeAction {
-			hasDefaultRoles := len(parseJSONStrings(v.DefaultRoles)) > 0
-			hasRequires := len(parseJSONStrings(v.Requires)) > 0
-			if hasDefaultRoles && hasRequires {
-				return nil, nil, newUiRuleError(
-					uiRuleActionDefaultRolesRequires,
-					decl,
-					v.Name,
-					fmt.Sprintf("action %q with non-empty requires cannot declare defaultRoles", v.Name),
-					"remove defaultRoles or make requires empty for pure-frontend actions",
-				)
-			}
+		pageKind := strings.TrimSpace(decl.PageKind)
+		modelName := strings.TrimSpace(decl.Model)
+		if v.Type == meta.UiResourceTypeRoute && (pageKind == "collection" || pageKind == "record") && modelName != "" && len(parseJSONStrings(v.Requires)) == 0 {
+			sourcePath, sourceLine, sourceColumn := declLocation(decl)
+			hint := "declare host-model Requires such as Search/Count for collection routes or Browse for record routes"
+			warnings = append(warnings, uiResourceValidationWarning{
+				resourceID: v.Name,
+				sourcePath: sourcePath,
+				line:       sourceLine,
+				column:     sourceColumn,
+				code:       uiRuleRouteMissingRequires,
+				hint:       hint,
+				message:    formatUiRuleDiagnostic(uiRuleRouteMissingRequires, decl, v.Name, fmt.Sprintf("route %q has pageKind %q and model %q but empty Requires", v.Name, pageKind, modelName), hint),
+			})
 		}
 
 		resourceByID[id] = v

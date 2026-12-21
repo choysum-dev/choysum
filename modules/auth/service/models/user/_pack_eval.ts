@@ -271,13 +271,13 @@ export function evaluatePackUiDerivedMethod(rows: UiGrantRow[], resources: UiRes
 }
 
 /**
- * Pack Method: manual specificity, otherwise UI derivation.
+ * Pack Method: manual RoleMethodAccess only.
  */
 export function evaluatePackMethod(
   methodRows: MethodAccessRow[],
-  uiRows: UiGrantRow[],
+  _uiRows: UiGrantRow[],
   target: MethodAccessTarget,
-  matchingUiResources: UiResourceRef[]
+  _matchingUiResources: UiResourceRef[]
 ): PackMethodDecision {
   const manual = evaluatePackManualMethod(methodRows, target);
   if (manual.decision === 'allow') {
@@ -286,11 +286,7 @@ export function evaluatePackMethod(
   if (manual.decision === 'deny') {
     return { decision: 'deny', source: 'manual', hitRuleIds: manual.hitRuleIds, reason: 'method_access_deny' };
   }
-  const ui = evaluatePackUiDerivedMethod(uiRows, matchingUiResources);
-  if (ui.source === 'none') {
-    return { decision: 'deny', source: 'none', hitRuleIds: [], reason: 'method_access_ui_no_match' };
-  }
-  return ui;
+  return { decision: 'deny', source: 'none', hitRuleIds: [], reason: 'method_access_no_manual_rule' };
 }
 
 /**
@@ -329,7 +325,7 @@ export function unionPersonMethod(packs: PackMethodDecision[]): PersonMethodDeci
       hitRuleIds: uniqSorted(uiDenies.flatMap(p => p.hitRuleIds)),
     };
   }
-  return { allowed: false, reason: 'method_access_ui_no_match', hitRuleIds: [] };
+  return { allowed: false, reason: 'method_access_no_manual_rule', hitRuleIds: [] };
 }
 
 /**

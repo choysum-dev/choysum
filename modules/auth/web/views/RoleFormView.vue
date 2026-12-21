@@ -9,6 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     title-prop="DisplayName"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
     :can-action="canRoleFormAction"
+    :submit-handler="onRoleSubmit"
     v-on="$attrs"
     @mode-change="onFormModeChange"
   >
@@ -219,6 +220,65 @@ SPDX-License-Identifier: Apache-2.0
       </div>
     </template>
   </ChoyFormView>
+  <ChoyDialog :open="wizardOpen" @update:open="onWizardOpenChange">
+    <ChoyDialogContent class="max-w-lg" data-testid="role-authz-save-wizard">
+      <ChoyDialogHeader>
+        <ChoyDialogTitle>{{ _t('Complete missing grants before save') }}</ChoyDialogTitle>
+      </ChoyDialogHeader>
+      <div class="space-y-3 text-sm leading-relaxed">
+        <p class="text-foreground/80">
+          {{
+            _t(
+              'Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions.',
+            )
+          }}
+        </p>
+        <div v-if="wizardAnalysis?.missingUi.length">
+          <p class="font-medium">{{ _t('Missing UI grants') }}</p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in wizardAnalysis.missingUi" :key="item.resourceId">{{ item.name }}</li>
+          </ul>
+        </div>
+        <div v-if="wizardAnalysis?.missingMethods.length">
+          <p class="font-medium">{{ _t('Missing Method allows') }}</p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in wizardAnalysis.missingMethods" :key="item.requireKey">
+              <code>{{ item.requireKey }}</code>
+            </li>
+          </ul>
+        </div>
+        <div v-if="wizardAnalysis?.methodConflicts.length">
+          <p class="font-medium">{{ _t('Method deny conflicts') }}</p>
+          <p class="mt-1 text-foreground/70">
+            {{ _t('Existing Method denies are left unchanged.') }}
+          </p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in wizardAnalysis.methodConflicts" :key="item.requireKey">
+              <code>{{ item.requireKey }}</code>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <ChoyDialogFooter class="mt-3">
+        <button
+          type="button"
+          class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium hover:bg-muted"
+          data-testid="role-authz-save-wizard-skip"
+          @click="resolveWizard('save')"
+        >
+          {{ _t('Save without completing') }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          data-testid="role-authz-save-wizard-apply"
+          @click="resolveWizard('apply')"
+        >
+          {{ _t('Complete and save') }}
+        </button>
+      </ChoyDialogFooter>
+    </ChoyDialogContent>
+  </ChoyDialog>
 </template>
 
 <script setup lang="ts">
@@ -232,6 +292,11 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
   ChoyBooleanField,
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
   ChoySection,
   ChoyFormSheetHeader,
   ChoyCol,
@@ -242,12 +307,20 @@ import {
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
+import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 import { resolveRoleUiAccessBanner } from '@/auth/web/views/role_ui_access_banner';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import RoleDataRulesField from './RoleDataRulesField.vue';
 import RoleUiAccessField from './RoleUiAccessField.vue';
+import {
+  analysisNeedsWizard,
+  analyzeRoleAuthzSave,
+  applyRoleAuthzSaveSuggestions,
+  loadRoleAuthzSaveContext,
+  type RoleAuthzSaveAnalysis,
+} from './role_authz_save_wizard';
 
 defineOptions({ name: 'RoleFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleFormView' });
@@ -657,6 +730,47 @@ function openDataRulesTab() {
 function openUiResourceGrants() {
   void router.push('/auth/ui-resource-grants');
 }
+
+const wizardOpen = ref(false);
+const wizardAnalysis = ref<RoleAuthzSaveAnalysis | null>(null);
+let wizardWait: ((choice: 'apply' | 'save') => void) | null = null;
+
+function resolveWizard(choice: 'apply' | 'save') {
+  wizardOpen.value = false;
+  const wait = wizardWait;
+  wizardWait = null;
+  wait?.(choice);
+}
+
+function onWizardOpenChange(open: boolean) {
+  wizardOpen.value = open;
+  if (!open && wizardWait) resolveWizard('save');
+}
+
+function askWizard(analysis: RoleAuthzSaveAnalysis): Promise<'apply' | 'save'> {
+  wizardAnalysis.value = analysis;
+  wizardOpen.value = true;
+  return new Promise((resolve) => {
+    wizardWait = resolve;
+  });
+}
+
+/** Save-time wizard: suggest missing UI parents and Method allows; deny rows stay. */
+const onRoleSubmit: FormSubmitHandler<Role> = async (ctx) => {
+  const draft = ctx.formData as Record<string, any>;
+  try {
+    const loaded = await loadRoleAuthzSaveContext();
+    const analysis = analyzeRoleAuthzSave(draft, loaded.catalog, loaded.targetsByRequire);
+    if (!analysisNeedsWizard(analysis)) return false;
+    const choice = await askWizard(analysis);
+    if (choice === 'apply') applyRoleAuthzSaveSuggestions(draft, analysis);
+  } catch (error) {
+    console.warn('[RoleFormView] authz save wizard skipped', error);
+    return false;
+  }
+  const record = await ctx.defaultSubmit();
+  return { handled: true, record };
+};
 
 defineExpose({
   activeTab,

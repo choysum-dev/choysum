@@ -2065,27 +2065,27 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:143
+#: web/components/layout/ChoyTree.vue:146
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:142
+#: web/components/layout/ChoyTree.vue:145
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:141
+#: web/components/layout/ChoyTree.vue:144
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:140
+#: web/components/layout/ChoyTree.vue:143
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr ""
 
-#: web/components/layout/ChoyTreeLayout.vue:37
+#: web/components/layout/ChoyTreeLayout.vue:48
 msgctxt "web/components/layout/ChoyTreeLayout"
 msgid "Resize navigation"
 msgstr ""
@@ -3831,22 +3831,22 @@ msgctxt "web/query/utils/filter/operators"
 msgid "Not in"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:47
+#: web/route/appSettingRoutes.ts:34
 msgctxt "web/route/appSettingRoutes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:62
+#: web/route/appSettingRoutes.ts:49
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:31
+#: web/route/appSettingRoutes.ts:17
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/exportTemplateRoutes.ts:57
+#: web/route/exportTemplateRoutes.ts:58
 msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Template"
 msgstr ""
@@ -3856,22 +3856,22 @@ msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Templates"
 msgstr ""
 
-#: web/route/exportTemplateRoutes.ts:42
+#: web/route/exportTemplateRoutes.ts:43
 msgctxt "web/route/exportTemplateRoutes"
 msgid "New Export Template"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:62
+#: web/route/fieldDefaultRoutes.ts:49
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:31
+#: web/route/fieldDefaultRoutes.ts:17
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:47
+#: web/route/fieldDefaultRoutes.ts:34
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
 msgstr ""
@@ -3881,38 +3881,39 @@ msgctxt "web/route/homeRoutes"
 msgid "Home"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:47
+#: web/route/propertyDefinitionRoutes.ts:34
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:62
+#: web/route/propertyDefinitionRoutes.ts:49
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:31
+#: web/route/propertyDefinitionRoutes.ts:17
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/terminologyRoutes.ts:43
+#: web/route/terminologyRoutes.ts:40
+#: web/route/terminologyRoutes.ts:52
 msgctxt "web/route/terminologyRoutes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/terminologyRoutes.ts:25
-#: web/route/terminologyRoutes.ts:34
+#: web/route/terminologyRoutes.ts:17
+#: web/route/terminologyRoutes.ts:28
 msgctxt "web/route/terminologyRoutes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/userFilterRoutes.ts:43
+#: web/route/userFilterRoutes.ts:44
 msgctxt "web/route/userFilterRoutes"
 msgid "New Saved Filter"
 msgstr ""
 
-#: web/route/userFilterRoutes.ts:58
+#: web/route/userFilterRoutes.ts:59
 msgctxt "web/route/userFilterRoutes"
 msgid "Saved Filter"
 msgstr ""
@@ -3937,33 +3938,33 @@ msgctxt "web/stores/connectivityStore"
 msgid "Connection restored"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Copy Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Create Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Delete Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Edit Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:12
+#: web/views/AppSettingFormView.vue:7
 msgctxt "web/views/AppSettingFormView"
 msgid "Key"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:9
-#: web/views/app_setting_actions.ts:15
+#: web/views/AppSettingFormView.vue:4
+#: web/views/app_setting_actions.ts:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
@@ -3973,22 +3974,22 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:15
+#: web/views/AppSettingFormView.vue:10
 msgctxt "web/views/AppSettingFormView"
 msgid "Value"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:11
+#: web/views/AppSettingListView.vue:8
 msgctxt "web/views/AppSettingListView"
 msgid "Key"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:12
+#: web/views/AppSettingListView.vue:9
 msgctxt "web/views/AppSettingListView"
 msgid "Value"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:7
+#: web/views/AppSettingListView.vue:4
 msgctxt "web/views/AppSettingListView"
 msgid "View switcher"
 msgstr ""
@@ -4098,42 +4099,42 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:26
+#: web/views/FieldDefaultFormView.vue:21
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Company Id"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Copy Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Create Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Delete Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:15
+#: web/views/FieldDefaultFormView.vue:10
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field"
 msgstr ""
 
-#: web/views/field_default_actions.ts:15
+#: web/views/field_default_actions.ts:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:12
+#: web/views/FieldDefaultFormView.vue:7
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr ""
@@ -4143,92 +4144,92 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:20
+#: web/views/FieldDefaultFormView.vue:15
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Scope"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:9
+#: web/views/FieldDefaultFormView.vue:4
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Target"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:23
+#: web/views/FieldDefaultFormView.vue:18
 msgctxt "web/views/FieldDefaultFormView"
 msgid "User Id"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:31
+#: web/views/FieldDefaultFormView.vue:26
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Value"
-msgstr ""
-
-#: web/views/FieldDefaultListView.vue:11
-msgctxt "web/views/FieldDefaultListView"
-msgid "Company Id"
-msgstr ""
-
-#: web/views/FieldDefaultListView.vue:9
-msgctxt "web/views/FieldDefaultListView"
-msgid "Field"
 msgstr ""
 
 #: web/views/FieldDefaultListView.vue:8
 msgctxt "web/views/FieldDefaultListView"
+msgid "Company Id"
+msgstr ""
+
+#: web/views/FieldDefaultListView.vue:6
+msgctxt "web/views/FieldDefaultListView"
+msgid "Field"
+msgstr ""
+
+#: web/views/FieldDefaultListView.vue:5
+msgctxt "web/views/FieldDefaultListView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultListView.vue:10
+#: web/views/FieldDefaultListView.vue:7
 msgctxt "web/views/FieldDefaultListView"
 msgid "User Id"
 msgstr ""
 
-#: web/views/FieldDefaultListView.vue:12
+#: web/views/FieldDefaultListView.vue:9
 msgctxt "web/views/FieldDefaultListView"
 msgid "Value"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:16
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Id"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:18
+#: web/views/PropertyDefinitionFormView.vue:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Model"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Copy Property Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Create Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:26
+#: web/views/PropertyDefinitionFormView.vue:21
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Delete Property Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Edit Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:15
+#: web/views/PropertyDefinitionFormView.vue:10
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Properties Field"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:15
+#: web/views/property_definition_actions.ts:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr ""
@@ -4238,44 +4239,39 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:9
+#: web/views/PropertyDefinitionFormView.vue:4
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Scope"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:12
+#: web/views/PropertyDefinitionFormView.vue:7
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Target Model"
 msgstr ""
 
-#: web/views/PropertyDefinitionListView.vue:11
+#: web/views/PropertyDefinitionListView.vue:8
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Container Id"
 msgstr ""
 
-#: web/views/PropertyDefinitionListView.vue:10
+#: web/views/PropertyDefinitionListView.vue:7
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Container Model"
 msgstr ""
 
-#: web/views/PropertyDefinitionListView.vue:12
+#: web/views/PropertyDefinitionListView.vue:9
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionListView.vue:9
+#: web/views/PropertyDefinitionListView.vue:6
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Properties Field"
 msgstr ""
 
-#: web/views/PropertyDefinitionListView.vue:8
+#: web/views/PropertyDefinitionListView.vue:5
 msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
-msgstr ""
-
-#: web/views/TranslationTermFormView.vue:30
-msgctxt "web/views/TranslationTermFormView"
-msgid "Edit Translation Term"
 msgstr ""
 
 #: web/views/TranslationTermFormView.vue:4
@@ -4401,5 +4397,11 @@ msgstr ""
 #: web/views/UserFilterListView.vue:17
 msgctxt "web/views/UserFilterListView"
 msgid "User"
+msgstr ""
+
+#: web/views/translation_term_actions.ts:11
+#: web/views/translation_term_actions.ts:16
+msgctxt "web/views/translation_term_actions"
+msgid "Edit Translation Term"
 msgstr ""
 

@@ -2,13 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Router } from 'vue-router';
-import { terminologyListComponent, terminologyRoutes } from './terminologyRoutes';
+import { terminologyDetailComponent, terminologyListComponent, terminologyRoutes } from './terminologyRoutes';
 import {
+  propertyDefinitionFormComponent,
   propertyDefinitionListComponent,
   propertyDefinitionRoutes,
 } from './propertyDefinitionRoutes';
-import { fieldDefaultListComponent, fieldDefaultRoutes } from './fieldDefaultRoutes';
-import { appSettingListComponent, appSettingRoutes } from './appSettingRoutes';
+import {
+  fieldDefaultFormComponent,
+  fieldDefaultListComponent,
+  fieldDefaultRoutes,
+} from './fieldDefaultRoutes';
+import {
+  appSettingFormComponent,
+  appSettingListComponent,
+  appSettingRoutes,
+} from './appSettingRoutes';
 import { userFilterListComponent, userFilterRoutes } from './userFilterRoutes';
 import { exportTemplateListComponent, exportTemplateRoutes } from './exportTemplateRoutes';
 import { homePageComponent, homeRoutes } from './homeRoutes';
@@ -63,6 +72,10 @@ export function registerExportTemplateRoutes(router: Router): void {
 }
 
 export {
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
+  terminologyDetailComponent,
   homePageComponent,
   homeRoutes,
   terminologyListComponent,

@@ -233,7 +233,7 @@ test('pagesForMenu adds prefix siblings and does not steal another menu path', (
   ]);
 });
 
-test('pagesForMenu attaches parameterized shared create/detail routes to each app menu', () => {
+test('pagesForMenu attaches per-application create/detail routes to that app menu', () => {
   const resources = [
     {
       Id: 'menu-props-auth',
@@ -262,18 +262,26 @@ test('pagesForMenu attaches parameterized shared create/detail routes to each ap
     {
       Id: 'route-props-create',
       Title: 'New Property Definition',
-      Name: 'web.route.property_definition_create',
+      Name: 'auth.route.property_definition_create',
       Type: 'ROUTE',
       Sequence: 2,
-      UiPath: '/web/property-definitions/:application/new',
+      UiPath: '/web/property-definitions/auth/new',
     },
     {
       Id: 'route-props-detail',
       Title: 'Property Definition',
-      Name: 'web.route.property_definition_detail',
+      Name: 'auth.route.property_definition_detail',
       Type: 'ROUTE',
       Sequence: 3,
-      UiPath: '/web/property-definitions/:application/:id',
+      UiPath: '/web/property-definitions/auth/:id',
+    },
+    {
+      Id: 'route-props-sandbox-create',
+      Title: 'New Property Definition',
+      Name: 'sandbox.route.property_definition_create',
+      Type: 'ROUTE',
+      Sequence: 2,
+      UiPath: '/web/property-definitions/sandbox/new',
     },
     {
       Id: 'route-login',
@@ -288,16 +296,16 @@ test('pagesForMenu attaches parameterized shared create/detail routes to each ap
     [{ MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-auth' }],
     [],
   );
-  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/property-definitions/:application/new')).toBe(
+  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/property-definitions/sandbox/new')).toBe(
     true,
   );
-  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/terminology/:application/:id')).toBe(false);
+  expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/property-definitions/auth/new')).toBe(false);
   expect(pagesForMenu(index, 'menu-props-auth')).toEqual([
     'route-props-auth',
     'route-props-create',
     'route-props-detail',
   ]);
-  expect(pagesForMenu(index, 'menu-props-sandbox')).toEqual(['route-props-create', 'route-props-detail']);
+  expect(pagesForMenu(index, 'menu-props-sandbox')).toEqual(['route-props-sandbox-create']);
   expect(ungroupedRoutes(index)).toEqual(['route-login']);
 });
 

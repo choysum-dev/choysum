@@ -19,7 +19,9 @@ export function resolveFieldDefaultListApplication(route: {
 
 /** Resolve the FieldDefault host application for create/detail routes. */
 export function resolveFieldDefaultDetailApplication(route: {
+  meta?: Record<string, unknown> | null;
   params?: Record<string, unknown> | null;
+  path?: string;
 }): string {
-  return String(route.params?.application || '').trim();
+  return resolveFieldDefaultListApplication(route);
 }

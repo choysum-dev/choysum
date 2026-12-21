@@ -812,7 +812,7 @@ test('P3-2: stacked roles union Method allow over another role deny', async () =
   expect(out?.reason).toBe('method_access_allow');
 });
 
-test('P3-2: mixed pack deny + UI allow reports method_access_ui_allow', async () => {
+test('P3-2: mixed pack deny + UI allow still denies without a Method allow', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -855,8 +855,8 @@ test('P3-2: mixed pack deny + UI allow reports method_access_ui_allow', async ()
     { merge: false }
   );
 
-  expect(out?.allowed).toBe(true);
-  expect(out?.reason).toBe('method_access_ui_allow');
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_deny');
 });
 
 test('P3-2: same-role global UI deny yields to resource UI allow', async () => {
@@ -894,8 +894,8 @@ test('P3-2: same-role global UI deny yields to resource UI allow', async () => {
     { merge: false }
   );
 
-  expect(out?.allowed).toBe(true);
-  expect(out?.reason).toBe('method_access_ui_allow');
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_no_manual_rule');
 });
 
 test('P3-2: same-role global UI deny + resource allow still allows when a sibling resource requires the method', async () => {
@@ -939,8 +939,8 @@ test('P3-2: same-role global UI deny + resource allow still allows when a siblin
     { merge: false }
   );
 
-  expect(out?.allowed).toBe(true);
-  expect(out?.reason).toBe('method_access_ui_allow');
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_no_manual_rule');
 });
 
 test('P3-2: company-scoped allow does not leak to another company', async () => {

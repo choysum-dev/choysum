@@ -461,20 +461,24 @@ func resolveModelActionTitle(op string, entityTitle string, overrides map[string
 }
 
 func requiresForModelAction(app string, modelName string, op string) []string {
-	method := ""
+	methods := []string{}
 	switch op {
 	case "create":
-		method = "Create"
+		methods = []string{"Create"}
 	case "edit":
-		method = "Update"
+		methods = []string{"UpdateById"}
 	case "delete":
-		method = "Delete"
+		methods = []string{"Delete", "DeleteById"}
 	case "restore":
-		method = "Restore"
+		methods = []string{"Restore", "RestoreById"}
 	default:
 		return nil
 	}
-	return []string{fmt.Sprintf("rpc:/%s.%s/%s", app, modelName, method)}
+	out := make([]string, 0, len(methods))
+	for _, method := range methods {
+		out = append(out, fmt.Sprintf("rpc:/%s.%s/%s", app, modelName, method))
+	}
+	return out
 }
 
 func (c *uiParseCtx) parseExcludeMap(options *tsast.Node) map[string]bool {
@@ -616,6 +620,10 @@ func (c *uiParseCtx) fillUiDeclFromMeta(decl *parser.UiResourceDecl, metaPropert
 					decl.Title = v
 				}
 			}
+		case "pageKind":
+			decl.PageKind = parseFirstQuotedString(c.nodeText(property))
+		case "model":
+			decl.Model = parseFirstQuotedString(c.nodeText(property))
 		case "resource":
 			resourceProperty = property
 		}

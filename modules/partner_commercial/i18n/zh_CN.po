@@ -76,12 +76,12 @@ msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Value"
 msgstr "标识值"
 
-#: service/models/partner_identifier.ts:301
+#: service/models/partner_identifier.ts:303
 msgctxt "service/models/partner_identifier"
 msgid "Ambiguous partner identifier match"
 msgstr "合作伙伴标识匹配不唯一"
 
-#: service/models/partner_identifier.ts:249 service/models/partner_identifier.ts:287
+#: service/models/partner_identifier.ts:249 service/models/partner_identifier.ts:288
 msgctxt "service/models/partner_identifier"
 msgid "CompanyId is required"
 msgstr "CompanyId 为必填项"
@@ -116,7 +116,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Copy Identifier"
 msgstr "复制标识码"
 
-#: web/views/PartnerFormView.vue:17
+#: web/views/PartnerFormView.vue:21
 msgctxt "web/views/PartnerFormView"
 msgid "Country"
 msgstr "国家"
@@ -126,7 +126,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Create Identifier"
 msgstr "新建标识码"
 
-#: web/views/PartnerFormView.vue:22
+#: web/views/PartnerFormView.vue:30
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr "删除"
@@ -136,7 +136,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Identifier"
 msgstr "删除标识码"
 
-#: web/views/PartnerFormView.vue:21
+#: web/views/PartnerFormView.vue:28
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr "编辑"
@@ -156,7 +156,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Identifiers and Commercial Extensions"
 msgstr "标识码与商业扩展"
 
-#: web/views/PartnerFormView.vue:13
+#: web/views/PartnerFormView.vue:16
 msgctxt "web/views/PartnerFormView"
 msgid "Inactive"
 msgstr "停用"
@@ -166,7 +166,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "New Identifier"
 msgstr "新增标识码"
 
-#: web/views/PartnerFormView.vue:12
+#: web/views/PartnerFormView.vue:13
 msgctxt "web/views/PartnerFormView"
 msgid "Primary"
 msgstr "主标识"
@@ -176,17 +176,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Unnamed Type"
 msgstr "未命名类型"
 
-#: web/views/PartnerFormView.vue:18
+#: web/views/PartnerFormView.vue:23
 msgctxt "web/views/PartnerFormView"
 msgid "Valid From"
 msgstr "生效时间"
 
-#: web/views/PartnerFormView.vue:19
+#: web/views/PartnerFormView.vue:25
 msgctxt "web/views/PartnerFormView"
 msgid "Valid To"
 msgstr "失效时间"
 
-#: web/views/PartnerFormView.vue:16
+#: web/views/PartnerFormView.vue:20
 msgctxt "web/views/PartnerFormView"
 msgid "Value"
 msgstr "标识值"

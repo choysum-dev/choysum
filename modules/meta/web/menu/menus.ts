@@ -66,7 +66,7 @@ export const metaMenus: MenuItem[] = [
         sequence: 10,
         defaultRoles: ['sys.admin'],
         // Catalog browse only; install/upgrade/sync stay gated by action requires.
-        requires: [{ model: 'meta.MetaModuleCatalog' }],
+        requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }],
       }),
     ],
   }),

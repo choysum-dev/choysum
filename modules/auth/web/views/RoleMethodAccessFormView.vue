@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
           <p class="mt-1 text-foreground/80">
             {{
               _t(
-                'Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A.'
+                'Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only.'
               )
             }}
           </p>

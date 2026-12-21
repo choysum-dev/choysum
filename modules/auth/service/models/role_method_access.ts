@@ -123,9 +123,8 @@ export default class RoleMethodAccess extends AuthzMutationModel {
   /**
    * Source of the method-access entry.
    *
-   * UI-Option-A: authority lives in RoleUiResource; Method rows are manual-only.
-   * Legacy `ui` values may still exist in DB but are ignored by ACL evaluators and
-   * are coerced to `manual` on write.
+   * Runtime RPC access uses these Method rows only. Legacy `ui` values may still
+   * exist in DB but are ignored by ACL evaluators and coerced to `manual` on write.
    */
   @Field({
     type: 'selection',
@@ -141,7 +140,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
   Source: 'manual' | 'ui';
 
   /**
-   * UI-Option-A: never persist Source=ui (runtime ui-derived ACL replaces materialization).
+   * Never persist Source=ui; CheckMethodAccess reads manual Method rows only.
    */
   private static _coerceSourceManual(values: Record<string, unknown>, _mode: 'create' | 'update'): void {
     if (!values) return;

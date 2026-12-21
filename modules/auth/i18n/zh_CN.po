@@ -186,7 +186,7 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
 msgstr "全部留空为全局规则。同一角色内更具体的作用域覆盖更宽的作用域；拒绝只约束本角色。"
 
-#: service/models/role_method_access.ts:133
+#: service/models/role_method_access.ts:132
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr "手动"
@@ -206,12 +206,12 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/role_method_access.ts:139
+#: service/models/role_method_access.ts:138
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/models/role_method_access.ts:134
+#: service/models/role_method_access.ts:133
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr "界面（遗留）"
@@ -676,7 +676,7 @@ msgctxt "service/models/role_inheritance"
 msgid "A role cannot include itself"
 msgstr "角色不能包含自身"
 
-#: service/models/role_method_access.ts:188
+#: service/models/role_method_access.ts:187
 msgctxt "service/models/role_method_access"
 msgid "Role method access Allow must be a boolean"
 msgstr "角色方法访问的 Allow 必须是布尔值"
@@ -2181,172 +2181,207 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr "用户名"
 
-#: web/route/routes.ts:173
+#: web/route/routes.ts:186
 msgctxt "web/route/routes"
 msgid "Access Token"
 msgstr "访问令牌"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:169
 msgctxt "web/route/routes"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/route/routes.ts:183
+#: web/route/routes.ts:197
 msgctxt "web/route/routes"
 msgid "Create Access Token"
 msgstr "创建访问令牌"
 
-#: web/route/routes.ts:308
+#: web/route/routes.ts:328
 msgctxt "web/route/routes"
 msgid "Create Field"
 msgstr "创建字段"
 
-#: web/route/routes.ts:145
+#: web/route/routes.ts:157
 msgctxt "web/route/routes"
 msgid "Create Login Session"
 msgstr "创建登录会话"
 
-#: web/route/routes.ts:357
+#: web/route/routes.ts:379
 msgctxt "web/route/routes"
 msgid "Create Method"
 msgstr "创建方法"
 
-#: web/route/routes.ts:259
+#: web/route/routes.ts:277
 msgctxt "web/route/routes"
 msgid "Create Record"
 msgstr "创建记录"
 
-#: web/route/routes.ts:115
+#: web/route/routes.ts:125
 msgctxt "web/route/routes"
 msgid "Create Role"
 msgstr "新建角色"
 
-#: web/route/routes.ts:406
+#: web/route/routes.ts:430
 msgctxt "web/route/routes"
 msgid "Create UI Resource"
 msgstr "创建 UI 资源"
 
-#: web/route/routes.ts:83
+#: web/route/routes.ts:91
 msgctxt "web/route/routes"
 msgid "Create User"
 msgstr "新建用户"
 
-#: web/route/routes.ts:292
+#: web/route/routes.ts:311
 msgctxt "web/route/routes"
 msgid "Field"
 msgstr "字段"
 
-#: web/route/routes.ts:441
+#: web/route/routes.ts:556
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/route/routes.ts:474
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:276
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "Fields"
 msgstr "字段"
 
-#: web/route/routes.ts:34
+#: web/route/routes.ts:39
 msgctxt "web/route/routes"
 msgid "Initial Setup"
 msgstr "初始设置"
 
-#: web/route/routes.ts:22
+#: web/route/routes.ts:27
 msgctxt "web/route/routes"
 msgid "Login"
 msgstr "登录"
 
-#: web/route/routes.ts:135
+#: web/route/routes.ts:146
 msgctxt "web/route/routes"
 msgid "Login Session"
 msgstr "登录会话"
 
-#: web/route/routes.ts:125
+#: web/route/routes.ts:135
 msgctxt "web/route/routes"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/route/routes.ts:46
+#: web/route/routes.ts:51
 msgctxt "web/route/routes"
 msgid "Logout"
 msgstr "退出登录"
 
-#: web/route/routes.ts:341
+#: web/route/routes.ts:362
 msgctxt "web/route/routes"
 msgid "Method"
 msgstr "方法"
 
-#: web/route/routes.ts:325
+#: web/route/routes.ts:345
 msgctxt "web/route/routes"
 msgid "Methods"
 msgstr "方法"
 
-#: web/route/routes.ts:450
+#: web/route/routes.ts:541
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr "新建字段默认值"
+
+#: web/route/routes.ts:573
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:509
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr "新建属性定义"
+
+#: web/route/routes.ts:588
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:490
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:432
+#: web/route/routes.ts:524
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr "属性定义"
+
+#: web/route/routes.ts:458
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:243
+#: web/route/routes.ts:260
 msgctxt "web/route/routes"
 msgid "Record"
 msgstr "记录"
 
-#: web/route/routes.ts:227
+#: web/route/routes.ts:243
 msgctxt "web/route/routes"
 msgid "Records"
 msgstr "记录"
 
-#: web/route/routes.ts:466
+#: web/route/routes.ts:621
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr "注册"
 
-#: web/route/routes.ts:105
+#: web/route/routes.ts:114
 msgctxt "web/route/routes"
 msgid "Role"
 msgstr "角色"
 
-#: web/route/routes.ts:95
+#: web/route/routes.ts:103
 msgctxt "web/route/routes"
 msgid "Roles"
 msgstr "角色"
 
-#: web/route/routes.ts:193
+#: web/route/routes.ts:207
 msgctxt "web/route/routes"
 msgid "Token Board"
 msgstr "令牌看板"
 
-#: web/route/routes.ts:209
+#: web/route/routes.ts:224
 msgctxt "web/route/routes"
 msgid "Token Chart"
 msgstr "令牌图表"
 
-#: web/route/routes.ts:423
+#: web/route/routes.ts:605
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:447
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:390
+#: web/route/routes.ts:413
 msgctxt "web/route/routes"
 msgid "UI Resource"
 msgstr "UI 资源"
 
-#: web/route/routes.ts:374
+#: web/route/routes.ts:396
 msgctxt "web/route/routes"
 msgid "UI Resources"
 msgstr "UI 资源"
 
-#: web/route/routes.ts:73
+#: web/route/routes.ts:80
 msgctxt "web/route/routes"
 msgid "User"
 msgstr "用户"
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:69
 msgctxt "web/route/routes"
 msgid "Users"
 msgstr "用户"
@@ -2586,10 +2621,20 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr "内置"
 
-#: web/views/RoleFormView.vue:53
+#: web/views/RoleFormView.vue:66
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
+
+#: web/views/RoleFormView.vue:173
+msgctxt "web/views/RoleFormView"
+msgid "Complete and save"
+msgstr "补全并保存"
+
+#: web/views/RoleFormView.vue:132
+msgctxt "web/views/RoleFormView"
+msgid "Complete missing grants before save"
+msgstr "保存前补全缺失授权"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2616,6 +2661,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
 
+#: web/views/RoleFormView.vue:159
+msgctxt "web/views/RoleFormView"
+msgid "Existing Method denies are left unchanged."
+msgstr "已有的 Method 拒绝保持不变。"
+
 #: web/views/RoleFormView.vue:116
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
@@ -2625,6 +2675,21 @@ msgstr "显式拒绝请在授权规则 → 界面资源中维护。"
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr "包含的角色"
+
+#: web/views/RoleFormView.vue:157
+msgctxt "web/views/RoleFormView"
+msgid "Method deny conflicts"
+msgstr "Method 拒绝冲突"
+
+#: web/views/RoleFormView.vue:149
+msgctxt "web/views/RoleFormView"
+msgid "Missing Method allows"
+msgstr "缺失的 Method 允许"
+
+#: web/views/RoleFormView.vue:143
+msgctxt "web/views/RoleFormView"
+msgid "Missing UI grants"
+msgstr "缺失的界面授权"
 
 #: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
@@ -2661,7 +2726,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
 
-#: web/views/RoleFormView.vue:52
+#: web/views/RoleFormView.vue:65
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr "必填"
@@ -2670,6 +2735,16 @@ msgstr "必填"
 msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
+
+#: web/views/RoleFormView.vue:137
+msgctxt "web/views/RoleFormView"
+msgid "Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions."
+msgstr "运行时只使用已保存的界面与 Method 授权。确认后会把缺失的允许写入该角色，也可以不补全直接保存。"
+
+#: web/views/RoleFormView.vue:170
+msgctxt "web/views/RoleFormView"
+msgid "Save without completing"
+msgstr "不补全，直接保存"
 
 #: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
@@ -2706,7 +2781,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr "界面资源访问"
 
-#: web/views/RoleFormView.vue:34
+#: web/views/RoleFormView.vue:47
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -2753,8 +2828,8 @@ msgstr "方法"
 
 #: web/views/RoleMethodAccessFormView.vue:35
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
-msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用，或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
+msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only."
+msgstr "必须选择角色。范围只能选一项：服务、模型、应用，或全部留空表示全局。新行默认为拒绝；勾选允许才会授予。运行时 RPC 只使用这些 Method 行。"
 
 #: web/views/RoleMethodAccessFormView.vue:16
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -2886,6 +2961,11 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "General resources"
 msgstr "通用资源"
 
+#: web/views/RoleUiAccessField.vue:60
+msgctxt "web/views/RoleUiAccessField"
+msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
+msgstr "授予该界面资源不会放行这些调用。若缺少对应 Method 允许，保存时可补上。"
+
 #: web/views/RoleUiAccessField.vue:48
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
@@ -2900,16 +2980,6 @@ msgstr "菜单"
 msgctxt "web/views/RoleUiAccessField"
 msgid "No UI resources"
 msgstr "暂无界面资源"
-
-#: web/views/RoleUiAccessField.vue:51
-msgctxt "web/views/RoleUiAccessField"
-msgid "No derived Method access."
-msgstr "该资源不会派生 Method 访问。"
-
-#: web/views/RoleUiAccessField.vue:53 web/views/RoleUiAccessField.vue:55
-msgctxt "web/views/RoleUiAccessField"
-msgid "Requires → derived Method RPCs"
-msgstr "Requires → 派生 Method RPC"
 
 #: web/views/RoleUiAccessField.vue:154
 msgctxt "web/views/RoleUiAccessField"
@@ -2931,6 +3001,16 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr "本菜单"
 
+#: web/views/RoleUiAccessField.vue:51
+msgctxt "web/views/RoleUiAccessField"
+msgid "This resource does not require service calls."
+msgstr "该资源不需要服务调用。"
+
+#: web/views/RoleUiAccessField.vue:53 web/views/RoleUiAccessField.vue:55
+msgctxt "web/views/RoleUiAccessField"
+msgid "This resource needs these service calls"
+msgstr "此资源需要这些服务调用"
+
 #: web/views/RoleUiAccessField.vue:234
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
@@ -2950,11 +3030,6 @@ msgstr "界面资源目录"
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
 msgstr "未分组路由"
-
-#: web/views/RoleUiAccessField.vue:60
-msgctxt "web/views/RoleUiAccessField"
-msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
-msgstr "授予该资源后，这些服务调用会被允许，除非方法访问中的 deny 将其拦住。记录与字段规则不会从 UI 树派生。"
 
 #: web/views/role_ui_resource_actions.ts:10
 msgctxt "web/views/RoleUiResourceFormView"
@@ -3350,6 +3425,86 @@ msgstr "无法加载选择器，请关闭后重试。"
 msgctxt "web/views/UserFormView"
 msgid "User"
 msgstr "用户"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr "复制字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr "复制属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr "创建字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr "创建属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr "删除字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr "删除属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr "编辑字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr "编辑属性定义"
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
+msgstr "属性定义"
 
 #: web/views/token_search_defaults.ts:33
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
@@ -4238,6 +4393,10 @@ msgstr "未吊销"
 #~ msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用、逻辑模型（共享该短名的全部宿主应用），或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
 
 #~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
+#~ msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用，或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "System Information"
 #~ msgstr "系统信息"
 
@@ -4338,12 +4497,20 @@ msgstr "未吊销"
 #~ msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
 
 #~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "No derived Method access."
+#~ msgstr "该资源不会派生 Method 访问。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Page"
 #~ msgstr "页面"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Pages"
 #~ msgstr "页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Requires → derived Method RPCs"
+#~ msgstr "Requires → 派生 Method RPC"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Select General resources, an application, or a menu to edit UI access switches."
@@ -4368,6 +4535,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "This page"
 #~ msgstr "本页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
+#~ msgstr "授予该资源后，这些服务调用会被允许，除非方法访问中的 deny 将其拦住。记录与字段规则不会从 UI 树派生。"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Wildcard"

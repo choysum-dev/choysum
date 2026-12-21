@@ -1,67 +1,67 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/record_event.ts:308
+#: service/models/record_event.ts:309
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Action"
 msgstr "动作"
 
-#: service/models/record_event.ts:338
+#: service/models/record_event.ts:339
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr "操作者"
 
-#: service/models/record_event.ts:329
+#: service/models/record_event.ts:330
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Change Set"
 msgstr "变更集"
 
-#: service/models/record_event.ts:347
+#: service/models/record_event.ts:348
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/record_event.ts:375
+#: service/models/record_event.ts:376
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/record_event.ts:301
+#: service/models/record_event.ts:302
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Field Name"
 msgstr "字段名"
 
-#: service/models/record_event.ts:269
+#: service/models/record_event.ts:270
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/record_event.ts:320
+#: service/models/record_event.ts:321
 msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr "新值"
 
-#: service/models/record_event.ts:314
+#: service/models/record_event.ts:315
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr "旧值"
 
-#: service/models/record_event.ts:279
+#: service/models/record_event.ts:280
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/record_event.ts:354
+#: service/models/record_event.ts:355
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr "请求 ID"
 
-#: service/models/record_event.ts:361
+#: service/models/record_event.ts:362
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr "追踪 ID"
 
-#: service/models/record_event.ts:294
+#: service/models/record_event.ts:295
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Type"
 msgstr "类型"
@@ -86,22 +86,37 @@ msgctxt "web/pages/RecordEventList"
 msgid "Record Events"
 msgstr "记录事件"
 
-#: web/route/routes.ts:35
+#: web/route/routes.ts:67
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:82
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:40
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:25
+#: web/route/routes.ts:29
 msgctxt "web/route/routes"
 msgid "Record Event"
 msgstr "记录事件"
 
-#: web/route/routes.ts:15
+#: web/route/routes.ts:18
 msgctxt "web/route/routes"
 msgid "Record Events"
 msgstr "记录事件"
 
-#: web/route/routes.ts:44
+#: web/route/routes.ts:99
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:56
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -135,6 +150,36 @@ msgstr "打开记录事件"
 msgctxt "web/views/RecordEventListView"
 msgid "System"
 msgstr "系统"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
 
 #~ msgctxt "web/views/RecordEventFormView"
 #~ msgid "Record Event"

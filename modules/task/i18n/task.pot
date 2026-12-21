@@ -17,177 +17,177 @@ msgctxt "service/models/_cron"
 msgid "timezone is required"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:110
+#: service/models/data_transfer_job.ts:134
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:157
+#: service/models/data_transfer_job.ts:181
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Direction"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:75
+#: service/models/data_transfer_job.ts:99
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Dry Run"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:68
+#: service/models/data_transfer_job.ts:92
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Policy"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:54
+#: service/models/data_transfer_job.ts:78
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Profile"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:117
+#: service/models/data_transfer_job.ts:141
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Progress Done"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:124
+#: service/models/data_transfer_job.ts:148
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Progress Total"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:130
+#: service/models/data_transfer_job.ts:154
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Report"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:137
+#: service/models/data_transfer_job.ts:161
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Report Ref"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:93
+#: service/models/data_transfer_job.ts:117
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Source Ref"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:144
+#: service/models/data_transfer_job.ts:168
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Spec Snapshot"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:84
+#: service/models/data_transfer_job.ts:108
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:102
+#: service/models/data_transfer_job.ts:126
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Task Job"
 msgstr ""
 
-#: service/models/job.ts:150
+#: service/models/job.ts:165
 msgctxt "task.model.Job.fields"
 msgid "Attempt"
 msgstr ""
 
-#: service/models/job.ts:177
+#: service/models/job.ts:192
 msgctxt "task.model.Job.fields"
 msgid "Cancel Requested At"
 msgstr ""
 
-#: service/models/job.ts:185
+#: service/models/job.ts:200
 msgctxt "task.model.Job.fields"
 msgid "Cancelled At"
 msgstr ""
 
-#: service/models/job.ts:193
+#: service/models/job.ts:208
 msgctxt "task.model.Job.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/job.ts:82
+#: service/models/job.ts:97
 msgctxt "task.model.Job.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/job.ts:140
+#: service/models/job.ts:155
 msgctxt "task.model.Job.fields"
 msgid "Job will not run before this time."
 msgstr ""
 
-#: service/models/job.ts:200
+#: service/models/job.ts:215
 msgctxt "task.model.Job.fields"
 msgid "Last Error"
 msgstr ""
 
-#: service/models/job.ts:208
+#: service/models/job.ts:223
 msgctxt "task.model.Job.fields"
 msgid "Last Error Hash"
 msgstr ""
 
-#: service/models/job.ts:216
+#: service/models/job.ts:231
 msgctxt "task.model.Job.fields"
 msgid "Last Error Truncated"
 msgstr ""
 
-#: service/models/job.ts:158
+#: service/models/job.ts:173
 msgctxt "task.model.Job.fields"
 msgid "Max Attempts"
 msgstr ""
 
-#: service/models/job.ts:159
+#: service/models/job.ts:174
 msgctxt "task.model.Job.fields"
 msgid "Maximum total attempts including the first run."
 msgstr ""
 
-#: service/models/job.ts:92
+#: service/models/job.ts:107
 msgctxt "task.model.Job.fields"
 msgid "Payload"
 msgstr ""
 
-#: service/models/job.ts:223
+#: service/models/job.ts:238
 msgctxt "task.model.Job.fields"
 msgid "Result"
 msgstr ""
 
-#: service/models/job.ts:231
+#: service/models/job.ts:246
 msgctxt "task.model.Job.fields"
 msgid "Result Hash"
 msgstr ""
 
-#: service/models/job.ts:239
+#: service/models/job.ts:254
 msgctxt "task.model.Job.fields"
 msgid "Result Truncated"
 msgstr ""
 
-#: service/models/job.ts:139
+#: service/models/job.ts:154
 msgctxt "task.model.Job.fields"
 msgid "Run After"
 msgstr ""
 
-#: service/models/job.ts:102
+#: service/models/job.ts:117
 msgctxt "task.model.Job.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/job.ts:130
+#: service/models/job.ts:145
 msgctxt "task.model.Job.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/job.ts:72
+#: service/models/job.ts:87
 msgctxt "task.model.Job.fields"
 msgid "Target App"
 msgstr ""
 
-#: service/models/job.ts:169
+#: service/models/job.ts:184
 msgctxt "task.model.Job.fields"
 msgid "Timeout Ms"
 msgstr ""
 
-#: service/models/job.ts:112
+#: service/models/job.ts:127
 msgctxt "task.model.Job.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/job.ts:83
+#: service/models/job.ts:98
 msgctxt "task.model.Job.fields"
 msgid "gRPC method executed by this queued job."
 msgstr ""
@@ -262,87 +262,87 @@ msgctxt "task.model.JobExecution.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/schedule.ts:160
+#: service/models/schedule.ts:132
 msgctxt "task.model.Schedule.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr ""
 
-#: service/models/schedule.ts:64
+#: service/models/schedule.ts:36
 msgctxt "task.model.Schedule.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/schedule.ts:135
+#: service/models/schedule.ts:107
 msgctxt "task.model.Schedule.fields"
 msgid "Cron Expression"
 msgstr ""
 
-#: service/models/schedule.ts:136
+#: service/models/schedule.ts:108
 msgctxt "task.model.Schedule.fields"
 msgid "Five-field cron (minute hour dom month dow)."
 msgstr ""
 
-#: service/models/schedule.ts:95
+#: service/models/schedule.ts:67
 msgctxt "task.model.Schedule.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/schedule.ts:149
+#: service/models/schedule.ts:121
 msgctxt "task.model.Schedule.fields"
 msgid "IANA zone used to evaluate the cron expression."
 msgstr ""
 
-#: service/models/schedule.ts:178
+#: service/models/schedule.ts:150
 msgctxt "task.model.Schedule.fields"
 msgid "Last Run At"
 msgstr ""
 
-#: service/models/schedule.ts:186
+#: service/models/schedule.ts:158
 msgctxt "task.model.Schedule.fields"
 msgid "Last Triggered At"
 msgstr ""
 
-#: service/models/schedule.ts:75
+#: service/models/schedule.ts:47
 msgctxt "task.model.Schedule.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/schedule.ts:170
+#: service/models/schedule.ts:142
 msgctxt "task.model.Schedule.fields"
 msgid "Next Run At"
 msgstr ""
 
-#: service/models/schedule.ts:105
+#: service/models/schedule.ts:77
 msgctxt "task.model.Schedule.fields"
 msgid "Payload Template"
 msgstr ""
 
-#: service/models/schedule.ts:115
+#: service/models/schedule.ts:87
 msgctxt "task.model.Schedule.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/schedule.ts:85
+#: service/models/schedule.ts:57
 msgctxt "task.model.Schedule.fields"
 msgid "Target App"
 msgstr ""
 
-#: service/models/schedule.ts:159
+#: service/models/schedule.ts:131
 msgctxt "task.model.Schedule.fields"
 msgid "Timeout Ms"
 msgstr ""
 
-#: service/models/schedule.ts:148
+#: service/models/schedule.ts:120
 msgctxt "task.model.Schedule.fields"
 msgid "Timezone"
 msgstr ""
 
-#: service/models/schedule.ts:125
+#: service/models/schedule.ts:97
 msgctxt "task.model.Schedule.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/schedule.ts:96
+#: service/models/schedule.ts:68
 msgctxt "task.model.Schedule.fields"
 msgid "gRPC full method path invoked when the schedule fires."
 msgstr ""

@@ -17,7 +17,9 @@ export function resolveTerminologyListApplication(route: {
 
 /** Resolve the TranslationTerm host application for a detail route. */
 export function resolveTerminologyDetailApplication(route: {
+  meta?: Record<string, unknown> | null;
   params?: Record<string, unknown> | null;
+  path?: string;
 }): string {
-  return String(route.params?.application || '').trim();
+  return resolveTerminologyListApplication(route);
 }

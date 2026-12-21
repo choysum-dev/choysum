@@ -780,7 +780,7 @@ test('PermissionState: UI deny-default hides resources until the pack has an exp
   expect((globalUi.actions ?? []).includes('auth.action.requires_hidden')).toBe(false);
 });
 
-test('PermissionState: explicit UI allow backfills menu parents', async () => {
+test('PermissionState: child menu allow does not interpolate missing parents', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -852,8 +852,7 @@ test('PermissionState: explicit UI allow backfills menu parents', async () => {
   expect((globalUi.routes ?? []).includes('auth.route.user_list_interp')).toBe(true);
   expect((globalUi.actions ?? []).includes('auth.action.user_export_interp')).toBe(true);
   expect((globalUi.menus ?? []).includes('auth.menu.user_list_interp')).toBe(true);
-  // Parent is interpolated so the visible child stays in the tree.
-  expect((globalUi.menus ?? []).includes('auth.menu.parent_interp')).toBe(true);
+  expect((globalUi.menus ?? []).includes('auth.menu.parent_interp')).toBe(false);
 });
 
 test('PermissionState: emits UI wildcard when role has global wildcard allow', async () => {
@@ -897,10 +896,10 @@ test('PermissionState: emits UI wildcard when role has global wildcard allow', a
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
   expect(globalUi.routes).toEqual(['*']);
   expect(globalUi.menus).toEqual(['*']);
-  expect(globalUi.actions).toEqual(['*']);
+  expect(globalUi.actions).not.toEqual(['*']);
 });
 
-test('PermissionState: explicit RoleUiResource grant materializes UI whitelist without rpc allow', async () => {
+test('PermissionState: explicit route grant does not backfill menus or actions', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -974,16 +973,12 @@ test('PermissionState: explicit RoleUiResource grant materializes UI whitelist w
 
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
   expect((globalUi.routes ?? []).includes('auth.route.explicit_page')).toBe(true);
-  // route grant should project its owning menu for navigation, then backfill menu ancestors.
-  expect((globalUi.menus ?? []).includes('auth.menu.explicit_child')).toBe(true);
-  expect((globalUi.menus ?? []).includes('auth.menu.explicit_parent')).toBe(true);
-  // route_action only organizes projection and must not implicitly grant action visibility.
+  expect((globalUi.menus ?? []).includes('auth.menu.explicit_child')).toBe(false);
+  expect((globalUi.menus ?? []).includes('auth.menu.explicit_parent')).toBe(false);
   expect((globalUi.actions ?? []).includes('auth.action.explicit_edit')).toBe(false);
 });
 
-test('PermissionState: explicit action grant projects owning route and menu chain', async () => {
-  // UI-Option-A: granting the ACTION resource derives Method allow for its Requires,
-  // so the action remains visible even when Method ACL does not list that RPC.
+test('PermissionState: explicit action grant without Method allow stays hidden', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -1045,11 +1040,10 @@ test('PermissionState: explicit action grant projects owning route and menu chai
   );
 
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
-  expect((globalUi.actions ?? []).includes('auth.action.explicit_action_edit')).toBe(true);
-  // action grant should project owning route + menus for navigation continuity.
-  expect((globalUi.routes ?? []).includes('auth.route.explicit_action_page')).toBe(true);
-  expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_child')).toBe(true);
-  expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_parent')).toBe(true);
+  expect((globalUi.actions ?? []).includes('auth.action.explicit_action_edit')).toBe(false);
+  expect((globalUi.routes ?? []).includes('auth.route.explicit_action_page')).toBe(false);
+  expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_child')).toBe(false);
+  expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_parent')).toBe(false);
 });
 
 test('PermissionState: explicit action allow + route deny must not project route/menu', async () => {
@@ -1115,7 +1109,7 @@ test('PermissionState: explicit action allow + route deny must not project route
   );
 
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
-  expect((globalUi.actions ?? []).includes('auth.action.explicit_action_deny_edit')).toBe(true);
+  expect((globalUi.actions ?? []).includes('auth.action.explicit_action_deny_edit')).toBe(false);
   expect((globalUi.routes ?? []).includes('auth.route.explicit_action_deny_page')).toBe(false);
   expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_deny_child')).toBe(false);
   expect((globalUi.menus ?? []).includes('auth.menu.explicit_action_deny_parent')).toBe(false);
@@ -1288,8 +1282,6 @@ test('PermissionState smoke: declared resource -> persisted dictionary -> explic
 
       // Seed catalog rows that production gets from web build / defineRoute persist.
       // Auth BE unit install skips the SPA shell, so tests create them explicitly.
-      // Grant only the ACTION so route/menu assertions exercise relation projection
-      // (action→route via MetaUiResourceRouteAction, route→menu via MenuRoute).
       const routeId = 'auth.route.token_list';
       const menuId = 'auth.menu.token_list';
       const actionId = 'auth.action.token_edit';
@@ -1300,6 +1292,8 @@ test('PermissionState smoke: declared resource -> persisted dictionary -> explic
       await createMenuRouteRelation({ menuResourceId: menuId, routeResourceId: routeId });
       await createRouteActionRelation({ routeResourceId: routeId, actionResourceId: actionId });
 
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: menuId });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: routeId });
       await createRoleUiResourceGrant({ roleId: r.id, resourceId: actionId });
 
       disableAllowlist();
@@ -1391,7 +1385,7 @@ test('PermissionState: global ui grant emits UI wildcard after refresh', async (
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
   expect(globalUi.routes).toEqual(['*']);
   expect(globalUi.menus).toEqual(['*']);
-  expect(globalUi.actions).toEqual(['*']);
+  expect(globalUi.actions).not.toEqual(['*']);
 });
 
 test('PermissionState: explicit ui deny removes resource from whitelist', async () => {
@@ -1759,5 +1753,5 @@ test('PermissionState: same-role global UI deny yields to resource allow', async
 
   const globalUi = out.ps.byCompany['*']?.ui ?? {};
   expect((globalUi.routes ?? []).includes('auth.route.global_deny_resource_allow')).toBe(true);
-  expect(out.browseAccess?.allowed).toBe(true);
+  expect(out.browseAccess?.allowed).toBe(false);
 });

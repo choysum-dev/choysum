@@ -7,129 +7,129 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/bank_account.ts:62
+#: service/models/bank_account.ts:68
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Name"
 msgstr ""
 
-#: service/models/bank_account.ts:216
-#: service/models/bank_account.ts:72
+#: service/models/bank_account.ts:222
+#: service/models/bank_account.ts:78
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Number"
 msgstr ""
 
-#: service/models/bank_account.ts:225
+#: service/models/bank_account.ts:231
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Number Last 4"
 msgstr ""
 
-#: service/models/bank_account.ts:87
+#: service/models/bank_account.ts:93
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Type"
 msgstr ""
 
-#: service/models/bank_account.ts:198
+#: service/models/bank_account.ts:204
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/bank_account.ts:146
+#: service/models/bank_account.ts:152
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Allow Inbound"
 msgstr ""
 
-#: service/models/bank_account.ts:159
+#: service/models/bank_account.ts:165
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Allow Outbound"
 msgstr ""
 
-#: service/models/bank_account.ts:147
-#: service/models/bank_account.ts:160
+#: service/models/bank_account.ts:153
+#: service/models/bank_account.ts:166
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "At least one of inbound or outbound must stay enabled."
 msgstr ""
 
-#: service/models/bank_account.ts:52
+#: service/models/bank_account.ts:58
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Bank"
 msgstr ""
 
-#: service/models/bank_account.ts:207
+#: service/models/bank_account.ts:213
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Bank Name"
 msgstr ""
 
-#: service/models/bank_account.ts:114
+#: service/models/bank_account.ts:120
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Branch Name"
 msgstr ""
 
-#: service/models/bank_account.ts:80
+#: service/models/bank_account.ts:86
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Checking"
 msgstr ""
 
-#: service/models/bank_account.ts:40
+#: service/models/bank_account.ts:46
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/bank_account.ts:82
+#: service/models/bank_account.ts:88
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Corporate"
 msgstr ""
 
-#: service/models/bank_account.ts:136
+#: service/models/bank_account.ts:142
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/bank_account.ts:125
+#: service/models/bank_account.ts:131
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Currency"
 msgstr ""
 
-#: service/models/bank_account.ts:172
+#: service/models/bank_account.ts:178
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Default Inbound"
 msgstr ""
 
-#: service/models/bank_account.ts:185
+#: service/models/bank_account.ts:191
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Default Outbound"
 msgstr ""
 
-#: service/models/bank_account.ts:96
+#: service/models/bank_account.ts:102
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "IBAN"
 msgstr ""
 
-#: service/models/bank_account.ts:173
+#: service/models/bank_account.ts:179
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "One default inbound account per partner; requires Allow Inbound."
 msgstr ""
 
-#: service/models/bank_account.ts:186
+#: service/models/bank_account.ts:192
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "One default outbound account per partner; requires Allow Outbound."
 msgstr ""
 
-#: service/models/bank_account.ts:83
+#: service/models/bank_account.ts:89
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Other"
 msgstr ""
 
-#: service/models/bank_account.ts:29
+#: service/models/bank_account.ts:35
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Partner"
 msgstr ""
 
-#: service/models/bank_account.ts:105
+#: service/models/bank_account.ts:111
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Routing Code"
 msgstr ""
 
-#: service/models/bank_account.ts:81
+#: service/models/bank_account.ts:87
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Savings"
 msgstr ""
@@ -154,43 +154,43 @@ msgctxt "service/models/_bank_account_defaults"
 msgid "AccountType must be one of checking, savings, corporate, other"
 msgstr ""
 
-#: service/models/bank_account.ts:288
+#: service/models/bank_account.ts:295
 msgctxt "service/models/bank_account"
 msgid "AllowInbound and AllowOutbound cannot both be false"
 msgstr ""
 
-#: service/models/bank_account.ts:286
+#: service/models/bank_account.ts:293
 msgctxt "service/models/bank_account"
 msgid "BankId is required"
 msgstr ""
 
-#: service/models/bank_account.ts:285
+#: service/models/bank_account.ts:292
 msgctxt "service/models/bank_account"
 msgid "CompanyId is required"
 msgstr ""
 
-#: service/models/bank_account.ts:291
+#: service/models/bank_account.ts:298
 msgctxt "service/models/bank_account"
 msgid "Default inbound account must allow inbound usage"
 msgstr ""
 
-#: service/models/bank_account.ts:294
+#: service/models/bank_account.ts:301
 msgctxt "service/models/bank_account"
 msgid "Default outbound account must allow outbound usage"
 msgstr ""
 
-#: service/models/bank_account.ts:264
+#: service/models/bank_account.ts:270
 msgctxt "service/models/bank_account"
 msgid "Only one default inbound bank account is allowed for the same partner"
 msgstr ""
 
-#: service/models/bank_account.ts:265
+#: service/models/bank_account.ts:271
 msgctxt "service/models/bank_account"
 msgid "Only one default outbound bank account is allowed for the same partner"
 msgstr ""
 
-#: service/models/bank_account.ts:249
-#: service/models/bank_account.ts:284
+#: service/models/bank_account.ts:255
+#: service/models/bank_account.ts:291
 msgctxt "service/models/bank_account"
 msgid "PartnerId is required"
 msgstr ""
@@ -200,7 +200,7 @@ msgctxt "web/views/PartnerBankAccountFormView"
 msgid "Select Bank"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:18
+#: web/views/PartnerFormView.vue:24
 msgctxt "web/views/PartnerFormView"
 msgid "Account Number"
 msgstr ""
@@ -210,12 +210,12 @@ msgctxt "web/views/PartnerFormView"
 msgid "Add Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:16
+#: web/views/PartnerFormView.vue:22
 msgctxt "web/views/PartnerFormView"
 msgid "Bank"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:35
+#: web/views/bank_account_actions.ts:11
 msgctxt "web/views/PartnerFormView"
 msgid "Bank Account"
 msgstr ""
@@ -225,63 +225,63 @@ msgctxt "web/views/PartnerFormView"
 msgid "Bank Accounts"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:64
+#: web/views/PartnerFormView.vue:70
 msgctxt "web/views/PartnerFormView"
 msgid "Checking Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:35
+#: web/views/bank_account_actions.ts:10
 msgctxt "web/views/PartnerFormView"
 msgid "Copy Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:68
+#: web/views/PartnerFormView.vue:74
 msgctxt "web/views/PartnerFormView"
 msgid "Corporate Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:35
+#: web/views/bank_account_actions.ts:10
 msgctxt "web/views/PartnerFormView"
 msgid "Create Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:11
+#: web/views/PartnerFormView.vue:12
 msgctxt "web/views/PartnerFormView"
 msgid "Default Inbound"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:12
+#: web/views/PartnerFormView.vue:15
 msgctxt "web/views/PartnerFormView"
 msgid "Default Outbound"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:24
+#: web/views/PartnerFormView.vue:32
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:35
+#: web/views/bank_account_actions.ts:10
 msgctxt "web/views/PartnerFormView"
 msgid "Delete Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:23
+#: web/views/PartnerFormView.vue:30
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:35
 #: web/views/PartnerFormView.vue:5
+#: web/views/bank_account_actions.ts:10
 msgctxt "web/views/PartnerFormView"
 msgid "Edit Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:13
+#: web/views/PartnerFormView.vue:18
 msgctxt "web/views/PartnerFormView"
 msgid "Inactive"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:20
+#: web/views/PartnerFormView.vue:26
 msgctxt "web/views/PartnerFormView"
 msgid "Inbound/Outbound"
 msgstr ""
@@ -291,22 +291,22 @@ msgctxt "web/views/PartnerFormView"
 msgid "New Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:20
+#: web/views/PartnerFormView.vue:27
 msgctxt "web/views/PartnerFormView"
 msgid "No"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:70
+#: web/views/PartnerFormView.vue:76
 msgctxt "web/views/PartnerFormView"
 msgid "Other"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:66
+#: web/views/PartnerFormView.vue:72
 msgctxt "web/views/PartnerFormView"
 msgid "Savings Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:17
+#: web/views/PartnerFormView.vue:23
 msgctxt "web/views/PartnerFormView"
 msgid "Type"
 msgstr ""
@@ -321,7 +321,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "View Bank Account"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:20
+#: web/views/PartnerFormView.vue:27
 msgctxt "web/views/PartnerFormView"
 msgid "Yes"
 msgstr ""

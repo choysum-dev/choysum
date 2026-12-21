@@ -3,20 +3,13 @@
 
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
-import type MetaUiResourceMenuRouteModel from '@/meta/service/models/ui_resource_menu_route';
-import type MetaUiResourceRouteActionModel from '@/meta/service/models/ui_resource_route_action';
 import RoleUiResource from '../role_ui_resource';
 import { normalizeScopeRefId, normalizeUiResourceId, parseJsonStringArray, sortStrings } from './_authz_shared';
 import { loadPermissionStateMethodPacks, rolesForCompanyKey, type PackMethodIndex } from './_permission_state_acl';
-import {
-  evaluatePersonManualRequireDecision,
-  evaluatePersonRequireAllowed,
-} from './_method_access';
+import { evaluatePersonManualRequireDecision } from './_method_access';
 import { evaluatePackUiResource, groupRowsByRoleId, type MethodAccessRow, type UiGrantRow } from './_pack_eval';
 
 const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
-const MetaUiResourceMenuRoute = createServiceByModel<typeof MetaUiResourceMenuRouteModel>('meta.MetaUiResourceMenuRoute');
-const MetaUiResourceRouteAction = createServiceByModel<typeof MetaUiResourceRouteActionModel>('meta.MetaUiResourceRouteAction');
 
 type UiResourceMeta = {
   dbId: string;
@@ -43,34 +36,6 @@ function packHasGlobalUiAllow(uiRows: UiGrantRow[]): boolean {
     .filter(row => !normalizeScopeRefId(row.MetaApplicationId) && !normalizeUiResourceId(row.MetaUiResourceId))
     .map(row => (row.Allow === false ? 'deny' : 'allow') as 'allow' | 'deny');
   return modes.includes('allow') && !modes.includes('deny');
-}
-
-function packHasGlobalMethodAllow(methodRows: MethodAccessRow[]): boolean {
-  const modes = (methodRows || [])
-    .filter(row => {
-      return (
-        !normalizeScopeRefId(row.MetaServiceId) &&
-        !normalizeScopeRefId(row.MetaModelId) &&
-        !normalizeScopeRefId(row.MetaApplicationId)
-      );
-    })
-    .map(row => (row.Allow === true ? 'allow' : 'deny') as 'allow' | 'deny');
-  return modes.includes('allow') && !modes.includes('deny');
-}
-
-async function personRequiresAllowed(
-  roleIds: string[],
-  requires: string[],
-  methodByRole: Map<string, MethodAccessRow[]>,
-  uiByRole: Record<string, UiGrantRow[]>,
-  catalog: Array<Partial<MetaUiResourceModel>>
-): Promise<boolean> {
-  const reqs = (requires || []).map(r => String(r || '').trim()).filter(Boolean);
-  if (reqs.length === 0) return true;
-  for (const req of reqs) {
-    if (!(await evaluatePersonRequireAllowed(roleIds, req, methodByRole, uiByRole, catalog))) return false;
-  }
-  return true;
 }
 
 async function personManualRequiresDecision(
@@ -144,11 +109,6 @@ export async function buildUiPermissionProjection(
     }))
     .filter(r => !!r.resourceId && (r.type === 'ROUTE' || r.type === 'MENU' || r.type === 'ACTION'));
 
-  const [menuRouteRows, routeActionRows] = await Promise.all([
-    MetaUiResourceMenuRoute.Search([], { fields: ['MenuUiResourceId', 'RouteUiResourceId'], limit: 100000 }),
-    MetaUiResourceRouteAction.Search([], { fields: ['RouteUiResourceId', 'ActionUiResourceId'], limit: 100000 }),
-  ]);
-
   const resourceMetaById = new Map<string, UiResourceMeta>();
   for (const resource of allResources) {
     resourceMetaById.set(resource.resourceId, resource);
@@ -157,36 +117,6 @@ export async function buildUiPermissionProjection(
   const menuParentById = new Map<string, string>();
   for (const r of allResources) {
     if (r.type === 'MENU' && r.parentId) menuParentById.set(r.resourceId, r.parentId);
-  }
-
-  const menuIdsByRouteId = new Map<string, Set<string>>();
-  for (const row of (menuRouteRows || []) as Array<Partial<MetaUiResourceMenuRouteModel>>) {
-    const menuDbId = normalizeUiResourceId(row?.MenuUiResourceId);
-    const routeDbId = normalizeUiResourceId(row?.RouteUiResourceId);
-    const menuId = menuDbId ? String(resourceNameById.get(menuDbId) || '').trim() : '';
-    const routeId = routeDbId ? String(resourceNameById.get(routeDbId) || '').trim() : '';
-    if (!menuId || !routeId) continue;
-    let menuIds = menuIdsByRouteId.get(routeId);
-    if (!menuIds) {
-      menuIds = new Set<string>();
-      menuIdsByRouteId.set(routeId, menuIds);
-    }
-    menuIds.add(menuId);
-  }
-
-  const routeIdsByActionId = new Map<string, Set<string>>();
-  for (const row of (routeActionRows || []) as Array<Partial<MetaUiResourceRouteActionModel>>) {
-    const routeDbId = normalizeUiResourceId(row?.RouteUiResourceId);
-    const actionDbId = normalizeUiResourceId(row?.ActionUiResourceId);
-    const routeId = routeDbId ? String(resourceNameById.get(routeDbId) || '').trim() : '';
-    const actionId = actionDbId ? String(resourceNameById.get(actionDbId) || '').trim() : '';
-    if (!routeId || !actionId) continue;
-    let routeIds = routeIdsByActionId.get(actionId);
-    if (!routeIds) {
-      routeIds = new Set<string>();
-      routeIdsByActionId.set(actionId, routeIds);
-    }
-    routeIds.add(routeId);
   }
 
   const companyKeys = Array.from(new Set(['*', ...(enabledCompanyIds || [])]));
@@ -200,15 +130,12 @@ export async function buildUiPermissionProjection(
     const routeSet = new Set<string>();
     const menuSet = new Set<string>();
     const actionUiSet = new Set<string>();
-    const explicitActionSet = new Set<string>();
 
     for (const roleId of bucketRoleIds) {
       const uiRows = uiByRole[roleId] || [];
       const packRoute = new Set<string>();
       const packMenu = new Set<string>();
       const packAction = new Set<string>();
-      const packExplicitRoute = new Set<string>();
-      const packExplicitAction = new Set<string>();
       const packDenied = new Set<string>();
 
       for (const r of allResources) {
@@ -219,31 +146,9 @@ export async function buildUiPermissionProjection(
         }
         // UI deny-default: a pack lights a resource only after an explicit allow.
         if (uiDecision.decision !== 'allow') continue;
-        if (r.type === 'ROUTE') {
-          packRoute.add(r.resourceId);
-          packExplicitRoute.add(r.resourceId);
-        } else if (r.type === 'MENU') packMenu.add(r.resourceId);
-        else if (r.type === 'ACTION') {
-          packAction.add(r.resourceId);
-          packExplicitAction.add(r.resourceId);
-        }
-      }
-
-      for (const actionId of packExplicitAction) {
-        for (const routeId of routeIdsByActionId.get(actionId) ?? []) {
-          const route = resourceMetaById.get(routeId);
-          if (!route || route.type !== 'ROUTE' || packDenied.has(routeId)) continue;
-          packRoute.add(routeId);
-          packExplicitRoute.add(routeId);
-        }
-      }
-
-      for (const routeId of packExplicitRoute) {
-        for (const menuId of menuIdsByRouteId.get(routeId) ?? []) {
-          const menu = resourceMetaById.get(menuId);
-          if (!menu || packDenied.has(menuId)) continue;
-          packMenu.add(menuId);
-        }
+        if (r.type === 'ROUTE') packRoute.add(r.resourceId);
+        else if (r.type === 'MENU') packMenu.add(r.resourceId);
+        else if (r.type === 'ACTION') packAction.add(r.resourceId);
       }
 
       for (const menuId of Array.from(packMenu)) {
@@ -261,24 +166,9 @@ export async function buildUiPermissionProjection(
         if (deniedByAncestor) packMenu.delete(menuId);
       }
 
-      const pending = Array.from(packMenu);
-      while (pending.length > 0) {
-        const cur = pending.pop()!;
-        const parentId = menuParentById.get(cur);
-        if (!parentId) continue;
-        if (packMenu.has(parentId)) continue;
-        if (packDenied.has(parentId)) {
-          packMenu.delete(cur);
-          continue;
-        }
-        packMenu.add(parentId);
-        pending.push(parentId);
-      }
-
       for (const id of packRoute) routeSet.add(id);
       for (const id of packMenu) menuSet.add(id);
       for (const id of packAction) actionUiSet.add(id);
-      for (const id of packExplicitAction) explicitActionSet.add(id);
     }
 
     const actionSet = new Set<string>();
@@ -295,19 +185,7 @@ export async function buildUiPermissionProjection(
         actionSet.add(actionId);
         continue;
       }
-      const methodOk = await personRequiresAllowed(
-        bucketRoleIds,
-        action.requires,
-        packs.methodRowsByRole,
-        uiByRole,
-        catalog
-      );
-      // Explicit UI allow still derives Method for ACTION when no pack has a manual row.
-      if (!methodOk && !explicitActionSet.has(actionId)) {
-        actionBraked = true;
-        continue;
-      }
-      actionSet.add(actionId);
+      actionBraked = true;
     }
 
     const routeIds = allResources.filter(r => r.type === 'ROUTE').map(r => r.resourceId);
@@ -316,11 +194,9 @@ export async function buildUiPermissionProjection(
     const routesHidden = routeIds.some(id => !routeSet.has(id));
     const menusHidden = menuIds.some(id => !menuSet.has(id));
     const actionsHidden = actionIds.some(id => !actionSet.has(id));
-    const starEligible = bucketRoleIds.some(
-      roleId => packHasGlobalUiAllow(uiByRole[roleId] || []) || packHasGlobalMethodAllow(packs.methodRowsByRole.get(roleId) || [])
-    );
+    const starEligible = bucketRoleIds.some(roleId => packHasGlobalUiAllow(uiByRole[roleId] || []));
 
-    // Empty catalog still projects '*' for a global UI/Method allow pack.
+    // Empty catalog still projects '*' for a global UI allow pack.
     ui.routes = starEligible && !routesHidden ? ['*'] : sortStrings(Array.from(routeSet));
     ui.menus = starEligible && !menusHidden ? ['*'] : sortStrings(Array.from(menuSet));
     ui.actions = starEligible && !actionsHidden && !actionBraked ? ['*'] : sortStrings(Array.from(actionSet));

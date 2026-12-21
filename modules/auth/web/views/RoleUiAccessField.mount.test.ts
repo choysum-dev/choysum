@@ -392,7 +392,7 @@ test('RoleUiAccessField shows menu switches and Requires without route tree leav
     expect(mounted.q('[data-anchor="choy.grid"]')).not.toBeNull();
     expect(mounted.q('[data-anchor="choy.col"]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-requires]')).not.toBeNull();
-    expect(mounted.text()).toContain('No derived Method access.');
+    expect(mounted.text()).toContain('This resource does not require service calls.');
 
     const pageRow = mounted.q('[data-testid="role-ui-access-row-resource:route-users"]') as HTMLElement | null;
     expect(pageRow).not.toBeNull();

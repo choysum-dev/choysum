@@ -10,10 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :create-to="createTo"
-    :action-ids="{
-      create: fieldDefaultActions.create,
-      delete: fieldDefaultActions.delete,
-    }"
+    :action-ids="actionIds"
     :detail-to="detailToForRow"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
@@ -59,7 +56,7 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
-import { fieldDefaultActions } from './field_default_actions';
+import { deriveModelOpActionId } from '@/web/web/components/view/resolveViewActionIds';
 
 defineOptions({ name: 'FieldDefaultListView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/FieldDefaultListView' });
@@ -70,6 +67,10 @@ const props = defineProps<{
 }>();
 
 const application = computed(() => String(props.application || '').trim());
+const actionIds = computed(() => ({
+  create: deriveModelOpActionId(`${application.value}.FieldDefault`, 'create'),
+  delete: deriveModelOpActionId(`${application.value}.FieldDefault`, 'delete'),
+}));
 const store = resolvePageStore(props.store, 'FieldDefaultListView');
 const createTo = computed(() => {
   const app = application.value;

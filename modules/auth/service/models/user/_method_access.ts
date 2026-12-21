@@ -292,9 +292,8 @@ export async function loadMethodRowsByRole(
 /**
  * Evaluate pack-internal manual Method rules, then allow-union across roles.
  *
- * `method_access_no_manual_rule` remains the person-level result only when every
- * pack has no matching manual row. CheckMethodAccess continues into UI derivation
- * per pack instead of treating this as a final deny.
+ * `method_access_no_manual_rule` is the person-level result when every pack has
+ * no matching manual row. CheckMethodAccess treats that as deny-default.
  */
 export async function evaluateRoleMethodAccess(
   roleIds: string[],
@@ -490,7 +489,7 @@ export async function evaluatePersonMethodAccess(
 ): Promise<MethodAccessDecision> {
   const ids = sortStrings(uniqStrings(roleIds || []));
   if (ids.length === 0) {
-    return { allowed: false, reason: 'method_access_ui_no_match', hitRuleIds: [] };
+    return { allowed: false, reason: 'method_access_no_manual_rule', hitRuleIds: [] };
   }
   const target: MethodAccessTarget = {
     irServiceId: accessMeta.irServiceId,
@@ -498,38 +497,24 @@ export async function evaluatePersonMethodAccess(
     irApplicationId: accessMeta.irApplicationId,
   };
   const methodByRole = await loadMethodRowsByRole(ids, accessMeta.scopeOr);
-  const manualPacks: PackMethodDecision[] = [];
-  const undecidedRoleIds: string[] = [];
+  const packs: PackMethodDecision[] = [];
   for (const roleId of ids) {
     const manual = evaluatePackManualMethod(methodByRole.get(roleId) || [], target);
     if (manual.decision === 'allow') {
-      manualPacks.push({ decision: 'allow', source: 'manual', hitRuleIds: manual.hitRuleIds, reason: 'method_access_allow' });
+      packs.push({ decision: 'allow', source: 'manual', hitRuleIds: manual.hitRuleIds, reason: 'method_access_allow' });
     } else if (manual.decision === 'deny') {
-      manualPacks.push({ decision: 'deny', source: 'manual', hitRuleIds: manual.hitRuleIds, reason: 'method_access_deny' });
-    } else {
-      undecidedRoleIds.push(roleId);
+      packs.push({ decision: 'deny', source: 'manual', hitRuleIds: manual.hitRuleIds, reason: 'method_access_deny' });
     }
   }
-  // Manual allow on any pack already opens the person; skip UI catalog expansion.
-  if (manualPacks.some(p => p.decision === 'allow')) {
-    const person = unionPersonMethod(manualPacks);
-    return { allowed: person.allowed, reason: person.reason, hitRuleIds: person.hitRuleIds };
+  if (packs.length === 0) {
+    return { allowed: false, reason: 'method_access_no_manual_rule', hitRuleIds: [] };
   }
-  if (undecidedRoleIds.length === 0) {
-    const person = unionPersonMethod(manualPacks);
-    return { allowed: person.allowed, reason: person.reason, hitRuleIds: person.hitRuleIds };
-  }
-  const expansion = await loadUiGrantExpansionForRoles(ids);
-  const matching = matchingUiResourcesForMethod(expansion.resources || [], accessMeta.modelKey, accessMeta.methodLower);
-  const packs = ids.map(roleId =>
-    packMethodForRole(methodByRole.get(roleId) || [], expansion.grantsByRole[roleId] || [], target, matching)
-  );
   const person = unionPersonMethod(packs);
   return { allowed: person.allowed, reason: person.reason, hitRuleIds: person.hitRuleIds };
 }
 
 /**
- * Evaluate whether a role pack allows a Requires key (manual, otherwise UI-derived).
+ * Evaluate whether a role pack allows a Requires key from manual Method rules.
  */
 export async function evaluatePackRequireAllowed(
   roleId: string,
@@ -542,8 +527,7 @@ export async function evaluatePackRequireAllowed(
   if (!reqs) return true;
   const meta = await resolveRequireAccessMeta(reqs);
   if (!meta) return false;
-  const matching = matchingUiResourcesForMethod(catalogResources, meta.modelKey, meta.methodLower);
-  return packMethodForRole(methodRows, uiRows, meta.target, matching).decision === 'allow';
+  return packMethodForRole(methodRows, uiRows, meta.target, []).decision === 'allow';
 }
 
 /**
@@ -575,9 +559,8 @@ export async function evaluatePersonRequireAllowed(
   if (ids.length === 0) return false;
   const meta = await resolveRequireAccessMeta(requireKey);
   if (!meta) return false;
-  const matching = matchingUiResourcesForMethod(catalogResources, meta.modelKey, meta.methodLower);
   const packs = ids.map(roleId =>
-    packMethodForRole(methodByRole.get(roleId) || [], uiByRole[roleId] || [], meta.target, matching)
+    packMethodForRole(methodByRole.get(roleId) || [], uiByRole[roleId] || [], meta.target, [])
   );
   return unionPersonMethod(packs).allowed;
 }

@@ -32,7 +32,7 @@ msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/orm/metadata/storage.ts:599
+#: service/orm/metadata/storage.ts:613
 msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr ""
@@ -47,92 +47,97 @@ msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:226
+#: service/mixins/message_thread_model.ts:66
+msgctxt "core.model.MessageThreadModel.fields"
+msgid "Comments"
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:225
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Id"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:213
+#: service/orm/model/property_definition_base_model.ts:212
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Model"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:238
+#: service/orm/model/property_definition_base_model.ts:237
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Definition"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:214
+#: service/orm/model/property_definition_base_model.ts:213
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Leave empty for app-level scope; set to the parent model short name for record-scoped definitions."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:227
+#: service/orm/model/property_definition_base_model.ts:226
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Leave empty for app-level scope; set with Container Model to bind this definition to one parent record."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:191
+#: service/orm/model/property_definition_base_model.ts:190
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Model that owns the properties column (e.g. SandboxRecord)."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:203
+#: service/orm/model/property_definition_base_model.ts:202
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Name of the properties field on the target model (e.g. Properties)."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:202
+#: service/orm/model/property_definition_base_model.ts:201
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Properties Field"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:190
+#: service/orm/model/property_definition_base_model.ts:189
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:363
+#: service/orm/model/translation_term_base_model.ts:362
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:430
+#: service/orm/model/translation_term_base_model.ts:429
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:414
+#: service/orm/model/translation_term_base_model.ts:413
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:381
+#: service/orm/model/translation_term_base_model.ts:380
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:372
+#: service/orm/model/translation_term_base_model.ts:371
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:390
+#: service/orm/model/translation_term_base_model.ts:389
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:424
+#: service/orm/model/translation_term_base_model.ts:423
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:397
+#: service/orm/model/translation_term_base_model.ts:396
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:403
+#: service/orm/model/translation_term_base_model.ts:402
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr ""
@@ -208,17 +213,17 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "ownership field cannot be null on private company-isolated model"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:184
+#: service/orm/repository/authz/field_rule_helpers.ts:222
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "failed to fetch field rule spec"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:237
+#: service/orm/repository/authz/field_rule_helpers.ts:276
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "field rule readonly violation"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:195
+#: service/orm/repository/authz/field_rule_helpers.ts:233
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "invalid field rule spec"
 msgstr ""
@@ -245,37 +250,37 @@ msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "entry record rule allowlist miss"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:131
+#: service/orm/repository/authz/record_rule_helpers.ts:133
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "failed to fetch record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:212
+#: service/orm/repository/authz/record_rule_helpers.ts:214
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid JSON in record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:237
+#: service/orm/repository/authz/record_rule_helpers.ts:239
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid record rule condition shape (type=%s, isArray=%s, preview=%s)"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:163
+#: service/orm/repository/authz/record_rule_helpers.ts:165
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.activeCompanyId for $companyId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:175
+#: service/orm/repository/authz/record_rule_helpers.ts:177
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.enabledCompanyIds for $companyIds token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:261
+#: service/orm/repository/authz/record_rule_helpers.ts:263
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing identity.userId for $userId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:275
+#: service/orm/repository/authz/record_rule_helpers.ts:277
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "unknown token in record rule condition"
 msgstr ""

@@ -6,12 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
-    :action-ids="{
-      create: appSettingActions.create,
-      edit: appSettingActions.edit,
-      copy: appSettingActions.copy,
-      delete: appSettingActions.delete,
-    }"
+    :action-ids="actionIds"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
@@ -54,7 +49,7 @@ import {
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
-import { appSettingActions } from './app_setting_actions';
+import { deriveModelOpActionId } from '@/web/web/components/view/resolveViewActionIds';
 
 defineOptions({ name: 'AppSettingFormView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/AppSettingFormView' });
@@ -70,4 +65,13 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'AppSettingFormView');
 const { recordId, initialValues, viewMode } = props;
+const actionIds = computed(() => {
+  const model = `${String(props.application || '').trim()}.AppSetting`;
+  return {
+    create: deriveModelOpActionId(model, 'create'),
+    edit: deriveModelOpActionId(model, 'edit'),
+    copy: deriveModelOpActionId(model, 'copy'),
+    delete: deriveModelOpActionId(model, 'delete'),
+  };
+});
 </script>

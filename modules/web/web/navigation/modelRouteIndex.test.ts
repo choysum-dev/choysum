@@ -55,7 +55,7 @@ describe('modelRouteIndex', () => {
     expect(resolveModelDetailTarget('partner.Partner', { Id: 'p1' })).toBe('/partner/partners/p1');
   });
 
-  test('AppSetting create/detail need application param; multi list is scoped', () => {
+  test('AppSetting create/detail resolve by per-application model', () => {
     rebuildModelRouteIndex([
       route(
         '/web/app-settings/web',
@@ -71,7 +71,7 @@ describe('modelRouteIndex', () => {
       route(
         '/web/app-settings/partner',
         {
-          model: 'web.AppSetting',
+          model: 'partner.AppSetting',
           pageKind: 'collection',
           viewKind: 'list',
           modelRouteScope: { application: 'partner' },
@@ -79,19 +79,24 @@ describe('modelRouteIndex', () => {
         },
         'AppSettingList_partner',
       ),
-      route('/web/app-settings/:application/new', { model: 'web.AppSetting', pageKind: 'create' }, 'AppSettingCreate'),
-      route('/web/app-settings/:application/:id', { model: 'web.AppSetting', pageKind: 'record' }, 'AppSettingDetail'),
+      route(
+        '/web/app-settings/partner/new',
+        { model: 'partner.AppSetting', pageKind: 'create', modelRouteScope: { application: 'partner' } },
+        'AppSettingCreate_partner',
+      ),
+      route(
+        '/web/app-settings/web/:id',
+        { model: 'web.AppSetting', pageKind: 'record', modelRouteScope: { application: 'web' } },
+        'AppSettingDetail_web',
+      ),
     ]);
     expect(resolveModelCreateLocation('web.AppSetting')).toBeNull();
+    expect(resolveModelCreateLocation('partner.AppSetting')).toEqual({
+      name: 'AppSettingCreate_partner',
+      params: {},
+    });
     expect(
-      resolveModelCreateLocation('web.AppSetting', {
-        meta: { appSettingApplication: 'partner' },
-      }),
-    ).toEqual({ name: 'AppSettingCreate', params: { application: 'partner' } });
-    expect(
-      resolveModelDetailTarget('web.AppSetting', { Id: 'x' }, {
-        params: { application: 'web' },
-      }),
+      resolveModelDetailTarget('web.AppSetting', { Id: 'x' }),
     ).toBe('/web/app-settings/web/x');
   });
 
@@ -157,9 +162,9 @@ describe('modelRouteIndex', () => {
   test('named create drops leaked route params not in the path template', () => {
     rebuildModelRouteIndex([
       route(
-        '/web/app-settings/:application/new',
+        '/web/app-settings/web/new',
         { model: 'web.AppSetting', pageKind: 'create' },
-        'AppSettingCreate',
+        'AppSettingCreate_web',
       ),
     ]);
     expect(
@@ -167,7 +172,7 @@ describe('modelRouteIndex', () => {
         meta: { appSettingApplication: 'web' },
         routeParams: { id: 'leak', application: 'web' },
       }),
-    ).toEqual({ name: 'AppSettingCreate', params: { application: 'web' } });
+    ).toEqual({ name: 'AppSettingCreate_web', params: {} });
   });
 
   test('syncModelRouteIndexFromRouter rebuilds on signature change and guards bad routers', () => {

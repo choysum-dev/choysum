@@ -220,10 +220,10 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
       const fullMethod = `/auth.User/${browse.name}`;
       disableAllowlist();
 
-      // No manual ACL and no UI grant => ui no match.
+      // No manual ACL => deny-default, even if a UI grant exists later.
       const noMatch = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       expect(noMatch.allowed).toBe(false);
-      expect(noMatch.reason).toBe('method_access_ui_no_match');
+      expect(noMatch.reason).toBe('method_access_no_manual_rule');
 
       // Object cache hit returns the same decision envelope.
       const cached = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
@@ -247,7 +247,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
         hitRuleIds: [],
       });
 
-      // UI allow / deny paths (no manual ACL).
+      // UI allow / deny no longer authorize RPC.
       const originalRoleUiSearch = (RoleUiResource as any).Search;
       const originalIrUiSearch = (MetaUiResource as any).Search;
       const clearMethodAndUiCaches = () => {
@@ -270,9 +270,8 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
       try {
         clearMethodAndUiCaches();
         const uiAllow = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
-        expect(uiAllow.allowed).toBe(true);
-        expect(uiAllow.reason).toBe('method_access_ui_allow');
-        expect(uiAllow.hitRuleIds).toEqual(['RES-E5-UI']);
+        expect(uiAllow.allowed).toBe(false);
+        expect(uiAllow.reason).toBe('method_access_no_manual_rule');
 
         (RoleUiResource as any).Search = async () => [
           { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-UI-DENY', Allow: false },
@@ -288,8 +287,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
         clearMethodAndUiCaches();
         const uiDeny = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(uiDeny.allowed).toBe(false);
-        expect(uiDeny.reason).toBe('method_access_ui_deny');
-        expect(uiDeny.hitRuleIds).toEqual(['RES-E5-UI-DENY']);
+        expect(uiDeny.reason).toBe('method_access_no_manual_rule');
       } finally {
         (RoleUiResource as any).Search = originalRoleUiSearch;
         (MetaUiResource as any).Search = originalIrUiSearch;

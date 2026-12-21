@@ -137,22 +137,22 @@ SPDX-License-Identifier: Apache-2.0
             v-else-if="!inspectedRequires.length"
             class="m-0 text-[13px] text-foreground/70"
           >
-            {{ _t('No derived Method access.') }}
+            {{ _t('This resource does not require service calls.') }}
           </p>
           <ChoyCollapsible
             v-else
             v-model:open="requiresOpen"
-            :title="_t('Requires → derived Method RPCs')"
+            :title="_t('This resource needs these service calls')"
             :force-mount="false"
           >
             <template #trigger>
-              {{ _t('Requires → derived Method RPCs') }}
+              {{ _t('This resource needs these service calls') }}
               <span class="ms-2 font-medium text-foreground">{{ inspectedLabel }}</span>
             </template>
             <p class="mb-2 text-sm leading-relaxed text-foreground/70">
               {{
                 _t(
-                  'When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree.',
+                  'Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing.',
                 )
               }}
             </p>

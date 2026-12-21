@@ -931,7 +931,7 @@ msgctxt "service/models/company"
 msgid "%s is required"
 msgstr "%s 为必填项"
 
-#: service/models/_company_initial_setup.ts:219
+#: service/models/_company_initial_setup.ts:275
 msgctxt "service/models/company"
 msgid "Base currency is required"
 msgstr "本位币不能为空"
@@ -941,12 +941,12 @@ msgctxt "service/models/company"
 msgid "Company Code must be unique"
 msgstr "公司编码必须唯一"
 
-#: service/models/_company_initial_setup.ts:271
+#: service/models/_company_initial_setup.ts:327
 msgctxt "service/models/company"
 msgid "Company not found: %s"
 msgstr "未找到公司：%s"
 
-#: service/models/_company_initial_setup.ts:263
+#: service/models/_company_initial_setup.ts:319
 msgctxt "service/models/company"
 msgid "CompanyId is required"
 msgstr "CompanyId 不能为空"
@@ -956,17 +956,17 @@ msgctxt "service/models/company"
 msgid "CurrencyId is required"
 msgstr "CurrencyId 为必填项"
 
-#: service/models/_company_initial_setup.ts:244 service/models/company.ts:171
+#: service/models/_company_initial_setup.ts:300 service/models/company.ts:171
 msgctxt "service/models/company"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/_company_initial_setup.ts:211
+#: service/models/_company_initial_setup.ts:267
 msgctxt "service/models/company"
 msgid "Organization name is required"
 msgstr "组织名称不能为空"
 
-#: service/models/_company_initial_setup.ts:214
+#: service/models/_company_initial_setup.ts:270
 msgctxt "service/models/company"
 msgid "Organization name is too long"
 msgstr "组织名称过长"
@@ -986,12 +986,12 @@ msgctxt "service/models/company"
 msgid "Timezone is required"
 msgstr "时区为必填项"
 
-#: service/models/_company_initial_setup.ts:226
+#: service/models/_company_initial_setup.ts:282
 msgctxt "service/models/company"
 msgid "Unknown currency: %s"
 msgstr "未知币种：%s"
 
-#: service/models/_company_initial_setup.ts:237
+#: service/models/_company_initial_setup.ts:293
 msgctxt "service/models/company"
 msgid "Unknown or inactive country: %s"
 msgstr "国家/地区未知或未启用：%s"
@@ -1191,37 +1191,37 @@ msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr "Rounding 必须大于 0"
 
-#: web/menu/menus.ts:53
+#: web/menu/menus.ts:54
 msgctxt "web/menu/menus"
 msgid "Address Management"
 msgstr "地址管理"
 
-#: web/menu/menus.ts:54
+#: web/menu/menus.ts:55
 msgctxt "web/menu/menus"
 msgid "Bank Management"
 msgstr "银行管理"
 
-#: web/menu/menus.ts:57
+#: web/menu/menus.ts:58
 msgctxt "web/menu/menus"
 msgid "City Management"
 msgstr "城市管理"
 
-#: web/menu/menus.ts:52
+#: web/menu/menus.ts:53
 msgctxt "web/menu/menus"
 msgid "Company Management"
 msgstr "公司管理"
 
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:56
 msgctxt "web/menu/menus"
 msgid "Country Management"
 msgstr "国家/地区管理"
 
-#: web/menu/menus.ts:58
+#: web/menu/menus.ts:59
 msgctxt "web/menu/menus"
 msgid "Currency Management"
 msgstr "币种管理"
 
-#: web/menu/menus.ts:59
+#: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
 msgid "Exchange Rate Management"
 msgstr "汇率管理"
@@ -1231,7 +1231,7 @@ msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:60
+#: web/menu/menus.ts:61
 msgctxt "web/menu/menus"
 msgid "Language Management"
 msgstr "语言管理"
@@ -1251,17 +1251,17 @@ msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:62
+#: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
 msgid "Sequence Idempotency Record"
 msgstr "序列幂等记录"
 
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:62
 msgctxt "web/menu/menus"
 msgid "Sequence Management"
 msgstr "序列管理"
 
-#: web/menu/menus.ts:56
+#: web/menu/menus.ts:57
 msgctxt "web/menu/menus"
 msgid "State Management"
 msgstr "州/省管理"
@@ -1271,12 +1271,12 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:64
+#: web/menu/menus.ts:65
 msgctxt "web/menu/menus"
 msgid "Unit of Measure"
 msgstr "计量单位"
 
-#: web/menu/menus.ts:63
+#: web/menu/menus.ts:64
 msgctxt "web/menu/menus"
 msgid "Unit of Measure Category"
 msgstr "计量单位类别"
@@ -1346,217 +1346,252 @@ msgctxt "web/pages/UoMList"
 msgid "Unit of Measure List"
 msgstr "计量单位列表"
 
-#: web/route/routes.ts:58
+#: web/route/routes.ts:70
 msgctxt "web/route/routes"
 msgid "Address Details"
 msgstr "地址详情"
 
-#: web/route/routes.ts:49
+#: web/route/routes.ts:59
 msgctxt "web/route/routes"
 msgid "Address List"
 msgstr "地址列表"
 
-#: web/route/routes.ts:88
+#: web/route/routes.ts:105
 msgctxt "web/route/routes"
 msgid "Bank Details"
 msgstr "银行详情"
 
-#: web/route/routes.ts:79
+#: web/route/routes.ts:94
 msgctxt "web/route/routes"
 msgid "Bank List"
 msgstr "银行列表"
 
-#: web/route/routes.ts:118
+#: web/route/routes.ts:140
 msgctxt "web/route/routes"
 msgid "City Details"
 msgstr "城市详情"
 
-#: web/route/routes.ts:109
+#: web/route/routes.ts:129
 msgctxt "web/route/routes"
 msgid "City List"
 msgstr "城市列表"
 
-#: web/route/routes.ts:28
+#: web/route/routes.ts:35
 msgctxt "web/route/routes"
 msgid "Company Details"
 msgstr "公司详情"
 
-#: web/route/routes.ts:19
+#: web/route/routes.ts:24
 msgctxt "web/route/routes"
 msgid "Company List"
 msgstr "公司列表"
 
-#: web/route/routes.ts:148
+#: web/route/routes.ts:175
 msgctxt "web/route/routes"
 msgid "Country Details"
 msgstr "国家/地区详情"
 
-#: web/route/routes.ts:139
+#: web/route/routes.ts:164
 msgctxt "web/route/routes"
 msgid "Country List"
 msgstr "国家/地区列表"
 
-#: web/route/routes.ts:67
+#: web/route/routes.ts:81
 msgctxt "web/route/routes"
 msgid "Create Address"
 msgstr "新建地址"
 
-#: web/route/routes.ts:97
+#: web/route/routes.ts:116
 msgctxt "web/route/routes"
 msgid "Create Bank"
 msgstr "新建银行"
 
-#: web/route/routes.ts:127
+#: web/route/routes.ts:151
 msgctxt "web/route/routes"
 msgid "Create City"
 msgstr "新建城市"
 
-#: web/route/routes.ts:37
+#: web/route/routes.ts:46
 msgctxt "web/route/routes"
 msgid "Create Company"
 msgstr "新建公司"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:186
 msgctxt "web/route/routes"
 msgid "Create Country"
 msgstr "新建国家/地区"
 
-#: web/route/routes.ts:187
+#: web/route/routes.ts:221
 msgctxt "web/route/routes"
 msgid "Create Currency"
 msgstr "新建币种"
 
-#: web/route/routes.ts:217
+#: web/route/routes.ts:256
 msgctxt "web/route/routes"
 msgid "Create Exchange Rate"
 msgstr "新建汇率"
 
-#: web/route/routes.ts:317
+#: web/route/routes.ts:373
 msgctxt "web/route/routes"
 msgid "Create Idempotency Record"
 msgstr "新建幂等记录"
 
-#: web/route/routes.ts:247
+#: web/route/routes.ts:291
 msgctxt "web/route/routes"
 msgid "Create Language"
 msgstr "新建语言"
 
-#: web/route/routes.ts:277
+#: web/route/routes.ts:326
 msgctxt "web/route/routes"
 msgid "Create Sequence"
 msgstr "新建序列"
 
-#: web/route/routes.ts:352
+#: web/route/routes.ts:414
 msgctxt "web/route/routes"
 msgid "Create State"
 msgstr "新建州/省"
 
-#: web/route/routes.ts:382
+#: web/route/routes.ts:449
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure"
 msgstr "新建计量单位"
 
-#: web/route/routes.ts:412
+#: web/route/routes.ts:484
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure Category"
 msgstr "新建计量单位类别"
 
-#: web/route/routes.ts:178
+#: web/route/routes.ts:210
 msgctxt "web/route/routes"
 msgid "Currency Details"
 msgstr "币种详情"
 
-#: web/route/routes.ts:169
+#: web/route/routes.ts:199
 msgctxt "web/route/routes"
 msgid "Currency List"
 msgstr "币种列表"
 
-#: web/route/routes.ts:208
+#: web/route/routes.ts:245
 msgctxt "web/route/routes"
 msgid "Exchange Rate Details"
 msgstr "汇率详情"
 
-#: web/route/routes.ts:199
+#: web/route/routes.ts:234
 msgctxt "web/route/routes"
 msgid "Exchange Rate List"
 msgstr "汇率列表"
 
-#: web/route/routes.ts:455
+#: web/route/routes.ts:616
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/route/routes.ts:537
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:303
+#: web/route/routes.ts:356
 msgctxt "web/route/routes"
 msgid "Idempotency Record Details"
 msgstr "幂等记录详情"
 
-#: web/route/routes.ts:238
+#: web/route/routes.ts:280
 msgctxt "web/route/routes"
 msgid "Language Details"
 msgstr "语言详情"
 
-#: web/route/routes.ts:229
+#: web/route/routes.ts:269
 msgctxt "web/route/routes"
 msgid "Language List"
 msgstr "语言列表"
 
-#: web/route/routes.ts:464
+#: web/route/routes.ts:601
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr "新建字段默认值"
+
+#: web/route/routes.ts:633
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:569
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr "新建属性定义"
+
+#: web/route/routes.ts:648
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:553
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:446
+#: web/route/routes.ts:584
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr "属性定义"
+
+#: web/route/routes.ts:521
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:268
+#: web/route/routes.ts:315
 msgctxt "web/route/routes"
 msgid "Sequence Details"
 msgstr "序列详情"
 
-#: web/route/routes.ts:289
+#: web/route/routes.ts:339
 msgctxt "web/route/routes"
 msgid "Sequence Idempotency Record"
 msgstr "序列幂等记录"
 
-#: web/route/routes.ts:259
+#: web/route/routes.ts:304
 msgctxt "web/route/routes"
 msgid "Sequence List"
 msgstr "序列列表"
 
-#: web/route/routes.ts:343
+#: web/route/routes.ts:403
 msgctxt "web/route/routes"
 msgid "State Details"
 msgstr "州/省详情"
 
-#: web/route/routes.ts:334
+#: web/route/routes.ts:392
 msgctxt "web/route/routes"
 msgid "State List"
 msgstr "州/省列表"
 
-#: web/route/routes.ts:437
+#: web/route/routes.ts:665
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:510
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:394
+#: web/route/routes.ts:462
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category"
 msgstr "计量单位类别"
 
-#: web/route/routes.ts:403
+#: web/route/routes.ts:473
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category Details"
 msgstr "计量单位类别详情"
 
-#: web/route/routes.ts:373
+#: web/route/routes.ts:438
 msgctxt "web/route/routes"
 msgid "Unit of Measure Details"
 msgstr "计量单位详情"
 
-#: web/route/routes.ts:364
+#: web/route/routes.ts:427
 msgctxt "web/route/routes"
 msgid "Unit of Measure List"
 msgstr "计量单位列表"
@@ -2190,6 +2225,86 @@ msgstr "计量单位"
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure Information"
 msgstr "计量单位信息"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr "复制字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr "复制属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr "创建字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr "创建属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr "删除字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr "删除属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr "编辑字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr "编辑属性定义"
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
+msgstr "属性定义"
 
 #~ msgctxt "base.model.Company.fields"
 #~ msgid "Shown in the app sidebar header; empty uses the product logo."

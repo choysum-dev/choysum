@@ -1166,17 +1166,17 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr "外部 ID 键的 module 与 name 均不能为空"
 
-#: service/models/model_data.ts:162
+#: service/models/model_data.ts:164
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr "模型 %s 未注册"
 
-#: service/models/model_data.ts:111 service/models/model_data.ts:121
+#: service/models/model_data.ts:113 service/models/model_data.ts:123
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr "模型必须为 application.Model"
 
-#: service/models/model_data.ts:104
+#: service/models/model_data.ts:106
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr "需要提供 res id"
@@ -1541,52 +1541,87 @@ msgctxt "web/pages/ModuleCatalog"
 msgid "Module not found."
 msgstr "未找到模块。"
 
-#: web/route/routes.ts:23
+#: web/route/routes.ts:28
 msgctxt "web/route/routes"
 msgid "Catalog"
 msgstr "模块目录"
 
-#: web/route/routes.ts:167
+#: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "External ID"
 msgstr "外部 ID"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:185
 msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr "外部 ID"
 
-#: web/route/routes.ts:138
+#: web/route/routes.ts:254
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/route/routes.ts:152
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:96
+#: web/route/routes.ts:101
 msgctxt "web/route/routes"
 msgid "Module"
 msgstr "模块"
 
-#: web/route/routes.ts:49
+#: web/route/routes.ts:54
 msgctxt "web/route/routes"
 msgid "Module List"
 msgstr "模块列表"
 
-#: web/route/routes.ts:73
+#: web/route/routes.ts:78
 msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr "模块操作"
 
-#: web/route/routes.ts:147
+#: web/route/routes.ts:239
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr "新建字段默认值"
+
+#: web/route/routes.ts:271
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:207
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr "新建属性定义"
+
+#: web/route/routes.ts:286
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:168
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:129
+#: web/route/routes.ts:222
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr "属性定义"
+
+#: web/route/routes.ts:136
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:120
+#: web/route/routes.ts:303
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:125
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -2330,6 +2365,86 @@ msgstr "更新模块列表"
 msgctxt "web/views/module_catalog_actions"
 msgid "Upgrade Module"
 msgstr "升级模块"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr "复制字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr "复制属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr "创建字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr "创建属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr "删除字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr "删除属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr "编辑字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr "编辑属性定义"
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
+msgstr "属性定义"
 
 #~ msgid "Sync job triggered"
 #~ msgstr "已触发同步任务"

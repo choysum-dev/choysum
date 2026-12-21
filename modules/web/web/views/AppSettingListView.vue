@@ -10,10 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :create-to="createTo"
-    :action-ids="{
-      create: appSettingActions.create,
-      delete: appSettingActions.delete,
-    }"
+    :action-ids="actionIds"
     :detail-to="detailToForRow"
   >
     <template v-if="showSettingsSwitcher" #trailing>
@@ -55,7 +52,7 @@ import {
   useChoyViewRouteSwitch,
   type ChoyViewSwitcherOption,
 } from '@/web';
-import { appSettingActions } from './app_setting_actions';
+import { deriveModelOpActionId } from '@/web/web/components/view/resolveViewActionIds';
 
 defineOptions({ name: 'AppSettingListView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/AppSettingListView' });
@@ -71,6 +68,10 @@ const props = defineProps<{
 }>();
 
 const application = computed(() => String(props.application || '').trim());
+const actionIds = computed(() => ({
+  create: deriveModelOpActionId(`${application.value}.AppSetting`, 'create'),
+  delete: deriveModelOpActionId(`${application.value}.AppSetting`, 'delete'),
+}));
 const store = resolvePageStore(props.store, 'AppSettingListView');
 const createTo = computed(() => {
   const app = application.value;

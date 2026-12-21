@@ -103,8 +103,12 @@ test('sandbox resource wiring: PropertyDefinition list uses shared web host path
     propertyDefinitionApplication: 'sandbox',
   });
   expect(byName.SandboxPropertyDefinitionList).toBeUndefined();
-  expect(byName.SandboxPropertyDefinitionCreate).toBeUndefined();
-  expect(byName.SandboxPropertyDefinitionDetail).toBeUndefined();
+  expect(byName.PropertyDefinitionCreate_sandbox?.path).toBe('web/property-definitions/sandbox/new');
+  expect(byName.PropertyDefinitionDetail_sandbox?.path).toBe('web/property-definitions/sandbox/:id');
+  expect(byName.PropertyDefinitionCreate_sandbox?.meta).toMatchObject({
+    model: 'sandbox.PropertyDefinition',
+    pageKind: 'create',
+  });
 });
 
 test('sandbox resource wiring: FieldDefault list uses shared web host path', () => {

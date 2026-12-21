@@ -10,7 +10,7 @@ const { _lt: formLt } = createTranslate('sandbox', { scope: 'web/views/SandboxRe
 /** Open sandbox record detail from the list. */
 export const sandboxRecordOpenDetailAction = defineAction('sandbox.action.sandbox_record_open_detail', {
   title: listLt('Open Sandbox Record Detail'),
-  requires: [{ model: 'sandbox.SandboxRecord' }],
+  requires: [{ model: 'sandbox.SandboxRecord', method: 'Browse' }],
 });
 
 /** Standard CRUD action ids for sandbox.SandboxRecord. */

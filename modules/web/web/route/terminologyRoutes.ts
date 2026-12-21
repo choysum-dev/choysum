@@ -4,21 +4,13 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
 import { createTranslate } from '@/web/web/i18n';
+import '../views/translation_term_actions';
 
 const { _lt } = createTranslate('web', { scope: 'web/route/terminologyRoutes' });
 
-/**
- * Shared TranslationTerm list page. Domain modules mount their own list
- * defineRoute with a literal path so UI_VAL_006 can match menu paths.
- */
 export const terminologyListComponent = () => import('../pages/TranslationTermList.vue');
+export const terminologyDetailComponent = () => import('../pages/TranslationTerm.vue');
 
-const terminologyDetailComponent = () => import('../pages/TranslationTerm.vue');
-
-/**
- * web hosts core + web list routes (core has no business web entry) and the
- * shared detail route. Other apps declare list routes in their own modules.
- */
 export const terminologyRoutes: RouteRecordRaw[] = [
   defineRoute('core.route.terminology_list', {
     sequence: 40,
@@ -26,8 +18,10 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/core',
     name: 'TranslationTermList_core',
     component: terminologyListComponent,
+    actions: ['core.action.translation_term_edit'],
+    requires: [{ model: 'core.TranslationTerm', method: 'Search' }, { model: 'core.TranslationTerm', method: 'Count' }],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'collection', model: 'core.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'core' },},
+    meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'collection', model: 'core.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'core' } },
   }),
   defineRoute('web.route.terminology_list', {
     sequence: 40,
@@ -35,17 +29,33 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/web',
     name: 'TranslationTermList_web',
     component: terminologyListComponent,
+    actions: ['web.action.translation_term_edit'],
+    requires: [{ model: 'web.TranslationTerm', method: 'Search' }, { model: 'web.TranslationTerm', method: 'Count' }],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'collection', model: 'web.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'web' },},
+    meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'collection', model: 'web.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'web' } },
   }),
+
+  defineRoute('core.route.terminology_detail', {
+    sequence: 60,
+    title: _lt('Translation Details'),
+    path: 'web/terminology/core/:id',
+    name: 'TranslationTermDetail_core',
+    component: terminologyDetailComponent,
+    actions: ['core.action.translation_term_edit'],
+    requires: [{ model: 'core.TranslationTerm', method: 'Browse' }],
+    defaultRoles: ['sys.admin'],
+    meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'record', model: 'core.TranslationTerm', modelRouteScope: { application: 'core' } },
+  }),
+
   defineRoute('web.route.terminology_detail', {
     sequence: 60,
     title: _lt('Translation Details'),
-    path: 'web/terminology/:application/:id',
-    name: 'TranslationTermDetail',
+    path: 'web/terminology/web/:id',
+    name: 'TranslationTermDetail_web',
     component: terminologyDetailComponent,
     actions: ['web.action.translation_term_edit'],
+    requires: [{ model: 'web.TranslationTerm', method: 'Browse' }],
     defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, pageKind: 'record',},
+    meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'record', model: 'web.TranslationTerm', modelRouteScope: { application: 'web' } },
   }),
 ];

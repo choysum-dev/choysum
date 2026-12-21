@@ -566,67 +566,102 @@ msgctxt "web/pages/SandboxTagList"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:195
+#: web/route/routes.ts:314
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/route/routes.ts:215
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:89
+#: web/route/routes.ts:299
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr "新建字段默认值"
+
+#: web/route/routes.ts:331
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:267
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr "新建属性定义"
+
+#: web/route/routes.ts:97
 msgctxt "web/route/routes"
 msgid "New Sandbox Record"
 msgstr "新建沙箱记录"
 
-#: web/route/routes.ts:145
+#: web/route/routes.ts:155
 msgctxt "web/route/routes"
 msgid "New Sandbox Tag"
 msgstr "新建沙箱标签"
 
-#: web/route/routes.ts:204
+#: web/route/routes.ts:346
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:231
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:186
+#: web/route/routes.ts:282
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr "属性定义"
+
+#: web/route/routes.ts:199
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:65
+#: web/route/routes.ts:72
 msgctxt "web/route/routes"
 msgid "Sandbox Record Chart"
 msgstr "沙箱记录图表"
 
-#: web/route/routes.ts:106
+#: web/route/routes.ts:114
 msgctxt "web/route/routes"
 msgid "Sandbox Record Detail"
 msgstr "沙箱记录详情"
 
-#: web/route/routes.ts:42
+#: web/route/routes.ts:48
 msgctxt "web/route/routes"
 msgid "Sandbox Record Kanban"
 msgstr "沙箱记录看板"
 
-#: web/route/routes.ts:19
+#: web/route/routes.ts:24
 msgctxt "web/route/routes"
 msgid "Sandbox Record List"
 msgstr "沙箱记录列表"
 
-#: web/route/routes.ts:161
+#: web/route/routes.ts:171
 msgctxt "web/route/routes"
 msgid "Sandbox Tag Detail"
 msgstr "沙箱标签详情"
 
-#: web/route/routes.ts:123
+#: web/route/routes.ts:132
 msgctxt "web/route/routes"
 msgid "Sandbox Tag List"
 msgstr "沙箱标签列表"
 
-#: web/route/routes.ts:220
+#: web/route/routes.ts:254
 msgctxt "web/route/routes"
 msgid "Settings: sandbox"
 msgstr "设置：sandbox"
 
-#: web/route/routes.ts:177
+#: web/route/routes.ts:363
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:188
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -1096,6 +1131,86 @@ msgctxt "web/views/SandboxTagFormView"
 msgid "Tag"
 msgstr "标签"
 
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr "复制字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr "复制属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr "创建字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr "创建属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr "删除字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr "删除属性定义"
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr "编辑字段默认值"
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr "编辑属性定义"
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr "字段默认值"
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
+msgstr "属性定义"
+
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Domain restricts to active categories only."
 #~ msgstr "域条件仅包含启用的分类。"
@@ -1183,14 +1298,6 @@ msgstr "标签"
 #~ msgctxt "web/pages/SandboxSettings"
 #~ msgid "Sandbox dogfood text stored as AppSetting demo_label."
 #~ msgstr "沙箱演示文案，存为 AppSetting 键 demo_label。"
-
-#~ msgctxt "web/route/routes"
-#~ msgid "New Property Definition"
-#~ msgstr "新建属性定义"
-
-#~ msgctxt "web/route/routes"
-#~ msgid "Property Definition"
-#~ msgstr "属性定义"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Settings"

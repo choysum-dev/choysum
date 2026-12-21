@@ -194,7 +194,7 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
 msgstr ""
 
-#: service/models/role_method_access.ts:133
+#: service/models/role_method_access.ts:132
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr ""
@@ -214,12 +214,12 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/role_method_access.ts:139
+#: service/models/role_method_access.ts:138
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr ""
 
-#: service/models/role_method_access.ts:134
+#: service/models/role_method_access.ts:133
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr ""
@@ -685,7 +685,7 @@ msgctxt "service/models/role_inheritance"
 msgid "A role cannot include itself"
 msgstr ""
 
-#: service/models/role_method_access.ts:188
+#: service/models/role_method_access.ts:187
 msgctxt "service/models/role_method_access"
 msgid "Role method access Allow must be a boolean"
 msgstr ""
@@ -2223,172 +2223,207 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr ""
 
-#: web/route/routes.ts:173
+#: web/route/routes.ts:186
 msgctxt "web/route/routes"
 msgid "Access Token"
 msgstr ""
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:169
 msgctxt "web/route/routes"
 msgid "Access Tokens"
 msgstr ""
 
-#: web/route/routes.ts:183
+#: web/route/routes.ts:197
 msgctxt "web/route/routes"
 msgid "Create Access Token"
 msgstr ""
 
-#: web/route/routes.ts:308
+#: web/route/routes.ts:328
 msgctxt "web/route/routes"
 msgid "Create Field"
 msgstr ""
 
-#: web/route/routes.ts:145
+#: web/route/routes.ts:157
 msgctxt "web/route/routes"
 msgid "Create Login Session"
 msgstr ""
 
-#: web/route/routes.ts:357
+#: web/route/routes.ts:379
 msgctxt "web/route/routes"
 msgid "Create Method"
 msgstr ""
 
-#: web/route/routes.ts:259
+#: web/route/routes.ts:277
 msgctxt "web/route/routes"
 msgid "Create Record"
 msgstr ""
 
-#: web/route/routes.ts:115
+#: web/route/routes.ts:125
 msgctxt "web/route/routes"
 msgid "Create Role"
 msgstr ""
 
-#: web/route/routes.ts:406
+#: web/route/routes.ts:430
 msgctxt "web/route/routes"
 msgid "Create UI Resource"
 msgstr ""
 
-#: web/route/routes.ts:83
+#: web/route/routes.ts:91
 msgctxt "web/route/routes"
 msgid "Create User"
 msgstr ""
 
-#: web/route/routes.ts:292
+#: web/route/routes.ts:311
 msgctxt "web/route/routes"
 msgid "Field"
 msgstr ""
 
-#: web/route/routes.ts:441
+#: web/route/routes.ts:556
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr ""
+
+#: web/route/routes.ts:474
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:276
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "Fields"
 msgstr ""
 
-#: web/route/routes.ts:34
+#: web/route/routes.ts:39
 msgctxt "web/route/routes"
 msgid "Initial Setup"
 msgstr ""
 
-#: web/route/routes.ts:22
+#: web/route/routes.ts:27
 msgctxt "web/route/routes"
 msgid "Login"
 msgstr ""
 
-#: web/route/routes.ts:135
+#: web/route/routes.ts:146
 msgctxt "web/route/routes"
 msgid "Login Session"
 msgstr ""
 
-#: web/route/routes.ts:125
+#: web/route/routes.ts:135
 msgctxt "web/route/routes"
 msgid "Login Sessions"
 msgstr ""
 
-#: web/route/routes.ts:46
+#: web/route/routes.ts:51
 msgctxt "web/route/routes"
 msgid "Logout"
 msgstr ""
 
-#: web/route/routes.ts:341
+#: web/route/routes.ts:362
 msgctxt "web/route/routes"
 msgid "Method"
 msgstr ""
 
-#: web/route/routes.ts:325
+#: web/route/routes.ts:345
 msgctxt "web/route/routes"
 msgid "Methods"
 msgstr ""
 
-#: web/route/routes.ts:450
+#: web/route/routes.ts:541
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr ""
+
+#: web/route/routes.ts:573
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr ""
+
+#: web/route/routes.ts:509
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:588
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr ""
+
+#: web/route/routes.ts:490
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:432
+#: web/route/routes.ts:524
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:458
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:243
+#: web/route/routes.ts:260
 msgctxt "web/route/routes"
 msgid "Record"
 msgstr ""
 
-#: web/route/routes.ts:227
+#: web/route/routes.ts:243
 msgctxt "web/route/routes"
 msgid "Records"
 msgstr ""
 
-#: web/route/routes.ts:466
+#: web/route/routes.ts:621
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr ""
 
-#: web/route/routes.ts:105
+#: web/route/routes.ts:114
 msgctxt "web/route/routes"
 msgid "Role"
 msgstr ""
 
-#: web/route/routes.ts:95
+#: web/route/routes.ts:103
 msgctxt "web/route/routes"
 msgid "Roles"
 msgstr ""
 
-#: web/route/routes.ts:193
+#: web/route/routes.ts:207
 msgctxt "web/route/routes"
 msgid "Token Board"
 msgstr ""
 
-#: web/route/routes.ts:209
+#: web/route/routes.ts:224
 msgctxt "web/route/routes"
 msgid "Token Chart"
 msgstr ""
 
-#: web/route/routes.ts:423
+#: web/route/routes.ts:605
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr ""
+
+#: web/route/routes.ts:447
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:390
+#: web/route/routes.ts:413
 msgctxt "web/route/routes"
 msgid "UI Resource"
 msgstr ""
 
-#: web/route/routes.ts:374
+#: web/route/routes.ts:396
 msgctxt "web/route/routes"
 msgid "UI Resources"
 msgstr ""
 
-#: web/route/routes.ts:73
+#: web/route/routes.ts:80
 msgctxt "web/route/routes"
 msgid "User"
 msgstr ""
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:69
 msgctxt "web/route/routes"
 msgid "Users"
 msgstr ""
@@ -2631,9 +2666,19 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr ""
 
-#: web/views/RoleFormView.vue:53
+#: web/views/RoleFormView.vue:66
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
+msgstr ""
+
+#: web/views/RoleFormView.vue:173
+msgctxt "web/views/RoleFormView"
+msgid "Complete and save"
+msgstr ""
+
+#: web/views/RoleFormView.vue:132
+msgctxt "web/views/RoleFormView"
+msgid "Complete missing grants before save"
 msgstr ""
 
 #: web/views/role_actions.ts:10
@@ -2661,6 +2706,11 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
+#: web/views/RoleFormView.vue:159
+msgctxt "web/views/RoleFormView"
+msgid "Existing Method denies are left unchanged."
+msgstr ""
+
 #: web/views/RoleFormView.vue:116
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
@@ -2669,6 +2719,21 @@ msgstr ""
 #: web/views/RoleFormView.vue:35
 msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
+msgstr ""
+
+#: web/views/RoleFormView.vue:157
+msgctxt "web/views/RoleFormView"
+msgid "Method deny conflicts"
+msgstr ""
+
+#: web/views/RoleFormView.vue:149
+msgctxt "web/views/RoleFormView"
+msgid "Missing Method allows"
+msgstr ""
+
+#: web/views/RoleFormView.vue:143
+msgctxt "web/views/RoleFormView"
+msgid "Missing UI grants"
 msgstr ""
 
 #: web/views/RoleFormView.vue:102
@@ -2708,7 +2773,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr ""
 
-#: web/views/RoleFormView.vue:52
+#: web/views/RoleFormView.vue:65
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
@@ -2716,6 +2781,16 @@ msgstr ""
 #: web/views/role_actions.ts:11
 msgctxt "web/views/RoleFormView"
 msgid "Role"
+msgstr ""
+
+#: web/views/RoleFormView.vue:137
+msgctxt "web/views/RoleFormView"
+msgid "Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions."
+msgstr ""
+
+#: web/views/RoleFormView.vue:170
+msgctxt "web/views/RoleFormView"
+msgid "Save without completing"
 msgstr ""
 
 #: web/views/RoleFormView.vue:106
@@ -2753,7 +2828,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:34
+#: web/views/RoleFormView.vue:47
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
@@ -2800,7 +2875,7 @@ msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:35
 msgctxt "web/views/RoleMethodAccessFormView"
-msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Source is always manual under UI-Option-A."
+msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only."
 msgstr ""
 
 #: web/views/RoleMethodAccessFormView.vue:16
@@ -2936,6 +3011,11 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "General resources"
 msgstr ""
 
+#: web/views/RoleUiAccessField.vue:60
+msgctxt "web/views/RoleUiAccessField"
+msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
+msgstr ""
+
 #: web/views/RoleUiAccessField.vue:48
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
@@ -2949,17 +3029,6 @@ msgstr ""
 #: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
 msgid "No UI resources"
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:51
-msgctxt "web/views/RoleUiAccessField"
-msgid "No derived Method access."
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:53
-#: web/views/RoleUiAccessField.vue:55
-msgctxt "web/views/RoleUiAccessField"
-msgid "Requires → derived Method RPCs"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:154
@@ -2982,6 +3051,17 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr ""
 
+#: web/views/RoleUiAccessField.vue:51
+msgctxt "web/views/RoleUiAccessField"
+msgid "This resource does not require service calls."
+msgstr ""
+
+#: web/views/RoleUiAccessField.vue:53
+#: web/views/RoleUiAccessField.vue:55
+msgctxt "web/views/RoleUiAccessField"
+msgid "This resource needs these service calls"
+msgstr ""
+
 #: web/views/RoleUiAccessField.vue:234
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
@@ -3000,11 +3080,6 @@ msgstr ""
 #: web/views/RoleUiAccessField.vue:331
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:60
-msgctxt "web/views/RoleUiAccessField"
-msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."
 msgstr ""
 
 #: web/views/role_ui_resource_actions.ts:10
@@ -3404,6 +3479,86 @@ msgstr ""
 #: web/views/user_actions.ts:17
 msgctxt "web/views/UserFormView"
 msgid "User"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr ""
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
 msgstr ""
 
 #: web/views/token_search_defaults.ts:33
