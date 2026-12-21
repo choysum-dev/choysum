@@ -147,6 +147,7 @@ type platformAclFixture struct {
 	auth      *meta.Module
 	host      *meta.Module
 	hostModel string
+	authRR    string
 	authFR    string
 	authRMA   string
 	roleID    string
@@ -159,6 +160,7 @@ func seedPlatformAclFixture(t *testing.T, hostStatus meta.Status, withFieldDefau
 	writePlatformAclTestPack(t, authPath, platformAclTestPack)
 	auth := seedPlatformAclModule(t, runtimeScope, "auth", "auth", authPath, meta.Installed)
 	host := seedPlatformAclModule(t, runtimeScope, "base", "base", t.TempDir(), hostStatus)
+	authRR := seedPlatformAclMetaModel(t, runtimeScope, "auth", "RoleRecordRule")
 	authFR := seedPlatformAclMetaModel(t, runtimeScope, "auth", "RoleFieldRule")
 	authRMA := seedPlatformAclMetaModel(t, runtimeScope, "auth", "RoleMethodAccess")
 	roleID := xid.New().String()
@@ -168,6 +170,7 @@ func seedPlatformAclFixture(t *testing.T, hostStatus meta.Status, withFieldDefau
 		authPath: authPath,
 		auth:     auth,
 		host:     host,
+		authRR:   authRR,
 		authFR:   authFR,
 		authRMA:  authRMA,
 		roleID:   roleID,
@@ -278,6 +281,33 @@ func TestExpandPlatformAcl_idempotentUpdate(t *testing.T) {
 	}
 	if caller.create != 2 || caller.update != 2 {
 		t.Fatalf("create=%d update=%d, want 2/2", caller.create, caller.update)
+	}
+}
+
+func TestExpandPlatformAcl_writesPropertyDefinitionRecordGrant(t *testing.T) {
+	fx := seedPlatformAclFixture(t, meta.ToInstall, false, false)
+	writePlatformAclTestPack(t, fx.authPath, `{
+  "roles": [{ "xmlId": "auth.role_base_user", "key": "base_user" }],
+  "records": [{ "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }],
+  "fields": [{ "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }],
+  "methods": [{ "role": "base_user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }]
+}`)
+	fx.hostModel = seedPlatformAclMetaModel(t, fx.scope, "base", "PropertyDefinition")
+	seedPlatformAclService(t, fx.scope, fx.hostModel, "Search")
+	caller := newPlatformAclFakeCaller()
+	withPlatformAclFakeCaller(t, caller)
+	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, fx.host); err != nil {
+		t.Fatalf("expand property definition: %v", err)
+	}
+	if caller.create != 3 {
+		t.Fatalf("creates = %d, want 3", caller.create)
+	}
+	var recordMap modmeta.ModelData
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rrr_base_user_property_definition_read").Take(&recordMap).Error; err != nil {
+		t.Fatalf("record mapping: %v", err)
+	}
+	if recordMap.Application != "auth" || recordMap.ModelName != "RoleRecordRule" || recordMap.NoUpdate {
+		t.Fatalf("record mapping = %+v", recordMap)
 	}
 }
 

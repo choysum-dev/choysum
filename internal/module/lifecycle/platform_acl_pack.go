@@ -18,6 +18,7 @@ const platformAclPackRelPath = "data/platform_acl.json"
 
 type platformAclPack struct {
 	Roles   []platformAclRole        `json:"roles"`
+	Records []platformAclRecordGrant `json:"records"`
 	Fields  []platformAclFieldGrant  `json:"fields"`
 	Methods []platformAclMethodGrant `json:"methods"`
 }
@@ -25,6 +26,13 @@ type platformAclPack struct {
 type platformAclRole struct {
 	XmlID string `json:"xmlId"`
 	Key   string `json:"key"`
+}
+
+type platformAclRecordGrant struct {
+	Role  string `json:"role"`
+	Model string `json:"model"`
+	Op    string `json:"op"`
+	Allow bool   `json:"allow"`
 }
 
 type platformAclFieldGrant struct {
@@ -80,6 +88,21 @@ func validatePlatformAclPack(pack *platformAclPack) error {
 	}
 	if len(roles) == 0 {
 		return xfmt.Errorf("platform ACL pack has no roles")
+	}
+	for i, grant := range pack.Records {
+		grant.Role = strings.TrimSpace(grant.Role)
+		grant.Model = strings.TrimSpace(grant.Model)
+		grant.Op = strings.TrimSpace(grant.Op)
+		pack.Records[i] = grant
+		if _, ok := roles[grant.Role]; !ok {
+			return xfmt.Errorf("platform ACL record grant role %s is missing", grant.Role)
+		}
+		if _, ok := catalog[grant.Model]; !ok {
+			return xfmt.Errorf("platform ACL policy model %s is not in the platform catalog", grant.Model)
+		}
+		if grant.Op != "read" && grant.Op != "write" && grant.Op != "create" && grant.Op != "delete" {
+			return xfmt.Errorf("platform ACL record grant op %s is invalid", grant.Op)
+		}
 	}
 	for i, grant := range pack.Fields {
 		grant.Role = strings.TrimSpace(grant.Role)
@@ -170,6 +193,10 @@ func platformAclXmlToken(value string) string {
 	return strings.Trim(token, "_")
 }
 
+func platformAclRecordXmlName(roleKey, modelName, op string) string {
+	return "rrr_" + roleKey + "_" + platformAclXmlToken(modelName) + "_" + platformAclXmlToken(op)
+}
+
 func platformAclFieldXmlName(roleKey, modelName, op string) string {
 	return "rfr_" + roleKey + "_" + platformAclXmlToken(modelName) + "_" + platformAclXmlToken(op)
 }
@@ -185,6 +212,8 @@ func (p *platformAclPack) isPlatformAclXmlName(name string) bool {
 	raw := strings.TrimSpace(name)
 	rest := ""
 	switch {
+	case strings.HasPrefix(raw, "rrr_"):
+		rest = strings.TrimPrefix(raw, "rrr_")
 	case strings.HasPrefix(raw, "rfr_"):
 		rest = strings.TrimPrefix(raw, "rfr_")
 	case strings.HasPrefix(raw, "rma_"):

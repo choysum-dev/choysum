@@ -20,9 +20,10 @@ import (
 )
 
 const (
-	platformAclAuthModule     = "auth"
-	platformAclFieldRuleModel = "auth.RoleFieldRule"
-	platformAclMethodModel    = "auth.RoleMethodAccess"
+	platformAclAuthModule      = "auth"
+	platformAclRecordRuleModel = "auth.RoleRecordRule"
+	platformAclFieldRuleModel  = "auth.RoleFieldRule"
+	platformAclMethodModel     = "auth.RoleMethodAccess"
 )
 
 // expandPlatformAclFn is swapped in tests to skip or fail expansion.
@@ -188,7 +189,7 @@ func resolvePlatformAclRoleIDs(session *scope.Session, pack *platformAclPack) (m
 
 func lookupPlatformAclAuthModelIDs(session *scope.Session) (map[string]string, error) {
 	out := map[string]string{}
-	for _, name := range []string{"RoleFieldRule", "RoleMethodAccess"} {
+	for _, name := range []string{"RoleRecordRule", "RoleFieldRule", "RoleMethodAccess"} {
 		id, err := lookupMetaModelID(session, platformAclAuthModule, name)
 		if err != nil {
 			return nil, err
@@ -211,6 +212,22 @@ func expandPlatformAclHost(
 	authModels map[string]string,
 ) error {
 	desired := map[string]struct{}{}
+	for _, grant := range pack.Records {
+		modelID, err := lookupMetaModelID(session, host.application, grant.Model)
+		if err != nil {
+			return err
+		}
+		if modelID == "" {
+			continue
+		}
+		role, _ := pack.roleByKey(grant.Role)
+		roleID := roleIDs[role.XmlID]
+		xmlName := platformAclRecordXmlName(grant.Role, grant.Model, grant.Op)
+		desired[xmlName] = struct{}{}
+		if err := upsertPlatformAclRecordGrant(ctx, session, caller, host, xmlName, roleID, modelID, grant, authModels["RoleRecordRule"]); err != nil {
+			return err
+		}
+	}
 	for _, grant := range pack.Fields {
 		modelID, err := lookupMetaModelID(session, host.application, grant.Model)
 		if err != nil {
@@ -253,6 +270,29 @@ func expandPlatformAclHost(
 		}
 	}
 	return sweepStalePlatformAclGrants(ctx, session, caller, pack, host.moduleName, desired)
+}
+
+func upsertPlatformAclRecordGrant(
+	ctx context.Context,
+	session *scope.Session,
+	caller importcaller.Caller,
+	host platformAclHost,
+	xmlName, roleID, modelID string,
+	grant platformAclRecordGrant,
+	authModelID string,
+) error {
+	values := map[string]any{
+		"RoleId":            roleID,
+		"Kind":              "grant",
+		"MetaApplicationId": nil,
+		"MetaModelId":       modelID,
+		"Condition":         map[string]any{"And": []any{}},
+		"PermRead":          grant.Allow && grant.Op == "read",
+		"PermWrite":         grant.Allow && grant.Op == "write",
+		"PermCreate":        grant.Allow && grant.Op == "create",
+		"PermDelete":        grant.Allow && grant.Op == "delete",
+	}
+	return upsertPlatformAclGrant(ctx, session, caller, host.moduleName, xmlName, "RoleRecordRule", platformAclRecordRuleModel, authModelID, values)
 }
 
 func upsertPlatformAclFieldGrant(
@@ -346,6 +386,12 @@ func sweepStalePlatformAclGrants(
 		}
 		resID := strings.TrimSpace(row.ResID)
 		switch strings.TrimSpace(row.ModelName) {
+		case "RoleRecordRule":
+			if resID != "" {
+				if err := deletePlatformAclRow(ctx, caller, platformAclRecordRuleModel, resID); err != nil {
+					return err
+				}
+			}
 		case "RoleFieldRule":
 			if resID != "" {
 				if err := deletePlatformAclRow(ctx, caller, platformAclFieldRuleModel, resID); err != nil {

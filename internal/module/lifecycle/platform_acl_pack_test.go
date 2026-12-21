@@ -34,8 +34,13 @@ func TestLoadPlatformAclPack_authModuleValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load auth pack: %v", err)
 	}
-	if len(pack.Roles) == 0 || len(pack.Fields) == 0 || len(pack.Methods) == 0 {
+	if len(pack.Roles) == 0 || len(pack.Records) == 0 || len(pack.Fields) == 0 || len(pack.Methods) == 0 {
 		t.Fatalf("auth pack is empty: %+v", pack)
+	}
+	for _, grant := range pack.Records {
+		if grant.Role == "sys_admin" {
+			t.Fatal("sys.admin platform record grants belong to the global bootstrap pack")
+		}
 	}
 	for _, grant := range pack.Fields {
 		if grant.Role == "sys_admin" {
@@ -69,6 +74,9 @@ func TestPlatformAclPack_isPlatformAclXmlName(t *testing.T) {
 			{XmlID: "auth.role_base_user", Key: "base_user"},
 			{XmlID: "auth.role_sys_admin", Key: "sys_admin"},
 		},
+	}
+	if !pack.isPlatformAclXmlName("rrr_base_user_property_definition_read") {
+		t.Fatal("expected platform record xml name")
 	}
 	if !pack.isPlatformAclXmlName("rfr_base_user_field_default_read") {
 		t.Fatal("expected platform field xml name")

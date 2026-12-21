@@ -247,71 +247,18 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_app_read",
+      "name": "rrr_base_user_base_company_read",
+      "comment": "auth owns this base.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
           "ref": "auth.role_base_user"
         },
         "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "auth"
-          }
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "base.Company"
         },
-        "MetaModelId": null,
-        "Condition": {
-          "And": []
-        },
-        "PermRead": true,
-        "PermWrite": false,
-        "PermCreate": false,
-        "PermDelete": false
-      }
-    },
-    {
-      "name": "rrr_base_user_base_app_read",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "base"
-          }
-        },
-        "MetaModelId": null,
-        "Condition": {
-          "And": []
-        },
-        "PermRead": true,
-        "PermWrite": false,
-        "PermCreate": false,
-        "PermDelete": false
-      }
-    },
-    {
-      "name": "rrr_base_user_meta_app_read",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "meta"
-          }
-        },
-        "MetaModelId": null,
         "Condition": {
           "And": []
         },
@@ -403,60 +350,17 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_app_read",
+      "name": "rfr_base_user_base_company_read",
+      "comment": "auth owns this base.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
           "ref": "auth.role_base_user"
         },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "auth"
-          }
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "base.Company"
         },
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "Op": "read",
-        "Allow": true
-      }
-    },
-    {
-      "name": "rfr_base_user_base_app_read",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "base"
-          }
-        },
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "Op": "read",
-        "Allow": true
-      }
-    },
-    {
-      "name": "rfr_base_user_meta_app_read",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "meta"
-          }
-        },
-        "MetaModelId": null,
         "MetaFieldId": null,
         "Op": "read",
         "Allow": true

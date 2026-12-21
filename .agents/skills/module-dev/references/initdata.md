@@ -20,7 +20,8 @@ adding or moving records in `modules/**/data/**/*.json` or
    `modules/auth/data`. Core catalogs the per-app platform model names;
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
    (`role × model × action × Allow`) for `base.user` on `FieldDefault` /
-   `PropertyDefinition`. That pack is **not** listed in `choysum.data`.
+   `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search/Browse/Count,
+   field read, and model-level record read). That pack is **not** listed in `choysum.data`.
    `sys.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
    per-host platform rows. After `applyInitdata` in the install/upgrade commit,
    Go expands the pack onto each host application through the existing

@@ -99,7 +99,15 @@ test('base.user CheckMethodAccess allows SearchByRecord/Post and denies bare Sea
         CompanyId: companyId,
         ServiceFullName: '/message.Message/Browse',
       });
-      return { searchByRecord, post, search, browse };
+      const followerSearch = await User.CheckMethodAccess({
+        CompanyId: companyId,
+        ServiceFullName: '/message.Follower/Search',
+      });
+      const channelBrowse = await User.CheckMethodAccess({
+        CompanyId: companyId,
+        ServiceFullName: '/message.Channel/Browse',
+      });
+      return { searchByRecord, post, search, browse, followerSearch, channelBrowse };
     },
     { merge: false }
   );
@@ -108,4 +116,6 @@ test('base.user CheckMethodAccess allows SearchByRecord/Post and denies bare Sea
   expect(out.post?.allowed).toBe(true);
   expect(out.search?.allowed).toBe(false);
   expect(out.browse?.allowed).toBe(false);
+  expect(out.followerSearch?.allowed).toBe(false);
+  expect(out.channelBrowse?.allowed).toBe(true);
 });

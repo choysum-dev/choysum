@@ -171,10 +171,11 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
   const expected: Array<{ module: string; name: string; model: string }> = [
     { module: 'base', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
     { module: 'base', name: 'rfr_base_user_field_default_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rfr_base_user_field_default_write', model: 'RoleFieldRule' },
     { module: 'base', name: 'rma_base_user_property_definition_search', model: 'RoleMethodAccess' },
     { module: 'base', name: 'rfr_base_user_property_definition_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rrr_base_user_property_definition_read', model: 'RoleRecordRule' },
     { module: 'auth', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
+    { module: 'auth', name: 'rrr_base_user_property_definition_read', model: 'RoleRecordRule' },
   ];
   const absentSysAdmin: Array<{ module: string; name: string }> = [
     { module: 'base', name: 'rma_sys_admin_field_default_search' },
@@ -183,6 +184,8 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
     { module: 'base', name: 'rfr_sys_admin_app_setting_read' },
     { module: 'base', name: 'rma_sys_admin_property_definition_search' },
     { module: 'base', name: 'rfr_sys_admin_property_definition_read' },
+    { module: 'base', name: 'rma_base_user_field_default_set' },
+    { module: 'base', name: 'rfr_base_user_field_default_write' },
   ];
   await withPermissionGraphBypass(async () => {
     for (const { module, name, model } of expected) {
@@ -214,7 +217,7 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
   });
 });
 
-test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Delete', async () => {
+test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Set and Delete', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -240,19 +243,24 @@ test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Delet
         CompanyId: admin.companyId,
         ServiceFullName: '/base.FieldDefault/Get',
       });
+      const denySet = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.FieldDefault/Set',
+      });
       const denyDelete = await User.CheckMethodAccess({
         CompanyId: admin.companyId,
         ServiceFullName: '/base.FieldDefault/Delete',
       });
-      return { allowGet, denyDelete };
+      return { allowGet, denySet, denyDelete };
     },
     { merge: false }
   );
   expect(out.allowGet?.allowed).toBe(true);
+  expect(out.denySet?.allowed).toBe(false);
   expect(out.denyDelete?.allowed).toBe(false);
 });
 
-test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app packs', async () => {
+test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user lookup packs', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
@@ -345,7 +353,7 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
           } as any,
           { fields: ['Id'], limit: 1 } as any
         );
-        expect((rr || []).length > 0).toBe(true);
+        expect((rr || []).length).toBe(0);
 
         const fr = await RoleFieldRule.Search(
           {
@@ -360,8 +368,71 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user app
           } as any,
           { fields: ['Id'], limit: 1 } as any
         );
-        expect((fr || []).length > 0).toBe(true);
+        expect((fr || []).length).toBe(0);
       }
+
+      const companyModelId = await metaModelId('base', 'Company');
+      expect(Boolean(companyModelId)).toBe(true);
+      const companyRr = await RoleRecordRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['Kind', '=', 'grant'],
+            ['MetaModelId', '=', companyModelId],
+            ['PermRead', '=', true],
+            ['PermWrite', '=', false],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((companyRr || []).length > 0).toBe(true);
+      const companyFr = await RoleFieldRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['MetaModelId', '=', companyModelId],
+            ['MetaFieldId', 'is', null],
+            ['Op', '=', 'read'],
+            ['Allow', '=', true],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((companyFr || []).length > 0).toBe(true);
+
+      const propertyModelId = await metaModelId('base', 'PropertyDefinition');
+      expect(Boolean(propertyModelId)).toBe(true);
+      const propertyRr = await RoleRecordRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['Kind', '=', 'grant'],
+            ['MetaModelId', '=', propertyModelId],
+            ['PermRead', '=', true],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((propertyRr || []).length > 0).toBe(true);
+
+      const userModelId = await metaModelId('auth', 'User');
+      expect(Boolean(userModelId)).toBe(true);
+      const userRr = await RoleRecordRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['Kind', '=', 'grant'],
+            ['MetaModelId', '=', userModelId],
+            ['PermRead', '=', true],
+            ['PermWrite', '=', true],
+          ],
+        } as any,
+        { fields: ['Id', 'Condition'], limit: 1 } as any
+      );
+      expect((userRr || []).length > 0).toBe(true);
+      const userCond = JSON.stringify((userRr as any)?.[0]?.Condition ?? '');
+      expect(userCond.includes('$userId')).toBe(true);
+      expect(userCond.includes('Id')).toBe(true);
 
       // Token/Session self-service grants must be owner-scoped (not TRUE).
       for (const modelName of ['Token', 'Session']) {
@@ -616,4 +687,107 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
   expect(String((out.rr as any)?.reason || '')).toContain('no_grant');
   expect(((out.fr as any)?.denyReadFields || []).includes('Name')).toBe(true);
   expect(String((out.fr as any)?.reason || '')).toContain('deny_by_default');
+});
+
+test('gift pack: base.user can Browse self and cannot Browse another user', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const selfId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const otherId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: selfId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+        await UserRole.Create(
+          { UserId: { Id: otherId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(selfId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const self = await User.Browse(selfId, ['Id', 'Username'] as any);
+      let otherFailed = false;
+      try {
+        await User.Browse(otherId, ['Id', 'Username'] as any);
+      } catch {
+        otherFailed = true;
+      }
+      const browse = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/Browse',
+      });
+      const permissionState = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/GetPermissionState',
+      });
+      const switchCompany = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/SwitchCompanyScope',
+      });
+      const changePassword = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/ChangePassword',
+      });
+      return { self, otherFailed, browse, permissionState, switchCompany, changePassword, selfId };
+    },
+    { merge: false }
+  );
+
+  expect(String((out.self as any)?.Id || '')).toBe(out.selfId);
+  expect(out.otherFailed).toBe(true);
+  expect(out.browse?.allowed).toBe(true);
+  expect(out.permissionState?.allowed).toBe(true);
+  expect(out.switchCompany?.allowed).toBe(true);
+  expect(out.changePassword?.allowed).toBe(true);
+});
+
+test('gift pack: base.user can read PropertyDefinition rows and cannot Search Role or MetaModel', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const propertyRr = await User.GetRecordRuleCondition({ Model: 'base.PropertyDefinition', Op: 'read' });
+      const propertyFr = await User.GetFieldRuleSpec('base.PropertyDefinition');
+      const propertySearch = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.PropertyDefinition/Search',
+      });
+      const roleSearch = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.Role/Search',
+      });
+      const metaModelSearch = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/meta.MetaModel/Search',
+      });
+      return { propertyRr, propertyFr, propertySearch, roleSearch, metaModelSearch };
+    },
+    { merge: false }
+  );
+
+  expect(String((out.propertyRr as any)?.kind || '')).not.toBe('false');
+  expect(((out.propertyFr as any)?.denyReadFields || []).includes('TargetModel')).toBe(false);
+  expect(out.propertySearch?.allowed).toBe(true);
+  expect(out.roleSearch?.allowed).toBe(false);
+  expect(out.metaModelSearch?.allowed).toBe(false);
 });

@@ -3,13 +3,15 @@
     { "xmlId": "auth.role_base_user", "key": "base_user" },
     { "xmlId": "auth.role_sys_admin", "key": "sys_admin" }
   ],
+  "records": [
+    { "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }
+  ],
   "fields": [
     { "role": "base_user", "model": "FieldDefault", "op": "read", "allow": true },
-    { "role": "base_user", "model": "FieldDefault", "op": "write", "allow": true },
     { "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }
   ],
   "methods": [
-    { "role": "base_user", "model": "FieldDefault", "methods": ["Get", "Set"], "allow": true },
+    { "role": "base_user", "model": "FieldDefault", "methods": ["Get"], "allow": true },
     { "role": "base_user", "model": "PropertyDefinition", "methods": ["Search", "Browse", "Count"], "allow": true }
   ]
 }
