@@ -38,12 +38,19 @@ test('sandbox resource wiring: each record route declares expected actions', () 
   }
 });
 
-test('sandbox resource wiring: tag create/detail routes declare expected actions', () => {
+test('sandbox resource wiring: tag list/create/detail routes declare expected actions', () => {
   const byName = Object.fromEntries(sandboxRoutes.map(route => [String(route.name), route]));
 
-  for (const name of ['SandboxTagCreate', 'SandboxTagDetail']) {
+  for (const name of ['SandboxTagList', 'SandboxTagCreate', 'SandboxTagDetail']) {
     expect(getRouteActionsFromMeta(byName[name]?.meta as any)).toEqual(tagActions);
   }
+  expect(byName.SandboxTagList?.path).toBe('sandbox/tags');
+  expect(byName.SandboxTagList?.meta).toMatchObject({
+    viewKind: 'list',
+    defaultGroups: [],
+    pageKind: 'collection',
+    model: 'sandbox.SandboxTag',
+  });
   expect(byName.SandboxTagCreate?.path).toBe('sandbox/tags/new');
   expect(byName.SandboxTagDetail?.path).toBe('sandbox/tags/:id');
 });

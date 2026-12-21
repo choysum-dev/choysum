@@ -15,8 +15,8 @@ Requires a built `choysum` binary (see root `AGENTS.md`). From the repo root:
 ./choysum run --config config.yaml
 ```
 
-Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`). Log in as `admin`
-(sys.admin global ACL covers the sandbox models).
+Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`) or **Sandbox → Tags**
+(`/sandbox/tags`). Log in as `admin` (sys.admin global ACL covers the sandbox models).
 
 Bootstrap seed (always applied on install, not gated by `--with-demo`):
 

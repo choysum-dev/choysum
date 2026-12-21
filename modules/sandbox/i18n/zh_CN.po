@@ -421,27 +421,42 @@ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Sandbox action dialog"
 msgstr "Sandbox 操作对话框"
 
-#: web/menu/menus.ts:46
+#: web/menu/menus.ts:45
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:28
+#: web/menu/menus.ts:62
+msgctxt "web/menu/menus"
+msgid "Field Kitchen Sink"
+msgstr "字段试验场"
+
+#: web/menu/menus.ts:27
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:40
+#: web/menu/menus.ts:39
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:22
+#: web/menu/menus.ts:55
+msgctxt "web/menu/menus"
+msgid "Sandbox"
+msgstr "沙箱"
+
+#: web/menu/menus.ts:21
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr "设置"
 
-#: web/menu/menus.ts:34
+#: web/menu/menus.ts:68
+msgctxt "web/menu/menus"
+msgid "Tags"
+msgstr "标签"
+
+#: web/menu/menus.ts:33
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -546,42 +561,47 @@ msgctxt "web/pages/SandboxSettings"
 msgid "Turn sandbox demo mode on or off."
 msgstr "打开或关闭沙箱演示模式。"
 
-#: web/route/routes.ts:166
+#: web/pages/SandboxTagList.vue:12
+msgctxt "web/pages/SandboxTagList"
+msgid "Tags"
+msgstr "标签"
+
+#: web/route/routes.ts:195
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:86
+#: web/route/routes.ts:89
 msgctxt "web/route/routes"
 msgid "New Sandbox Record"
 msgstr "新建沙箱记录"
 
-#: web/route/routes.ts:118
+#: web/route/routes.ts:145
 msgctxt "web/route/routes"
 msgid "New Sandbox Tag"
 msgstr "新建沙箱标签"
 
-#: web/route/routes.ts:175
+#: web/route/routes.ts:204
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:186
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:65
 msgctxt "web/route/routes"
 msgid "Sandbox Record Chart"
 msgstr "沙箱记录图表"
 
-#: web/route/routes.ts:102
+#: web/route/routes.ts:106
 msgctxt "web/route/routes"
 msgid "Sandbox Record Detail"
 msgstr "沙箱记录详情"
 
-#: web/route/routes.ts:41
+#: web/route/routes.ts:42
 msgctxt "web/route/routes"
 msgid "Sandbox Record Kanban"
 msgstr "沙箱记录看板"
@@ -591,17 +611,22 @@ msgctxt "web/route/routes"
 msgid "Sandbox Record List"
 msgstr "沙箱记录列表"
 
-#: web/route/routes.ts:133
+#: web/route/routes.ts:161
 msgctxt "web/route/routes"
 msgid "Sandbox Tag Detail"
 msgstr "沙箱标签详情"
 
-#: web/route/routes.ts:191
+#: web/route/routes.ts:123
+msgctxt "web/route/routes"
+msgid "Sandbox Tag List"
+msgstr "沙箱标签列表"
+
+#: web/route/routes.ts:220
 msgctxt "web/route/routes"
 msgid "Settings: sandbox"
 msgstr "设置：sandbox"
 
-#: web/route/routes.ts:148
+#: web/route/routes.ts:177
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"

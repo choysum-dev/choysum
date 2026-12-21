@@ -118,6 +118,28 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxRecord',},
   }),
+  defineRoute('sandbox.route.tag_list', {
+    sequence: 55,
+    title: _lt('Sandbox Tag List'),
+    path: 'sandbox/tags',
+    name: 'SandboxTagList',
+    component: () => import('../pages/SandboxTagList.vue'),
+    actions: [
+      'sandbox.action.sandbox_tag_create',
+      'sandbox.action.sandbox_tag_edit',
+      'sandbox.action.sandbox_tag_delete',
+      'sandbox.action.sandbox_tag_restore',
+      'sandbox.action.sandbox_tag_copy',
+    ],
+    defaultRoles: ['sys.admin'],
+    meta: {
+      requiresAuth: true,
+      viewKind: 'list',
+      defaultGroups: [],
+      pageKind: 'collection',
+      model: 'sandbox.SandboxTag',
+    },
+  }),
   defineRoute('sandbox.route.tag_create', {
     sequence: 60,
     title: _lt('New Sandbox Tag'),

@@ -427,27 +427,42 @@ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Sandbox action dialog"
 msgstr ""
 
-#: web/menu/menus.ts:46
+#: web/menu/menus.ts:45
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:28
+#: web/menu/menus.ts:62
+msgctxt "web/menu/menus"
+msgid "Field Kitchen Sink"
+msgstr ""
+
+#: web/menu/menus.ts:27
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:40
+#: web/menu/menus.ts:39
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:22
+#: web/menu/menus.ts:55
+msgctxt "web/menu/menus"
+msgid "Sandbox"
+msgstr ""
+
+#: web/menu/menus.ts:21
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr ""
 
-#: web/menu/menus.ts:34
+#: web/menu/menus.ts:68
+msgctxt "web/menu/menus"
+msgid "Tags"
+msgstr ""
+
+#: web/menu/menus.ts:33
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -552,42 +567,47 @@ msgctxt "web/pages/SandboxSettings"
 msgid "Turn sandbox demo mode on or off."
 msgstr ""
 
-#: web/route/routes.ts:166
+#: web/pages/SandboxTagList.vue:12
+msgctxt "web/pages/SandboxTagList"
+msgid "Tags"
+msgstr ""
+
+#: web/route/routes.ts:195
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:86
+#: web/route/routes.ts:89
 msgctxt "web/route/routes"
 msgid "New Sandbox Record"
 msgstr ""
 
-#: web/route/routes.ts:118
+#: web/route/routes.ts:145
 msgctxt "web/route/routes"
 msgid "New Sandbox Tag"
 msgstr ""
 
-#: web/route/routes.ts:175
+#: web/route/routes.ts:204
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:186
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:65
 msgctxt "web/route/routes"
 msgid "Sandbox Record Chart"
 msgstr ""
 
-#: web/route/routes.ts:102
+#: web/route/routes.ts:106
 msgctxt "web/route/routes"
 msgid "Sandbox Record Detail"
 msgstr ""
 
-#: web/route/routes.ts:41
+#: web/route/routes.ts:42
 msgctxt "web/route/routes"
 msgid "Sandbox Record Kanban"
 msgstr ""
@@ -597,17 +617,22 @@ msgctxt "web/route/routes"
 msgid "Sandbox Record List"
 msgstr ""
 
-#: web/route/routes.ts:133
+#: web/route/routes.ts:161
 msgctxt "web/route/routes"
 msgid "Sandbox Tag Detail"
 msgstr ""
 
-#: web/route/routes.ts:191
+#: web/route/routes.ts:123
+msgctxt "web/route/routes"
+msgid "Sandbox Tag List"
+msgstr ""
+
+#: web/route/routes.ts:220
 msgctxt "web/route/routes"
 msgid "Settings: sandbox"
 msgstr ""
 
-#: web/route/routes.ts:148
+#: web/route/routes.ts:177
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
