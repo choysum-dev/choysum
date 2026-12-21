@@ -13,8 +13,11 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
   const orig = (RoleMethodAccess as any).Search;
 
   try {
-    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_deny', Allow: false }, { Id: 'ma_allow', Allow: true }];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    (RoleMethodAccess as any).Search = async () => [
+      { Id: 'ma_deny', RoleId: 'role_1', MetaModelId: 'm1', Allow: false },
+      { Id: 'ma_allow', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+    ];
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: true,
       allowed: false,
       hitRuleIds: ['ma_deny'],
@@ -23,11 +26,11 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
 
     // Allow rows before deny must not leak into deny diagnostics.
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_allow_first', Allow: true },
-      { Id: 'ma_deny_wins', Allow: false },
-      { Id: 'ma_allow_after', Allow: true },
+      { Id: 'ma_allow_first', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+      { Id: 'ma_deny_wins', RoleId: 'role_1', MetaModelId: 'm1', Allow: false },
+      { Id: 'ma_allow_after', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
     ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: true,
       allowed: false,
       hitRuleIds: ['ma_deny_wins'],
@@ -35,20 +38,23 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
     });
 
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_2', Allow: true },
-      { Id: '', Allow: true },
-      { Id: 'ma_1', Allow: true },
-      { Id: 'ma_malformed', Allow: 'other' },
+      { Id: 'ma_2', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+      { Id: '', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+      { Id: 'ma_1', RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+      { Id: 'ma_malformed', RoleId: 'role_1', MetaModelId: 'm1', Allow: 'other' },
     ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: true,
       allowed: false,
       hitRuleIds: ['ma_malformed'],
       reason: 'method_access_deny',
     });
 
-    (RoleMethodAccess as any).Search = async () => [{ Id: null, Allow: true }, { Allow: false }];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    (RoleMethodAccess as any).Search = async () => [
+      { Id: null, RoleId: 'role_1', MetaModelId: 'm1', Allow: true },
+      { RoleId: 'role_1', MetaModelId: 'm1', Allow: false },
+    ];
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: true,
       allowed: false,
       hitRuleIds: [],
@@ -56,7 +62,7 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
     });
 
     (RoleMethodAccess as any).Search = async () => [];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: false,
       allowed: false,
       hitRuleIds: [],
@@ -64,7 +70,7 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
     });
 
     (RoleMethodAccess as any).Search = async () => null;
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: false,
       allowed: false,
       hitRuleIds: [],
@@ -73,18 +79,18 @@ test('evaluateRoleMethodAccess returns deny allow and empty diagnostics with hit
 
     // UI-Option-A: Source=ui rows are ignored by the manual ACL evaluator.
     (RoleMethodAccess as any).Search = async () => [
-      { Id: 'ma_ui_only', Allow: true, Source: 'ui' },
-      { Id: 'ma_manual', Allow: true, Source: 'manual' },
+      { Id: 'ma_ui_only', RoleId: 'role_1', MetaModelId: 'm1', Allow: true, Source: 'ui' },
+      { Id: 'ma_manual', RoleId: 'role_1', MetaModelId: 'm1', Allow: true, Source: 'manual' },
     ];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: false,
       allowed: true,
       hitRuleIds: ['ma_manual'],
       reason: 'method_access_allow',
     });
 
-    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_ui_deny', Allow: false, Source: 'ui' }];
-    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any])).toEqual({
+    (RoleMethodAccess as any).Search = async () => [{ Id: 'ma_ui_deny', RoleId: 'role_1', MetaModelId: 'm1', Allow: false, Source: 'ui' }];
+    expect(await evaluateRoleMethodAccess(['role_1'], [[['MetaModelId', '=', 'm1']] as any], { irServiceId: '', modelId: 'm1', irApplicationId: '' })).toEqual({
       denied: false,
       allowed: false,
       hitRuleIds: [],
@@ -108,8 +114,8 @@ test('evaluateUiDerivedMethodDecision returns reason and hitRuleIds', async () =
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: null, MetaUiResourceId: null, Allow: true },
-    { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-ALLOW', Allow: true },
+    { RoleId: 'ROLE-E5-ALLOW', MetaApplicationId: null, MetaUiResourceId: null, Allow: true },
+    { RoleId: 'ROLE-E5-ALLOW', MetaApplicationId: null, MetaUiResourceId: 'RES-E5-ALLOW', Allow: true },
   ];
   (MetaUiResource as any).Search = async () => [
     {

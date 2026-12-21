@@ -344,7 +344,7 @@ test('evaluateUiDerivedMethodDecision covers empty inputs and empty requires', a
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: null, MetaUiResourceId: null, Allow: false }, // global deny
+    { RoleId: 'ROLE-E5-EMPTY', MetaApplicationId: null, MetaUiResourceId: null, Allow: false }, // global deny
   ];
   (MetaUiResource as any).Search = async () => [
     { Id: 'RES-EMPTY', Name: 'empty', Requires: [] }, // skipped
@@ -386,7 +386,7 @@ test('evaluateUiDerivedMethodDecision covers Id allow and no-match resources', a
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   // Search rows use PascalCase Id (production ClientModel shape).
-  (RoleUiResource as any).Search = async () => [{ MetaApplicationId: null, MetaUiResourceId: 'res-1', Allow: true }];
+  (RoleUiResource as any).Search = async () => [{ RoleId: 'ROLE-E5-ID', MetaApplicationId: null, MetaUiResourceId: 'res-1', Allow: true }];
   (MetaUiResource as any).Search = async () => [{ Id: 'res-1', Name: 'lower', Requires: ['rpc:/auth.User/browse'] }];
   try {
     const allowed = await evaluateUiDerivedMethodDecision(['ROLE-E5-ID'], 'auth.User', 'browse');
@@ -403,7 +403,7 @@ test('evaluateUiDerivedMethodDecision covers Id allow and no-match resources', a
 
   // Resources exist but none match the requested method => final ui_no_match.
   resetRequestContext();
-  (RoleUiResource as any).Search = async () => [{ MetaApplicationId: null, MetaUiResourceId: 'RES-OTHER', Allow: true }];
+  (RoleUiResource as any).Search = async () => [{ RoleId: 'ROLE-E5-OTHER', MetaApplicationId: null, MetaUiResourceId: 'RES-OTHER', Allow: true }];
   (MetaUiResource as any).Search = async () => [
     { Id: 'RES-OTHER', Name: 'other', Requires: ['rpc:/auth.User/create'] },
   ];

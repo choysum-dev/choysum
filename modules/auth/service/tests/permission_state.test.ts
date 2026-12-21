@@ -571,7 +571,7 @@ test('PermissionState: application wildcard allow emits service wildcard', async
   expect(Array.isArray(routes)).toBe(true);
 });
 
-test('PermissionState: global wildcard deny suppresses allow output (deny-wins UX)', async () => {
+test('PermissionState: same-role global Method deny yields to narrower app allow', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -591,7 +591,7 @@ test('PermissionState: global wildcard deny suppresses allow output (deny-wins U
         ['Id'] as any
       );
 
-      // add a narrower allow; should not surface in output for a denied service
+      // narrower app allow overrides the broader global deny inside the same pack
       const metaAppId = await resolveApplicationId('meta');
       await RoleMethodAccess.Create(
         { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: metaAppId, Allow: true } as any,
@@ -600,7 +600,13 @@ test('PermissionState: global wildcard deny suppresses allow output (deny-wins U
 
       disableAllowlist();
       const ps = await User.GetPermissionState();
-      return { ps };
+      const metaModelId = await resolveModelId('meta', 'MetaModel');
+      const browse = await resolveService(metaModelId, 'browse');
+      const metaBrowse = await User.CheckMethodAccess({
+        CompanyId: c1.Id,
+        ServiceFullName: `/meta.MetaModel/${browse.name}`,
+      });
+      return { ps, metaBrowse };
     },
     { merge: false }
   );
@@ -610,6 +616,7 @@ test('PermissionState: global wildcard deny suppresses allow output (deny-wins U
 
   expect(Array.isArray(routes)).toBe(true);
   expect(Array.isArray(menus)).toBe(true);
+  expect(out.metaBrowse?.allowed).toBe(true);
 });
 
 test('permStateVersion bumps when related tables updated', async () => {
@@ -1523,4 +1530,168 @@ test('PermissionState: global role ui grants appear under specific company scope
   // Specific company scope must also inherit the global grant via '*' fallback.
   const companyUi = out.ps.byCompany[c1.Id]?.ui ?? {};
   expect((companyUi.routes ?? []).includes('auth.route.star_fallback_route')).toBe(true);
+});
+
+test('PermissionState: cross-role UI deny does not hide a menu another role allows', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+
+      const roleDeny = await createRole('ROLE_UI_DENY_MENU');
+      const roleAllow = await createRole('ROLE_UI_ALLOW_MENU');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: roleDeny.id } as any, GrantCompanyId: null as any } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: roleAllow.id } as any, GrantCompanyId: null as any } as any,
+        ['Id'] as any
+      );
+
+      await createUiResource({
+        resourceId: 'auth.menu.pack_union_menu',
+        type: 'MENU',
+        requires: ['rpc:/auth.User/DefinitelyMissingMethod'],
+      });
+      await createRoleUiResourceGrant({ roleId: roleDeny.id, resourceId: 'auth.menu.pack_union_menu', Allow: false });
+      await createRoleUiResourceGrant({ roleId: roleAllow.id, resourceId: 'auth.menu.pack_union_menu', Allow: true });
+
+      disableAllowlist();
+      const ps = await User.GetPermissionState();
+      return { ps };
+    },
+    { merge: false }
+  );
+
+  const globalUi = out.ps.byCompany['*']?.ui ?? {};
+  expect((globalUi.menus ?? []).includes('auth.menu.pack_union_menu')).toBe(true);
+});
+
+test('PermissionState: empty UI pack cannot light a menu another role UI-denies', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+
+      const roleEmpty = await createRole('ROLE_EMPTY_UI_DENY_SEARCH');
+      const roleMenuDeny = await createRole('ROLE_MENU_DENY_ALLOW_SEARCH');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: roleEmpty.id } as any, GrantCompanyId: null as any } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: roleMenuDeny.id } as any, GrantCompanyId: null as any } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const search = await resolveService(userModelId, 'search');
+      const requireKey = `rpc:/auth.User/${search.name}`;
+
+      await createUiResource({
+        resourceId: 'auth.menu.requires_leak_guard',
+        type: 'MENU',
+        requires: [requireKey],
+      });
+
+      await RoleMethodAccess.Create(
+        {
+          RoleId: { Id: roleEmpty.id } as any,
+          MetaServiceId: search.id,
+          MetaModelId: null,
+          MetaApplicationId: null,
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await createRoleUiResourceGrant({
+        roleId: roleMenuDeny.id,
+        resourceId: 'auth.menu.requires_leak_guard',
+        Allow: false,
+      });
+      await RoleMethodAccess.Create(
+        {
+          RoleId: { Id: roleMenuDeny.id } as any,
+          MetaServiceId: search.id,
+          MetaModelId: null,
+          MetaApplicationId: null,
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      const ps = await User.GetPermissionState();
+      const personSearch = await User.CheckMethodAccess({
+        CompanyId: c1.Id,
+        ServiceFullName: `/auth.User/${search.name}`,
+      });
+      return { ps, personSearch };
+    },
+    { merge: false }
+  );
+
+  expect(out.personSearch?.allowed).toBe(true);
+  const globalUi = out.ps.byCompany['*']?.ui ?? {};
+  expect((globalUi.menus ?? []).includes('auth.menu.requires_leak_guard')).toBe(false);
+});
+
+test('PermissionState: same-role global UI deny yields to resource allow', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+
+      const r = await createRole('ROLE_UI_GLOBAL_DENY_RES_ALLOW');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      const requireKey = `rpc:/auth.User/${browse.name}`;
+
+      await createUiResource({
+        resourceId: 'auth.route.global_deny_resource_allow',
+        type: 'ROUTE',
+        requires: [requireKey],
+      });
+      await createRoleUiGrant({ roleId: r.id, Allow: false });
+      await createRoleUiResourceGrant({
+        roleId: r.id,
+        resourceId: 'auth.route.global_deny_resource_allow',
+        Allow: true,
+      });
+
+      disableAllowlist();
+      const ps = await User.GetPermissionState();
+      const browseAccess = await User.CheckMethodAccess({
+        CompanyId: c1.Id,
+        ServiceFullName: `/auth.User/${browse.name}`,
+      });
+      return { ps, browseAccess };
+    },
+    { merge: false }
+  );
+
+  const globalUi = out.ps.byCompany['*']?.ui ?? {};
+  expect((globalUi.routes ?? []).includes('auth.route.global_deny_resource_allow')).toBe(true);
+  expect(out.browseAccess?.allowed).toBe(true);
 });

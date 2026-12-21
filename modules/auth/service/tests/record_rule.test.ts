@@ -1246,6 +1246,80 @@ test('RoleRecordRule: permission-only update must not rewrite scoped fields to g
   });
 });
 
+test('P2-2 record rule: stacked roles keep restrict AND after grant union', async () => {
+  resetRequestContext();
+
+  const c1 = { Id: uid('C1') };
+  setupAllowlistForFixtures();
+
+  const allowName = uid('csr_stack_allow');
+  const denyName = uid('csr_stack_deny');
+
+  const actorId = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const uid1 = await createUser(c1.Id);
+      setIdentity(uid1);
+
+      const roleRestrict = await createRole();
+      const roleOpen = await createRole();
+      await grantRoleGlobal(uid1, roleRestrict, c1.Id);
+      await grantRoleGlobal(uid1, roleOpen, c1.Id);
+      const modelId = await resolveModelId('auth', 'CompanyScopedResource');
+
+      for (const roleId of [roleRestrict, roleOpen]) {
+        await RoleRecordRule.Create(
+          {
+            RoleId: { Id: roleId } as any,
+            Kind: 'grant',
+            MetaModelId: modelId,
+            Condition: null as any,
+            PermRead: true,
+            PermWrite: false,
+            PermCreate: false,
+            PermDelete: false,
+          } as any,
+          ['Id'] as any
+        );
+      }
+
+      await RoleRecordRule.Create(
+        {
+          RoleId: { Id: roleRestrict } as any,
+          Kind: 'restrict',
+          MetaModelId: modelId,
+          Condition: { And: [['Name', '=', allowName]] } as any,
+          PermRead: true,
+          PermWrite: false,
+          PermCreate: false,
+          PermDelete: false,
+        } as any,
+        ['Id'] as any
+      );
+
+      await CompanyScopedResource.Create({ Name: allowName } as any, ['Id'] as any);
+      await CompanyScopedResource.Create({ Name: denyName } as any, ['Id'] as any);
+      return uid1;
+    },
+    { merge: false }
+  );
+
+  disableAllowlist();
+  setIdentity(actorId);
+
+  const names = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const rows = await CompanyScopedResource.Search([], { fields: ['Name'] as any });
+      return rows.map(r => String((r as any).Name || '')).filter(Boolean);
+    },
+    { merge: false }
+  );
+
+  expect(names.some(n => n === allowName)).toBe(true);
+  expect(names.some(n => n === denyName)).toBe(false);
+});
+
 test('RoleRecordRule Kind: create defaults to grant and accepts restrict', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();

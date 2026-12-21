@@ -176,7 +176,7 @@ msgstr ""
 
 #: service/models/role_method_access.ts:117
 msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Any matching deny overrides allow across scopes; default is deny."
+msgid "Deny hides the method for this role only. Another role can still allow it. Default is deny."
 msgstr ""
 
 #: service/models/role_method_access.ts:68
@@ -191,7 +191,7 @@ msgstr ""
 
 #: service/models/role_method_access.ts:103
 msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins."
+msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
 msgstr ""
 
 #: service/models/role_method_access.ts:133
@@ -301,7 +301,7 @@ msgstr ""
 
 #: service/models/role_ui_resource.ts:65
 msgctxt "auth.model.RoleUiResource.fields"
-msgid "Allow shows UI resources; deny hides them even if inherited."
+msgid "Allow shows UI resources for this role. Deny hides them for this role only; another role can still show them."
 msgstr ""
 
 #: service/models/role_ui_resource.ts:81

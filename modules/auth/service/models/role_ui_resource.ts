@@ -62,7 +62,7 @@ export default class RoleUiResource extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Allow', { scope: 'auth.model.RoleUiResource.fields' }),
-    help: _lt('Allow shows UI resources; deny hides them even if inherited.', {
+    help: _lt('Allow shows UI resources for this role. Deny hides them for this role only; another role can still show them.', {
       scope: 'auth.model.RoleUiResource.fields',
     }),
   })

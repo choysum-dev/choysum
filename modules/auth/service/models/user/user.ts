@@ -48,7 +48,7 @@ import {
   withTrustedPasswordHashForCreate,
 } from './_password_write_trust_context';
 import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
-import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
+import { evaluatePersonMethodAccess, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
@@ -97,7 +97,7 @@ import {
   type SwitchCompanyScopeReq,
 } from './_session_envelopes';
 import { buildChangedPasswordHash, normalizeChangePasswordInput } from './_change_password';
-import { buildAclAggregation } from './_permission_state_acl';
+import { loadPermissionStateMethodPacks } from './_permission_state_acl';
 import { buildUiPermissionProjection } from './_permission_state_ui';
 import { evaluateFieldRules } from './_field_rule_eval';
 import { evaluateRecordRuleCondition } from './_record_rule_eval';
@@ -1513,8 +1513,13 @@ export default class User extends MessageThreadModel {
         const authz = await this._getAuthzContext();
         const roleIds = authz.roleIds;
 
-        const acl = await buildAclAggregation(roleIds, authz.roleScopesById);
-        const byCompany = await buildUiPermissionProjection(roleIds, authz.roleScopesById, authz.enabledCompanyIds || [], acl);
+        const methodPacks = await loadPermissionStateMethodPacks(roleIds);
+        const byCompany = await buildUiPermissionProjection(
+          roleIds,
+          authz.roleScopesById,
+          authz.enabledCompanyIds || [],
+          methodPacks
+        );
         return { permStateVersion, byCompany };
       });
     } catch {
@@ -1554,7 +1559,7 @@ export default class User extends MessageThreadModel {
    * Check whether the user can call a gRPC service method under P1 ACL rules.
    *
    * Keep ACL evaluation centralized in auth so other modules do not query auth tables directly.
-   * This path is deny-by-default, deny-wins, and admin-aware.
+   * This path is deny-by-default: each role pack decides, then any pack allow opens the person.
    * Returns `{ allowed, reason, hitRuleIds }` so the Go guard / audit log can record the same
    * diagnostics vocabulary as RR/FR. Callers that only need a boolean should read `.allowed`.
    */
@@ -1613,30 +1618,10 @@ export default class User extends MessageThreadModel {
         const accessMeta = await resolveMethodAccessMeta(appName, modelName, methodName);
         if (!accessMeta) return deny('method_meta_not_found', []);
 
-        const accessResult = await evaluateRoleMethodAccess(roleIds, accessMeta.scopeOr);
-
-        if (accessResult.denied) {
-          const decision = deny(accessResult.reason, accessResult.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        if (accessResult.allowed) {
-          const decision = allow(accessResult.reason, accessResult.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        const uiDecision = await evaluateUiDerivedMethodDecision(roleIds, accessMeta.modelKey, accessMeta.methodLower);
-        if (uiDecision.denied) {
-          const decision = deny(uiDecision.reason, uiDecision.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        const decision = uiDecision.allowed
-          ? allow(uiDecision.reason, uiDecision.hitRuleIds)
-          : deny(uiDecision.reason, uiDecision.hitRuleIds);
+        const accessResult = await evaluatePersonMethodAccess(roleIds, accessMeta);
+        const decision = accessResult.allowed
+          ? allow(accessResult.reason, accessResult.hitRuleIds)
+          : deny(accessResult.reason, accessResult.hitRuleIds);
         if (state) state[cacheKey] = decision;
         return decision;
       });

@@ -13,6 +13,7 @@ import type MetaFieldModel from '@/meta/service/models/field';
 import type MetaModelModel from '@/meta/service/models/model';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { withPermissionGraphBypass } from './_authz_shared';
+import { groupRowsByRoleId } from './_pack_eval';
 import { MetadataStorage } from '@/core/service/api/metadata';
 
 const MetaApplication = createServiceByModel<typeof MetaApplicationModel>('meta.MetaApplication');
@@ -66,6 +67,7 @@ type FieldRuleDecision = {
 /** Projected RoleFieldRule.Search row used by field-rule evaluation. */
 type RoleFieldRuleEvalRow = {
   Id?: unknown;
+  RoleId?: unknown;
   MetaApplicationId?: unknown;
   MetaModelId?: unknown;
   MetaFieldId?: unknown;
@@ -79,6 +81,7 @@ type FieldRuleEvalMaterial = {
   fieldNames: string[];
   fieldNameById: Map<string, string>;
   fieldIdSet: Set<string>;
+  roleIds: string[];
   rules: RoleFieldRuleEvalRow[];
 };
 
@@ -162,11 +165,13 @@ function withSecretFieldDenials(result: FieldRuleEvalResult, modelFullName: stri
 }
 
 /**
- * Core FieldRule evaluation: resolve meta, load rules, partition by scope, and decide per-field.
+ * Core FieldRule evaluation: resolve meta, load rules, decide per role, then union.
  *
  * Deny-by-default: no matching allow ⇒ field enters deny lists.
- * More-specific scope wins; same-scope deny-wins; read-deny ⇒ write-deny.
- * `@Field({ secret: true })` columns stay denied for every role after rule evaluation.
+ * Pack-internal: more-specific scope wins; same-scope deny-wins; read-deny ⇒ write-deny.
+ * Person-level: any role allow on a field/dimension opens that field.
+ * If person read stays denied, write is forced deny.
+ * `@Field({ secret: true })` columns stay denied for every role after the union.
  *
  * Permission-graph reads (meta + RoleFieldRule) run under bypass — same need as
  * evaluateRecordRuleCondition wrapping RoleRecordRule.Search. In-memory partition
@@ -270,7 +275,7 @@ async function loadFieldRuleEvalMaterial(
       And: [['RoleId', 'in', input.roleIds], { Or: scopeOr }],
     }),
     {
-      fields: ['Id', 'MetaApplicationId', 'MetaModelId', 'MetaFieldId', 'Op', 'Allow'],
+      fields: ['Id', 'RoleId', 'MetaApplicationId', 'MetaModelId', 'MetaFieldId', 'Op', 'Allow'],
       limit: 5000,
     }
   )) as RoleFieldRuleEvalRow[] | null | undefined;
@@ -287,13 +292,17 @@ async function loadFieldRuleEvalMaterial(
       fieldNames,
       fieldNameById,
       fieldIdSet,
+      roleIds: input.roleIds,
       rules,
     },
   };
 }
 
-function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRuleEvalResult {
-  const { applicationId, modelId, fieldNames, fieldNameById, fieldIdSet, rules } = material;
+function decidePackFieldRules(
+  material: FieldRuleEvalMaterial,
+  rules: RoleFieldRuleEvalRow[]
+): { readAllow: Set<string>; writeAllow: Set<string>; hitRuleIds: string[] } {
+  const { applicationId, modelId, fieldNames, fieldNameById, fieldIdSet } = material;
 
   // Partition by scope
   const fieldRulesByFieldName = new Map<string, FieldRuleDecision[]>();
@@ -362,32 +371,51 @@ function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRul
     return 'deny';
   }
 
-  const denyReadFields: string[] = [];
-  const denyWriteFields: string[] = [];
+  const readAllow = new Set<string>();
+  const writeAllow = new Set<string>();
   for (const name of fieldNames) {
     const readDecision = decideEffective(name, 'read');
     let writeDecision = decideEffective(name, 'write');
     // read-deny ⇒ write-deny (cannot write what you cannot read).
     if (readDecision === 'deny') writeDecision = 'deny';
-    if (readDecision === 'deny') denyReadFields.push(name);
-    if (writeDecision === 'deny') denyWriteFields.push(name);
+    if (readDecision === 'allow') readAllow.add(name);
+    if (writeDecision === 'allow') writeAllow.add(name);
   }
-
-  denyReadFields.sort();
-  denyWriteFields.sort();
 
   const hitRuleIds = Array.from(
     new Set(
-      [
-        ...Array.from(fieldRulesByFieldName.values()).flat(),
-        ...modelRules,
-        ...appRules,
-        ...globalRules,
-      ]
+      [...Array.from(fieldRulesByFieldName.values()).flat(), ...modelRules, ...appRules, ...globalRules]
         .map(r => String(r.__rid ?? '').trim())
         .filter(Boolean)
     )
   ).sort();
 
-  return { denyReadFields, denyWriteFields, reason: 'ok', hitRuleIds };
+  return { readAllow, writeAllow, hitRuleIds };
+}
+
+function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRuleEvalResult {
+  const byRole = groupRowsByRoleId(material.rules, material.roleIds);
+  const readAllow = new Set<string>();
+  const writeAllow = new Set<string>();
+  const hit = new Set<string>();
+  for (const roleId of material.roleIds) {
+    const pack = decidePackFieldRules(material, byRole.get(roleId) || []);
+    for (const name of pack.readAllow) readAllow.add(name);
+    for (const name of pack.writeAllow) writeAllow.add(name);
+    for (const id of pack.hitRuleIds) hit.add(id);
+  }
+
+  const denyReadFields: string[] = [];
+  const denyWriteFields: string[] = [];
+  for (const name of material.fieldNames) {
+    const readDenied = !readAllow.has(name);
+    // Person read-deny ⇒ write-deny after the allow union.
+    const writeDenied = readDenied || !writeAllow.has(name);
+    if (readDenied) denyReadFields.push(name);
+    if (writeDenied) denyWriteFields.push(name);
+  }
+  denyReadFields.sort();
+  denyWriteFields.sort();
+
+  return { denyReadFields, denyWriteFields, reason: 'ok', hitRuleIds: Array.from(hit).sort() };
 }

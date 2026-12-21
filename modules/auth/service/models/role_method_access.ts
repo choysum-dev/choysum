@@ -100,7 +100,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
         OR (meta_service_id IS NULL AND meta_model_id IS NULL AND meta_application_id IS NULL)
       )`,
     string: _lt('Service', { scope: 'auth.model.RoleMethodAccess.fields' }),
-    help: _lt('Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins.', {
+    help: _lt('Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role.', {
       scope: 'auth.model.RoleMethodAccess.fields',
     }),
   })
@@ -114,7 +114,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     default: () => false,
     tracking: true,
     string: _lt('Allow', { scope: 'auth.model.RoleMethodAccess.fields' }),
-    help: _lt('Any matching deny overrides allow across scopes; default is deny.', {
+    help: _lt('Deny hides the method for this role only. Another role can still allow it. Default is deny.', {
       scope: 'auth.model.RoleMethodAccess.fields',
     }),
   })

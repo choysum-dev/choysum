@@ -73,7 +73,7 @@ model surface** ([model-and-imd](./model-and-imd.md),
 
 | Check | Ask |
 | --- | --- |
-| Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. |
+| Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. A role deny only constrains that pack; stacking another role cannot lock a person by adding a deny role. Person-wide blocks use restrict / secret / company gates. |
 | Soft delete pair | Soft-delete models exposed in UI seed Delete **and** Restore method access (and UI `*_delete` / `*_restore` action ids — [web-resources](./web-resources.md)). Pure `softDelete: false` joins skip Restore. |
 | Record rules ↔ company | RR / company domain filters align with the model’s `companyField` and nullable “empty = global” product rule. |
 | Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column. Mark hashes/secrets `@Field({ secret: true })` so interactive ORM denies them for every role; write those columns under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |

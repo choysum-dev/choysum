@@ -7,13 +7,16 @@ import Role from '@/auth/service/models/role';
 import UserRole from '@/auth/service/models/user_role';
 import RoleRecordRule from '@/auth/service/models/role_record_rule';
 import RoleFieldRule from '@/auth/service/models/role_field_rule';
+import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaModelDataModel from '@/meta/service/models/model_data';
+import type MetaServiceModel from '@/meta/service/models/service';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
 import { metaApplicationId, metaModelId } from './_meta_ids';
 
 const MetaModelData = createServiceByModel<typeof MetaModelDataModel>('meta.MetaModelData');
+const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -102,6 +105,13 @@ function setupAllowlistForFixtures(): void {
       'RoleFieldRule:read',
       'RoleFieldRule:write',
       'RoleFieldRule:create',
+
+      'auth.RoleMethodAccess:read',
+      'auth.RoleMethodAccess:write',
+      'auth.RoleMethodAccess:create',
+      'RoleMethodAccess:read',
+      'RoleMethodAccess:write',
+      'RoleMethodAccess:create',
 
       ...META_FIXTURE_RECORD_RULE_ALLOW,
     ],
@@ -469,6 +479,92 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
   expect(((out.frUser as any)?.denyWriteFields || []).includes('IsActive')).toBe(true);
   expect(((out.frUser as any)?.denyWriteFields || []).includes('CompanyId')).toBe(true);
   expect(((out.frUser as any)?.denyWriteFields || []).includes('CompanyIds')).toBe(true);
+});
+
+test('gift pack: stacking sys.admin with a deny role keeps admin Method/Field allow', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const adminRoleId = await withPermissionGraphBypass(async () => resolveRoleByCode('sys.admin'));
+      const denyRole = await withPermissionGraphBypass(async () => {
+        const created = await Role.Create(
+          {
+            Name: uid('deny_role'),
+            Code: uid('DENY'),
+            Description: 'stacked deny pack',
+            IsActive: true,
+            IsSystem: false,
+          } as any,
+          ['Id'] as any
+        );
+        return String((created as any)?.Id || '');
+      });
+      const browseName = await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: adminRoleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: denyRole } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+        const userModelId = await metaModelId('auth', 'User');
+        const browseRows = await MetaService.Search({ And: [['ModelId', '=', userModelId]] } as any, {
+          fields: ['Id', 'Name'],
+          limit: 5000,
+        } as any);
+        const browse = (browseRows || []).find(
+          (r: any) =>
+            String(r?.Name || '')
+              .trim()
+              .toLowerCase() === 'browse'
+        );
+        const browseId = String((browse as any)?.Id || '').trim();
+        const name = String((browse as any)?.Name || '').trim();
+        if (!browseId || !name) throw new Error('auth.User browse service not found');
+        await RoleMethodAccess.Create(
+          {
+            RoleId: { Id: denyRole } as any,
+            MetaServiceId: browseId,
+            MetaModelId: null,
+            MetaApplicationId: null,
+            Allow: false,
+          } as any,
+          ['Id'] as any
+        );
+        await RoleFieldRule.Create(
+          {
+            RoleId: { Id: denyRole } as any,
+            MetaModelId: userModelId,
+            MetaFieldId: null,
+            MetaApplicationId: null,
+            Op: 'read',
+            Allow: false,
+          } as any,
+          ['Id'] as any
+        );
+        return name;
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const method = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: `/auth.User/${browseName}`,
+      });
+      const fr = await User.GetFieldRuleSpec('auth.User');
+      return { method, fr };
+    },
+    { merge: false }
+  );
+
+  expect(out.method?.allowed).toBe(true);
+  expect(((out.fr as any)?.denyReadFields || []).includes('Username')).toBe(false);
+  expect(((out.fr as any)?.denyReadFields || []).includes('PasswordHash')).toBe(true);
 });
 
 test('PR-C-2 gift pack: role without packs remains deny-default empty', async () => {

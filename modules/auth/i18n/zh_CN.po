@@ -168,8 +168,8 @@ msgstr "允许"
 
 #: service/models/role_method_access.ts:117
 msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Any matching deny overrides allow across scopes; default is deny."
-msgstr "任一匹配的拒绝都会覆盖允许（跨作用域）；未设置时默认为拒绝。"
+msgid "Deny hides the method for this role only. Another role can still allow it. Default is deny."
+msgstr "拒绝只对本角色生效。其他角色仍可允许该方法。未设置时默认为拒绝。"
 
 #: service/models/role_method_access.ts:68
 msgctxt "auth.model.RoleMethodAccess.fields"
@@ -183,8 +183,8 @@ msgstr "显示名称"
 
 #: service/models/role_method_access.ts:103
 msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Leave all scopes empty for a global rule; matching scopes are OR-ed and any deny wins."
-msgstr "全部留空为全局规则；匹配的作用域按或运算，任一拒绝优先。"
+msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
+msgstr "全部留空为全局规则。同一角色内更具体的作用域覆盖更宽的作用域；拒绝只约束本角色。"
 
 #: service/models/role_method_access.ts:133
 msgctxt "auth.model.RoleMethodAccess.fields"
@@ -293,8 +293,8 @@ msgstr "允许"
 
 #: service/models/role_ui_resource.ts:65
 msgctxt "auth.model.RoleUiResource.fields"
-msgid "Allow shows UI resources; deny hides them even if inherited."
-msgstr "允许显示 UI 资源；即使资源来自继承，拒绝也会将其隐藏。"
+msgid "Allow shows UI resources for this role. Deny hides them for this role only; another role can still show them."
+msgstr "允许为本角色显示 UI 资源。拒绝只隐藏本角色；其他角色仍可显示。"
 
 #: service/models/role_ui_resource.ts:81
 msgctxt "auth.model.RoleUiResource.fields"

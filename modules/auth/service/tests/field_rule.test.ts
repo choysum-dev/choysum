@@ -1136,7 +1136,7 @@ test('P4 field rule wildcard: app deny-read can be overridden by model allow-rea
   expect(String((row as any).Id)).toBe(String(locationId));
 });
 
-test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', async () => {
+test('P4 field rule wildcard: same-scope across roles unions allow over deny (field exact)', async () => {
   resetRequestContext();
 
   const c1 = { Id: uid('C1') };
@@ -1155,7 +1155,7 @@ test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', as
       const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
       const nameFieldId = await resolveFieldId(locationModelId, 'Name');
 
-      // Same scope across roles, conflicting decisions -> deny wins.
+      // Same scope across roles, conflicting decisions -> person allow-union.
       await RoleFieldRule.Create(
         {
 
@@ -1199,7 +1199,87 @@ test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', as
     { merge: false }
   );
 
-  expect(Object.prototype.hasOwnProperty.call(row as any, 'Name')).toBe(false);
+  expect(Object.prototype.hasOwnProperty.call(row as any, 'Name')).toBe(true);
+});
+
+test('P4 field rule wildcard: same-role same-scope allow+deny still deny-wins', async () => {
+  resetRequestContext();
+  setReq({ depth: 0, fieldRuleMode: '' });
+
+  const c1 = { Id: uid('C1') };
+  const fixture = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const uid1 = await createUser(c1.Id);
+      setIdentity(uid1);
+      const roleId = await createRole();
+      await grantRoleGlobal(uid1, roleId, c1.Id);
+      const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
+      const nameFieldId = await resolveFieldId(locationModelId, 'Name');
+      await RoleFieldRule.Create(
+        {
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      let duplicateErr: unknown;
+      try {
+        await RoleFieldRule.Create(
+          {
+            RoleId: { Id: roleId } as any,
+            MetaModelId: locationModelId,
+            MetaFieldId: nameFieldId,
+            Op: 'read',
+            Allow: false,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (e) {
+        duplicateErr = e;
+      }
+      return { roleId, locationModelId, nameFieldId, duplicateErr };
+    },
+    { merge: false }
+  );
+
+  expect(String((fixture.duplicateErr as any)?.message || fixture.duplicateErr || '')).toMatch(/already exists/);
+
+  const origSearch = (RoleFieldRule as any).Search;
+  (RoleFieldRule as any).Search = async () => [
+    {
+      Id: 'fr_same_role_allow',
+      RoleId: fixture.roleId,
+      MetaApplicationId: null,
+      MetaModelId: fixture.locationModelId,
+      MetaFieldId: fixture.nameFieldId,
+      Op: 'read',
+      Allow: true,
+    },
+    {
+      Id: 'fr_same_role_deny',
+      RoleId: fixture.roleId,
+      MetaApplicationId: null,
+      MetaModelId: fixture.locationModelId,
+      MetaFieldId: fixture.nameFieldId,
+      Op: 'read',
+      Allow: false,
+    },
+  ];
+  try {
+    const out = await evaluateFieldRules({
+      appName: 'auth',
+      modelName: 'CompanyScopedResource',
+      modelFullName: 'auth.CompanyScopedResource',
+      roleIds: [fixture.roleId],
+    });
+    expect(out.denyReadFields.includes('Name')).toBe(true);
+  } finally {
+    (RoleFieldRule as any).Search = origSearch;
+  }
 });
 
 test('P4 field rule wildcard: write implies read (read=deny forces write=deny)', async () => {
