@@ -164,8 +164,8 @@ export async function permissionGuard(
 
   const ok = canRoute(resourceId, authStore.permissionState, ctx);
   if (!ok) {
-    // Default land uses resolveDefaultLandPath (menu DFS → Module Board). Denied
-    // board / business routes go to Error — no /home soft-land special case.
+    // Default land uses resolveDefaultLandPath (menu DFS → Home). Denied
+    // home / business routes go to Error.
     return {
       path: '/error/403',
       query: {

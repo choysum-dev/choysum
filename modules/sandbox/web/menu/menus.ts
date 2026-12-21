@@ -57,11 +57,13 @@ export const sandboxMenus: MenuItem[] = [
     sequence: 90,
     // Lab flask: field playground / kitchen-sink experiments (distinct from meta's Boxes).
     icon: FlaskConical,
+    defaultRoles: ['sys.admin'],
     children: [
       defineMenu('sandbox.menu.records', {
         title: sandboxRecordsMenuTitle,
         path: '/sandbox/records',
         sequence: 10,
+        defaultRoles: ['sys.admin'],
       }),
     ],
   }),

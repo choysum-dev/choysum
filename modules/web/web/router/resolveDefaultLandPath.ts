@@ -3,7 +3,10 @@
 
 import type { MenuItem } from '@/core/web/menu';
 
-/** Module Board fallback when no navigable menu leaf exists. */
+/** Authenticated home when no navigable menu leaf exists. */
+export const HOME_PATH = '/home';
+
+/** Module catalog path; land fallback uses HOME_PATH. */
 export const MODULE_BOARD_PATH = '/meta/modules';
 
 export type ResolveDefaultLandPathOptions = {
@@ -16,8 +19,8 @@ export type ResolveDefaultLandPathOptions = {
   menuLeafPaths?: readonly string[];
   /** Optional path filter (permission / reachability). */
   canNavigate?: (path: string) => boolean;
-  /** Override Module Board path (tests). */
-  moduleBoardPath?: string;
+  /** Override home fallback path (tests). */
+  homePath?: string;
 };
 
 function normalizeAppPath(raw: unknown): string | null {
@@ -89,15 +92,15 @@ function firstAllowedLeafPath(
 }
 
 /**
- * Default land path: first navigable menu leaf, else Module Board.
- * Callers that need permission filtering pass `canNavigate`. When the board
+ * Default land path: first navigable menu leaf, else Home.
+ * Callers that need permission filtering pass `canNavigate`. When Home
  * itself is not navigable, still return it so the permission guard can send
- * the user to the Error page (contract §6).
+ * the user to the Error page.
  */
 export function resolveDefaultLandPath(opts?: ResolveDefaultLandPathOptions): string {
-  const board = normalizeAppPath(opts?.moduleBoardPath) || MODULE_BOARD_PATH;
+  const home = normalizeAppPath(opts?.homePath) || HOME_PATH;
   const leaf = opts?.menus
     ? findFirstNavigableMenuPath(opts.menus, opts?.canNavigate)
     : firstAllowedLeafPath(opts?.menuLeafPaths ?? [], opts?.canNavigate);
-  return leaf || board;
+  return leaf || home;
 }

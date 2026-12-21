@@ -52,42 +52,50 @@ export const authMenus: MenuItem[] = [
   defineMenu('auth.menu.root', {
     title: _lt('Access Control'),
     sequence: 100,
+    defaultRoles: ['sys.admin'],
     icon: UserCog,
     children: [
       defineMenu('auth.menu.user_list', {
         title: _lt('Users'),
         path: '/auth/users',
         sequence: 10,
+        defaultRoles: ['sys.admin'],
       }),
       defineMenu('auth.menu.role_list', {
         title: _lt('Roles'),
         path: '/auth/roles',
         sequence: 30,
+        defaultRoles: ['sys.admin'],
       }),
       // Pathless folder: cross-role / everyone rule catalog.
       defineMenu('auth.menu.access_rules', {
         title: _lt('Access Rules'),
         sequence: 35,
+        defaultRoles: ['sys.admin'],
         children: [
           defineMenu('auth.menu.record_rule_list', {
             title: _lt('Records'),
             path: '/auth/record-rules',
             sequence: 10,
+            defaultRoles: ['sys.admin'],
           }),
           defineMenu('auth.menu.field_rule_list', {
             title: _lt('Fields'),
             path: '/auth/field-rules',
             sequence: 20,
+            defaultRoles: ['sys.admin'],
           }),
           defineMenu('auth.menu.method_access_list', {
             title: _lt('Methods'),
             path: '/auth/method-accesses',
             sequence: 30,
+            defaultRoles: ['sys.admin'],
           }),
           defineMenu('auth.menu.ui_resource_grant_list', {
             title: _lt('UI Resources'),
             path: '/auth/ui-resource-grants',
             sequence: 40,
+            defaultRoles: ['sys.admin'],
           }),
         ],
       }),
@@ -95,11 +103,13 @@ export const authMenus: MenuItem[] = [
         title: _lt('Login Sessions'),
         path: '/auth/sessions',
         sequence: 40,
+        defaultRoles: ['sys.admin'],
       }),
       defineMenu('auth.menu.token_list', {
         title: _lt('Access Tokens'),
         path: '/auth/tokens',
         sequence: 50,
+        defaultRoles: ['sys.admin'],
       }),
     ],
   }),

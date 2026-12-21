@@ -150,6 +150,12 @@ Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
 
 - Id `<module>.menu.<name>`; `path` points at an existing route; set `sequence`,
   `parentMenu`, `icon`, `defaultRoles` as needed.
+- **UI deny-default:** PermissionState lights a MENU/ROUTE/ACTION only when the
+  role pack has an explicit UI allow. `defaultRoles` is how install/upgrade
+  writes that allow. Empty `requires` does not open a resource.
+- **Admin surfaces:** access control, master data, Settings, partner, sandbox,
+  and module catalog declare `defaultRoles: ['sys.admin']`. Ordinary-user
+  entries such as Home declare `defaultRoles: ['base.user']`.
 - **Settings:** `parentMenu: 'web.menu.settings'` with
   `defaultRoles: ['sys.admin']`. Parameters / Translations may reuse platform
   list components (`appSettingListComponent` / `terminologyListComponent`) like

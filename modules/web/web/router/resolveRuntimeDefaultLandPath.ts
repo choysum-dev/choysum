@@ -5,7 +5,7 @@
  * Runtime wrapper around {@link resolveDefaultLandPath} for router redirects
  * and brand click. Reads the live menu tree when Pinia/menu injection is ready;
  * skips leaves whose matched route resource fails `canRoute` (menu grants and
- * route grants are separate buckets); falls back to Module Board when stores
+ * route grants are separate buckets); falls back to Home when stores
  * are unavailable (early boot / unit mounts).
  */
 import { inject, getCurrentInstance } from 'vue';
@@ -14,14 +14,14 @@ import { useAuthStore } from '@/auth/web/stores/auth';
 import { canRoute } from '@/auth/web/permission';
 import { MenuSymbol, getInstalledMenu, type MenuItem } from '@/core/web/menu';
 import { useMenuStore } from '../stores/menuStore';
-import { resolveDefaultLandPath, MODULE_BOARD_PATH } from './resolveDefaultLandPath';
+import { resolveDefaultLandPath, HOME_PATH } from './resolveDefaultLandPath';
 
 type LandRouter = { resolve: (to: string) => { meta?: unknown } };
 
 /**
  * Vue's `useRouter()` injects without throwing when there is no currentInstance
  * (sync Root/CatchAll redirect). A dangling `undefined.resolve` then fail-closes
- * every leaf and lands on Module Board.
+ * every leaf and lands on Home.
  */
 function resolveLandRouter(): LandRouter | undefined {
   try {
@@ -84,7 +84,7 @@ function buildRuntimeCanNavigate(): ((path: string) => boolean) | undefined {
         if (!resourceId) return true;
         return canRoute(resourceId, snapshot, ctx);
       } catch {
-        // Unverifiable path: skip so DFS can fall through to the next leaf / Module Board.
+        // Unverifiable path: skip so DFS can fall through to the next leaf / Home.
         return false;
       }
     };
@@ -147,6 +147,6 @@ export function resolveRuntimeDefaultLandPath(): string {
       canNavigate: buildRuntimeCanNavigate(),
     });
   } catch {
-    return MODULE_BOARD_PATH;
+    return HOME_PATH;
   }
 }

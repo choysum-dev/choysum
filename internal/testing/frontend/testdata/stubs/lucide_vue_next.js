@@ -64,6 +64,7 @@ export const GitBranch = icon('GitBranch');
 export const GripVertical = icon('GripVertical');
 export const Hash = icon('Hash');
 export const History = icon('History');
+export const Home = icon('Home');
 export const House = icon('House');
 export const Image = icon('Image');
 export const Info = icon('Info');

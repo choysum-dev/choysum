@@ -53,11 +53,13 @@ export const partnerMenus: MenuItem[] = [
     title: partnerRootMenuTitle,
     sequence: 40,
     icon: Users,
+    defaultRoles: ['sys.admin'],
     children: [
       defineMenu('partner.menu.partner_list', {
         title: partnerListMenuTitle,
         path: '/partner/partners',
         sequence: 10,
+        defaultRoles: ['sys.admin'],
       }),
     ],
   }),

@@ -3,7 +3,7 @@
 
 import { createPinia, setActivePinia } from 'pinia'
 import { createMenuPlugin } from '@/core/web/menu'
-import { MODULE_BOARD_PATH } from './resolveDefaultLandPath'
+import { HOME_PATH } from './resolveDefaultLandPath'
 import { resolveRootRedirect } from './resolveRootRedirect'
 
 describe('resolveRootRedirect', () => {
@@ -31,7 +31,7 @@ describe('resolveRootRedirect', () => {
       refreshExpiresAt: Date.now() + 7_200_000,
     } as any
     expect(auth.isAuthenticated).toBe(true)
-    expect(resolveRootRedirect()).toBe(MODULE_BOARD_PATH)
+    expect(resolveRootRedirect()).toBe(HOME_PATH)
   })
 
   test('falls back to login when the auth store is unavailable', () => {

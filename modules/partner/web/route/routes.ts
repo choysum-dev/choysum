@@ -31,6 +31,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.partner_copy',
       'partner.action.partner_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'partner.Partner', viewKind: 'list',},
   }),
   defineRoute('partner.route.partner_detail', {
@@ -40,6 +41,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerDetail',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.partner_create', {
@@ -49,6 +51,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerCreate',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.terminology_list', {

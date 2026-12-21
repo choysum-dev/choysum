@@ -14,7 +14,8 @@ import { exportTemplateRoutes } from '../route/exportTemplateRoutes';
  * (no per-app Settings List). OSearch / ExportPanel remain the end-user entry.
  */
 test('Settings → web mounts Saved Filters and Export Templates for sys.admin only', () => {
-  const web = menus[0]?.children?.find(c => c.id === 'web.menu.settings_app_web');
+  const settings = menus.find(m => m.id === 'web.menu.settings');
+  const web = settings?.children?.find(c => c.id === 'web.menu.settings_app_web');
   expect(web).toBeTruthy();
   const ids = web?.children?.map(c => c.id) ?? [];
   expect(ids).toContain('web.menu.user_filters');

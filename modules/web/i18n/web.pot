@@ -3583,38 +3583,43 @@ msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr ""
 
-#: web/menu/menus.ts:78
+#: web/menu/menus.ts:85
 msgctxt "web/menu/menus"
 msgid "Export Templates"
 msgstr ""
 
-#: web/menu/menus.ts:66
+#: web/menu/menus.ts:73
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:48
+#: web/menu/menus.ts:21
+msgctxt "web/menu/menus"
+msgid "Home"
+msgstr ""
+
+#: web/menu/menus.ts:55
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:60
+#: web/menu/menus.ts:67
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:72
+#: web/menu/menus.ts:79
 msgctxt "web/menu/menus"
 msgid "Saved Filters"
 msgstr ""
 
-#: web/menu/menus.ts:21
+#: web/menu/menus.ts:28
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr ""
 
-#: web/menu/menus.ts:34
-#: web/menu/menus.ts:54
+#: web/menu/menus.ts:41
+#: web/menu/menus.ts:61
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -3715,6 +3720,16 @@ msgstr ""
 #: web/pages/field_default_list_page.ts:38
 msgctxt "web/pages/FieldDefaultList"
 msgid "Field Defaults: %s"
+msgstr ""
+
+#: web/pages/Home.vue:8
+msgctxt "web/pages/Home"
+msgid "Home"
+msgstr ""
+
+#: web/pages/Home.vue:9
+msgctxt "web/pages/Home"
+msgid "Welcome. Use the header to switch company or open preferences."
 msgstr ""
 
 #: web/pages/property_definition_list_page.ts:38
@@ -3859,6 +3874,11 @@ msgstr ""
 #: web/route/fieldDefaultRoutes.ts:47
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
+msgstr ""
+
+#: web/route/homeRoutes.ts:16
+msgctxt "web/route/homeRoutes"
+msgid "Home"
 msgstr ""
 
 #: web/route/propertyDefinitionRoutes.ts:47

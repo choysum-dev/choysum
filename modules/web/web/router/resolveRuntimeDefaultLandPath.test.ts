@@ -5,18 +5,18 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMenuPlugin } from '@/core/web/menu';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { defineComponent, h } from 'vue';
-import { MODULE_BOARD_PATH } from './resolveDefaultLandPath';
+import { HOME_PATH } from './resolveDefaultLandPath';
 import { resolveRuntimeDefaultLandPath } from './resolveRuntimeDefaultLandPath';
 
 describe('resolveRuntimeDefaultLandPath', () => {
-  test('falls back to Module Board without menu injection', () => {
+  test('falls back to Home without menu injection', () => {
     setActivePinia(createPinia());
     const empty = createMenuPlugin();
     empty.install({
       config: { globalProperties: {} },
       provide() {},
     } as any);
-    expect(resolveRuntimeDefaultLandPath()).toBe(MODULE_BOARD_PATH);
+    expect(resolveRuntimeDefaultLandPath()).toBe(HOME_PATH);
   });
 
   test('picks first menu leaf and skips route-denied paths via canNavigate', async () => {

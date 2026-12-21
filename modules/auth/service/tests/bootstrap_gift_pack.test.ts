@@ -400,6 +400,35 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user loo
       );
       expect((companyFr || []).length > 0).toBe(true);
 
+      const languageModelId = await metaModelId('base', 'Language');
+      expect(Boolean(languageModelId)).toBe(true);
+      const languageRr = await RoleRecordRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['Kind', '=', 'grant'],
+            ['MetaModelId', '=', languageModelId],
+            ['PermRead', '=', true],
+            ['PermWrite', '=', false],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((languageRr || []).length > 0).toBe(true);
+      const languageFr = await RoleFieldRule.Search(
+        {
+          And: [
+            ['RoleId', '=', baseUserRoleId],
+            ['MetaModelId', '=', languageModelId],
+            ['MetaFieldId', 'is', null],
+            ['Op', '=', 'read'],
+            ['Allow', '=', true],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 1 } as any
+      );
+      expect((languageFr || []).length > 0).toBe(true);
+
       const propertyModelId = await metaModelId('base', 'PropertyDefinition');
       expect(Boolean(propertyModelId)).toBe(true);
       const propertyRr = await RoleRecordRule.Search(
@@ -790,4 +819,72 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
   expect(out.propertySearch?.allowed).toBe(true);
   expect(out.roleSearch?.allowed).toBe(false);
   expect(out.metaModelSearch?.allowed).toBe(false);
+});
+
+test('gift pack: base.user can look up Language and UpdateById self; Count stays denied', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const languageRr = await User.GetRecordRuleCondition({ Model: 'base.Language', Op: 'read' });
+      const languageFr = await User.GetFieldRuleSpec('base.Language');
+      const languageSearch = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.Language/Search',
+      });
+      const languageBrowse = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.Language/Browse',
+      });
+      const languageNameSearch = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.Language/NameSearch',
+      });
+      const languageCount = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.Language/Count',
+      });
+      const updateById = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/UpdateById',
+      });
+      const companyCount = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.Company/Count',
+      });
+      return {
+        languageRr,
+        languageFr,
+        languageSearch,
+        languageBrowse,
+        languageNameSearch,
+        languageCount,
+        updateById,
+        companyCount,
+      };
+    },
+    { merge: false }
+  );
+
+  expect(String((out.languageRr as any)?.kind || '')).not.toBe('false');
+  expect(((out.languageFr as any)?.denyReadFields || []).includes('Name')).toBe(false);
+  expect(out.languageSearch?.allowed).toBe(true);
+  expect(out.languageBrowse?.allowed).toBe(true);
+  expect(out.languageNameSearch?.allowed).toBe(true);
+  expect(out.languageCount?.allowed).toBe(false);
+  expect(out.updateById?.allowed).toBe(true);
+  expect(out.companyCount?.allowed).toBe(false);
 });

@@ -4,7 +4,7 @@
 import { type MenuItem } from '@/core/web/menu';
 import { defineMenu } from '@/core/web/resource';
 import { createTranslate } from '@/web/web/i18n';
-import { Settings } from 'lucide-vue-next';
+import { Home, Settings } from 'lucide-vue-next';
 
 const { _lt } = createTranslate('web', { scope: 'web/menu/menus' });
 
@@ -17,6 +17,13 @@ const { _lt } = createTranslate('web', { scope: 'web/menu/menus' });
  * PropertyDefinition / FieldDefault / AppSetting store.
  */
 export const menus: MenuItem[] = [
+  defineMenu('web.menu.home', {
+    title: _lt('Home'),
+    path: '/home',
+    sequence: 1,
+    icon: Home,
+    defaultRoles: ['base.user'],
+  }),
   defineMenu('web.menu.settings', {
     title: _lt('Settings'),
     sequence: 110,

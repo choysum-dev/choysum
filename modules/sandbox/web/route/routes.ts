@@ -28,6 +28,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -50,6 +51,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -72,6 +74,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'chart',
@@ -95,6 +98,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.record_detail', {
@@ -111,6 +115,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.tag_create', {
@@ -126,6 +131,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_restore',
       'sandbox.action.sandbox_tag_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.tag_detail', {
@@ -141,6 +147,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_restore',
       'sandbox.action.sandbox_tag_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.terminology_list', {

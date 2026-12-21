@@ -9,8 +9,6 @@ import RoleUiResource from '../role_ui_resource';
 import { normalizeScopeRefId, normalizeUiResourceId, parseJsonStringArray, sortStrings } from './_authz_shared';
 import { loadPermissionStateMethodPacks, rolesForCompanyKey, type PackMethodIndex } from './_permission_state_acl';
 import {
-  evaluatePackManualRequireAllowed,
-  evaluatePackRequireAllowed,
   evaluatePersonManualRequireDecision,
   evaluatePersonRequireAllowed,
 } from './_method_access';
@@ -58,30 +56,6 @@ function packHasGlobalMethodAllow(methodRows: MethodAccessRow[]): boolean {
     })
     .map(row => (row.Allow === true ? 'allow' : 'deny') as 'allow' | 'deny');
   return modes.includes('allow') && !modes.includes('deny');
-}
-
-async function packRequiresAllowed(
-  roleId: string,
-  requires: string[],
-  methodRows: MethodAccessRow[],
-  uiRows: UiGrantRow[],
-  catalog: Array<Partial<MetaUiResourceModel>>
-): Promise<boolean> {
-  const reqs = (requires || []).map(r => String(r || '').trim()).filter(Boolean);
-  if (reqs.length === 0) return true;
-  for (const req of reqs) {
-    if (!(await evaluatePackRequireAllowed(roleId, req, methodRows, uiRows, catalog))) return false;
-  }
-  return true;
-}
-
-async function packManualRequiresAllowed(requires: string[], methodRows: MethodAccessRow[]): Promise<boolean> {
-  const reqs = (requires || []).map(r => String(r || '').trim()).filter(Boolean);
-  if (reqs.length === 0) return true;
-  for (const req of reqs) {
-    if (!(await evaluatePackManualRequireAllowed(req, methodRows))) return false;
-  }
-  return true;
 }
 
 async function personRequiresAllowed(
@@ -229,7 +203,6 @@ export async function buildUiPermissionProjection(
     const explicitActionSet = new Set<string>();
 
     for (const roleId of bucketRoleIds) {
-      const methodRows = packs.methodRowsByRole.get(roleId) || [];
       const uiRows = uiByRole[roleId] || [];
       const packRoute = new Set<string>();
       const packMenu = new Set<string>();
@@ -244,21 +217,15 @@ export async function buildUiPermissionProjection(
           packDenied.add(r.resourceId);
           continue;
         }
-        const allowedByExplicit = uiDecision.decision === 'allow';
-        // Explicit UI allow already decides the pack; Requires only lights undecided resources.
-        const allowedByRequires = allowedByExplicit
-          ? false
-          : r.type === 'ACTION'
-            ? await packManualRequiresAllowed(r.requires, methodRows)
-            : await packRequiresAllowed(roleId, r.requires, methodRows, uiRows, catalog);
-        if (!allowedByExplicit && !allowedByRequires) continue;
+        // UI deny-default: a pack lights a resource only after an explicit allow.
+        if (uiDecision.decision !== 'allow') continue;
         if (r.type === 'ROUTE') {
           packRoute.add(r.resourceId);
-          if (allowedByExplicit) packExplicitRoute.add(r.resourceId);
+          packExplicitRoute.add(r.resourceId);
         } else if (r.type === 'MENU') packMenu.add(r.resourceId);
         else if (r.type === 'ACTION') {
           packAction.add(r.resourceId);
-          if (allowedByExplicit) packExplicitAction.add(r.resourceId);
+          packExplicitAction.add(r.resourceId);
         }
       }
 

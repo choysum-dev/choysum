@@ -65,6 +65,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
@@ -74,6 +75,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {
@@ -83,6 +85,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserCreate',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.User',},
   }),
 
@@ -94,6 +97,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleList',
     component: () => import('../pages/RoleList.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Role', viewKind: 'list',},
   }),
   defineRoute('auth.route.role_detail', {
@@ -103,6 +107,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleDetail',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Role',},
   }),
   defineRoute('auth.route.role_create', {
@@ -112,6 +117,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleCreate',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Role',},
   }),
   defineRoute('auth.route.session_list', {
@@ -121,6 +127,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionList',
     component: () => import('../pages/SessionList.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Session', viewKind: 'list',},
   }),
   defineRoute('auth.route.session_detail', {
@@ -130,6 +137,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionDetail',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Session',},
   }),
   defineRoute('auth.route.session_create', {
@@ -139,6 +147,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionCreate',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Session',},
   }),
 
@@ -150,6 +159,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenList',
     component: () => import('../pages/TokenList.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -165,6 +175,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenDetail',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_create', {
@@ -174,6 +185,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenCreate',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_kanban', {
@@ -183,6 +195,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenKanban',
     component: () => import('../pages/TokenKanban.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -198,6 +211,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenChart',
     component: () => import('../pages/TokenChart.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['sys.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'chart',
@@ -221,6 +235,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleRecordRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.record_rule_detail', {
@@ -236,6 +251,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleRecordRule',},
   }),
   defineRoute('auth.route.record_rule_create', {
@@ -251,6 +267,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleRecordRule',},
   }),
 
@@ -267,6 +284,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleFieldRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.field_rule_detail', {
@@ -282,6 +300,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleFieldRule',},
   }),
   defineRoute('auth.route.field_rule_create', {
@@ -297,6 +316,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleFieldRule',},
   }),
 
@@ -313,6 +333,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleMethodAccess', viewKind: 'list',},
   }),
   defineRoute('auth.route.method_access_detail', {
@@ -328,6 +349,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleMethodAccess',},
   }),
   defineRoute('auth.route.method_access_create', {
@@ -343,6 +365,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleMethodAccess',},
   }),
 
@@ -359,6 +382,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleUiResource', viewKind: 'list',},
   }),
   defineRoute('auth.route.ui_resource_grant_detail', {
@@ -374,6 +398,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleUiResource',},
   }),
   defineRoute('auth.route.ui_resource_grant_create', {
@@ -389,6 +414,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleUiResource',},
   }),
 

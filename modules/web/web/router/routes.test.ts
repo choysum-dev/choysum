@@ -3,7 +3,7 @@
 
 import { menus } from '../menu/menus';
 import routes from './routes';
-import { MODULE_BOARD_PATH } from './resolveDefaultLandPath';
+import { HOME_PATH } from './resolveDefaultLandPath';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMenuPlugin } from '@/core/web/menu';
 
@@ -21,16 +21,16 @@ test('web routes: root sends guests to login; catch-all uses default land path',
 
   const catchAll = routes.find(route => route.name === 'CatchAll') as any;
   expect(typeof catchAll.redirect).toBe('function');
-  // Unknown path → Module Board.
-  expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(MODULE_BOARD_PATH);
+  // Unknown path → Home.
+  expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(HOME_PATH);
   // Land path that rematches catch-all → Error (loop guard).
-  expect(catchAll.redirect({ path: MODULE_BOARD_PATH })).toEqual({
+  expect(catchAll.redirect({ path: HOME_PATH })).toEqual({
     name: 'Error',
     params: { code: '404' },
   });
 });
 
-test('web routes: registers Error page under GuestLayout and no Home route/menu', () => {
+test('web routes: registers Error page under GuestLayout and Home in the shell menus', () => {
   const guest = routes.find(route => route.name === 'GuestLayout') as any;
   const error = guest?.children?.find((route: any) => route.name === 'Error');
   expect(error).toBeTruthy();
@@ -41,9 +41,8 @@ test('web routes: registers Error page under GuestLayout and no Home route/menu'
 
   const home = guest?.children?.find((route: any) => route.name === 'Home');
   expect(home).toBeUndefined();
-  // Platform Settings root (not the retired Home menu).
-  expect(menus.map((m) => m.id)).toEqual(['web.menu.settings']);
-  expect(menus.some((m) => m.id === 'Home' || /home/i.test(String(m.title)))).toBe(false);
+  expect(menus.map((m) => m.id)).toEqual(['web.menu.home', 'web.menu.settings']);
+  expect(menus[0]?.path).toBe('/home');
 });
 
 test('web routes: GuestLayout and AppLayout use separate shells with expected chrome props', () => {

@@ -716,7 +716,71 @@ test("PermissionState: byCompany only contains '*' + enabledCompanyIds", async (
   expect(keys.every(k => allowed.has(k))).toBe(true);
 });
 
-test('PermissionState: maps UI resources from requires and backfills menu parents', async () => {
+test('PermissionState: UI deny-default hides resources until the pack has an explicit allow', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+
+      const r = await createRole('ROLE_UI_DENY_DEFAULT');
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: r.id } as any,
+          GrantCompanyId: null as any,
+        } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+
+      await createUiResource({
+        resourceId: 'auth.menu.empty_requires_hidden',
+        type: 'MENU',
+        requires: [],
+      });
+      await createUiResource({
+        resourceId: 'auth.route.requires_hidden',
+        type: 'ROUTE',
+        requires: [`rpc:/auth.User/${browse.name}`],
+      });
+      await createUiResource({
+        resourceId: 'auth.action.requires_hidden',
+        type: 'ACTION',
+        requires: [`rpc:/auth.User/${browse.name}`],
+      });
+
+      await RoleMethodAccess.Create(
+        {
+          RoleId: { Id: r.id } as any,
+          MetaServiceId: browse.id,
+          MetaModelId: null,
+          MetaApplicationId: null,
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      const ps = await User.GetPermissionState();
+      return { ps };
+    },
+    { merge: false }
+  );
+
+  const globalUi = out.ps.byCompany['*']?.ui ?? {};
+  expect((globalUi.menus ?? []).includes('auth.menu.empty_requires_hidden')).toBe(false);
+  expect((globalUi.routes ?? []).includes('auth.route.requires_hidden')).toBe(false);
+  expect((globalUi.actions ?? []).includes('auth.action.requires_hidden')).toBe(false);
+});
+
+test('PermissionState: explicit UI allow backfills menu parents', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -763,6 +827,9 @@ test('PermissionState: maps UI resources from requires and backfills menu parent
         requires: [`rpc:/auth.User/${browse.name}`],
       });
 
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.menu.user_list_interp' });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.route.user_list_interp' });
+      await createRoleUiResourceGrant({ roleId: r.id, resourceId: 'auth.action.user_export_interp' });
       await RoleMethodAccess.Create(
         {
           RoleId: { Id: r.id } as any,
@@ -785,7 +852,7 @@ test('PermissionState: maps UI resources from requires and backfills menu parent
   expect((globalUi.routes ?? []).includes('auth.route.user_list_interp')).toBe(true);
   expect((globalUi.actions ?? []).includes('auth.action.user_export_interp')).toBe(true);
   expect((globalUi.menus ?? []).includes('auth.menu.user_list_interp')).toBe(true);
-  // parent has unmet requires but should be interpolated into output for tree integrity.
+  // Parent is interpolated so the visible child stays in the tree.
   expect((globalUi.menus ?? []).includes('auth.menu.parent_interp')).toBe(true);
 });
 
@@ -810,12 +877,11 @@ test('PermissionState: emits UI wildcard when role has global wildcard allow', a
         ['Id'] as any
       );
 
-      await RoleMethodAccess.Create(
+      await RoleUiResource.Create(
         {
           RoleId: { Id: r.id } as any,
-          MetaServiceId: null,
-          MetaModelId: null,
-          MetaApplicationId: null,
+          MetaApplicationId: null as any,
+          MetaUiResourceId: null as any,
           Allow: true,
         } as any,
         ['Id'] as any
@@ -1439,7 +1505,7 @@ test('PermissionState: bootstrap sys admin gets UI wildcard from RoleUiResource 
   expect(globalUi.actions).toEqual(['*']);
 });
 
-test('PermissionState: bootstrap base.user gets module board baseline menu', async () => {
+test('PermissionState: bootstrap base.user gets home baseline menu', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -1451,15 +1517,15 @@ test('PermissionState: bootstrap base.user gets module board baseline menu', asy
       const userId = await createUser(c1.Id);
       const baseUserRoleId = await resolveRoleByCode('base.user');
 
-      // Production seeds these via meta defineRoute/Menu defaultRoles=['base.user'].
+      // Production seeds these via web defineRoute/Menu defaultRoles=['base.user'].
       // Auth BE skips SPA install, so mirror the catalog + grant here.
-      const boardMenuId = 'meta.menu.module_board';
-      const boardRouteId = 'meta.route.module_board';
-      await createUiResource({ resourceId: boardMenuId, type: 'MENU', module: 'meta', requires: [] });
-      await createUiResource({ resourceId: boardRouteId, type: 'ROUTE', module: 'meta', requires: [] });
-      await createMenuRouteRelation({ menuResourceId: boardMenuId, routeResourceId: boardRouteId });
-      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: boardMenuId });
-      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: boardRouteId });
+      const homeMenuId = 'web.menu.home';
+      const homeRouteId = 'web.route.home';
+      await createUiResource({ resourceId: homeMenuId, type: 'MENU', module: 'web', requires: [] });
+      await createUiResource({ resourceId: homeRouteId, type: 'ROUTE', module: 'web', requires: [] });
+      await createMenuRouteRelation({ menuResourceId: homeMenuId, routeResourceId: homeRouteId });
+      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: homeMenuId });
+      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: homeRouteId });
 
       await UserRole.Create(
         {
@@ -1482,8 +1548,8 @@ test('PermissionState: bootstrap base.user gets module board baseline menu', asy
   );
 
   const companyUi = out.ps.byCompany[c1.Id]?.ui ?? {};
-  expect((companyUi.menus ?? []).includes('meta.menu.module_board')).toBe(true);
-  expect((companyUi.routes ?? []).includes('meta.route.module_board')).toBe(true);
+  expect((companyUi.menus ?? []).includes('web.menu.home')).toBe(true);
+  expect((companyUi.routes ?? []).includes('web.route.home')).toBe(true);
 });
 
 test('PermissionState: global role ui grants appear under specific company scope (fallback from *)', async () => {
