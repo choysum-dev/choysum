@@ -27,6 +27,37 @@ async function ensureAuthUsers(ids: string[]): Promise<void> {
     }
   }, { hint: 'test.ensureAuthUsers' });
 }
+
+/** Assigns auth.role_base_user so apply-mode Channel empty-And grants can fire. */
+async function grantBaseUserRole(ids: string[]): Promise<void> {
+  const Role = dial('auth.Role') as any;
+  const UserRole = dial('auth.UserRole') as any;
+  await Channel.sudo(async () => {
+    const roles = await Role.Search(['Code', '=', 'base.user'], { fields: ['Id'], limit: 1 });
+    const roleId = String((roles as any)?.[0]?.Id || '').trim();
+    if (!roleId) throw new Error('missing auth.role_base_user');
+    for (const userId of ids) {
+      const existing = await UserRole.Search(
+        { And: [['UserId', '=', userId], ['RoleId', '=', roleId]] },
+        { fields: ['Id'], limit: 1 }
+      );
+      if (Array.isArray(existing) && existing.length > 0) continue;
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+        ['Id']
+      );
+    }
+  }, { hint: 'test.grantBaseUserRole' });
+}
+
+/** Turns on production-like record rules and switches the acting user. */
+function enterApplyMode(userId: string): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.req.recordRuleMode = 'apply';
+  jsCtx.identity = { userId };
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
 import ChannelMember from '../models/channel_member';
 import Follower from '../models/follower';
 import Message, {
@@ -458,15 +489,21 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
   try {
     resetRequestContext(USER_SCOPE_A);
     await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    await grantBaseUserRole([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
     const channel = await Channel.CreateChannel(
       { Name: 'ScopeThread', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
       ['Id'] as any
     );
     const channelId = String((channel as any).Id);
 
-    const jsCtx = ensureRequestContext();
-    jsCtx.req.recordRuleMode = 'apply';
-    jsCtx.identity = { userId: USER_C };
+    enterApplyMode(USER_SCOPE_B);
+    const asMember = await Channel.Search({ And: [['Id', '=', channelId]] } as any, {
+      fields: ['Id'],
+      limit: 1,
+    } as any);
+    expect(asMember).toHaveLength(1);
+
+    enterApplyMode(USER_C);
     const asStranger = await Channel.Search({ And: [['Id', '=', channelId]] } as any, {
       fields: ['Id'],
       limit: 1,
@@ -479,7 +516,7 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
     try {
       await withUser(USER_C, async () => {
         // withUser only overrides userId; reaffirm apply mode inside the callback.
-        ensureRequestContext().req.recordRuleMode = 'apply';
+        enterApplyMode(USER_C);
         await Message.Post({ Model: CHANNEL_HOST, ResId: channelId, Body: 'nope' });
       });
     } catch (e) {
@@ -487,6 +524,40 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
     }
     expect(isMessageError(denied)).toBe(true);
     expect((denied as any).code).toBe(MessageErrCode.PERMISSION_DENIED);
+  } finally {
+    clearTestHooks();
+    resetRequestContext(USER_A);
+  }
+});
+
+test('message.Channel Browse/BrowseMany hide non-member channels under recordRuleMode=apply', async () => {
+  try {
+    resetRequestContext(USER_SCOPE_A);
+    await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    await grantBaseUserRole([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    const channel = await Channel.CreateChannel(
+      { Name: 'BrowseScope', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
+      ['Id'] as any
+    );
+    const channelId = String((channel as any).Id);
+
+    enterApplyMode(USER_SCOPE_B);
+    const asMember = await Channel.Browse(channelId, ['Id'] as any);
+    expect(String((asMember as any).Id)).toBe(channelId);
+    const manyMember = await Channel.BrowseMany([channelId], ['Id'] as any);
+    expect(manyMember.map(row => String((row as any).Id))).toEqual([channelId]);
+
+    enterApplyMode(USER_C);
+    let denied: unknown;
+    try {
+      await Channel.Browse(channelId, ['Id'] as any);
+    } catch (e) {
+      denied = e;
+    }
+    expect(denied).toBeTruthy();
+    expect(String((denied as any)?.code || '')).toBe('NotFound');
+    const manyStranger = await Channel.BrowseMany([channelId], ['Id'] as any);
+    expect(manyStranger).toHaveLength(0);
   } finally {
     clearTestHooks();
     resetRequestContext(USER_A);

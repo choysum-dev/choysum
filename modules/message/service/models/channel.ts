@@ -8,7 +8,7 @@ import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { normalizeLooseOptionalText, normalizeRefId } from '@/core/service/utils/normalization';
 import { pickRecordDisplayLabel } from '@/core/service/orm/model';
-import { MessageErrCode, newMessageError } from '../error';
+import { ChoysumError, GrpcCode, MessageErrCode, newMessageError } from '../error';
 import { asPlainLabel, buildChannelDisplayName, peerIdFromChatPairKey } from '../display_label';
 import { _lt } from '../i18n';
 import { resolveAuthUserLabels } from '../target_record';
@@ -163,6 +163,15 @@ function shouldScopeChannelReadsToMembership(): boolean {
   // Unit tests use allowlist/skip; production applies membership scope.
   if (mode === 'allowlist' || mode === 'skip' || mode === 'bypass') return false;
   return true;
+}
+
+/** Same NotFound shape as BaseModel.Browse when the row is missing. */
+function channelNotFound(): ChoysumError {
+  return new ChoysumError({
+    domain: 'message',
+    code: 'NotFound',
+    message: 'Channel not found',
+  }).withGrpcCode(GrpcCode.NotFound);
 }
 
 function withMembershipScope(condition: QueryCondition<Channel> | undefined, channelIds: string[]): QueryCondition<Channel> {
@@ -367,7 +376,7 @@ export default class Channel extends BaseModel {
   }
 
   /**
-   * Membership-scoped Search for interactive callers (Browse/BrowseMany share this path).
+   * Membership-scoped Search for interactive callers.
    */
   static override async Search<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -400,6 +409,61 @@ export default class Channel extends BaseModel {
     if (channelIds.length === 0) return 0;
     const scoped = withMembershipScope(condition as QueryCondition<Channel> | undefined, channelIds);
     return await super.Count<C>(scoped as never, options);
+  }
+
+  /**
+   * Membership-scoped Browse. Non-members and missing ids both surface as NotFound.
+   */
+  static override async Browse<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    fields?: F,
+    options?: SoftDeleteOptions
+  ): Promise<RowOrProjected<RowOf<C>, F>> {
+    if (!shouldScopeChannelReadsToMembership()) {
+      return await super.Browse<C, F>(id, fields, options);
+    }
+    const channelId = String(id || '').trim();
+    const visible = channelId
+      ? await this.Search({ And: [['Id', '=', channelId]] } as never, {
+          fields: ['Id'] as never,
+          limit: 1,
+          withDeleted: options?.withDeleted,
+          onlyDeleted: options?.onlyDeleted,
+        } as never)
+      : [];
+    if (!visible.length) {
+      throw channelNotFound();
+    }
+    return await super.Browse<C, F>(channelId, fields, options);
+  }
+
+  /**
+   * Membership-scoped BrowseMany. Ids the caller cannot read are omitted.
+   */
+  static override async BrowseMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    ids: string[],
+    fields?: F,
+    options?: SoftDeleteOptions
+  ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
+    if (!shouldScopeChannelReadsToMembership()) {
+      return await super.BrowseMany<C, F>(ids, fields, options);
+    }
+    const requested = (ids || []).map(id => String(id || '').trim()).filter(Boolean);
+    if (requested.length === 0) return [];
+    const visible = await this.Search({ And: [['Id', 'in', requested]] } as never, {
+      fields: ['Id'] as never,
+      limit: requested.length,
+      withDeleted: options?.withDeleted,
+      onlyDeleted: options?.onlyDeleted,
+    } as never);
+    const allowed = new Set(
+      (visible || []).map(row => String((row as { Id?: unknown }).Id || '').trim()).filter(Boolean)
+    );
+    const scopedIds = requested.filter(id => allowed.has(id));
+    if (scopedIds.length === 0) return [];
+    return await super.BrowseMany<C, F>(scopedIds, fields, options);
   }
 
   /**

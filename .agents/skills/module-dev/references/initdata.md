@@ -20,7 +20,7 @@ adding or moving records in `modules/**/data/**/*.json` or
    `modules/auth/data`. Core catalogs the per-app platform model names;
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
    (`role × model × action × Allow`) for `base.user` on `FieldDefault` /
-   `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search/Browse/Count,
+   `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search,
    field read, and model-level record read). `base.Company` / `base.Language`
    lookup grants live in auth bootstrap because `base` cannot seed authz.
    That pack is **not** listed in `choysum.data`.

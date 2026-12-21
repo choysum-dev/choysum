@@ -235,22 +235,6 @@
       }
     },
     {
-      "name": "rma_base_user_ensure_import_external_id",
-      "comment": "Interactive import for base.user calls EnsureImportExternalId. auth owns this base.user role pack because base and meta cannot seed authz without an install cycle.",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "meta.MetaModelData/EnsureImportExternalId"
-        },
-        "Allow": true
-      }
-    },
-    {
       "name": "rui_sys_admin_global_allow",
       "model": "RoleUiResource",
       "values": {

@@ -12,6 +12,6 @@
   ],
   "methods": [
     { "role": "base_user", "model": "FieldDefault", "methods": ["Get"], "allow": true },
-    { "role": "base_user", "model": "PropertyDefinition", "methods": ["Search", "Browse", "Count"], "allow": true }
+    { "role": "base_user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }
   ]
 }

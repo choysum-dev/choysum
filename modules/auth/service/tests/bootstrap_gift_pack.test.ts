@@ -801,6 +801,14 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
         CompanyId: admin.companyId,
         ServiceFullName: '/base.PropertyDefinition/Search',
       });
+      const propertyBrowse = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.PropertyDefinition/Browse',
+      });
+      const propertyCount = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/base.PropertyDefinition/Count',
+      });
       const roleSearch = await User.CheckMethodAccess({
         CompanyId: admin.companyId,
         ServiceFullName: '/auth.Role/Search',
@@ -809,7 +817,15 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
         CompanyId: admin.companyId,
         ServiceFullName: '/meta.MetaModel/Search',
       });
-      return { propertyRr, propertyFr, propertySearch, roleSearch, metaModelSearch };
+      return {
+        propertyRr,
+        propertyFr,
+        propertySearch,
+        propertyBrowse,
+        propertyCount,
+        roleSearch,
+        metaModelSearch,
+      };
     },
     { merge: false }
   );
@@ -817,6 +833,8 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
   expect(String((out.propertyRr as any)?.kind || '')).not.toBe('false');
   expect(((out.propertyFr as any)?.denyReadFields || []).includes('TargetModel')).toBe(false);
   expect(out.propertySearch?.allowed).toBe(true);
+  expect(out.propertyBrowse?.allowed).toBe(false);
+  expect(out.propertyCount?.allowed).toBe(false);
   expect(out.roleSearch?.allowed).toBe(false);
   expect(out.metaModelSearch?.allowed).toBe(false);
 });
@@ -887,4 +905,54 @@ test('gift pack: base.user can look up Language and UpdateById self; Count stays
   expect(out.languageCount?.allowed).toBe(false);
   expect(out.updateById?.allowed).toBe(true);
   expect(out.companyCount?.allowed).toBe(false);
+});
+
+test('gift pack: base.user cannot EnsureImportExternalId; sys.admin still can', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const mapping = await withPermissionGraphBypass(async () =>
+    MetaModelData.Search(
+      {
+        And: [
+          ['Module', '=', 'auth'],
+          ['Name', '=', 'rma_base_user_ensure_import_external_id'],
+        ],
+      } as any,
+      { fields: ['Id'], limit: 1 } as any
+    )
+  );
+  expect(Array.isArray(mapping) && mapping.length === 0).toBe(true);
+
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+      const baseUser = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/meta.MetaModelData/EnsureImportExternalId',
+      });
+      setIdentity(admin.id);
+      clearAuthzCaches();
+      const sysAdmin = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/meta.MetaModelData/EnsureImportExternalId',
+      });
+      return { baseUser, sysAdmin };
+    },
+    { merge: false }
+  );
+
+  expect(out.baseUser?.allowed).toBe(false);
+  expect(out.sysAdmin?.allowed).toBe(true);
 });

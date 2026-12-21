@@ -416,12 +416,8 @@ test('web bootstrap seeds ExportTemplate authz packs (RMA/RFR/RR)', async () => 
   resetRequestContext();
   const expected: Array<{ name: string; model: string }> = [
     { name: 'rma_base_user_web_export_template_search', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_browse', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_count', model: 'RoleMethodAccess' },
     { name: 'rma_base_user_web_export_template_create', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_update', model: 'RoleMethodAccess' },
     { name: 'rma_base_user_web_export_template_update_by_id', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_delete', model: 'RoleMethodAccess' },
     { name: 'rma_base_user_web_export_template_delete_by_id', model: 'RoleMethodAccess' },
     { name: 'rfr_base_user_web_export_template_rw__read', model: 'RoleFieldRule' },
     { name: 'rfr_base_user_web_export_template_rw__write', model: 'RoleFieldRule' },
@@ -444,5 +440,23 @@ test('web bootstrap seeds ExportTemplate authz packs (RMA/RFR/RR)', async () => 
     }
     expect(String((rows as any)[0].Application)).toBe('auth');
     expect(String((rows as any)[0].ModelName)).toBe(model);
+  }
+  const adminOnly = [
+    'rma_base_user_web_export_template_browse',
+    'rma_base_user_web_export_template_count',
+    'rma_base_user_web_export_template_update',
+    'rma_base_user_web_export_template_delete',
+  ];
+  for (const name of adminOnly) {
+    const rows = await MetaModelData.Search(
+      {
+        And: [
+          ['Module', '=', 'web'],
+          ['Name', '=', name],
+        ],
+      } as any,
+      { fields: ['Id'], limit: 1 } as any
+    );
+    expect(Array.isArray(rows) && rows.length === 0).toBe(true);
   }
 });

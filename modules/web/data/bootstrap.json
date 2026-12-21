@@ -17,38 +17,6 @@
       }
     },
     {
-      "name": "rma_base_user_web_user_filter_browse",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Browse"
-        },
-        "Allow": true
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_count",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Count"
-        },
-        "Allow": true
-      }
-    },
-    {
       "name": "rma_base_user_web_user_filter_create",
       "application": "auth",
       "model": "RoleMethodAccess",
@@ -65,22 +33,6 @@
       }
     },
     {
-      "name": "rma_base_user_web_user_filter_update",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Update"
-        },
-        "Allow": true
-      }
-    },
-    {
       "name": "rma_base_user_web_user_filter_update_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
@@ -92,22 +44,6 @@
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/UpdateById"
-        },
-        "Allow": true
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_delete",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Delete"
         },
         "Allow": true
       }
@@ -273,38 +209,6 @@
       }
     },
     {
-      "name": "rma_base_user_web_export_template_browse",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Browse"
-        },
-        "Allow": true
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_count",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Count"
-        },
-        "Allow": true
-      }
-    },
-    {
       "name": "rma_base_user_web_export_template_create",
       "application": "auth",
       "model": "RoleMethodAccess",
@@ -321,22 +225,6 @@
       }
     },
     {
-      "name": "rma_base_user_web_export_template_update",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Update"
-        },
-        "Allow": true
-      }
-    },
-    {
       "name": "rma_base_user_web_export_template_update_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
@@ -348,22 +236,6 @@
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/UpdateById"
-        },
-        "Allow": true
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_delete",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Delete"
         },
         "Allow": true
       }
