@@ -8,6 +8,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTreeLayout
       class="role-data-rules-field__layout h-full min-h-0 overflow-hidden rounded-md border border-border"
       storage-key="auth.Role.data-rules"
+      auto-width-source="tree"
+      :tree-width-nodes="treeWidthNodes"
     >
       <template #nav>
         <ChoyTree
@@ -20,6 +22,7 @@ SPDX-License-Identifier: Apache-2.0
           :empty-text="_t('No applications')"
           :aria-label="_t('Data rule catalog')"
           :is-selectable="isCatalogNodeSelectable"
+          :default-expanded-keys="catalogRootKeys"
           v-model:selected-key="selectedKey"
           @select="onSelect"
         >
@@ -30,6 +33,7 @@ SPDX-License-Identifier: Apache-2.0
                 v-if="ruleCountForNode(data)"
                 class="ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-muted px-1 text-[10px] tabular-nums text-muted-foreground"
                 data-testid="role-data-rules-count"
+                data-tree-nav-trailing
               >{{ ruleCountForNode(data) }}</span>
             </span>
           </template>
@@ -137,6 +141,7 @@ import {
 import { createTranslate } from '@/web/web/i18n';
 import { condition, type QueryCondition } from '@/core/service/api/query';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
+import type { TreeNavWidthNode } from '@/web/web/components/layout/choyTreeLayoutWidth';
 import {
   buildRoleDataRulesCatalog,
   buildServiceModelIndex,
@@ -179,6 +184,7 @@ const SCOPE_COMPANION_PATHS = [
 let registeredScopeStoreId = '';
 
 const catalog = ref<RoleDataRulesNode[]>([]);
+const catalogRootKeys = ['catalog'];
 const catalogLoading = ref(false);
 const serviceModelById = ref<Map<string, string>>(new Map());
 const selectedKey = ref<string | null>(null);
@@ -272,11 +278,14 @@ watch(
 
 function catalogLabels() {
   return {
-    global: _t('Global'),
+    catalog: _t('Data Rules'),
     unassigned: _t('Unassigned'),
     record: _t('Record Rules'),
     field: _t('Field Rules'),
     method: _t('Method Access'),
+    recordGlobal: _t('Record Rules (Global)'),
+    fieldGlobal: _t('Field Rules (Global)'),
+    methodGlobal: _t('Method Access (Global)'),
   };
 }
 
@@ -337,7 +346,7 @@ async function loadCatalog(): Promise<void> {
   }
 }
 
-/** Kind leaves edit rules; Global / Application / Model groups only fold the tree. */
+/** Kind leaves edit rules; catalog / Application / Model groups only fold the tree. */
 function isCatalogNodeSelectable(node: unknown): boolean {
   return parseRoleDataRulesLeaf(node) != null;
 }
@@ -350,6 +359,20 @@ function onSelect(node: RoleDataRulesNode | null): void {
 function ruleCountForNode(node: unknown): number {
   return countRoleDataRulesForNode(node as RoleDataRulesNode, collections.value, matchContext.value);
 }
+
+/** Full catalog for nav auto-width so expand/collapse does not resize the pane. */
+function toTreeWidthNodes(nodes: RoleDataRulesNode[] | undefined): TreeNavWidthNode[] {
+  return (nodes || []).map((node) => {
+    const count = ruleCountForNode(node);
+    const children = toTreeWidthNodes(node.children);
+    const out: TreeNavWidthNode = { label: String(node.__label || '') };
+    if (count > 0) out.count = count;
+    if (children.length) out.children = children;
+    return out;
+  });
+}
+
+const treeWidthNodes = computed(() => toTreeWidthNodes(catalog.value));
 
 function makeRowFilter(kind: RoleDataRulesLeaf['kind']) {
   const leaf = activeLeaf.value;

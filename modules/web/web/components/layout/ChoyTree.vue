@@ -199,6 +199,8 @@ const props = withDefaults(
     mode?: ChoyTreeMode;
     checkStrictly?: boolean;
     defaultExpandAll?: boolean;
+    /** Node keys expanded on first paint and whenever `data` is replaced. */
+    defaultExpandedKeys?: string[];
     expandOnClickNode?: boolean;
     /**
      * When set, only nodes that return true can become selectedKey.
@@ -224,6 +226,7 @@ const props = withDefaults(
     mode: 'select',
     checkStrictly: true,
     defaultExpandAll: false,
+    defaultExpandedKeys: () => [],
     expandOnClickNode: false,
     emptyText: '',
     loading: false,
@@ -439,6 +442,14 @@ function expandAllFromData(): void {
   for (const k of keys) expandedSet.add(k);
 }
 
+/** Expand the caller-supplied keys without opening the rest of the tree. */
+function applyDefaultExpandedKeys(): void {
+  for (const raw of props.defaultExpandedKeys || []) {
+    const key = String(raw || '').trim();
+    if (key) expandedSet.add(key);
+  }
+}
+
 async function revealSelectedPath(target: string): Promise<void> {
   const key = String(target || '').trim();
   if (!key) return;
@@ -451,11 +462,13 @@ async function revealSelectedPath(target: string): Promise<void> {
 }
 
 watch(
-  () => [props.data, props.defaultExpandAll] as const,
+  () => [props.data, props.defaultExpandAll, props.defaultExpandedKeys] as const,
   () => {
     lazyChildren.value = {};
     if (props.defaultExpandAll) {
       expandAllFromData();
+    } else {
+      applyDefaultExpandedKeys();
     }
     void revealSelectedPath(String(selectedKey.value || ''));
   },

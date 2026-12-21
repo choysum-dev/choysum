@@ -505,6 +505,22 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
+  test('defaultExpandedKeys opens only the listed parents', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        defaultExpandAll: false,
+        defaultExpandedKeys: ['root'],
+      },
+    });
+    await nextTick();
+    await flushPromises();
+    const ss = m.setupState() as any;
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    m.unmount();
+  });
+
   test('ArrowRight expands and ArrowLeft collapses a parent without a selected descendant', async () => {
     const data = [
       {

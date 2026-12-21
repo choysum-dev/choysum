@@ -58,6 +58,53 @@ describe('ChoyTreeLayout mount', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     const root = mounted.q('[data-testid=choy-tree-layout]') as HTMLElement | null;
     expect(root?.getAttribute('data-nav-mode')).toBe('auto');
+    expect(root?.getAttribute('data-auto-width-source')).toBe('visible');
+    const width = Number(root?.getAttribute('data-nav-width'));
+    expect(width).toBeGreaterThanOrEqual(192);
+    expect(width).toBeLessThanOrEqual(384);
+    mounted.unmount();
+  });
+
+  test('tree auto-width source sizes from the full catalog nodes', async () => {
+    const mounted = mountApp(
+      {
+        setup() {
+          return () =>
+            h(
+              ChoyTreeLayout as any,
+              {
+                storageKey: 'tree-layout-full',
+                autoWidthSource: 'tree',
+                treeWidthNodes: [
+                  {
+                    label: 'Data Rules',
+                    children: [
+                      { label: 'Record Rules (Global)', count: 1 },
+                      {
+                        label: 'audit',
+                        children: [{ label: 'PropertyDefinition', count: 3 }],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                nav: () => h('div', { class: 'choy-tree' }, [
+                  h('div', { class: 'choy-tree__row' }, [
+                    h('div', { class: 'choy-tree__label' }, 'Data Rules'),
+                  ]),
+                ]),
+                default: () => h('div', { 'data-testid': 'tree-main' }, 'Records'),
+              },
+            );
+        },
+      } as any,
+    );
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const root = mounted.q('[data-testid=choy-tree-layout]') as HTMLElement | null;
+    expect(root?.getAttribute('data-auto-width-source')).toBe('tree');
+    expect(root?.getAttribute('data-nav-mode')).toBe('auto');
     const width = Number(root?.getAttribute('data-nav-width'));
     expect(width).toBeGreaterThanOrEqual(192);
     expect(width).toBeLessThanOrEqual(384);

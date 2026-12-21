@@ -50,7 +50,7 @@ const stubTargets = [
   ChoySelectionField,
 ] as any[];
 
-test('RoleDataRulesField loads Global and application catalog leaves', async () => {
+test('RoleDataRulesField loads Data Rules root with global and application leaves', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
@@ -100,11 +100,12 @@ test('RoleDataRulesField loads Global and application catalog leaves', async () 
     expect(serviceSearch.calls.length).toBe(0);
     expect(mounted.q('[data-testid=role-data-rules-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
-    expect(mounted.q('[data-node-key="global"]')?.getAttribute('aria-expanded')).toBe('false');
+    expect(mounted.q('[data-node-key="catalog"]')?.getAttribute('aria-expanded')).toBe('true');
     expect(mounted.q('[data-node-key="app:app-auth"]')?.getAttribute('aria-expanded')).toBe('false');
-    expect(mounted.text()).toContain('Global');
+    expect(mounted.text()).toContain('Data Rules');
+    expect(mounted.text()).toContain('Record Rules (Global)');
     expect(mounted.text()).toContain('auth');
-    expect(mounted.q('[data-node-key="kind:record:global"]')).toBeNull();
+    expect(mounted.q('[data-node-key="kind:record:global"]')).not.toBeNull();
     expect(mounted.q('[data-node-key="model:model-role"]')).toBeNull();
     expect(mounted.text()).not.toContain('UI Resource Details');
   } finally {
@@ -168,11 +169,9 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
       Object.defineProperty(ev, 'detail', { value: 1 });
       return ev;
     };
-    const globalGroup = mounted.q('[data-node-key="global"]') as HTMLElement | null;
-    expect(globalGroup).not.toBeNull();
-    expect(globalGroup?.getAttribute('aria-expanded')).toBe('false');
-    globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
-    await nextTick();
+    const catalogRoot = mounted.q('[data-node-key="catalog"]') as HTMLElement | null;
+    expect(catalogRoot).not.toBeNull();
+    expect(catalogRoot?.getAttribute('aria-expanded')).toBe('true');
     const recordLeaf = mounted.q('[data-node-key="kind:record:global"]') as HTMLElement | null;
     expect(recordLeaf).not.toBeNull();
     recordLeaf!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
@@ -183,8 +182,8 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
     expect(mounted.text()).not.toContain('Field visibility under deny by default');
     expect(mounted.text()).not.toContain('RPC allow/deny under deny by default');
 
-    expect(globalGroup?.getAttribute('aria-selected')).toBeNull();
-    globalGroup!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
+    expect(catalogRoot?.getAttribute('aria-selected')).toBeNull();
+    catalogRoot!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
     await nextTick();
     expect(mounted.q('[data-node-key="kind:record:global"]')).toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).toBeNull();
@@ -275,12 +274,15 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
       fields: ['Id', { ModelId: ['Id'] }],
       limit: 1,
     });
-    expect(mounted.q('[data-node-key="global"]')?.textContent || '').toContain('3');
+    expect(mounted.q('[data-node-key="catalog"]')?.textContent || '').toContain('4');
+    expect(mounted.q('[data-node-key="kind:record:global"]')?.textContent || '').toContain('1');
+    expect(mounted.q('[data-node-key="kind:field:global"]')?.textContent || '').toContain('1');
+    expect(mounted.q('[data-node-key="kind:method:global"]')?.textContent || '').toContain('1');
     expect(mounted.q('[data-node-key="app:app-auth"]')?.textContent || '').toContain('1');
-    const globalNode = mounted.q('[data-node-key="global"]') as HTMLElement | null;
-    const globalCount = globalNode?.querySelector('[data-testid=role-data-rules-count]');
-    expect(globalCount?.textContent || '').toBe('3');
-    expect(globalCount?.className || '').toContain('ml-auto');
+    const catalogNode = mounted.q('[data-node-key="catalog"]') as HTMLElement | null;
+    const catalogCount = catalogNode?.querySelector('[data-testid=role-data-rules-count]');
+    expect(catalogCount?.textContent || '').toBe('4');
+    expect(catalogCount?.className || '').toContain('ml-auto');
 
     const rowClick = () => {
       const ev = new Event('click', { bubbles: true, cancelable: true });
@@ -294,7 +296,6 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
       await nextTick();
     };
 
-    await clickNode('global');
     await clickNode('kind:record:global');
     expect(mounted.q('[data-prop="RecordRules.Kind"]')).not.toBeNull();
     expect(mounted.q('[data-prop="RecordRules.MetaApplicationId"]')).toBeNull();

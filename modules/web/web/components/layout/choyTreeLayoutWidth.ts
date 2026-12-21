@@ -7,6 +7,7 @@
  */
 
 import {
+  createListCanvasTextMeasure,
   estimateListTextWidthByChars,
   getDefaultListTextMeasure,
   type ListTextMeasureFn,
@@ -33,12 +34,49 @@ export const CHOY_TREE_CHECKBOX_PX = 20;
 export const CHOY_TREE_AUTO_SLACK_PX = 8;
 /** Per-depth indent applied by ChoyTree rows. */
 export const CHOY_TREE_INDENT_PX = 20;
+/** Nav density base inline start/end padding (`8px`). */
+export const CHOY_TREE_NAV_ROW_PAD_PX = 8;
+/**
+ * Reserve a vertical scrollbar lane so overflow does not squeeze labels.
+ * Matches `scrollbar-gutter: stable` on the nav pane.
+ */
+export const CHOY_TREE_NAV_SCROLLBAR_GUTTER_PX = 16;
+/** `gap-1.5` before trailing count badges inside a custom label slot. */
+export const CHOY_TREE_TRAILING_GAP_PX = 6;
+/** Trailing badge floor (`min-w-4`) when the element is not laid out yet. */
+export const CHOY_TREE_TRAILING_MIN_PX = 16;
+/** Horizontal padding inside a count badge (`px-1` both sides). */
+export const CHOY_TREE_TRAILING_PAD_PX = 8;
+/**
+ * Mark count badges / trailing chrome inside `.choy-tree__label` so auto-width
+ * can reserve their space without baking product class names into the kit.
+ */
+export const CHOY_TREE_NAV_TRAILING_ATTR = 'data-tree-nav-trailing';
+/**
+ * Matches ChoyTree `text-sm` nav rows. List column measure uses 13px; nav is 14px.
+ */
+export const CHOY_TREE_NAV_MEASURE_FONT =
+  '14px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif';
 
 export type ChoyTreeNavWidthBounds = {
   minPx: number;
   maxPx: number;
   fallbackPx: number;
   mainMinPx: number;
+};
+
+/** Logical tree used when auto-width should fit the full catalog, not only visible rows. */
+export type TreeNavWidthNode = {
+  label: string;
+  /** Non-empty count text reserves trailing badge chrome. */
+  count?: string | number | null;
+  children?: TreeNavWidthNode[];
+};
+
+export type EstimateTreeNavWidthOptions = {
+  measure?: ListTextMeasureFn | null;
+  /** `nav` matches ChoyTree density=nav row padding. */
+  density?: 'default' | 'nav';
 };
 
 /** Root rem size; falls back to 16 when the document is unavailable. */
@@ -119,6 +157,32 @@ function measureLabelPx(text: string, measure?: ListTextMeasureFn | null): numbe
   return estimateListTextWidthByChars(s);
 }
 
+function resolveMeasureFromFont(font: string): ListTextMeasureFn | null {
+  const s = String(font || '').trim();
+  if (!s) return null;
+  return createListCanvasTextMeasure(s);
+}
+
+/** Prefer the live tree label font; fall back to the list canvas singleton. */
+function resolveDomMeasure(
+  root: ParentNode,
+  measure?: ListTextMeasureFn | null,
+): ListTextMeasureFn | null | undefined {
+  if (measure !== undefined) return measure;
+  try {
+    if (typeof getComputedStyle !== 'function') return getDefaultListTextMeasure();
+    const label = root.querySelector?.('.choy-tree__label');
+    if (label) {
+      const font = getComputedStyle(label as Element).font;
+      const fromFont = resolveMeasureFromFont(font);
+      if (fromFont) return fromFont;
+    }
+  } catch {
+    // Fall through to the list default.
+  }
+  return getDefaultListTextMeasure();
+}
+
 function readPadPx(
   row: Element,
   keys: Array<'paddingInlineStart' | 'paddingInlineEnd' | 'paddingLeft' | 'paddingRight'>,
@@ -140,6 +204,65 @@ function readEndPadPx(row: Element): number {
   return readPadPx(row, ['paddingInlineEnd', 'paddingRight']);
 }
 
+/** Primary label text excluding marked trailing chrome (count badges). */
+export function readPrimaryTreeNavLabelText(label: Element | null | undefined): string {
+  if (!label) return '';
+  const trailing = label.querySelector(`[${CHOY_TREE_NAV_TRAILING_ATTR}]`);
+  if (!trailing) return String(label.textContent || '');
+  const host = trailing.parentElement;
+  if (host) {
+    for (const child of Array.from(host.children)) {
+      if (child === trailing) continue;
+      const t = String(child.textContent || '').trim();
+      if (t) return t;
+    }
+  }
+  const full = String(label.textContent || '');
+  const trail = String(trailing.textContent || '');
+  if (trail && full.endsWith(trail)) return full.slice(0, -trail.length);
+  return full;
+}
+
+function measureTrailingChromePx(
+  label: Element | null | undefined,
+  measure?: ListTextMeasureFn | null,
+): number {
+  if (!label) return 0;
+  const nodes = label.querySelectorAll(`[${CHOY_TREE_NAV_TRAILING_ATTR}]`);
+  if (!nodes.length) return 0;
+  let extra = 0;
+  for (const el of Array.from(nodes)) {
+    extra += CHOY_TREE_TRAILING_GAP_PX;
+    const rect =
+      typeof (el as HTMLElement).getBoundingClientRect === 'function'
+        ? (el as HTMLElement).getBoundingClientRect().width
+        : 0;
+    if (Number.isFinite(rect) && rect > 0) {
+      extra += Math.ceil(rect);
+      continue;
+    }
+    const text = String(el.textContent || '').trim();
+    extra += Math.max(CHOY_TREE_TRAILING_MIN_PX, measureLabelPx(text, measure) + CHOY_TREE_TRAILING_PAD_PX);
+  }
+  return extra;
+}
+
+function finishNavWidth(contentPx: number): number {
+  return Math.ceil(
+    contentPx + CHOY_TREE_NAV_PAD_PX + CHOY_TREE_AUTO_SLACK_PX + CHOY_TREE_NAV_SCROLLBAR_GUTTER_PX,
+  );
+}
+
+function estimateCountBadgePx(count: unknown, measure?: ListTextMeasureFn | null): number {
+  if (count == null || count === '') return 0;
+  const text = String(count).trim();
+  if (!text || text === '0') return 0;
+  return (
+    CHOY_TREE_TRAILING_GAP_PX +
+    Math.max(CHOY_TREE_TRAILING_MIN_PX, measureLabelPx(text, measure) + CHOY_TREE_TRAILING_PAD_PX)
+  );
+}
+
 /**
  * Width needed to show currently visible tree rows without truncation.
  * Returns null when the nav has no measurable rows yet.
@@ -151,10 +274,12 @@ export function measureTreeNavContentWidthPx(
   if (!root || typeof root.querySelectorAll !== 'function') return null;
   const rows = Array.from(root.querySelectorAll('.choy-tree__row'));
   if (!rows.length) return null;
+  const resolved = resolveDomMeasure(root, measure);
   let content = 0;
   for (const row of rows) {
     const label = row.querySelector('.choy-tree__label');
-    const labelPx = measureLabelPx(label?.textContent || '', measure);
+    const labelPx = measureLabelPx(readPrimaryTreeNavLabelText(label), resolved);
+    const trailingPx = measureTrailingChromePx(label, resolved);
     const checkPx = row.querySelector('.choy-tree__checkbox') ? CHOY_TREE_CHECKBOX_PX : 0;
     const loadingPx = row.querySelector('.choy-tree__node-loading') ? 12 : 0;
     const rowPx =
@@ -164,8 +289,54 @@ export function measureTreeNavContentWidthPx(
       CHOY_TREE_ROW_GAP_PX +
       checkPx +
       labelPx +
+      trailingPx +
       loadingPx;
     if (rowPx > content) content = rowPx;
   }
-  return Math.ceil(content + CHOY_TREE_NAV_PAD_PX + CHOY_TREE_AUTO_SLACK_PX);
+  return finishNavWidth(content);
+}
+
+/**
+ * Width needed to fit an entire catalog tree, including collapsed descendants.
+ * Used when expand/collapse must not resize the nav.
+ */
+function resolveTreeNavMeasure(measure?: ListTextMeasureFn | null): ListTextMeasureFn | null | undefined {
+  if (measure !== undefined) return measure;
+  return resolveMeasureFromFont(CHOY_TREE_NAV_MEASURE_FONT) || getDefaultListTextMeasure();
+}
+
+export function estimateTreeNavWidthFromNodes(
+  nodes: TreeNavWidthNode[] | null | undefined,
+  options?: EstimateTreeNavWidthOptions,
+): number | null {
+  const roots = Array.isArray(nodes) ? nodes : [];
+  if (!roots.length) return null;
+  const measure = resolveTreeNavMeasure(options?.measure);
+  const density = options?.density === 'default' ? 'default' : 'nav';
+  const basePad = density === 'nav' ? CHOY_TREE_NAV_ROW_PAD_PX : 0;
+  const endPad = density === 'nav' ? CHOY_TREE_NAV_ROW_PAD_PX : 0;
+  let content = 0;
+
+  const walk = (list: TreeNavWidthNode[], depth: number) => {
+    for (const node of list) {
+      if (!node) continue;
+      const labelPx = measureLabelPx(node.label, measure);
+      const badgePx = estimateCountBadgePx(node.count, measure);
+      const rowPx =
+        basePad +
+        depth * CHOY_TREE_INDENT_PX +
+        endPad +
+        CHOY_TREE_EXPAND_PX +
+        CHOY_TREE_ROW_GAP_PX +
+        labelPx +
+        badgePx;
+      if (rowPx > content) content = rowPx;
+      if (Array.isArray(node.children) && node.children.length) {
+        walk(node.children, depth + 1);
+      }
+    }
+  };
+
+  walk(roots, 0);
+  return finishNavWidth(content);
 }

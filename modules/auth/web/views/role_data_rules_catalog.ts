@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Synthetic Application → Model → rule-kind catalog for Role Form data rules.
+ * Synthetic catalog for Role Form data rules: one Data Rules root, global kind
+ * leaves, then Application → Model → rule-kind leaves.
  * MetaModel.Application is the application name string, not MetaApplication.Id.
  */
 
@@ -27,11 +28,14 @@ export type RoleDataRulesNode = {
 };
 
 export type RoleDataRulesCatalogLabels = {
-  global: string;
+  catalog: string;
   unassigned: string;
   record: string;
   field: string;
   method: string;
+  recordGlobal: string;
+  fieldGlobal: string;
+  methodGlobal: string;
 };
 
 export type RoleDataRulesApplication = {
@@ -81,11 +85,18 @@ function kindLeaves(
   labels: RoleDataRulesCatalogLabels,
   keyPrefix: string,
 ): RoleDataRulesNode[] {
-  const kinds: Array<{ kind: RoleDataRuleKind; label: string }> = [
-    { kind: 'record', label: labels.record },
-    { kind: 'field', label: labels.field },
-    { kind: 'method', label: labels.method },
-  ];
+  const kinds: Array<{ kind: RoleDataRuleKind; label: string }> =
+    scope === 'global'
+      ? [
+          { kind: 'record', label: labels.recordGlobal },
+          { kind: 'field', label: labels.fieldGlobal },
+          { kind: 'method', label: labels.methodGlobal },
+        ]
+      : [
+          { kind: 'record', label: labels.record },
+          { kind: 'field', label: labels.field },
+          { kind: 'method', label: labels.method },
+        ];
   return kinds.map(({ kind, label }) => ({
     __id: `kind:${kind}:${keyPrefix}`,
     __label: label,
@@ -95,9 +106,9 @@ function kindLeaves(
 }
 
 /**
- * Build Global + Application → Model trees with record/field/method leaves.
+ * Build one Data Rules root: global kind leaves, then Application → Model trees.
  * Abstract models are omitted. Models whose Application name matches no
- * MetaApplication land under an Unassigned root.
+ * MetaApplication land under an Unassigned group.
  */
 export function buildRoleDataRulesCatalog(
   applications: RoleDataRulesApplication[],
@@ -138,14 +149,7 @@ export function buildRoleDataRulesCatalog(
   const sortModels = (list: Array<{ id: string; name: string }>) =>
     list.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
-  const roots: RoleDataRulesNode[] = [
-    {
-      __id: 'global',
-      __label: labels.global,
-      __leafKnown: false,
-      children: kindLeaves('global', '', '', labels, 'global'),
-    },
-  ];
+  const children: RoleDataRulesNode[] = [...kindLeaves('global', '', '', labels, 'global')];
 
   for (const app of apps) {
     const modelNodes: RoleDataRulesNode[] = sortModels(modelsByAppId.get(app.id) || []).map((model) => ({
@@ -154,7 +158,7 @@ export function buildRoleDataRulesCatalog(
       __leafKnown: false,
       children: kindLeaves('model', app.id, model.id, labels, `model:${model.id}`),
     }));
-    roots.push({
+    children.push({
       __id: `app:${app.id}`,
       __label: app.name || app.id,
       __leafKnown: false,
@@ -166,7 +170,7 @@ export function buildRoleDataRulesCatalog(
   }
 
   if (unassigned.length) {
-    roots.push({
+    children.push({
       __id: 'unassigned',
       __label: labels.unassigned,
       __leafKnown: false,
@@ -179,10 +183,17 @@ export function buildRoleDataRulesCatalog(
     });
   }
 
-  return roots;
+  return [
+    {
+      __id: 'catalog',
+      __label: labels.catalog,
+      __leafKnown: false,
+      children,
+    },
+  ];
 }
 
-/** Read a kind leaf from a tree node (or null for App/Model/Global groups). */
+/** Read a kind leaf from a tree node (or null for catalog / App / Model groups). */
 export function parseRoleDataRulesLeaf(node: unknown): RoleDataRulesLeaf | null {
   if (!node || typeof node !== 'object') return null;
   const leaf = (node as RoleDataRulesNode).leaf;

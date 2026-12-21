@@ -14,11 +14,14 @@ import {
 } from './role_data_rules_catalog';
 
 const labels = {
-  global: 'Global',
+  catalog: 'Data Rules',
   unassigned: 'Unassigned',
   record: 'Record Rules',
   field: 'Field Rules',
   method: 'Method Access',
+  recordGlobal: 'Record Rules (Global)',
+  fieldGlobal: 'Field Rules (Global)',
+  methodGlobal: 'Method Access (Global)',
 };
 
 test('refId reads strings and { Id } objects', () => {
@@ -35,7 +38,8 @@ test('parseRoleDataRulesLeaf accepts kind leaves and rejects catalog groups', ()
   );
   expect(parseRoleDataRulesLeaf(tree[0])).toBeNull();
   expect(parseRoleDataRulesLeaf(tree[0]?.children?.[0])?.kind).toBe('record');
-  const auth = tree.find((n) => n.__id === 'app:app-auth');
+  expect(parseRoleDataRulesLeaf(tree[0]?.children?.[0])?.scope).toBe('global');
+  const auth = tree[0]?.children?.find((n) => n.__id === 'app:app-auth');
   expect(parseRoleDataRulesLeaf(auth)).toBeNull();
   const model = auth?.children?.find((n) => n.__id === 'model:model-role');
   expect(parseRoleDataRulesLeaf(model)).toBeNull();
@@ -53,19 +57,26 @@ test('buildRoleDataRulesCatalog groups models under application name and adds ki
     labels,
   );
 
-  expect(tree[0]?.__id).toBe('global');
+  expect(tree).toHaveLength(1);
+  expect(tree[0]?.__id).toBe('catalog');
+  expect(tree[0]?.__label).toBe('Data Rules');
   expect(tree[0]?.children?.map((n) => n.__id)).toEqual([
     'kind:record:global',
     'kind:field:global',
     'kind:method:global',
+    'app:app-auth',
+    'unassigned',
   ]);
+  expect(tree[0]?.children?.[0]?.__label).toBe('Record Rules (Global)');
+  expect(tree[0]?.children?.[1]?.__label).toBe('Field Rules (Global)');
+  expect(tree[0]?.children?.[2]?.__label).toBe('Method Access (Global)');
 
-  const auth = tree.find((n) => n.__id === 'app:app-auth');
+  const auth = tree[0]?.children?.find((n) => n.__id === 'app:app-auth');
   expect(auth?.children?.some((n) => n.__id === 'kind:record:app:app-auth')).toBe(true);
   expect(auth?.children?.some((n) => n.__id === 'model:model-role')).toBe(true);
   expect(auth?.children?.some((n) => n.__id === 'model:model-abs')).toBe(false);
 
-  const unassigned = tree.find((n) => n.__id === 'unassigned');
+  const unassigned = tree[0]?.children?.find((n) => n.__id === 'unassigned');
   expect(unassigned?.children?.[0]?.__id).toBe('model:model-orphan');
 });
 
@@ -170,9 +181,10 @@ test('countRoleDataRulesForNode sums descendant leaves using live collections', 
     field: [{ MetaApplicationId: 'app-auth', MetaModelId: null }],
     method: [{ MetaServiceId: null }, { MetaServiceId: 'svc-browse' }],
   };
-  expect(countRoleDataRulesForNode(tree[0], collections, context)).toBe(2);
+  expect(countRoleDataRulesForNode(tree[0], collections, context)).toBe(5);
+  expect(countRoleDataRulesForNode(tree[0]?.children?.[0], collections, context)).toBe(1);
   expect(countRoleDataRulesForNode(tree[0]?.children?.[2], collections, context)).toBe(1);
-  const auth = tree.find((n) => n.__id === 'app:app-auth');
+  const auth = tree[0]?.children?.find((n) => n.__id === 'app:app-auth');
   expect(countRoleDataRulesForNode(auth, collections, context)).toBe(3);
   const user = auth?.children?.find((n) => n.__id === 'model:model-user');
   expect(countRoleDataRulesForNode(user?.children?.[2], collections, context)).toBe(1);

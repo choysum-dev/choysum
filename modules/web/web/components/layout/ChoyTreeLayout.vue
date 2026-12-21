@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     data-testid="choy-tree-layout"
     :data-nav-mode="navMode"
     :data-nav-width="String(navWidthPx)"
+    :data-auto-width-source="autoWidthSource"
     :class="cn('choy-tree-layout flex h-full min-h-0 min-w-0 flex-col', props.class)"
   >
     <ChoySplitPane
@@ -27,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
       <template #start>
         <div
           ref="navEl"
-          class="choy-tree-layout__nav h-full min-h-0 overflow-auto p-2"
+          class="choy-tree-layout__nav h-full min-h-0 overflow-auto p-2 [scrollbar-gutter:stable]"
         >
           <slot name="nav" />
         </div>
@@ -58,9 +59,11 @@ import ChoySplitPane from './ChoySplitPane.vue';
 import {
   clampTreeNavWidthPx,
   defaultTreeNavWidthBounds,
+  estimateTreeNavWidthFromNodes,
   measureTreeNavContentWidthPx,
   resolveTreeNavMaxPx,
   treeNavMainMinPercent,
+  type TreeNavWidthNode,
 } from './choyTreeLayoutWidth';
 
 defineOptions({ name: 'ChoyTreeLayout' });
@@ -73,9 +76,18 @@ const props = withDefaults(
      * list / kanban / chart keep one nav width.
      */
     storageKey?: string;
+    /**
+     * `visible` fits currently rendered rows (expand/collapse may resize).
+     * `tree` fits `treeWidthNodes`, including collapsed descendants.
+     */
+    autoWidthSource?: 'visible' | 'tree';
+    /** Full catalog used when `autoWidthSource` is `tree`. */
+    treeWidthNodes?: TreeNavWidthNode[];
   }>(),
   {
     storageKey: '',
+    autoWidthSource: 'visible',
+    treeWidthNodes: () => [],
   },
 );
 
@@ -124,6 +136,8 @@ function readContainerPx(): number {
 
 function applyWidth(px: number): void {
   const next = clampTreeNavWidthPx(px, containerPx.value, bounds);
+  // Skip no-op applies so remasure after expand/collapse does not flicker.
+  if (Math.abs(next - navWidthPx.value) < 1) return;
   navWidthPx.value = next;
   applyingProgrammatic.value = true;
   splitRef.value?.resizeStart?.(next);
@@ -133,7 +147,12 @@ function applyWidth(px: number): void {
 }
 
 function measureAutoWidth(): number {
-  const measured = measureTreeNavContentWidthPx(navEl.value as ParentNode | null);
+  let measured: number | null = null;
+  if (props.autoWidthSource === 'tree') {
+    measured = estimateTreeNavWidthFromNodes(props.treeWidthNodes, { density: 'nav' });
+  } else {
+    measured = measureTreeNavContentWidthPx(navEl.value as ParentNode | null);
+  }
   return clampTreeNavWidthPx(measured ?? bounds.fallbackPx, containerPx.value, bounds);
 }
 
@@ -200,7 +219,10 @@ function bindObservers(): void {
   }
   if (typeof MutationObserver === 'function' && nav) {
     mutationObserver = new MutationObserver(() => {
-      if (navMode.value === 'auto') scheduleMeasure();
+      // Full-catalog sizing ignores expand/collapse DOM churn.
+      if (navMode.value === 'auto' && props.autoWidthSource === 'visible') {
+        scheduleMeasure();
+      }
     });
     mutationObserver.observe(nav, {
       childList: true,
@@ -228,6 +250,14 @@ watch(
     loadPref();
     scheduleMeasure();
   },
+);
+
+watch(
+  () => [props.autoWidthSource, props.treeWidthNodes] as const,
+  () => {
+    if (navMode.value === 'auto') scheduleMeasure();
+  },
+  { deep: true },
 );
 
 onBeforeUnmount(() => {
