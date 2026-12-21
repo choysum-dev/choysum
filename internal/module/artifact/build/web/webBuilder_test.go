@@ -2575,6 +2575,47 @@ func TestExtractUiResourceRelations_RejectsTwoMenusMappingToSameRoute(t *testing
 	}
 }
 
+func TestPersistModuleUiResources_UpdatesTitleTextOnConflict(t *testing.T) {
+	testRuntimeScope := newTestScopeWithDB(t)
+	tenv, ok := testRuntimeScope.(*testScope)
+	if !ok {
+		t.Fatalf("unexpected env type")
+	}
+	if err := tenv.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
+		t.Fatalf("automigrate failed: %v", err)
+	}
+
+	b := &WebModuleBuilder{runtimeScope: tenv}
+	moduleID := "m_sandbox"
+	first := []*meta.UiResource{{
+		Name:  "sandbox.menu.root",
+		Type:  meta.UiResourceTypeMenu,
+		Title: "Sandbox",
+	}}
+	if err := b.persistModuleUiResources(moduleID, first, nil, nil); err != nil {
+		t.Fatalf("first persist failed: %v", err)
+	}
+
+	titleText := []byte(`{"src":"Sandbox","module":"sandbox","scope":"web/menu/menus","kind":"literal"}`)
+	second := []*meta.UiResource{{
+		Name:      "sandbox.menu.root",
+		Type:      meta.UiResourceTypeMenu,
+		Title:     "Sandbox",
+		TitleText: titleText,
+	}}
+	if err := b.persistModuleUiResources(moduleID, second, nil, nil); err != nil {
+		t.Fatalf("second persist failed: %v", err)
+	}
+
+	var row meta.UiResource
+	if err := tenv.db.Where("name = ?", "sandbox.menu.root").First(&row).Error; err != nil {
+		t.Fatalf("load persisted menu failed: %v", err)
+	}
+	if string(row.TitleText) != string(titleText) {
+		t.Fatalf("title_text = %s, want %s", row.TitleText, titleText)
+	}
+}
+
 func TestPersistModuleUiResources_PersistsUiResourceRelations(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t)
 	tenv, ok := testRuntimeScope.(*testScope)

@@ -1590,6 +1590,7 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 				DoUpdates: clause.AssignmentColumns([]string{
 					"type",
 					"title",
+					"title_text",
 					"sequence",
 					"requires",
 					"module",

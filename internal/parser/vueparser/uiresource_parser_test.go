@@ -1216,3 +1216,20 @@ func TestFillUiDeclFromOptions_SkipsUnnamedProperty(t *testing.T) {
 		t.Fatalf("decls=%#v issues=%#v", decls, issues)
 	}
 }
+
+func TestCollectUiResourceDecls_TitleAfterLeadingComment(t *testing.T) {
+	source := `
+defineMenu('auth.menu.settings_app', {
+	// Settings app row is the application id; do not wrap in _lt.
+	title: 'auth',
+	parentMenu: 'web.menu.settings',
+})
+`
+	decls, issues := collectUiResourceDecls(filepath.Join("modules", "auth", "web", "menu", "menus.ts"), source)
+	if len(issues) != 0 || len(decls) != 1 {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+	if decls[0].Title != "auth" {
+		t.Fatalf("commented title = %q, want auth", decls[0].Title)
+	}
+}

@@ -818,9 +818,16 @@ func (c *uiParseCtx) literalPropertyName(property *tsast.Node) string {
 	if nameNode == nil {
 		return ""
 	}
-	name := strings.TrimSpace(c.nodeText(nameNode))
-	if name == "" {
+	// Identifier/literal Text() omits leading comments. node.Pos() includes
+	// trivia, so nodeText would turn a commented `title` into a name the
+	// switch never matches and drop the menu title. Computed names panic in Text().
+	name := ""
+	switch nameNode.Kind {
+	case tsast.KindIdentifier, tsast.KindStringLiteral, tsast.KindNumericLiteral, tsast.KindNoSubstitutionTemplateLiteral:
 		name = strings.TrimSpace(nameNode.Text())
+	}
+	if name == "" {
+		name = strings.TrimSpace(c.nodeText(nameNode))
 	}
 	if name == "" {
 		return ""
