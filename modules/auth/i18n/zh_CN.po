@@ -4077,12 +4077,36 @@ msgstr "未吊销"
 #~ msgstr "数据规则目录"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Edit Field Rule"
+#~ msgstr "编辑字段规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Edit Method Access"
+#~ msgstr "编辑方法访问"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Edit Record Rule"
+#~ msgstr "编辑记录规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes."
 #~ msgstr "默认拒绝下的字段可见性。应用/模型/字段留空表示更宽（全局）作用域。"
 
 #~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "Logical models"
 #~ msgstr "逻辑模型"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "New Field Rule"
+#~ msgstr "新建字段规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "New Method Access"
+#~ msgstr "新建方法访问"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "New Record Rule"
+#~ msgstr "新建记录规则"
 
 #~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
@@ -4105,8 +4129,24 @@ msgstr "未吊销"
 #~ msgstr "界面资源明细（手动旁路）"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "View Field Rule"
+#~ msgstr "查看字段规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "View Method Access"
+#~ msgstr "查看方法访问"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "View Record Rule"
+#~ msgstr "查看记录规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "Without a matching grant, records are invisible or not writable (deny by default)."
 #~ msgstr "没有匹配的授权时，记录不可见或不可写（默认拒绝）。"
+
+#~ msgctxt "web/views/RoleFieldRuleDialogFormView"
+#~ msgid "Field Rule"
+#~ msgstr "字段规则"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "Copy Field Rule"
@@ -4484,6 +4524,10 @@ msgstr "未吊销"
 #~ msgid "Role"
 #~ msgstr "角色"
 
+#~ msgctxt "web/views/RoleMethodAccessDialogFormView"
+#~ msgid "Method Access"
+#~ msgstr "方法访问"
+
 #~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "Copy Method Access"
 #~ msgstr "复制方法访问"
@@ -4539,6 +4583,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleMethodAccessListView"
 #~ msgid "Method Access"
 #~ msgstr "方法访问"
+
+#~ msgctxt "web/views/RoleRecordRuleDialogFormView"
+#~ msgid "Record Rule"
+#~ msgstr "记录规则"
 
 #~ msgctxt "web/views/RoleRecordRuleFormView"
 #~ msgid "Copy Record Rule"

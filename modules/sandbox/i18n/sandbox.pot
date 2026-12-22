@@ -792,6 +792,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Depth"
 msgstr ""
 
+#: web/views/SandboxRecordFormView.vue:200
 #: web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Line"
@@ -837,6 +838,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Open"
 msgstr ""
 
+#: web/views/SandboxRecordFormView.vue:200
 #: web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "New Line"
@@ -932,6 +934,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Unnamed Line"
 msgstr ""
 
+#: web/views/SandboxRecordFormView.vue:200
 #: web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "View Line"

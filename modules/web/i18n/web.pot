@@ -877,25 +877,68 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:287
+#: web/components/field/ChoyOneToManyField.vue:334
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:292
+#: web/components/field/ChoyOneToManyField.vue:339
+#: web/components/field/ChoyOneToManyField.vue:467
+#: web/components/field/ChoyOneToManyField.vue:60
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:288
+#: web/components/field/ChoyOneToManyField.vue:335
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyField.vue:14
-#: web/components/field/ChoyOneToManyField.vue:291
+#: web/components/field/ChoyOneToManyField.vue:338
+#: web/components/field/ChoyOneToManyField.vue:57
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:466
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Discard"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:161
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Edit record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:160
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "New record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:53
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Provide a child record editor via the formView prop."
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:61
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Save"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:463
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Unsaved changes"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:162
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "View record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:462
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "You have unsaved changes. Discard them?"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyKanbanField.vue:202

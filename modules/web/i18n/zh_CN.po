@@ -851,25 +851,65 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr "添加一行…"
 
-#: web/components/field/ChoyOneToManyField.vue:287
+#: web/components/field/ChoyOneToManyField.vue:334
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr "确定要删除这条记录吗？此操作无法撤销。"
 
-#: web/components/field/ChoyOneToManyField.vue:292
+#: web/components/field/ChoyOneToManyField.vue:339 web/components/field/ChoyOneToManyField.vue:467 web/components/field/ChoyOneToManyField.vue:60
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyOneToManyField.vue:288
+#: web/components/field/ChoyOneToManyField.vue:335
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr "确认删除"
 
-#: web/components/field/ChoyOneToManyField.vue:14 web/components/field/ChoyOneToManyField.vue:291
+#: web/components/field/ChoyOneToManyField.vue:14 web/components/field/ChoyOneToManyField.vue:338 web/components/field/ChoyOneToManyField.vue:57
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
 msgstr "删除"
+
+#: web/components/field/ChoyOneToManyField.vue:466
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Discard"
+msgstr "放弃"
+
+#: web/components/field/ChoyOneToManyField.vue:161
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Edit record"
+msgstr "编辑记录"
+
+#: web/components/field/ChoyOneToManyField.vue:160
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "New record"
+msgstr "新建记录"
+
+#: web/components/field/ChoyOneToManyField.vue:53
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Provide a child record editor via the formView prop."
+msgstr "请通过 formView 属性提供子记录编辑器。"
+
+#: web/components/field/ChoyOneToManyField.vue:61
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Save"
+msgstr "保存"
+
+#: web/components/field/ChoyOneToManyField.vue:463
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Unsaved changes"
+msgstr "未保存的更改"
+
+#: web/components/field/ChoyOneToManyField.vue:162
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "View record"
+msgstr "查看记录"
+
+#: web/components/field/ChoyOneToManyField.vue:462
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "You have unsaved changes. Discard them?"
+msgstr "有未保存的更改。要放弃吗？"
 
 #: web/components/field/ChoyOneToManyKanbanField.vue:202
 msgctxt "web/components/field/ChoyOneToManyKanbanField"

@@ -290,7 +290,16 @@ SPDX-License-Identifier: Apache-2.0
         <SandboxLinesVirtTools :store="store" />
         <ChoyTabs v-model="linesTab">
           <ChoyTab :label="_t('Lines (table)')" value="lines-table">
-            <ChoyOneToManyField :store="store" prop="Lines" hide-label>
+            <ChoyOneToManyField
+              :store="store"
+              prop="Lines"
+              hide-label
+              :default-record="defaultLineRecord"
+              :form-view="SandboxLineFormView"
+              :create-dialog-title="_t('New Line')"
+              :edit-dialog-title="_t('Edit Line')"
+              :display-dialog-title="_t('View Line')"
+            >
               <ChoyVarcharField :store="store" prop="Lines.Name" />
               <ChoyIntField :store="store" prop="Lines.Quantity" />
               <ChoySelectionField :store="store" prop="Lines.State" />

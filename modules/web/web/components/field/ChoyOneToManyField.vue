@@ -27,9 +27,10 @@ SPDX-License-Identifier: Apache-2.0
         class="truncate text-sm text-foreground"
         data-testid="choy-o2m-summary"
       >{{ cellSummaryText }}</span>
-      <ChoyViewScope v-else :view-mode="binding.env.viewMode" :kind="'List'" :field-prefix="String(prop)">
+      <ChoyViewScope v-else :view-mode="listEditViewMode" :kind="'List'" :field-prefix="String(prop)">
         <div
           class="choy-o2m-list w-full min-w-0"
+          :class="dialogEnabled ? 'choy-o2m-list--dialog' : undefined"
           :id="inputId || undefined"
           tabindex="-1"
           :aria-labelledby="labelId || undefined"
@@ -54,6 +55,7 @@ SPDX-License-Identifier: Apache-2.0
             :enable-column-resize="true"
             :column-width-bucket="embedColumnWidthBucket"
             :prefs-user-id="embedPrefsUserId"
+            @row-click="onTableRowClick"
           >
             <ChoyTableColumn
               v-if="showHandleColumn"
@@ -104,7 +106,10 @@ SPDX-License-Identifier: Apache-2.0
         data-testid="choy-o2m-summary"
       >{{ cellSummaryText }}</span>
       <ChoyViewScope v-else view-mode="display" :kind="'List'" :field-prefix="String(prop)">
-        <div class="choy-o2m-list w-full min-w-0">
+        <div
+          class="choy-o2m-list w-full min-w-0"
+          :class="dialogEnabled ? 'choy-o2m-list--dialog' : undefined"
+        >
           <ChoyTableHost
             :data="tableRows"
             :row-key="'__rowKey'"
@@ -120,6 +125,7 @@ SPDX-License-Identifier: Apache-2.0
             :enable-column-resize="true"
             :column-width-bucket="embedColumnWidthBucket"
             :prefs-user-id="embedPrefsUserId"
+            @row-click="onTableRowClick"
           >
             <ChoyTableColumn v-if="showIndex" type="index" label="#" :vColumnProps="{ align: 'end' }" />
             <slot />
@@ -130,23 +136,82 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyViewScope>
     </template>
   </ChoyFieldBase>
+
+  <ChoyDialog v-if="dialogEnabled" v-model:open="dialogVisible">
+    <ChoyDialogContent
+      class="choy-relation-picker-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,48rem)] max-w-[min(90vw,48rem)] flex-col gap-3 overflow-hidden"
+      :style="{ width: typeof dialogWidth === 'number' ? dialogWidth + 'px' : dialogWidth }"
+      data-testid="choy-o2m-dialog"
+    >
+      <ChoyDialogHeader class="shrink-0 text-start">
+        <ChoyDialogTitle>{{ dialogTitleText }}</ChoyDialogTitle>
+      </ChoyDialogHeader>
+      <div class="min-h-0 flex-1 overflow-auto">
+        <component
+          v-if="formView"
+          :is="formView"
+          ref="dialogFormRef"
+          :key="dialogFormKey"
+          :store="dialogStore"
+          :view-mode="dialogFormMode"
+          :initial-values="dialogDraft"
+          :submit-handler="dialogFormSubmitHandler"
+          v-bind="dialogFormBind"
+          :cancel-handler="cancelHandler"
+        />
+        <div
+          v-else
+          class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground"
+        >{{ _t('Provide a child record editor via the formView prop.') }}</div>
+      </div>
+      <div class="flex shrink-0 items-center justify-between gap-2">
+        <div class="min-w-0">
+          <ChoyAction
+            v-if="dialogMode === 'edit'"
+            type="button"
+            variant="ghost"
+            class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            data-testid="choy-o2m-dialog-delete"
+            :requires-connectivity="false"
+            @execute="handleDialogRemove"
+          >{{ _t('Delete') }}</ChoyAction>
+        </div>
+        <ChoyDialogFooter class="w-auto shrink-0 border-0 p-0">
+          <ChoyButton type="button" variant="outline" @click="handleDialogFooterCancel">{{ _t('Cancel') }}</ChoyButton>
+          <ChoyAction v-if="dialogMode !== 'display'" type="button" :requires-connectivity="false" @execute="handleDialogSubmit">{{ _t('Save') }}</ChoyAction>
+        </ChoyDialogFooter>
+      </div>
+    </ChoyDialogContent>
+  </ChoyDialog>
 </template>
 
 <script setup lang="ts" generic="T extends BaseModel, P extends FieldPath<T, ClientModel<BaseModel>[]>, V = FieldPathType<T, P>">
-import { computed, nextTick, ref, watch, onMounted, provide } from 'vue';
+import { computed, nextTick, ref, watch, onMounted, provide, type Component } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import type { RuleItem } from 'async-validator';
 import type { BaseModel, FieldPath, FieldPathType, ClientModel } from '@/core/rpc';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
+import ChoyAction from '@/web/web/components/button/ChoyAction.vue';
 import ChoyFieldBase, { type FieldStateExpr, type FormItemProps } from './ChoyFieldBase.vue';
 import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
 import ChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
+import {
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
+} from '@/web/web/components/layout/choyDialog';
 import { useField } from '@/web/web/composables/useField';
 import type { UseField } from '@/web/web/composables/useField';
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { confirmChoyAction } from '@/web/web/composables/confirmChoyAction';
+import {
+  useChoyFormDialogShell,
+  type ChoyFormDialogViewApi,
+} from '@/web/web/composables/useChoyFormDialogShell';
 import { hasHandleField } from '@/web/web/composables/listRowEdit';
 import { LIST_HANDLE_API_KEY, useListHandleReorder } from '@/web/web/composables/useListHandleReorder';
 import { formatRelationCountSummary } from './relationCountSummary';
@@ -156,12 +221,23 @@ import {
   resolveListColumnPrefsUserId,
   type ListColumnWidthBucket,
 } from '@/web/web/composables/listColumnWidthPrefs';
+import { deepClonePreserve } from '@/core/utils/clone';
+import {
+  type FormChildSubmitApi,
+  type FormChildSubmitApiRegistration,
+  type FormSubmitOutcome,
+  type FormSubmitHandler,
+  type FormSubmitHandlerContext,
+} from '@/web/web/components/view/formViewTypes';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyOneToManyField' });
 
 defineOptions({ name: 'ChoyOneToManyField', inheritAttrs: false });
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
+type DialogMode = 'create' | 'edit' | 'display';
+const FORM_CHILD_SUBMIT_API_REGISTER_KEY = 'form-child-submit-api-register';
+const FORM_EMBEDDED_CONTEXT_KEY = 'form-embedded-context';
 
 const props = withDefaults(
   defineProps<{
@@ -207,6 +283,15 @@ const props = withDefaults(
     showInlineError?: boolean;
     /** collapse | reserve | overlay; forwarded to ChoyFieldBase. */
     inlineErrorSpace?: 'collapse' | 'reserve' | 'overlay';
+    /** When set, Add and row click open this child FormView in a dialog. */
+    formView?: Component;
+    formViewProps?: Record<string, unknown>;
+    dialogWidth?: string | number;
+    createDialogTitle?: string;
+    editDialogTitle?: string;
+    displayDialogTitle?: string;
+    /** Display-mode row click opens a readonly preview dialog. */
+    previewInDisplay?: boolean;
   }>(),
   {
     rules: () => [],
@@ -236,6 +321,13 @@ const props = withDefaults(
     rowFilter: undefined,
     renderMode: 'auto',
     showInlineError: false,
+    formView: undefined,
+    formViewProps: () => ({}),
+    dialogWidth: '760px',
+    createDialogTitle: '',
+    editDialogTitle: '',
+    displayDialogTitle: '',
+    previewInDisplay: true,
   }
 );
 
@@ -247,6 +339,14 @@ binding.registerFields(`${binding.prop}.DisplayName`);
 
 const { getItems, insertItem, removeItemAt } = binding.asMutableArray<any>();
 const store = props.store;
+const dialogEnabled = computed(() => Boolean(props.formView));
+const listEditViewMode = computed(() => (dialogEnabled.value ? 'display' : binding.env.viewMode));
+const dialogStore = computed<ModelStore<any>>(
+  () => (binding.relationStore as ModelStore<any>) || (props.store as ModelStore<any>),
+);
+const effectiveCreateDialogTitle = computed(() => props.createDialogTitle || _t('New record'));
+const effectiveEditDialogTitle = computed(() => props.editDialogTitle || _t('Edit record'));
+const effectiveDisplayDialogTitle = computed(() => props.displayDialogTitle || _t('View record'));
 
 const authStore = useAuthStore();
 const embedPrefsUserId = computed(() =>
@@ -411,11 +511,11 @@ function ensureArrayInitialized() {
   }
 }
 
-async function onRemove(i: number) {
-  if (i < 0) return;
+async function onRemove(i: number): Promise<boolean> {
+  if (i < 0) return false;
   if (!props.confirmOnRemove) {
     removeItemAt(i);
-    return;
+    return true;
   }
   try {
     await confirmChoyAction(
@@ -428,8 +528,9 @@ async function onRemove(i: number) {
       }
     );
     removeItemAt(i);
+    return true;
   } catch {
-    /* cancelled */
+    return false;
   }
 }
 
@@ -440,6 +541,10 @@ async function onRemoveVisible(visibleIndex: number) {
 
 async function handleAddItem() {
   ensureArrayInitialized();
+  if (dialogEnabled.value) {
+    openDialog('create', -1, makeDefaultItem());
+    return;
+  }
   const sourceIndex = getItems().length;
   insertItem(makeDefaultItem());
   await nextTick();
@@ -457,6 +562,233 @@ function makeDefaultItem(): Record<string, any> {
   return row;
 }
 
+function onTableRowClick(payload: { rowIndex?: number }) {
+  if (!dialogEnabled.value) return;
+  const visibleIndex = Number(payload?.rowIndex);
+  if (!Number.isFinite(visibleIndex) || visibleIndex < 0) return;
+  const sourceIndex = sourceIndexOfVisible(visibleIndex);
+  const item = getItems()?.[sourceIndex];
+  if (!item) return;
+  const displayTrigger = !binding.env.isEditMode;
+  const mode: DialogMode = displayTrigger ? 'display' : 'edit';
+  if (mode === 'display' && !props.previewInDisplay) return;
+  openDialog(mode, sourceIndex, item);
+}
+
+const dialogVisible = ref(false);
+const dialogMode = ref<DialogMode>('create');
+const dialogIndex = ref(-1);
+const dialogDraft = ref<Record<string, any>>({});
+const dialogFormKey = ref(0);
+/** Keep Cancel confirming after rejected-discard remount (dirty values become create baseline). */
+const dialogForceDirty = ref(false);
+const dialogFormRef = ref<(ChoyFormDialogViewApi & { getFormData?: () => unknown }) | null>(null);
+const dialogRegisteredFormApis = new Map<string, FormChildSubmitApi>();
+const activeDialogFormToken = ref<string | null>(null);
+const dialogFormMode = computed(() => (dialogMode.value === 'display' ? 'display' : 'create'));
+const dialogTitleText = computed(() => {
+  if (dialogMode.value === 'create') return effectiveCreateDialogTitle.value;
+  if (dialogMode.value === 'edit') return effectiveEditDialogTitle.value;
+  return effectiveDisplayDialogTitle.value;
+});
+
+const { embeddedFormChrome, cancelHandler } = useChoyFormDialogShell({
+  onClose: () => {
+    dialogVisible.value = false;
+  },
+  formViewRef: dialogFormRef,
+  skipFormCancel: () => dialogMode.value === 'display',
+});
+
+/**
+ * Footer Cancel: close the edit Dialog before discard confirm when dirty
+ * (same stacking rule as Delete). Clean drafts close without a prompt.
+ */
+async function handleDialogFooterCancel() {
+  if (dialogMode.value === 'display') {
+    dialogVisible.value = false;
+    return;
+  }
+
+  const formRef = dialogFormRef.value;
+  const registered = getRegisteredDialogFormApi();
+  const safeIsDirty = (api: { isDirty?: () => boolean } | null | undefined): boolean => {
+    if (typeof api?.isDirty !== 'function') return false;
+    try {
+      return api.isDirty();
+    } catch {
+      return true;
+    }
+  };
+  const dirty = dialogForceDirty.value || safeIsDirty(registered) || safeIsDirty(formRef);
+
+  if (!dirty) {
+    if (
+      typeof registered?.isDirty !== 'function' &&
+      typeof formRef?.isDirty !== 'function' &&
+      formRef?.cancel
+    ) {
+      await formRef.cancel();
+      return;
+    }
+    dialogVisible.value = false;
+    return;
+  }
+
+  const mode = dialogMode.value;
+  const index = dialogIndex.value;
+  const reopenDraft = deepClonePreserve(
+    ((registered?.getFormData?.() ?? formRef?.getFormData?.()) as Record<string, any>) ||
+      dialogDraft.value ||
+      {},
+  );
+  dialogVisible.value = false;
+  await nextTick();
+
+  try {
+    await confirmChoyAction(
+      _t('You have unsaved changes. Discard them?'),
+      _t('Unsaved changes'),
+      {
+        confirmText: _t('Discard'),
+        cancelText: _t('Cancel'),
+        destructive: true,
+      },
+    );
+  } catch {
+    openDialog(mode, index, reopenDraft);
+    dialogForceDirty.value = true;
+  }
+}
+
+/** Merge dialog chrome with host formViewProps (host wins on key clash). */
+const dialogFormBind = computed(() => ({
+  ...embeddedFormChrome,
+  ...(props.formViewProps || {}),
+  ...(dialogForceDirty.value ? { dirty: true as const } : {}),
+}));
+
+provide(FORM_CHILD_SUBMIT_API_REGISTER_KEY, (registration: FormChildSubmitApiRegistration) => {
+  const token = String(registration?.token || '').trim();
+  if (!token) return;
+
+  if (registration.api) {
+    dialogRegisteredFormApis.set(token, registration.api);
+    activeDialogFormToken.value = token;
+    return;
+  }
+
+  const isActive = activeDialogFormToken.value === token;
+  dialogRegisteredFormApis.delete(token);
+  if (isActive) {
+    const lastToken = Array.from(dialogRegisteredFormApis.keys()).pop() || null;
+    activeDialogFormToken.value = lastToken;
+  }
+});
+provide<boolean>(FORM_EMBEDDED_CONTEXT_KEY, true);
+
+function getRegisteredDialogFormApi(): FormChildSubmitApi | null {
+  const token = activeDialogFormToken.value;
+  if (!token) return null;
+  return dialogRegisteredFormApis.get(token) || null;
+}
+
+function openDialog(mode: DialogMode, index: number, item: any) {
+  dialogForceDirty.value = false;
+  dialogMode.value = mode;
+  dialogIndex.value = index;
+  dialogDraft.value = deepClonePreserve((item || {}) as any);
+  dialogRegisteredFormApis.clear();
+  activeDialogFormToken.value = null;
+  dialogFormKey.value += 1;
+  dialogVisible.value = true;
+}
+
+async function handleDialogRemove() {
+  if (dialogMode.value !== 'edit') return;
+  const index = dialogIndex.value;
+  if (index < 0) return;
+  const item = getItems()[index];
+  if (!item) return;
+
+  const formRef = dialogFormRef.value;
+  const registered = getRegisteredDialogFormApi();
+  const reopenDraft = deepClonePreserve(
+    ((registered?.getFormData?.() ?? formRef?.getFormData?.()) as Record<string, any>) ||
+      dialogDraft.value ||
+      item,
+  );
+  dialogVisible.value = false;
+  await nextTick();
+
+  const removed = await onRemove(index);
+  if (!removed) {
+    openDialog('edit', index, reopenDraft);
+    dialogForceDirty.value = true;
+  }
+}
+
+const dialogFormSubmitHandler: FormSubmitHandler<any> = async (ctx: FormSubmitHandlerContext<any>) => {
+  return {
+    handled: true,
+    record: deepClonePreserve((ctx.formData || {}) as any),
+    skipSuccessMessage: true,
+  };
+};
+
+async function handleDialogSubmit() {
+  if (dialogMode.value === 'display') {
+    dialogVisible.value = false;
+    return;
+  }
+
+  const formRef = getRegisteredDialogFormApi() || dialogFormRef.value;
+  if (!formRef?.submit) {
+    const payload = (formRef?.getFormData?.() as Record<string, any>) || dialogDraft.value;
+    handleDialogSave(payload);
+    return;
+  }
+
+  const submitResult = await formRef.submit();
+  if (submitResult && typeof submitResult === 'object' && 'ok' in submitResult) {
+    const outcome = submitResult as FormSubmitOutcome<any>;
+    if (!outcome.ok) return;
+    const payload = (outcome.record || outcome.formData || dialogDraft.value || {}) as Record<string, any>;
+    handleDialogSave(payload);
+    return;
+  }
+
+  if (submitResult === false) return;
+  const payload = (formRef.getFormData?.() as Record<string, any>) || dialogDraft.value;
+  handleDialogSave(payload);
+}
+
+function handleDialogSave(payload?: Record<string, any>) {
+  if (dialogMode.value === 'display') {
+    dialogVisible.value = false;
+    return;
+  }
+
+  // Overlay edited fields onto the draft so unshown keys such as tree-leaf scope ids survive.
+  const nextItem = deepClonePreserve({
+    ...((dialogDraft.value || {}) as Record<string, any>),
+    ...(((payload || dialogDraft.value || {}) as any) || {}),
+  });
+  const existingRowKey = readRowKeySeed(nextItem) ?? readRowKeySeed(dialogDraft.value);
+  defineHiddenRowKey(nextItem, '__rowKey', existingRowKey ?? Math.random().toString(36).slice(2));
+
+  if (dialogMode.value === 'create') {
+    ensureArrayInitialized();
+    insertItem(nextItem);
+  } else if (dialogMode.value === 'edit' && dialogIndex.value >= 0) {
+    const arr = [...(getItems() || [])];
+    arr.splice(dialogIndex.value, 1, nextItem);
+    (binding.fieldRef() as any).value = arr as any;
+  }
+
+  dialogVisible.value = false;
+}
+
 onMounted(() => {
   hydrateRowKeys();
 });
@@ -467,3 +799,9 @@ watch(
   },
 );
 </script>
+
+<style scoped>
+.choy-o2m-list--dialog :deep([role='row']) {
+  cursor: pointer;
+}
+</style>

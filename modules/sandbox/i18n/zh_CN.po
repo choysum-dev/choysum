@@ -786,7 +786,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Depth"
 msgstr "深度选项"
 
-#: web/views/SandboxRecordFormView.vue:208
+#: web/views/SandboxRecordFormView.vue:200 web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Line"
 msgstr "编辑明细"
@@ -831,7 +831,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Open"
 msgstr "标记打开"
 
-#: web/views/SandboxRecordFormView.vue:208
+#: web/views/SandboxRecordFormView.vue:200 web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "New Line"
 msgstr "新建明细"
@@ -926,7 +926,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Unnamed Line"
 msgstr "未命名明细"
 
-#: web/views/SandboxRecordFormView.vue:208
+#: web/views/SandboxRecordFormView.vue:200 web/views/SandboxRecordFormView.vue:208
 msgctxt "web/views/SandboxRecordFormView"
 msgid "View Line"
 msgstr "查看明细"
