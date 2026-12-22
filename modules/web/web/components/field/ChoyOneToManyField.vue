@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyViewScope v-else :view-mode="listEditViewMode" :kind="'List'" :field-prefix="String(prop)">
         <div
           class="choy-o2m-list w-full min-w-0"
-          :class="dialogEnabled ? 'choy-o2m-list--dialog' : undefined"
+          :class="o2mListClass"
           :id="inputId || undefined"
           tabindex="-1"
           :aria-labelledby="labelId || undefined"
@@ -108,7 +108,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoyViewScope v-else view-mode="display" :kind="'List'" :field-prefix="String(prop)">
         <div
           class="choy-o2m-list w-full min-w-0"
-          :class="dialogEnabled ? 'choy-o2m-list--dialog' : undefined"
+          :class="o2mListClass"
         >
           <ChoyTableHost
             :data="tableRows"
@@ -187,6 +187,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts" generic="T extends BaseModel, P extends FieldPath<T, ClientModel<BaseModel>[]>, V = FieldPathType<T, P>">
 import { computed, nextTick, ref, watch, onMounted, provide, type Component } from 'vue';
+import type { RowEventHandlerParams } from '@/web/web/components/view/listViewTypes';
 import { Trash2 } from 'lucide-vue-next';
 import type { RuleItem } from 'async-validator';
 import type { BaseModel, FieldPath, FieldPathType, ClientModel } from '@/core/rpc';
@@ -229,10 +230,19 @@ import {
   type FormSubmitHandler,
   type FormSubmitHandlerContext,
 } from '@/web/web/components/view/formViewTypes';
+import { modelRouteKeyFromStore, type DetailToProp } from '@/web/web/navigation/modelRouteIndex';
+import {
+  relationTableRowRecord,
+  useRelationTableDisplayOpen,
+} from '@/web/web/composables/useRelationTableDisplayOpen';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyOneToManyField' });
 
 defineOptions({ name: 'ChoyOneToManyField', inheritAttrs: false });
+
+const emit = defineEmits<{
+  (e: 'row-click', payload: RowEventHandlerParams): void;
+}>();
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type DialogMode = 'create' | 'edit' | 'display';
@@ -292,6 +302,11 @@ const props = withDefaults(
     displayDialogTitle?: string;
     /** Display-mode row click opens a readonly preview dialog. */
     previewInDisplay?: boolean;
+    /**
+     * Display-mode row open target. false=off; omit=relation model-route index;
+     * template/factory=override. formView dialogs win. A host `@row-click` takes over.
+     */
+    detailTo?: DetailToProp;
   }>(),
   {
     rules: () => [],
@@ -328,6 +343,8 @@ const props = withDefaults(
     editDialogTitle: '',
     displayDialogTitle: '',
     previewInDisplay: true,
+    // Vue Boolean cast would otherwise set an omitted detailTo to false.
+    detailTo: undefined,
   }
 );
 
@@ -341,6 +358,21 @@ const { getItems, insertItem, removeItemAt } = binding.asMutableArray<any>();
 const store = props.store;
 const dialogEnabled = computed(() => Boolean(props.formView));
 const listEditViewMode = computed(() => (dialogEnabled.value ? 'display' : binding.env.viewMode));
+const relationTargetModel = computed(
+  () =>
+    modelRouteKeyFromStore(binding.relationStore as { fullModelName?: string; modelName?: string } | undefined) ||
+    String((binding.meta as { relationModel?: string } | undefined)?.relationModel || '').trim(),
+);
+const displayOpen = useRelationTableDisplayOpen({
+  detailTo: () => props.detailTo,
+  targetModel: relationTargetModel,
+  enabled: () => !binding.env.isEditMode && !dialogEnabled.value,
+});
+const o2mListClass = computed(() => {
+  if (dialogEnabled.value) return 'choy-o2m-list--dialog';
+  if (displayOpen.isOpenable.value) return 'choy-o2m-list--openable';
+  return undefined;
+});
 const dialogStore = computed<ModelStore<any>>(
   () => (binding.relationStore as ModelStore<any>) || (props.store as ModelStore<any>),
 );
@@ -562,17 +594,27 @@ function makeDefaultItem(): Record<string, any> {
   return row;
 }
 
-function onTableRowClick(payload: { rowIndex?: number }) {
-  if (!dialogEnabled.value) return;
+/** Open the child dialog, forward row-click, or in display mode open the related record. */
+function onTableRowClick(payload: { rowIndex?: number; rowData?: unknown }) {
+  emit('row-click', payload as RowEventHandlerParams);
+  if (dialogEnabled.value) {
+    const visibleIndex = Number(payload?.rowIndex);
+    if (!Number.isFinite(visibleIndex) || visibleIndex < 0) return;
+    const sourceIndex = sourceIndexOfVisible(visibleIndex);
+    const item = getItems()?.[sourceIndex];
+    if (!item) return;
+    const displayTrigger = !binding.env.isEditMode;
+    const mode: DialogMode = displayTrigger ? 'display' : 'edit';
+    if (mode === 'display' && !props.previewInDisplay) return;
+    openDialog(mode, sourceIndex, item);
+    return;
+  }
+  if (binding.env.isEditMode) return;
   const visibleIndex = Number(payload?.rowIndex);
-  if (!Number.isFinite(visibleIndex) || visibleIndex < 0) return;
-  const sourceIndex = sourceIndexOfVisible(visibleIndex);
-  const item = getItems()?.[sourceIndex];
-  if (!item) return;
-  const displayTrigger = !binding.env.isEditMode;
-  const mode: DialogMode = displayTrigger ? 'display' : 'edit';
-  if (mode === 'display' && !props.previewInDisplay) return;
-  openDialog(mode, sourceIndex, item);
+  const fromIndex =
+    Number.isFinite(visibleIndex) && visibleIndex >= 0 ? tableRows.value[visibleIndex] : undefined;
+  const row = (fromIndex as Record<string, unknown> | undefined) ?? relationTableRowRecord(payload);
+  displayOpen.tryOpenRow(row ?? null);
 }
 
 const dialogVisible = ref(false);
@@ -801,7 +843,8 @@ watch(
 </script>
 
 <style scoped>
-.choy-o2m-list--dialog :deep([role='row']) {
+.choy-o2m-list--dialog :deep([role='row']),
+.choy-o2m-list--openable :deep([role='row']) {
   cursor: pointer;
 }
 </style>

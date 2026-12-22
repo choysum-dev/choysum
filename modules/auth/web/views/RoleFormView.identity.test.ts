@@ -71,6 +71,7 @@ function stubPassthrough(Comp: any) {
           {
             'data-stub': Comp.name || 'Stub',
             'data-prop': props.prop ?? attrs.prop,
+            'detail-to': props.detailTo ?? attrs.detailTo ?? attrs['detail-to'],
             ...attrs,
           },
           typeof slots.default === 'function' ? slots.default() : slots.default,
@@ -191,6 +192,16 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     };
     expect(unwrapSetup(setup.activeTab)).toBe('users');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(true);
+    const usersTable = mounted
+      .qa('[data-stub=ChoyManyToManyField]')
+      .find(el => el.getAttribute('data-prop') === 'Users');
+    const inheritedTable = mounted
+      .qa('[data-stub=ChoyManyToManyField]')
+      .find(el => el.getAttribute('data-prop') === 'InheritedRoles');
+    expect(usersTable?.getAttribute('detail-to') || usersTable?.getAttribute('detailTo')).toBeFalsy();
+    expect(
+      inheritedTable?.getAttribute('detail-to') || inheritedTable?.getAttribute('detailTo'),
+    ).toBeFalsy();
 
     mounted.unmount();
     mounted = null;

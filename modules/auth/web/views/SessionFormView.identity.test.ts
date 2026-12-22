@@ -19,6 +19,8 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import {
@@ -42,6 +44,8 @@ const stubTargets = [
   ChoyVarcharField,
   ChoyDatetimeField,
   ChoyJsonField,
+  ChoyTab,
+  ChoyTabs,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
@@ -163,7 +167,11 @@ test('SessionFormView identity has no stats and shows AccessTokenRecordId', asyn
     expect(
       mounted.qa('[data-stub=ChoyJsonField]').some(el => el.getAttribute('data-prop') === 'DeviceInfo'),
     ).toBe(true);
+    expect(mounted.q('[data-testid=session-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=session-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
     expect(
       mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
     ).toBe(true);

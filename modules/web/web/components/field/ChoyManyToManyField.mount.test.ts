@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { computed, defineComponent, h, nextTick, ref } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import * as VueRouter from 'vue-router';
 import { ChoyMessage } from '../../composables/useChoyMessage';
 
 import type { UseField } from '@/web/web/composables/useField';
@@ -289,6 +291,7 @@ describe('ChoyManyToManyField mount coverage', () => {
   let restoreFactory: (() => void) | undefined;
 
   beforeEach(() => {
+    setActivePinia(createPinia());
     lastOnchangeResult = ref(null);
     msgWarn = fnRecorder();
     ChoyMessage.warning = msgWarn as typeof ChoyMessage.warning;
@@ -296,7 +299,7 @@ describe('ChoyManyToManyField mount coverage', () => {
     installStubs('edit');
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     ChoyMessage.warning = origWarn;
     restoreFactory?.();
     restoreFactory = undefined;
@@ -308,6 +311,8 @@ describe('ChoyManyToManyField mount coverage', () => {
     restoreSfc(ChoyViewScope as any);
     restoreSfc(ChoyTableHost as any);
     restoreSfc(ChoyTableColumn as any);
+    const { clearModelRouteIndex } = await import('@/web/web/navigation/modelRouteIndex');
+    clearModelRouteIndex();
   });
 
   function mountField(props: Record<string, unknown>) {
@@ -647,6 +652,189 @@ describe('ChoyManyToManyField mount coverage', () => {
     await nextTick();
     expect(clicks.length).toBe(1);
     expect(String((clicks[0] as any)?.rowData?.Id || '')).toBe('row-1');
+    m.unmount();
+  });
+
+  test('display row click navigates when detailTo is declared', async () => {
+    restoreSfc(ChoyFieldBase as any);
+    installStubs('display');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+    const { router } = createFeStubRouter({
+      route: { path: '/auth/roles/r1', fullPath: '/auth/roles/r1' },
+    });
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const { binding } = makeBinding({
+      items: [{ Id: 'u1', Username: 'ada' }],
+      isEditMode: false,
+    });
+    const m = mountApp(ChoyManyToManyField as any, {
+      props: {
+        renderMode: 'form',
+        showIndex: true,
+        binding,
+        searchList: SearchListStub,
+        detailTo: '/auth/users/:id',
+      },
+      plugins: [pinia, router as any],
+      provide: { lastOnchangeResult },
+    });
+    await nextTick();
+    const row = m.q('[data-testid="choy-m2m-table-row"]') as HTMLElement | null;
+    expect(row).toBeTruthy();
+    row?.click();
+    await flushPromises();
+    expect(pushes.some((p) => String(p).includes('/auth/users/u1'))).toBe(true);
+    m.unmount();
+  });
+
+  test('display row click uses the relation model-route index when detailTo is omitted', async () => {
+    restoreSfc(ChoyFieldBase as any);
+    installStubs('display');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+    const { router } = createFeStubRouter({
+      route: { path: '/auth/roles/r1', fullPath: '/auth/roles/r1' },
+    });
+    const userRoutes = [
+      {
+        path: '/auth/users/:id',
+        name: 'UserDetail',
+        meta: { model: 'auth.User', pageKind: 'record' },
+      },
+    ];
+    (router as any).getRoutes = () => userRoutes;
+    const { rebuildModelRouteIndex, clearModelRouteIndex } = await import(
+      '@/web/web/navigation/modelRouteIndex'
+    );
+    rebuildModelRouteIndex(userRoutes as any);
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const { binding } = makeBinding({
+      items: [{ Id: 'u1', Username: 'ada' }],
+      isEditMode: false,
+      relationStore: { fullModelName: 'auth.User' },
+      meta: { type: 'ManyToMany', relationModel: 'auth.User' },
+    });
+    const m = mountApp(ChoyManyToManyField as any, {
+      props: {
+        renderMode: 'form',
+        showIndex: true,
+        binding,
+        searchList: SearchListStub,
+      },
+      plugins: [pinia, router as any],
+      provide: { lastOnchangeResult },
+    });
+    await nextTick();
+    const row = m.q('[data-testid="choy-m2m-table-row"]') as HTMLElement | null;
+    expect(row).toBeTruthy();
+    row?.click();
+    await flushPromises();
+    expect(pushes.some((p) => String(p).includes('/auth/users/u1'))).toBe(true);
+    m.unmount();
+    clearModelRouteIndex();
+  });
+
+  test('display row click stays put when the host listens for row-click', async () => {
+    restoreSfc(ChoyFieldBase as any);
+    installStubs('display');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+    const { router } = createFeStubRouter({
+      route: { path: '/auth/roles/r1', fullPath: '/auth/roles/r1' },
+    });
+    const userRoutes = [
+      {
+        path: '/auth/users/:id',
+        name: 'UserDetail',
+        meta: { model: 'auth.User', pageKind: 'record' },
+      },
+    ];
+    (router as any).getRoutes = () => userRoutes;
+    const { rebuildModelRouteIndex, clearModelRouteIndex } = await import(
+      '@/web/web/navigation/modelRouteIndex'
+    );
+    rebuildModelRouteIndex(userRoutes as any);
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const clicks: unknown[] = [];
+    const { binding } = makeBinding({
+      items: [{ Id: 'u1', Username: 'ada' }],
+      isEditMode: false,
+      relationStore: { fullModelName: 'auth.User' },
+      meta: { type: 'ManyToMany', relationModel: 'auth.User' },
+    });
+    const m = mountApp(ChoyManyToManyField as any, {
+      props: {
+        renderMode: 'form',
+        showIndex: true,
+        binding,
+        searchList: SearchListStub,
+        onRowClick: (payload: unknown) => clicks.push(payload),
+      },
+      plugins: [pinia, router as any],
+      provide: { lastOnchangeResult },
+    });
+    await nextTick();
+    const row = m.q('[data-testid="choy-m2m-table-row"]') as HTMLElement | null;
+    row?.click();
+    await flushPromises();
+    expect(clicks.length).toBe(1);
+    expect(pushes.length).toBe(0);
+    m.unmount();
+    clearModelRouteIndex();
+  });
+
+  test('edit-mode row click does not navigate even with detailTo', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+    const { router } = createFeStubRouter({
+      route: { path: '/auth/roles/r1', fullPath: '/auth/roles/r1' },
+    });
+    const pushes: unknown[] = [];
+    const orig = router.push.bind(router);
+    router.push = (to: unknown) => {
+      pushes.push(to);
+      return orig(to);
+    };
+    const { binding } = makeBinding({
+      items: [{ Id: 'u1', Username: 'ada' }],
+      isEditMode: true,
+    });
+    const m = mountApp(ChoyManyToManyField as any, {
+      props: {
+        renderMode: 'form',
+        showIndex: true,
+        binding,
+        searchList: SearchListStub,
+        detailTo: '/auth/users/:id',
+      },
+      plugins: [pinia, router as any],
+      provide: { lastOnchangeResult },
+    });
+    await nextTick();
+    const row = m.q('[data-testid="choy-m2m-table-row"]') as HTMLElement | null;
+    row?.click();
+    await flushPromises();
+    expect(pushes.length).toBe(0);
     m.unmount();
   });
 });

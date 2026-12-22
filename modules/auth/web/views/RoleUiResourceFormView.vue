@@ -49,31 +49,34 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('Details')">
-        <div
-          class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-          role="alert"
-        >
-          <p class="font-medium text-foreground">{{ _t('Cross-role UI resource grant editor') }}</p>
-          <p class="mt-1 text-foreground/80">
-            {{
-              _t(
-                'Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role.'
-              )
-            }}
-          </p>
-        </div>
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="details">
+          <ChoyTab :label="_t('Details')" value="details">
+            <div
+              class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+              role="alert"
+            >
+              <p class="font-medium text-foreground">{{ _t('Cross-role UI resource grant editor') }}</p>
+              <p class="mt-1 text-foreground/80">
+                {{
+                  _t(
+                    'Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role.'
+                  )
+                }}
+              </p>
+            </div>
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="ui-resource-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
-
-      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -87,13 +90,15 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySection,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';

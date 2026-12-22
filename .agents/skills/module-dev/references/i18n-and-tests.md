@@ -78,7 +78,7 @@ Prefer tests that lock:
 | --- | --- |
 | 0 Action + router/menu | `resourceWiring`: route `actions` literals match `*_actions.ts` (incl. restore); Settings/menu ids stable; collection `viewKind` / `model` meta (sandbox exemplar). |
 | Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; no accidental value-import of `@Model` if that regression was seen. |
-| Field | Widget choice / required presentation where custom; contract-row delete lock if Form special-cases it. |
+| Field | Widget choice / required presentation where custom; contract-row delete lock if Form special-cases it; nested O2M/M2M display open (index / `false` / host `@row-click`) when the Form changes those tables. |
 | Dialog | Behavior: submit calls dedicated handler/RPC (not generic Update for secrets); opener context props. |
 | Special shells | Guard redirects (setup/login); Login/Setup submit to session verbs; shell XPath anchor present when extending AppShell. |
 

@@ -63,6 +63,7 @@ SPDX-License-Identifier: Apache-2.0
             :max-table-height="tableMaxHeight"
             :default-record="defaultRecordRule"
             :row-filter="recordRowFilter"
+            :detail-to="false"
           >
             <ChoySelectionField :store="store" prop="RecordRules.Kind" />
             <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" popup />
@@ -81,6 +82,7 @@ SPDX-License-Identifier: Apache-2.0
             :max-table-height="tableMaxHeight"
             :default-record="defaultFieldRule"
             :row-filter="fieldRowFilter"
+            :detail-to="false"
           >
             <ChoyManyToOneIdField
               :store="store"
@@ -102,6 +104,7 @@ SPDX-License-Identifier: Apache-2.0
             :max-table-height="tableMaxHeight"
             :default-record="defaultMethodAccess"
             :row-filter="methodRowFilter"
+            :detail-to="false"
           >
             <ChoyManyToOneIdField
               :store="store"

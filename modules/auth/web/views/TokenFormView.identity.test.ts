@@ -20,6 +20,8 @@ import {
   ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import {
@@ -44,6 +46,8 @@ const stubTargets = [
   ChoyBooleanField,
   ChoyVarcharField,
   ChoyDatetimeField,
+  ChoyTab,
+  ChoyTabs,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
@@ -161,9 +165,26 @@ test('TokenFormView identity has no stats and shows Sessions OneToMany', async (
     expect(mounted.q('[data-testid=token-form-sessions]')).not.toBeNull();
     expect(mounted.q('[data-testid=token-form-sessions]')?.getAttribute('data-prop')).toBe('Sessions');
     expect(
+      mounted.q('[data-testid=token-form-sessions]')?.getAttribute('detail-to') ||
+        mounted.q('[data-testid=token-form-sessions]')?.getAttribute('detailTo'),
+    ).toBeFalsy();
+    expect(
+      mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'TokenId'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'ExpiresAt'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'RevocationReason'),
+    ).toBe(true);
+    expect(
       mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'RevokedAt'),
     ).toBe(true);
+    expect(mounted.q('[data-testid=token-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=token-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
     expect(
       mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
     ).toBe(true);

@@ -113,7 +113,10 @@ SPDX-License-Identifier: Apache-2.0
       >{{ cellSummaryText }}</span>
       <ChoyViewScope v-else view-mode="display" :kind="'List'" :field-prefix="String(prop)">
         <!-- Always mount Host (incl. 0 rows) so nested columns register before Browse. -->
-        <div class="choy-m2m-list w-full min-w-0">
+        <div
+          class="choy-m2m-list w-full min-w-0"
+          :class="m2mRowsOpenable ? 'choy-m2m-list--openable' : undefined"
+        >
           <ChoyTableHost
             :data="tableRows"
             :row-key="'__rowKey'"
@@ -174,6 +177,9 @@ SPDX-License-Identifier: Apache-2.0
   .choy-relation-picker-list :deep([data-anchor='choy.list.table']) {
     overflow-x: auto;
   }
+  .choy-m2m-list--openable :deep([role='row']) {
+    cursor: pointer;
+  }
 </style>
 
 <script setup lang="ts" generic="T extends BaseModel, P extends FieldPath<T, ClientModel<BaseModel>[]>, V = FieldPathType<T, P>">
@@ -216,6 +222,11 @@ import {
   unwrapListSelectionRecords,
 } from './manyToManyRelationHelpers';
 import { ensureRowDisplayName } from '@/web/web/components/view/formTitleLabel';
+import { modelRouteKeyFromStore, type DetailToProp } from '@/web/web/navigation/modelRouteIndex';
+import {
+  relationTableRowRecord,
+  useRelationTableDisplayOpen,
+} from '@/web/web/composables/useRelationTableDisplayOpen';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyManyToManyField' });
 
@@ -271,6 +282,11 @@ const props = withDefaults(
     showInlineError?: boolean;
     /** collapse | reserve | overlay; forwarded to ChoyFieldBase. */
     inlineErrorSpace?: 'collapse' | 'reserve' | 'overlay';
+    /**
+     * Display-mode row open target. false=off; omit=relation model-route index;
+     * template/factory=override. A host `@row-click` takes over.
+     */
+    detailTo?: DetailToProp;
   }>(),
   {
     rules: () => [],
@@ -301,6 +317,8 @@ const props = withDefaults(
     condition: undefined,
     renderMode: 'auto',
     showInlineError: false,
+    // Vue Boolean cast would otherwise set an omitted detailTo to false.
+    detailTo: undefined,
   }
 );
 
@@ -311,7 +329,6 @@ const addLineFooterHeight = 36;
 // Field binding.
 const binding = (props.binding ?? useField<T, P, V>({ store: props.store as ModelStore<T>, prop: props.prop as P })) as UseField<T, V>;
 binding.registerFields(`${binding.prop}.DisplayName`);
-
 const authStore = useAuthStore();
 const embedPrefsUserId = computed(() =>
   resolveListColumnPrefsUserId({
@@ -344,6 +361,17 @@ const relationStore = computed<ModelStore<any> | undefined>(() => {
     return undefined;
   }
 });
+const relationTargetModel = computed(
+  () =>
+    modelRouteKeyFromStore(relationStore.value) ||
+    String(props.targetModel || binding.meta?.relationModel || '').trim(),
+);
+const displayOpen = useRelationTableDisplayOpen({
+  detailTo: () => props.detailTo,
+  targetModel: relationTargetModel,
+  enabled: () => !binding.env.isEditMode,
+});
+const m2mRowsOpenable = computed(() => displayOpen.isOpenable.value);
 const { getItems, insertItem, removeItemAt } = binding.asMutableArray();
 
 const itemCount = computed(() => (getItems()?.length ?? 0));
@@ -495,8 +523,11 @@ function onRemove(i: number) {
   removeItemAt(i);
 }
 
+/** Forward row-click; in display mode open the related record unless a host listens. */
 function onTableRowClick(payload: RowEventHandlerParams) {
   emit('row-click', payload);
+  if (binding.env.isEditMode) return;
+  displayOpen.tryOpenRow(relationTableRowRecord(payload));
 }
 
 async function confirmAdd() {

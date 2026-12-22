@@ -72,6 +72,7 @@ function stubPassthrough(Comp: any, testId?: string) {
           {
             'data-stub': Comp.name || 'Stub',
             'data-prop': props.prop ?? attrs.prop,
+            'detail-to': props.detailTo ?? attrs.detailTo ?? attrs['detail-to'],
             ...(testId ? { 'data-testid': testId } : {}),
             ...attrs,
           },
@@ -166,6 +167,10 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(
       mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
     ).toBe(true);
+    const rolesTable = mounted
+      .qa('[data-stub=ChoyManyToManyField]')
+      .find(el => el.getAttribute('data-prop') === 'Roles');
+    expect(rolesTable?.getAttribute('detail-to') || rolesTable?.getAttribute('detailTo')).toBeFalsy();
 
     mounted.unmount();
     mounted = null;

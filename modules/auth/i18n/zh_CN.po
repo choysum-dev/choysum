@@ -2616,7 +2616,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Create Field"
 msgstr "创建字段"
 
-#: web/views/RoleFieldRuleFormView.vue:34
+#: web/views/RoleFieldRuleFormView.vue:36
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Cross-role field rule editor"
 msgstr "跨角色字段规则编辑"
@@ -2626,7 +2626,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Delete Field"
 msgstr "删除字段"
 
-#: web/views/RoleFieldRuleFormView.vue:32
+#: web/views/RoleFieldRuleFormView.vue:34
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Details"
 msgstr "详情"
@@ -2641,7 +2641,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field"
 msgstr "字段"
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/RoleFieldRuleFormView.vue:39
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global."
 msgstr "角色为必填。请恰好选择一个作用域：字段（需含模型）、模型、应用，或全部留空表示全局。"
@@ -2856,7 +2856,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Create Method"
 msgstr "创建方法"
 
-#: web/views/RoleMethodAccessFormView.vue:34
+#: web/views/RoleMethodAccessFormView.vue:36
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Cross-role method access editor"
 msgstr "跨角色方法访问编辑"
@@ -2866,7 +2866,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Delete Method"
 msgstr "删除方法"
 
-#: web/views/RoleMethodAccessFormView.vue:32
+#: web/views/RoleMethodAccessFormView.vue:34
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Details"
 msgstr "详情"
@@ -2881,7 +2881,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method"
 msgstr "方法"
 
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/RoleMethodAccessFormView.vue:39
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only."
 msgstr "必须选择角色。范围只能选一项：服务、模型、应用，或全部留空表示全局。新行默认为拒绝；勾选允许才会授予。运行时 RPC 只使用这些 Method 行。"
@@ -2936,7 +2936,7 @@ msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Delete Record"
 msgstr "删除记录"
 
-#: web/views/RoleRecordRuleFormView.vue:29
+#: web/views/RoleRecordRuleFormView.vue:31
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Details"
 msgstr "详情"
@@ -3071,7 +3071,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Create UI Resource"
 msgstr "创建 UI 资源"
 
-#: web/views/RoleUiResourceFormView.vue:31
+#: web/views/RoleUiResourceFormView.vue:33
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Cross-role UI resource grant editor"
 msgstr "跨角色 UI 资源授权编辑"
@@ -3081,7 +3081,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Delete UI Resource"
 msgstr "删除 UI 资源"
 
-#: web/views/RoleUiResourceFormView.vue:29
+#: web/views/RoleUiResourceFormView.vue:31
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Details"
 msgstr "详情"
@@ -3091,7 +3091,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Edit UI Resource"
 msgstr "编辑 UI 资源"
 
-#: web/views/RoleUiResourceFormView.vue:34
+#: web/views/RoleUiResourceFormView.vue:36
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role."
 msgstr "角色为必填。日常授权请优先使用角色表单中的 UI 资源树；本页用于跨角色浏览与手动旁路行。应用与 UI 资源皆空表示该角色的全局允许/拒绝。"
@@ -3121,7 +3121,7 @@ msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
 msgstr "删除登录会话"
 
-#: web/views/SessionFormView.vue:31
+#: web/views/SessionFormView.vue:33
 msgctxt "web/views/SessionFormView"
 msgid "Details"
 msgstr "详情"
@@ -3201,11 +3201,6 @@ msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
 msgstr "删除访问令牌"
 
-#: web/views/TokenFormView.vue:28
-msgctxt "web/views/TokenFormView"
-msgid "Details"
-msgstr "详情"
-
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
@@ -3216,7 +3211,7 @@ msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/TokenFormView.vue:45
+#: web/views/TokenFormView.vue:42
 msgctxt "web/views/TokenFormView"
 msgid "Sessions"
 msgstr "会话"
@@ -4923,6 +4918,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "Delete Token"
 #~ msgstr "删除令牌"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "Details"
+#~ msgstr "详情"
 
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "Edit Token"

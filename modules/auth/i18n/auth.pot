@@ -2659,7 +2659,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Create Field"
 msgstr ""
 
-#: web/views/RoleFieldRuleFormView.vue:34
+#: web/views/RoleFieldRuleFormView.vue:36
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Cross-role field rule editor"
 msgstr ""
@@ -2669,7 +2669,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Delete Field"
 msgstr ""
 
-#: web/views/RoleFieldRuleFormView.vue:32
+#: web/views/RoleFieldRuleFormView.vue:34
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Details"
 msgstr ""
@@ -2684,7 +2684,7 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Field"
 msgstr ""
 
-#: web/views/RoleFieldRuleFormView.vue:37
+#: web/views/RoleFieldRuleFormView.vue:39
 msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global."
 msgstr ""
@@ -2903,7 +2903,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Create Method"
 msgstr ""
 
-#: web/views/RoleMethodAccessFormView.vue:34
+#: web/views/RoleMethodAccessFormView.vue:36
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Cross-role method access editor"
 msgstr ""
@@ -2913,7 +2913,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Delete Method"
 msgstr ""
 
-#: web/views/RoleMethodAccessFormView.vue:32
+#: web/views/RoleMethodAccessFormView.vue:34
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Details"
 msgstr ""
@@ -2928,7 +2928,7 @@ msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Method"
 msgstr ""
 
-#: web/views/RoleMethodAccessFormView.vue:37
+#: web/views/RoleMethodAccessFormView.vue:39
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only."
 msgstr ""
@@ -2984,7 +2984,7 @@ msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Delete Record"
 msgstr ""
 
-#: web/views/RoleRecordRuleFormView.vue:29
+#: web/views/RoleRecordRuleFormView.vue:31
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Details"
 msgstr ""
@@ -3121,7 +3121,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Create UI Resource"
 msgstr ""
 
-#: web/views/RoleUiResourceFormView.vue:31
+#: web/views/RoleUiResourceFormView.vue:33
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Cross-role UI resource grant editor"
 msgstr ""
@@ -3131,7 +3131,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Delete UI Resource"
 msgstr ""
 
-#: web/views/RoleUiResourceFormView.vue:29
+#: web/views/RoleUiResourceFormView.vue:31
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Details"
 msgstr ""
@@ -3141,7 +3141,7 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Edit UI Resource"
 msgstr ""
 
-#: web/views/RoleUiResourceFormView.vue:34
+#: web/views/RoleUiResourceFormView.vue:36
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "Role is required. Prefer the Role form UI tree for day-to-day grants; use this page for cross-role browse and manual bypass rows. Empty Application and UI Resource means global allow/deny for that role."
 msgstr ""
@@ -3172,7 +3172,7 @@ msgctxt "web/views/SessionFormView"
 msgid "Delete Login Session"
 msgstr ""
 
-#: web/views/SessionFormView.vue:31
+#: web/views/SessionFormView.vue:33
 msgctxt "web/views/SessionFormView"
 msgid "Details"
 msgstr ""
@@ -3252,11 +3252,6 @@ msgctxt "web/views/TokenFormView"
 msgid "Delete Access Token"
 msgstr ""
 
-#: web/views/TokenFormView.vue:28
-msgctxt "web/views/TokenFormView"
-msgid "Details"
-msgstr ""
-
 #: web/views/token_actions.ts:10
 msgctxt "web/views/TokenFormView"
 msgid "Edit Access Token"
@@ -3267,7 +3262,7 @@ msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/TokenFormView.vue:45
+#: web/views/TokenFormView.vue:42
 msgctxt "web/views/TokenFormView"
 msgid "Sessions"
 msgstr ""

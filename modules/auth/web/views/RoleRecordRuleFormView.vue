@@ -49,34 +49,37 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('Details')">
-        <RoleRecordRuleAudienceHints />
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermRead" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermWrite" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermCreate" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermDelete" />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="details">
+          <ChoyTab :label="_t('Details')" value="details">
+            <RoleRecordRuleAudienceHints />
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermRead" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermWrite" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermCreate" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermDelete" />
+              </ChoyCol>
+              <ChoyCol :span="12">
+                <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="record-rule-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
-
-      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -93,7 +96,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -102,6 +105,8 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';

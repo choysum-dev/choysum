@@ -45,11 +45,6 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyCol>
               <ChoyBooleanField :store="store" prop="Revoked" widget="switch" />
             </ChoyCol>
-          </ChoyGrid>
-        </ChoySection>
-
-        <ChoySection :title="_t('Details')">
-          <ChoyGrid>
             <ChoyCol :span="6">
               <ChoyVarcharField :store="store" prop="TokenId" orientation="vertical" />
             </ChoyCol>
@@ -65,22 +60,25 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyGrid>
         </ChoySection>
 
-        <ChoySection :title="_t('Sessions')">
-          <ChoyOneToManyField
-            :store="store"
-            prop="Sessions"
-            hide-label
-            :readonly="true"
-            data-testid="token-form-sessions"
-          >
-            <ChoyVarcharField :store="store" prop="Sessions.DisplayName" />
-            <ChoyVarcharField :store="store" prop="Sessions.Status" />
-            <ChoyVarcharField :store="store" prop="Sessions.IpAddress" />
-            <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
-          </ChoyOneToManyField>
+        <ChoySection>
+          <ChoyTabs default-value="sessions">
+            <ChoyTab :label="_t('Sessions')" value="sessions">
+              <ChoyOneToManyField
+                :store="store"
+                prop="Sessions"
+                hide-label
+                :readonly="true"
+                data-testid="token-form-sessions"
+              >
+                <ChoyVarcharField :store="store" prop="Sessions.DisplayName" />
+                <ChoyVarcharField :store="store" prop="Sessions.Status" />
+                <ChoyVarcharField :store="store" prop="Sessions.IpAddress" />
+                <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
+              </ChoyOneToManyField>
+            </ChoyTab>
+            <ChoyFormAuditTab :store="store" data-testid="token-form-audit-tab" />
+          </ChoyTabs>
         </ChoySection>
-
-        <ChoyFormAuditSection :store="store" />
       </div>
     </template>
   </ChoyFormView>
@@ -99,7 +97,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -107,6 +105,8 @@ import {
   ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';

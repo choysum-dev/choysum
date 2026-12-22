@@ -52,34 +52,37 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('Details')">
-        <div
-          class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-          role="alert"
-        >
-          <p class="font-medium text-foreground">{{ _t('Cross-role method access editor') }}</p>
-          <p class="mt-1 text-foreground/80">
-            {{
-              _t(
-                'Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only.'
-              )
-            }}
-          </p>
-        </div>
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaServiceId" />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="details">
+          <ChoyTab :label="_t('Details')" value="details">
+            <div
+              class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+              role="alert"
+            >
+              <p class="font-medium text-foreground">{{ _t('Cross-role method access editor') }}</p>
+              <p class="mt-1 text-foreground/80">
+                {{
+                  _t(
+                    'Role is required. Pick exactly one scope: Service, Model, Application, or leave all empty for Global. New rows default to deny; check Allow to grant. Runtime RPC access uses these Method rows only.'
+                  )
+                }}
+              </p>
+            </div>
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaServiceId" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="method-access-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
-
-      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -93,7 +96,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -101,6 +104,8 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';

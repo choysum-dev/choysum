@@ -20,6 +20,8 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
@@ -41,6 +43,8 @@ const stubTargets = [
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoyVarcharField,
+  ChoyTab,
+  ChoyTabs,
 ] as any[];
 
 type CapturedField = { stub: string; prop: string };
@@ -161,6 +165,7 @@ const cases = [
     identity: 'record-rule-form-identity',
     identityProps: ['RoleId', 'Kind'],
     displayNameTestId: 'record-rule-form-display-name',
+    auditTabTestId: 'record-rule-form-audit-tab',
   },
   {
     Comp: RoleFieldRuleFormView,
@@ -170,6 +175,7 @@ const cases = [
     identity: 'field-rule-form-identity',
     identityProps: ['RoleId', 'Op', 'Allow'],
     displayNameTestId: 'field-rule-form-display-name',
+    auditTabTestId: 'field-rule-form-audit-tab',
   },
   {
     Comp: RoleMethodAccessFormView,
@@ -179,6 +185,7 @@ const cases = [
     identity: 'method-access-form-identity',
     identityProps: ['RoleId', 'Allow', 'Source'],
     displayNameTestId: 'method-access-form-display-name',
+    auditTabTestId: 'method-access-form-audit-tab',
   },
   {
     Comp: RoleUiResourceFormView,
@@ -188,10 +195,11 @@ const cases = [
     identity: 'ui-resource-form-identity',
     identityProps: ['RoleId', 'Allow'],
     displayNameTestId: 'ui-resource-form-display-name',
+    auditTabTestId: 'ui-resource-form-audit-tab',
   },
 ] as const;
 
-for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestId } of cases) {
+for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestId, auditTabTestId } of cases) {
   test(`${(Comp as any).name || Comp} uses DisplayName sheet title and readonly audit fields`, async () => {
     let mounted: { unmount: () => void; q: (s: string) => Element | null } | null = null;
     try {
@@ -220,6 +228,11 @@ for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestI
       expect(result.fieldProps.some((f) => f.prop === 'CreatedUid')).toBe(true);
       expect(result.fieldProps.some((f) => f.prop === 'UpdatedUid')).toBe(true);
       expect(result.fieldProps.some((f) => f.prop === 'DeletedUid')).toBe(true);
+      expect(mounted!.q(`[data-testid=${auditTabTestId}]`)).not.toBeNull();
+      expect(mounted!.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+      expect(
+        mounted!.q(`[data-testid=${auditTabTestId}]`)?.querySelector('[data-testid=choy-form-audit-section]'),
+      ).not.toBeNull();
     } finally {
       mounted?.unmount();
       restoreAll();

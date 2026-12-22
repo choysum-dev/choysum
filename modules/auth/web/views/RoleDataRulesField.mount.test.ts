@@ -23,7 +23,7 @@ function testI18n() {
 function stubPassthrough(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    props: ['store', 'prop', 'condition', 'emptyDisplay', 'readonly', 'defaultRecord', 'rowFilter', 'formView', 'popup'],
+    props: ['store', 'prop', 'condition', 'emptyDisplay', 'readonly', 'defaultRecord', 'rowFilter', 'formView', 'popup', 'detailTo'],
     setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
@@ -36,6 +36,7 @@ function stubPassthrough(Comp: any) {
             'data-readonly': props.readonly ? 'true' : undefined,
             'data-form-view': props.formView ? 'true' : undefined,
             'data-popup': props.popup != null && props.popup !== false ? 'true' : undefined,
+            'data-detail-to': props.detailTo === false ? 'false' : props.detailTo || undefined,
             ...attrs,
           },
           typeof slots.default === 'function' ? slots.default() : slots.default,
@@ -304,6 +305,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('kind:record:global');
     expect(mounted.q('[data-prop="RecordRules"]')?.getAttribute('data-form-view')).toBeNull();
+    expect(mounted.q('[data-prop="RecordRules"]')?.getAttribute('data-detail-to')).toBe('false');
     expect(mounted.q('[data-prop="RecordRules.Kind"]')).not.toBeNull();
     expect(mounted.q('[data-prop="RecordRules.Condition"]')?.getAttribute('data-popup')).toBe('true');
     expect(mounted.q('[data-prop="RecordRules.MetaApplicationId"]')).toBeNull();
@@ -320,6 +322,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('kind:field:global');
     expect(mounted.q('[data-prop="FieldRules"]')?.getAttribute('data-form-view')).toBeNull();
+    expect(mounted.q('[data-prop="FieldRules"]')?.getAttribute('data-detail-to')).toBe('false');
     expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')).not.toBeNull();
     expect(mounted.q('[data-prop="FieldRules.Op"]')).not.toBeNull();
     expect(mounted.q('[data-prop="FieldRules.Allow"]')).not.toBeNull();
@@ -333,6 +336,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('kind:method:global');
     expect(mounted.q('[data-prop="MethodAccesses"]')?.getAttribute('data-form-view')).toBeNull();
+    expect(mounted.q('[data-prop="MethodAccesses"]')?.getAttribute('data-detail-to')).toBe('false');
     expect(mounted.q('[data-prop="MethodAccesses.MetaServiceId"]')).not.toBeNull();
     expect(mounted.q('[data-prop="MethodAccesses.Allow"]')).not.toBeNull();
     expect(mounted.q('[data-prop="MethodAccesses.MetaApplicationId"]')).toBeNull();

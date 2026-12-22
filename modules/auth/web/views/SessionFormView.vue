@@ -51,25 +51,28 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyGrid>
         </ChoySection>
 
-        <ChoySection :title="_t('Details')">
-          <ChoyGrid>
-            <ChoyCol :span="6">
-              <ChoyManyToOneField
-                :store="store"
-                prop="AccessTokenRecordId"
-                :readonly="true"
-              />
-            </ChoyCol>
-            <ChoyCol :span="6">
-              <ChoyDatetimeField :store="store" prop="ExpiresAt" />
-            </ChoyCol>
-            <ChoyCol :span="12">
-              <ChoyJsonField :store="store" prop="DeviceInfo" orientation="vertical" />
-            </ChoyCol>
-          </ChoyGrid>
+        <ChoySection>
+          <ChoyTabs default-value="details">
+            <ChoyTab :label="_t('Details')" value="details">
+              <ChoyGrid>
+                <ChoyCol :span="6">
+                  <ChoyManyToOneField
+                    :store="store"
+                    prop="AccessTokenRecordId"
+                    :readonly="true"
+                  />
+                </ChoyCol>
+                <ChoyCol :span="6">
+                  <ChoyDatetimeField :store="store" prop="ExpiresAt" />
+                </ChoyCol>
+                <ChoyCol :span="12">
+                  <ChoyJsonField :store="store" prop="DeviceInfo" orientation="vertical" />
+                </ChoyCol>
+              </ChoyGrid>
+            </ChoyTab>
+            <ChoyFormAuditTab :store="store" data-testid="session-form-audit-tab" />
+          </ChoyTabs>
         </ChoySection>
-
-        <ChoyFormAuditSection :store="store" />
       </div>
     </template>
   </ChoyFormView>
@@ -86,7 +89,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyCol,
   ChoyDatetimeField,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -94,6 +97,8 @@ import {
   ChoyManyToOneField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
