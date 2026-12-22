@@ -278,7 +278,7 @@ func (p *tsFileParser) resolveProtobufType(className, methodName, paramName stri
 	return getProtoTypeFromTsType(tsAnnotation)
 }
 
-func scanModelDecoratorOptions(class *parser.Class) (parentFieldName string, companyFieldOpt *string, orderByJSON string) {
+func scanModelDecoratorOptions(class *parser.Class) (parentFieldName string, companyFieldOpt *string, orderByJSON string, softDeleteOpt *bool) {
 	for _, d := range class.Decorators {
 		if d.Name != "Model" || len(d.Arguments) == 0 {
 			continue
@@ -310,12 +310,18 @@ func scanModelDecoratorOptions(class *parser.Class) (parentFieldName string, com
 					orderByJSON = encoded
 				}
 			}
+			if softDeleteOpt == nil {
+				if sd, ok := opts["softDelete"].(bool); ok {
+					v := sd
+					softDeleteOpt = &v
+				}
+			}
 		}
-		if parentFieldName != "" && companyFieldOpt != nil && orderByJSON != "" {
+		if parentFieldName != "" && companyFieldOpt != nil && orderByJSON != "" && softDeleteOpt != nil {
 			break
 		}
 	}
-	return parentFieldName, companyFieldOpt, orderByJSON
+	return parentFieldName, companyFieldOpt, orderByJSON, softDeleteOpt
 }
 
 func (p *tsFileParser) applyResolvedSpecsToModelFields(model *meta.Model, class *parser.Class) error {
@@ -462,12 +468,15 @@ func (p *tsFileParser) parseModel() (*meta.Model, *parser.Class, *parser.Propert
 	}
 
 	// Parse-stage support for @Model('Name', { ...options }) object-literal arguments.
-	parentFieldName, companyFieldOpt, orderByJSON := scanModelDecoratorOptions(class)
+	parentFieldName, companyFieldOpt, orderByJSON, softDeleteOpt := scanModelDecoratorOptions(class)
 	if companyFieldOpt != nil {
 		model.CompanyField = companyFieldOpt
 	}
 	if orderByJSON != "" {
 		model.OrderBy = orderByJSON
+	}
+	if softDeleteOpt != nil {
+		model.SoftDelete = softDeleteOpt
 	}
 
 	// Synthesize ParentPath when parentField is declared and ParentPath is absent.

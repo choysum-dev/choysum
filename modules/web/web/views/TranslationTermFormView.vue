@@ -39,6 +39,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
+      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -51,6 +52,7 @@ import { createTranslate } from '@/web/web/i18n';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
 import {
   ChoyCol,
+  ChoyFormAuditSection,
   ChoyFormView,
   ChoyGrid,
   ChoySection,

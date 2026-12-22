@@ -287,6 +287,66 @@ export default class Plain extends BaseModel {
 	}
 }
 
+func TestTsParser_ParseModelSoftDeleteOption(t *testing.T) {
+	runtimeScope := newBackendParserTestScope()
+	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}
+	p := NewTsParser(runtimeScope, module)
+
+	path := "/virtual/modules/test/service/hard.ts"
+	content := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+@Model('HardDelete', { softDelete: false })
+export default class HardDelete extends BaseModel {
+  @Field({ type: 'varchar' })
+  public Name: string
+}
+`
+	r, err := p.Parse(map[string]string{}, path, content)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	if r.Model == nil || r.Model.SoftDelete == nil || *r.Model.SoftDelete {
+		t.Fatalf("expected softDelete false, got %+v", r.Model)
+	}
+
+	pathOn := "/virtual/modules/test/service/soft.ts"
+	contentOn := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+@Model('SoftDeleteOn', { softDelete: true })
+export default class SoftDeleteOn extends BaseModel {
+  @Field({ type: 'varchar' })
+  public Name: string
+}
+`
+	rOn, err := p.Parse(map[string]string{}, pathOn, contentOn)
+	if err != nil {
+		t.Fatalf("parse true failed: %v", err)
+	}
+	if rOn.Model == nil || rOn.Model.SoftDelete == nil || !*rOn.Model.SoftDelete {
+		t.Fatalf("expected softDelete true, got %+v", rOn.Model)
+	}
+
+	pathPlain := "/virtual/modules/test/service/plain_soft.ts"
+	contentPlain := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+@Model('PlainSoft')
+export default class PlainSoft extends BaseModel {
+  @Field({ type: 'varchar' })
+  public Name: string
+}
+`
+	rPlain, err := p.Parse(map[string]string{}, pathPlain, contentPlain)
+	if err != nil {
+		t.Fatalf("parse plain failed: %v", err)
+	}
+	if rPlain.Model == nil || rPlain.Model.SoftDelete != nil {
+		t.Fatalf("expected undeclared softDelete, got %+v", rPlain.Model)
+	}
+}
+
 func TestTsParser_ParseSkipsCompatibilityPath(t *testing.T) {
 	runtimeScope := newBackendParserTestScope()
 	module := &meta.Module{Path: "/virtual/modules/core", ApplicationStr: "core"}

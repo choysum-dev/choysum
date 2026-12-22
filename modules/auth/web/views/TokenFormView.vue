@@ -59,6 +59,9 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyCol :span="12">
               <ChoyVarcharField :store="store" prop="RevocationReason" />
             </ChoyCol>
+            <ChoyCol :span="6">
+              <ChoyDatetimeField :store="store" prop="RevokedAt" :readonly="true" />
+            </ChoyCol>
           </ChoyGrid>
         </ChoySection>
 
@@ -77,19 +80,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyOneToManyField>
         </ChoySection>
 
-        <ChoySection :title="_t('System')">
-          <ChoyGrid>
-            <ChoyCol>
-              <ChoyDatetimeField :store="store" prop="RevokedAt" />
-            </ChoyCol>
-            <ChoyCol>
-              <ChoyDatetimeField :store="store" prop="CreatedAt" />
-            </ChoyCol>
-            <ChoyCol>
-              <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-            </ChoyCol>
-          </ChoyGrid>
-        </ChoySection>
+        <ChoyFormAuditSection :store="store" />
       </div>
     </template>
   </ChoyFormView>
@@ -108,6 +99,7 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditSection,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,

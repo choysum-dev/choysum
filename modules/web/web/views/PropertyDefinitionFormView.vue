@@ -48,6 +48,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection :title="_t('Definition')">
         <ChoyPropertiesDefinitionField :store="store" prop="Definition" hide-label />
       </ChoySection>
+      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -59,6 +60,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCol,
+  ChoyFormAuditSection,
   ChoyFormView,
   ChoyGrid,
   ChoyPropertiesDefinitionField,

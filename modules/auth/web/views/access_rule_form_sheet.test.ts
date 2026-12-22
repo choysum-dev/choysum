@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Access Rules standalone forms: DisplayName sheet title + identity fields + readonly System timestamps.
+ * Access Rules standalone forms: DisplayName sheet title + identity fields + readonly audit fields.
  */
 
 import { h } from 'vue';
@@ -192,7 +192,7 @@ const cases = [
 ] as const;
 
 for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestId } of cases) {
-  test(`${(Comp as any).name || Comp} uses DisplayName sheet title and readonly System timestamps`, async () => {
+  test(`${(Comp as any).name || Comp} uses DisplayName sheet title and readonly audit fields`, async () => {
     let mounted: { unmount: () => void; q: (s: string) => Element | null } | null = null;
     try {
       const result = await mountRuleForm(Comp, path, model, `access-rule-${sheet}`);
@@ -213,8 +213,13 @@ for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestI
       expect(result.fieldProps.some((f) => f.prop === 'DisplayName')).toBe(true);
       const created = result.datetimeProps.find((p) => p.prop === 'CreatedAt');
       const updated = result.datetimeProps.find((p) => p.prop === 'UpdatedAt');
+      const deleted = result.datetimeProps.find((p) => p.prop === 'DeletedAt');
       expect(created?.readonly).toBe(true);
       expect(updated?.readonly).toBe(true);
+      expect(deleted?.readonly).toBe(true);
+      expect(result.fieldProps.some((f) => f.prop === 'CreatedUid')).toBe(true);
+      expect(result.fieldProps.some((f) => f.prop === 'UpdatedUid')).toBe(true);
+      expect(result.fieldProps.some((f) => f.prop === 'DeletedUid')).toBe(true);
     } finally {
       mounted?.unmount();
       restoreAll();

@@ -53,6 +53,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection :title="_t('Value')">
         <ChoyJsonField :store="store" prop="Value" hide-label :rules="requiredRules" />
       </ChoySection>
+      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -64,6 +65,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCol,
+  ChoyFormAuditSection,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,

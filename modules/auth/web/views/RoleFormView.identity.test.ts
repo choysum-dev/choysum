@@ -12,9 +12,11 @@ import * as VueRouter from 'vue-router';
 import {
   ChoyBooleanField,
   ChoyCol,
+  ChoyDatetimeField,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToManyField,
+  ChoyManyToOneIdField,
   ChoyFormSheetHeader,
   ChoySection,
   ChoyTab,
@@ -51,7 +53,9 @@ const stubTargets = [
   ChoyTabs,
   ChoyTab,
   ChoyBooleanField,
+  ChoyDatetimeField,
   ChoyManyToManyField,
+  ChoyManyToOneIdField,
   ChoySection,
   RoleDataRulesField,
   RoleUiAccessField,
@@ -60,11 +64,15 @@ const stubTargets = [
 function stubPassthrough(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    setup(_: unknown, { slots, attrs }: any) {
+    setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
           'div',
-          { 'data-stub': Comp.name || 'Stub', ...attrs },
+          {
+            'data-stub': Comp.name || 'Stub',
+            'data-prop': props.prop ?? attrs.prop,
+            ...attrs,
+          },
           typeof slots.default === 'function' ? slots.default() : slots.default,
         );
     },
@@ -165,6 +173,17 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     expect(mounted.q('[data-testid=choy-field-badge]')?.textContent || '').toContain('Built-in');
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-identity-stats]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-audit-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=role-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
+    ).toBe(true);
 
     const setup = mounted.setupState() as {
       activeTab: string | { value: string };

@@ -16,6 +16,7 @@ import {
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
@@ -37,6 +38,7 @@ const stubTargets = [
   ChoyCol,
   ChoySection,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoyOneToManyField,
   ChoySelectionField,
   ChoyBooleanField,
@@ -127,6 +129,8 @@ test('TokenFormView identity has no stats and shows Sessions OneToMany', async (
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubField(ChoyVarcharField);
+    stubField(ChoyDatetimeField);
+    stubField(ChoyManyToOneIdField);
     stubField(ChoyOneToManyField);
     stubFormSheetHeader();
     stubSfc(ChoyFormView as any, {
@@ -156,6 +160,16 @@ test('TokenFormView identity has no stats and shows Sessions OneToMany', async (
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
     expect(mounted.q('[data-testid=token-form-sessions]')).not.toBeNull();
     expect(mounted.q('[data-testid=token-form-sessions]')?.getAttribute('data-prop')).toBe('Sessions');
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'RevokedAt'),
+    ).toBe(true);
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
+    ).toBe(true);
 
     mounted.unmount();
     mounted = null;

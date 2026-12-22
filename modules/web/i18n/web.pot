@@ -2396,6 +2396,16 @@ msgctxt "web/components/view/ChoyBreadcrumb"
 msgid "More"
 msgstr ""
 
+#: web/components/view/ChoyFormAuditSection.vue:25
+msgctxt "web/components/view/ChoyFormAuditSection"
+msgid "Audit Information"
+msgstr ""
+
+#: web/components/view/ChoyFormAuditTab.vue:2
+msgctxt "web/components/view/ChoyFormAuditTab"
+msgid "Audit Information"
+msgstr ""
+
 #: web/components/view/ChoyFormPager.vue:71
 msgctxt "web/components/view/ChoyFormPager"
 msgid "Go to record"
@@ -2458,7 +2468,7 @@ msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:756
+#: web/components/view/ChoyFormView.vue:742
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -2525,8 +2535,8 @@ msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:747
-#: web/components/view/ChoyFormView.vue:754
+#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2537,8 +2547,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:747
-#: web/components/view/ChoyFormView.vue:754
+#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -4012,7 +4022,7 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:19
+#: web/views/AppSettingFormView.vue:20
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
@@ -4182,7 +4192,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:19
+#: web/views/FieldDefaultFormView.vue:20
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr ""
@@ -4277,7 +4287,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:19
+#: web/views/PropertyDefinitionFormView.vue:20
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr ""

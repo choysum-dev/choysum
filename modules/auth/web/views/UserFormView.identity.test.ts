@@ -18,6 +18,7 @@ import {
   ChoyImageField,
   ChoyManyToManyField,
   ChoyManyToManyTagsField,
+  ChoyManyToOneIdField,
   ChoySection,
   ChoyStatBox,
   ChoyStatInfo,
@@ -54,6 +55,7 @@ const stubTargets = [
   ChoyImageField,
   ChoyManyToManyField,
   ChoyManyToManyTagsField,
+  ChoyManyToOneIdField,
   ChoySection,
   ChoyStatBox,
   ChoyStatInfo,
@@ -63,12 +65,13 @@ const stubTargets = [
 function stubPassthrough(Comp: any, testId?: string) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    setup(_: unknown, { slots, attrs }: any) {
+    setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
           'div',
           {
             'data-stub': Comp.name || 'Stub',
+            'data-prop': props.prop ?? attrs.prop,
             ...(testId ? { 'data-testid': testId } : {}),
             ...attrs,
           },
@@ -152,6 +155,17 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(trailing!.querySelector('[data-stub=ChoyStatBox]')).toBeNull();
     // O2M registered for stat lengths without Sessions/Tokens tabs.
     expect(mounted.qa('[data-stub=ChoyVirtualField]').length).toBeGreaterThanOrEqual(2);
+    expect(mounted.q('[data-testid=user-form-audit-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=user-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
+    ).toBe(true);
 
     mounted.unmount();
     mounted = null;

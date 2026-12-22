@@ -36,12 +36,6 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyCol :span="3">
               <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
             </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyDatetimeField :store="store" prop="CreatedAt" />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-            </ChoyCol>
           </ChoyGrid>
         </ChoyCard>
 
@@ -137,70 +131,73 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyTabs
           v-model="activeTab"
           class="mt-0"
-          data-anchor="partner.detail.tab-panels"
           default-value="contacts"
         >
-          <ChoyTab value="contacts" :label="_t('Contacts and Addresses')" data-region="partner-tab-contacts">
-            <div data-region="partner-panel-contacts">
-              <ChoyOneToManyKanbanField
-                :store="store"
-                prop="Contacts"
-                hide-label
-                :default-record="defaultContactRecord"
-                :editable="canEditContacts()"
-                :removable="canEditContacts()"
-                :add-button-text="_t('Add Contact')"
-                :form-view="PartnerContactFormView"
-                :create-dialog-title="_t('New Contact')"
-                :edit-dialog-title="_t('Edit Contact')"
-                :display-dialog-title="_t('View Contact')"
-              >
-                <template #card="{ item, editable, removable, edit, remove }">
-                  <div class="flex h-full min-h-0 flex-col gap-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="truncate text-sm font-medium text-foreground">{{ item?.Name || _t('Unnamed Contact') }}</div>
-                      <div class="inline-flex shrink-0 gap-1">
-                        <ChoyBadge
-                          v-if="item?.IsDefault"
-                          variant="secondary"
-                          class="px-1.5 py-0 text-[10px] font-normal"
+          <!-- Extenders append inside this host so the audit tab stays last. -->
+          <div data-anchor="partner.detail.tab-panels" style="display: contents">
+            <ChoyTab value="contacts" :label="_t('Contacts and Addresses')" data-region="partner-tab-contacts">
+              <div data-region="partner-panel-contacts">
+                <ChoyOneToManyKanbanField
+                  :store="store"
+                  prop="Contacts"
+                  hide-label
+                  :default-record="defaultContactRecord"
+                  :editable="canEditContacts()"
+                  :removable="canEditContacts()"
+                  :add-button-text="_t('Add Contact')"
+                  :form-view="PartnerContactFormView"
+                  :create-dialog-title="_t('New Contact')"
+                  :edit-dialog-title="_t('Edit Contact')"
+                  :display-dialog-title="_t('View Contact')"
+                >
+                  <template #card="{ item, editable, removable, edit, remove }">
+                    <div class="flex h-full min-h-0 flex-col gap-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="truncate text-sm font-medium text-foreground">{{ item?.Name || _t('Unnamed Contact') }}</div>
+                        <div class="inline-flex shrink-0 gap-1">
+                          <ChoyBadge
+                            v-if="item?.IsDefault"
+                            variant="secondary"
+                            class="px-1.5 py-0 text-[10px] font-normal"
+                          >
+                            {{ _t('Default') }}
+                          </ChoyBadge>
+                          <ChoyBadge
+                            v-if="item?.IsActive === false"
+                            variant="outline"
+                            class="px-1.5 py-0 text-[10px] font-normal"
+                          >
+                            {{ _t('Inactive') }}
+                          </ChoyBadge>
+                        </div>
+                      </div>
+                      <div class="truncate text-xs text-muted-foreground">
+                        {{ _t('Role') }} {{ getContactRoleLabel(item?.ContactRole) }}
+                        <span class="text-muted-foreground/60"> · </span>
+                        {{ _t('Address Type') }} {{ getAddressTypeLabel(item?.AddressType) }}
+                      </div>
+                      <div v-if="item?.Email" class="truncate text-xs text-muted-foreground">{{ _t('Email') }} {{ item.Email }}</div>
+                      <div v-if="item?.Phone" class="truncate text-xs text-muted-foreground">{{ _t('Phone') }} {{ item.Phone }}</div>
+                      <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
+                        <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
+                        <ChoyAction
+                          v-if="removable"
+                          variant="ghost"
+                          size="sm"
+                          class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          :requires-connectivity="false"
+                          @execute="remove"
                         >
-                          {{ _t('Default') }}
-                        </ChoyBadge>
-                        <ChoyBadge
-                          v-if="item?.IsActive === false"
-                          variant="outline"
-                          class="px-1.5 py-0 text-[10px] font-normal"
-                        >
-                          {{ _t('Inactive') }}
-                        </ChoyBadge>
+                          {{ _t('Delete') }}
+                        </ChoyAction>
                       </div>
                     </div>
-                    <div class="truncate text-xs text-muted-foreground">
-                      {{ _t('Role') }} {{ getContactRoleLabel(item?.ContactRole) }}
-                      <span class="text-muted-foreground/60"> · </span>
-                      {{ _t('Address Type') }} {{ getAddressTypeLabel(item?.AddressType) }}
-                    </div>
-                    <div v-if="item?.Email" class="truncate text-xs text-muted-foreground">{{ _t('Email') }} {{ item.Email }}</div>
-                    <div v-if="item?.Phone" class="truncate text-xs text-muted-foreground">{{ _t('Phone') }} {{ item.Phone }}</div>
-                    <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
-                      <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
-                      <ChoyAction
-                        v-if="removable"
-                        variant="ghost"
-                        size="sm"
-                        class="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        :requires-connectivity="false"
-                        @execute="remove"
-                      >
-                        {{ _t('Delete') }}
-                      </ChoyAction>
-                    </div>
-                  </div>
-                </template>
-              </ChoyOneToManyKanbanField>
-            </div>
-          </ChoyTab>
+                  </template>
+                </ChoyOneToManyKanbanField>
+              </div>
+            </ChoyTab>
+          </div>
+          <ChoyFormAuditTab :store="store" data-testid="partner-form-audit-tab" />
         </ChoyTabs>
       </ChoyCard>
     </div>
@@ -230,7 +227,7 @@ import {
   ChoyCard,
   ChoyComments,
   ChoyCol,
-  ChoyDatetimeField,
+  ChoyFormAuditTab,
   ChoyFormView,
   ChoyGrid,
   ChoyIntField,

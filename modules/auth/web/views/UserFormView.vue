@@ -195,6 +195,8 @@ SPDX-License-Identifier: Apache-2.0
               </div>
             </div>
           </ChoyTab>
+
+          <ChoyFormAuditTab :store="store" data-testid="user-form-audit-tab" />
         </ChoyTabs>
       </ChoySection>
 
@@ -233,6 +235,7 @@ import {
   ChoyComments,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,

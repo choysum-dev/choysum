@@ -211,6 +211,7 @@ SPDX-License-Identifier: Apache-2.0
                 </p>
               </template>
             </ChoyTab>
+            <ChoyFormAuditTab :store="store" data-testid="role-form-audit-tab" />
           </ChoyTabs>
           <div
             v-if="treeWorkspaceActive()"
@@ -297,6 +298,7 @@ import {
   ChoySection,
   ChoyFormSheetHeader,
   ChoyCol,
+  ChoyFormAuditTab,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToManyField,
@@ -634,7 +636,13 @@ function syncTreeWorkspaceHeight(): void {
         spacer.style.height = `${spacerHeight}px`;
       }
     }
-    clampTreeWorkspaceScroll = scroller.scrollTop > scrollRange ? scrollRange : null;
+    // Sticky tabs stop at scrollRange; extra sheet content after the tree
+    // (audit) stays reachable by allowing scroll up to the remaining overflow.
+    const maxScroll = Math.max(
+      scrollRange,
+      Math.max(0, scroller.scrollHeight - scroller.clientHeight),
+    );
+    clampTreeWorkspaceScroll = scroller.scrollTop > maxScroll ? maxScroll : null;
     clampTreeWorkspaceScroller = scroller;
   } finally {
     treeWorkspaceSyncing = false;

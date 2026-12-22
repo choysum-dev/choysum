@@ -120,6 +120,8 @@ func TestWebApiStoreGenerate(t *testing.T) {
 	app := testApp()
 	if len(app.Models) > 1 {
 		app.Models[1].OrderBy = `[{"field":"Name","order":"asc"}]`
+		softDeleteOff := false
+		app.Models[1].SoftDelete = &softDeleteOff
 	}
 	if len(app.Models) > 1 && len(app.Models[1].Fields) > 0 {
 		app.Models[1].Fields[0].Selection = selectionJSON
@@ -154,6 +156,9 @@ func TestWebApiStoreGenerate(t *testing.T) {
 	}
 	if !strings.Contains(string(storeContent), "orderBy:") || !strings.Contains(string(storeContent), "field: 'Name'") || !strings.Contains(string(storeContent), "order: 'asc' as const") {
 		t.Fatalf("expected metadata.orderBy in store content: %s", string(storeContent))
+	}
+	if !strings.Contains(string(storeContent), "softDelete: false") {
+		t.Fatalf("expected metadata.softDelete false in store content: %s", string(storeContent))
 	}
 	if !strings.Contains(string(storeContent), "fields:") || !strings.Contains(string(storeContent), "metadata: PartnerMetadata") {
 		t.Fatalf("expected unified PartnerMetadata.fields wiring: %s", string(storeContent))

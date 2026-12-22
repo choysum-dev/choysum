@@ -2296,6 +2296,16 @@ msgctxt "web/components/view/ChoyBreadcrumb"
 msgid "More"
 msgstr "更多"
 
+#: web/components/view/ChoyFormAuditSection.vue:25
+msgctxt "web/components/view/ChoyFormAuditSection"
+msgid "Audit Information"
+msgstr "审计信息"
+
+#: web/components/view/ChoyFormAuditTab.vue:2
+msgctxt "web/components/view/ChoyFormAuditTab"
+msgid "Audit Information"
+msgstr "审计信息"
+
 #: web/components/view/ChoyFormPager.vue:71
 msgctxt "web/components/view/ChoyFormPager"
 msgid "Go to record"
@@ -2356,7 +2366,7 @@ msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:756
+#: web/components/view/ChoyFormView.vue:742
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
@@ -2421,7 +2431,7 @@ msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr "恢复失败"
 
-#: web/components/view/ChoyFormView.vue:747 web/components/view/ChoyFormView.vue:754
+#: web/components/view/ChoyFormView.vue:733 web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -2431,7 +2441,7 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:747 web/components/view/ChoyFormView.vue:754
+#: web/components/view/ChoyFormView.vue:733 web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
@@ -3861,7 +3871,7 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/views/AppSettingFormView.vue:19
+#: web/views/AppSettingFormView.vue:20
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr "必填"
@@ -4031,7 +4041,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr "模型"
 
-#: web/views/FieldDefaultFormView.vue:19
+#: web/views/FieldDefaultFormView.vue:20
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr "必填"
@@ -4126,7 +4136,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:19
+#: web/views/PropertyDefinitionFormView.vue:20
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr "必填"

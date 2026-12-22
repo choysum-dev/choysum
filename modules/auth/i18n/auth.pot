@@ -2694,11 +2694,6 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleFieldRuleFormView.vue:56
-msgctxt "web/views/RoleFieldRuleFormView"
-msgid "System"
-msgstr ""
-
 #: web/views/RoleFieldRuleListView.vue:6
 #: web/views/RoleFieldRuleListView.vue:7
 #: web/views/RoleFieldRuleListView.vue:8
@@ -2711,22 +2706,22 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr ""
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:70
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:136
+#: web/views/RoleFormView.vue:137
 msgctxt "web/views/RoleFormView"
 msgid "Checked features still depend on the items below."
 msgstr ""
 
-#: web/views/RoleFormView.vue:169
+#: web/views/RoleFormView.vue:170
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr ""
 
-#: web/views/RoleFormView.vue:155
+#: web/views/RoleFormView.vue:156
 msgctxt "web/views/RoleFormView"
 msgid "Completing will not change these denies."
 msgstr ""
@@ -2761,32 +2756,32 @@ msgctxt "web/views/RoleFormView"
 msgid "Inherited Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:153
+#: web/views/RoleFormView.vue:154
 msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr ""
 
-#: web/views/RoleFormView.vue:465
+#: web/views/RoleFormView.vue:472
 msgctxt "web/views/RoleFormView"
 msgid "Missing actions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:463
+#: web/views/RoleFormView.vue:470
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus"
 msgstr ""
 
-#: web/views/RoleFormView.vue:466
+#: web/views/RoleFormView.vue:473
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:145
+#: web/views/RoleFormView.vue:146
 msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr ""
 
-#: web/views/RoleFormView.vue:464
+#: web/views/RoleFormView.vue:471
 msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr ""
@@ -2823,7 +2818,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr ""
 
-#: web/views/RoleFormView.vue:132
+#: web/views/RoleFormView.vue:133
 msgctxt "web/views/RoleFormView"
 msgid "Permissions are incomplete"
 msgstr ""
@@ -2833,7 +2828,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr ""
 
-#: web/views/RoleFormView.vue:68
+#: web/views/RoleFormView.vue:69
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
@@ -2843,7 +2838,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:166
+#: web/views/RoleFormView.vue:167
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr ""
@@ -2888,7 +2883,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Permissions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:50
+#: web/views/RoleFormView.vue:51
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""
@@ -2941,11 +2936,6 @@ msgstr ""
 #: web/views/RoleMethodAccessFormView.vue:21
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Select Role"
-msgstr ""
-
-#: web/views/RoleMethodAccessFormView.vue:56
-msgctxt "web/views/RoleMethodAccessFormView"
-msgid "System"
 msgstr ""
 
 #: web/views/RoleMethodAccessListView.vue:9
@@ -3012,11 +3002,6 @@ msgstr ""
 #: web/views/RoleRecordRuleFormView.vue:21
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Select Role"
-msgstr ""
-
-#: web/views/RoleRecordRuleFormView.vue:56
-msgctxt "web/views/RoleRecordRuleFormView"
-msgid "System"
 msgstr ""
 
 #: web/views/RoleRecordRuleListView.vue:7
@@ -3166,11 +3151,6 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleUiResourceFormView.vue:50
-msgctxt "web/views/RoleUiResourceFormView"
-msgid "System"
-msgstr ""
-
 #: web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource"
@@ -3210,11 +3190,6 @@ msgstr ""
 #: web/views/SessionFormView.vue:17
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
-msgstr ""
-
-#: web/views/SessionFormView.vue:45
-msgctxt "web/views/SessionFormView"
-msgid "System"
 msgstr ""
 
 #: web/views/TokenChartView.vue:45
@@ -3292,14 +3267,9 @@ msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr ""
 
-#: web/views/TokenFormView.vue:42
+#: web/views/TokenFormView.vue:45
 msgctxt "web/views/TokenFormView"
 msgid "Sessions"
-msgstr ""
-
-#: web/views/TokenFormView.vue:51
-msgctxt "web/views/TokenFormView"
-msgid "System"
 msgstr ""
 
 #: web/views/TokenKanbanView.vue:45
@@ -3419,7 +3389,7 @@ msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr ""
 
-#: web/views/UserFormView.vue:104
+#: web/views/UserFormView.vue:105
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr ""
@@ -3469,7 +3439,7 @@ msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr ""
 
-#: web/views/UserFormView.vue:76
+#: web/views/UserFormView.vue:77
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr ""
@@ -3494,13 +3464,13 @@ msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr ""
 
-#: web/views/UserFormView.vue:104
+#: web/views/UserFormView.vue:105
 #: web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr ""
 
-#: web/views/UserFormView.vue:57
+#: web/views/UserFormView.vue:58
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""

@@ -147,6 +147,8 @@ export type {
   UiModelStore,
 } from './stores/uiModelStore';
 export { default as ChoyFormView } from './components/view/ChoyFormView.vue';
+export { default as ChoyFormAuditSection } from './components/view/ChoyFormAuditSection.vue';
+export { default as ChoyFormAuditTab } from './components/view/ChoyFormAuditTab.vue';
 export { default as ChoySettingsView } from './components/view/ChoySettingsView.vue';
 export { default as ChoyListView } from './components/view/ChoyListView.vue';
 export type { RowEventPayload } from './components/view/listViewTypes';

@@ -29,6 +29,9 @@ type Model struct {
 	Extends    string `gorm:"type:varchar(255);" json:"extends"`
 
 	CompanyField *string `gorm:"type:varchar(255);" json:"company_field"`
+	// SoftDelete is the explicit @Model({ softDelete }) flag.
+	// nil means undeclared; runtime treats undeclared as enabled.
+	SoftDelete *bool `gorm:"type:boolean;" json:"soft_delete"`
 	// OrderBy is JSON for explicit @Model({ orderBy }) specs: [{"field":"Name","order":"asc"}].
 	// Empty means undeclared (do not invent Id-desc fallback here).
 	OrderBy string `gorm:"type:text;" json:"order_by"`

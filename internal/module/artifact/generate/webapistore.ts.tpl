@@ -30,6 +30,9 @@ export const {{.Model.Name}}Metadata = {
 {{- end}}
   ],
 {{- end}}
+{{- if .SoftDeleteFalse}}
+  softDelete: false,
+{{- end}}
   fields: {
 {{- range $field := .FieldsMetadata}}
     {{$field.Name}}: {

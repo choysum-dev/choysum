@@ -386,12 +386,12 @@ msgctxt "web/views/PartnerContactFormView"
 msgid "Select Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
+#: web/views/PartnerFormView.vue:94
 msgctxt "web/views/PartnerFormView"
 msgid "Add Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:115
+#: web/views/PartnerFormView.vue:111
 msgctxt "web/views/PartnerFormView"
 msgid "Address Type"
 msgstr ""
@@ -411,17 +411,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Billing Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:33
+#: web/views/PartnerFormView.vue:27
 msgctxt "web/views/PartnerFormView"
 msgid "Commercial Basics"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:55
+#: web/views/PartnerFormView.vue:49
 msgctxt "web/views/PartnerFormView"
 msgid "Contact Details"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:96
+#: web/views/PartnerFormView.vue:92
 msgctxt "web/views/PartnerFormView"
 msgid "Contacts and Addresses"
 msgstr ""
@@ -436,17 +436,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Create Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:105
+#: web/views/PartnerFormView.vue:101
 msgctxt "web/views/PartnerFormView"
 msgid "Default"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:72
+#: web/views/PartnerFormView.vue:66
 msgctxt "web/views/PartnerFormView"
 msgid "Default Entries"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:122
+#: web/views/PartnerFormView.vue:118
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr ""
@@ -456,12 +456,12 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:120
+#: web/views/PartnerFormView.vue:116
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
+#: web/views/PartnerFormView.vue:94
 msgctxt "web/views/PartnerFormView"
 msgid "Edit Contact"
 msgstr ""
@@ -471,7 +471,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Edit Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:117
+#: web/views/PartnerFormView.vue:113
 msgctxt "web/views/PartnerFormView"
 msgid "Email"
 msgstr ""
@@ -486,7 +486,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "General Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:108
+#: web/views/PartnerFormView.vue:104
 msgctxt "web/views/PartnerFormView"
 msgid "Inactive"
 msgstr ""
@@ -496,7 +496,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Legal Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
+#: web/views/PartnerFormView.vue:94
 msgctxt "web/views/PartnerFormView"
 msgid "New Contact"
 msgstr ""
@@ -516,7 +516,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:118
+#: web/views/PartnerFormView.vue:114
 msgctxt "web/views/PartnerFormView"
 msgid "Phone"
 msgstr ""
@@ -531,7 +531,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Registered Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:93
+#: web/views/PartnerFormView.vue:87
 msgctxt "web/views/PartnerFormView"
 msgid "Related Data"
 msgstr ""
@@ -541,7 +541,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:113
+#: web/views/PartnerFormView.vue:109
 msgctxt "web/views/PartnerFormView"
 msgid "Role"
 msgstr ""
@@ -556,17 +556,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:50
+#: web/views/PartnerFormView.vue:44
 msgctxt "web/views/PartnerFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:45
+#: web/views/PartnerFormView.vue:39
 msgctxt "web/views/PartnerFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:42
+#: web/views/PartnerFormView.vue:36
 msgctxt "web/views/PartnerFormView"
 msgid "Select Language"
 msgstr ""
@@ -581,12 +581,12 @@ msgctxt "web/views/PartnerFormView"
 msgid "Shipping Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:102
+#: web/views/PartnerFormView.vue:98
 msgctxt "web/views/PartnerFormView"
 msgid "Unnamed Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
+#: web/views/PartnerFormView.vue:94
 msgctxt "web/views/PartnerFormView"
 msgid "View Contact"
 msgstr ""

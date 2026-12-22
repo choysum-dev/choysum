@@ -16,6 +16,7 @@ import {
   ChoyGrid,
   ChoyJsonField,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
   ChoyVarcharField,
@@ -36,6 +37,7 @@ const stubTargets = [
   ChoyCol,
   ChoySection,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoySelectionField,
   ChoyVarcharField,
   ChoyDatetimeField,
@@ -120,6 +122,7 @@ test('SessionFormView identity has no stats and shows AccessTokenRecordId', asyn
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubField(ChoyVarcharField);
     stubField(ChoyManyToOneField);
+    stubField(ChoyManyToOneIdField);
     stubField(ChoyDatetimeField);
     stubField(ChoyJsonField);
     stubFormSheetHeader();
@@ -159,6 +162,16 @@ test('SessionFormView identity has no stats and shows AccessTokenRecordId', asyn
     ).toBe(true);
     expect(
       mounted.qa('[data-stub=ChoyJsonField]').some(el => el.getAttribute('data-prop') === 'DeviceInfo'),
+    ).toBe(true);
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'UpdatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
     ).toBe(true);
 
     mounted.unmount();

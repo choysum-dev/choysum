@@ -2651,11 +2651,6 @@ msgctxt "web/views/RoleFieldRuleFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleFieldRuleFormView.vue:56
-msgctxt "web/views/RoleFieldRuleFormView"
-msgid "System"
-msgstr "系统"
-
 #: web/views/RoleFieldRuleListView.vue:6 web/views/RoleFieldRuleListView.vue:7 web/views/RoleFieldRuleListView.vue:8
 msgctxt "web/views/RoleFieldRuleListView"
 msgid "Global"
@@ -2666,22 +2661,22 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr "内置"
 
-#: web/views/RoleFormView.vue:69
+#: web/views/RoleFormView.vue:70
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:136
+#: web/views/RoleFormView.vue:137
 msgctxt "web/views/RoleFormView"
 msgid "Checked features still depend on the items below."
 msgstr "已勾选的功能还依赖下面这些项。"
 
-#: web/views/RoleFormView.vue:169
+#: web/views/RoleFormView.vue:170
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr "补全并保存"
 
-#: web/views/RoleFormView.vue:155
+#: web/views/RoleFormView.vue:156
 msgctxt "web/views/RoleFormView"
 msgid "Completing will not change these denies."
 msgstr "补全不会改掉这些拒绝。"
@@ -2716,32 +2711,32 @@ msgctxt "web/views/RoleFormView"
 msgid "Inherited Roles"
 msgstr "继承角色"
 
-#: web/views/RoleFormView.vue:153
+#: web/views/RoleFormView.vue:154
 msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr "方法已被拒绝"
 
-#: web/views/RoleFormView.vue:465
+#: web/views/RoleFormView.vue:472
 msgctxt "web/views/RoleFormView"
 msgid "Missing actions"
 msgstr "缺失的动作"
 
-#: web/views/RoleFormView.vue:463
+#: web/views/RoleFormView.vue:470
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus"
 msgstr "缺失的菜单"
 
-#: web/views/RoleFormView.vue:466
+#: web/views/RoleFormView.vue:473
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr "缺失的菜单、路由或动作"
 
-#: web/views/RoleFormView.vue:145
+#: web/views/RoleFormView.vue:146
 msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr "缺失的方法"
 
-#: web/views/RoleFormView.vue:464
+#: web/views/RoleFormView.vue:471
 msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr "缺失的路由"
@@ -2776,7 +2771,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
 
-#: web/views/RoleFormView.vue:132
+#: web/views/RoleFormView.vue:133
 msgctxt "web/views/RoleFormView"
 msgid "Permissions are incomplete"
 msgstr "权限还不完整"
@@ -2786,7 +2781,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
 
-#: web/views/RoleFormView.vue:68
+#: web/views/RoleFormView.vue:69
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr "必填"
@@ -2796,7 +2791,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
 
-#: web/views/RoleFormView.vue:166
+#: web/views/RoleFormView.vue:167
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr "不补全，直接保存"
@@ -2841,7 +2836,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Permissions"
 msgstr "界面权限"
 
-#: web/views/RoleFormView.vue:50
+#: web/views/RoleFormView.vue:51
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -2895,11 +2890,6 @@ msgstr "必须选择角色。范围只能选一项：服务、模型、应用，
 msgctxt "web/views/RoleMethodAccessFormView"
 msgid "Select Role"
 msgstr "选择角色"
-
-#: web/views/RoleMethodAccessFormView.vue:56
-msgctxt "web/views/RoleMethodAccessFormView"
-msgid "System"
-msgstr "系统"
 
 #: web/views/RoleMethodAccessListView.vue:9
 msgctxt "web/views/RoleMethodAccessListView"
@@ -2965,11 +2955,6 @@ msgstr "记录"
 msgctxt "web/views/RoleRecordRuleFormView"
 msgid "Select Role"
 msgstr "选择角色"
-
-#: web/views/RoleRecordRuleFormView.vue:56
-msgctxt "web/views/RoleRecordRuleFormView"
-msgid "System"
-msgstr "系统"
 
 #: web/views/RoleRecordRuleListView.vue:7 web/views/RoleRecordRuleListView.vue:8
 msgctxt "web/views/RoleRecordRuleListView"
@@ -3116,11 +3101,6 @@ msgctxt "web/views/RoleUiResourceFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleUiResourceFormView.vue:50
-msgctxt "web/views/RoleUiResourceFormView"
-msgid "System"
-msgstr "系统"
-
 #: web/views/role_ui_resource_actions.ts:11
 msgctxt "web/views/RoleUiResourceFormView"
 msgid "UI Resource"
@@ -3160,11 +3140,6 @@ msgstr "登录会话"
 msgctxt "web/views/SessionFormView"
 msgid "Select User"
 msgstr "选择用户"
-
-#: web/views/SessionFormView.vue:45
-msgctxt "web/views/SessionFormView"
-msgid "System"
-msgstr "系统"
 
 #: web/views/TokenChartView.vue:45
 msgctxt "web/views/TokenChartView"
@@ -3241,15 +3216,10 @@ msgctxt "web/views/TokenFormView"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/TokenFormView.vue:42
+#: web/views/TokenFormView.vue:45
 msgctxt "web/views/TokenFormView"
 msgid "Sessions"
 msgstr "会话"
-
-#: web/views/TokenFormView.vue:51
-msgctxt "web/views/TokenFormView"
-msgid "System"
-msgstr "系统"
 
 #: web/views/TokenKanbanView.vue:45
 msgctxt "web/views/TokenKanbanView"
@@ -3366,7 +3336,7 @@ msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/views/UserFormView.vue:104
+#: web/views/UserFormView.vue:105
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr "更改密码"
@@ -3416,7 +3386,7 @@ msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
 
-#: web/views/UserFormView.vue:76
+#: web/views/UserFormView.vue:77
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
@@ -3441,12 +3411,12 @@ msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:104 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:105 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
 
-#: web/views/UserFormView.vue:57
+#: web/views/UserFormView.vue:58
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -4167,6 +4137,10 @@ msgstr "未吊销"
 #~ msgstr "字段规则"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "Copy Field Rule"
 #~ msgstr "复制字段规则"
 
@@ -4189,6 +4163,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global."
 #~ msgstr "角色为必填。请恰好选择一个作用域：字段（需含模型）、模型、应用、逻辑模型（该短名下全部宿主应用 / 全部业务字段），或全部留空表示全局。"
+
+#~ msgctxt "web/views/RoleFieldRuleFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/RoleFieldRuleFormView"
 #~ msgid "System Information"
@@ -4221,6 +4199,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Advanced Mode"
 #~ msgstr "高级模式"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Basic Information"
@@ -4547,6 +4529,10 @@ msgstr "未吊销"
 #~ msgstr "方法访问"
 
 #~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "Copy Method Access"
 #~ msgstr "复制方法访问"
 
@@ -4579,6 +4565,10 @@ msgstr "未吊销"
 #~ msgstr "角色为必填。请恰好选择一个作用域：服务、模型、应用，或全部留空表示全局。新建行默认拒绝；授予请勾选允许。UI-Option-A 下 Source 恒为 manual。"
 
 #~ msgctxt "web/views/RoleMethodAccessFormView"
+#~ msgid "System"
+#~ msgstr "系统"
+
+#~ msgctxt "web/views/RoleMethodAccessFormView"
 #~ msgid "System Information"
 #~ msgstr "系统信息"
 
@@ -4607,6 +4597,10 @@ msgstr "未吊销"
 #~ msgstr "记录规则"
 
 #~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
 #~ msgid "Copy Record Rule"
 #~ msgstr "复制记录规则"
 
@@ -4625,6 +4619,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleRecordRuleFormView"
 #~ msgid "Record Rule"
 #~ msgstr "记录规则"
+
+#~ msgctxt "web/views/RoleRecordRuleFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/RoleRecordRuleFormView"
 #~ msgid "System Information"
@@ -4759,6 +4757,10 @@ msgstr "未吊销"
 #~ msgstr "通配"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Copy UI Resource Access"
 #~ msgstr "复制 UI 资源访问"
 
@@ -4789,6 +4791,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "Edit UI Resource Grant"
 #~ msgstr "编辑 UI 资源授权"
+
+#~ msgctxt "web/views/RoleUiResourceFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/RoleUiResourceFormView"
 #~ msgid "System Information"
@@ -4827,6 +4833,10 @@ msgstr "未吊销"
 #~ msgstr "访问令牌"
 
 #~ msgctxt "web/views/SessionFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/SessionFormView"
 #~ msgid "Copy Session"
 #~ msgstr "复制会话"
 
@@ -4853,6 +4863,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/SessionFormView"
 #~ msgid "Session Information"
 #~ msgstr "会话信息"
+
+#~ msgctxt "web/views/SessionFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/SessionFormView"
 #~ msgid "System Information"
@@ -4895,6 +4909,10 @@ msgstr "未吊销"
 #~ msgstr "列表视图"
 
 #~ msgctxt "web/views/TokenFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
+
+#~ msgctxt "web/views/TokenFormView"
 #~ msgid "Copy Token"
 #~ msgstr "复制令牌"
 
@@ -4913,6 +4931,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "Identity"
 #~ msgstr "身份"
+
+#~ msgctxt "web/views/TokenFormView"
+#~ msgid "System"
+#~ msgstr "系统"
 
 #~ msgctxt "web/views/TokenFormView"
 #~ msgid "System Information"
@@ -4997,6 +5019,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Active Company and Enabled Companies follow the signed-in Switch Company control. They are shown read-only here."
 #~ msgstr "当前公司与启用的公司由已登录用户的「切换公司」控制。此处只读展示。"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "Audit Information"
+#~ msgstr "审计信息"
 
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Current session scope"

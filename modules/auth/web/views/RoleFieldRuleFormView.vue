@@ -79,16 +79,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('System')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="CreatedAt" :readonly="true" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" :readonly="true" />
-          </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
+      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -102,7 +93,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyDatetimeField,
+  ChoyFormAuditSection,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
