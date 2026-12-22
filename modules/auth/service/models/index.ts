@@ -21,6 +21,13 @@ export type {
 export { default as Session } from './session';
 export { default as Token } from './token';
 export { default as Role } from './role';
+export type {
+  SaveRoleAuthzReq,
+  SaveRoleAuthzResp,
+  SaveRoleAuthzMissingUi,
+  SaveRoleAuthzMissingMethod,
+  SaveRoleAuthzMethodConflict,
+} from './role';
 export { default as UserRole } from './user_role';
 export { default as RoleInheritance } from './role_inheritance';
 export { default as RoleMethodAccess } from './role_method_access';

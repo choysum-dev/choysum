@@ -27,12 +27,19 @@ function isAllowResourceScope(row: unknown): boolean {
   return isAllowTrue(rec.Allow) && !!uiResourceId && appId == null;
 }
 
-function makeAllowResourceEntries(ids: string[]): Array<Partial<RoleUiResource>> {
-  return ids.map(id => ({
-    Allow: true,
-    MetaApplicationId: null,
-    MetaUiResourceId: id,
-  }));
+function makeAllowResourceEntries(
+  ids: string[],
+  existingIdByResource?: Map<string, string>,
+): Array<Partial<RoleUiResource>> {
+  return ids.map(id => {
+    const existingId = existingIdByResource?.get(id);
+    return {
+      ...(existingId ? { Id: existingId } : {}),
+      Allow: true,
+      MetaApplicationId: null,
+      MetaUiResourceId: id,
+    };
+  });
 }
 
 function extractUiResourcesArray(v: unknown): unknown[] | null {
@@ -41,6 +48,30 @@ function extractUiResourcesArray(v: unknown): unknown[] | null {
     return (v as { replace: unknown[] }).replace;
   }
   return null;
+}
+
+/** Allow/resource-scope ids currently present on UiResources rows. */
+function accessIdsFromUiResourceRows(rows: unknown[]): string[] {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (!isAllowResourceScope(row)) continue;
+    const resourceId = normalizeRefId((row as { MetaUiResourceId?: unknown }).MetaUiResourceId);
+    if (!resourceId || seen.has(resourceId)) continue;
+    seen.add(resourceId);
+    ids.push(resourceId);
+  }
+  return ids;
+}
+
+/**
+ * The Role form tree writes UiResources. When those rows are on the payload,
+ * they are the grant source of truth for AccessUiResourceIds.
+ */
+function syncAccessIdsFromUiResources(values: Record<string, unknown>): void {
+  const incomingUiRows = extractUiResourcesArray(values.UiResources);
+  if (!Array.isArray(incomingUiRows)) return;
+  values.AccessUiResourceIds = accessIdsFromUiResourceRows(incomingUiRows);
 }
 
 async function loadUiResourcesForRole(roleId: string): Promise<Array<Partial<RoleUiResource>>> {
@@ -64,7 +95,16 @@ async function loadUiResourcesForRole(roleId: string): Promise<Array<Partial<Rol
 
 function mergeAccessIntoUiResources(baseRows: Array<Partial<RoleUiResource>>, accessIds: string[]): Array<Partial<RoleUiResource>> {
   const preserved = (baseRows || []).filter(row => !isAllowResourceScope(row));
-  const allowRows = makeAllowResourceEntries(accessIds);
+  // Keep existing grant Ids so an update of the same (role, resource) pair does not insert a duplicate.
+  const existingIdByResource = new Map<string, string>();
+  for (const row of baseRows || []) {
+    if (!isAllowResourceScope(row)) continue;
+    const resourceId = normalizeRefId((row as { MetaUiResourceId?: unknown }).MetaUiResourceId);
+    const id = normalizeRefId((row as { Id?: unknown }).Id);
+    if (!resourceId || !id || existingIdByResource.has(resourceId)) continue;
+    existingIdByResource.set(resourceId, id);
+  }
+  const allowRows = makeAllowResourceEntries(accessIds, existingIdByResource);
   return [...preserved, ...allowRows];
 }
 
@@ -72,6 +112,7 @@ function mergeAccessIntoUiResources(baseRows: Array<Partial<RoleUiResource>>, ac
  * Rewrite AccessUiResourceIds into UiResources for create payloads.
  */
 export async function applyAccessWriteTransformOnCreate(values: Record<string, unknown>): Promise<string[] | null> {
+  syncAccessIdsFromUiResources(values);
   if (!hasOwn(values, 'AccessUiResourceIds')) return null;
 
   const accessIds = normalizeRefIdList(values.AccessUiResourceIds);
@@ -87,6 +128,7 @@ export async function applyAccessWriteTransformOnCreate(values: Record<string, u
  * Rewrite AccessUiResourceIds into UiResources for update payloads.
  */
 export async function applyAccessWriteTransformOnUpdate(values: Record<string, unknown>, roleId: string): Promise<string[] | null> {
+  syncAccessIdsFromUiResources(values);
   if (!hasOwn(values, 'AccessUiResourceIds')) return null;
 
   const accessIds = normalizeRefIdList(values.AccessUiResourceIds);

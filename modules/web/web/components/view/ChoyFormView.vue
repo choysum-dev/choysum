@@ -1309,6 +1309,23 @@ defineExpose({
   refresh: handleRefresh,
   /** Silent beginDisplay — for post-action sheet sync (e.g. Activate). */
   reloadDisplay,
+  /** Reload display after a host-owned write that skipped defaultSubmit. */
+  syncAfterExternalSave: async (id?: string, saved?: Record<string, unknown> | null) => {
+    const recordId = String(id || effectiveRecordId.value || saved?.Id || '').trim();
+    if (saved && typeof saved === 'object') {
+      const cloned = JSON.parse(JSON.stringify(saved));
+      controller.vm.original = cloned;
+      controller.vm.draft = JSON.parse(JSON.stringify(saved));
+    }
+    const creating = viewMode.value === 'create';
+    if (creating) {
+      (controller.vm as { mode: string }).mode = 'display';
+    }
+    if (!recordId) return;
+    if (!creating) {
+      await controller.beginDisplay(recordId);
+    }
+  },
   /** BusyHost surface Retry — display-mode reload after optional dirty discard. */
   retrySurface: onFormSurfaceRetry,
   /** BusyHost soft-fail Cancel — clears error; embedded also emits surface-cancel. */

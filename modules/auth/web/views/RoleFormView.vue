@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
+    ref="formViewRef"
     v-bind="{ store, recordId, viewMode }"
     title-prop="DisplayName"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
@@ -223,24 +224,20 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyDialog :open="wizardOpen" @update:open="onWizardOpenChange">
     <ChoyDialogContent class="max-w-lg" data-testid="role-authz-save-wizard">
       <ChoyDialogHeader>
-        <ChoyDialogTitle>{{ _t('Complete missing grants before save') }}</ChoyDialogTitle>
+        <ChoyDialogTitle>{{ _t('Permissions are incomplete') }}</ChoyDialogTitle>
       </ChoyDialogHeader>
       <div class="space-y-3 text-sm leading-relaxed">
         <p class="text-foreground/80">
-          {{
-            _t(
-              'Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions.',
-            )
-          }}
+          {{ _t('Checked features still depend on the items below.') }}
         </p>
-        <div v-if="wizardAnalysis?.missingUi.length">
-          <p class="font-medium">{{ _t('Missing UI grants') }}</p>
+        <div v-for="group in missingUiGroups" :key="group.type || 'other'">
+          <p class="font-medium">{{ missingUiGroupTitle(group.type) }}</p>
           <ul class="mt-1 list-disc ps-5">
-            <li v-for="item in wizardAnalysis.missingUi" :key="item.resourceId">{{ item.name }}</li>
+            <li v-for="item in group.items" :key="item.resourceId">{{ item.name }}</li>
           </ul>
         </div>
         <div v-if="wizardAnalysis?.missingMethods.length">
-          <p class="font-medium">{{ _t('Missing Method allows') }}</p>
+          <p class="font-medium">{{ _t('Missing methods') }}</p>
           <ul class="mt-1 list-disc ps-5">
             <li v-for="item in wizardAnalysis.missingMethods" :key="item.requireKey">
               <code>{{ item.requireKey }}</code>
@@ -248,9 +245,9 @@ SPDX-License-Identifier: Apache-2.0
           </ul>
         </div>
         <div v-if="wizardAnalysis?.methodConflicts.length">
-          <p class="font-medium">{{ _t('Method deny conflicts') }}</p>
+          <p class="font-medium">{{ _t('Methods already denied') }}</p>
           <p class="mt-1 text-foreground/70">
-            {{ _t('Existing Method denies are left unchanged.') }}
+            {{ _t('Completing will not change these denies.') }}
           </p>
           <ul class="mt-1 list-disc ps-5">
             <li v-for="item in wizardAnalysis.methodConflicts" :key="item.requireKey">
@@ -315,12 +312,15 @@ import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/re
 import RoleDataRulesField from './RoleDataRulesField.vue';
 import RoleUiAccessField from './RoleUiAccessField.vue';
 import {
+  analysisFromSaveAuthzResp,
   analysisNeedsWizard,
-  analyzeRoleAuthzSave,
-  applyRoleAuthzSaveSuggestions,
-  loadRoleAuthzSaveContext,
+  groupMissingUiByType,
+  roleSaveAuthzValues,
+  type MissingUiResourceType,
   type RoleAuthzSaveAnalysis,
+  type SaveRoleAuthzClientResp,
 } from './role_authz_save_wizard';
+import { formCreateSuccessPath } from '@/web/web/composables/useFormViewSubmit';
 
 defineOptions({ name: 'RoleFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleFormView' });
@@ -731,11 +731,22 @@ function openUiResourceGrants() {
   void router.push('/auth/ui-resource-grants');
 }
 
+const formViewRef = ref<{
+  syncAfterExternalSave?: (id?: string, saved?: Record<string, unknown> | null) => Promise<void>;
+} | null>(null);
 const wizardOpen = ref(false);
 const wizardAnalysis = ref<RoleAuthzSaveAnalysis | null>(null);
-let wizardWait: ((choice: 'apply' | 'save') => void) | null = null;
+const missingUiGroups = computed(() => groupMissingUiByType(wizardAnalysis.value?.missingUi));
+let wizardWait: ((choice: 'apply' | 'save' | 'cancel') => void) | null = null;
 
-function resolveWizard(choice: 'apply' | 'save') {
+function missingUiGroupTitle(type: MissingUiResourceType): string {
+  if (type === 'MENU') return _t('Missing menus');
+  if (type === 'ROUTE') return _t('Missing routes');
+  if (type === 'ACTION') return _t('Missing actions');
+  return _t('Missing menus, routes, or actions');
+}
+
+function resolveWizard(choice: 'apply' | 'save' | 'cancel') {
   wizardOpen.value = false;
   const wait = wizardWait;
   wizardWait = null;
@@ -744,10 +755,10 @@ function resolveWizard(choice: 'apply' | 'save') {
 
 function onWizardOpenChange(open: boolean) {
   wizardOpen.value = open;
-  if (!open && wizardWait) resolveWizard('save');
+  if (!open && wizardWait) resolveWizard('cancel');
 }
 
-function askWizard(analysis: RoleAuthzSaveAnalysis): Promise<'apply' | 'save'> {
+function askWizard(analysis: RoleAuthzSaveAnalysis): Promise<'apply' | 'save' | 'cancel'> {
   wizardAnalysis.value = analysis;
   wizardOpen.value = true;
   return new Promise((resolve) => {
@@ -755,20 +766,49 @@ function askWizard(analysis: RoleAuthzSaveAnalysis): Promise<'apply' | 'save'> {
   });
 }
 
-/** Save-time wizard: suggest missing UI parents and Method allows; deny rows stay. */
+async function callSaveAuthz(
+  draft: Record<string, unknown>,
+  gapAction?: 'complete' | 'keep',
+): Promise<SaveRoleAuthzClientResp> {
+  const id = String(draft?.Id || recordId || route.params.id || '').trim();
+  const payload: Record<string, unknown> = {
+    Values: roleSaveAuthzValues(draft),
+  };
+  if (id && id !== 'new') payload.Id = id;
+  if (gapAction) payload.GapAction = gapAction;
+  return (await (store as any).SaveAuthz(payload)) as SaveRoleAuthzClientResp;
+}
+
+async function syncSavedRole(record: Record<string, unknown> | undefined, mode: 'create' | 'edit') {
+  const id = String(record?.Id || '').trim();
+  if (!id) return record || null;
+  await formViewRef.value?.syncAfterExternalSave?.(id, record || null);
+  if (mode === 'create') {
+    const currentRoute = route;
+    const newPath = formCreateSuccessPath(currentRoute.path, id, String(currentRoute.params.id || ''));
+    if (newPath && newPath !== currentRoute.path) {
+      await router.replace(newPath);
+    }
+  }
+  return record || null;
+}
+
+/** Save-time wizard: backend SaveAuthz reports gaps; complete/keep are confirmed here. */
 const onRoleSubmit: FormSubmitHandler<Role> = async (ctx) => {
   const draft = ctx.formData as Record<string, any>;
-  try {
-    const loaded = await loadRoleAuthzSaveContext();
-    const analysis = analyzeRoleAuthzSave(draft, loaded.catalog, loaded.targetsByRequire);
-    if (!analysisNeedsWizard(analysis)) return false;
-    const choice = await askWizard(analysis);
-    if (choice === 'apply') applyRoleAuthzSaveSuggestions(draft, analysis);
-  } catch (error) {
-    console.warn('[RoleFormView] authz save wizard skipped', error);
-    return false;
+  let resp = await callSaveAuthz(draft);
+  if (String(resp?.Status || '') === 'incomplete') {
+    const analysis = analysisFromSaveAuthzResp(resp);
+    if (analysisNeedsWizard(analysis)) {
+      const choice = await askWizard(analysis);
+      if (choice === 'cancel') return { handled: true, skipSuccessMessage: true };
+      resp = await callSaveAuthz(draft, choice === 'apply' ? 'complete' : 'keep');
+    }
   }
-  const record = await ctx.defaultSubmit();
+  if (String(resp?.Status || '') !== 'saved') {
+    throw new Error('Role.SaveAuthz did not save the role');
+  }
+  const record = await syncSavedRole(resp.Role, ctx.mode);
   return { handled: true, record };
 };
 

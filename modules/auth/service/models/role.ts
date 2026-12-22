@@ -25,6 +25,71 @@ import {
   hydrateAccessUiResourceIds,
   wantsAccessField,
 } from './_role_ui_projection';
+import { getCompanyScopeFromRequestContext } from './user/_authz_shared';
+import { isInstallModeContext } from '@/core/service/api/authz';
+import type { FieldSelection as RoleFieldSelection } from '@/core/service/api/selection';
+import { rewriteUnchangedRoleChildren } from './_role_child_delta';
+import {
+  analysisNeedsPrompt,
+  analyzeGrantSnapshot,
+  allowResourceAccessIds,
+  applyRoleAuthzSaveSuggestions,
+  persistableMethodGrantRows,
+  persistableUiGrantRows,
+  projectCreateGrants,
+  projectUpdateGrants,
+  type RoleAuthzSaveAnalysis,
+} from './_role_save_authz';
+
+/** Create or update a role after SaveAuthz checks UI parent grants and Method allows. */
+export type SaveRoleAuthzReq = {
+  Id?: string;
+  Values: Partial<Insertable<Role>> | Partial<Updateable<Role>>;
+  GapAction?: 'complete' | 'keep' | '';
+  Fields?: RoleFieldSelection<Role>;
+};
+
+export type SaveRoleAuthzMissingUi = {
+  ResourceId: string;
+  Name: string;
+  Type: string;
+};
+
+export type SaveRoleAuthzMissingMethod = {
+  RequireKey: string;
+  ModelKey: string;
+  Method: string;
+  ServiceId: string;
+  ModelId: string;
+  ApplicationId: string;
+};
+
+export type SaveRoleAuthzMethodConflict = {
+  RequireKey: string;
+};
+
+export type SaveRoleAuthzResp = {
+  Status: 'saved' | 'incomplete';
+  Role?: Record<string, unknown>;
+  MissingUi?: SaveRoleAuthzMissingUi[];
+  MissingMethods?: SaveRoleAuthzMissingMethod[];
+  MethodConflicts?: SaveRoleAuthzMethodConflict[];
+};
+
+const SAVE_AUTHZ_DEFAULT_FIELDS = [
+  'Id',
+  'Name',
+  'Code',
+  'Description',
+  'IsActive',
+  'IsSystem',
+  'DisplayName',
+  'AccessUiResourceIds',
+  {
+    UiResources: ['Id', 'Allow', 'MetaApplicationId', 'MetaUiResourceId'],
+    MethodAccesses: ['Id', 'Allow', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId'],
+  },
+] as const;
 
 /**
  * Role defines one reusable permission bundle and its derived UI/resource mappings.
@@ -396,6 +461,16 @@ export default class Role extends AuthzMutationModel {
       }
     }
 
+    if (roleIdForSync) {
+      await rewriteUnchangedRoleChildren(roleIdForSync, payload as Record<string, unknown>);
+    } else {
+      const updateTargets = await this.Search(condition, { fields: ['Id'] as never, ...options });
+      if ((updateTargets || []).length === 1) {
+        const roleId = normalizeRefId((updateTargets[0] as { Id?: unknown }).Id);
+        if (roleId) await rewriteUnchangedRoleChildren(roleId, payload as Record<string, unknown>);
+      }
+    }
+
     const updated = await super.Update<C, F>(condition, payload, returnFields, options);
     if (roleIdForSync && accessIdsForSync) {
       await syncAllowResourceGrants(roleIdForSync, accessIdsForSync);
@@ -430,6 +505,7 @@ export default class Role extends AuthzMutationModel {
     );
     const payload = { ...values };
     const accessIds = await applyAccessWriteTransformOnUpdate(payload as Record<string, unknown>, id);
+    await rewriteUnchangedRoleChildren(id, payload as Record<string, unknown>);
     let row = await super.UpdateById<C, F>(id, payload, returnFields, options);
     if (accessIds) {
       await syncAllowResourceGrants(id, accessIds);
@@ -444,6 +520,107 @@ export default class Role extends AuthzMutationModel {
     }
     return row;
   }
+
+  /**
+   * Save a role after checking UI parent grants and Requires Method allows.
+   * Empty GapAction returns incomplete gaps without writing; complete fills allows; keep writes as-is.
+   */
+  static async SaveAuthz(req: SaveRoleAuthzReq): Promise<SaveRoleAuthzResp> {
+    if (!req || typeof req !== 'object' || Array.isArray(req)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz requires a payload', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    if (!req.Values || typeof req.Values !== 'object' || Array.isArray(req.Values)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz requires Values', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    const values = { ...((req.Values || {}) as Record<string, unknown>) };
+    const roleId = String(req.Id || values.Id || '').trim();
+    const gapAction = String(req.GapAction || '')
+      .trim()
+      .toLowerCase();
+    if (gapAction && gapAction !== 'complete' && gapAction !== 'keep') {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz GapAction must be complete or keep', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+
+    if (!isInstallModeContext()) {
+      const { activeCompanyId } = getCompanyScopeFromRequestContext();
+      const methodAccess = await User.CheckMethodAccess({
+        CompanyId: activeCompanyId,
+        ServiceFullName: '/auth.Role/SaveAuthz',
+      });
+      if (!methodAccess.allowed) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('Not allowed to save role authorization', { scope: 'service/models/role' }),
+        }).withGrpcCode(GrpcCode.PermissionDenied);
+      }
+    }
+
+    const analyzeValues = { ...values };
+    if (roleId) {
+      await applyAccessWriteTransformOnUpdate(analyzeValues, roleId);
+    } else {
+      await applyAccessWriteTransformOnCreate(analyzeValues);
+    }
+
+    const snapshot = roleId
+      ? await projectUpdateGrants(roleId, analyzeValues)
+      : await projectCreateGrants(analyzeValues);
+    const analysis = await analyzeGrantSnapshot(snapshot);
+    if (analysisNeedsPrompt(analysis) && !gapAction) {
+      return incompleteSaveAuthzResp(analysis);
+    }
+
+    if (gapAction === 'complete') {
+      applyRoleAuthzSaveSuggestions(snapshot, analysis);
+      values.UiResources = persistableUiGrantRows(snapshot.UiResources);
+      values.MethodAccesses = persistableMethodGrantRows(snapshot.MethodAccesses);
+      values.AccessUiResourceIds = allowResourceAccessIds(snapshot.UiResources);
+    }
+
+    const returnFields = (req.Fields || SAVE_AUTHZ_DEFAULT_FIELDS) as never;
+    const write = async () => {
+      if (roleId) {
+        return await Role.UpdateById(roleId, values as Partial<Updateable<Role>>, returnFields);
+      }
+      return await Role.Create(values as Partial<Insertable<Role>>, returnFields);
+    };
+    const saved = await write();
+    return {
+      Status: 'saved',
+      Role: saved as Record<string, unknown>,
+    };
+  }
+}
+
+function incompleteSaveAuthzResp(analysis: RoleAuthzSaveAnalysis): SaveRoleAuthzResp {
+  return {
+    Status: 'incomplete',
+    MissingUi: analysis.missingUi.map(item => ({
+      ResourceId: item.resourceId,
+      Name: item.name,
+      Type: item.type,
+    })),
+    MissingMethods: analysis.missingMethods.map(item => ({
+      RequireKey: item.requireKey,
+      ModelKey: item.modelKey,
+      Method: item.method,
+      ServiceId: item.serviceId,
+      ModelId: item.modelId,
+      ApplicationId: item.applicationId,
+    })),
+    MethodConflicts: analysis.methodConflicts.map(item => ({
+      RequireKey: item.requireKey,
+    })),
+  };
 }
 
 function throwSystemRoleProtected(action: string): never {

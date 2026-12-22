@@ -4,6 +4,7 @@
 import { withContext as withModelContext } from '@/core/service/api/context';
 import Role from '@/auth/service/models/role';
 import RoleUiResource from '@/auth/service/models/role_ui_resource';
+import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaApplicationModel from '@/meta/service/models/application';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
@@ -83,10 +84,33 @@ function setupAllowlistForFixtures(): void {
       'RoleUiResource:create',
       'RoleUiResource:delete',
 
+      'auth.RoleMethodAccess:read',
+      'auth.RoleMethodAccess:write',
+      'auth.RoleMethodAccess:create',
+      'auth.RoleMethodAccess:delete',
+      'RoleMethodAccess:read',
+      'RoleMethodAccess:write',
+      'RoleMethodAccess:create',
+      'RoleMethodAccess:delete',
+
       ...META_FIXTURE_RECORD_RULE_ALLOW,
       ...META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
     ],
   });
+}
+
+/** App/global UI allows make every matching resource evaluate as allowed, so Requires need Method allows. */
+async function grantGlobalMethodAllow(roleId: string): Promise<void> {
+  await RoleMethodAccess.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      Allow: true,
+      MetaServiceId: null,
+      MetaModelId: null,
+      MetaApplicationId: null,
+    } as any,
+    ['Id'] as any,
+  );
 }
 
 async function createRole(code: string): Promise<{ id: string }> {
@@ -405,6 +429,7 @@ test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope onl
       ['Id'] as any
     );
 
+    await grantGlobalMethodAllow(role.id);
     await Role.UpdateById(
       role.id,
       {
@@ -470,6 +495,7 @@ test('Role.UpdateById returns refreshed UiResources after clearing AccessUiResou
       ['Id'] as any
     );
 
+    await grantGlobalMethodAllow(role.id);
     const updated = (await Role.UpdateById(
       role.id,
       {

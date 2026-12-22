@@ -478,3 +478,46 @@ test('RoleUiResource coverage: condition Update hits assertExclusiveScope', asyn
     expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
+
+test('RoleUiResource.Create revives a soft-deleted role and resource pair', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+
+  const companyId = uid('C');
+  await withModelContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, async () => {
+    const role = await createRole(`ROLE_UI_REVIVE_${uid('R')}`);
+    const resourceId = await createUiResource({
+      resourceId: `auth.route.revive_${uid('X')}`,
+      type: 'ROUTE',
+      requires: [],
+    });
+
+    const created = await RoleUiResource.Create(
+      {
+        RoleId: { Id: role.id } as any,
+        MetaApplicationId: null,
+        MetaUiResourceId: resourceId,
+        Allow: true,
+      } as any,
+      ['Id'] as any
+    );
+    const grantId = String((created as any)?.Id || '').trim();
+    expect(grantId.length > 0).toBe(true);
+
+    await RoleUiResource.DeleteById(grantId);
+
+    const revived = await RoleUiResource.Create(
+      {
+        RoleId: { Id: role.id } as any,
+        MetaApplicationId: null,
+        MetaUiResourceId: resourceId,
+        Allow: true,
+      } as any,
+      ['Id', 'Allow', 'MetaUiResourceId', 'DeletedAt'] as any
+    );
+    expect(String((revived as any)?.Id || '').trim()).toBe(grantId);
+    expect(String((revived as any)?.MetaUiResourceId || '').trim()).toBe(resourceId);
+    expect((revived as any)?.Allow).toBe(true);
+    expect((revived as any)?.DeletedAt == null).toBe(true);
+  });
+});

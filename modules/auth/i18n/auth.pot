@@ -7,92 +7,92 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/role.ts:129
+#: service/models/role.ts:194
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr ""
 
-#: service/models/role.ts:103
+#: service/models/role.ts:168
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/role.ts:115
+#: service/models/role.ts:180
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr ""
 
-#: service/models/role.ts:76
+#: service/models/role.ts:141
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/role.ts:91
+#: service/models/role.ts:156
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/role.ts:44
+#: service/models/role.ts:109
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role.ts:213
+#: service/models/role.ts:278
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr ""
 
-#: service/models/role.ts:183
+#: service/models/role.ts:248
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr ""
 
-#: service/models/role.ts:164
+#: service/models/role.ts:229
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr ""
 
-#: service/models/role.ts:203
+#: service/models/role.ts:268
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr ""
 
-#: service/models/role.ts:63
+#: service/models/role.ts:128
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/role.ts:165
+#: service/models/role.ts:230
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr ""
 
-#: service/models/role.ts:193
+#: service/models/role.ts:258
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr ""
 
-#: service/models/role.ts:77
+#: service/models/role.ts:142
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr ""
 
-#: service/models/role.ts:116
+#: service/models/role.ts:181
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr ""
 
-#: service/models/role.ts:223
+#: service/models/role.ts:288
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr ""
 
-#: service/models/role.ts:130
+#: service/models/role.ts:195
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr ""
 
-#: service/models/role.ts:148
+#: service/models/role.ts:213
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr ""
@@ -654,14 +654,34 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/role.ts:452
+#: service/models/role.ts:629
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr ""
 
-#: service/models/role.ts:388
+#: service/models/role.ts:562
+msgctxt "service/models/role"
+msgid "Not allowed to save role authorization"
+msgstr ""
+
+#: service/models/role.ts:453
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
+msgstr ""
+
+#: service/models/role.ts:549
+msgctxt "service/models/role"
+msgid "SaveAuthz GapAction must be complete or keep"
+msgstr ""
+
+#: service/models/role.ts:538
+msgctxt "service/models/role"
+msgid "SaveAuthz requires Values"
+msgstr ""
+
+#: service/models/role.ts:532
+msgctxt "service/models/role"
+msgid "SaveAuthz requires a payload"
 msgstr ""
 
 #: service/models/role_field_rule.ts:187
@@ -2666,19 +2686,24 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr ""
 
-#: web/views/RoleFormView.vue:66
+#: web/views/RoleFormView.vue:69
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr ""
 
-#: web/views/RoleFormView.vue:173
+#: web/views/RoleFormView.vue:136
+msgctxt "web/views/RoleFormView"
+msgid "Checked features still depend on the items below."
+msgstr ""
+
+#: web/views/RoleFormView.vue:169
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr ""
 
-#: web/views/RoleFormView.vue:132
+#: web/views/RoleFormView.vue:155
 msgctxt "web/views/RoleFormView"
-msgid "Complete missing grants before save"
+msgid "Completing will not change these denies."
 msgstr ""
 
 #: web/views/role_actions.ts:10
@@ -2706,11 +2731,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:159
-msgctxt "web/views/RoleFormView"
-msgid "Existing Method denies are left unchanged."
-msgstr ""
-
 #: web/views/RoleFormView.vue:116
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
@@ -2721,19 +2741,34 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr ""
 
-#: web/views/RoleFormView.vue:157
+#: web/views/RoleFormView.vue:153
 msgctxt "web/views/RoleFormView"
-msgid "Method deny conflicts"
+msgid "Methods already denied"
 msgstr ""
 
-#: web/views/RoleFormView.vue:149
+#: web/views/RoleFormView.vue:465
 msgctxt "web/views/RoleFormView"
-msgid "Missing Method allows"
+msgid "Missing actions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:143
+#: web/views/RoleFormView.vue:463
 msgctxt "web/views/RoleFormView"
-msgid "Missing UI grants"
+msgid "Missing menus"
+msgstr ""
+
+#: web/views/RoleFormView.vue:466
+msgctxt "web/views/RoleFormView"
+msgid "Missing menus, routes, or actions"
+msgstr ""
+
+#: web/views/RoleFormView.vue:145
+msgctxt "web/views/RoleFormView"
+msgid "Missing methods"
+msgstr ""
+
+#: web/views/RoleFormView.vue:464
+msgctxt "web/views/RoleFormView"
+msgid "Missing routes"
 msgstr ""
 
 #: web/views/RoleFormView.vue:102
@@ -2768,12 +2803,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr ""
 
+#: web/views/RoleFormView.vue:132
+msgctxt "web/views/RoleFormView"
+msgid "Permissions are incomplete"
+msgstr ""
+
 #: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr ""
 
-#: web/views/RoleFormView.vue:65
+#: web/views/RoleFormView.vue:68
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr ""
@@ -2783,12 +2823,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:137
-msgctxt "web/views/RoleFormView"
-msgid "Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions."
-msgstr ""
-
-#: web/views/RoleFormView.vue:170
+#: web/views/RoleFormView.vue:166
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr ""
@@ -2828,7 +2863,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr ""
 
-#: web/views/RoleFormView.vue:47
+#: web/views/RoleFormView.vue:50
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr ""

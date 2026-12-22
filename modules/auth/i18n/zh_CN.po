@@ -1,92 +1,92 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/role.ts:129
+#: service/models/role.ts:194
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:103
+#: service/models/role.ts:168
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:115
+#: service/models/role.ts:180
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:76
+#: service/models/role.ts:141
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:91
+#: service/models/role.ts:156
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/role.ts:44
+#: service/models/role.ts:109
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:213
+#: service/models/role.ts:278
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:183
+#: service/models/role.ts:248
 msgctxt "auth.model.Role.fields"
 msgid "Implied By Roles"
 msgstr "被以下角色隐含"
 
-#: service/models/role.ts:164
+#: service/models/role.ts:229
 msgctxt "auth.model.Role.fields"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: service/models/role.ts:203
+#: service/models/role.ts:268
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
 
-#: service/models/role.ts:63
+#: service/models/role.ts:128
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:165
+#: service/models/role.ts:230
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from included roles are merged into this role."
 msgstr "所含角色的权限会合并进本角色。"
 
-#: service/models/role.ts:193
+#: service/models/role.ts:258
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:77
+#: service/models/role.ts:142
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic id; also used as the display name."
 msgstr "稳定的程序化标识；也用作显示名。"
 
-#: service/models/role.ts:116
+#: service/models/role.ts:181
 msgctxt "auth.model.Role.fields"
 msgid "System roles are seeded and should not be deleted casually."
 msgstr "系统角色由种子数据生成，请勿随意删除。"
 
-#: service/models/role.ts:223
+#: service/models/role.ts:288
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:130
+#: service/models/role.ts:195
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection; drives menu and action visibility for this role."
 msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
 
-#: service/models/role.ts:148
+#: service/models/role.ts:213
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
@@ -646,15 +646,35 @@ msgctxt "auth.model.UserRole.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/role.ts:452
+#: service/models/role.ts:629
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:388
+#: service/models/role.ts:562
+msgctxt "service/models/role"
+msgid "Not allowed to save role authorization"
+msgstr "无权保存角色授权"
+
+#: service/models/role.ts:453
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
+
+#: service/models/role.ts:549
+msgctxt "service/models/role"
+msgid "SaveAuthz GapAction must be complete or keep"
+msgstr "SaveAuthz 的 GapAction 必须是 complete 或 keep"
+
+#: service/models/role.ts:538
+msgctxt "service/models/role"
+msgid "SaveAuthz requires Values"
+msgstr "SaveAuthz 需要 Values"
+
+#: service/models/role.ts:532
+msgctxt "service/models/role"
+msgid "SaveAuthz requires a payload"
+msgstr "SaveAuthz 需要请求体"
 
 #: service/models/role_field_rule.ts:187
 msgctxt "service/models/role_field_rule"
@@ -2621,20 +2641,25 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr "内置"
 
-#: web/views/RoleFormView.vue:66
+#: web/views/RoleFormView.vue:69
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:173
+#: web/views/RoleFormView.vue:136
+msgctxt "web/views/RoleFormView"
+msgid "Checked features still depend on the items below."
+msgstr "已勾选的功能还依赖下面这些项。"
+
+#: web/views/RoleFormView.vue:169
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr "补全并保存"
 
-#: web/views/RoleFormView.vue:132
+#: web/views/RoleFormView.vue:155
 msgctxt "web/views/RoleFormView"
-msgid "Complete missing grants before save"
-msgstr "保存前补全缺失授权"
+msgid "Completing will not change these denies."
+msgstr "补全不会改掉这些拒绝。"
 
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
@@ -2661,11 +2686,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
 
-#: web/views/RoleFormView.vue:159
-msgctxt "web/views/RoleFormView"
-msgid "Existing Method denies are left unchanged."
-msgstr "已有的 Method 拒绝保持不变。"
-
 #: web/views/RoleFormView.vue:116
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
@@ -2676,20 +2696,35 @@ msgctxt "web/views/RoleFormView"
 msgid "Included Roles"
 msgstr "包含的角色"
 
-#: web/views/RoleFormView.vue:157
+#: web/views/RoleFormView.vue:153
 msgctxt "web/views/RoleFormView"
-msgid "Method deny conflicts"
-msgstr "Method 拒绝冲突"
+msgid "Methods already denied"
+msgstr "方法已被拒绝"
 
-#: web/views/RoleFormView.vue:149
+#: web/views/RoleFormView.vue:465
 msgctxt "web/views/RoleFormView"
-msgid "Missing Method allows"
-msgstr "缺失的 Method 允许"
+msgid "Missing actions"
+msgstr "缺失的动作"
 
-#: web/views/RoleFormView.vue:143
+#: web/views/RoleFormView.vue:463
 msgctxt "web/views/RoleFormView"
-msgid "Missing UI grants"
-msgstr "缺失的界面授权"
+msgid "Missing menus"
+msgstr "缺失的菜单"
+
+#: web/views/RoleFormView.vue:466
+msgctxt "web/views/RoleFormView"
+msgid "Missing menus, routes, or actions"
+msgstr "缺失的菜单、路由或动作"
+
+#: web/views/RoleFormView.vue:145
+msgctxt "web/views/RoleFormView"
+msgid "Missing methods"
+msgstr "缺失的方法"
+
+#: web/views/RoleFormView.vue:464
+msgctxt "web/views/RoleFormView"
+msgid "Missing routes"
+msgstr "缺失的路由"
 
 #: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
@@ -2721,12 +2756,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
 
+#: web/views/RoleFormView.vue:132
+msgctxt "web/views/RoleFormView"
+msgid "Permissions are incomplete"
+msgstr "权限还不完整"
+
 #: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
 
-#: web/views/RoleFormView.vue:65
+#: web/views/RoleFormView.vue:68
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr "必填"
@@ -2736,12 +2776,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
 
-#: web/views/RoleFormView.vue:137
-msgctxt "web/views/RoleFormView"
-msgid "Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions."
-msgstr "运行时只使用已保存的界面与 Method 授权。确认后会把缺失的允许写入该角色，也可以不补全直接保存。"
-
-#: web/views/RoleFormView.vue:170
+#: web/views/RoleFormView.vue:166
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr "不补全，直接保存"
@@ -2781,7 +2816,7 @@ msgctxt "web/views/RoleFormView"
 msgid "UI Resource Access"
 msgstr "界面资源访问"
 
-#: web/views/RoleFormView.vue:47
+#: web/views/RoleFormView.vue:50
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
@@ -3592,6 +3627,10 @@ msgstr "未吊销"
 #~ msgid "MaterializePlatformAcl is only available during module install or upgrade"
 #~ msgstr "MaterializePlatformAcl 仅在模块安装或升级期间可用"
 
+#~ msgctxt "service/models/role"
+#~ msgid "Role authorization grants are incomplete"
+#~ msgstr "角色授权不完整"
+
 #~ msgctxt "service/models/role_field_rule"
 #~ msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
 #~ msgstr "无效的 RoleFieldRule：至少需要提供 PermRead 或 PermWrite 之一"
@@ -4145,6 +4184,14 @@ msgstr "未吊销"
 #~ msgstr "点击节点标签可查看 Requires → 派生 RPC（勾选框仍控制授权）。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Complete missing grants before save"
+#~ msgstr "保存前补全缺失授权"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Complete missing menus, routes, actions, and methods before save"
+#~ msgstr "保存前补全缺失的菜单、路由、动作和方法"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access."
 #~ msgstr "在默认拒绝策略下配置记录、字段与 RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
 
@@ -4155,6 +4202,14 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Configure record/field/RPC grants under deny-default. The UI resource tree does not derive Record or Field rules; use this tab for data and method access."
 #~ msgstr "在默认拒绝策略下配置记录/字段/RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Existing Method denies are left unchanged."
+#~ msgstr "已有的 Method 拒绝保持不变。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Existing method denies are left unchanged."
+#~ msgstr "已有的方法拒绝保持不变。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Field Rules"
@@ -4183,6 +4238,22 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Method Access"
 #~ msgstr "方法访问"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Method deny conflicts"
+#~ msgstr "方法拒绝冲突"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Missing Method allows"
+#~ msgstr "缺失的 Method 允许"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Missing UI grants"
+#~ msgstr "缺失的界面授权"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Missing method allows"
+#~ msgstr "缺失的方法允许"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "No Requires on this resource — granting it does not derive Method access."
@@ -4239,6 +4310,14 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Requires → derived Method RPCs"
 #~ msgstr "Requires → 派生 Method RPC"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Runtime uses saved UI and Method grants only. Confirm to write the missing allows onto this role, or save without those completions."
+#~ msgstr "运行时只使用已保存的界面与 Method 授权。确认后会把缺失的允许写入该角色，也可以不补全直接保存。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Runtime uses saved menu, route, action, and method allows only. Confirm to write the missing allows onto this role, or save without those completions."
+#~ msgstr "运行时只使用已保存的菜单、路由、动作和方法允许。确认后会把缺失的允许写入该角色，也可以不补全直接保存。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants."

@@ -2,165 +2,99 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  analyzeRoleAuthzSave,
+  analysisFromSaveAuthzResp,
   analysisNeedsWizard,
-  applyRoleAuthzSaveSuggestions,
-  buildWizardCatalog,
-  evaluateDraftMethod,
-  evaluateDraftUiResource,
-  type RpcRequireTarget,
-  type WizardResource,
+  groupMissingUiByType,
+  roleSaveAuthzValues,
 } from './role_authz_save_wizard';
 
-const parent: WizardResource = {
-  id: 'menu-parent',
-  name: 'auth.menu.parent',
-  type: 'MENU',
-  parentId: '',
-  appId: 'app-auth',
-  requires: [],
-};
-const child: WizardResource = {
-  id: 'menu-child',
-  name: 'auth.menu.child',
-  type: 'MENU',
-  parentId: 'menu-parent',
-  appId: 'app-auth',
-  requires: [],
-};
-const route: WizardResource = {
-  id: 'route-list',
-  name: 'auth.route.user_list',
-  type: 'ROUTE',
-  parentId: '',
-  appId: 'app-auth',
-  requires: ['rpc:/auth.User/Search'],
-};
-const action: WizardResource = {
-  id: 'action-edit',
-  name: 'auth.action.user_edit',
-  type: 'ACTION',
-  parentId: '',
-  appId: 'app-auth',
-  requires: ['rpc:/auth.User/UpdateById'],
-};
-
-const catalog = buildWizardCatalog(
-  [parent, child, route, action].map((row) => ({
-    Id: row.id,
-    Name: row.name,
-    Type: row.type,
-    ParentId: row.parentId,
-    MetaApplicationId: row.appId,
-    Requires: row.requires,
-  })),
-  [{ MenuUiResourceId: 'menu-child', RouteUiResourceId: 'route-list' }],
-  [{ RouteUiResourceId: 'route-list', ActionUiResourceId: 'action-edit' }],
-);
-
-const searchTarget: RpcRequireTarget = {
-  requireKey: 'rpc:/auth.User/Search',
-  modelKey: 'auth.User',
-  method: 'Search',
-  serviceId: 'svc-search',
-  modelId: 'model-user',
-  applicationId: 'app-auth',
-};
-const updateTarget: RpcRequireTarget = {
-  requireKey: 'rpc:/auth.User/UpdateById',
-  modelKey: 'auth.User',
-  method: 'UpdateById',
-  serviceId: 'svc-update',
-  modelId: 'model-user',
-  applicationId: 'app-auth',
-};
-const targets = new Map<string, RpcRequireTarget>([
-  [searchTarget.requireKey, searchTarget],
-  [updateTarget.requireKey, updateTarget],
-]);
-
-test('evaluateDraftUiResource: resource allow wins over global deny', () => {
-  expect(
-    evaluateDraftUiResource(
-      [
-        { MetaApplicationId: null, MetaUiResourceId: null, Allow: false },
-        { MetaApplicationId: null, MetaUiResourceId: 'route-list', Allow: true },
-      ],
-      route,
-    ),
-  ).toBe('allow');
-});
-
-test('analyzeRoleAuthzSave: action grant suggests route, menu, and ancestors', () => {
-  const analysis = analyzeRoleAuthzSave(
-    {
-      UiResources: [{ MetaUiResourceId: 'action-edit', Allow: true }],
-      MethodAccesses: [],
-    },
-    catalog,
-    targets,
-  );
-  expect(analysis.missingUi.map((row) => row.resourceId).sort()).toEqual(['menu-child', 'menu-parent', 'route-list']);
-  expect(analysis.missingMethods.map((row) => row.requireKey).sort()).toEqual([
-    'rpc:/auth.User/Search',
-    'rpc:/auth.User/UpdateById',
+test('analysisFromSaveAuthzResp maps backend incomplete lists onto the dialog', () => {
+  const analysis = analysisFromSaveAuthzResp({
+    Status: 'incomplete',
+    MissingUi: [{ ResourceId: 'menu-child', Name: 'auth.menu.child', Type: 'MENU' }],
+    MissingMethods: [{ RequireKey: 'rpc:/auth.User/Search' }],
+    MethodConflicts: [{ RequireKey: 'rpc:/auth.User/UpdateById' }],
+  });
+  expect(analysis.missingUi).toEqual([
+    { resourceId: 'menu-child', name: 'auth.menu.child', type: 'MENU' },
   ]);
+  expect(analysis.missingMethods).toEqual([{ requireKey: 'rpc:/auth.User/Search' }]);
+  expect(analysis.methodConflicts).toEqual([{ requireKey: 'rpc:/auth.User/UpdateById' }]);
   expect(analysisNeedsWizard(analysis)).toBe(true);
 });
 
-test('analyzeRoleAuthzSave: denied parent is not suggested', () => {
-  const analysis = analyzeRoleAuthzSave(
+test('analysisFromSaveAuthzResp treats an empty saved payload as no wizard', () => {
+  const analysis = analysisFromSaveAuthzResp({ Status: 'saved' });
+  expect(analysisNeedsWizard(analysis)).toBe(false);
+});
+
+test('groupMissingUiByType orders menus, routes, and actions', () => {
+  expect(
+    groupMissingUiByType([
+      { resourceId: 'route-detail', name: 'base.route.country_detail', type: 'ROUTE' },
+      { resourceId: 'menu-city', name: 'base.menu.city', type: 'MENU' },
+      { resourceId: 'action-create', name: 'base.action.city_create', type: 'action' },
+      { resourceId: 'route-create', name: 'base.route.country_create', type: 'ROUTE' },
+    ]),
+  ).toEqual([
     {
-      UiResources: [
-        { MetaUiResourceId: 'menu-child', Allow: true },
-        { MetaUiResourceId: 'menu-parent', Allow: false },
+      type: 'MENU',
+      items: [{ resourceId: 'menu-city', name: 'base.menu.city', type: 'MENU' }],
+    },
+    {
+      type: 'ROUTE',
+      items: [
+        { resourceId: 'route-detail', name: 'base.route.country_detail', type: 'ROUTE' },
+        { resourceId: 'route-create', name: 'base.route.country_create', type: 'ROUTE' },
       ],
-      MethodAccesses: [],
     },
-    catalog,
-    targets,
-  );
-  expect(analysis.missingUi.map((row) => row.resourceId)).toEqual([]);
-});
-
-test('analyzeRoleAuthzSave: Method deny is a conflict and is not overwritten', () => {
-  const analysis = analyzeRoleAuthzSave(
     {
-      UiResources: [{ MetaUiResourceId: 'route-list', Allow: true }],
-      MethodAccesses: [{ MetaServiceId: 'svc-search', Allow: false }],
+      type: 'ACTION',
+      items: [{ resourceId: 'action-create', name: 'base.action.city_create', type: 'action' }],
     },
-    catalog,
-    targets,
-  );
-  expect(analysis.methodConflicts).toEqual([{ requireKey: 'rpc:/auth.User/Search' }]);
-  expect(analysis.missingMethods).toEqual([]);
-  const draft = {
-    UiResources: [{ MetaUiResourceId: 'route-list', Allow: true }],
-    MethodAccesses: [{ MetaServiceId: 'svc-search', Allow: false }],
-  };
-  applyRoleAuthzSaveSuggestions(draft, analysis);
-  expect(draft.MethodAccesses).toEqual([{ MetaServiceId: 'svc-search', Allow: false }]);
+  ]);
 });
 
-test('applyRoleAuthzSaveSuggestions writes UI and Method allows', () => {
-  const analysis = analyzeRoleAuthzSave(
-    {
-      UiResources: [{ MetaUiResourceId: 'route-list', Allow: true }],
-      MethodAccesses: [],
-    },
-    catalog,
-    targets,
-  );
-  const draft = {
-    UiResources: [{ MetaUiResourceId: 'route-list', Allow: true }] as Array<Record<string, any>>,
-    MethodAccesses: [] as Array<Record<string, any>>,
-  };
-  applyRoleAuthzSaveSuggestions(draft, analysis);
-  expect(draft.UiResources.some((row) => row.MetaUiResourceId === 'menu-child' && row.Allow === true)).toBe(true);
-  expect(draft.UiResources.some((row) => row.MetaUiResourceId === 'menu-parent' && row.Allow === true)).toBe(true);
-  expect(draft.MethodAccesses.some((row) => row.MetaServiceId === 'svc-search' && row.Allow === true)).toBe(true);
+test('roleSaveAuthzValues copies Role write fields and drops display-only keys', () => {
+  expect(
+    roleSaveAuthzValues({
+      Id: 'r1',
+      Name: 'Ops',
+      Code: 'ops',
+      DisplayName: 'Ops',
+      AccessUiResourceIds: ['route-list'],
+      MethodAccesses: [{ Allow: true }],
+      Users: [{ Id: 'u1' }],
+    }),
+  ).toEqual({
+    Name: 'Ops',
+    Code: 'ops',
+    AccessUiResourceIds: ['route-list'],
+    MethodAccesses: [{ Allow: true }],
+    Users: [{ Id: 'u1' }],
+  });
 });
 
-test('evaluateDraftMethod: model allow covers a named service', () => {
-  expect(evaluateDraftMethod([{ MetaModelId: 'model-user', Allow: true }], searchTarget)).toBe('allow');
+test('roleSaveAuthzValues rebuilds AccessUiResourceIds from UiResources tree rows', () => {
+  expect(
+    roleSaveAuthzValues({
+      Name: 'Ops',
+      Code: 'ops',
+      AccessUiResourceIds: [],
+      UiResources: [
+        { Allow: true, MetaUiResourceId: { Id: 'route-list' } },
+        { Allow: true, MetaApplicationId: 'app-base' },
+        { Allow: false, MetaUiResourceId: 'route-denied' },
+      ],
+    }),
+  ).toEqual({
+    Name: 'Ops',
+    Code: 'ops',
+    AccessUiResourceIds: ['route-list'],
+    UiResources: [
+      { Allow: true, MetaUiResourceId: { Id: 'route-list' } },
+      { Allow: true, MetaApplicationId: 'app-base' },
+      { Allow: false, MetaUiResourceId: 'route-denied' },
+    ],
+  });
 });

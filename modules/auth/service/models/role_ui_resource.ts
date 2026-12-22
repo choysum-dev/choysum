@@ -166,7 +166,8 @@ export default class RoleUiResource extends AuthzMutationModel {
       id,
       {
         Allow: this._normalizeAllow(values.Allow),
-        MetaApplicationId: (values.MetaApplicationId as string | null | undefined) ?? null,
+        MetaUiResourceId: resourceId,
+        MetaApplicationId: normalizeRefId(values.MetaApplicationId),
         DeletedAt: null,
       } as any,
       undefined,

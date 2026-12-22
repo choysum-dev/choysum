@@ -16,12 +16,20 @@ function isAllowResourceScope(row: any): boolean {
   return (rec as any).Allow !== false && !!uiResourceId && appId == null;
 }
 
-function makeAllowResourceEntries(ids: string[]): Array<Record<string, any>> {
-  return ids.map(id => ({
-    Allow: true,
-    MetaApplicationId: null,
-    MetaUiResourceId: id,
-  }));
+function makeAllowResourceEntries(
+  ids: string[],
+  existingIdByResource?: Map<string, string>,
+): Array<Record<string, any>> {
+  return ids.map(id => {
+    const row: Record<string, any> = {
+      Allow: true,
+      MetaApplicationId: null,
+      MetaUiResourceId: id,
+    };
+    const existingId = existingIdByResource?.get(id);
+    if (existingId) row.Id = existingId;
+    return row;
+  });
 }
 
 function extractUiResourcesArray(v: any): any[] | null {
@@ -32,7 +40,15 @@ function extractUiResourcesArray(v: any): any[] | null {
 
 function mergeAccessIntoUiResources(baseRows: Array<Record<string, any>>, accessIds: string[]): Array<Record<string, any>> {
   const preserved = (baseRows || []).filter(row => !isAllowResourceScope(row));
-  const allowRows = makeAllowResourceEntries(accessIds);
+  const existingIdByResource = new Map<string, string>();
+  for (const row of baseRows || []) {
+    if (!isAllowResourceScope(row)) continue;
+    const resourceId = normalizeRefId(row?.MetaUiResourceId);
+    const id = normalizeRefId(row?.Id);
+    if (!resourceId || !id || existingIdByResource.has(resourceId)) continue;
+    existingIdByResource.set(resourceId, id);
+  }
+  const allowRows = makeAllowResourceEntries(accessIds, existingIdByResource);
   return [...preserved, ...allowRows];
 }
 
@@ -116,6 +132,21 @@ test('mergeAccessIntoUiResources: handles empty base and empty access ids', () =
   expect(mergeAccessIntoUiResources([], [])).toEqual([]);
   expect(mergeAccessIntoUiResources([], ['R1'])).toEqual([
     { Allow: true, MetaApplicationId: null, MetaUiResourceId: 'R1' },
+  ]);
+});
+
+test('mergeAccessIntoUiResources: keeps existing allow-row Id for the same resource', () => {
+  const result = mergeAccessIntoUiResources(
+    [
+      { Id: 'grant-1', Allow: true, MetaUiResourceId: 'R1' },
+      { Id: 'deny-1', Allow: false, MetaUiResourceId: 'R2' },
+    ],
+    ['R1', 'R3'],
+  );
+  expect(result).toEqual([
+    { Id: 'deny-1', Allow: false, MetaUiResourceId: 'R2' },
+    { Id: 'grant-1', Allow: true, MetaApplicationId: null, MetaUiResourceId: 'R1' },
+    { Allow: true, MetaApplicationId: null, MetaUiResourceId: 'R3' },
   ]);
 });
 
