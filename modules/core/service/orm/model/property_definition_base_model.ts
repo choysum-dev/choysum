@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { raiseDomainError } from '@/core/service/error';
 import { _lt } from '@/core/service/i18n_binder';
 import { MetadataStorage } from '../metadata/storage';
@@ -181,6 +182,25 @@ async function ensureDefinitionUniqueIndex(ctor: ModelCtor<PropertyDefinitionBas
  * `@Model('PropertyDefinition') export default class PropertyDefinition extends PropertyDefinitionBaseModel {}`
  */
 export default class PropertyDefinitionBaseModel extends BaseModel {
+  /**
+   * Chrome title: TargetModel.PropertiesField (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.PropertyDefinition.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<PropertyDefinitionBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      '.',
+      this.$sql.field('TargetModel'),
+      this.$sql.field('PropertiesField'),
+    );
+  }
+
   @Field({
     type: 'varchar',
     size: 255,

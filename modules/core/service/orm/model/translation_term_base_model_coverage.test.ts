@@ -474,3 +474,11 @@ test('parseModuleNames ignores non-array module_names', async () => {
     __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
+
+test('TranslationTerm DisplayName SqlCompute uses Src', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(TtCovTerm as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(TtCovTerm.prototype) as any;
+  Object.defineProperty(row, '$sql', { value: { field: (name: string) => name } });
+  expect(row.sqlDisplayName()).toBe('Src');
+});

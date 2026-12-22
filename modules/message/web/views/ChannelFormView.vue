@@ -16,44 +16,62 @@ SPDX-License-Identifier: Apache-2.0
     :can-action="canChannelAction"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Channel')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="DisplayName" readonly />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoySelectionField
-            :store="store"
-            prop="ChannelType"
-            :rules="requiredRules"
-            :readonly="({ record }) => !!record?.Id"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="Active" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyIntField :store="store" prop="MemberCount" readonly />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
-
-    <ChoySection :title="_t('Chat')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="ChatPairKey" readonly />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyTextField :store="store" prop="Description" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="channel-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="Name"
+              :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyVarcharField :store="store" prop="DisplayName" readonly />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoySelectionField
+              :store="store"
+              prop="ChannelType"
+              :rules="requiredRules"
+              :readonly="({ record }) => !!record?.Id"
+            />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="Active" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyIntField :store="store" prop="MemberCount" readonly />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="chat">
+          <ChoyTab :label="_t('Chat')" value="chat">
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyVarcharField :store="store" prop="ChatPairKey" readonly />
+              </ChoyCol>
+              <ChoyCol :span="12">
+                <ChoyTextField :store="store" prop="Description" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="channel-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -67,12 +85,16 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyIntField,
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyTextField,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,

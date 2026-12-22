@@ -631,7 +631,7 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Picker is not configured"
 msgstr "未配置选择器"
 
-#: web/components/field/ChoyManyToManyField.vue:129
+#: web/components/field/ChoyManyToManyField.vue:141
 msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr "选择关联项"
@@ -851,37 +851,37 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr "添加一行…"
 
-#: web/components/field/ChoyOneToManyField.vue:334
+#: web/components/field/ChoyOneToManyField.vue:366
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr "确定要删除这条记录吗？此操作无法撤销。"
 
-#: web/components/field/ChoyOneToManyField.vue:339 web/components/field/ChoyOneToManyField.vue:467 web/components/field/ChoyOneToManyField.vue:60
+#: web/components/field/ChoyOneToManyField.vue:371 web/components/field/ChoyOneToManyField.vue:509 web/components/field/ChoyOneToManyField.vue:60
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyOneToManyField.vue:335
+#: web/components/field/ChoyOneToManyField.vue:367
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr "确认删除"
 
-#: web/components/field/ChoyOneToManyField.vue:14 web/components/field/ChoyOneToManyField.vue:338 web/components/field/ChoyOneToManyField.vue:57
+#: web/components/field/ChoyOneToManyField.vue:14 web/components/field/ChoyOneToManyField.vue:370 web/components/field/ChoyOneToManyField.vue:57
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
 msgstr "删除"
 
-#: web/components/field/ChoyOneToManyField.vue:466
+#: web/components/field/ChoyOneToManyField.vue:508
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/components/field/ChoyOneToManyField.vue:161
+#: web/components/field/ChoyOneToManyField.vue:193
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Edit record"
 msgstr "编辑记录"
 
-#: web/components/field/ChoyOneToManyField.vue:160
+#: web/components/field/ChoyOneToManyField.vue:192
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "New record"
 msgstr "新建记录"
@@ -896,17 +896,17 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Save"
 msgstr "保存"
 
-#: web/components/field/ChoyOneToManyField.vue:463
+#: web/components/field/ChoyOneToManyField.vue:505
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
-#: web/components/field/ChoyOneToManyField.vue:162
+#: web/components/field/ChoyOneToManyField.vue:194
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "View record"
 msgstr "查看记录"
 
-#: web/components/field/ChoyOneToManyField.vue:462
+#: web/components/field/ChoyOneToManyField.vue:504
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "You have unsaved changes. Discard them?"
 msgstr "有未保存的更改。要放弃吗？"
@@ -3861,22 +3861,22 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Edit Parameter"
 msgstr "编辑参数"
 
-#: web/views/AppSettingFormView.vue:7
+#: web/views/AppSettingFormView.vue:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Key"
 msgstr "键"
 
-#: web/views/AppSettingFormView.vue:4 web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/views/AppSettingFormView.vue:20
+#: web/views/AppSettingFormView.vue:21
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/AppSettingFormView.vue:10
+#: web/views/AppSettingFormView.vue:17
 msgctxt "web/views/AppSettingFormView"
 msgid "Value"
 msgstr "值"
@@ -3896,7 +3896,7 @@ msgctxt "web/views/AppSettingListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/ExportTemplateFormView.vue:19
+#: web/views/ExportTemplateFormView.vue:23
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Application"
 msgstr "应用"
@@ -3931,30 +3931,15 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Fields"
 msgstr "字段"
 
-#: web/views/ExportTemplateFormView.vue:13
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Identity"
-msgstr "标识"
-
-#: web/views/ExportTemplateFormView.vue:30
+#: web/views/ExportTemplateFormView.vue:29
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Import Compatible"
 msgstr "兼容导入"
 
-#: web/views/ExportTemplateFormView.vue:22
+#: web/views/ExportTemplateFormView.vue:26
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Model Name"
 msgstr "模型名"
-
-#: web/views/ExportTemplateFormView.vue:16
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Name"
-msgstr "名称"
-
-#: web/views/ExportTemplateFormView.vue:27
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Options"
-msgstr "选项"
 
 #: web/views/ExportTemplateFormView.vue:38
 msgctxt "web/views/ExportTemplateFormView"
@@ -3966,7 +3951,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr "载荷"
 
-#: web/views/ExportTemplateFormView.vue:20
+#: web/views/ExportTemplateFormView.vue:24
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
 msgstr "必填"
@@ -4001,7 +3986,7 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr "用户"
 
-#: web/views/FieldDefaultFormView.vue:21
+#: web/views/FieldDefaultFormView.vue:23
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Company Id"
 msgstr "公司 Id"
@@ -4026,7 +4011,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr "编辑字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:10
+#: web/views/FieldDefaultFormView.vue:17
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field"
 msgstr "字段"
@@ -4036,35 +4021,20 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:7
+#: web/views/FieldDefaultFormView.vue:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr "模型"
 
-#: web/views/FieldDefaultFormView.vue:20
+#: web/views/FieldDefaultFormView.vue:21
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/FieldDefaultFormView.vue:15
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Scope"
-msgstr "作用域"
-
-#: web/views/FieldDefaultFormView.vue:4
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Target"
-msgstr "目标"
-
-#: web/views/FieldDefaultFormView.vue:18
+#: web/views/FieldDefaultFormView.vue:20
 msgctxt "web/views/FieldDefaultFormView"
 msgid "User Id"
 msgstr "用户 Id"
-
-#: web/views/FieldDefaultFormView.vue:26
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Value"
-msgstr "值"
 
 #: web/views/FieldDefaultListView.vue:8
 msgctxt "web/views/FieldDefaultListView"
@@ -4091,12 +4061,12 @@ msgctxt "web/views/FieldDefaultListView"
 msgid "Value"
 msgstr "值"
 
-#: web/views/PropertyDefinitionFormView.vue:16
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Id"
 msgstr "容器 ID"
 
-#: web/views/PropertyDefinitionFormView.vue:13
+#: web/views/PropertyDefinitionFormView.vue:20
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Model"
 msgstr "容器模型"
@@ -4111,7 +4081,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Create Property Definition"
 msgstr "创建属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:29
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Definition"
 msgstr "定义"
@@ -4126,7 +4096,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Edit Property Definition"
 msgstr "编辑属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:10
+#: web/views/PropertyDefinitionFormView.vue:17
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Properties Field"
 msgstr "属性字段"
@@ -4136,17 +4106,12 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/views/PropertyDefinitionFormView.vue:20
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/PropertyDefinitionFormView.vue:4
-msgctxt "web/views/PropertyDefinitionFormView"
-msgid "Scope"
-msgstr "作用域"
-
-#: web/views/PropertyDefinitionFormView.vue:7
+#: web/views/PropertyDefinitionFormView.vue:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Target Model"
 msgstr "目标模型"
@@ -4176,12 +4141,7 @@ msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
 msgstr "目标模型"
 
-#: web/views/TranslationTermFormView.vue:4
-msgctxt "web/views/TranslationTermFormView"
-msgid "Term"
-msgstr "词条"
-
-#: web/views/UserFilterFormView.vue:23
+#: web/views/UserFilterFormView.vue:27
 msgctxt "web/views/UserFilterFormView"
 msgid "Application"
 msgstr "应用"
@@ -4211,7 +4171,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Edit Saved Filter"
 msgstr "编辑已保存筛选"
 
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "Empty means shared with all logged-in users. Cannot assign another user."
 msgstr "留空表示对所有登录用户共享。不能指定其他用户。"
@@ -4221,32 +4181,22 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Group By"
 msgstr "分组"
 
-#: web/views/UserFilterFormView.vue:14
-msgctxt "web/views/UserFilterFormView"
-msgid "Identity"
-msgstr "标识"
-
-#: web/views/UserFilterFormView.vue:37
+#: web/views/UserFilterFormView.vue:36
 msgctxt "web/views/UserFilterFormView"
 msgid "Is Default"
 msgstr "默认"
 
-#: web/views/UserFilterFormView.vue:26
+#: web/views/UserFilterFormView.vue:30
 msgctxt "web/views/UserFilterFormView"
 msgid "Model Name"
 msgstr "模型名"
-
-#: web/views/UserFilterFormView.vue:17
-msgctxt "web/views/UserFilterFormView"
-msgid "Name"
-msgstr "名称"
 
 #: web/views/UserFilterFormView.vue:42
 msgctxt "web/views/UserFilterFormView"
 msgid "Payload"
 msgstr "载荷"
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Required"
 msgstr "必填"
@@ -4256,17 +4206,12 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Saved Filter"
 msgstr "已保存筛选"
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Scope Key"
 msgstr "作用域键"
 
-#: web/views/UserFilterFormView.vue:31
-msgctxt "web/views/UserFilterFormView"
-msgid "Sharing"
-msgstr "共享"
-
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "User"
 msgstr "用户"
@@ -5062,6 +5007,18 @@ msgstr "编辑术语"
 #~ msgstr "留空表示对所有登录用户共享。不能指定其他用户。"
 
 #~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "Identity"
+#~ msgstr "标识"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "Name"
+#~ msgstr "名称"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
+#~ msgid "Options"
+#~ msgstr "选项"
+
+#~ msgctxt "web/views/ExportTemplateFormView"
 #~ msgid "Sharing"
 #~ msgstr "共享"
 
@@ -5069,9 +5026,29 @@ msgstr "编辑术语"
 #~ msgid "User"
 #~ msgstr "用户"
 
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Scope"
+#~ msgstr "作用域"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Target"
+#~ msgstr "目标"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Value"
+#~ msgstr "值"
+
+#~ msgctxt "web/views/PropertyDefinitionFormView"
+#~ msgid "Scope"
+#~ msgstr "作用域"
+
 #~ msgctxt "web/views/TranslationTermFormView"
 #~ msgid "Edit Translation Term"
 #~ msgstr "编辑术语"
+
+#~ msgctxt "web/views/TranslationTermFormView"
+#~ msgid "Term"
+#~ msgstr "词条"
 
 #~ msgctxt "web/views/UserFilterFormView"
 #~ msgid "Copy Favorite"
@@ -5092,3 +5069,15 @@ msgstr "编辑术语"
 #~ msgctxt "web/views/UserFilterFormView"
 #~ msgid "Favorite"
 #~ msgstr "收藏"
+
+#~ msgctxt "web/views/UserFilterFormView"
+#~ msgid "Identity"
+#~ msgstr "标识"
+
+#~ msgctxt "web/views/UserFilterFormView"
+#~ msgid "Name"
+#~ msgstr "名称"
+
+#~ msgctxt "web/views/UserFilterFormView"
+#~ msgid "Sharing"
+#~ msgstr "共享"

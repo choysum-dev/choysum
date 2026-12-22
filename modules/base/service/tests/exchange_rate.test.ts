@@ -362,6 +362,12 @@ test('base.exchange_rate: Date objects are rejected (no UTC calendar-day coercio
         ['Id', 'Date'] as any
       );
       expect(String((created as any).Date).slice(0, 10)).toBe('2024-07-01');
+      const browsed = await ExchangeRate.Browse(String((created as any).Id), [
+        'Id',
+        'DisplayName',
+        'Date',
+      ] as any);
+      expect(String((browsed as any).DisplayName)).toContain('2024-07-01');
     },
     { merge: false }
   );

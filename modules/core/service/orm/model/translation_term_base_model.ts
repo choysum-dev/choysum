@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { _lt } from '@/core/service/i18n_binder';
 import { MetadataStorage } from '../metadata/storage';
 import { raiseDomainError } from '@/core/service/error';
@@ -354,6 +355,21 @@ export function __applyOverrideSourceWhenValueEditedForTest(
 }
 
 export default class TranslationTermBaseModel extends BaseModel {
+  /**
+   * Chrome title: source text (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.TranslationTerm.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<TranslationTermBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('Src');
+  }
+
   @Field({
     type: 'varchar',
     size: 255,

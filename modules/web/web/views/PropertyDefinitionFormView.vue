@@ -6,11 +6,27 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
+    title-prop="DisplayName"
     :action-ids="actionIds"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
-      <ChoySection :title="_t('Scope')">
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="property-definition-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="property-definition-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
@@ -44,11 +60,14 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
-
-      <ChoySection :title="_t('Definition')">
-        <ChoyPropertiesDefinitionField :store="store" prop="Definition" hide-label />
+      <ChoySection>
+        <ChoyTabs default-value="definition">
+          <ChoyTab :label="_t('Definition')" value="definition" data-testid="property-definition-form-definition-tab">
+            <ChoyPropertiesDefinitionField :store="store" prop="Definition" hide-label />
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="property-definition-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
-      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -60,11 +79,14 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyPropertiesDefinitionField,
   ChoySection,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';

@@ -187,3 +187,16 @@ test('createServiceByModel(meta.MetaModelData) dials Ref after factory registrat
     MetaModelData.Search = originalSearch;
   }
 });
+
+test('MetaModelData DisplayName SqlCompute uses Module.Name', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(MetaModelData as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(MetaModelData.prototype) as any;
+  Object.defineProperty(row, '$sql', {
+    value: {
+      field: (name: string) => name,
+      str: { concatWs: (sep: string, ...parts: string[]) => parts.join(sep) },
+    },
+  });
+  expect(row.sqlDisplayName()).toBe('Module.Name');
+});

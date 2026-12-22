@@ -20,6 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 
     <ChoyFormView
       v-bind="{ store, recordId, viewMode: 'display' as const }"
+      title-prop="DisplayName"
     >
       <!-- Domain workflow → Form statusbar buttons (read-only form: no platform Edit). -->
       <template #statusbar-buttons>
@@ -41,11 +42,23 @@ SPDX-License-Identifier: Apache-2.0
       </template>
 
       <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-0">
-        <ChoySection :title="_t('Overview')" class="mt-0">
+        <div data-testid="module-catalog-form-identity">
+          <ChoyFormSheetHeader>
+            <template #title>
+              <ChoyVarcharField
+                :store="store"
+                prop="ModuleName"
+                hide-label
+                hide-help
+                :show-word-limit="false"
+                readonly
+                data-testid="module-catalog-form-module-name"
+              />
+            </template>
+          </ChoyFormSheetHeader>
+        </div>
+        <ChoySection class="mt-0">
           <ChoyGrid :cols="12" class="gap-x-6 gap-y-3">
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="ModuleName" orientation="vertical" />
-            </ChoyCol>
             <ChoyCol :span="4">
               <ChoyVarcharField :store="store" prop="Application" orientation="vertical" />
             </ChoyCol>
@@ -272,6 +285,7 @@ SPDX-License-Identifier: Apache-2.0
               </ChoyCol>
             </ChoyGrid>
           </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="module-catalog-form-audit-tab" />
         </ChoyTabs>
       </div>
     </ChoyFormView>
@@ -321,6 +335,8 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToManyField,

@@ -7,6 +7,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: service/orm/model/app_setting_base_model.ts:114
+msgctxt "core.model.AppSetting.fields"
+msgid "Display Name"
+msgstr ""
+
 #: service/orm/model/model.ts:456
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
@@ -47,97 +52,112 @@ msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr ""
 
+#: service/orm/model/field_default_base_model.ts:314
+msgctxt "core.model.FieldDefault.fields"
+msgid "Display Name"
+msgstr ""
+
 #: service/mixins/message_thread_model.ts:66
 msgctxt "core.model.MessageThreadModel.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:225
+#: service/orm/model/property_definition_base_model.ts:245
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Id"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:212
+#: service/orm/model/property_definition_base_model.ts:232
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Model"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:237
+#: service/orm/model/property_definition_base_model.ts:257
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Definition"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:213
+#: service/orm/model/property_definition_base_model.ts:191
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:233
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Leave empty for app-level scope; set to the parent model short name for record-scoped definitions."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:226
+#: service/orm/model/property_definition_base_model.ts:246
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Leave empty for app-level scope; set with Container Model to bind this definition to one parent record."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:190
+#: service/orm/model/property_definition_base_model.ts:210
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Model that owns the properties column (e.g. SandboxRecord)."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:202
+#: service/orm/model/property_definition_base_model.ts:222
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Name of the properties field on the target model (e.g. Properties)."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:201
+#: service/orm/model/property_definition_base_model.ts:221
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Properties Field"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:189
+#: service/orm/model/property_definition_base_model.ts:209
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:362
+#: service/orm/model/translation_term_base_model.ts:378
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:429
+#: service/orm/model/translation_term_base_model.ts:445
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:413
+#: service/orm/model/translation_term_base_model.ts:364
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:429
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:380
+#: service/orm/model/translation_term_base_model.ts:396
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:371
+#: service/orm/model/translation_term_base_model.ts:387
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:389
+#: service/orm/model/translation_term_base_model.ts:405
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:423
+#: service/orm/model/translation_term_base_model.ts:439
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:396
+#: service/orm/model/translation_term_base_model.ts:412
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:402
+#: service/orm/model/translation_term_base_model.ts:418
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr ""

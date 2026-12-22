@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { MetadataStorage } from '../metadata/storage';
 import { raiseDomainError } from '@/core/service/error';
+import { _lt } from '@/core/service/i18n_binder';
 import { memoizeInReqState } from '../../runtime/context';
 import {
   getOrInitRepositoryReqServiceState,
@@ -103,6 +105,21 @@ async function findByKey(
  * Access via `SomeModel.pool<AppSettingModelCtor>('AppSetting').Get/Set` — do not import C2 thin classes.
  */
 export default class AppSettingBaseModel extends BaseModel {
+  /**
+   * Chrome title: setting key (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.AppSetting.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AppSettingBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('Key');
+  }
+
   @Field({ type: 'varchar', size: 255, notNull: true, unique: true, index: true })
   Key!: string;
 

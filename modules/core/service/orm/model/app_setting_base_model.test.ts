@@ -3,6 +3,7 @@
 
 import { Field, Model } from '../decorator';
 import { ChoysumError } from '@/core/service/error';
+import { MetadataStorage } from '../metadata/storage';
 import AppSettingBaseModel, { type AppSettingModelCtor } from './app_setting_base_model';
 import BaseModel from './model';
 import { dial, pool } from './model_pool';
@@ -306,4 +307,14 @@ test('dial wraps createServiceByModel; rejects empty and short names', () => {
   const dottedSvc = { ping: () => 'pong' };
   registerServiceFactory(dotted, () => dottedSvc);
   expect(dial<typeof BaseModel>(dotted)).toBe(dottedSvc as any);
+});
+
+test('AppSetting DisplayName SqlCompute uses Key', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(As1AppSetting as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(As1AppSetting.prototype) as any;
+  Object.defineProperty(row, '$sql', {
+    value: { field: (name: string) => name },
+  });
+  expect(row.sqlDisplayName()).toBe('Key');
 });

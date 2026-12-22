@@ -6,11 +6,27 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
+    title-prop="DisplayName"
     :action-ids="actionIds"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
-      <ChoySection :title="_t('Target')">
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="field-default-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="field-default-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
@@ -28,11 +44,6 @@ SPDX-License-Identifier: Apache-2.0
               :rules="requiredRules"
             />
           </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Scope')">
-        <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
@@ -47,13 +58,16 @@ SPDX-License-Identifier: Apache-2.0
               :label="_t('Company Id')"
             />
           </ChoyCol>
+          <ChoyCol :span="12">
+            <ChoyJsonField :store="store" prop="Value" hide-label :rules="requiredRules" />
+          </ChoyCol>
         </ChoyGrid>
       </ChoySection>
-
-      <ChoySection :title="_t('Value')">
-        <ChoyJsonField :store="store" prop="Value" hide-label :rules="requiredRules" />
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="field-default-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
-      <ChoyFormAuditSection :store="store" />
     </div>
   </ChoyFormView>
 </template>
@@ -65,11 +79,13 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
   ChoySection,
+  ChoyTabs,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';

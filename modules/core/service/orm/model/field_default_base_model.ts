@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { MetadataStorage } from '../metadata/storage';
 import type { FieldMetadata, FieldType } from '../metadata/field';
 import type { ModelMetadata } from '../metadata/model';
 import { raiseDomainError } from '@/core/service/error';
+import { _lt } from '@/core/service/i18n_binder';
 import { deleteReqStateKeysByPrefix, memoizeInReqState } from '../../runtime/context';
 import {
   getOrInitRepositoryReqServiceState,
@@ -303,6 +305,21 @@ async function findExactRow<C extends ModelCtor>(
  * Thin app classes: `@Model('FieldDefault') export default class FieldDefault extends FieldDefaultBaseModel {}`
  */
 export default class FieldDefaultBaseModel extends BaseModel {
+  /**
+   * Chrome title: Model.Field (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.FieldDefault.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<FieldDefaultBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!('.', this.$sql.field('Model'), this.$sql.field('Field'));
+  }
+
   @Field({ type: 'varchar', size: 255, notNull: true, index: true })
   Model!: string;
 

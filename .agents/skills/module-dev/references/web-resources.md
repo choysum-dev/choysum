@@ -287,10 +287,15 @@ Full-page record Forms follow this sheet skeleton (exemplar: auth
    `ChoySection` only when a second group must stay on the sheet (for example
    an ACL scope editor with an inline hint). Do not stack titled sections or
    Cards for groups that can be tabs.
-4. **Audit** — when the Form already has `ChoyTabs`, put
-   `ChoyFormAuditTab` last. Forms with no notebook keep
-   `ChoyFormAuditSection` at the bottom of the sheet. `ChoyFormAuditSection`
-   hides Deleted At / Deleted By when the model sets `softDelete: false`.
+4. **Audit** — full-page Forms that inherit BaseModel audit fields use a
+   notebook: put `ChoyFormAuditTab` last. Forms with no business tabs open
+   a notebook whose only tab is Audit (`default-value="audit"`).
+   `ChoyFormAuditSection` hides Deleted At / Deleted By when the model sets
+   `softDelete: false`. Do not repeat CreatedAt / CreatedUid / UpdatedAt /
+   UpdatedUid on the primary sheet when the Audit tab already shows them.
+   Kitchen-sink `SandboxRecordFormView` may keep titled field families; its
+   Lines notebook sits last on the sheet with `ChoyFormAuditTab` as the last
+   tab.
 
 New Forms follow this skeleton. Existing Card / multi-title Forms align when
 they are touched. Nested dialog Forms (O2M Contact / Line / Bank Account)
@@ -298,8 +303,10 @@ stay a compact grid: no sheet header and no audit notebook. Kitchen-sink
 demos (`SandboxRecordFormView.vue`) may keep titled sections per field
 family.
 
-`CreatedAt` on Message / Notification / RecordEvent is a domain timestamp,
-not BaseModel audit chrome.
+`CreatedAt` on Message / Notification is a domain timestamp on the primary
+sheet (and Audit still shows BaseModel CreatedAt). RecordEvent Form keeps
+event identity on the sheet (Type, Record, Model, Field Name, Action,
+Actor, Company); CreatedAt lives on the List and in the Audit tab.
 
 Set **`title-prop`** on `ChoyFormView` to a root field used as chrome title
 (Browse companion):

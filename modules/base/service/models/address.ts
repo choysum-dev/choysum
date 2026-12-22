@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import City from './city';
 import Country from './country';
@@ -12,6 +12,26 @@ import { fail, normalizeNullableString, assertRefId } from './_normalizers';
 
 @Model('Address')
 export default class Address extends BaseModel {
+  /**
+   * Chrome title: Label, else street and ZIP. Address has no Name column.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'base.model.Address.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<Address>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('Label'),
+      this.$sql.field('Street1'),
+      this.$sql.field('Zip'),
+    );
+  }
+
   @Field({
     type: 'varchar',
     size: 120,

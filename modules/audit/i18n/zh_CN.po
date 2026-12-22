@@ -121,22 +121,17 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/views/RecordEventFormView.vue:32
+#: web/views/RecordEventFormView.vue:41
 msgctxt "web/views/RecordEventFormView"
 msgid "Change"
 msgstr "变更"
 
-#: web/views/RecordEventFormView.vue:43
+#: web/views/RecordEventFormView.vue:51
 msgctxt "web/views/RecordEventFormView"
 msgid "Correlation"
 msgstr "关联"
 
-#: web/views/RecordEventFormView.vue:3
-msgctxt "web/views/RecordEventFormView"
-msgid "Event"
-msgstr "事件"
-
-#: web/views/RecordEventFormView.vue:25
+#: web/views/RecordEventFormView.vue:28
 msgctxt "web/views/RecordEventFormView"
 msgid "System"
 msgstr "系统"
@@ -180,6 +175,10 @@ msgstr "编辑术语"
 msgctxt "web/views/settings_actions"
 msgid "Parameter"
 msgstr "参数"
+
+#~ msgctxt "web/views/RecordEventFormView"
+#~ msgid "Event"
+#~ msgstr "事件"
 
 #~ msgctxt "web/views/RecordEventFormView"
 #~ msgid "Record Event"

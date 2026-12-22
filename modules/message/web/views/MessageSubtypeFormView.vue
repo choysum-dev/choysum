@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
-    title-prop="DisplayName"
+    title-prop="Name"
     :action-ids="{
       create: messageSubtypeActions.create,
       edit: messageSubtypeActions.edit,
@@ -16,25 +16,44 @@ SPDX-License-Identifier: Apache-2.0
     :can-action="canSubtypeFormAction"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Subtype')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyVarcharField
-            :store="store"
-            prop="InternalName"
-            :rules="requiredRules"
-            :readonly="lockDiscussionsSeed"
-            :help="lockDiscussionsSeed ? discussionsInternalNameHelp : undefined"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
-        </ChoyCol>
-        <ChoyCol :span="12">
-          <ChoyTextField :store="store" prop="Description" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="message-subtype-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="Name"
+              :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyVarcharField
+              :store="store"
+              prop="InternalName"
+              :rules="requiredRules"
+              :readonly="lockDiscussionsSeed"
+              :help="lockDiscussionsSeed ? discussionsInternalNameHelp : undefined"
+            />
+          </ChoyCol>
+          <ChoyCol :span="12">
+            <ChoyTextField :store="store" prop="Description" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="message-subtype-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -48,9 +67,12 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoySection,
+  ChoyTabs,
   ChoyTextField,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,

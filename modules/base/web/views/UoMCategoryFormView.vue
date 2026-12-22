@@ -6,15 +6,38 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="Name"
     :action-ids="{ create: uomCategoryActions.create, edit: uomCategoryActions.edit, copy: uomCategoryActions.copy, delete: uomCategoryActions.delete }"
     v-on="$attrs"
   >
-    <ChoyCard :title="_t('Unit of Measure Category')" class="mb-3.5"><ChoyGrid :cols="12">
-        <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" /></ChoyCol>
-        <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
-        <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" /></ChoyCol>
-      </ChoyGrid>
-    </ChoyCard>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="uom-category-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="Name"
+              :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid :cols="12">
+          <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
+          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="uom-category-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -24,7 +47,17 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoMCategory from '@/base/service/models/uom_category';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyVarcharField} from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
+  ChoyFormView,
+  ChoyGrid,
+  ChoySection,
+  ChoyTabs,
+  ChoyVarcharField,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { uomCategoryActions } from './uom_category_actions';
 
@@ -42,4 +75,3 @@ const props = withDefaults(
 const store = resolvePageStore(props.store, 'UoMCategoryFormView');
 const { recordId, viewMode } = props;
 </script>
-

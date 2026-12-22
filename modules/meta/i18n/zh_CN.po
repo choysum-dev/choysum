@@ -416,37 +416,42 @@ msgctxt "meta.model.MetaModel.fields"
 msgid "Table Name"
 msgstr "表名"
 
-#: service/models/model_data.ts:51
+#: service/models/model_data.ts:66
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/model_data.ts:61
+#: service/models/model_data.ts:57
+msgctxt "meta.model.MetaModelData.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/model_data.ts:76
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/model_data.ts:64
+#: service/models/model_data.ts:79
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model Name"
 msgstr "模型名"
 
-#: service/models/model_data.ts:54
+#: service/models/model_data.ts:69
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/model_data.ts:57
+#: service/models/model_data.ts:72
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/model_data.ts:70
+#: service/models/model_data.ts:85
 msgctxt "meta.model.MetaModelData.fields"
 msgid "No Update"
 msgstr "禁止更新"
 
-#: service/models/model_data.ts:67
+#: service/models/model_data.ts:82
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Resource Id"
 msgstr "资源 ID"
@@ -636,137 +641,142 @@ msgctxt "meta.model.MetaModule.fields"
 msgid "Web Entry Point"
 msgstr "Web 入口"
 
-#: service/models/module_catalog.ts:139
+#: service/models/module_catalog.ts:154
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Active Operation"
 msgstr "进行中操作"
 
-#: service/models/module_catalog.ts:53
+#: service/models/module_catalog.ts:68
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/module_catalog.ts:56
+#: service/models/module_catalog.ts:71
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/module_catalog.ts:83
+#: service/models/module_catalog.ts:98
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Available"
 msgstr "可用"
 
-#: service/models/module_catalog.ts:50
+#: service/models/module_catalog.ts:65
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Category"
 msgstr "类别"
 
-#: service/models/module_catalog.ts:133
+#: service/models/module_catalog.ts:148
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Demo Loaded"
 msgstr "已加载演示"
 
-#: service/models/module_catalog.ts:126
+#: service/models/module_catalog.ts:141
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents"
 msgstr "被依赖方"
 
-#: service/models/module_catalog.ts:101
+#: service/models/module_catalog.ts:116
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents JSON"
 msgstr "被依赖方 JSON"
 
-#: service/models/module_catalog.ts:113
+#: service/models/module_catalog.ts:128
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends"
 msgstr "依赖"
 
-#: service/models/module_catalog.ts:98
+#: service/models/module_catalog.ts:113
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends JSON"
 msgstr "依赖 JSON"
 
-#: service/models/module_catalog.ts:47
+#: service/models/module_catalog.ts:62
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/module_catalog.ts:130
+#: service/models/module_catalog.ts:47
+msgctxt "meta.model.MetaModuleCatalog.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/module_catalog.ts:145
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Has Demo"
 msgstr "含演示数据"
 
-#: service/models/module_catalog.ts:68
+#: service/models/module_catalog.ts:83
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed"
 msgstr "已安装"
 
-#: service/models/module_catalog.ts:74
+#: service/models/module_catalog.ts:89
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed / Upgraded At"
 msgstr "安装/升级时间"
 
-#: service/models/module_catalog.ts:71
+#: service/models/module_catalog.ts:86
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed Version"
 msgstr "已装版本"
 
-#: service/models/module_catalog.ts:136
+#: service/models/module_catalog.ts:151
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Last Sync At"
 msgstr "最近同步"
 
-#: service/models/module_catalog.ts:59
+#: service/models/module_catalog.ts:74
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "License"
 msgstr "许可证"
 
-#: service/models/module_catalog.ts:89
+#: service/models/module_catalog.ts:104
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Path"
 msgstr "本地路径"
 
-#: service/models/module_catalog.ts:62
+#: service/models/module_catalog.ts:77
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Version"
 msgstr "本地版本"
 
-#: service/models/module_catalog.ts:41
+#: service/models/module_catalog.ts:56
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Module Name"
 msgstr "模块名"
 
-#: service/models/module_catalog.ts:80
+#: service/models/module_catalog.ts:95
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Newer Than Local"
 msgstr "仓库版本新于本地"
 
-#: service/models/module_catalog.ts:92
+#: service/models/module_catalog.ts:107
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Package"
 msgstr "仓库包名"
 
-#: service/models/module_catalog.ts:95
+#: service/models/module_catalog.ts:110
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Tarball"
 msgstr "仓库包地址"
 
-#: service/models/module_catalog.ts:65
+#: service/models/module_catalog.ts:80
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Version"
 msgstr "仓库版本"
 
-#: service/models/module_catalog.ts:44
+#: service/models/module_catalog.ts:59
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Summary"
 msgstr "摘要"
 
-#: service/models/module_catalog.ts:86
+#: service/models/module_catalog.ts:101
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Unavailable Reason"
 msgstr "不可用原因"
 
-#: service/models/module_catalog.ts:77
+#: service/models/module_catalog.ts:92
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Update Available"
 msgstr "有可用更新"
@@ -1146,7 +1156,7 @@ msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Route"
 msgstr "路由"
 
-#: service/models/model_data.ts:81
+#: service/models/model_data.ts:96
 msgctxt "service/models/model_data"
 msgid "external id %s not found"
 msgstr "未找到外部 ID %s"
@@ -1166,42 +1176,42 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr "外部 ID 键的 module 与 name 均不能为空"
 
-#: service/models/model_data.ts:164
+#: service/models/model_data.ts:179
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr "模型 %s 未注册"
 
-#: service/models/model_data.ts:113 service/models/model_data.ts:123
+#: service/models/model_data.ts:128 service/models/model_data.ts:138
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr "模型必须为 application.Model"
 
-#: service/models/model_data.ts:106
+#: service/models/model_data.ts:121
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr "需要提供 res id"
 
-#: service/models/module_catalog.ts:233
+#: service/models/module_catalog.ts:248
 msgctxt "service/models/module_catalog"
 msgid "enqueue returned empty job id"
 msgstr "入队返回空任务 ID"
 
-#: service/models/module_catalog.ts:205
+#: service/models/module_catalog.ts:220
 msgctxt "service/models/module_catalog"
 msgid "sync apply failed"
 msgstr "同步应用失败"
 
-#: service/models/module_catalog.ts:169
+#: service/models/module_catalog.ts:184
 msgctxt "service/models/module_catalog"
 msgid "sync operation timed out"
 msgstr "同步操作超时"
 
-#: service/models/module_catalog.ts:183
+#: service/models/module_catalog.ts:198
 msgctxt "service/models/module_catalog"
 msgid "sync plan failed"
 msgstr "同步计划失败"
 
-#: service/models/module_catalog.ts:187
+#: service/models/module_catalog.ts:202
 msgctxt "service/models/module_catalog"
 msgid "sync plan returned empty id"
 msgstr "同步计划返回空 ID"
@@ -1626,55 +1636,45 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/views/MetaModelDataFormView.vue:23
+#: web/views/MetaModelDataFormView.vue:25
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Application"
 msgstr "应用"
 
-#: web/views/MetaModelDataFormView.vue:9
-msgctxt "web/views/MetaModelDataFormView"
-msgid "External ID"
-msgstr "外部 ID"
-
-#: web/views/MetaModelDataFormView.vue:12
+#: web/views/MetaModelDataFormView.vue:19
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Full key is Module.Name (first dot splits module vs name)."
 msgstr "完整键为 Module.Name（第一个点分隔模块与名称）。"
 
-#: web/views/MetaModelDataFormView.vue:29
+#: web/views/MetaModelDataFormView.vue:31
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Model"
 msgstr "模型"
 
-#: web/views/MetaModelDataFormView.vue:26
+#: web/views/MetaModelDataFormView.vue:28
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Model Name"
 msgstr "模型名"
 
-#: web/views/MetaModelDataFormView.vue:12
+#: web/views/MetaModelDataFormView.vue:19
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Module"
 msgstr "模块"
 
-#: web/views/MetaModelDataFormView.vue:15
+#: web/views/MetaModelDataFormView.vue:22
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Name"
 msgstr "名称"
 
-#: web/views/MetaModelDataFormView.vue:35
+#: web/views/MetaModelDataFormView.vue:37
 msgctxt "web/views/MetaModelDataFormView"
 msgid "No Update"
 msgstr "禁止更新"
 
-#: web/views/MetaModelDataFormView.vue:32
+#: web/views/MetaModelDataFormView.vue:34
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Resource Id"
 msgstr "资源 ID"
-
-#: web/views/MetaModelDataFormView.vue:20
-msgctxt "web/views/MetaModelDataFormView"
-msgid "Target"
-msgstr "目标"
 
 #: web/views/MetaModelDataListView.vue:10
 msgctxt "web/views/MetaModelDataListView"
@@ -1706,117 +1706,112 @@ msgctxt "web/views/MetaModelDataListView"
 msgid "Resource Id"
 msgstr "资源 ID"
 
-#: web/views/ModuleCatalogFormView.vue:161
+#: web/views/ModuleCatalogFormView.vue:163
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Almost done, refreshing…"
 msgstr "快好了，正在刷新…"
 
-#: web/views/ModuleCatalogFormView.vue:114 web/views/ModuleCatalogFormView.vue:162
+#: web/views/ModuleCatalogFormView.vue:118 web/views/ModuleCatalogFormView.vue:166
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Application"
 msgstr "应用"
 
-#: web/views/ModuleCatalogFormView.vue:80
+#: web/views/ModuleCatalogFormView.vue:84
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Dependencies"
 msgstr "依赖"
 
-#: web/views/ModuleCatalogFormView.vue:157
+#: web/views/ModuleCatalogFormView.vue:159
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Failed to get status"
 msgstr "获取状态失败"
 
-#: web/views/ModuleCatalogFormView.vue:163
+#: web/views/ModuleCatalogFormView.vue:165
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Getting ready…"
 msgstr "马上开始，请稍候…"
 
-#: web/views/ModuleCatalogFormView.vue:104
+#: web/views/ModuleCatalogFormView.vue:106
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Install"
 msgstr "安装"
 
-#: web/views/ModuleCatalogFormView.vue:239
+#: web/views/ModuleCatalogFormView.vue:241
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installed"
 msgstr "已安装"
 
-#: web/views/ModuleCatalogFormView.vue:168
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing %s"
 msgstr "正在安装 %s"
 
-#: web/views/ModuleCatalogFormView.vue:168
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: web/views/ModuleCatalogFormView.vue:155
+#: web/views/ModuleCatalogFormView.vue:157
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Job is still running in the background; refresh later"
 msgstr "任务仍在后台执行，可稍后刷新查看"
 
-#: web/views/ModuleCatalogFormView.vue:121 web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:125 web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "License"
 msgstr "许可证"
 
-#: web/views/ModuleCatalogFormView.vue:61
+#: web/views/ModuleCatalogFormView.vue:65
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Local"
 msgstr "本地"
 
-#: web/views/ModuleCatalogFormView.vue:143 web/views/ModuleCatalogFormView.vue:95
+#: web/views/ModuleCatalogFormView.vue:147 web/views/ModuleCatalogFormView.vue:99
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module Name"
 msgstr "模块名"
 
-#: web/views/ModuleCatalogFormView.vue:159
+#: web/views/ModuleCatalogFormView.vue:161
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module list updated with warnings"
 msgstr "模块列表已更新（有警告）"
 
-#: web/views/ModuleCatalogFormView.vue:241
+#: web/views/ModuleCatalogFormView.vue:243
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Not Installed"
 msgstr "未安装"
 
-#: web/views/ModuleCatalogFormView.vue:160
+#: web/views/ModuleCatalogFormView.vue:162
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Failed: %s"
 msgstr "操作失败：%s"
 
-#: web/views/ModuleCatalogFormView.vue:158
+#: web/views/ModuleCatalogFormView.vue:160
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Succeeded"
 msgstr "操作成功"
 
-#: web/views/ModuleCatalogFormView.vue:28
-msgctxt "web/views/ModuleCatalogFormView"
-msgid "Overview"
-msgstr "概览"
-
-#: web/views/ModuleCatalogFormView.vue:165
+#: web/views/ModuleCatalogFormView.vue:167
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Please wait…"
 msgstr "请稍候…"
 
-#: web/views/ModuleCatalogFormView.vue:67
+#: web/views/ModuleCatalogFormView.vue:71
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Registry"
 msgstr "远程"
 
-#: web/views/ModuleCatalogFormView.vue:156
+#: web/views/ModuleCatalogFormView.vue:158
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Service is restarting; status will retry automatically"
 msgstr "服务正在重启，将自动重试状态"
 
-#: web/views/ModuleCatalogFormView.vue:107 web/views/ModuleCatalogFormView.vue:155
+#: web/views/ModuleCatalogFormView.vue:111 web/views/ModuleCatalogFormView.vue:159
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Status"
 msgstr "状态"
 
-#: web/views/ModuleCatalogFormView.vue:235
+#: web/views/ModuleCatalogFormView.vue:237
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unavailable"
 msgstr "不可用"
@@ -1826,77 +1821,77 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstall"
 msgstr "卸载"
 
-#: web/views/ModuleCatalogFormView.vue:170
+#: web/views/ModuleCatalogFormView.vue:172
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling %s"
 msgstr "正在卸载 %s"
 
-#: web/views/ModuleCatalogFormView.vue:170
+#: web/views/ModuleCatalogFormView.vue:172
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling…"
 msgstr "正在卸载…"
 
-#: web/views/ModuleCatalogFormView.vue:242
+#: web/views/ModuleCatalogFormView.vue:244
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unknown"
 msgstr "未知"
 
-#: web/views/ModuleCatalogFormView.vue:238
+#: web/views/ModuleCatalogFormView.vue:240
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Update available"
 msgstr "有可用更新"
 
-#: web/views/ModuleCatalogFormView.vue:171
+#: web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Updating module list…"
 msgstr "正在更新模块列表…"
 
-#: web/views/ModuleCatalogFormView.vue:105
+#: web/views/ModuleCatalogFormView.vue:107
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrade"
 msgstr "升级"
 
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:171
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading %s"
 msgstr "正在升级 %s"
 
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:171
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading…"
 msgstr "正在升级…"
 
-#: web/views/ModuleCatalogFormView.vue:102 web/views/ModuleCatalogFormView.vue:150
+#: web/views/ModuleCatalogFormView.vue:106 web/views/ModuleCatalogFormView.vue:154
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Version"
 msgstr "版本"
 
-#: web/views/ModuleCatalogFormView.vue:58
+#: web/views/ModuleCatalogFormView.vue:62
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Versions & Source"
 msgstr "版本与来源"
 
-#: web/views/ModuleCatalogFormView.vue:106
+#: web/views/ModuleCatalogFormView.vue:108
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "View Progress"
 msgstr "查看进度"
 
-#: web/views/ModuleCatalogFormView.vue:172 web/views/ModuleCatalogFormView.vue:173
+#: web/views/ModuleCatalogFormView.vue:174 web/views/ModuleCatalogFormView.vue:175
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on %s"
 msgstr "正在处理 %s"
 
-#: web/views/ModuleCatalogFormView.vue:162
+#: web/views/ModuleCatalogFormView.vue:164
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on it, please wait…"
 msgstr "处理中，请稍候…"
 
-#: web/views/ModuleCatalogFormView.vue:172 web/views/ModuleCatalogFormView.vue:173
+#: web/views/ModuleCatalogFormView.vue:174 web/views/ModuleCatalogFormView.vue:175
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working…"
 msgstr "正在处理…"
 
-#: web/views/ModuleCatalogFormView.vue:164
+#: web/views/ModuleCatalogFormView.vue:166
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Wrapping up…"
 msgstr "即将完成…"
@@ -2816,6 +2811,14 @@ msgstr "属性定义"
 #~ msgid "Operation History"
 #~ msgstr "操作历史"
 
+#~ msgctxt "web/views/MetaModelDataFormView"
+#~ msgid "External ID"
+#~ msgstr "外部 ID"
+
+#~ msgctxt "web/views/MetaModelDataFormView"
+#~ msgid "Target"
+#~ msgstr "目标"
+
 #~ msgctxt "web/views/ModuleCatalogFormView"
 #~ msgid "Executing %s…"
 #~ msgstr "正在执行 %s…"
@@ -2855,6 +2858,10 @@ msgstr "属性定义"
 #~ msgctxt "web/views/ModuleCatalogFormView"
 #~ msgid "Operation in progress, please wait"
 #~ msgstr "任务执行中，请稍候"
+
+#~ msgctxt "web/views/ModuleCatalogFormView"
+#~ msgid "Overview"
+#~ msgstr "概览"
 
 #~ msgctxt "web/views/ModuleCatalogFormView"
 #~ msgid "Queued…"

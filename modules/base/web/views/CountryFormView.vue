@@ -6,29 +6,50 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="Name"
     :action-ids="{ create: countryActions.create, edit: countryActions.edit, copy: countryActions.copy, delete: countryActions.delete }"
     v-on="$attrs"
   >
-    <ChoyCard :title="_t('Country Information')" class="mb-3.5"><ChoyGrid :cols="12">
-        <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" /></ChoyCol>
-        <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" :rules="requiredRules" /></ChoyCol>
-        <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="PhonePrefix" /></ChoyCol>
-      </ChoyGrid>
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="4"><ChoyManyToOneField
-            :store="store"
-            prop="DefaultCurrencyId"
-            :search-view="CurrencyListView"
-            :search-view-title="_t('Select Currency')"
-        /></ChoyCol>
-        <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="ZipRequired" /></ChoyCol>
-        <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="StateRequired" /></ChoyCol>
-      </ChoyGrid>
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" /></ChoyCol>
-        <ChoyCol :span="12"><ChoyTextField :store="store" prop="AddressFormat" /></ChoyCol>
-      </ChoyGrid>
-    </ChoyCard>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="country-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="Name"
+              :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid :cols="12">
+          <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" :rules="requiredRules" /></ChoyCol>
+          <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="PhonePrefix" /></ChoyCol>
+          <ChoyCol :span="4">
+            <ChoyManyToOneField
+              :store="store"
+              prop="DefaultCurrencyId"
+              :search-view="CurrencyListView"
+              :search-view-title="_t('Select Currency')"
+            />
+          </ChoyCol>
+          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="ZipRequired" /></ChoyCol>
+          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="StateRequired" /></ChoyCol>
+          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
+          <ChoyCol :span="12"><ChoyTextField :store="store" prop="AddressFormat" /></ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="country-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -39,7 +60,19 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Country from '@/base/service/models/country';
 import CurrencyListView from './CurrencyListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyCard, ChoyCol, ChoyFormView, ChoyGrid, ChoyManyToOneField, ChoyTextField, ChoyVarcharField} from '@/web';
+import {
+  ChoyBooleanField,
+  ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyManyToOneField,
+  ChoySection,
+  ChoyTabs,
+  ChoyTextField,
+  ChoyVarcharField,
+} from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { countryActions } from './country_actions';
 
@@ -50,4 +83,3 @@ const props = defineProps<{ store?: ModelStore<Country>; recordId?: string; view
 const store = resolvePageStore(props.store, 'CountryFormView');
 const { recordId, viewMode } = props;
 </script>
-

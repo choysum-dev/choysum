@@ -127,22 +127,17 @@ msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:32
+#: web/views/RecordEventFormView.vue:41
 msgctxt "web/views/RecordEventFormView"
 msgid "Change"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:43
+#: web/views/RecordEventFormView.vue:51
 msgctxt "web/views/RecordEventFormView"
 msgid "Correlation"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:3
-msgctxt "web/views/RecordEventFormView"
-msgid "Event"
-msgstr ""
-
-#: web/views/RecordEventFormView.vue:25
+#: web/views/RecordEventFormView.vue:28
 msgctxt "web/views/RecordEventFormView"
 msgid "System"
 msgstr ""

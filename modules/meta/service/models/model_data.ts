@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { ChoysumError, GrpcCode } from '@/core/service/error';
 import { _lt, _t } from '../i18n';
 import MetaModel from './model';
@@ -48,6 +48,21 @@ export function parseMetaModelDataKey(xmlId: string): { module: string; name: st
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaModelData extends BaseModel {
+  /**
+   * Chrome title: Module.Name external id key.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'meta.model.MetaModelData.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<MetaModelData>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!('.', this.$sql.field('Module'), this.$sql.field('Name'));
+  }
+
   @Field({ type: 'varchar', size: 255, notNull: true, index: true, string: _lt('Application', { scope: 'meta.model.MetaModelData.fields' }) })
   Application!: string;
 

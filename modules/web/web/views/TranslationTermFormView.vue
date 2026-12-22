@@ -6,12 +6,28 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    title-prop="DisplayName"
     :action-ids="{ edit: editActionId }"
     v-on="$attrs"
     @update-success="onSaved"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <ChoySection :title="_t('Term')">
+      <div data-testid="translation-term-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="translation-term-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField :store="store" prop="Module" :readonly="true" />
@@ -39,7 +55,11 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
-      <ChoyFormAuditSection :store="store" />
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="translation-term-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
     </div>
   </ChoyFormView>
 </template>
@@ -48,22 +68,21 @@ SPDX-License-Identifier: Apache-2.0
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { computed } from 'vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { createTranslate } from '@/web/web/i18n';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
 import {
   ChoyCol,
-  ChoyFormAuditSection,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoySection,
+  ChoyTabs,
   ChoyTextField,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
 defineOptions({ name: 'TranslationTermFormView', inheritAttrs: true });
-
-const { _t } = createTranslate('web', { scope: 'web/views/TranslationTermFormView' });
 
 const props = defineProps<{
     store?: ModelStore<any>;

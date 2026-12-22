@@ -657,7 +657,7 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Picker is not configured"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyField.vue:129
+#: web/components/field/ChoyManyToManyField.vue:141
 msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr ""
@@ -877,41 +877,41 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:334
+#: web/components/field/ChoyOneToManyField.vue:366
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:339
-#: web/components/field/ChoyOneToManyField.vue:467
+#: web/components/field/ChoyOneToManyField.vue:371
+#: web/components/field/ChoyOneToManyField.vue:509
 #: web/components/field/ChoyOneToManyField.vue:60
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:335
+#: web/components/field/ChoyOneToManyField.vue:367
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyField.vue:14
-#: web/components/field/ChoyOneToManyField.vue:338
+#: web/components/field/ChoyOneToManyField.vue:370
 #: web/components/field/ChoyOneToManyField.vue:57
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:466
+#: web/components/field/ChoyOneToManyField.vue:508
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Discard"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:161
+#: web/components/field/ChoyOneToManyField.vue:193
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Edit record"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:160
+#: web/components/field/ChoyOneToManyField.vue:192
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "New record"
 msgstr ""
@@ -926,17 +926,17 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Save"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:463
+#: web/components/field/ChoyOneToManyField.vue:505
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Unsaved changes"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:162
+#: web/components/field/ChoyOneToManyField.vue:194
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "View record"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:462
+#: web/components/field/ChoyOneToManyField.vue:504
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
@@ -4011,23 +4011,22 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Edit Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:7
+#: web/views/AppSettingFormView.vue:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Key"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:4
 #: web/views/app_setting_actions.ts:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:20
+#: web/views/AppSettingFormView.vue:21
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:10
+#: web/views/AppSettingFormView.vue:17
 msgctxt "web/views/AppSettingFormView"
 msgid "Value"
 msgstr ""
@@ -4047,7 +4046,7 @@ msgctxt "web/views/AppSettingListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:19
+#: web/views/ExportTemplateFormView.vue:23
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Application"
 msgstr ""
@@ -4082,29 +4081,14 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Fields"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:13
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:30
+#: web/views/ExportTemplateFormView.vue:29
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Import Compatible"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:22
+#: web/views/ExportTemplateFormView.vue:26
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Model Name"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:16
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Name"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:27
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Options"
 msgstr ""
 
 #: web/views/ExportTemplateFormView.vue:38
@@ -4117,7 +4101,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:20
+#: web/views/ExportTemplateFormView.vue:24
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
 msgstr ""
@@ -4152,7 +4136,7 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:21
+#: web/views/FieldDefaultFormView.vue:23
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Company Id"
 msgstr ""
@@ -4177,7 +4161,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:10
+#: web/views/FieldDefaultFormView.vue:17
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field"
 msgstr ""
@@ -4187,34 +4171,19 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:7
+#: web/views/FieldDefaultFormView.vue:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:20
+#: web/views/FieldDefaultFormView.vue:21
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:15
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Scope"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:4
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Target"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:18
+#: web/views/FieldDefaultFormView.vue:20
 msgctxt "web/views/FieldDefaultFormView"
 msgid "User Id"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:26
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Value"
 msgstr ""
 
 #: web/views/FieldDefaultListView.vue:8
@@ -4242,12 +4211,12 @@ msgctxt "web/views/FieldDefaultListView"
 msgid "Value"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:16
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Id"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:13
+#: web/views/PropertyDefinitionFormView.vue:20
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Model"
 msgstr ""
@@ -4262,7 +4231,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Create Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:29
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Definition"
 msgstr ""
@@ -4277,7 +4246,7 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Edit Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:10
+#: web/views/PropertyDefinitionFormView.vue:17
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Properties Field"
 msgstr ""
@@ -4287,17 +4256,12 @@ msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:20
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:4
-msgctxt "web/views/PropertyDefinitionFormView"
-msgid "Scope"
-msgstr ""
-
-#: web/views/PropertyDefinitionFormView.vue:7
+#: web/views/PropertyDefinitionFormView.vue:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Target Model"
 msgstr ""
@@ -4327,12 +4291,7 @@ msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
 msgstr ""
 
-#: web/views/TranslationTermFormView.vue:4
-msgctxt "web/views/TranslationTermFormView"
-msgid "Term"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:23
+#: web/views/UserFilterFormView.vue:27
 msgctxt "web/views/UserFilterFormView"
 msgid "Application"
 msgstr ""
@@ -4362,7 +4321,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Edit Saved Filter"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "Empty means shared with all logged-in users. Cannot assign another user."
 msgstr ""
@@ -4372,24 +4331,14 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Group By"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:14
-msgctxt "web/views/UserFilterFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:37
+#: web/views/UserFilterFormView.vue:36
 msgctxt "web/views/UserFilterFormView"
 msgid "Is Default"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:26
+#: web/views/UserFilterFormView.vue:30
 msgctxt "web/views/UserFilterFormView"
 msgid "Model Name"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:17
-msgctxt "web/views/UserFilterFormView"
-msgid "Name"
 msgstr ""
 
 #: web/views/UserFilterFormView.vue:42
@@ -4397,7 +4346,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Required"
 msgstr ""
@@ -4407,17 +4356,12 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Saved Filter"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Scope Key"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:31
-msgctxt "web/views/UserFilterFormView"
-msgid "Sharing"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "User"
 msgstr ""

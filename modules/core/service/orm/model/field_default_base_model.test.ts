@@ -5,6 +5,7 @@ import { Field, Model } from '../decorator';
 import BaseModel from './model';
 import FieldDefaultBaseModel from './field_default_base_model';
 import { ChoysumError } from '@/core/service/error';
+import { MetadataStorage } from '../metadata/storage';
 
 @Model('Widget', { application: 'fd2test' })
 class Fd2Widget extends BaseModel {
@@ -175,4 +176,17 @@ test('FieldDefault Set normalizes ManyToOne values to id strings', async () => {
     Fd2FieldDefault.Create = originalCreate;
     Fd2FieldDefault.withSavepoint = originalWithSavepoint;
   }
+});
+
+test('FieldDefault DisplayName SqlCompute uses Model.Field', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(Fd2FieldDefault as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(Fd2FieldDefault.prototype) as any;
+  Object.defineProperty(row, '$sql', {
+    value: {
+      field: (name: string) => name,
+      str: { concatWs: (sep: string, ...parts: string[]) => parts.join(sep) },
+    },
+  });
+  expect(row.sqlDisplayName()).toBe('Model.Field');
 });
