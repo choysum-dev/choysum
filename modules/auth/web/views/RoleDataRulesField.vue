@@ -23,6 +23,8 @@ SPDX-License-Identifier: Apache-2.0
           :aria-label="_t('Data rule catalog')"
           :is-selectable="isCatalogNodeSelectable"
           :default-expanded-keys="catalogRootKeys"
+          lazy
+          :load="loadTreeChildren"
           v-model:selected-key="selectedKey"
           @select="onSelect"
         >
@@ -53,7 +55,7 @@ SPDX-License-Identifier: Apache-2.0
           {{ _t('Select a record, field, or method leaf to edit rules for that scope.') }}
         </p>
 
-        <div v-show="activeLeaf?.kind === 'record'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
+        <div v-if="activeLeaf?.kind === 'record'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
           <ChoyOneToManyField
             :store="store"
             prop="RecordRules"
@@ -71,7 +73,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyOneToManyField>
         </div>
 
-        <div v-show="activeLeaf?.kind === 'field'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
+        <div v-if="activeLeaf?.kind === 'field'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
           <ChoyOneToManyField
             :store="store"
             prop="FieldRules"
@@ -92,7 +94,7 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyOneToManyField>
         </div>
 
-        <div v-show="activeLeaf?.kind === 'method'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
+        <div v-if="activeLeaf?.kind === 'method'" class="role-data-rules-field__pane min-h-0 min-w-0 flex-1">
           <ChoyOneToManyField
             :store="store"
             prop="MethodAccesses"
@@ -138,12 +140,17 @@ import {
   ChoyTree,
   ChoyTreeLayout,
 } from '@/web';
+import type { ChoyTreeLoadFn, ChoyTreeNodeProxy } from '@/web/web/components/layout/ChoyTree.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { condition, type QueryCondition } from '@/core/service/api/query';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import type { TreeNavWidthNode } from '@/web/web/components/layout/choyTreeLayoutWidth';
 import {
-  buildRoleDataRulesCatalog,
+  buildApplicationNameIndex,
+  buildModelApplicationIndex,
+  buildRoleDataRulesAppChildren,
+  buildRoleDataRulesLazyCatalog,
+  buildRoleDataRulesUnassignedChildren,
   buildServiceModelIndex,
   countRoleDataRulesForNode,
   methodAccessServiceIds,
@@ -187,6 +194,10 @@ const catalog = ref<RoleDataRulesNode[]>([]);
 const catalogRootKeys = ['catalog'];
 const catalogLoading = ref(false);
 const serviceModelById = ref<Map<string, string>>(new Map());
+const modelApplicationById = ref<Map<string, string>>(new Map());
+const applicationNameById = ref<Map<string, string>>(new Map());
+const knownApplicationNames = ref<string[]>([]);
+const MODEL_LIMIT = 5000;
 const selectedKey = ref<string | null>(null);
 const selectedNode = ref<RoleDataRulesNode | null>(null);
 const mainEl = ref<HTMLElement | null>(null);
@@ -197,6 +208,8 @@ const activeLeaf = computed(() => parseRoleDataRulesLeaf(selectedNode.value));
 const matchContext = computed(
   (): RoleDataRulesMatchContext => ({
     serviceModelById: serviceModelById.value,
+    modelApplicationById: modelApplicationById.value,
+    applicationNameById: applicationNameById.value,
   }),
 );
 
@@ -322,29 +335,91 @@ async function ensureServiceModelIndex(): Promise<void> {
   }
 }
 
+function asRows(value: unknown): any[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** A Search that returns the limit may have truncated the catalog. */
+function assertCompleteSearch(rows: unknown[], limit: number, label: string): void {
+  if (rows.length >= limit) {
+    throw new Error(`${label} Search reached limit ${limit}`);
+  }
+}
+
 async function loadCatalog(): Promise<void> {
   catalogLoading.value = true;
   try {
     const appStore = createModelStore('meta.MetaApplication');
     const modelStore = createModelStore('meta.MetaModel');
     const [apps, models] = await Promise.all([
-      appStore.Search([], { fields: ['Id', 'Name'], limit: 5000 } as any),
-      modelStore.Search([], { fields: ['Id', 'Name', 'Application', 'Abstract'], limit: 5000 } as any),
+      appStore.Search([], { fields: ['Id', 'Name'], limit: MODEL_LIMIT } as any),
+      modelStore.Search([], { fields: ['Id', 'Application', 'Abstract'], limit: MODEL_LIMIT } as any),
     ]);
-    catalog.value = buildRoleDataRulesCatalog(
-      Array.isArray(apps) ? apps : [],
-      Array.isArray(models) ? models : [],
-      catalogLabels(),
-    );
+    const appRows = asRows(apps);
+    const modelRows = asRows(models);
+    assertCompleteSearch(appRows, MODEL_LIMIT, 'MetaApplication');
+    assertCompleteSearch(modelRows, MODEL_LIMIT, 'MetaModel');
+    modelApplicationById.value = buildModelApplicationIndex(modelRows);
+    applicationNameById.value = buildApplicationNameIndex(appRows);
+    knownApplicationNames.value = [...applicationNameById.value.values()];
+    catalog.value = buildRoleDataRulesLazyCatalog(appRows, modelRows, catalogLabels());
     await ensureServiceModelIndex();
   } catch (e) {
     console.warn('[RoleDataRulesField] catalog load failed', e);
-    catalog.value = buildRoleDataRulesCatalog([], [], catalogLabels());
+    catalog.value = buildRoleDataRulesLazyCatalog([], [], catalogLabels());
     serviceModelById.value = new Map();
+    modelApplicationById.value = new Map();
+    applicationNameById.value = new Map();
+    knownApplicationNames.value = [];
   } finally {
     catalogLoading.value = false;
   }
 }
+
+/** Expand an application or Unassigned folder by loading that group's model names. */
+const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve) => {
+  const data = node?.data as RoleDataRulesNode | undefined;
+  try {
+    const modelStore = createModelStore('meta.MetaModel');
+    if (data?.__id?.startsWith('app:')) {
+      const applicationId = data.__id.slice('app:'.length);
+      const applicationName = String(data.__applicationName || applicationNameById.value.get(applicationId) || '').trim();
+      const rows = asRows(
+        await modelStore.Search(['Application', '=', applicationName] as any, {
+          fields: ['Id', 'Name', 'Application', 'Abstract'],
+          limit: MODEL_LIMIT,
+        } as any),
+      );
+      assertCompleteSearch(rows, MODEL_LIMIT, 'MetaModel');
+      resolve(buildRoleDataRulesAppChildren(applicationId, rows, catalogLabels()));
+      return;
+    }
+    if (data?.__id === 'unassigned') {
+      const rows = asRows(
+        await modelStore.Search([], {
+          fields: ['Id', 'Name', 'Application', 'Abstract'],
+          limit: MODEL_LIMIT,
+        } as any),
+      );
+      assertCompleteSearch(rows, MODEL_LIMIT, 'MetaModel');
+      const known = new Set(knownApplicationNames.value);
+      const unmatched = rows.filter((row) => {
+        const appName = String(row?.Application ?? '').trim();
+        return !appName || !known.has(appName);
+      });
+      resolve(buildRoleDataRulesUnassignedChildren(unmatched, catalogLabels()));
+      return;
+    }
+    if (data?.__id?.startsWith('model:')) {
+      resolve(Array.isArray(data.children) ? data.children : []);
+      return;
+    }
+    resolve([]);
+  } catch (e) {
+    console.warn('[RoleDataRulesField] tree children load failed', e);
+    resolve([]);
+  }
+};
 
 /** Kind leaves edit rules; catalog / Application / Model groups only fold the tree. */
 function isCatalogNodeSelectable(node: unknown): boolean {
@@ -360,7 +435,7 @@ function ruleCountForNode(node: unknown): number {
   return countRoleDataRulesForNode(node as RoleDataRulesNode, collections.value, matchContext.value);
 }
 
-/** Full catalog for nav auto-width so expand/collapse does not resize the pane. */
+/** Loaded tree labels for nav auto-width; model names can widen the pane after expand. */
 function toTreeWidthNodes(nodes: RoleDataRulesNode[] | undefined): TreeNavWidthNode[] {
   return (nodes || []).map((node) => {
     const count = ruleCountForNode(node);

@@ -97,6 +97,10 @@ test('RoleDataRulesField loads Data Rules root with global and application leave
     await flushPromises();
     expect(appSearch.calls.length).toBeGreaterThan(0);
     expect(modelSearch.calls.length).toBeGreaterThan(0);
+    expect(modelSearch.calls[0]?.[1]).toEqual({
+      fields: ['Id', 'Application', 'Abstract'],
+      limit: 5000,
+    });
     expect(serviceSearch.calls.length).toBe(0);
     expect(mounted.q('[data-testid=role-data-rules-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
@@ -336,6 +340,13 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
     );
 
     await clickNode('app:app-auth');
+    await flushPromises();
+    expect(modelSearch.calls.length).toBeGreaterThan(1);
+    expect(modelSearch.calls[1]?.[0]).toEqual(['Application', '=', 'auth']);
+    expect(modelSearch.calls[1]?.[1]).toEqual({
+      fields: ['Id', 'Name', 'Application', 'Abstract'],
+      limit: 5000,
+    });
     await clickNode('kind:record:app:app-auth');
     const appRecordDefaults = (mounted.setupState() as { defaultRecordRule?: () => Record<string, unknown> })
       .defaultRecordRule;
@@ -361,6 +372,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
     );
 
     await clickNode('model:model-role');
+    await flushPromises();
     await clickNode('kind:field:model:model-role');
     expect(mounted.q('[data-prop="FieldRules.MetaFieldId"]')?.getAttribute('data-condition')).toBe(
       '[["ModelId","=","model-role"]]',

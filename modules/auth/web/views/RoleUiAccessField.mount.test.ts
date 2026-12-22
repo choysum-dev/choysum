@@ -130,20 +130,56 @@ function rowClick() {
   return ev;
 }
 
+function conditionLeaves(condition: unknown): Array<[string, string, unknown]> {
+  if (!condition || (Array.isArray(condition) && condition.length === 0)) return [];
+  if (Array.isArray(condition) && typeof condition[0] === 'string') {
+    return [condition as [string, string, unknown]];
+  }
+  if (condition && typeof condition === 'object' && Array.isArray((condition as { And?: unknown }).And)) {
+    return ((condition as { And: unknown[] }).And || []).flatMap((part) => conditionLeaves(part));
+  }
+  return [];
+}
+
+function resourceMatches(row: (typeof sampleResources)[number], condition: unknown): boolean {
+  for (const [field, op, value] of conditionLeaves(condition)) {
+    const raw = (row as Record<string, unknown>)[field];
+    if (op === '=' && String(raw ?? '') !== String(value ?? '')) return false;
+    if (op === 'is' && value == null && raw != null && raw !== '') return false;
+    if (op === 'in' && !(Array.isArray(value) && value.map(String).includes(String(raw ?? '')))) return false;
+  }
+  return true;
+}
+
+function projectResource(
+  row: (typeof sampleResources)[number],
+  fields: unknown[],
+): Record<string, unknown> {
+  if (!fields.length) return { ...row };
+  const out: Record<string, unknown> = { Id: row.Id };
+  for (const field of fields) {
+    if (typeof field === 'string') {
+      if (field in row) out[field] = (row as Record<string, unknown>)[field];
+      continue;
+    }
+    if (field && typeof field === 'object') {
+      for (const key of Object.keys(field as Record<string, unknown>)) {
+        if (key in row) out[key] = (row as Record<string, unknown>)[key];
+      }
+    }
+  }
+  if (!fields.includes('Requires')) delete out.Requires;
+  return out;
+}
+
 function installCatalogStores() {
   const appSearch = fnRecorder(async () => sampleApps);
   const moduleSearch = fnRecorder(async () => sampleModules);
-  const resourceSearch = fnRecorder(async (_condition: unknown, options?: { fields?: unknown }) => {
+  const resourceSearch = fnRecorder(async (condition: unknown, options?: { fields?: unknown }) => {
     const fields = Array.isArray(options?.fields) ? options.fields : [];
-    const wantRequires = fields.includes('Requires');
-    return sampleResources.map((row) => {
-      if (wantRequires) return row;
-      const { Requires: _requires, ...rest } = row as typeof row & { Requires?: unknown };
-      return rest;
-    });
-  });
-  const resourceBrowse = fnRecorder(async (id: string) => {
-    return sampleResources.find((row) => row.Id === id) || null;
+    return sampleResources
+      .filter((row) => resourceMatches(row, condition))
+      .map((row) => projectResource(row, fields));
   });
   const menuRouteSearch = fnRecorder(async () => sampleMenuRoutes);
   const routeActionSearch = fnRecorder(async () => sampleRouteActions);
@@ -159,7 +195,7 @@ function installCatalogStores() {
       return { fullModelName: model, Search: moduleSearch };
     }
     if (model === 'meta.MetaUiResource') {
-      return { fullModelName: model, Search: resourceSearch, Browse: resourceBrowse };
+      return { fullModelName: model, Search: resourceSearch };
     }
     if (model === 'meta.MetaUiResourceMenuRoute') {
       return { fullModelName: model, Search: menuRouteSearch };
@@ -181,7 +217,6 @@ function installCatalogStores() {
     replaceStoreFactory('meta.MetaUiResource', () => ({
       fullModelName: 'meta.MetaUiResource',
       Search: resourceSearch,
-      Browse: resourceBrowse,
     })),
     replaceStoreFactory('meta.MetaUiResourceMenuRoute', () => ({
       fullModelName: 'meta.MetaUiResourceMenuRoute',
@@ -196,7 +231,6 @@ function installCatalogStores() {
     appSearch,
     moduleSearch,
     resourceSearch,
-    resourceBrowse,
     menuRouteSearch,
     routeActionSearch,
     restore() {
@@ -212,6 +246,7 @@ async function clickNode(mounted: { q: (sel: string) => Element | null }, key: s
   expect(node).not.toBeNull();
   node!.querySelector('.choy-tree__row')!.dispatchEvent(rowClick());
   await nextTick();
+  await flushPromises();
 }
 
 async function expandNode(mounted: { q: (sel: string) => Element | null }, key: string) {
@@ -220,6 +255,7 @@ async function expandNode(mounted: { q: (sel: string) => Element | null }, key: 
   if (node!.getAttribute('aria-expanded') === 'true') return;
   node!.querySelector('.choy-tree__expand')!.dispatchEvent(rowClick());
   await nextTick();
+  await flushPromises();
 }
 
 function mountField(opts: {
@@ -261,10 +297,15 @@ test('RoleUiAccessField loads catalog root with general resources and menu tree'
     expect(stores.resourceSearch.calls.length).toBeGreaterThan(0);
     expect(stores.menuRouteSearch.calls.length).toBeGreaterThan(0);
     expect(stores.routeActionSearch.calls.length).toBeGreaterThan(0);
-    const resourceFields = (stores.resourceSearch.calls[0] as any)?.[1]?.fields || [];
-    expect(resourceFields.includes('Requires')).toBe(false);
-    expect(JSON.stringify(resourceFields)).toContain('ParentId');
-    expect(JSON.stringify(resourceFields)).toContain('UiPath');
+    const resourceCalls = stores.resourceSearch.calls as Array<[unknown, { fields?: unknown[] }]>;
+    expect(resourceCalls.every((call) => !(call?.[1]?.fields || []).includes('Requires'))).toBe(true);
+    const skeletonCall = resourceCalls.find((call) => Array.isArray(call?.[0]) && call[0].length === 0);
+    const skeletonFields = skeletonCall?.[1]?.fields || [];
+    expect(skeletonFields.includes('TitleText')).toBe(false);
+    expect(JSON.stringify(skeletonFields)).toContain('ParentId');
+    expect(JSON.stringify(skeletonFields)).toContain('UiPath');
+    const rootCall = resourceCalls.find((call) => JSON.stringify(call?.[0] || {}).includes('ParentId'));
+    expect((rootCall?.[1]?.fields || []).includes('TitleText')).toBe(true);
     expect((stores.menuRouteSearch.calls[0] as any)?.[1]?.fields).toEqual([
       { MenuUiResourceId: ['Id'] },
       { RouteUiResourceId: ['Id'] },
@@ -273,7 +314,6 @@ test('RoleUiAccessField loads catalog root with general resources and menu tree'
       { RouteUiResourceId: ['Id'] },
       { ActionUiResourceId: ['Id'] },
     ]);
-    expect(stores.resourceBrowse.calls.length).toBe(0);
     expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')?.textContent || '').toContain(
@@ -337,11 +377,9 @@ test('RoleUiAccessField selects global / application leaves without Requires', a
     expect(mounted.q('[data-node-key="global"]')?.getAttribute('aria-expanded')).toBe('true');
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')).toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pane]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-ui-access-requires]')).toBeNull();
     expect(mounted.q('[data-stub="RoleUiAccessSwitch"]')).not.toBeNull();
 
     await clickNode(mounted, 'app:app-auth');
-    expect(mounted.q('[data-testid=role-ui-access-requires]')).toBeNull();
     expect(mounted.q('[data-node-key="app:app-auth"]')?.getAttribute('aria-selected')).toBe('true');
 
     const selection = exportFieldSelection('role-ui-access-global');
@@ -355,7 +393,7 @@ test('RoleUiAccessField selects global / application leaves without Requires', a
   }
 });
 
-test('RoleUiAccessField shows menu switches and Requires without route tree leaves', async () => {
+test('RoleUiAccessField shows menu switches without route tree leaves', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const stores = installCatalogStores();
@@ -364,7 +402,7 @@ test('RoleUiAccessField shows menu switches and Requires without route tree leav
 
   const { mounted, draft } = mountField({
     pinia,
-    storeId: 'role-ui-access-requires',
+    storeId: 'role-ui-access-menu-pane',
     draft: { UiResources: [] },
   });
   try {
@@ -379,7 +417,6 @@ test('RoleUiAccessField shows menu switches and Requires without route tree leav
 
     await clickNode(mounted, 'resource:menu-users');
     await flushPromises();
-    expect(stores.resourceBrowse.calls.some((call) => call[0] === 'menu-users')).toBe(true);
     expect(mounted.q('[data-testid=role-ui-access-pane]')).not.toBeNull();
     expect(mounted.text()).toContain('Users');
     expect(mounted.text()).toContain('User List');
@@ -391,21 +428,9 @@ test('RoleUiAccessField shows menu switches and Requires without route tree leav
     expect(mounted.text()).toContain('Action · users.create');
     expect(mounted.q('[data-anchor="choy.grid"]')).not.toBeNull();
     expect(mounted.q('[data-anchor="choy.col"]')).not.toBeNull();
-    expect(mounted.q('[data-testid=role-ui-access-requires]')).not.toBeNull();
-    expect(mounted.text()).toContain('This resource does not require service calls.');
-
-    const pageRow = mounted.q('[data-testid="role-ui-access-row-resource:route-users"]') as HTMLElement | null;
-    expect(pageRow).not.toBeNull();
-    pageRow!.dispatchEvent(new Event('click', { bubbles: true }));
-    await flushPromises();
-    expect(stores.resourceBrowse.calls.some((call) => call[0] === 'route-users')).toBe(true);
-    expect(mounted.q('[data-testid=choy-collapsible-trigger]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-ui-access-requires]')).toBeNull();
+    expect(mounted.text()).not.toContain('This resource does not require service calls.');
     expect(mounted.text()).not.toContain('auth.User.Search');
-    (mounted.q('[data-testid=choy-collapsible-trigger]') as HTMLElement).dispatchEvent(
-      new Event('click', { bubbles: true }),
-    );
-    await nextTick();
-    expect(mounted.text()).toContain('auth.User.Search');
 
     const actionRow = mounted.q(
       '[data-testid="role-ui-access-row-resource:action-create"]',

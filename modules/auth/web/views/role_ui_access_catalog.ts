@@ -340,6 +340,178 @@ function paneForRoute(index: RoleUiAccessIndex, routeId: string): {
   };
 }
 
+/** Merge titled resource rows onto an existing index without dropping joins. */
+export function mergeRoleUiAccessResources(
+  index: RoleUiAccessIndex,
+  rows: RoleUiAccessResource[] | null | undefined,
+): RoleUiAccessIndex {
+  const resourcesById = new Map(index.resourcesById);
+  for (const row of rows || []) {
+    const id = refId(row?.Id);
+    if (!id) continue;
+    const prev = resourcesById.get(id);
+    resourcesById.set(id, prev ? { ...prev, ...row, Id: id } : row);
+  }
+  return { ...index, resourcesById };
+}
+
+function childMenuIdsByParent(index: RoleUiAccessIndex): Map<string, string[]> {
+  const childMenusByParent = new Map<string, string[]>();
+  for (const [id, row] of index.resourcesById) {
+    if (resourceTypeOf(row?.Type) !== 'MENU') continue;
+    const parentId = refId(row?.ParentId);
+    if (!parentId) continue;
+    const list = childMenusByParent.get(parentId) || [];
+    list.push(id);
+    childMenusByParent.set(parentId, list);
+  }
+  return childMenusByParent;
+}
+
+function rootMenuIds(index: RoleUiAccessIndex): string[] {
+  const ids: string[] = [];
+  for (const [id, row] of index.resourcesById) {
+    if (resourceTypeOf(row?.Type) !== 'MENU') continue;
+    if (refId(row?.ParentId)) continue;
+    ids.push(id);
+  }
+  return sortResourceIds(index, ids);
+}
+
+function menuHasChildMenus(index: RoleUiAccessIndex, menuId: string): boolean {
+  return (childMenuIdsByParent(index).get(menuId) || []).length > 0;
+}
+
+/** Menu id plus descendant menus and each of those menus' pane routes and actions. */
+export function resourceIdsForMenuSubtree(index: RoleUiAccessIndex, menuId: string): string[] {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  const childMenus = childMenuIdsByParent(index);
+  const stack = [String(menuId || '').trim()].filter(Boolean);
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    const pane = paneForMenu(index, id);
+    ids.push(...pane.paneRouteIds, ...pane.paneActionIds);
+    stack.push(...(childMenus.get(id) || []));
+  }
+  return uniquePreserve(ids);
+}
+
+function applicationChildren(
+  applications: RoleUiAccessApplication[],
+): RoleUiAccessNode[] {
+  return (applications || [])
+    .map((row) => ({
+      id: refId(row?.Id),
+      name: String(row?.Name ?? '').trim(),
+    }))
+    .filter((row) => row.id)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map((app) => ({
+      __id: `app:${app.id}`,
+      __label: app.name || app.id,
+      __leafKnown: true,
+      leaf: { scope: 'application' as const, applicationId: app.id },
+    }));
+}
+
+function menuNodeFromIndex(index: RoleUiAccessIndex, id: string, children?: RoleUiAccessNode[]): RoleUiAccessNode | null {
+  const row = index.resourcesById.get(id);
+  if (!row || resourceTypeOf(row.Type) !== 'MENU') return null;
+  const hasChildren = children ? children.length > 0 : menuHasChildMenus(index, id);
+  const pane = paneForMenu(index, id);
+  const node: RoleUiAccessNode = {
+    __id: `resource:${id}`,
+    __label: resourceLabel(row) || id,
+    __leafKnown: !hasChildren,
+    __icon: 'menu',
+    leaf: { scope: 'menu', resourceId: id },
+    resource: row as Record<string, any>,
+    paneRouteIds: pane.paneRouteIds,
+    paneActionIds: pane.paneActionIds,
+  };
+  if (children?.length) node.children = children;
+  return node;
+}
+
+function ungroupedRouteNode(index: RoleUiAccessIndex, routeId: string): RoleUiAccessNode {
+  const row = index.resourcesById.get(routeId);
+  const pane = paneForRoute(index, routeId);
+  return {
+    __id: `resource:${routeId}`,
+    __label: resourceLabel(row || {}) || routeId,
+    __leafKnown: true,
+    __icon: 'route',
+    leaf: { scope: 'ungrouped-route', resourceId: routeId },
+    resource: (row || { Id: routeId }) as Record<string, any>,
+    paneRouteIds: pane.paneRouteIds,
+    paneActionIds: pane.paneActionIds,
+  };
+}
+
+/**
+ * First-level UI Resource Access tree: general resources, titled root menus, and an
+ * ungrouped-route folder. Child menus and leftover route titles stay unloaded.
+ */
+export function buildRoleUiAccessLazyCatalog(
+  applications: RoleUiAccessApplication[],
+  index: RoleUiAccessIndex,
+  labels: RoleUiAccessCatalogLabels,
+): RoleUiAccessNode[] {
+  const appChildren = applicationChildren(applications);
+  const children: RoleUiAccessNode[] = [
+    {
+      __id: 'global',
+      __label: labels.global,
+      __leafKnown: appChildren.length === 0,
+      leaf: { scope: 'global' },
+      children: appChildren.length ? appChildren : undefined,
+    },
+  ];
+
+  for (const id of rootMenuIds(index)) {
+    const node = menuNodeFromIndex(index, id);
+    if (node) children.push(node);
+  }
+
+  if (ungroupedRoutes(index).length) {
+    children.push({
+      __id: 'ungrouped-routes',
+      __label: labels.ungroupedRoutes,
+      __leafKnown: false,
+      __icon: 'folder',
+    });
+  }
+
+  return [
+    {
+      __id: 'catalog',
+      __label: labels.catalog,
+      __leafKnown: false,
+      children,
+    },
+  ];
+}
+
+/** Direct child MENU nodes for a parent; grandchild menus stay unloaded. */
+export function buildRoleUiAccessMenuChildren(
+  index: RoleUiAccessIndex,
+  parentId: string,
+): RoleUiAccessNode[] {
+  const childIds = sortResourceIds(index, childMenuIdsByParent(index).get(String(parentId || '').trim()) || []);
+  return childIds
+    .map((id) => menuNodeFromIndex(index, id))
+    .filter((node): node is RoleUiAccessNode => node != null);
+}
+
+/** Ungrouped ROUTE leaves after their titles have been merged into the index. */
+export function buildRoleUiAccessUngroupedChildren(index: RoleUiAccessIndex): RoleUiAccessNode[] {
+  return ungroupedRoutes(index).map((routeId) => ungroupedRouteNode(index, routeId));
+}
+
 /**
  * Build one UI Resource Access root: general resources (global grant + apps), MENU ParentId
  * forest, then ungrouped routes that no menu claims.
@@ -606,9 +778,28 @@ function countRowsForResourceIds(
 export function countRoleUiAccessForNode(
   node: RoleUiAccessNode | null | undefined,
   rows: Array<Record<string, any>> | null | undefined,
+  index?: RoleUiAccessIndex,
 ): number {
   if (!node) return 0;
   const leaf = parseRoleUiAccessLeaf(node);
+  if (index && leaf?.scope === 'menu') {
+    return countRowsForResourceIds(rows, resourceIdsForMenuSubtree(index, leaf.resourceId));
+  }
+  if (index && leaf?.scope === 'ungrouped-route') {
+    const pane = paneForRoute(index, leaf.resourceId);
+    return countRowsForResourceIds(rows, [leaf.resourceId, ...pane.paneActionIds]);
+  }
+  if (index && node.__id === 'ungrouped-routes') {
+    let total = 0;
+    for (const routeId of ungroupedRoutes(index)) {
+      total += countRoleUiAccessForNode(
+        { __id: `resource:${routeId}`, __label: '', __leafKnown: true, leaf: { scope: 'ungrouped-route', resourceId: routeId } },
+        rows,
+        index,
+      );
+    }
+    return total;
+  }
   let total = 0;
   if (leaf?.scope === 'global' || leaf?.scope === 'application') {
     total += (rows || []).filter((row) => matchesRoleUiAccessRow(row, leaf)).length;
@@ -617,7 +808,7 @@ export function countRoleUiAccessForNode(
     total += countRowsForResourceIds(rows, ids);
   }
   for (const child of node.children || []) {
-    total += countRoleUiAccessForNode(child, rows);
+    total += countRoleUiAccessForNode(child, rows, index);
   }
   return total;
 }

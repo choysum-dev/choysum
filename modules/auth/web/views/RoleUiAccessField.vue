@@ -24,6 +24,8 @@ SPDX-License-Identifier: Apache-2.0
           :is-selectable="isCatalogNodeSelectable"
           :default-expanded-keys="catalogRootKeys"
           expand-on-click-node
+          lazy
+          :load="loadTreeChildren"
           v-model:selected-key="selectedKey"
           @select="onSelect"
         >
@@ -57,6 +59,14 @@ SPDX-License-Identifier: Apache-2.0
           data-testid="role-ui-access-pick-leaf"
         >
           {{ _t('Select General resources, an application, or a menu to edit its switches, routes, and actions.') }}
+        </p>
+
+        <p
+          v-else-if="paneLoading"
+          class="mb-2 text-sm leading-relaxed text-foreground/70"
+          data-testid="role-ui-access-pane-loading"
+        >
+          {{ _t('Loading…') }}
         </p>
 
         <div
@@ -121,48 +131,6 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyGrid>
           </ChoySection>
         </div>
-
-        <div
-          v-if="inspectedResource"
-          class="mt-3 shrink-0 rounded-md border border-border bg-background px-3 py-2.5"
-          data-testid="role-ui-access-requires"
-        >
-          <p
-            v-if="requiresLoading"
-            class="m-0 text-[13px] text-foreground/70"
-          >
-            {{ _t('Loading…') }}
-          </p>
-          <p
-            v-else-if="!inspectedRequires.length"
-            class="m-0 text-[13px] text-foreground/70"
-          >
-            {{ _t('This resource does not require service calls.') }}
-          </p>
-          <ChoyCollapsible
-            v-else
-            v-model:open="requiresOpen"
-            :title="_t('This resource needs these service calls')"
-            :force-mount="false"
-          >
-            <template #trigger>
-              {{ _t('This resource needs these service calls') }}
-              <span class="ms-2 font-medium text-foreground">{{ inspectedLabel }}</span>
-            </template>
-            <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-              {{
-                _t(
-                  'Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing.',
-                )
-              }}
-            </p>
-            <ul class="m-0 list-disc ps-[18px] text-[13px] leading-relaxed">
-              <li v-for="req in inspectedRequires" :key="req">
-                <code>{{ req }}</code>
-              </li>
-            </ul>
-          </ChoyCollapsible>
-        </div>
       </div>
     </ChoyTreeLayout>
   </div>
@@ -191,23 +159,27 @@ import { GitBranch, Menu } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { createModelStore } from '@/web/web/stores/registry';
-import { ChoyCol, ChoyCollapsible, ChoyGrid, ChoySection, ChoyTree, ChoyTreeLayout } from '@/web';
+import { ChoyCol, ChoyGrid, ChoySection, ChoyTree, ChoyTreeLayout } from '@/web';
+import type { ChoyTreeLoadFn, ChoyTreeNodeProxy } from '@/web/web/components/layout/ChoyTree.vue';
 import { useField } from '@/web/web/composables/useField';
 import { createTranslate, translateTerm } from '@/web/web/i18n';
 import { useI18n } from 'vue-i18n';
 import type { TermReference } from '@/core/service/i18n';
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import type { TreeNavWidthNode } from '@/web/web/components/layout/choyTreeLayoutWidth';
-import { getInspectedUiResourceRequires } from './role_ui_requires_explain';
 import RoleUiAccessSwitch from './RoleUiAccessSwitch.vue';
 import {
   applicationProductLabel,
   applyRoleUiAccessSwitch,
-  buildRoleUiAccessCatalog,
+  buildRoleUiAccessLazyCatalog,
+  buildRoleUiAccessMenuChildren,
+  buildRoleUiAccessUngroupedChildren,
   defaultRoleUiAccessRecord,
   findRoleUiAccessRow,
   buildRoleUiAccessIndex,
   countRoleUiAccessForNode,
+  mergeRoleUiAccessResources,
+  ungroupedRoutes,
   isRoleUiAccessDenied,
   isRoleUiAccessSwitchOn,
   normalizeRoleUiAccessPath,
@@ -259,12 +231,10 @@ const catalogLoading = ref(false);
 const selectedKey = ref<string | null>(null);
 const selectedNode = ref<RoleUiAccessNode | null>(null);
 const inspectedKey = ref<string | null>(null);
-const inspectedResourceId = ref<string | null>(null);
-const requiresById = ref<Record<string, unknown>>({});
-const requiresLoading = ref(false);
-const requiresOpen = ref(false);
 const applicationLabels = ref<Record<string, string>>({});
-let requiresSeq = 0;
+const paneLoading = ref(false);
+const titledResourceIds = new Set<string>();
+let paneSeq = 0;
 const mainEl = ref<HTMLElement | null>(null);
 
 const activeLeaf = computed(() => parseRoleUiAccessLeaf(selectedNode.value));
@@ -469,22 +439,6 @@ function paneColSpan(section: PaneSection): number | { base: number; md: number;
   return section.items.length > 1 ? { base: 12, md: 6, lg: 4 } : 12;
 }
 
-const inspectedResource = computed(() => {
-  const id = inspectedResourceId.value;
-  if (!id) return null;
-  const raw = resourceRow(id) as Record<string, any> | undefined;
-  const requires = Object.prototype.hasOwnProperty.call(requiresById.value, id)
-    ? requiresById.value[id]
-    : raw?.Requires;
-  return { ...(raw || { Id: id }), Requires: requires ?? null };
-});
-
-const inspectedLabel = computed(() => {
-  const id = inspectedResourceId.value;
-  return id ? resourceTitle(id) : '';
-});
-const inspectedRequires = computed(() => getInspectedUiResourceRequires(inspectedResource.value));
-
 function unregisterScopeCompanions(storeId: string): void {
   for (const path of SCOPE_COMPANION_PATHS) {
     unregisterFieldPath(storeId, path);
@@ -519,7 +473,7 @@ function catalogLabels() {
   };
 }
 
-/** Tree labels and ParentId forest; Requires is fetched when a pane row is inspected. */
+/** Tree labels and ParentId forest; Requires stays off the catalog Search. */
 const RESOURCE_FIELDS = [
   'Id',
   'Name',
@@ -532,6 +486,21 @@ const RESOURCE_FIELDS = [
   'UiPath',
 ] as const;
 
+/** Count skeleton: every resource id and grouping field, without Title / TitleText. */
+const RESOURCE_SKELETON_FIELDS = [
+  'Id',
+  'Name',
+  'Type',
+  { ParentId: ['Id'] },
+  { MetaApplicationId: ['Id'] },
+  'Sequence',
+  'UiPath',
+] as const;
+
+const APP_LIMIT = 5000;
+const RESOURCE_LIMIT = 10000;
+const JOIN_LIMIT = 20000;
+
 /** Join tables only need endpoint ids; shorthand ManyToOne would expand related scalars. */
 const MENU_ROUTE_FIELDS = [
   { MenuUiResourceId: ['Id'] },
@@ -542,38 +511,87 @@ const ROUTE_ACTION_FIELDS = [
   { ActionUiResourceId: ['Id'] },
 ] as const;
 
+function asRows(value: unknown): any[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** A Search that returns the limit may have truncated the catalog. */
+function assertCompleteSearch(rows: unknown[], limit: number, label: string): void {
+  if (rows.length >= limit) {
+    throw new Error(`${label} Search reached limit ${limit}`);
+  }
+}
+
+function rememberTitledResources(rows: RoleUiAccessResource[]): void {
+  for (const row of rows) {
+    const id = refId(row?.Id);
+    if (id) titledResourceIds.add(id);
+  }
+}
+
+function paneTitleIds(node: RoleUiAccessNode | null): string[] {
+  const leaf = parseRoleUiAccessLeaf(node);
+  if (!leaf || (leaf.scope !== 'menu' && leaf.scope !== 'ungrouped-route')) return [];
+  return [leaf.resourceId, ...(node?.paneRouteIds || []), ...(node?.paneActionIds || [])].filter(
+    (id, index, all) => !!id && all.indexOf(id) === index,
+  );
+}
+
+async function searchResources(condition: unknown, fields: readonly unknown[], limit: number): Promise<any[]> {
+  const uiStore = createModelStore('meta.MetaUiResource');
+  const rows = asRows(await uiStore.Search(condition as any, { fields: [...fields], limit } as any));
+  assertCompleteSearch(rows, limit, 'MetaUiResource');
+  return rows;
+}
+
 async function loadCatalog(): Promise<void> {
   catalogLoading.value = true;
+  titledResourceIds.clear();
   try {
     const appStore = createModelStore('meta.MetaApplication');
     const moduleStore = createModelStore('meta.MetaModule');
-    const uiStore = createModelStore('meta.MetaUiResource');
     const menuRouteStore = createModelStore('meta.MetaUiResourceMenuRoute');
     const routeActionStore = createModelStore('meta.MetaUiResourceRouteAction');
-    const [apps, modules, resources, menuRoutes, routeActions] = await Promise.all([
-      appStore.Search([], { fields: ['Id', 'Name'], limit: 5000 } as any),
-      moduleStore.Search([], { fields: ['Name', 'Category'], limit: 5000 } as any),
-      uiStore.Search([], { fields: [...RESOURCE_FIELDS], limit: 10000 } as any),
+    const [apps, modules, rootMenus, skeleton, menuRoutes, routeActions] = await Promise.all([
+      appStore.Search([], { fields: ['Id', 'Name'], limit: APP_LIMIT } as any),
+      moduleStore.Search([], { fields: ['Name', 'Category'], limit: APP_LIMIT } as any),
+      searchResources(
+        { And: [['Type', '=', 'MENU'], ['ParentId', 'is', null]] },
+        RESOURCE_FIELDS,
+        RESOURCE_LIMIT,
+      ),
+      searchResources([], RESOURCE_SKELETON_FIELDS, RESOURCE_LIMIT),
       menuRouteStore.Search([], {
         fields: [...MENU_ROUTE_FIELDS],
-        limit: 20000,
+        limit: JOIN_LIMIT,
       } as any),
       routeActionStore.Search([], {
         fields: [...ROUTE_ACTION_FIELDS],
-        limit: 20000,
+        limit: JOIN_LIMIT,
       } as any),
     ]);
-    const resourceRows = Array.isArray(resources) ? resources : [];
-    const moduleRows = (Array.isArray(modules) ? modules : []) as RoleUiAccessModule[];
-    const menuRouteRows = Array.isArray(menuRoutes) ? menuRoutes : [];
-    const routeActionRows = Array.isArray(routeActions) ? routeActions : [];
-    const appRows = (Array.isArray(apps) ? apps : []) as RoleUiAccessApplication[];
+    const appRows = asRows(apps) as RoleUiAccessApplication[];
+    const moduleRows = asRows(modules) as RoleUiAccessModule[];
+    const rootRows = asRows(rootMenus) as RoleUiAccessResource[];
+    const skeletonRows = asRows(skeleton) as RoleUiAccessResource[];
+    const menuRouteRows = asRows(menuRoutes);
+    const routeActionRows = asRows(routeActions);
+    assertCompleteSearch(appRows, APP_LIMIT, 'MetaApplication');
+    assertCompleteSearch(moduleRows, APP_LIMIT, 'MetaModule');
+    assertCompleteSearch(menuRouteRows, JOIN_LIMIT, 'MetaUiResourceMenuRoute');
+    assertCompleteSearch(routeActionRows, JOIN_LIMIT, 'MetaUiResourceRouteAction');
+    rememberTitledResources(rootRows);
+    const index = mergeRoleUiAccessResources(
+      buildRoleUiAccessIndex(skeletonRows, menuRouteRows, routeActionRows),
+      rootRows,
+    );
     const labelsByApp: Record<string, string> = {};
+    const titledRows = [...index.resourcesById.values()];
     for (const app of appRows) {
       const name = String(app?.Name ?? '').trim();
       if (!name) continue;
-      const fallback = applicationProductLabel(name, moduleRows, resourceRows);
-      const root = resourceRows.find(
+      const fallback = applicationProductLabel(name, moduleRows, titledRows);
+      const root = titledRows.find(
         (row) =>
           String(row?.Name ?? '').trim() === `${name}.menu.root` &&
           String(row?.Type ?? '')
@@ -583,21 +601,70 @@ async function loadCatalog(): Promise<void> {
       labelsByApp[name] = (root ? displayResourceTitle(root, fallback) : fallback) || name;
     }
     applicationLabels.value = labelsByApp;
-    catalogIndex.value = buildRoleUiAccessIndex(resourceRows, menuRouteRows, routeActionRows);
-    catalog.value = buildRoleUiAccessCatalog(
-      appRows,
-      resourceRows,
-      menuRouteRows,
-      routeActionRows,
-      catalogLabels(),
-    );
+    catalogIndex.value = index;
+    catalog.value = buildRoleUiAccessLazyCatalog(appRows, index, catalogLabels());
   } catch (e) {
     console.warn('[RoleUiAccessField] catalog load failed', e);
     applicationLabels.value = {};
     catalogIndex.value = buildRoleUiAccessIndex([], [], []);
-    catalog.value = buildRoleUiAccessCatalog([], [], [], [], catalogLabels());
+    catalog.value = buildRoleUiAccessLazyCatalog([], catalogIndex.value, catalogLabels());
   } finally {
     catalogLoading.value = false;
+  }
+}
+
+/** Load child menus or ungrouped route titles the first time a folder expands. */
+const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve) => {
+  const data = node?.data as RoleUiAccessNode | undefined;
+  try {
+    if (data?.__id === 'ungrouped-routes') {
+      const ids = ungroupedRoutes(catalogIndex.value);
+      if (ids.length) {
+        const rows = await searchResources(['Id', 'in', ids], RESOURCE_FIELDS, RESOURCE_LIMIT);
+        rememberTitledResources(rows);
+        catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+      }
+      resolve(buildRoleUiAccessUngroupedChildren(catalogIndex.value));
+      return;
+    }
+    const leaf = parseRoleUiAccessLeaf(data);
+    if (leaf?.scope === 'menu') {
+      const rows = await searchResources(
+        { And: [['Type', '=', 'MENU'], ['ParentId', '=', leaf.resourceId]] },
+        RESOURCE_FIELDS,
+        RESOURCE_LIMIT,
+      );
+      rememberTitledResources(rows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+      resolve(buildRoleUiAccessMenuChildren(catalogIndex.value, leaf.resourceId));
+      return;
+    }
+    resolve([]);
+  } catch (e) {
+    console.warn('[RoleUiAccessField] tree children load failed', e);
+    resolve([]);
+  }
+};
+
+/** Fetch titles for the selected menu/route pane; tree labels already loaded stay cached. */
+async function ensurePaneTitles(node: RoleUiAccessNode | null): Promise<void> {
+  const ids = paneTitleIds(node).filter((id) => !titledResourceIds.has(id));
+  const seq = ++paneSeq;
+  if (!ids.length) {
+    paneLoading.value = false;
+    return;
+  }
+  paneLoading.value = true;
+  try {
+    const rows = await searchResources(['Id', 'in', ids], RESOURCE_FIELDS, RESOURCE_LIMIT);
+    if (seq !== paneSeq) return;
+    rememberTitledResources(rows);
+    catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+  } catch (e) {
+    if (seq !== paneSeq) return;
+    console.warn('[RoleUiAccessField] pane title load failed', e);
+  } finally {
+    if (seq === paneSeq) paneLoading.value = false;
   }
 }
 
@@ -610,27 +677,17 @@ function onSelect(node: RoleUiAccessNode | null): void {
   selectedNode.value = node;
   const leaf = parseRoleUiAccessLeaf(node);
   inspectedKey.value = null;
-  inspectedResourceId.value = null;
-  requiresLoading.value = false;
-  requiresOpen.value = false;
   if (leaf?.scope === 'menu' || leaf?.scope === 'ungrouped-route') {
     inspectedKey.value = `resource:${leaf.resourceId}`;
-    inspectedResourceId.value = leaf.resourceId;
-    void loadRequiresForResource(leaf.resourceId);
+    void ensurePaneTitles(node);
+    return;
   }
+  paneSeq += 1;
+  paneLoading.value = false;
 }
 
 function inspectPaneItem(item: PaneItem): void {
   inspectedKey.value = item.key;
-  if (!item.resourceId) {
-    inspectedResourceId.value = null;
-    requiresLoading.value = false;
-    requiresOpen.value = false;
-    return;
-  }
-  inspectedResourceId.value = item.resourceId;
-  requiresOpen.value = false;
-  void loadRequiresForResource(item.resourceId);
 }
 
 function setPaneItem(item: PaneItem, on: boolean): void {
@@ -650,39 +707,17 @@ function setPaneItem(item: PaneItem, on: boolean): void {
   if (index >= 0) uiResourcesArray.removeItemAt(index);
 }
 
-/** Fetch Requires for a resource; catalog Search omits that JSON. */
-async function loadRequiresForResource(resourceId: string): Promise<void> {
-  const id = String(resourceId || '').trim();
-  if (!id) {
-    requiresLoading.value = false;
-    return;
-  }
-  if (Object.prototype.hasOwnProperty.call(requiresById.value, id)) {
-    requiresLoading.value = false;
-    return;
-  }
-  const seq = ++requiresSeq;
-  requiresLoading.value = true;
-  try {
-    const uiStore = createModelStore('meta.MetaUiResource');
-    const row = (await uiStore.Browse(id, ['Id', 'Requires'] as any)) as Record<string, any> | null;
-    if (seq !== requiresSeq) return;
-    requiresById.value = { ...requiresById.value, [id]: row?.Requires ?? null };
-  } catch (e) {
-    if (seq !== requiresSeq) return;
-    console.warn('[RoleUiAccessField] Requires load failed', e);
-    requiresById.value = { ...requiresById.value, [id]: null };
-  } finally {
-    if (seq === requiresSeq) requiresLoading.value = false;
-  }
-}
-
 function grantCountForNode(node: unknown): number {
-  return countRoleUiAccessForNode(node as RoleUiAccessNode, uiResourceRows.value);
+  return countRoleUiAccessForNode(node as RoleUiAccessNode, uiResourceRows.value, catalogIndex.value);
 }
 
 function nodeLabel(node: RoleUiAccessNode | null | undefined): string {
   if (!node) return '';
+  const leaf = parseRoleUiAccessLeaf(node);
+  if (leaf?.scope === 'menu' || leaf?.scope === 'ungrouped-route') {
+    const raw = resourceRow(leaf.resourceId) as Record<string, any> | undefined;
+    if (raw) return displayResourceTitle(raw, String(node.__label || ''));
+  }
   const raw = node.resource;
   if (raw) return displayResourceTitle(raw, String(node.__label || ''));
   return String(node.__label || '');
@@ -699,7 +734,7 @@ function iconForNode(node: RoleUiAccessNode | null | undefined) {
   }
 }
 
-/** Full catalog for nav auto-width so expand/collapse does not resize the pane. */
+/** Loaded tree labels for nav auto-width; lazy titles can widen the pane after expand. */
 function toTreeWidthNodes(nodes: RoleUiAccessNode[] | undefined): TreeNavWidthNode[] {
   return (nodes || []).map((node) => {
     const count = grantCountForNode(node);

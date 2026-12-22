@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  buildApplicationNameIndex,
+  buildModelApplicationIndex,
+  buildRoleDataRulesAppChildren,
   buildRoleDataRulesCatalog,
+  buildRoleDataRulesLazyCatalog,
   buildServiceModelIndex,
   countRoleDataRulesForNode,
   methodAccessServiceIds,
@@ -188,6 +192,37 @@ test('countRoleDataRulesForNode sums descendant leaves using live collections', 
   expect(countRoleDataRulesForNode(auth, collections, context)).toBe(3);
   const user = auth?.children?.find((n) => n.__id === 'model:model-user');
   expect(countRoleDataRulesForNode(user?.children?.[2], collections, context)).toBe(1);
+});
+
+test('buildRoleDataRulesLazyCatalog leaves application models unloaded and counts from maps', () => {
+  const apps = [{ Id: 'app-auth', Name: 'auth' }];
+  const models = [
+    { Id: 'model-user', Name: 'User', Application: 'auth', Abstract: false },
+    { Id: 'model-abs', Name: 'SkipMe', Application: 'auth', Abstract: true },
+  ];
+  const tree = buildRoleDataRulesLazyCatalog(apps, models, labels);
+  const auth = tree[0]?.children?.find((n) => n.__id === 'app:app-auth');
+  expect(auth?.children).toBeUndefined();
+  expect(auth?.__leafKnown).toBe(false);
+  expect(buildRoleDataRulesAppChildren('app-auth', models, labels).some((n) => n.__id === 'model:model-user')).toBe(
+    true,
+  );
+  expect(buildRoleDataRulesAppChildren('app-auth', models, labels).some((n) => n.__id === 'model:model-abs')).toBe(
+    false,
+  );
+
+  const context = {
+    serviceModelById: buildServiceModelIndex([{ Id: 'svc-browse', ModelId: 'model-user' }]),
+    modelApplicationById: buildModelApplicationIndex(models),
+    applicationNameById: buildApplicationNameIndex(apps),
+  };
+  const collections = {
+    record: [{ MetaApplicationId: null, MetaModelId: null }, { MetaModelId: 'model-user' }],
+    field: [{ MetaApplicationId: 'app-auth', MetaModelId: null }],
+    method: [{ MetaServiceId: null }, { MetaServiceId: 'svc-browse' }],
+  };
+  expect(countRoleDataRulesForNode(tree[0], collections, context)).toBe(5);
+  expect(countRoleDataRulesForNode(auth, collections, context)).toBe(3);
 });
 
 test('exclusiveMethodAccessScope clears Application and Model once a service is set', () => {

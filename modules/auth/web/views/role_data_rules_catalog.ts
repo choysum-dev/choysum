@@ -19,14 +19,6 @@ export type RoleDataRulesLeaf = {
   modelId: string;
 };
 
-export type RoleDataRulesNode = {
-  __id: string;
-  __label: string;
-  __leafKnown: boolean;
-  children?: RoleDataRulesNode[];
-  leaf?: RoleDataRulesLeaf;
-};
-
 export type RoleDataRulesCatalogLabels = {
   catalog: string;
   unassigned: string;
@@ -59,6 +51,20 @@ export type RoleDataRulesService = {
 /** Service id → owning model id, used to place service-scoped method rows. */
 export type RoleDataRulesMatchContext = {
   serviceModelById?: ReadonlyMap<string, string> | Record<string, string>;
+  /** Model id → MetaModel.Application name; required to count unloaded app/model groups. */
+  modelApplicationById?: ReadonlyMap<string, string>;
+  /** MetaApplication.Id → Name, matching MetaModel.Application. */
+  applicationNameById?: ReadonlyMap<string, string>;
+};
+
+export type RoleDataRulesNode = {
+  __id: string;
+  __label: string;
+  __leafKnown: boolean;
+  children?: RoleDataRulesNode[];
+  leaf?: RoleDataRulesLeaf;
+  /** Application name used by lazy expand Search; MetaModel.Application stores this string. */
+  __applicationName?: string;
 };
 
 export type RoleDataRulesCollections = {
@@ -103,6 +109,129 @@ function kindLeaves(
     __leafKnown: true,
     leaf: { kind, scope, applicationId, modelId },
   }));
+}
+
+function listedApplications(
+  applications: RoleDataRulesApplication[],
+): Array<{ id: string; name: string }> {
+  return (applications || [])
+    .map((row) => ({
+      id: refId(row?.Id),
+      name: String(row?.Name ?? '').trim(),
+    }))
+    .filter((row) => row.id)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+function concreteModels(models: RoleDataRulesModel[]): RoleDataRulesModel[] {
+  return (models || []).filter((row) => row?.Abstract !== true && refId(row?.Id));
+}
+
+/** Model id → Application name for non-abstract models. */
+export function buildModelApplicationIndex(
+  models: RoleDataRulesModel[] | null | undefined,
+): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const row of concreteModels(models || [])) {
+    index.set(refId(row.Id), String(row.Application ?? '').trim());
+  }
+  return index;
+}
+
+/** Application id → Name, used to match MetaModel.Application during counts. */
+export function buildApplicationNameIndex(
+  applications: RoleDataRulesApplication[] | null | undefined,
+): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const app of listedApplications(applications || [])) {
+    if (app.name) index.set(app.id, app.name);
+  }
+  return index;
+}
+
+function modelNodesForApp(
+  applicationId: string,
+  models: Array<{ id: string; name: string }>,
+  labels: RoleDataRulesCatalogLabels,
+): RoleDataRulesNode[] {
+  return [...models]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map((model) => ({
+      __id: `model:${model.id}`,
+      __label: model.name,
+      __leafKnown: false,
+      children: kindLeaves('model', applicationId, model.id, labels, `model:${model.id}`),
+    }));
+}
+
+/**
+ * First-level Data Rules tree: global kind leaves, application stubs, and an
+ * Unassigned stub when any concrete model has no matching application name.
+ */
+export function buildRoleDataRulesLazyCatalog(
+  applications: RoleDataRulesApplication[],
+  models: RoleDataRulesModel[],
+  labels: RoleDataRulesCatalogLabels,
+): RoleDataRulesNode[] {
+  const apps = listedApplications(applications);
+  const appNames = new Set(apps.map((app) => app.name).filter(Boolean));
+  const children: RoleDataRulesNode[] = [...kindLeaves('global', '', '', labels, 'global')];
+  for (const app of apps) {
+    children.push({
+      __id: `app:${app.id}`,
+      __label: app.name || app.id,
+      __leafKnown: false,
+      __applicationName: app.name,
+    });
+  }
+  const hasUnassigned = concreteModels(models).some((row) => {
+    const appName = String(row.Application ?? '').trim();
+    return !appName || !appNames.has(appName);
+  });
+  if (hasUnassigned) {
+    children.push({
+      __id: 'unassigned',
+      __label: labels.unassigned,
+      __leafKnown: false,
+    });
+  }
+  return [
+    {
+      __id: 'catalog',
+      __label: labels.catalog,
+      __leafKnown: false,
+      children,
+    },
+  ];
+}
+
+/** Application kind leaves plus named model groups; model kind leaves stay local. */
+export function buildRoleDataRulesAppChildren(
+  applicationId: string,
+  models: RoleDataRulesModel[],
+  labels: RoleDataRulesCatalogLabels,
+): RoleDataRulesNode[] {
+  const appId = String(applicationId || '').trim();
+  const named = concreteModels(models).map((row) => ({
+    id: refId(row.Id),
+    name: String(row.Name ?? '').trim() || refId(row.Id),
+  }));
+  return [
+    ...kindLeaves('application', appId, '', labels, `app:${appId}`),
+    ...modelNodesForApp(appId, named, labels),
+  ];
+}
+
+/** Unassigned model groups after their names have been loaded. */
+export function buildRoleDataRulesUnassignedChildren(
+  models: RoleDataRulesModel[],
+  labels: RoleDataRulesCatalogLabels,
+): RoleDataRulesNode[] {
+  const named = concreteModels(models).map((row) => ({
+    id: refId(row.Id),
+    name: String(row.Name ?? '').trim() || refId(row.Id),
+  }));
+  return modelNodesForApp('', named, labels);
 }
 
 /**
@@ -289,6 +418,59 @@ function rowsForKind(
   return collections.method || [];
 }
 
+function countLeafRows(
+  leaf: RoleDataRulesLeaf,
+  collections: RoleDataRulesCollections,
+  context?: RoleDataRulesMatchContext,
+): number {
+  return rowsForKind(collections, leaf.kind).filter((row) =>
+    matchesRoleDataRuleRow(row, leaf, context),
+  ).length;
+}
+
+function countKindLeaves(
+  scope: RoleDataRulesScope,
+  applicationId: string,
+  modelId: string,
+  collections: RoleDataRulesCollections,
+  context?: RoleDataRulesMatchContext,
+): number {
+  const kinds: RoleDataRuleKind[] = ['record', 'field', 'method'];
+  let total = 0;
+  for (const kind of kinds) {
+    total += countLeafRows({ kind, scope, applicationId, modelId }, collections, context);
+  }
+  return total;
+}
+
+function modelIdsForApplication(
+  applicationName: string,
+  context?: RoleDataRulesMatchContext,
+): string[] {
+  const want = String(applicationName || '').trim();
+  const ids: string[] = [];
+  for (const [modelId, appName] of context?.modelApplicationById || []) {
+    if (String(appName || '').trim() === want) ids.push(modelId);
+  }
+  return ids;
+}
+
+function unassignedModelIds(context?: RoleDataRulesMatchContext): string[] {
+  const known = new Set(
+    [...(context?.applicationNameById?.values() || [])].map((name) => String(name || '').trim()).filter(Boolean),
+  );
+  const ids: string[] = [];
+  for (const [modelId, appName] of context?.modelApplicationById || []) {
+    const name = String(appName || '').trim();
+    if (!name || !known.has(name)) ids.push(modelId);
+  }
+  return ids;
+}
+
+function canCountFromMaps(context?: RoleDataRulesMatchContext): boolean {
+  return !!context?.modelApplicationById;
+}
+
 /** Count matching rule rows for a catalog leaf, or the descendant sum for a group. */
 export function countRoleDataRulesForNode(
   node: RoleDataRulesNode | null | undefined,
@@ -297,11 +479,32 @@ export function countRoleDataRulesForNode(
 ): number {
   if (!node) return 0;
   const leaf = parseRoleDataRulesLeaf(node);
-  if (leaf) {
-    return rowsForKind(collections, leaf.kind).filter((row) =>
-      matchesRoleDataRuleRow(row, leaf, context),
-    ).length;
+  if (leaf) return countLeafRows(leaf, collections, context);
+
+  if (canCountFromMaps(context)) {
+    if (node.__id.startsWith('model:')) {
+      return countKindLeaves('model', '', node.__id.slice('model:'.length), collections, context);
+    }
+    if (node.__id.startsWith('app:')) {
+      const applicationId = node.__id.slice('app:'.length);
+      const applicationName =
+        String(node.__applicationName || '').trim() ||
+        String(context?.applicationNameById?.get(applicationId) || '').trim();
+      let total = countKindLeaves('application', applicationId, '', collections, context);
+      for (const modelId of modelIdsForApplication(applicationName, context)) {
+        total += countKindLeaves('model', applicationId, modelId, collections, context);
+      }
+      return total;
+    }
+    if (node.__id === 'unassigned') {
+      let total = 0;
+      for (const modelId of unassignedModelIds(context)) {
+        total += countKindLeaves('model', '', modelId, collections, context);
+      }
+      return total;
+    }
   }
+
   let total = 0;
   for (const child of node.children || []) {
     total += countRoleDataRulesForNode(child, collections, context);

@@ -6,7 +6,11 @@ import {
   applyRoleUiAccessSwitch,
   buildRoleUiAccessCatalog,
   buildRoleUiAccessIndex,
+  buildRoleUiAccessLazyCatalog,
+  buildRoleUiAccessMenuChildren,
+  buildRoleUiAccessUngroupedChildren,
   countRoleUiAccessForNode,
+  mergeRoleUiAccessResources,
   defaultRoleUiAccessRecord,
   isRoleUiAccessDenied,
   isRoleUiAccessSwitchOn,
@@ -379,6 +383,32 @@ test('countRoleUiAccessForNode rolls pane routes/actions and descendant menus', 
   expect(countRoleUiAccessForNode(access, [])).toBe(0);
   const users = access?.children?.find((n) => n.__id === 'resource:menu-users');
   expect(countRoleUiAccessForNode(users, rows)).toBe(2);
+});
+
+test('buildRoleUiAccessLazyCatalog keeps root menus unloaded and counts from the index', () => {
+  const index = sampleIndex();
+  const tree = buildRoleUiAccessLazyCatalog([{ Id: 'app-auth', Name: 'auth' }], index, labels);
+  const access = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  expect(access?.children).toBeUndefined();
+  expect(access?.__leafKnown).toBe(false);
+  expect(tree[0]?.children?.find((n) => n.__id === 'ungrouped-routes')?.children).toBeUndefined();
+  expect(buildRoleUiAccessMenuChildren(index, 'menu-access').map((n) => n.__id)).toEqual([
+    'resource:menu-users',
+    'resource:menu-roles',
+  ]);
+  expect(buildRoleUiAccessUngroupedChildren(index).map((n) => n.__id)).toEqual(['resource:route-login']);
+
+  const rows = [
+    { Id: 'g1', MetaApplicationId: null, MetaUiResourceId: null },
+    { Id: 'a1', MetaApplicationId: 'app-auth', MetaUiResourceId: null },
+    { Id: 'r1', MetaApplicationId: null, MetaUiResourceId: 'route-users' },
+    { Id: 'r2', MetaApplicationId: null, MetaUiResourceId: 'action-create' },
+  ];
+  expect(countRoleUiAccessForNode(tree[0], rows, index)).toBe(4);
+  expect(countRoleUiAccessForNode(access, rows, index)).toBe(2);
+  const merged = mergeRoleUiAccessResources(index, [{ Id: 'menu-users', Title: 'Users', Type: 'MENU' }]);
+  expect(merged.resourcesById.get('menu-users')?.Title).toBe('Users');
+  expect(merged.resourcesById.get('menu-users')?.ParentId).toBe('menu-access');
 });
 
 test('applyRoleUiAccessSwitch upserts Allow and deletes the scope row', () => {

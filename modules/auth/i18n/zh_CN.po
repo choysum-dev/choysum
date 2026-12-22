@@ -2511,17 +2511,17 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleDataRulesField.vue:117
+#: web/views/RoleDataRulesField.vue:128
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr "全部字段"
 
-#: web/views/RoleDataRulesField.vue:123
+#: web/views/RoleDataRulesField.vue:134
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr "全部方法"
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:166
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data Rules"
 msgstr "数据规则"
@@ -2531,27 +2531,27 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr "数据规则目录"
 
-#: web/views/RoleDataRulesField.vue:158
+#: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:161
+#: web/views/RoleDataRulesField.vue:172
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr "字段规则（全局）"
 
-#: web/views/RoleDataRulesField.vue:118 web/views/RoleDataRulesField.vue:124
+#: web/views/RoleDataRulesField.vue:129 web/views/RoleDataRulesField.vue:135
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:159
+#: web/views/RoleDataRulesField.vue:170
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: web/views/RoleDataRulesField.vue:162
+#: web/views/RoleDataRulesField.vue:173
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr "方法访问（全局）"
@@ -2561,12 +2561,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:157
+#: web/views/RoleDataRulesField.vue:168
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/views/RoleDataRulesField.vue:160
+#: web/views/RoleDataRulesField.vue:171
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr "记录规则（全局）"
@@ -2576,7 +2576,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:167
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"
@@ -2951,62 +2951,57 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr "动作"
 
-#: web/views/RoleUiAccessField.vue:266
+#: web/views/RoleUiAccessField.vue:268
 msgctxt "web/views/RoleUiAccessField"
 msgid "Actions"
 msgstr "操作"
 
-#: web/views/RoleUiAccessField.vue:196
+#: web/views/RoleUiAccessField.vue:198
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources"
 msgstr "允许全部界面资源"
 
-#: web/views/RoleUiAccessField.vue:207
+#: web/views/RoleUiAccessField.vue:209
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources in this application"
 msgstr "允许该应用下的全部界面资源"
 
-#: web/views/RoleUiAccessField.vue:204
+#: web/views/RoleUiAccessField.vue:206
 msgctxt "web/views/RoleUiAccessField"
 msgid "Application"
 msgstr "应用"
 
-#: web/views/RoleUiAccessField.vue:36
+#: web/views/RoleUiAccessField.vue:40
 msgctxt "web/views/RoleUiAccessField"
 msgid "Covered by Global Allow. Turning this switch off does not revoke that broader grant."
 msgstr "已由全局允许覆盖。关闭此开关不会撤销该更大范围的允许。"
 
-#: web/views/RoleUiAccessField.vue:37
+#: web/views/RoleUiAccessField.vue:41
 msgctxt "web/views/RoleUiAccessField"
 msgid "Covered by application Allow. Turning this switch off does not revoke that broader grant."
 msgstr "已由应用级允许覆盖。关闭此开关不会撤销该更大范围的允许。"
 
-#: web/views/RoleUiAccessField.vue:31
+#: web/views/RoleUiAccessField.vue:35
 msgctxt "web/views/RoleUiAccessField"
 msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
 msgstr "界面资源账本中已拒绝。打开开关可将该范围改为允许。"
 
-#: web/views/RoleUiAccessField.vue:195 web/views/RoleUiAccessField.vue:330
+#: web/views/RoleUiAccessField.vue:197 web/views/RoleUiAccessField.vue:316
 msgctxt "web/views/RoleUiAccessField"
 msgid "General resources"
 msgstr "通用资源"
 
-#: web/views/RoleUiAccessField.vue:60
-msgctxt "web/views/RoleUiAccessField"
-msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
-msgstr "授予该界面资源不会放行这些调用。若缺少对应 Method 允许，保存时可补上。"
-
-#: web/views/RoleUiAccessField.vue:48
+#: web/views/RoleUiAccessField.vue:22
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr "菜单"
@@ -3016,12 +3011,12 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "No UI resources"
 msgstr "暂无界面资源"
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr "路由"
 
-#: web/views/RoleUiAccessField.vue:250
+#: web/views/RoleUiAccessField.vue:252
 msgctxt "web/views/RoleUiAccessField"
 msgid "Routes"
 msgstr "路由"
@@ -3031,27 +3026,17 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
 msgstr "请选择通用资源、某个应用或某个菜单，以编辑其开关、路由和动作。"
 
-#: web/views/RoleUiAccessField.vue:221
+#: web/views/RoleUiAccessField.vue:223
 msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr "本菜单"
 
-#: web/views/RoleUiAccessField.vue:51
-msgctxt "web/views/RoleUiAccessField"
-msgid "This resource does not require service calls."
-msgstr "该资源不需要服务调用。"
-
-#: web/views/RoleUiAccessField.vue:53 web/views/RoleUiAccessField.vue:55
-msgctxt "web/views/RoleUiAccessField"
-msgid "This resource needs these service calls"
-msgstr "此资源需要这些服务调用"
-
-#: web/views/RoleUiAccessField.vue:234
+#: web/views/RoleUiAccessField.vue:236
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
 msgstr "本路由"
 
-#: web/views/RoleUiAccessField.vue:329
+#: web/views/RoleUiAccessField.vue:315
 msgctxt "web/views/RoleUiAccessField"
 msgid "UI Resources"
 msgstr "界面资源"
@@ -3061,7 +3046,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "UI resource catalog"
 msgstr "界面资源目录"
 
-#: web/views/RoleUiAccessField.vue:331
+#: web/views/RoleUiAccessField.vue:317
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
 msgstr "未分组路由"
@@ -4564,6 +4549,10 @@ msgstr "未吊销"
 #~ msgstr "全局"
 
 #~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
+#~ msgstr "授予该界面资源不会放行这些调用。若缺少对应 Method 允许，保存时可补上。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
 #~ msgstr "点选一行可查看 Requires → 派生 Method RPC。记录/字段访问请用数据规则。显式拒绝仍在 访问规则 → 界面资源 账本中维护。"
 
@@ -4614,6 +4603,14 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "This page"
 #~ msgstr "本页面"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "This resource does not require service calls."
+#~ msgstr "该资源不需要服务调用。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "This resource needs these service calls"
+#~ msgstr "此资源需要这些服务调用"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."

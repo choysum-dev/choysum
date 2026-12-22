@@ -2553,17 +2553,17 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:117
+#: web/views/RoleDataRulesField.vue:128
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:123
+#: web/views/RoleDataRulesField.vue:134
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:155
+#: web/views/RoleDataRulesField.vue:166
 msgctxt "web/views/RoleDataRulesField"
 msgid "Data Rules"
 msgstr ""
@@ -2573,28 +2573,28 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Data rule catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:158
+#: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:161
+#: web/views/RoleDataRulesField.vue:172
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:118
-#: web/views/RoleDataRulesField.vue:124
+#: web/views/RoleDataRulesField.vue:129
+#: web/views/RoleDataRulesField.vue:135
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:159
+#: web/views/RoleDataRulesField.vue:170
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:162
+#: web/views/RoleDataRulesField.vue:173
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr ""
@@ -2604,12 +2604,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:157
+#: web/views/RoleDataRulesField.vue:168
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:160
+#: web/views/RoleDataRulesField.vue:171
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr ""
@@ -2619,7 +2619,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:156
+#: web/views/RoleDataRulesField.vue:167
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""
@@ -3000,63 +3000,58 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:266
+#: web/views/RoleUiAccessField.vue:268
 msgctxt "web/views/RoleUiAccessField"
 msgid "Actions"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:196
+#: web/views/RoleUiAccessField.vue:198
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:207
+#: web/views/RoleUiAccessField.vue:209
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources in this application"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:204
+#: web/views/RoleUiAccessField.vue:206
 msgctxt "web/views/RoleUiAccessField"
 msgid "Application"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:36
+#: web/views/RoleUiAccessField.vue:40
 msgctxt "web/views/RoleUiAccessField"
 msgid "Covered by Global Allow. Turning this switch off does not revoke that broader grant."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:37
+#: web/views/RoleUiAccessField.vue:41
 msgctxt "web/views/RoleUiAccessField"
 msgid "Covered by application Allow. Turning this switch off does not revoke that broader grant."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:31
+#: web/views/RoleUiAccessField.vue:35
 msgctxt "web/views/RoleUiAccessField"
 msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:195
-#: web/views/RoleUiAccessField.vue:330
+#: web/views/RoleUiAccessField.vue:197
+#: web/views/RoleUiAccessField.vue:316
 msgctxt "web/views/RoleUiAccessField"
 msgid "General resources"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:60
-msgctxt "web/views/RoleUiAccessField"
-msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:48
+#: web/views/RoleUiAccessField.vue:22
 msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr ""
@@ -3066,12 +3061,12 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "No UI resources"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:154
+#: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:250
+#: web/views/RoleUiAccessField.vue:252
 msgctxt "web/views/RoleUiAccessField"
 msgid "Routes"
 msgstr ""
@@ -3081,28 +3076,17 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:221
+#: web/views/RoleUiAccessField.vue:223
 msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:51
-msgctxt "web/views/RoleUiAccessField"
-msgid "This resource does not require service calls."
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:53
-#: web/views/RoleUiAccessField.vue:55
-msgctxt "web/views/RoleUiAccessField"
-msgid "This resource needs these service calls"
-msgstr ""
-
-#: web/views/RoleUiAccessField.vue:234
+#: web/views/RoleUiAccessField.vue:236
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:329
+#: web/views/RoleUiAccessField.vue:315
 msgctxt "web/views/RoleUiAccessField"
 msgid "UI Resources"
 msgstr ""
@@ -3112,7 +3096,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "UI resource catalog"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:331
+#: web/views/RoleUiAccessField.vue:317
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
 msgstr ""
