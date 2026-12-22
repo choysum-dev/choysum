@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
           :props="treeProps"
           :loading="catalogLoading"
           :empty-text="_t('No applications')"
-          :aria-label="_t('Data rule catalog')"
+          :aria-label="_t('Service permission catalog')"
           :is-selectable="isCatalogNodeSelectable"
           :default-expanded-keys="catalogRootKeys"
           lazy
@@ -291,7 +291,7 @@ watch(
 
 function catalogLabels() {
   return {
-    catalog: _t('Data Rules'),
+    catalog: _t('Service Permissions'),
     unassigned: _t('Unassigned'),
     record: _t('Record Rules'),
     field: _t('Field Rules'),

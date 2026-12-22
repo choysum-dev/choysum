@@ -317,11 +317,11 @@ test('RoleUiAccessField loads catalog root with general resources and menu tree'
     expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')?.textContent || '').toContain(
-      'Select General resources, an application, or a menu',
+      'Select Global, an application, or a menu',
     );
     expect(mounted.q('[data-node-key="catalog"]')?.getAttribute('aria-expanded')).toBe('true');
-    expect(mounted.text()).toContain('UI Resources');
-    expect(mounted.text()).toContain('General resources');
+    expect(mounted.text()).toContain('UI Permissions');
+    expect(mounted.text()).toContain('Global');
     expect(mounted.text()).toContain('Access Control');
     expect(mounted.q('[data-node-key="applications"]')).toBeNull();
     expect(mounted.q('[data-node-key="app:app-auth"]')).toBeNull();

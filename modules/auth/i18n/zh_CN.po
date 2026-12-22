@@ -38,13 +38,13 @@ msgstr "字段规则"
 
 #: service/models/role.ts:248
 msgctxt "auth.model.Role.fields"
-msgid "Implied By Roles"
-msgstr "被以下角色隐含"
+msgid "Inherited By Roles"
+msgstr "被以下角色继承"
 
 #: service/models/role.ts:229
 msgctxt "auth.model.Role.fields"
-msgid "Included Roles"
-msgstr "包含的角色"
+msgid "Inherited Roles"
+msgstr "继承角色"
 
 #: service/models/role.ts:268
 msgctxt "auth.model.Role.fields"
@@ -58,8 +58,8 @@ msgstr "名称"
 
 #: service/models/role.ts:230
 msgctxt "auth.model.Role.fields"
-msgid "Permissions from included roles are merged into this role."
-msgstr "所含角色的权限会合并进本角色。"
+msgid "Permissions from inherited roles are merged into this role."
+msgstr "继承角色的权限会合并进本角色。"
 
 #: service/models/role.ts:258
 msgctxt "auth.model.Role.fields"
@@ -693,8 +693,8 @@ msgstr "无效的 RoleFieldRule：该角色、作用域和操作已存在一行"
 
 #: service/models/role_inheritance.ts:18
 msgctxt "service/models/role_inheritance"
-msgid "A role cannot include itself"
-msgstr "角色不能包含自身"
+msgid "A role cannot inherit itself"
+msgstr "角色不能继承自身"
 
 #: service/models/role_method_access.ts:187
 msgctxt "service/models/role_method_access"
@@ -2521,16 +2521,6 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr "全部方法"
 
-#: web/views/RoleDataRulesField.vue:166
-msgctxt "web/views/RoleDataRulesField"
-msgid "Data Rules"
-msgstr "数据规则"
-
-#: web/views/RoleDataRulesField.vue:5
-msgctxt "web/views/RoleDataRulesField"
-msgid "Data rule catalog"
-msgstr "数据规则目录"
-
 #: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
@@ -2575,6 +2565,16 @@ msgstr "记录规则（全局）"
 msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
+
+#: web/views/RoleDataRulesField.vue:166
+msgctxt "web/views/RoleDataRulesField"
+msgid "Service Permissions"
+msgstr "服务权限"
+
+#: web/views/RoleDataRulesField.vue:5
+msgctxt "web/views/RoleDataRulesField"
+msgid "Service permission catalog"
+msgstr "服务权限目录"
 
 #: web/views/RoleDataRulesField.vue:167
 msgctxt "web/views/RoleDataRulesField"
@@ -2671,11 +2671,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr "新建角色"
 
-#: web/views/RoleFormView.vue:41
-msgctxt "web/views/RoleFormView"
-msgid "Data rules"
-msgstr "数据规则"
-
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Delete Role"
@@ -2693,8 +2688,8 @@ msgstr "显式拒绝请在授权规则 → 界面资源中维护。"
 
 #: web/views/RoleFormView.vue:35
 msgctxt "web/views/RoleFormView"
-msgid "Included Roles"
-msgstr "包含的角色"
+msgid "Inherited Roles"
+msgstr "继承角色"
 
 #: web/views/RoleFormView.vue:153
 msgctxt "web/views/RoleFormView"
@@ -2733,13 +2728,13 @@ msgstr "此树尚无界面资源授权"
 
 #: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
-msgid "No UI resource grants; Data rules may still apply"
-msgstr "尚无界面资源授权；数据规则仍可能生效"
+msgid "No UI resource grants; Service permissions may still apply"
+msgstr "尚无界面资源授权；服务权限仍可能生效"
 
 #: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked; Data rules or UI resource grants may still apply"
-msgstr "尚未勾选菜单；数据规则或 UI 资源授权仍可能生效"
+msgid "No menus checked; Service permissions or UI resource grants may still apply"
+msgstr "尚未勾选菜单；服务权限或界面资源授权仍可能生效"
 
 #: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
@@ -2748,8 +2743,8 @@ msgstr "尚未勾选菜单；UI 资源授权仍可能生效"
 
 #: web/views/RoleFormView.vue:62 web/views/RoleFormView.vue:93
 msgctxt "web/views/RoleFormView"
-msgid "Open Data rules"
-msgstr "打开数据规则"
+msgid "Open Service Permissions"
+msgstr "打开服务权限"
 
 #: web/views/RoleFormView.vue:77 web/views/RoleFormView.vue:96
 msgctxt "web/views/RoleFormView"
@@ -2783,8 +2778,8 @@ msgstr "不补全，直接保存"
 
 #: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
-msgid "Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
-msgstr "请选择通用资源、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
+msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+msgstr "请选择全局、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
 
 #: web/views/RoleFormView.vue:36
 msgctxt "web/views/RoleFormView"
@@ -2796,25 +2791,30 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr "选择用户"
 
+#: web/views/RoleFormView.vue:41
+msgctxt "web/views/RoleFormView"
+msgid "Service Permissions"
+msgstr "服务权限"
+
 #: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
 msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr "该角色已有可在此树中编辑的界面资源授权。选择菜单查看开关，或打开 访问规则 → 界面资源 查看跨角色账本。"
 
-#: web/views/RoleFormView.vue:86
-msgctxt "web/views/RoleFormView"
-msgid "This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
-msgstr "该角色已有数据规则或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
-
 #: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches."
-msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开数据规则核对，或在此选择菜单打开界面访问开关。"
+msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches."
+msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开服务权限核对，或在此选择菜单打开界面访问开关。"
+
+#: web/views/RoleFormView.vue:86
+msgctxt "web/views/RoleFormView"
+msgid "This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
+msgstr "该角色已有服务权限或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
 
 #: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
-msgid "UI Resource Access"
-msgstr "界面资源访问"
+msgid "UI Permissions"
+msgstr "界面权限"
 
 #: web/views/RoleFormView.vue:50
 msgctxt "web/views/RoleFormView"
@@ -2993,8 +2993,8 @@ msgstr "界面资源账本中已拒绝。打开开关可将该范围改为允许
 
 #: web/views/RoleUiAccessField.vue:197 web/views/RoleUiAccessField.vue:316
 msgctxt "web/views/RoleUiAccessField"
-msgid "General resources"
-msgstr "通用资源"
+msgid "Global"
+msgstr "全局"
 
 #: web/views/RoleUiAccessField.vue:22
 msgctxt "web/views/RoleUiAccessField"
@@ -3008,8 +3008,8 @@ msgstr "菜单"
 
 #: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "No UI resources"
-msgstr "暂无界面资源"
+msgid "No UI permissions"
+msgstr "暂无界面权限"
 
 #: web/views/RoleUiAccessField.vue:156
 msgctxt "web/views/RoleUiAccessField"
@@ -3023,8 +3023,8 @@ msgstr "路由"
 
 #: web/views/RoleUiAccessField.vue:18
 msgctxt "web/views/RoleUiAccessField"
-msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
-msgstr "请选择通用资源、某个应用或某个菜单，以编辑其开关、路由和动作。"
+msgid "Select Global, an application, or a menu to edit its switches, routes, and actions."
+msgstr "请选择全局、某个应用或某个菜单，以编辑其开关、路由和动作。"
 
 #: web/views/RoleUiAccessField.vue:223
 msgctxt "web/views/RoleUiAccessField"
@@ -3038,13 +3038,13 @@ msgstr "本路由"
 
 #: web/views/RoleUiAccessField.vue:315
 msgctxt "web/views/RoleUiAccessField"
-msgid "UI Resources"
-msgstr "界面资源"
+msgid "UI Permissions"
+msgstr "界面权限"
 
 #: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "UI resource catalog"
-msgstr "界面资源目录"
+msgid "UI permission catalog"
+msgstr "界面权限目录"
 
 #: web/views/RoleUiAccessField.vue:317
 msgctxt "web/views/RoleUiAccessField"
@@ -3548,6 +3548,18 @@ msgstr "未吊销"
 #~ msgid "Name"
 #~ msgstr "名称"
 
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "Implied By Roles"
+#~ msgstr "被以下角色隐含"
+
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "Included Roles"
+#~ msgstr "包含的角色"
+
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "Permissions from included roles are merged into this role."
+#~ msgstr "所含角色的权限会合并进本角色。"
+
 #~ msgctxt "auth.model.RoleFieldRule.fields"
 #~ msgid "Deny"
 #~ msgstr "拒绝"
@@ -3619,6 +3631,10 @@ msgstr "未吊销"
 #~ msgctxt "service/models/role_field_rule"
 #~ msgid "invalid RoleFieldRule: must provide at least one of PermRead/PermWrite"
 #~ msgstr "无效的 RoleFieldRule：至少需要提供 PermRead 或 PermWrite 之一"
+
+#~ msgctxt "service/models/role_inheritance"
+#~ msgid "A role cannot include itself"
+#~ msgstr "角色不能包含自身"
 
 #~ msgctxt "service/models/role_method_access"
 #~ msgid "Role method access mode must be allow or deny"
@@ -4053,6 +4069,14 @@ msgstr "未吊销"
 #~ msgstr "用户列表"
 
 #~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Data Rules"
+#~ msgstr "数据规则"
+
+#~ msgctxt "web/views/RoleDataRulesField"
+#~ msgid "Data rule catalog"
+#~ msgstr "数据规则目录"
+
+#~ msgctxt "web/views/RoleDataRulesField"
 #~ msgid "Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes."
 #~ msgstr "默认拒绝下的字段可见性。应用/模型/字段留空表示更宽（全局）作用域。"
 
@@ -4189,6 +4213,10 @@ msgstr "未吊销"
 #~ msgstr "在默认拒绝策略下配置记录/字段/RPC 授权。UI 资源树不会推导记录或字段规则；请在此页签管理数据与方法访问。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "Data rules"
+#~ msgstr "数据规则"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "Existing Method denies are left unchanged."
 #~ msgstr "已有的 Method 拒绝保持不变。"
 
@@ -4215,6 +4243,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Identity"
 #~ msgstr "身份"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Included Roles"
+#~ msgstr "包含的角色"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Inspect a row to see Requires → derived Method RPCs. Use Data rules for record/field access. Explicit deny stays on the Access Rules → UI Resources ledger."
@@ -4245,6 +4277,10 @@ msgstr "未吊销"
 #~ msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "No UI resource grants; Data rules may still apply"
+#~ msgstr "尚无界面资源授权；数据规则仍可能生效"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "No menus checked in this tree"
 #~ msgstr "此树尚未勾选任何菜单"
 
@@ -4253,12 +4289,20 @@ msgstr "未吊销"
 #~ msgstr "尚未勾选菜单；数据规则仍可能生效"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "No menus checked; Data rules or UI resource grants may still apply"
+#~ msgstr "尚未勾选菜单；数据规则或 UI 资源授权仍可能生效"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience."
 #~ msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色的记录/字段/方法/UI 规则请到「访问控制 → 授权规则」管理，不要在此编辑。应用/模型为空表示全局作用域（全部模型），与「全体用户」适用轴不是同一概念。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Model/Application empty means scope-global (all models), which is not the same as all-users audience."
 #~ msgstr "一对多行始终绑定到当前角色。面向全体用户或跨角色的记录/字段/方法/UI 规则请到「访问控制 → 授权规则」管理，不要在此编辑。模型/应用为空表示作用域全局（全部模型），与「全体用户」适用轴不是同一概念。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "Open Data rules"
+#~ msgstr "打开数据规则"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Primary path: check resources in this tree. Checking a resource uniformly derives Method allow for its Requires (UI-Option-A; no read/write split). Advanced → UI Resource Details is a manual bypass only."
@@ -4309,8 +4353,8 @@ msgstr "未吊销"
 #~ msgstr "相对上方「UI 资源访问」树为旁路；日常授权请优先用树。"
 
 #~ msgctxt "web/views/RoleFormView"
-#~ msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
-#~ msgstr "请选择全局、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
+#~ msgid "Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+#~ msgstr "请选择通用资源、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "Select Wildcard, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
@@ -4361,8 +4405,16 @@ msgstr "未吊销"
 #~ msgstr "此角色已有数据规则或界面资源授权。可复查这些授权，或在此点选叶子编辑 Allow 以配置日常界面可见性。"
 
 #~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
+#~ msgstr "该角色已有数据规则或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
+
+#~ msgctxt "web/views/RoleFormView"
 #~ msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a leaf here to edit Allow for day-to-day UI visibility."
 #~ msgstr "此角色尚无界面资源授权，但已有记录/字段/方法规则，仍可能授予访问。可打开「数据规则」复查，或在此点选叶子编辑 Allow 以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches."
+#~ msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开数据规则核对，或在此选择菜单打开界面访问开关。"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "This role has no UI tree grants, but UI resource grants are present and can still grant access. Open Access Rules → UI Resources to review, or check menus here for day-to-day UI visibility."
@@ -4387,6 +4439,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility."
 #~ msgstr "此系统角色通常通过数据规则授权，而非勾选菜单。如需可查看「数据规则」，或在此勾选菜单以配置日常界面可见性。"
+
+#~ msgctxt "web/views/RoleFormView"
+#~ msgid "UI Resource Access"
+#~ msgstr "界面资源访问"
 
 #~ msgctxt "web/views/RoleFormView"
 #~ msgid "UI Resource Details (manual bypass)"
@@ -4545,8 +4601,8 @@ msgstr "未吊销"
 #~ msgstr "已由应用级允许覆盖。关闭此开关不会撤销该通配授权。"
 
 #~ msgctxt "web/views/RoleUiAccessField"
-#~ msgid "Global"
-#~ msgstr "全局"
+#~ msgid "General resources"
+#~ msgstr "通用资源"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Granting this UI resource does not allow these calls. Add matching Method Access allows on save if they are missing."
@@ -4563,6 +4619,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "No Requires on this resource — granting it does not derive Method access."
 #~ msgstr "该资源没有 Requires — 授予它不会派生 Method 访问。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "No UI resources"
+#~ msgstr "暂无界面资源"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "No derived Method access."
@@ -4583,6 +4643,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Select General resources, an application, or a menu to edit UI access switches."
 #~ msgstr "请选择通用资源、某个应用或某个菜单，以编辑界面访问开关。"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
+#~ msgstr "请选择通用资源、某个应用或某个菜单，以编辑其开关、路由和动作。"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "Select Global, an application, or a menu to edit UI access switches."
@@ -4611,6 +4675,14 @@ msgstr "未吊销"
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "This resource needs these service calls"
 #~ msgstr "此资源需要这些服务调用"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "UI Resources"
+#~ msgstr "界面资源"
+
+#~ msgctxt "web/views/RoleUiAccessField"
+#~ msgid "UI resource catalog"
+#~ msgstr "界面资源目录"
 
 #~ msgctxt "web/views/RoleUiAccessField"
 #~ msgid "When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree."

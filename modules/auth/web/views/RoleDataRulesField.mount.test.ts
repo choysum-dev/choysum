@@ -50,7 +50,7 @@ const stubTargets = [
   ChoySelectionField,
 ] as any[];
 
-test('RoleDataRulesField loads Data Rules root with global and application leaves', async () => {
+test('RoleDataRulesField loads Service Permissions root with global and application leaves', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
@@ -106,7 +106,7 @@ test('RoleDataRulesField loads Data Rules root with global and application leave
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
     expect(mounted.q('[data-node-key="catalog"]')?.getAttribute('aria-expanded')).toBe('true');
     expect(mounted.q('[data-node-key="app:app-auth"]')?.getAttribute('aria-expanded')).toBe('false');
-    expect(mounted.text()).toContain('Data Rules');
+    expect(mounted.text()).toContain('Service Permissions');
     expect(mounted.text()).toContain('Record Rules (Global)');
     expect(mounted.text()).toContain('auth');
     expect(mounted.q('[data-node-key="kind:record:global"]')).not.toBeNull();

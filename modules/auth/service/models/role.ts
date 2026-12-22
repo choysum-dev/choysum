@@ -215,7 +215,7 @@ export default class Role extends AuthzMutationModel {
   Users: User[];
 
   /**
-   * Roles included by this role through inheritance.
+   * Roles whose permissions this role inherits.
    */
   @Field({
     type: 'ManyToMany',
@@ -226,15 +226,15 @@ export default class Role extends AuthzMutationModel {
       inverseJoinField: 'ChildRoleId',
     },
     condition: ['IsActive', '=', true],
-    string: _lt('Included Roles', { scope: 'auth.model.Role.fields' }),
-    help: _lt('Permissions from included roles are merged into this role.', {
+    string: _lt('Inherited Roles', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Permissions from inherited roles are merged into this role.', {
       scope: 'auth.model.Role.fields',
     }),
   })
-  IncludedRoles: Role[];
+  InheritedRoles: Role[];
 
   /**
-   * Roles that imply the current role through inheritance.
+   * Roles that inherit permissions from this role.
    */
   @Field({
     type: 'ManyToMany',
@@ -245,9 +245,9 @@ export default class Role extends AuthzMutationModel {
       inverseJoinField: 'ParentRoleId',
     },
     condition: ['IsActive', '=', true],
-    string: _lt('Implied By Roles', { scope: 'auth.model.Role.fields' }),
+    string: _lt('Inherited By Roles', { scope: 'auth.model.Role.fields' }),
   })
-  ImpliedByRoles: Role[];
+  InheritedByRoles: Role[];
 
   /**
    * Record-rule entries attached to the role.

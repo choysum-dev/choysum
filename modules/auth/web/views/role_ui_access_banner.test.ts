@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access: empty tree vs data-rule or UI-grant rows.
+ * Role Form UI Permissions: empty tree vs service-permission or UI-grant rows.
  */
 
 import {

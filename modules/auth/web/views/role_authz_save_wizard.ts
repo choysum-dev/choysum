@@ -85,7 +85,7 @@ const SAVE_AUTHZ_VALUE_KEYS = [
   'RecordRules',
   'FieldRules',
   'Users',
-  'IncludedRoles',
+  'InheritedRoles',
 ] as const;
 
 function refId(value: unknown): string {

@@ -18,7 +18,7 @@ import {
 } from './role_data_rules_catalog';
 
 const labels = {
-  catalog: 'Data Rules',
+  catalog: 'Service Permissions',
   unassigned: 'Unassigned',
   record: 'Record Rules',
   field: 'Field Rules',
@@ -63,7 +63,7 @@ test('buildRoleDataRulesCatalog groups models under application name and adds ki
 
   expect(tree).toHaveLength(1);
   expect(tree[0]?.__id).toBe('catalog');
-  expect(tree[0]?.__label).toBe('Data Rules');
+  expect(tree[0]?.__label).toBe('Service Permissions');
   expect(tree[0]?.children?.map((n) => n.__id)).toEqual([
     'kind:record:global',
     'kind:field:global',

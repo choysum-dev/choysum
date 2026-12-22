@@ -19,8 +19,8 @@ SPDX-License-Identifier: Apache-2.0
           :data="catalog"
           :props="treeProps"
           :loading="catalogLoading"
-          :empty-text="_t('No UI resources')"
-          :aria-label="_t('UI resource catalog')"
+          :empty-text="_t('No UI permissions')"
+          :aria-label="_t('UI permission catalog')"
           :is-selectable="isCatalogNodeSelectable"
           :default-expanded-keys="catalogRootKeys"
           expand-on-click-node
@@ -58,7 +58,7 @@ SPDX-License-Identifier: Apache-2.0
           class="mb-2 text-sm leading-relaxed text-foreground/70"
           data-testid="role-ui-access-pick-leaf"
         >
-          {{ _t('Select General resources, an application, or a menu to edit its switches, routes, and actions.') }}
+          {{ _t('Select Global, an application, or a menu to edit its switches, routes, and actions.') }}
         </p>
 
         <p
@@ -349,7 +349,7 @@ const paneSections = computed((): PaneSection[] => {
     return [
       {
         key: 'global',
-        title: _t('General resources'),
+        title: _t('Global'),
         items: [paneItemForTarget('global', _t('Allow all UI resources'), { scope: 'global' })],
       },
     ];
@@ -467,8 +467,8 @@ watch(
 
 function catalogLabels() {
   return {
-    catalog: _t('UI Resources'),
-    global: _t('General resources'),
+    catalog: _t('UI Permissions'),
+    global: _t('Global'),
     ungroupedRoutes: _t('Ungrouped routes'),
   };
 }

@@ -12,10 +12,10 @@ import Role from './role';
 import AuthzMutationModel from '../mixins/authz_mutation_model';
 import { withRecordRuleBypass } from '@/core/service/api/authz_bypass';
 
-function roleIncludesItselfError() {
+function roleInheritsItselfError() {
   return newAuthError({
     code: AuthErrCode.VALIDATION_FAILED,
-    message: _t('A role cannot include itself', { scope: 'service/models/role_inheritance' }),
+    message: _t('A role cannot inherit itself', { scope: 'service/models/role_inheritance' }),
   }).withGrpcCode(GrpcCode.InvalidArgument);
 }
 
@@ -23,7 +23,7 @@ function assertCreateNotSelf(values: Record<string, unknown> | null | undefined)
   if (!values) return;
   const parent = normalizeRefId(values.ParentRoleId as string | { Id?: string } | null);
   const child = normalizeRefId(values.ChildRoleId as string | { Id?: string } | null);
-  if (parent && child && parent === child) throw roleIncludesItselfError();
+  if (parent && child && parent === child) throw roleInheritsItselfError();
 }
 
 /**
@@ -109,7 +109,7 @@ export default class RoleInheritance extends AuthzMutationModel {
     const parent = hasParent ? normalizeRefId(values.ParentRoleId as string | { Id?: string } | null) : null;
     const child = hasChild ? normalizeRefId(values.ChildRoleId as string | { Id?: string } | null) : null;
     if (hasParent && hasChild) {
-      if (parent && child && parent === child) throw roleIncludesItselfError();
+      if (parent && child && parent === child) throw roleInheritsItselfError();
       return;
     }
     const rows = await withRecordRuleBypass(() =>
@@ -123,7 +123,7 @@ export default class RoleInheritance extends AuthzMutationModel {
       const existingChild = normalizeRefId((row as { ChildRoleId?: unknown }).ChildRoleId as string | { Id?: string } | null);
       const nextParent = hasParent ? parent : existingParent;
       const nextChild = hasChild ? child : existingChild;
-      if (nextParent && nextChild && nextParent === nextChild) throw roleIncludesItselfError();
+      if (nextParent && nextChild && nextParent === nextChild) throw roleInheritsItselfError();
     }
   }
 }

@@ -89,7 +89,7 @@ keep at most one narrow bridge helper file when needed.
   home company, do not reuse `CompanyId` on a join row for “optional grant
   scope” without a qualifier (`ScopeCompanyId`, `GrantCompanyId`, …).
 - Align M2M / collection property names with the UI `string` (e.g. label
-  “Included Roles” ↔ `IncludedRoles`, not a conflicting `ImpliedRoles`).
+  “Inherited Roles” ↔ `InheritedRoles`, not a conflicting `ImpliedRoles`).
 
 ### Labels and domains
 

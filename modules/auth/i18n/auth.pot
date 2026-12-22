@@ -44,12 +44,12 @@ msgstr ""
 
 #: service/models/role.ts:248
 msgctxt "auth.model.Role.fields"
-msgid "Implied By Roles"
+msgid "Inherited By Roles"
 msgstr ""
 
 #: service/models/role.ts:229
 msgctxt "auth.model.Role.fields"
-msgid "Included Roles"
+msgid "Inherited Roles"
 msgstr ""
 
 #: service/models/role.ts:268
@@ -64,7 +64,7 @@ msgstr ""
 
 #: service/models/role.ts:230
 msgctxt "auth.model.Role.fields"
-msgid "Permissions from included roles are merged into this role."
+msgid "Permissions from inherited roles are merged into this role."
 msgstr ""
 
 #: service/models/role.ts:258
@@ -702,7 +702,7 @@ msgstr ""
 
 #: service/models/role_inheritance.ts:18
 msgctxt "service/models/role_inheritance"
-msgid "A role cannot include itself"
+msgid "A role cannot inherit itself"
 msgstr ""
 
 #: service/models/role_method_access.ts:187
@@ -2563,16 +2563,6 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:166
-msgctxt "web/views/RoleDataRulesField"
-msgid "Data Rules"
-msgstr ""
-
-#: web/views/RoleDataRulesField.vue:5
-msgctxt "web/views/RoleDataRulesField"
-msgid "Data rule catalog"
-msgstr ""
-
 #: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
@@ -2617,6 +2607,16 @@ msgstr ""
 #: web/views/RoleDataRulesField.vue:17
 msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
+msgstr ""
+
+#: web/views/RoleDataRulesField.vue:166
+msgctxt "web/views/RoleDataRulesField"
+msgid "Service Permissions"
+msgstr ""
+
+#: web/views/RoleDataRulesField.vue:5
+msgctxt "web/views/RoleDataRulesField"
+msgid "Service permission catalog"
 msgstr ""
 
 #: web/views/RoleDataRulesField.vue:167
@@ -2716,11 +2716,6 @@ msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:41
-msgctxt "web/views/RoleFormView"
-msgid "Data rules"
-msgstr ""
-
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Delete Role"
@@ -2738,7 +2733,7 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:35
 msgctxt "web/views/RoleFormView"
-msgid "Included Roles"
+msgid "Inherited Roles"
 msgstr ""
 
 #: web/views/RoleFormView.vue:153
@@ -2778,12 +2773,12 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:52
 msgctxt "web/views/RoleFormView"
-msgid "No UI resource grants; Data rules may still apply"
+msgid "No UI resource grants; Service permissions may still apply"
 msgstr ""
 
 #: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
-msgid "No menus checked; Data rules or UI resource grants may still apply"
+msgid "No menus checked; Service permissions or UI resource grants may still apply"
 msgstr ""
 
 #: web/views/RoleFormView.vue:67
@@ -2794,7 +2789,7 @@ msgstr ""
 #: web/views/RoleFormView.vue:62
 #: web/views/RoleFormView.vue:93
 msgctxt "web/views/RoleFormView"
-msgid "Open Data rules"
+msgid "Open Service Permissions"
 msgstr ""
 
 #: web/views/RoleFormView.vue:77
@@ -2830,7 +2825,7 @@ msgstr ""
 
 #: web/views/RoleFormView.vue:106
 msgctxt "web/views/RoleFormView"
-msgid "Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
+msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
 msgstr ""
 
 #: web/views/RoleFormView.vue:36
@@ -2843,24 +2838,29 @@ msgctxt "web/views/RoleFormView"
 msgid "Select User"
 msgstr ""
 
+#: web/views/RoleFormView.vue:41
+msgctxt "web/views/RoleFormView"
+msgid "Service Permissions"
+msgstr ""
+
 #: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
 msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr ""
 
-#: web/views/RoleFormView.vue:86
-msgctxt "web/views/RoleFormView"
-msgid "This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
-msgstr ""
-
 #: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
-msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches."
+msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches."
+msgstr ""
+
+#: web/views/RoleFormView.vue:86
+msgctxt "web/views/RoleFormView"
+msgid "This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
 msgstr ""
 
 #: web/views/RoleFormView.vue:49
 msgctxt "web/views/RoleFormView"
-msgid "UI Resource Access"
+msgid "UI Permissions"
 msgstr ""
 
 #: web/views/RoleFormView.vue:50
@@ -3043,7 +3043,7 @@ msgstr ""
 #: web/views/RoleUiAccessField.vue:197
 #: web/views/RoleUiAccessField.vue:316
 msgctxt "web/views/RoleUiAccessField"
-msgid "General resources"
+msgid "Global"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:22
@@ -3058,7 +3058,7 @@ msgstr ""
 
 #: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "No UI resources"
+msgid "No UI permissions"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:156
@@ -3073,7 +3073,7 @@ msgstr ""
 
 #: web/views/RoleUiAccessField.vue:18
 msgctxt "web/views/RoleUiAccessField"
-msgid "Select General resources, an application, or a menu to edit its switches, routes, and actions."
+msgid "Select Global, an application, or a menu to edit its switches, routes, and actions."
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:223
@@ -3088,12 +3088,12 @@ msgstr ""
 
 #: web/views/RoleUiAccessField.vue:315
 msgctxt "web/views/RoleUiAccessField"
-msgid "UI Resources"
+msgid "UI Permissions"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:5
 msgctxt "web/views/RoleUiAccessField"
-msgid "UI resource catalog"
+msgid "UI permission catalog"
 msgstr ""
 
 #: web/views/RoleUiAccessField.vue:317

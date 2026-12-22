@@ -24,8 +24,8 @@ import {
 } from './role_ui_access_catalog';
 
 const labels = {
-  catalog: 'UI Resources',
-  global: 'General resources',
+  catalog: 'UI Permissions',
+  global: 'Global',
   ungroupedRoutes: 'Ungrouped routes',
 };
 
@@ -189,7 +189,7 @@ test('buildRoleUiAccessCatalog keeps ParentId menus and omits ROUTE/ACTION leave
   ]);
 
   const general = tree[0]?.children?.find((n) => n.__id === 'global');
-  expect(general?.__label).toBe('General resources');
+  expect(general?.__label).toBe('Global');
   expect(general?.__icon).toBeUndefined();
   expect(general?.__leafKnown).toBe(false);
   expect(general?.children?.map((n) => n.__id)).toEqual(['app:app-auth', 'app:app-base']);

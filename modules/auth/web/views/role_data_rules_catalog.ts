@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Synthetic catalog for Role Form data rules: one Data Rules root, global kind
+ * Synthetic catalog for Role Form service permissions: one Service Permissions root, global kind
  * leaves, then Application → Model → rule-kind leaves.
  * MetaModel.Application is the application name string, not MetaApplication.Id.
  */
@@ -165,7 +165,7 @@ function modelNodesForApp(
 }
 
 /**
- * First-level Data Rules tree: global kind leaves, application stubs, and an
+ * First-level Service Permissions tree: global kind leaves, application stubs, and an
  * Unassigned stub when any concrete model has no matching application name.
  */
 export function buildRoleDataRulesLazyCatalog(
@@ -235,7 +235,7 @@ export function buildRoleDataRulesUnassignedChildren(
 }
 
 /**
- * Build one Data Rules root: global kind leaves, then Application → Model trees.
+ * Build one Service Permissions root: global kind leaves, then Application → Model trees.
  * Abstract models are omitted. Models whose Application name matches no
  * MetaApplication land under an Unassigned group.
  */

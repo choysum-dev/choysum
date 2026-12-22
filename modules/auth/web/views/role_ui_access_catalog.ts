@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Synthetic catalog for Role Form UI Resource Access: one root, a general-resources node
+ * Synthetic catalog for Role Form UI Permissions: one root, a Global node
  * for the global grant with application-scope children, then the ParentId menu forest.
  * ROUTE / ACTION joins stay off the tree and feed the right-hand switch pane.
  */
@@ -453,7 +453,7 @@ function ungroupedRouteNode(index: RoleUiAccessIndex, routeId: string): RoleUiAc
 }
 
 /**
- * First-level UI Resource Access tree: general resources, titled root menus, and an
+ * First-level UI Permissions tree: Global, titled root menus, and an
  * ungrouped-route folder. Child menus and leftover route titles stay unloaded.
  */
 export function buildRoleUiAccessLazyCatalog(
@@ -513,7 +513,7 @@ export function buildRoleUiAccessUngroupedChildren(index: RoleUiAccessIndex): Ro
 }
 
 /**
- * Build one UI Resource Access root: general resources (global grant + apps), MENU ParentId
+ * Build one UI Permissions root: Global (global grant + apps), MENU ParentId
  * forest, then ungrouped routes that no menu claims.
  */
 export function buildRoleUiAccessCatalog(

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access tab: detect empty tree vs data-rule rows.
+ * Role Form UI Permissions tab: detect empty tree vs service-permission rows.
  * UiResources (and AccessUiResourceIds hydrate) are the form grant surface.
  */
 

@@ -71,19 +71,19 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyVarcharField :store="store" prop="Users.FullName" />
               </ChoyManyToManyField>
             </ChoyTab>
-            <ChoyTab :label="_t('Included Roles')" value="included_roles">
+            <ChoyTab :label="_t('Inherited Roles')" value="inherited_roles">
               <ChoyManyToManyField
                 :store="store"
-                prop="IncludedRoles"
+                prop="InheritedRoles"
                 hide-label
                 :search-list="RoleListView"
                 :search-view-title="_t('Select Role')"
               >
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Name" />
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
+                <ChoyVarcharField :store="store" prop="InheritedRoles.Name" />
+                <ChoyVarcharField :store="store" prop="InheritedRoles.Code" />
               </ChoyManyToManyField>
             </ChoyTab>
-            <ChoyTab :label="_t('Data rules')" value="advanced" :force-mount="dataRulesPaneMounted">
+            <ChoyTab :label="_t('Service Permissions')" value="advanced" :force-mount="dataRulesPaneMounted">
               <template v-if="dataRulesPaneMounted">
                 <RoleDataRulesField :store="store" />
                 <p
@@ -94,7 +94,7 @@ SPDX-License-Identifier: Apache-2.0
                 </p>
               </template>
             </ChoyTab>
-            <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions" :force-mount="uiAccessPaneMounted">
+            <ChoyTab :label="_t('UI Permissions')" value="ui_permissions" :force-mount="uiAccessPaneMounted">
               <div
                 v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
                 class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
@@ -102,12 +102,12 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="role-form-ui-access-bypass-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No UI resource grants; Data rules may still apply') }}
+                  {{ _t('No UI resource grants; Service permissions may still apply') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Data rules to review, or select a menu here to turn on UI access switches.'
+                      'This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches.'
                     )
                   }}
                 </p>
@@ -117,7 +117,7 @@ SPDX-License-Identifier: Apache-2.0
                   data-testid="role-form-ui-access-open-data-rules"
                   @click="openDataRulesTab"
                 >
-                  {{ _t('Open Data rules') }}
+                  {{ _t('Open Service Permissions') }}
                 </button>
               </div>
               <div
@@ -152,12 +152,12 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="role-form-ui-access-bypass-ui-grants-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked; Data rules or UI resource grants may still apply') }}
+                  {{ _t('No menus checked; Service permissions or UI resource grants may still apply') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has data rules or UI resource grants. Review those grants, or select a menu here to turn on UI access switches.'
+                      'This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches.'
                     )
                   }}
                 </p>
@@ -168,7 +168,7 @@ SPDX-License-Identifier: Apache-2.0
                     data-testid="role-form-ui-access-open-data-rules"
                     @click="openDataRulesTab"
                   >
-                    {{ _t('Open Data rules') }}
+                    {{ _t('Open Service Permissions') }}
                   </button>
                   <button
                     type="button"
@@ -192,7 +192,7 @@ SPDX-License-Identifier: Apache-2.0
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'Select General resources, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility.'
+                      'Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility.'
                     )
                   }}
                 </p>
@@ -533,7 +533,7 @@ let treeWorkspaceSyncing = false;
 let clampTreeWorkspaceScroll: number | null = null;
 let clampTreeWorkspaceScroller: HTMLElement | null = null;
 
-/** True when Data rules or UI Resource Access is the open notebook tab. */
+/** True when Service Permissions or UI Permissions is the open notebook tab. */
 function treeWorkspaceActive(): boolean {
   return TREE_WORKSPACE_TABS.has(activeTab.value);
 }
@@ -553,7 +553,7 @@ function visibleTreeLayout(): HTMLElement | null {
   return treeLayouts().find((el) => el.getClientRects().length > 0) || null;
 }
 
-/** Clear pixel heights so Users / Included Roles keep content-sized form scroll. */
+/** Clear pixel heights so Users / Inherited Roles keep content-sized form scroll. */
 function clearTreeLayoutHeights(): void {
   for (const layout of treeLayouts()) {
     layout.style.height = '';
@@ -706,7 +706,7 @@ watch(activeTab, (tab) => {
   scheduleTreeWorkspaceHeight();
 });
 
-/** Empty-tree / data-rule / UI-grant banner for the UI Resource Access tab. */
+/** Empty-tree / service-permission / UI-grant banner for the UI Permissions tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
   // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
