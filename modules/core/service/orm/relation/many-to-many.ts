@@ -13,6 +13,11 @@ import { repositorySoftDeleteEnabled } from '../repository/query/condition_layer
 import { createRelationModel, updateRelationModelById } from './relation_model_service_facade';
 import type { ObjectRecord } from '../../../utils/types';
 
+/** Join-row columns needed to diff and unlink ManyToMany pairs. Default search omits ManyToOne fields. */
+function joinLinkSearchOptions(joinField: string, inverseJoinField: string): { fields: string[] } {
+  return { fields: ['Id', joinField, inverseJoinField, 'DeletedAt'] };
+}
+
 /**
  * ManyToMany relation processor.
  * Handles create and update flows for many-to-many relations.
@@ -501,7 +506,7 @@ export class ManyToManyProcessor<T extends BaseModel = BaseModel> extends Relati
 
     let existingRows: ObjectRecord[] = [];
     try {
-      existingRows = (await joinRepo.withDeleted().search(condition)) as ObjectRecord[];
+      existingRows = (await joinRepo.withDeleted().search(condition, joinLinkSearchOptions(joinField, inverseJoinField) as never)) as ObjectRecord[];
     } catch (e) {
       errors.push(e instanceof Error ? e : new Error(String(e)));
       return { linkedIds, errors };
@@ -567,7 +572,10 @@ export class ManyToManyProcessor<T extends BaseModel = BaseModel> extends Relati
     parentId: string,
     newItems: unknown[]
   ): Promise<{ existingRecords: ObjectRecord[]; existingTargetIds: string[]; removedRecords: ObjectRecord[] }> {
-    const existingRecords = await joinRepo.search([joinField, '=', parentId]);
+    const existingRecords = await joinRepo.search(
+      [joinField, '=', parentId],
+      joinLinkSearchOptions(joinField, inverseJoinField) as never,
+    );
 
     if (!existingRecords.length) {
       return { existingRecords, existingTargetIds: [], removedRecords: [] };
@@ -632,7 +640,7 @@ export class ManyToManyProcessor<T extends BaseModel = BaseModel> extends Relati
     if (parentIds.length === 0) return new Map();
 
     const condition: UntypedQueryCondition = parentIds.length === 1 ? [joinField, '=', parentIds[0]] : [joinField, 'in', parentIds];
-    const existingRecords = await joinRepo.search(condition);
+    const existingRecords = await joinRepo.search(condition, joinLinkSearchOptions(joinField, inverseJoinField) as never);
 
     const resultMap = new Map<string, { existingIds: Set<string>; removedIds: string[] }>();
     for (const parentId of parentIds) resultMap.set(parentId, { existingIds: new Set(), removedIds: [] });

@@ -50,8 +50,16 @@ function createJoinRepoMock(seedRows: Array<JoinRow & { DeletedAt?: Date | strin
   const originalUpdate = Repository.prototype.update;
   const originalWithDeleted = Repository.prototype.withDeleted;
 
-  Repository.prototype.search = async function (this: Repository, condition: unknown) {
-    return rows.filter(row => matchesCondition(row, condition)).map(row => ({ ...row }));
+  Repository.prototype.search = async function (this: Repository, condition: unknown, options?: { fields?: unknown }) {
+    const matched = rows.filter(row => matchesCondition(row, condition)).map(row => ({ ...row }));
+    const fields = Array.isArray(options?.fields) ? options.fields.map(field => String(field)) : null;
+    // Default repository search omits ManyToOne join columns unless they are requested.
+    if (!fields) return matched.map(row => ({ Id: row.Id, DeletedAt: row.DeletedAt ?? null }));
+    return matched.map(row => {
+      const projected: Record<string, unknown> = {};
+      for (const field of fields) projected[field] = (row as Record<string, unknown>)[field];
+      return projected;
+    });
   } as unknown as Repository['search'];
 
   Repository.prototype.delete = async function (this: Repository, condition: unknown) {
@@ -2332,6 +2340,37 @@ test('many-to-many processor helper removeExistingRelationsWithDiff keeps links 
     expect(diff.existingTargetIds.sort()).toEqual(['t1', 't2']);
     expect(diff.removedRecords).toEqual([]);
     expect(joinStore.deleteCalls).toEqual([]);
+  } finally {
+    joinStore.restore();
+  }
+});
+
+test('many-to-many processor empty replace unlinks when default join search omits ManyToOne columns', async () => {
+  resetTargetCalls();
+  RepositoryFactory.setRepository(targetCtor, { search: async () => [] } as unknown as Repository);
+
+  const joinStore = createJoinRepoMock([{ Id: 'j1', OwnerId: 'p1', TagId: 't1' }]);
+
+  try {
+    const processor = new ManyToManyProcessor(parentCtor);
+    const result = await processor.batchProcessRelationUpdate(
+      ['p1'],
+      [
+        {
+          type: 'ManyToMany',
+          fieldName: 'Tags',
+          joinModel: joinCtor,
+          targetModel: targetCtor,
+          joinField: 'OwnerId',
+          inverseJoinField: 'TagId',
+          operations: [],
+        },
+      ]
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(joinStore.deleteCalls.length).toBe(1);
+    expect(joinStore.rows.length).toBe(0);
   } finally {
     joinStore.restore();
   }
