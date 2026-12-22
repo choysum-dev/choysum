@@ -53,7 +53,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #display="{ fieldValue }">
       <pre
         v-if="isTableLike"
-        class="choy-json-display whitespace-pre-wrap wrap-break-word px-2 py-1 font-mono leading-snug"
+        class="choy-json-display whitespace-pre-wrap wrap-break-word px-2 py-1 font-mono text-[length:var(--choy-font-size-sm)] leading-snug"
         >{{ displayString(fieldValue().value) }}</pre
       >
       <div
@@ -67,7 +67,7 @@ SPDX-License-Identifier: Apache-2.0
         class="choy-json-pretty-wrap overflow-hidden rounded-md border border-border bg-muted/20"
       >
         <VueJsonPretty
-          class="choy-json-pretty w-full wrap-break-word px-3 py-2 text-[13px] leading-snug"
+          class="choy-json-pretty w-full wrap-break-word px-3 py-2"
           :data="normalizeIncoming(fieldValue().value)!"
           :deep="prettyDeep"
           :show-length="true"
@@ -682,3 +682,63 @@ const ChoyJsonPopupCell = defineComponent({
   },
 });
 </script>
+
+<style scoped>
+/* vue-json-pretty ships neon syntax colors; map them onto product tokens. */
+.choy-json-pretty-wrap :deep(.vjs-tree) {
+  font-family: var(--choy-font-family-mono);
+  font-size: var(--choy-font-size-sm);
+  line-height: 1.45;
+  color: var(--choy-color-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node) {
+  line-height: 1.45;
+}
+
+.choy-json-pretty-wrap :deep(.vjs-key) {
+  color: var(--choy-color-muted-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-string) {
+  color: color-mix(in oklch, var(--choy-color-primary) 70%, var(--choy-color-foreground));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-boolean),
+.choy-json-pretty-wrap :deep(.vjs-value-number) {
+  color: color-mix(in oklch, var(--choy-color-info) 78%, var(--choy-color-foreground));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-null),
+.choy-json-pretty-wrap :deep(.vjs-value-undefined),
+.choy-json-pretty-wrap :deep(.vjs-comment) {
+  color: var(--choy-color-muted-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-brackets:hover),
+.choy-json-pretty-wrap :deep(.vjs-carets:hover),
+.choy-json-pretty-wrap :deep(.vjs-tree-node-actions-item:hover) {
+  color: var(--choy-color-primary);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node.is-highlight),
+.choy-json-pretty-wrap :deep(.vjs-tree-node:hover),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark.is-highlight),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark:hover) {
+  background-color: color-mix(in oklch, var(--choy-color-primary) 10%, var(--choy-color-muted));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node .vjs-tree-node-actions),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark .vjs-tree-node-actions) {
+  background-color: color-mix(in oklch, var(--choy-color-primary) 10%, var(--choy-color-muted));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node .vjs-indent-unit.has-line) {
+  border-left-color: var(--choy-color-border);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-carets),
+.choy-json-pretty-wrap :deep(.vjs-tree-brackets) {
+  color: var(--choy-color-muted-foreground);
+}
+</style>

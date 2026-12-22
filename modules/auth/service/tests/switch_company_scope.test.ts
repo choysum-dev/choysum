@@ -545,7 +545,14 @@ test('User session envelopes: well-formed payloads pass field checks', async () 
       Password: 'x',
       RememberMe: false,
       IpAddress: '127.0.0.1',
-      DeviceInfo: 'test',
+      DeviceInfo: { label: 'test' },
+    })
+  );
+  await expectNotValidationFailed(() =>
+    User.Login({
+      UsernameOrEmail: 'envelope-no-such-user',
+      Password: 'x',
+      DeviceInfo: '{"label":"json-string"}' as any,
     })
   );
   await expectNotValidationFailed(() => User.RefreshTokens({ RefreshToken: 'not-a-real-token' }));

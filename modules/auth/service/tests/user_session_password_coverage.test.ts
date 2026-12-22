@@ -161,7 +161,7 @@ test('User.Login then Logout covers all-devices and single-session revoke', asyn
       Password: transport,
       RememberMe: false,
       IpAddress: '127.0.0.1',
-      DeviceInfo: 'logout-all',
+      DeviceInfo: { label: 'logout-all' },
     } as any)) as { accessToken?: string };
     expect(String(first.accessToken || '').trim()).toBeTruthy();
     await User.Logout({ Token: first.accessToken, AllDevices: true } as any);
@@ -171,7 +171,7 @@ test('User.Login then Logout covers all-devices and single-session revoke', asyn
       Password: transport,
       RememberMe: false,
       IpAddress: '127.0.0.1',
-      DeviceInfo: 'logout-one',
+      DeviceInfo: { label: 'logout-one' },
     } as any)) as { accessToken?: string };
     expect(String(second.accessToken || '').trim()).toBeTruthy();
     await User.Logout({ Token: second.accessToken, AllDevices: false } as any);

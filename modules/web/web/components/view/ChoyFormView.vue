@@ -789,30 +789,16 @@ const recordChromeTitle = computed(() => {
 });
 
 const chromeTitle = computed(() => {
-  // Explicit overrides win even when they equal the record id (do not hosted-fallback).
+  // Explicit overrides win over titleProp, including when the value equals the record id.
   const explicit = String(props.pageTitle || '').trim();
   if (explicit) return explicit;
   const settingsTitle = String(props.settings?.pageTitle || '').trim();
   if (settingsTitle) return settingsTitle;
 
-  // Derived labels only (titleProp / draft / open-detail flash).
+  // Derived labels only (titleProp / draft / open-detail flash). Keep id-only values:
+  // titleProp is an explicit chrome contract, and some models use the record id as DisplayName.
   const fromRecord = recordChromeTitle.value;
-  if (fromRecord) {
-    // Id-only derived labels use the hosted route title.
-    const draft = controller.vm.draft as Record<string, unknown> | null | undefined;
-    const resId = String(draft?.ResId ?? '').trim();
-    const rowId = String(draft?.Id ?? chromeRecordId.value).trim();
-    const recordId = chromeRecordId.value;
-    if (
-      (resId && fromRecord === resId) ||
-      (rowId && fromRecord === rowId) ||
-      (recordId && fromRecord === recordId)
-    ) {
-      const hosted = String(hostedPageTitle.value || '').trim();
-      if (hosted) return hosted;
-    }
-    return fromRecord;
-  }
+  if (fromRecord) return fromRecord;
   // titleProp means a record label is expected — avoid flashing route/menu title
   // on existing records. Create/new has no record id yet: keep hosted "New …".
   if (String(props.titleProp || '').trim()) {

@@ -6,4 +6,5 @@ export * from './mixins';
 export * from './error';
 
 import './hook/post_upgrade';
+import './migrations/session_device_info';
 

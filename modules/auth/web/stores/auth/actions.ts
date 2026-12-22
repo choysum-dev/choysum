@@ -3,7 +3,13 @@
 
 import { isClient } from '@vueuse/core';
 import { createTranslate } from '@/web/web/i18n';
-import { hashPasswordClient, getCsrfTokenFromCookie, getDeviceInfo, withLoading } from './utils';
+import {
+  hashPasswordClient,
+  getCsrfTokenFromCookie,
+  getDeviceInfo,
+  withLoading,
+  type ClientDeviceInfo,
+} from './utils';
 import { newAuthError, wrapAuthError, AuthErrCode, isAuthError, ChoysumError } from '../../error';
 import type { AuthState } from './state';
 import type { CompleteInitialSetupInput, InitialSetupOptions } from './setup_types';
@@ -64,10 +70,25 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
   /**
    * Resolve the device info payload that should be sent with auth RPCs.
+   * Omitted / empty values fall back to the live client fingerprint when enabled.
    */
-  function getDefaultDeviceInfo(providedInfo?: string): string {
-    if (providedInfo) return providedInfo;
-    return state.authOptions.attachDeviceInfo ? getDeviceInfo() : '';
+  function getDefaultDeviceInfo(
+    providedInfo?: ClientDeviceInfo | Record<string, unknown> | string
+  ): Record<string, unknown> | undefined {
+    if (providedInfo && typeof providedInfo === 'object' && !Array.isArray(providedInfo)) {
+      return providedInfo;
+    }
+    if (typeof providedInfo === 'string' && providedInfo.trim()) {
+      try {
+        const parsed = JSON.parse(providedInfo);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Keep going: a non-JSON override is ignored in favor of the default fingerprint.
+      }
+    }
+    return state.authOptions.attachDeviceInfo ? getDeviceInfo() : undefined;
   }
 
   /**
@@ -360,7 +381,13 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   /**
    * Authenticate a user and initialize local auth state.
    */
-  async function loginImpl(username: string, password: string, ipAddress = '', deviceInfo = '', shouldRemember = false): Promise<any> {
+  async function loginImpl(
+    username: string,
+    password: string,
+    ipAddress = '',
+    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = '',
+    shouldRemember = false
+  ): Promise<any> {
     try {
       // If a previous mount (e.g. Login.vue onMounted) has already started
       // initialization, wait for it to finish so it does not race with the
@@ -392,7 +419,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         UsernameOrEmail: normalizedUsername,
         Password: hashedPassword,
         IpAddress: ipAddress,
-        DeviceInfo: actualDeviceInfo,
+        ...(actualDeviceInfo ? { DeviceInfo: actualDeviceInfo } : {}),
         RememberMe: shouldRemember,
       });
 
@@ -436,7 +463,11 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   /**
    * Log out locally and, when possible, invalidate server-side auth state.
    */
-  async function logoutImpl(token = '', allDevices = false, deviceInfo = ''): Promise<boolean> {
+  async function logoutImpl(
+    token = '',
+    allDevices = false,
+    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = ''
+  ): Promise<boolean> {
     try {
       // Prefer the explicit token argument, then fall back to the in-memory access token.
       const actualToken = token || state.tokens.value?.accessToken || '';
@@ -448,7 +479,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           await state.userStore.Logout({
             Token: actualToken,
             AllDevices: allDevices,
-            DeviceInfo: actualDeviceInfo,
+            ...(actualDeviceInfo ? { DeviceInfo: actualDeviceInfo } : {}),
           });
         } catch (error) {
           clearAuth();

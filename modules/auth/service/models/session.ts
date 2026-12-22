@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Model, Field, SqlCompute } from '@/core/service';
+import { BaseModel, Model, Field, Compute, SqlCompute } from '@/core/service';
 import type { QueryCondition } from '@/core/service/api/query';
 import { newAuthError, wrapAuthError, AuthErrCode, GrpcCode } from '../error';
 import { _t, _lt } from '../i18n';
 import User from './user/user';
+import Token from './token';
 
 const SESSION_STATUSES = new Set(['active', 'expired', 'revoked']);
 
@@ -28,18 +29,18 @@ function assertSessionStatus(values: Record<string, unknown> | null | undefined)
 @Model('Session')
 export default class Session extends BaseModel {
   /**
-   * Chrome title: owning username and session status (not the access-token JTI).
+   * Chrome title: session record id. Username, status, and IP stay on the form.
    */
   @Field({
     type: 'varchar',
-    size: 128,
+    size: 255,
     string: _lt('Display Name', { scope: 'auth.model.Session.fields' }),
   })
   public readonly DisplayName!: string;
 
   @SqlCompute<Session>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.str.concatWs!(' · ', this.$sql.field('UserId.Username'), this.$sql.field('Status'));
+    return this.$sql.field('Id');
   }
 
   /**
@@ -68,13 +69,47 @@ export default class Session extends BaseModel {
   AccessTokenId: string;
 
   /**
-   * Device fingerprint or other client metadata captured at login.
+   * Access token row whose Token ID equals AccessTokenId.
+   * Resolved on read; AccessTokenId stays the stored JTI.
    */
   @Field({
-    type: 'text',
-    string: _lt('Device Info', { scope: 'auth.model.Session.fields' }),
+    type: 'ManyToOne',
+    relation: { targetModel: () => Token },
+    copy: false,
+    readonly: true,
+    string: _lt('Access Token', { scope: 'auth.model.Session.fields' }),
+    help: _lt('Token row whose Token ID equals the session access-token JTI.', {
+      scope: 'auth.model.Session.fields',
+    }),
   })
-  DeviceInfo: string;
+  readonly AccessTokenRecordId?: Token;
+
+  @Compute<Session>('AccessTokenRecordId', { deps: ['AccessTokenId'], store: false })
+  async computeAccessTokenRecordId() {
+    const jti = String(this.AccessTokenId ?? '').trim();
+    if (!jti) return null;
+    try {
+      const rows = await Token.Search(['TokenId', '=', jti] as any, {
+        fields: ['Id', 'DisplayName', 'TokenId', 'TokenType', 'Revoked', 'UserId'],
+        limit: 1,
+      } as any);
+      return rows[0] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Client device fingerprint captured at login (user agent, screen, timezone, …).
+   */
+  @Field({
+    type: 'jsonobject',
+    string: _lt('Device Info', { scope: 'auth.model.Session.fields' }),
+    help: _lt('Client device fingerprint captured at login.', {
+      scope: 'auth.model.Session.fields',
+    }),
+  })
+  DeviceInfo: Record<string, unknown>;
 
   /**
    * Client IP address recorded for the session.

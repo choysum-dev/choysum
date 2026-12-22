@@ -81,6 +81,7 @@ import {
 import {
   pickCompleteInitialSetupReq,
   pickRegisterUserInput,
+  normalizeDeviceInfoInput,
   type ChangePasswordReq,
   type ChangePasswordResp,
   type CompleteInitialSetupReq,
@@ -1039,10 +1040,11 @@ export default class User extends MessageThreadModel {
         message: _t('Login requires a string IpAddress', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    if (req.DeviceInfo != null && typeof req.DeviceInfo !== 'string') {
+    const deviceInfo = normalizeDeviceInfoInput(req.DeviceInfo);
+    if (deviceInfo === null) {
       throw newAuthError({
         code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Login requires a string DeviceInfo', { scope: 'service/models/user' }),
+        message: _t('Login requires an object DeviceInfo', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     const users = await this.Search({
@@ -1072,7 +1074,7 @@ export default class User extends MessageThreadModel {
         },
         {
           ipAddress: req.IpAddress,
-          deviceInfo: req.DeviceInfo,
+          deviceInfo,
           rememberMe: req.RememberMe,
         }
       );
@@ -1458,13 +1460,13 @@ export default class User extends MessageThreadModel {
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     const allDevices = req.AllDevices === true;
-    if (req.DeviceInfo != null && typeof req.DeviceInfo !== 'string') {
+    const deviceInfo = normalizeDeviceInfoInput(req.DeviceInfo);
+    if (deviceInfo === null) {
       throw newAuthError({
         code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Logout requires a string DeviceInfo', { scope: 'service/models/user' }),
+        message: _t('Logout requires an object DeviceInfo', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    const deviceInfo = req.DeviceInfo;
 
     try {
       await revokeLogoutArtifacts(token, allDevices);
@@ -1476,7 +1478,7 @@ export default class User extends MessageThreadModel {
         message: _t('Logout failed', { scope: 'service/models/user' }),
       }).withMetadata({
         allDevices: String(allDevices),
-        deviceInfo: deviceInfo || '',
+        deviceInfo: deviceInfo ? JSON.stringify(deviceInfo) : '',
       });
     }
   }

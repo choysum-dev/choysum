@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Access Rules standalone forms: FormSheetHeader identity + readonly System timestamps.
+ * Access Rules standalone forms: DisplayName sheet title + identity fields + readonly System timestamps.
  */
 
 import { h } from 'vue';
@@ -20,6 +20,7 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyVarcharField,
 } from '@/web';
 import { flushPromises, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
 import RoleFieldRuleFormView from './RoleFieldRuleFormView.vue';
@@ -39,6 +40,7 @@ const stubTargets = [
   ChoyJsonField,
   ChoyManyToOneField,
   ChoyManyToOneIdField,
+  ChoyVarcharField,
 ] as any[];
 
 type CapturedField = { stub: string; prop: string };
@@ -157,7 +159,8 @@ const cases = [
     model: 'auth.RoleRecordRule',
     sheet: 'record-rule-form-sheet',
     identity: 'record-rule-form-identity',
-    headerProps: ['RoleId', 'Kind'],
+    identityProps: ['RoleId', 'Kind'],
+    displayNameTestId: 'record-rule-form-display-name',
   },
   {
     Comp: RoleFieldRuleFormView,
@@ -165,7 +168,8 @@ const cases = [
     model: 'auth.RoleFieldRule',
     sheet: 'field-rule-form-sheet',
     identity: 'field-rule-form-identity',
-    headerProps: ['RoleId', 'Op', 'Allow'],
+    identityProps: ['RoleId', 'Op', 'Allow'],
+    displayNameTestId: 'field-rule-form-display-name',
   },
   {
     Comp: RoleMethodAccessFormView,
@@ -173,7 +177,8 @@ const cases = [
     model: 'auth.RoleMethodAccess',
     sheet: 'method-access-form-sheet',
     identity: 'method-access-form-identity',
-    headerProps: ['RoleId', 'Allow', 'Source'],
+    identityProps: ['RoleId', 'Allow', 'Source'],
+    displayNameTestId: 'method-access-form-display-name',
   },
   {
     Comp: RoleUiResourceFormView,
@@ -181,12 +186,13 @@ const cases = [
     model: 'auth.RoleUiResource',
     sheet: 'ui-resource-form-sheet',
     identity: 'ui-resource-form-identity',
-    headerProps: ['RoleId', 'Allow'],
+    identityProps: ['RoleId', 'Allow'],
+    displayNameTestId: 'ui-resource-form-display-name',
   },
 ] as const;
 
-for (const { Comp, path, model, sheet, identity, headerProps } of cases) {
-  test(`${(Comp as any).name || Comp} uses FormSheetHeader identity and readonly System timestamps`, async () => {
+for (const { Comp, path, model, sheet, identity, identityProps, displayNameTestId } of cases) {
+  test(`${(Comp as any).name || Comp} uses DisplayName sheet title and readonly System timestamps`, async () => {
     let mounted: { unmount: () => void; q: (s: string) => Element | null } | null = null;
     try {
       const result = await mountRuleForm(Comp, path, model, `access-rule-${sheet}`);
@@ -195,13 +201,16 @@ for (const { Comp, path, model, sheet, identity, headerProps } of cases) {
       expect(mounted!.q(`[data-testid=${identity}]`)).not.toBeNull();
       const header = mounted!.q('[data-testid=choy-form-sheet-header]');
       expect(header).not.toBeNull();
-      expect(header?.getAttribute('data-emphasize')).toBe('false');
+      expect(header?.getAttribute('data-emphasize')).toBe('true');
       const title = mounted!.q('[data-testid=choy-form-sheet-title]');
       expect(title).not.toBeNull();
-      for (const prop of headerProps) {
-        expect(title!.querySelector(`[data-prop="${prop}"]`)).not.toBeNull();
+      expect(mounted!.q(`[data-testid=${displayNameTestId}]`)).not.toBeNull();
+      expect(title!.querySelector('[data-prop="DisplayName"]')).not.toBeNull();
+      for (const prop of identityProps) {
+        expect(title!.querySelector(`[data-prop="${prop}"]`)).toBeNull();
         expect(result.fieldProps.some((f) => f.prop === prop)).toBe(true);
       }
+      expect(result.fieldProps.some((f) => f.prop === 'DisplayName')).toBe(true);
       const created = result.datetimeProps.find((p) => p.prop === 'CreatedAt');
       const updated = result.datetimeProps.find((p) => p.prop === 'UpdatedAt');
       expect(created?.readonly).toBe(true);

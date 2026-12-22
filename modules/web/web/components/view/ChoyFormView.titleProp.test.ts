@@ -145,7 +145,7 @@ describe('ChoyFormView titleProp', () => {
     clearFieldsByStore(storeId);
   });
 
-  test('chrome title uses hosted route title when titleProp value is id-only', async () => {
+  test('chrome title keeps titleProp value when it equals the record id', async () => {
     const store = titledStore();
     const { router } = createFeStubRouter({
       route: {
@@ -186,8 +186,8 @@ describe('ChoyFormView titleProp', () => {
       stubs: { Breadcrumb: true },
     });
     await flushPromises();
-    // DisplayName === recordId → hosted route title, not the raw id.
-    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('Record Event');
+    // titleProp is the chrome contract; an id-only DisplayName stays visible.
+    expect(mounted.q('[data-slot=page-title]')?.textContent?.trim()).toBe('r1');
     mounted.unmount();
     clearFieldsByStore(store.storeId);
   });

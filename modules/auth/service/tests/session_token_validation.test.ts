@@ -53,7 +53,7 @@ test('Session: normalizes allowed Status on CreateMany and Update', async () => 
           UserId: { Id: userId } as any,
           AccessTokenId: uid('jti_a'),
           Status: '  active  ',
-          DeviceInfo: 'test',
+          DeviceInfo: { label: 'test' },
           IpAddress: '127.0.0.1',
           ExpiresAt: expiresAt,
         },
@@ -83,7 +83,7 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
           UserId: { Id: userId } as any,
           AccessTokenId: uid('jti'),
           Status: 'legacy-status' as any,
-          DeviceInfo: 'test',
+          DeviceInfo: { label: 'test' },
           IpAddress: '127.0.0.1',
           ExpiresAt: expiresAt,
         } as any,
@@ -99,7 +99,7 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
         UserId: { Id: userId } as any,
         AccessTokenId: uid('jti2'),
         Status: 'active',
-        DeviceInfo: 'test',
+          DeviceInfo: { label: 'test' },
         IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
@@ -135,7 +135,7 @@ test('Session: UpdateById normalizes allowlisted Status', async () => {
         UserId: { Id: userId } as any,
         AccessTokenId: uid('jti_upd'),
         Status: 'active',
-        DeviceInfo: 'test',
+          DeviceInfo: { label: 'test' },
         IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
@@ -231,5 +231,74 @@ test('Token: rejects TokenType outside access/refresh on Create and Update', asy
     }
     expect(err).toBeTruthy();
     expect(err instanceof ChoysumError).toBe(true);
+  });
+});
+
+test('Session: DeviceInfo stores and returns a jsonobject', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const fingerprint = { userAgent: 'test-agent', timezone: 'Asia/Shanghai' };
+    const row = (await Session.Create(
+      {
+        UserId: { Id: userId } as any,
+        AccessTokenId: uid('jti_dev'),
+        Status: 'active',
+        DeviceInfo: fingerprint,
+        IpAddress: '127.0.0.1',
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    const sessionId = String(row?.Id || '').trim();
+    expect(sessionId).toBeTruthy();
+
+    const browsed = (await Session.Browse(sessionId, ['DeviceInfo'] as any)) as {
+      DeviceInfo?: Record<string, unknown>;
+    };
+    expect(browsed.DeviceInfo).toEqual(fingerprint);
+  });
+});
+
+test('User.Login persists object DeviceInfo on the session', async () => {
+  const companyId = await mainCompanyId();
+  const username = uid('devinfo');
+  const transport = clientTransportPasswordHash('secret1', username);
+  let userId = '';
+  await withPermissionGraphBypass(async () => {
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        Password: transport,
+        FirstName: 'Dev',
+        LastName: 'Info',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    userId = String(created.Id || '').trim();
+  });
+  expect(userId).toBeTruthy();
+
+  const fingerprint = { userAgent: 'login-agent', timezone: 'UTC' };
+  const tokens = (await User.Login({
+    UsernameOrEmail: username,
+    Password: transport,
+    RememberMe: false,
+    IpAddress: '127.0.0.1',
+    DeviceInfo: fingerprint,
+  } as any)) as { accessToken?: string };
+  expect(String(tokens.accessToken || '').trim()).toBeTruthy();
+
+  await withPermissionGraphBypass(async () => {
+    const rows = (await Session.Search(['UserId', '=', userId] as any, {
+      fields: ['Id', 'DeviceInfo'],
+      limit: 1,
+      orderBy: { field: 'CreatedAt', order: 'desc' },
+    } as any)) as Array<{ DeviceInfo?: Record<string, unknown> }>;
+    expect(rows[0]?.DeviceInfo).toEqual(fingerprint);
   });
 });

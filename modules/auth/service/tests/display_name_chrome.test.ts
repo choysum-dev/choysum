@@ -164,7 +164,7 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
   expect(String(uiRow.DisplayName || '')).toMatch(/(?:^| · )(?:false|0)(?: · |$)/);
 });
 
-test('auth chrome DisplayName: Session and Token titles include username segment', async () => {
+test('auth chrome DisplayName: Session and Token titles are the record id', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('display name tests require QuickJS request context');
@@ -198,7 +198,7 @@ test('auth chrome DisplayName: Session and Token titles include username segment
         UserId: { Id: userId } as any,
         AccessTokenId: uid('jti'),
         Status: 'active',
-        DeviceInfo: 'display-name-test',
+        DeviceInfo: { label: 'display-name-test' },
         IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
@@ -211,20 +211,26 @@ test('auth chrome DisplayName: Session and Token titles include username segment
       DisplayName?: string;
       Status?: string;
     };
-    expect(String(session.DisplayName || '')).toContain(username);
-    expect(String(session.DisplayName || '')).toContain('active');
+    expect(String(session.DisplayName || '')).toBe(sessionId);
+    expect(String(session.DisplayName || '')).not.toContain(username);
+    expect(String(session.DisplayName || '')).not.toContain('active');
 
+    const tokenJti = uid('tok');
     const tokenRow = await Token.Create(
       {
         UserId: { Id: userId } as any,
-        TokenId: uid('tok'),
+        TokenId: tokenJti,
         TokenType: 'access',
         ExpiresAt: expiresAt,
       } as any,
-      ['Id', 'DisplayName', 'TokenType'] as any,
+      ['Id', 'DisplayName', 'TokenType', 'TokenId'] as any,
     );
-    expect(String((tokenRow as any).DisplayName || '')).toContain(username);
-    expect(String((tokenRow as any).DisplayName || '')).toContain('access');
+    const createdTokenId = String((tokenRow as any)?.Id || '').trim();
+    expect(createdTokenId).toBeTruthy();
+    expect(String((tokenRow as any).DisplayName || '')).toBe(createdTokenId);
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain(username);
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain('access');
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain(tokenJti);
   });
 });
 

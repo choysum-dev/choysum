@@ -25,7 +25,9 @@ type feUnitStubPaths struct {
 	CodeMirrorView      string
 	CodeMirrorState     string
 	CodeMirrorLangJSON  string
+	CodeMirrorLanguage  string
 	CodeMirrorLint      string
+	LezerHighlight      string
 	UnovisVue           string
 	UnovisTs            string
 	RekaUI              string
@@ -55,8 +57,12 @@ func feUnitPackageStubPath(importPath string, stubs feUnitStubPaths) (string, bo
 		return stubs.CodeMirrorState, true
 	case "@codemirror/lang-json":
 		return stubs.CodeMirrorLangJSON, true
+	case "@codemirror/language":
+		return stubs.CodeMirrorLanguage, true
 	case "@codemirror/lint":
 		return stubs.CodeMirrorLint, true
+	case "@lezer/highlight":
+		return stubs.LezerHighlight, true
 	case "@unovis/vue":
 		return stubs.UnovisVue, true
 	case "@unovis/ts":

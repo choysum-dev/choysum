@@ -10,11 +10,14 @@ import type User from './user';
  * these envelopes carry only command inputs.
  */
 
+/** Client device fingerprint sent with Login / Logout. */
+export type DeviceInfoPayload = Record<string, unknown>;
+
 export type LoginReq = {
   UsernameOrEmail: string;
   Password: string;
   IpAddress?: string;
-  DeviceInfo?: string;
+  DeviceInfo?: DeviceInfoPayload;
   RememberMe?: boolean;
 };
 
@@ -141,8 +144,36 @@ export type SwitchCompanyScopeReq = {
 export type LogoutReq = {
   Token: string;
   AllDevices?: boolean;
-  DeviceInfo?: string;
+  DeviceInfo?: DeviceInfoPayload;
 };
+
+/**
+ * True when value is a plain object suitable for DeviceInfo storage.
+ */
+export function isDeviceInfoObject(value: unknown): value is DeviceInfoPayload {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Normalize Login/Logout DeviceInfo: object, or a JSON string that parses to an object.
+ * Empty / omitted values return undefined. Other shapes return null so callers can reject.
+ */
+export function normalizeDeviceInfoInput(value: unknown): DeviceInfoPayload | undefined | null {
+  if (value == null) return undefined;
+  if (isDeviceInfoObject(value)) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (isDeviceInfoObject(parsed)) return parsed;
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  return null;
+}
 
 /**
  * Self-service password change. Identity comes from the session; passwords are

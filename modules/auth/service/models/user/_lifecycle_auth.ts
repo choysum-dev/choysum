@@ -285,7 +285,7 @@ export async function issueLoginTokensAndSession(
   },
   opts: {
     ipAddress?: string;
-    deviceInfo?: string;
+    deviceInfo?: Record<string, unknown>;
     rememberMe?: boolean;
   } = {}
 ): Promise<TokenPair> {
@@ -311,7 +311,7 @@ export async function issueLoginTokensAndSession(
     await Session.Create({
       UserId: { Id: user.Id },
       AccessTokenId: tokenId,
-      DeviceInfo: opts.deviceInfo || '',
+      DeviceInfo: opts.deviceInfo || {},
       IpAddress: opts.ipAddress || '',
       ExpiresAt: new Date(tokens.expiresAt),
       LastActivityAt: new Date(),

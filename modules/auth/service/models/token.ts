@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Model, Field, SqlCompute } from '@/core/service';
+import { BaseModel, Model, Field, Compute, SqlCompute } from '@/core/service';
 import { newAuthError, wrapAuthError, GrpcCode, AuthErrCode } from '../error';
 import { _t, _lt } from '../i18n';
 import User from './user/user';
+import Session from './session';
 
 const TOKEN_TYPES = new Set(['access', 'refresh']);
 
@@ -27,18 +28,18 @@ function assertTokenType(values: Record<string, unknown> | null | undefined): vo
 @Model('Token')
 export default class Token extends BaseModel {
   /**
-   * Chrome title: owning username and token type (not the token JTI).
+   * Chrome title: token record id. Username, type, revoked, and TokenId stay on the form.
    */
   @Field({
     type: 'varchar',
-    size: 128,
+    size: 255,
     string: _lt('Display Name', { scope: 'auth.model.Token.fields' }),
   })
   public readonly DisplayName!: string;
 
   @SqlCompute<Token>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.str.concatWs!(' · ', this.$sql.field('UserId.Username'), this.$sql.field('TokenType'));
+    return this.$sql.field('Id');
   }
 
   /**
@@ -66,6 +67,41 @@ export default class Token extends BaseModel {
     }),
   })
   TokenId: string;
+
+  /**
+   * Sessions whose login access-token JTI equals this token's Token ID.
+   * Inverse of Session.AccessTokenId; refresh tokens and later access tokens stay empty.
+   */
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => Session, inverseField: 'AccessTokenId' },
+    copy: false,
+    readonly: true,
+    string: _lt('Sessions', { scope: 'auth.model.Token.fields' }),
+    help: _lt('Login sessions bound to this token JTI. Refresh does not move the binding.', {
+      scope: 'auth.model.Token.fields',
+    }),
+  })
+  readonly Sessions?: Session[];
+
+  @Compute<Token>('Sessions', { deps: ['TokenId'], store: false })
+  async computeSessions() {
+    // Inverse join uses Token.Id; AccessTokenId stores the JTI. Drop the preload so
+    // transport keeps the computed collection instead of the empty $rel$ payload.
+    for (const alias of ['$rel$Sessions', '$rel$sessions', '$rel$session', '$rel$_session']) {
+      delete (this as any)[alias];
+    }
+    const jti = String(this.TokenId ?? '').trim();
+    if (!jti) return [];
+    try {
+      const rows = await Session.Search(['AccessTokenId', '=', jti] as any, {
+        fields: ['Id', 'DisplayName', 'Status', 'UserId', 'IpAddress', 'LastActivityAt', 'AccessTokenId'],
+      } as any);
+      return Array.isArray(rows) ? rows : [];
+    } catch {
+      return [];
+    }
+  }
 
   /**
    * Token category: access or refresh.

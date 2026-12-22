@@ -1494,12 +1494,12 @@ test('logout: sends the logout envelope', async () => {
   mockState._recorders.Logout.resolve(true);
 
   const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
-  const ok = await actions.logout('access-token', true, 'device-1');
+  const ok = await actions.logout('access-token', true, { label: 'device-1' });
   expect(ok).toBe(true);
   expect(mockState._recorders.Logout.calls[0].args[0]).toEqual({
     Token: 'access-token',
     AllDevices: true,
-    DeviceInfo: 'device-1',
+    DeviceInfo: { label: 'device-1' },
   });
 });
 

@@ -7,8 +7,8 @@
         "Name": "Base User",
         "Code": "base.user",
         "Description": {
-          "en_US": "Default role for newly registered users",
-          "zh_CN": "新注册用户的默认角色"
+          "en_US": "Base user role",
+          "zh_CN": "基础用户角色"
         },
         "IsActive": true,
         "IsSystem": true
@@ -21,8 +21,8 @@
         "Name": "System Admin",
         "Code": "sys.admin",
         "Description": {
-          "en_US": "Full administrator access for break-glass and platform setup",
-          "zh_CN": "用于应急与平台初始化的完整管理员权限"
+          "en_US": "Super administrator role",
+          "zh_CN": "超级管理员角色"
         },
         "IsActive": true,
         "IsSystem": true
@@ -35,8 +35,8 @@
         "Name": "Terminology Editor",
         "Code": "terminology.editor",
         "Description": {
-          "en_US": "Edits shared terminology without full administrator access",
-          "zh_CN": "可编辑共享术语，无需完整管理员权限"
+          "en_US": "Terminology editor role",
+          "zh_CN": "术语编辑角色"
         },
         "IsActive": true,
         "IsSystem": true

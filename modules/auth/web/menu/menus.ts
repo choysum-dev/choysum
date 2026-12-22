@@ -64,13 +64,13 @@ export const authMenus: MenuItem[] = [
       defineMenu('auth.menu.role_list', {
         title: _lt('Roles'),
         path: '/auth/roles',
-        sequence: 30,
+        sequence: 20,
         defaultRoles: ['sys.admin'],
       }),
       // Pathless folder: cross-role / everyone rule catalog.
       defineMenu('auth.menu.access_rules', {
         title: _lt('Access Rules'),
-        sequence: 35,
+        sequence: 30,
         defaultRoles: ['sys.admin'],
         children: [
           defineMenu('auth.menu.record_rule_list', {

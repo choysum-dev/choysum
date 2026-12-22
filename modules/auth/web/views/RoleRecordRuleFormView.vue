@@ -16,28 +16,38 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="record-rule-form-sheet">
-      <!-- Sheet chrome: Role + Kind identity (cross-role catalog). -->
+      <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
       <div data-testid="record-rule-form-identity">
-        <ChoyFormSheetHeader :emphasize-title="false">
+        <ChoyFormSheetHeader>
           <template #title>
-            <div class="min-w-0 w-full">
-              <ChoyGrid>
-                <ChoyCol>
-                  <ChoyManyToOneField
-                    :store="store"
-                    prop="RoleId"
-                    :search-view="RoleListView"
-                    :search-view-title="_t('Select Role')"
-                  />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoySelectionField :store="store" prop="Kind" />
-                </ChoyCol>
-              </ChoyGrid>
-            </div>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="record-rule-form-display-name"
+            />
           </template>
         </ChoyFormSheetHeader>
       </div>
+
+      <ChoySection>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyManyToOneField
+              :store="store"
+              prop="RoleId"
+              :search-view="RoleListView"
+              :search-view-title="_t('Select Role')"
+            />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoySelectionField :store="store" prop="Kind" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
 
       <ChoySection :title="_t('Details')">
         <RoleRecordRuleAudienceHints />
@@ -101,6 +111,7 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 
