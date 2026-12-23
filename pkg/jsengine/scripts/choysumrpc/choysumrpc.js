@@ -105,6 +105,19 @@
       return result;
     };
 
+    // Drop request-private memo/depth state so it is not returned in Context.
+    const clearRequestServiceState = rpcRequest => {
+      try {
+        delete rpcRequest?.__choysumServiceState;
+      } catch {}
+      try {
+        const reqMeta = rpcRequest?.context?.req;
+        if (reqMeta && typeof reqMeta === 'object') {
+          delete reqMeta.__choysumServiceState;
+        }
+      } catch {}
+    };
+
     // Execute the JSON-RPC request.
     const rpcRequest = parseRpcRequest(req);
     let rpcResponse = { id: rpcRequest.id, context: rpcRequest.context, routing: rpcRequest.routing };
@@ -114,10 +127,8 @@
     } catch (err) {
       throw err;
     } finally {
+      clearRequestServiceState(rpcRequest);
       if (globalThis.$choysum) {
-        try {
-          delete globalThis.$choysum.request?.__choysumServiceState;
-        } catch {}
         try {
           delete globalThis.$choysum.request;
         } catch {}
