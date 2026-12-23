@@ -12,7 +12,8 @@ import {
 } from './utils';
 import { newAuthError, wrapAuthError, AuthErrCode, isAuthError, ChoysumError } from '../../error';
 import type { AuthState } from './state';
-import type { CompleteInitialSetupInput, InitialSetupOptions } from './setup_types';
+import type { CompleteInitialSetupInput, InitialSetupOptions, PublicAuthPolicy } from './setup_types';
+import { DEFAULT_PUBLIC_AUTH_POLICY } from './setup_types';
 import type { AuthHelpers } from './helpers';
 import type { AuthOptions } from './options';
 import { authStorage } from './storage';
@@ -52,6 +53,9 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   let initInFlight: Promise<void> | null = null;
   // Cached GetInitialSetupState result for route guards (null = not probed yet).
   let setupCompleteCache: boolean | null = null;
+  // Last successful public policy snapshot; callers force-refresh on page open.
+  let publicAuthPolicyCache: PublicAuthPolicy | null = null;
+  let publicAuthPolicyInFlight: Promise<PublicAuthPolicy> | null = null;
   // Deduplicate concurrent loadPermissionState(false) (login watcher + route guard).
   let permissionInFlight: Promise<boolean> | null = null;
   let permissionInFlightForced = false;
@@ -266,6 +270,51 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         message: _t('Failed to load initial setup state'),
       });
     }
+  }
+
+  function normalizePublicAuthPolicy(resp: unknown): PublicAuthPolicy {
+    const row = resp && typeof resp === 'object' ? (resp as Record<string, unknown>) : {};
+    const allow = row.AllowSelfRegistration ?? row.allowSelfRegistration;
+    const passwordMin = Number(row.PasswordMinLength ?? row.passwordMinLength);
+    const usernameMin = Number(row.UsernameMinLength ?? row.usernameMinLength);
+    return {
+      AllowSelfRegistration: allow !== false && allow !== 0 && allow !== '0',
+      PasswordMinLength:
+        Number.isInteger(passwordMin) && passwordMin > 0
+          ? passwordMin
+          : DEFAULT_PUBLIC_AUTH_POLICY.PasswordMinLength,
+      UsernameMinLength:
+        Number.isInteger(usernameMin) && usernameMin > 0
+          ? usernameMin
+          : DEFAULT_PUBLIC_AUTH_POLICY.UsernameMinLength,
+    };
+  }
+
+  /**
+   * Load the anonymous public auth policy.
+   * Probe failures fall back to product defaults so guest shells stay usable.
+   */
+  async function loadPublicAuthPolicy(opts?: { force?: boolean }): Promise<PublicAuthPolicy> {
+    if (!opts?.force && publicAuthPolicyCache) {
+      return publicAuthPolicyCache;
+    }
+    if (publicAuthPolicyInFlight) {
+      return publicAuthPolicyInFlight;
+    }
+    publicAuthPolicyInFlight = (async () => {
+      try {
+        const resp = await state.userStore.GetPublicAuthPolicy({});
+        const policy = normalizePublicAuthPolicy(resp);
+        publicAuthPolicyCache = policy;
+        return policy;
+      } catch {
+        publicAuthPolicyCache = { ...DEFAULT_PUBLIC_AUTH_POLICY };
+        return publicAuthPolicyCache;
+      } finally {
+        publicAuthPolicyInFlight = null;
+      }
+    })();
+    return publicAuthPolicyInFlight;
   }
 
   async function getCompanyStore() {
@@ -900,6 +949,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     initAuth,
     ensureAuthReady,
     ensureSetupStateReady,
+    loadPublicAuthPolicy,
     loadUser,
     loadPermissionState,
     switchCompanyScope,

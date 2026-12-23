@@ -50,6 +50,8 @@ SPDX-License-Identifier: Apache-2.0
               <template #default="{ formData }">
                 <SetupFormWatch :form-data="formData" @ready="onFormReady" @change="onFormChange" />
                 <SetupAdminStep
+                  :username-min-length="policy.UsernameMinLength"
+                  :password-min-length="policy.PasswordMinLength"
                   v-if="step === 'admin'"
                   :store="formStore"
                   :form-data="formData"
@@ -113,6 +115,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { X } from 'lucide-vue-next';
 import { beginNavigationLoading, runWithLoading } from '@/core/web/client/loadingRegistry';
 import { useAuthStore, type InitialSetupOptions } from '../stores/auth';
+import { usePublicAuthPolicy } from '../composables/usePublicAuthPolicy';
 import SetupFormWatch from './setup/SetupFormWatch.vue';
 import SetupAdminStep from './setup/SetupAdminStep.vue';
 import SetupOrganizationStep from './setup/SetupOrganizationStep.vue';
@@ -163,6 +166,7 @@ void [
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
+const { policy } = usePublicAuthPolicy();
 /** Page busy for Complete→Login→(demo); independent of store.loading flicker. */
 const submitting = ref(false);
 

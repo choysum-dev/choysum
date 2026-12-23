@@ -1,6 +1,19 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+/** `auth.User/GetPublicAuthPolicy` snapshot used by guest and password forms. */
+export type PublicAuthPolicy = {
+  AllowSelfRegistration: boolean;
+  PasswordMinLength: number;
+  UsernameMinLength: number;
+};
+
+export const DEFAULT_PUBLIC_AUTH_POLICY: PublicAuthPolicy = {
+  AllowSelfRegistration: true,
+  PasswordMinLength: 6,
+  UsernameMinLength: 3,
+};
+
 /** `base.Company/GetInitialSetupOptions` response consumed by the setup page. */
 export type InitialSetupOptions = {
   Countries: Array<{ Code: string; Name: string; DefaultCurrencyCode?: string }>;

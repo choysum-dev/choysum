@@ -50,6 +50,11 @@ test('validateAndHashRegistrationInput: returns hashed password on success', () 
   expect(typeof result).toBe('string');
 });
 
+test('validateAndHashRegistrationInput: rejects short username or plaintext password', () => {
+  expect(() => validateAndHashRegistrationInput({ Username: 'ab' }, 'secret')).toThrow();
+  expect(() => validateAndHashRegistrationInput({ Username: 'user1' }, '12345')).toThrow();
+});
+
 test('normalizeInstallUserCreateValues: leaves Password outside install_mode', () => {
   const input = { Username: 'admin', Password: 'admin' };
   const got = normalizeInstallUserCreateValues(input);

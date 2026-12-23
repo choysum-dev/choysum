@@ -79,6 +79,14 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			SkipRecordRule:     true,
 			SkipFieldRule:      true,
 		},
+		// Anonymous public auth policy for login/register/setup and password forms.
+		"auth.User/GetPublicAuthPolicy": {
+			SkipAuthentication: true,
+			SkipMethodAccess:   true,
+			SkipCompanyFilter:  true,
+			SkipRecordRule:     true,
+			SkipFieldRule:      true,
+		},
 		"auth.User/Login": {
 			SkipAuthentication: true,
 			SkipCompanyFilter:  true,

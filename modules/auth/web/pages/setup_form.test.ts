@@ -25,7 +25,10 @@ import {
   withSetupServerError,
 } from './setup_form';
 
-const t = (s: string) => s;
+const t = (s: string, ...args: unknown[]) => {
+  let i = 0;
+  return s.replace(/%s/g, () => String(args[i++] ?? ''));
+};
 
 function req(username = ' admin ', password = 'secret1'): CompleteInitialSetupInput {
   return {

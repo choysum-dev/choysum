@@ -34,6 +34,8 @@ export namespace AuthErrCode {
   export const USER_CREATION_FAILED = 'USER_CREATION_FAILED';
   export const INVALID_PASSWORD = 'INVALID_PASSWORD';
   export const ACCOUNT_DISABLED = 'ACCOUNT_DISABLED';
+  /** Self-service Register is turned off by allow_self_registration. */
+  export const REGISTRATION_DISABLED = 'REGISTRATION_DISABLED';
   /** First-run setup already wrote setup.completed_at. */
   export const INITIAL_SETUP_ALREADY_COMPLETE = 'INITIAL_SETUP_ALREADY_COMPLETE';
   /** Seed auth.user_admin mapping or user row is missing. */

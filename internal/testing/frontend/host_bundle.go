@@ -259,15 +259,14 @@ func BuildFrontendVueHostBundle(opts VueHostBundleOptions) (*BundleResult, error
 		},
 		Plugins: plugins,
 		Define: map[string]string{
-			"import.meta.env.MODE":                        "'test'",
-			"import.meta.env.PROD":                        "false",
-			"import.meta.env.DEV":                         "true",
-			"import.meta.env.SSR":                         "false",
-			"import.meta.env.CHOYSUM_ENABLE_REGISTRATION": "true",
-			"process.env.NODE_ENV":                        "'test'",
-			"__VUE_OPTIONS_API__":                         "true",
-			"__VUE_PROD_DEVTOOLS__":                       "false",
-			"__VUE_PROD_HYDRATION_MISMATCH_DETAILS__":     "false",
+			"import.meta.env.MODE":                    "'test'",
+			"import.meta.env.PROD":                    "false",
+			"import.meta.env.DEV":                     "true",
+			"import.meta.env.SSR":                     "false",
+			"process.env.NODE_ENV":                    "'test'",
+			"__VUE_OPTIONS_API__":                     "true",
+			"__VUE_PROD_DEVTOOLS__":                   "false",
+			"__VUE_PROD_HYDRATION_MISMATCH_DETAILS__": "false",
 		},
 	}
 	if opts.Sourcemap {

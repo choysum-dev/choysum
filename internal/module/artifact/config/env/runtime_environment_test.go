@@ -27,7 +27,7 @@ func TestNewDefaultFrontendEnv(t *testing.T) {
 		if env["MODE"] != "production" || env["PROD"] != true || env["DEV"] != false {
 			t.Fatalf("unexpected production flags: %#v", env)
 		}
-		if env["CHOYSUM_APP_NAME"] != "Choysum" || env["CHOYSUM_ENABLE_REGISTRATION"] != true || env["CHOYSUM_CSRF_ENABLED"] != true {
+		if env["CHOYSUM_APP_NAME"] != "Choysum" || env["CHOYSUM_CSRF_ENABLED"] != true {
 			t.Fatalf("unexpected static frontend env keys: %#v", env)
 		}
 	})

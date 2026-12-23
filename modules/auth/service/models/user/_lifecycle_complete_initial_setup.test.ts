@@ -82,7 +82,9 @@ test('validateAndHashSetupPassword: rejects empty username or password', () => {
 });
 
 test('validateAndHashSetupPassword: rejects username longer than 100 chars', () => {
-  expect(() => validateAndHashSetupPassword('a'.repeat(101), 'pw')).toThrow();
+  expect(() => validateAndHashSetupPassword('a'.repeat(101), 'secret')).toThrow();
+  expect(() => validateAndHashSetupPassword('ab', 'secret')).toThrow();
+  expect(() => validateAndHashSetupPassword('admin', '12345')).toThrow();
 });
 
 test('validateAndHashSetupPassword: returns a non-empty hash', () => {

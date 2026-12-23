@@ -37,6 +37,7 @@ function buildMockState() {
   const Register = makeFn();
   const CompleteInitialSetup = makeFn();
   const GetInitialSetupState = makeFn();
+  const GetPublicAuthPolicy = makeFn();
   const RefreshTokens = makeFn();
   const Browse = makeFn();
   const UpdateById = makeFn();
@@ -44,6 +45,11 @@ function buildMockState() {
   const SwitchCompanyScope = makeFn();
   // Default Ready so initAuth recovery tests do not treat an unset probe as pending.
   GetInitialSetupState.resolve({ Complete: true });
+  GetPublicAuthPolicy.resolve({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
   return {
     tokens: { value: null as any },
     currentUser: { value: null },
@@ -74,6 +80,7 @@ function buildMockState() {
       Register: Register.fn,
       CompleteInitialSetup: CompleteInitialSetup.fn,
       GetInitialSetupState: GetInitialSetupState.fn,
+      GetPublicAuthPolicy: GetPublicAuthPolicy.fn,
       RefreshTokens: RefreshTokens.fn,
       Browse: Browse.fn,
       UpdateById: UpdateById.fn,
@@ -86,6 +93,7 @@ function buildMockState() {
       Register,
       CompleteInitialSetup,
       GetInitialSetupState,
+      GetPublicAuthPolicy,
       RefreshTokens,
       Browse,
       UpdateById,
@@ -585,6 +593,49 @@ test('completeInitialSetup: rejects an invalid response and clears setup cache',
   mockState._recorders.GetInitialSetupState.resolve({ Complete: false });
   expect(await actions.ensureSetupStateReady()).toBe(false);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(2);
+});
+
+test('loadPublicAuthPolicy: returns defaults when the probe fails', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.GetPublicAuthPolicy.reject(new Error('probe down'));
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
+});
+
+test('loadPublicAuthPolicy: accepts lowercase fields and caches until force', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.GetPublicAuthPolicy.resolve({
+    allowSelfRegistration: false,
+    passwordMinLength: 8,
+    usernameMinLength: 4,
+  });
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 8,
+    UsernameMinLength: 4,
+  });
+  mockState._recorders.GetPublicAuthPolicy.resolve({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
+  expect(await actions.loadPublicAuthPolicy()).toEqual({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 8,
+    UsernameMinLength: 4,
+  });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
 });
 
 test('register: wraps a Register RPC failure', async () => {

@@ -476,177 +476,177 @@ msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/user/user.ts:437
+#: service/models/user/user.ts:445
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/user/user.ts:408
+#: service/models/user/user.ts:416
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr "当前公司"
 
-#: service/models/user/user.ts:312
+#: service/models/user/user.ts:320
 msgctxt "auth.model.User.fields"
 msgid "Active base.Language row used for terminology."
 msgstr "用于术语的有效 base.Language 记录。"
 
-#: service/models/user/user.ts:394
+#: service/models/user/user.ts:402
 msgctxt "auth.model.User.fields"
 msgid "Additional Companies"
 msgstr "其他公司"
 
-#: service/models/user/user.ts:297
+#: service/models/user/user.ts:305
 msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr "头像"
 
-#: service/models/user/user.ts:359
+#: service/models/user/user.ts:367
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr "舒适"
 
-#: service/models/user/user.ts:360
+#: service/models/user/user.ts:368
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr "紧凑"
 
-#: service/models/user/user.ts:395
+#: service/models/user/user.ts:403
 msgctxt "auth.model.User.fields"
 msgid "Companies the user may access in addition to the primary company. The session working set is Enabled Companies."
 msgstr "除主公司外用户还可访问的公司。会话工作集是已启用公司。"
 
-#: service/models/user/user.ts:409
+#: service/models/user/user.ts:417
 msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations; switched via SwitchCompanyScope."
 msgstr "当前写入操作使用的公司；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:341
+#: service/models/user/user.ts:349
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr "深色"
 
-#: service/models/user/user.ts:364
+#: service/models/user/user.ts:372
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr "密度"
 
-#: service/models/user/user.ts:327
+#: service/models/user/user.ts:335
 msgctxt "auth.model.User.fields"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr "显示时区；留空则首次登录时使用浏览器时区。"
 
-#: service/models/user/user.ts:192
+#: service/models/user/user.ts:200
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr "邮箱"
 
-#: service/models/user/user.ts:422
+#: service/models/user/user.ts:430
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
-#: service/models/user/user.ts:243
+#: service/models/user/user.ts:251
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr "名"
 
-#: service/models/user/user.ts:264
+#: service/models/user/user.ts:272
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr "全名"
 
-#: service/models/user/user.ts:232
+#: service/models/user/user.ts:240
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr "已设置可用密码"
 
-#: service/models/user/user.ts:380
+#: service/models/user/user.ts:388
 msgctxt "auth.model.User.fields"
 msgid "Home company for this user. Distinct from additional companies and from the active write company."
 msgstr "该用户的主公司，与其他公司和当前写入公司不同。"
 
-#: service/models/user/user.ts:311
+#: service/models/user/user.ts:319
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/models/user/user.ts:448
+#: service/models/user/user.ts:456
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr "最近登录"
 
-#: service/models/user/user.ts:254
+#: service/models/user/user.ts:262
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr "姓"
 
-#: service/models/user/user.ts:340
+#: service/models/user/user.ts:348
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr "浅色"
 
-#: service/models/user/user.ts:219
+#: service/models/user/user.ts:227
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr "密码哈希"
 
-#: service/models/user/user.ts:204
+#: service/models/user/user.ts:212
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr "电话"
 
-#: service/models/user/user.ts:379
+#: service/models/user/user.ts:387
 msgctxt "auth.model.User.fields"
 msgid "Primary Company"
 msgstr "主公司"
 
-#: service/models/user/user.ts:423
+#: service/models/user/user.ts:431
 msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:488
+#: service/models/user/user.ts:496
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
 
-#: service/models/user/user.ts:459
+#: service/models/user/user.ts:467
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr "会话"
 
-#: service/models/user/user.ts:365
+#: service/models/user/user.ts:373
 msgctxt "auth.model.User.fields"
 msgid "Spacing density for lists and the app shell."
 msgstr "列表与应用壳的间距密度。"
 
-#: service/models/user/user.ts:342
+#: service/models/user/user.ts:350
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr "跟随系统"
 
-#: service/models/user/user.ts:346
+#: service/models/user/user.ts:354
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr "主题"
 
-#: service/models/user/user.ts:326
+#: service/models/user/user.ts:334
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/user/user.ts:472
+#: service/models/user/user.ts:480
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr "令牌"
 
-#: service/models/user/user.ts:347
+#: service/models/user/user.ts:355
 msgctxt "auth.model.User.fields"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr "界面配色主题（浅色、深色或跟随系统）。"
 
-#: service/models/user/user.ts:180
+#: service/models/user/user.ts:188
 msgctxt "auth.model.User.fields"
 msgid "Username"
 msgstr "用户名"
@@ -821,202 +821,207 @@ msgctxt "service/models/token"
 msgid "userId is required"
 msgstr "userId 不能为空"
 
-#: service/models/user/user.ts:143
+#: service/models/user/user.ts:151
 msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1359
+#: service/models/user/user.ts:1396
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:763
+#: service/models/user/user.ts:773
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:936
+#: service/models/user/user.ts:962
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:928
+#: service/models/user/user.ts:954
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:916
+#: service/models/user/user.ts:942
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:922
+#: service/models/user/user.ts:948
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
 
-#: service/models/user/_change_password.ts:66
+#: service/models/user/_change_password.ts:72
 msgctxt "service/models/user"
 msgid "Current password is incorrect"
 msgstr "当前密码不正确"
 
-#: service/models/user/_change_password.ts:23
+#: service/models/user/_change_password.ts:26
 msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1383
+#: service/models/user/user.ts:1420
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:1732
+#: service/models/user/user.ts:1770
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1439
+#: service/models/user/user.ts:1477
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:506
+#: service/models/user/user.ts:514
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:1713
+#: service/models/user/user.ts:1751
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:587
+#: service/models/user/user.ts:595
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1034
+#: service/models/user/user.ts:1070
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1040
+#: service/models/user/user.ts:1076
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr "登录需要字符串 IpAddress"
 
-#: service/models/user/user.ts:1047
+#: service/models/user/user.ts:1083
 msgctxt "service/models/user"
 msgid "Login requires an object DeviceInfo"
 msgstr "登录需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:1028
+#: service/models/user/user.ts:1064
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1478
+#: service/models/user/user.ts:1516
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1459
+#: service/models/user/user.ts:1497
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1452
+#: service/models/user/user.ts:1490
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1467
+#: service/models/user/user.ts:1505
 msgctxt "service/models/user"
 msgid "Logout requires an object DeviceInfo"
 msgstr "登出需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:1697
+#: service/models/user/user.ts:1735
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:1705
+#: service/models/user/user.ts:1743
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
 
-#: service/models/user/_change_password.ts:37
+#: service/models/user/_change_password.ts:40
 msgctxt "service/models/user"
 msgid "New password is not a valid client hash"
 msgstr "新密码不是有效的客户端哈希"
 
-#: service/models/user/_change_password.ts:29
+#: service/models/user/_change_password.ts:32
 msgctxt "service/models/user"
 msgid "New password is required"
 msgstr "请输入新密码"
 
-#: service/models/user/_change_password.ts:49 service/models/user/_change_password.ts:73
+#: service/models/user/_change_password.ts:55 service/models/user/_change_password.ts:79
 msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1413
+#: service/models/user/user.ts:1451
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
 
-#: service/models/user/_password_write.ts:51
+#: service/models/user/_password_write.ts:54
 msgctxt "service/models/user"
 msgid "Password is not a valid client hash"
 msgstr "密码不是有效的客户端哈希"
 
-#: service/models/user/_password_write.ts:44
+#: service/models/user/_password_write.ts:47
 msgctxt "service/models/user"
 msgid "Password is required"
 msgstr "密码为必填"
 
-#: service/models/user/_change_password.ts:43 service/models/user/_password_write.ts:59
+#: service/models/user/_change_password.ts:48 service/models/user/_password_write.ts:63
 msgctxt "service/models/user"
-msgid "Password must be at least 6 characters"
-msgstr "密码至少 6 个字符"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
 
-#: service/models/user/user.ts:1143
+#: service/models/user/user.ts:1179
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:966
+#: service/models/user/user.ts:992
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:972
+#: service/models/user/user.ts:998
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1398
+#: service/models/user/user.ts:1004
+msgctxt "service/models/user"
+msgid "Self-registration is disabled"
+msgstr "自助注册已关闭"
+
+#: service/models/user/user.ts:1435
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1327
+#: service/models/user/user.ts:1363
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1174
+#: service/models/user/user.ts:1210
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1155
+#: service/models/user/user.ts:1191
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
 
-#: service/models/user/_password_write.ts:160
+#: service/models/user/_password_write.ts:172
 msgctxt "service/models/user"
 msgid "Use ChangePassword or SetPassword to change a password"
 msgstr "请使用 ChangePassword 或 SetPassword 修改密码"
@@ -1026,42 +1031,42 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1183 service/models/user/user.ts:1342
+#: service/models/user/user.ts:1219 service/models/user/user.ts:1378
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1353 service/models/user/user.ts:1422
+#: service/models/user/user.ts:1390 service/models/user/user.ts:1460
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1200
+#: service/models/user/user.ts:1236
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1251
+#: service/models/user/user.ts:1287
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1266
+#: service/models/user/user.ts:1302
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:618 service/models/user/user.ts:629
+#: service/models/user/user.ts:626 service/models/user/user.ts:637
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1235
+#: service/models/user/user.ts:1271
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1219
+#: service/models/user/user.ts:1255
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1091,122 +1096,142 @@ msgctxt "service/models/user/_identity_unique"
 msgid "Username, email, or phone is already in use"
 msgstr "用户名、邮箱或手机号已被占用"
 
-#: service/models/user/_lifecycle_auth.ts:268 service/models/user/_lifecycle_auth.ts:358
+#: service/models/user/_lifecycle_auth.ts:302 service/models/user/_lifecycle_auth.ts:392
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/_lifecycle_auth.ts:150
+#: service/models/user/_lifecycle_auth.ts:184
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Email is already registered"
 msgstr "邮箱已被注册"
 
-#: service/models/user/_lifecycle_auth.ts:344 service/models/user/_lifecycle_auth.ts:378
+#: service/models/user/_lifecycle_auth.ts:378 service/models/user/_lifecycle_auth.ts:412
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Invalid token payload: missing user id"
 msgstr "无效的令牌载荷：缺少用户 ID"
 
-#: service/models/user/_lifecycle_auth.ts:192
+#: service/models/user/_lifecycle_auth.ts:112
+msgctxt "service/models/user/_lifecycle_auth"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
+
+#: service/models/user/_lifecycle_auth.ts:226
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Registration failed: Main Company (Code=MAIN) was not found"
 msgstr "注册失败：未找到主公司（Code=MAIN）"
 
-#: service/models/user/_lifecycle_auth.ts:212
+#: service/models/user/_lifecycle_auth.ts:246
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Registration failed: base.user role is not initialized; load auth bootstrap data first"
 msgstr "注册失败：base.user 角色未初始化，请先加载 auth 引导数据"
 
-#: service/models/user/_lifecycle_auth.ts:352
+#: service/models/user/_lifecycle_auth.ts:386
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/_lifecycle_auth.ts:252 service/models/user/_lifecycle_auth.ts:259
+#: service/models/user/_lifecycle_auth.ts:286 service/models/user/_lifecycle_auth.ts:293
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "User not found or password is incorrect"
 msgstr "用户不存在或密码错误"
 
-#: service/models/user/_lifecycle_auth.ts:166
+#: service/models/user/_lifecycle_auth.ts:200
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "User registration failed: missing user id"
 msgstr "用户注册失败：缺少用户 ID"
 
-#: service/models/user/_lifecycle_auth.ts:109 service/models/user/_lifecycle_auth.ts:79
+#: service/models/user/_lifecycle_auth.ts:143 service/models/user/_lifecycle_auth.ts:91
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Username and password are required"
 msgstr "用户名和密码不能为空"
 
-#: service/models/user/_lifecycle_auth.ts:138
+#: service/models/user/_lifecycle_auth.ts:172
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Username is already in use"
 msgstr "用户名已被占用"
 
-#: service/models/user/_lifecycle_auth.ts:131
+#: service/models/user/_lifecycle_auth.ts:165
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Username is required"
 msgstr "用户名不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:113
+#: service/models/user/_lifecycle_auth.ts:101
+msgctxt "service/models/user/_lifecycle_auth"
+msgid "Username must be at least %s characters"
+msgstr "用户名至少 %s 个字符"
+
+#: service/models/user/_lifecycle_complete_initial_setup.ts:118
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Email is already registered"
 msgstr "该邮箱已被注册"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:127
+#: service/models/user/_lifecycle_complete_initial_setup.ts:132
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Email is too long"
 msgstr "邮箱过长"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:133
+#: service/models/user/_lifecycle_complete_initial_setup.ts:138
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Enter a valid email address"
 msgstr "请输入有效的邮箱地址"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:71
+#: service/models/user/_lifecycle_complete_initial_setup.ts:76
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Initial setup has already been completed"
 msgstr "初始设置已完成"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:326
+#: service/models/user/_lifecycle_complete_initial_setup.ts:369
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Invalid or inactive language: %s"
 msgstr "语言无效或未启用：%s"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:268
+#: service/models/user/_lifecycle_complete_initial_setup.ts:311
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Language is required"
 msgstr "语言不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:290 service/models/user/_lifecycle_complete_initial_setup.ts:300
+#: service/models/user/_lifecycle_complete_initial_setup.ts:199
+msgctxt "service/models/user/_lifecycle_complete_initial_setup"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
+
+#: service/models/user/_lifecycle_complete_initial_setup.ts:333 service/models/user/_lifecycle_complete_initial_setup.ts:343
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Seed administrator account was not found"
 msgstr "未找到种子管理员账户"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:339
+#: service/models/user/_lifecycle_complete_initial_setup.ts:382
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Seed main company was not found"
 msgstr "未找到预置主公司"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:153 service/models/user/_lifecycle_complete_initial_setup.ts:159
+#: service/models/user/_lifecycle_complete_initial_setup.ts:162 service/models/user/_lifecycle_complete_initial_setup.ts:168
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username and password are required"
 msgstr "用户名和密码不能为空"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:102
+#: service/models/user/_lifecycle_complete_initial_setup.ts:107
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is already in use"
 msgstr "用户名已被占用"
 
-#: service/models/user/_lifecycle_complete_initial_setup.ts:165
+#: service/models/user/_lifecycle_complete_initial_setup.ts:188
 msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 msgid "Username is too long"
 msgstr "用户名过长"
 
-#: service/models/user/user.ts:1084
+#: service/models/user/_lifecycle_complete_initial_setup.ts:178
+msgctxt "service/models/user/_lifecycle_complete_initial_setup"
+msgid "Username must be at least %s characters"
+msgstr "用户名至少 %s 个字符"
+
+#: service/models/user/user.ts:1120
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:1013
+#: service/models/user/user.ts:1049
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -1316,12 +1341,12 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:108
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:129
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cannot set password: missing user id"
 msgstr "无法设置密码：缺少用户 ID"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:112
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:133
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cannot set password: missing username"
 msgstr "无法设置密码：缺少用户名"
@@ -1331,12 +1356,12 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Confirm new password"
 msgstr "确认新密码"
 
-#: web/dialogs/admin-set-password/admin_set_password.ts:12
+#: web/dialogs/admin-set-password/admin_set_password.ts:10
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Confirm new password is required"
 msgstr "请确认新密码"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:125
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:146
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Failed to set password"
 msgstr "设置密码失败"
@@ -1346,22 +1371,22 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "New password"
 msgstr "新密码"
 
-#: web/dialogs/admin-set-password/admin_set_password.ts:11
+#: web/dialogs/admin-set-password/admin_set_password.ts:9
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "New password is required"
 msgstr "请输入新密码"
 
-#: web/dialogs/admin-set-password/admin_set_password.ts:13
+#: web/dialogs/admin-set-password/admin_set_password.ts:11
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
-msgid "Password must be at least 6 characters"
-msgstr "密码至少需要 6 个字符"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:121
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:142
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Password set"
 msgstr "密码已设置"
 
-#: web/dialogs/admin-set-password/admin_set_password.ts:14
+#: web/dialogs/admin-set-password/admin_set_password.ts:12
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Passwords do not match"
 msgstr "两次输入的密码不一致"
@@ -1386,7 +1411,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:106
+#: web/dialogs/change-password/ChangePasswordDialog.vue:127
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cannot change password: missing username"
 msgstr "无法更改密码：缺少用户名"
@@ -1401,7 +1426,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Confirm new password"
 msgstr "确认新密码"
 
-#: web/dialogs/change-password/change_password.ts:14
+#: web/dialogs/change-password/change_password.ts:12
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Confirm new password is required"
 msgstr "请确认新密码"
@@ -1411,12 +1436,12 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Current password"
 msgstr "当前密码"
 
-#: web/dialogs/change-password/change_password.ts:12
+#: web/dialogs/change-password/change_password.ts:10
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:126
+#: web/dialogs/change-password/ChangePasswordDialog.vue:147
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Failed to change password"
 msgstr "更改密码失败"
@@ -1426,27 +1451,27 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password"
 msgstr "新密码"
 
-#: web/dialogs/change-password/change_password.ts:13
+#: web/dialogs/change-password/change_password.ts:11
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password is required"
 msgstr "请输入新密码"
 
-#: web/dialogs/change-password/change_password.ts:17
+#: web/dialogs/change-password/change_password.ts:15
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:122
+#: web/dialogs/change-password/ChangePasswordDialog.vue:143
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Password changed"
 msgstr "密码已更改"
 
-#: web/dialogs/change-password/change_password.ts:15
+#: web/dialogs/change-password/change_password.ts:13
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
-msgid "Password must be at least 6 characters"
-msgstr "密码至少需要 6 个字符"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
 
-#: web/dialogs/change-password/change_password.ts:16
+#: web/dialogs/change-password/change_password.ts:14
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Passwords do not match"
 msgstr "两次输入的密码不一致"
@@ -1706,7 +1731,7 @@ msgctxt "web/pages/Login"
 msgid "Log In"
 msgstr "登录"
 
-#: web/pages/Login.vue:83
+#: web/pages/Login.vue:85
 msgctxt "web/pages/Login"
 msgid "Login failed. Please try again later."
 msgstr "登录失败，请稍后重试。"
@@ -1848,8 +1873,8 @@ msgstr "密码"
 
 #: web/pages/register_form.ts:17
 msgctxt "web/pages/Register"
-msgid "Password must be at least 6 characters"
-msgstr "密码至少 6 个字符"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
 
 #: web/pages/register_form.ts:19
 msgctxt "web/pages/Register"
@@ -1866,7 +1891,7 @@ msgctxt "web/pages/Register"
 msgid "Re-enter password"
 msgstr "请再次输入密码"
 
-#: web/pages/Register.vue:84 web/pages/Register.vue:90
+#: web/pages/Register.vue:86 web/pages/Register.vue:92
 msgctxt "web/pages/Register"
 msgid "Registration failed. Please try again later."
 msgstr "注册失败，请稍后重试。"
@@ -1888,20 +1913,20 @@ msgstr "用户名只能包含字母、数字、下划线、连字符和点"
 
 #: web/pages/register_form.ts:12
 msgctxt "web/pages/Register"
-msgid "Username must be at least 3 characters"
-msgstr "用户名至少 3 个字符"
+msgid "Username must be at least %s characters"
+msgstr "用户名至少 %s 个字符"
 
 #: web/pages/register_form.ts:20
 msgctxt "web/pages/Register"
 msgid "You must agree to the Terms of Service and Privacy Policy"
 msgstr "您必须同意服务条款和隐私政策"
 
-#: web/pages/Register.vue:85
+#: web/pages/Register.vue:87
 msgctxt "web/pages/Register"
 msgid "Your account was created, but signing in failed. Please log in."
 msgstr "账户已创建，但自动登录失败，请手动登录。"
 
-#: web/pages/Register.vue:97
+#: web/pages/Register.vue:99
 msgctxt "web/pages/Register"
 msgid "Your account was created, but the page could not open. Please log in."
 msgstr "账户已创建，但页面未能打开，请手动登录。"
@@ -1941,7 +1966,7 @@ msgctxt "web/pages/SessionList"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/pages/Setup.vue:78
+#: web/pages/Setup.vue:80
 msgctxt "web/pages/Setup"
 msgid "Administrator Info"
 msgstr "管理员信息"
@@ -1961,7 +1986,7 @@ msgctxt "web/pages/Setup"
 msgid "Complete Setup"
 msgstr "完成设置"
 
-#: web/pages/Setup.vue:85
+#: web/pages/Setup.vue:87
 msgctxt "web/pages/Setup"
 msgid "Create the administrator account"
 msgstr "创建管理员账号"
@@ -1991,12 +2016,12 @@ msgctxt "web/pages/Setup"
 msgid "Enter username"
 msgstr "请输入用户名"
 
-#: web/pages/Setup.vue:395 web/pages/Setup.vue:50
+#: web/pages/Setup.vue:397 web/pages/Setup.vue:51
 msgctxt "web/pages/Setup"
 msgid "Failed to load demo data. You can retry from Modules later."
 msgstr "演示数据加载失败，可稍后在「模块」中重试。"
 
-#: web/pages/Setup.vue:157
+#: web/pages/Setup.vue:159
 msgctxt "web/pages/Setup"
 msgid "Failed to load setup options. Please try again."
 msgstr "加载设置选项失败，请重试。"
@@ -2006,7 +2031,7 @@ msgctxt "web/pages/Setup"
 msgid "Initial Setup"
 msgstr "初始设置"
 
-#: web/pages/Setup.vue:368 web/pages/Setup.vue:409
+#: web/pages/Setup.vue:370 web/pages/Setup.vue:411
 msgctxt "web/pages/Setup"
 msgid "Initial setup failed. Please try again later."
 msgstr "初始设置失败，请稍后重试。"
@@ -2021,7 +2046,7 @@ msgctxt "web/pages/Setup"
 msgid "Next"
 msgstr "下一步"
 
-#: web/pages/Setup.vue:79
+#: web/pages/Setup.vue:81
 msgctxt "web/pages/Setup"
 msgid "Organization Info"
 msgstr "组织信息"
@@ -2033,8 +2058,8 @@ msgstr "组织名称不能超过 100 个字符"
 
 #: web/pages/setup_form.ts:24
 msgctxt "web/pages/Setup"
-msgid "Password must be at least 6 characters"
-msgstr "密码至少 6 个字符"
+msgid "Password must be at least %s characters"
+msgstr "密码至少 %s 个字符"
 
 #: web/pages/setup_form.ts:26
 msgctxt "web/pages/Setup"
@@ -2051,12 +2076,12 @@ msgctxt "web/pages/Setup"
 msgid "Retry"
 msgstr "重试"
 
-#: web/pages/Setup.vue:80
+#: web/pages/Setup.vue:82
 msgctxt "web/pages/Setup"
 msgid "Review"
 msgstr "确认"
 
-#: web/pages/Setup.vue:84
+#: web/pages/Setup.vue:86
 msgctxt "web/pages/Setup"
 msgid "Review the settings and finish setup"
 msgstr "确认设置并完成初始化"
@@ -2071,12 +2096,12 @@ msgctxt "web/pages/Setup"
 msgid "Select a business timezone"
 msgstr "请选择业务时区"
 
-#: web/pages/Setup.vue:83
+#: web/pages/Setup.vue:85
 msgctxt "web/pages/Setup"
 msgid "Set up your organization basics"
 msgstr "设置组织基本信息"
 
-#: web/pages/Setup.vue:381 web/pages/Setup.vue:419
+#: web/pages/Setup.vue:383 web/pages/Setup.vue:421
 msgctxt "web/pages/Setup"
 msgid "Setup is complete, but the page could not open. Please open login manually."
 msgstr "初始设置已完成，但页面未能打开，请手动打开登录页。"
@@ -2088,8 +2113,8 @@ msgstr "用户名只能包含字母、数字、下划线、连字符和点"
 
 #: web/pages/setup_form.ts:21
 msgctxt "web/pages/Setup"
-msgid "Username must be at least 3 characters"
-msgstr "用户名至少 3 个字符"
+msgid "Username must be at least %s characters"
+msgstr "用户名至少 %s 个字符"
 
 #: web/pages/TokenChart.vue:10
 msgctxt "web/pages/TokenChart"
@@ -2406,7 +2431,7 @@ msgctxt "web/route/routes"
 msgid "Records"
 msgstr "记录"
 
-#: web/route/routes.ts:621
+#: web/route/routes.ts:617
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr "注册"
@@ -2461,107 +2486,107 @@ msgctxt "web/route/routes"
 msgid "Users"
 msgstr "用户"
 
-#: web/stores/auth/actions.ts:613
+#: web/stores/auth/actions.ts:662
 msgctxt "web/stores/auth/actions"
 msgid "Cannot load user details: missing userId"
 msgstr "无法加载用户详情：缺少 userId"
 
-#: web/stores/auth/actions.ts:323
+#: web/stores/auth/actions.ts:372
 msgctxt "web/stores/auth/actions"
 msgid "CompleteInitialSetup returned an invalid response"
 msgstr "CompleteInitialSetup 返回了无效响应"
 
-#: web/stores/auth/actions.ts:762
+#: web/stores/auth/actions.ts:811
 msgctxt "web/stores/auth/actions"
 msgid "Failed to initialize auth"
 msgstr "初始化认证失败"
 
-#: web/stores/auth/actions.ts:298
+#: web/stores/auth/actions.ts:347
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup options"
 msgstr "加载初始设置选项失败"
 
-#: web/stores/auth/actions.ts:266
+#: web/stores/auth/actions.ts:270
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup state"
 msgstr "加载初始设置状态失败"
 
-#: web/stores/auth/actions.ts:190
+#: web/stores/auth/actions.ts:194
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load permission state"
 msgstr "加载权限状态失败"
 
-#: web/stores/auth/actions.ts:682
+#: web/stores/auth/actions.ts:731
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load user details"
 msgstr "加载用户详情失败"
 
-#: web/stores/auth/actions.ts:593
+#: web/stores/auth/actions.ts:642
 msgctxt "web/stores/auth/actions"
 msgid "Failed to refresh token"
 msgstr "刷新令牌失败"
 
-#: web/stores/auth/actions.ts:239
+#: web/stores/auth/actions.ts:243
 msgctxt "web/stores/auth/actions"
 msgid "Failed to switch company scope"
 msgstr "切换公司范围失败"
 
-#: web/stores/auth/actions.ts:290
+#: web/stores/auth/actions.ts:339
 msgctxt "web/stores/auth/actions"
 msgid "GetInitialSetupOptions returned an invalid response"
 msgstr "GetInitialSetupOptions 返回了无效响应"
 
-#: web/stores/auth/actions.ts:334
+#: web/stores/auth/actions.ts:383
 msgctxt "web/stores/auth/actions"
 msgid "Initial setup failed"
 msgstr "初始设置失败"
 
-#: web/stores/auth/actions.ts:429
+#: web/stores/auth/actions.ts:478
 msgctxt "web/stores/auth/actions"
 msgid "Invalid login response"
 msgstr "登录响应无效"
 
-#: web/stores/auth/actions.ts:458
+#: web/stores/auth/actions.ts:507
 msgctxt "web/stores/auth/actions"
 msgid "Login failed"
 msgstr "登录失败"
 
-#: web/stores/auth/actions.ts:499
+#: web/stores/auth/actions.ts:548
 msgctxt "web/stores/auth/actions"
 msgid "Logout failed, but local state was cleared"
 msgstr "退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:523
+#: web/stores/auth/actions.ts:572
 msgctxt "web/stores/auth/actions"
 msgid "No refresh token is available"
 msgstr "没有可用的刷新令牌"
 
-#: web/stores/auth/actions.ts:203
+#: web/stores/auth/actions.ts:207
 msgctxt "web/stores/auth/actions"
 msgid "Not authenticated; cannot switch company scope"
 msgstr "未登录，无法切换公司范围"
 
-#: web/stores/auth/actions.ts:551
+#: web/stores/auth/actions.ts:600
 msgctxt "web/stores/auth/actions"
 msgid "RefreshTokens returned an invalid response"
 msgstr "刷新令牌返回了无效响应"
 
-#: web/stores/auth/actions.ts:369
+#: web/stores/auth/actions.ts:418
 msgctxt "web/stores/auth/actions"
 msgid "Register returned an invalid response"
 msgstr "注册返回了无效响应"
 
-#: web/stores/auth/actions.ts:376
+#: web/stores/auth/actions.ts:425
 msgctxt "web/stores/auth/actions"
 msgid "Registration failed"
 msgstr "注册失败"
 
-#: web/stores/auth/actions.ts:488
+#: web/stores/auth/actions.ts:537
 msgctxt "web/stores/auth/actions"
 msgid "Server-side logout failed, but local state was cleared"
 msgstr "服务端退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:214
+#: web/stores/auth/actions.ts:218
 msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
@@ -3665,6 +3690,10 @@ msgstr "未吊销"
 #~ msgid "Logout requires a string DeviceInfo"
 #~ msgstr "登出需要字符串 DeviceInfo"
 
+#~ msgctxt "service/models/user"
+#~ msgid "Password must be at least 6 characters"
+#~ msgstr "密码至少 6 个字符"
+
 #~ msgctxt "service/models/user/_lifecycle_complete_initial_setup"
 #~ msgid "Database handle is not available"
 #~ msgstr "数据库句柄不可用"
@@ -3700,6 +3729,14 @@ msgstr "未吊销"
 #~ msgctxt "web/components/layout/ChoyWebShell"
 #~ msgid "Register"
 #~ msgstr "注册"
+
+#~ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
+#~ msgid "Password must be at least 6 characters"
+#~ msgstr "密码至少需要 6 个字符"
+
+#~ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
+#~ msgid "Password must be at least 6 characters"
+#~ msgstr "密码至少需要 6 个字符"
 
 #~ msgctxt "web/dialogs/preferences/PreferencesDialog"
 #~ msgid "Comfortable"
@@ -3845,6 +3882,14 @@ msgstr "未吊销"
 #~ msgid "Thank you for using our service. Redirecting to the login page in %s seconds..."
 #~ msgstr "感谢使用，将在 %s 秒后跳转到登录页…"
 
+#~ msgctxt "web/pages/Register"
+#~ msgid "Password must be at least 6 characters"
+#~ msgstr "密码至少 6 个字符"
+
+#~ msgctxt "web/pages/Register"
+#~ msgid "Username must be at least 3 characters"
+#~ msgstr "用户名至少 3 个字符"
+
 #~ msgctxt "web/pages/RoleFieldRuleList"
 #~ msgid "Field Rule List"
 #~ msgstr "字段规则列表"
@@ -3910,6 +3955,10 @@ msgstr "未吊销"
 #~ msgstr "密码"
 
 #~ msgctxt "web/pages/Setup"
+#~ msgid "Password must be at least 6 characters"
+#~ msgstr "密码至少 6 个字符"
+
+#~ msgctxt "web/pages/Setup"
 #~ msgid "Select an organization language"
 #~ msgstr "请选择组织语言"
 
@@ -3924,6 +3973,10 @@ msgstr "未吊销"
 #~ msgctxt "web/pages/Setup"
 #~ msgid "Username"
 #~ msgstr "用户名"
+
+#~ msgctxt "web/pages/Setup"
+#~ msgid "Username must be at least 3 characters"
+#~ msgstr "用户名至少 3 个字符"
 
 #~ msgctxt "web/pages/TokenList"
 #~ msgid "Token List"

@@ -131,6 +131,18 @@ export type GetInitialSetupStateResp = {
   Complete: boolean;
 };
 
+/**
+ * Anonymous public auth policy for login/register/setup and password forms.
+ * Empty payload; values come from auth.AppSetting with product defaults.
+ */
+export type GetPublicAuthPolicyReq = Record<string, never>;
+
+export type GetPublicAuthPolicyResp = {
+  AllowSelfRegistration: boolean;
+  PasswordMinLength: number;
+  UsernameMinLength: number;
+};
+
 export type RefreshTokensReq = {
   RefreshToken: string;
 };

@@ -57,6 +57,18 @@ export const authRoutes: RouteRecordRaw[] = [
       navLoading: 'route',
     },
   }),
+
+  // Registration stays registered; runtime AllowSelfRegistration hides the entry.
+  defineRoute('auth.route.register', {
+    title: _lt('Register'),
+    path: 'register',
+    name: 'register',
+    component: () => import('../pages/Register.vue'),
+    meta: {
+      requiresAuth: false,
+      navLoading: 'route',
+    },
+  }),
 ];
 
 
@@ -611,23 +623,6 @@ export const appRoutes: RouteRecordRaw[] = [
     defaultRoles: ['sys.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'auth', pageKind: 'record', model: 'auth.TranslationTerm', modelRouteScope: { application: 'auth' } },
   }),
-
 ];
-
-// Add the registration route when self-service registration is enabled.
-if (import.meta.env.CHOYSUM_ENABLE_REGISTRATION !== false) {
-  authRoutes.push(
-    defineRoute('auth.route.register', {
-      title: _lt('Register'),
-      path: 'register',
-      name: 'register',
-      component: () => import('../pages/Register.vue'),
-      meta: {
-        requiresAuth: false,
-        navLoading: 'route',
-      },
-    })
-  );
-}
 
 export default authRoutes;

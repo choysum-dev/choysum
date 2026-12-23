@@ -12,13 +12,17 @@ import {
   validateRegisterForm,
 } from './register_form';
 
-const t = (msg: string) => msg;
+const t = (msg: string, ...args: unknown[]) => {
+  let i = 0;
+  return msg.replace(/%s/g, () => String(args[i++] ?? ''));
+};
 
 const loginFailedMessage = 'Your account was created, but signing in failed. Please log in.';
 
 test('registerUsernameError: required, length, and charset', () => {
   expect(registerUsernameError('', t)).toBe('Enter username');
   expect(registerUsernameError('ab', t)).toBe('Username must be at least 3 characters');
+  expect(registerUsernameError('abcd', t, 5)).toBe('Username must be at least 5 characters');
   expect(registerUsernameError('bad name', t)).toBe(
     'Username can only contain letters, numbers, underscores, hyphens, and dots',
   );
@@ -34,6 +38,7 @@ test('registerEmailError: required and format', () => {
 test('registerPasswordError: required and min length', () => {
   expect(registerPasswordError('', t)).toBe('Enter password');
   expect(registerPasswordError('12345', t)).toBe('Password must be at least 6 characters');
+  expect(registerPasswordError('1234567', t, 8)).toBe('Password must be at least 8 characters');
   expect(registerPasswordError('123456', t)).toBe('');
 });
 

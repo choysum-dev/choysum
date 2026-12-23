@@ -103,10 +103,22 @@ const props = defineProps<{
   formData: Record<string, unknown>;
   /** Server field errors keyed by local field name. */
   serverErrors: Record<string, string>;
+  usernameMinLength?: number;
+  passwordMinLength?: number;
 }>();
 
-const usernameRules = computed(() => withSetupServerError(setupUsernameRules(setupRuleTranslate), props.serverErrors.Username));
-const passwordRules = computed(() => withSetupServerError(setupPasswordRules(setupRuleTranslate), props.serverErrors.Password));
+const usernameRules = computed(() =>
+  withSetupServerError(
+    setupUsernameRules(setupRuleTranslate, props.usernameMinLength),
+    props.serverErrors.Username
+  )
+);
+const passwordRules = computed(() =>
+  withSetupServerError(
+    setupPasswordRules(setupRuleTranslate, props.passwordMinLength),
+    props.serverErrors.Password
+  )
+);
 const confirmPasswordRules = computed(() => {
   const password = props.formData.Password;
   return setupConfirmPasswordRules(setupRuleTranslate, () => password);

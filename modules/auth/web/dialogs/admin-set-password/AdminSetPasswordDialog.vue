@@ -116,6 +116,7 @@ import { createTranslate } from '@/web/web/i18n';
 import { hashPasswordClient } from '@/auth/web/stores/auth/utils';
 import { createModelStore } from '@/web/web/stores/registry';
 import { adminSetPasswordConfirmRules, adminSetPasswordNewRules } from './admin_set_password';
+import { usePublicAuthPolicy } from '@/auth/web/composables/usePublicAuthPolicy';
 
 defineOptions({ name: 'AdminSetPasswordDialog' });
 
@@ -157,7 +158,11 @@ const formStore = createUiModelStore({
 const usernameText = computed(() => String(props.username ?? '').trim());
 const recordIdText = computed(() => String(props.recordId ?? '').trim());
 
-const newPasswordRules = computed(() => adminSetPasswordNewRules(_t));
+const { policy, refresh } = usePublicAuthPolicy({
+  immediate: false,
+  active: () => !!props.modelValue,
+});
+const newPasswordRules = computed(() => adminSetPasswordNewRules(_t, policy.value.PasswordMinLength));
 const confirmPasswordRules = (getNew: () => unknown) => adminSetPasswordConfirmRules(_t, getNew);
 
 const visible = computed({
@@ -190,6 +195,7 @@ watch(
   open => {
     if (!open) return;
     resetForm();
+    void refresh(true);
   },
   { immediate: true },
 );

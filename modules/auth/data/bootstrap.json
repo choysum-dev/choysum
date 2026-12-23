@@ -846,6 +846,42 @@
         "Op": "write",
         "Allow": true
       }
+    },
+    {
+      "name": "app_setting_persist_browser_timezone",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "persist_browser_timezone",
+        "Value": "1"
+      }
+    },
+    {
+      "name": "app_setting_allow_self_registration",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "allow_self_registration",
+        "Value": "1"
+      }
+    },
+    {
+      "name": "app_setting_password_min_length",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "password.min_length",
+        "Value": "6"
+      }
+    },
+    {
+      "name": "app_setting_username_min_length",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "username.min_length",
+        "Value": "3"
+      }
     }
   ]
 }

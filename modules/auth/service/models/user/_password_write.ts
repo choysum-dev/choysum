@@ -7,8 +7,8 @@ import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import { hashInstallPassword, hashPassword } from './_authz_shared';
+import { DEFAULT_PASSWORD_MIN_LENGTH } from './_auth_app_settings';
 
-const MIN_PASSWORD_LENGTH = 6;
 const CLIENT_HASH_RE = /^\$CH\$[0-9a-f]{64}$/;
 
 /**
@@ -36,7 +36,10 @@ export function buildUnusablePasswordHash(): string {
 /**
  * Validate a wire Password ($CH$ client hash or plaintext) for admin set / Create.
  */
-export function normalizeWirePassword(password: unknown): string {
+export function normalizeWirePassword(
+  password: unknown,
+  minLength: number = DEFAULT_PASSWORD_MIN_LENGTH
+): string {
   const raw = typeof password === 'string' ? password : '';
   if (!raw) {
     throw newAuthError({
@@ -53,10 +56,11 @@ export function normalizeWirePassword(password: unknown): string {
     }
     return raw;
   }
-  if (raw.length < MIN_PASSWORD_LENGTH) {
+  const min = Number.isInteger(minLength) && minLength > 0 ? minLength : DEFAULT_PASSWORD_MIN_LENGTH;
+  if (raw.length < min) {
     throw newAuthError({
       code: AuthErrCode.VALIDATION_FAILED,
-      message: _t('Password must be at least 6 characters', { scope: 'service/models/user' }),
+      message: _t('Password must be at least %s characters', { scope: 'service/models/user' }, min),
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
   return raw;
@@ -66,8 +70,12 @@ export function normalizeWirePassword(password: unknown): string {
  * Hash a validated wire Password for storage (Login-compatible).
  * Plaintext uses the web $CH$ contract when username is known.
  */
-export function hashWirePassword(password: string, username?: string): string {
-  const wire = normalizeWirePassword(password);
+export function hashWirePassword(
+  password: string,
+  username?: string,
+  minLength: number = DEFAULT_PASSWORD_MIN_LENGTH
+): string {
+  const wire = normalizeWirePassword(password, minLength);
   if (wire.startsWith('$CH$')) {
     return hashPassword(wire);
   }
@@ -88,7 +96,9 @@ export type PreparedUserWriteValues = {
 /**
  * Prepare User Create values: install normalize, or Password → hash / unusable placeholder.
  */
-export type PrepareUserCreateOptions = Record<string, never>;
+export type PrepareUserCreateOptions = {
+  passwordMinLength?: number;
+};
 
 export function prepareUserCreateWriteValues(
   value: Record<string, unknown> | null | undefined,
@@ -113,7 +123,7 @@ export function prepareUserCreateWriteValues(
     const username = String(next.Username || '').trim();
     return {
       values: { ...next, HasUsablePassword: true },
-      passwordHashToWrite: hashWirePassword(password, username),
+      passwordHashToWrite: hashWirePassword(password, username, options?.passwordMinLength),
     };
   }
 
@@ -138,7 +148,9 @@ export function prepareUserCreateWriteValues(
   };
 }
 
-export type PrepareUserUpdateOptions = Record<string, never>;
+export type PrepareUserUpdateOptions = {
+  passwordMinLength?: number;
+};
 
 /**
  * Interactive Update must not carry Password or PasswordHash.
@@ -188,7 +200,7 @@ export function prepareUserUpdateWriteValues(
     const username = String(usernameHint ?? next.Username ?? '').trim();
     return {
       values: { ...next, HasUsablePassword: true },
-      passwordHashToWrite: hashWirePassword(password, username || undefined),
+      passwordHashToWrite: hashWirePassword(password, username || undefined, options?.passwordMinLength),
     };
   }
 

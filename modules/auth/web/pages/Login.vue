@@ -120,6 +120,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { X } from 'lucide-vue-next';
 import { useAuthStore } from '../stores/auth';
+import { usePublicAuthPolicy } from '../composables/usePublicAuthPolicy';
 import AuthPanel from '../components/AuthPanel.vue';
 import AuthPageErrorClear from './AuthPageErrorClear.vue';
 import {
@@ -173,7 +174,8 @@ const passwordRules = computed(() => loginPasswordRules(_t));
 
 const error = ref('');
 const setupDone = computed(() => route.query.setup === 'done');
-const showRegisterLink = computed(() => import.meta.env.CHOYSUM_ENABLE_REGISTRATION !== false);
+const { policy } = usePublicAuthPolicy();
+const showRegisterLink = computed(() => policy.value.AllowSelfRegistration);
 
 /**
  * Redirect the user to the requested destination after login.

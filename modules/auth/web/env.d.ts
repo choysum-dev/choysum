@@ -9,9 +9,4 @@ interface ImportMetaEnv {
    * Whether CSRF protection is enabled.
    */
   readonly CHOYSUM_CSRF_ENABLED: boolean;
-
-  /**
-   * Whether self-service registration is enabled.
-   */
-  readonly CHOYSUM_ENABLE_REGISTRATION: boolean;
 }

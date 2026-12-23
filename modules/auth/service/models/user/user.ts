@@ -79,6 +79,10 @@ import {
   isInitialSetupComplete,
 } from './_lifecycle_complete_initial_setup';
 import {
+  isSelfRegistrationAllowed,
+  readPublicAuthPolicy,
+} from './_auth_app_settings';
+import {
   pickCompleteInitialSetupReq,
   pickRegisterUserInput,
   normalizeDeviceInfoInput,
@@ -88,6 +92,8 @@ import {
   type CompleteInitialSetupResp,
   type GetInitialSetupStateReq,
   type GetInitialSetupStateResp,
+  type GetPublicAuthPolicyReq,
+  type GetPublicAuthPolicyResp,
   type LoginReq,
   type LogoutReq,
   type RefreshTokensReq,
@@ -113,6 +119,8 @@ export type {
   CompleteInitialSetupResp,
   GetInitialSetupStateReq,
   GetInitialSetupStateResp,
+  GetPublicAuthPolicyReq,
+  GetPublicAuthPolicyResp,
   LoginReq,
   LogoutReq,
   RefreshTokensReq,
@@ -713,7 +721,8 @@ export default class User extends MessageThreadModel {
     returnFields?: any,
   ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
-    const prepared = prepareUserCreateWriteValues(raw);
+    const policy = await readPublicAuthPolicy();
+    const prepared = prepareUserCreateWriteValues(raw, { passwordMinLength: policy.PasswordMinLength });
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
@@ -752,7 +761,8 @@ export default class User extends MessageThreadModel {
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
     if (passwordWire) {
-      const normalizedPassword = normalizeWirePassword(passwordWire);
+      const policy = await readPublicAuthPolicy();
+      const normalizedPassword = normalizeWirePassword(passwordWire, policy.PasswordMinLength);
       // $CH$ embeds a single username; applying one transport hash to many users locks out all but one.
       if (normalizedPassword.startsWith('$CH$')) {
         const chTargets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
@@ -790,7 +800,7 @@ export default class User extends MessageThreadModel {
           }
           return await this.withSavepoint(async () => {
             for (const row of rows) {
-              const hashed = hashWirePassword(passwordWire, row.username);
+              const hashed = hashWirePassword(passwordWire, row.username, policy.PasswordMinLength);
               await withFieldRuleBypass(() =>
                 super.UpdateById(
                   row.id,
@@ -814,7 +824,10 @@ export default class User extends MessageThreadModel {
       }
     }
 
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
+    const updatePolicy = passwordWire ? await readPublicAuthPolicy() : null;
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, {
+      passwordMinLength: updatePolicy?.PasswordMinLength,
+    });
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -866,7 +879,11 @@ export default class User extends MessageThreadModel {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
       usernameHint = String(row?.Username ?? '').trim();
     }
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
+    const updatePolicy =
+      typeof raw.Password === 'string' && raw.Password.length > 0 ? await readPublicAuthPolicy() : null;
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, {
+      passwordMinLength: updatePolicy?.PasswordMinLength,
+    });
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -899,6 +916,15 @@ export default class User extends MessageThreadModel {
   static async GetInitialSetupState(req: GetInitialSetupStateReq): Promise<GetInitialSetupStateResp> {
     requireSessionEnvelope(req, 'GetInitialSetupState');
     return { Complete: await isInitialSetupComplete() };
+  }
+
+  /**
+   * Anonymous public auth policy for login, register, setup, and password forms.
+   * Does not expose AppSetting keys or setup.completed_at.
+   */
+  static async GetPublicAuthPolicy(req: GetPublicAuthPolicyReq): Promise<GetPublicAuthPolicyResp> {
+    requireSessionEnvelope(req, 'GetPublicAuthPolicy');
+    return await readPublicAuthPolicy();
   }
 
   /**
@@ -972,9 +998,19 @@ export default class User extends MessageThreadModel {
         message: _t('Register requires a password string', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
+    if (!(await isSelfRegistrationAllowed())) {
+      throw newAuthError({
+        code: AuthErrCode.REGISTRATION_DISABLED,
+        message: _t('Self-registration is disabled', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
     const userData = pickRegisterUserInput(req.User as Record<string, unknown>);
     const password = req.Password;
-    const passwordHash = validateAndHashRegistrationInput(userData, password);
+    const policy = await readPublicAuthPolicy();
+    const passwordHash = validateAndHashRegistrationInput(userData, password, {
+      usernameMinLength: policy.UsernameMinLength,
+      passwordMinLength: policy.PasswordMinLength,
+    });
     await ensureRegistrationIdentityUnique(userData, {
       // UNIQUE spans soft-deleted rows; include them so conflicts are USERNAME_TAKEN / EMAIL_TAKEN.
       searchByUsername: async (username: string) =>
@@ -1342,7 +1378,8 @@ export default class User extends MessageThreadModel {
         message: _t('User is not logged in', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.Unauthenticated);
     }
-    const { currentPassword, newPassword } = normalizeChangePasswordInput(req);
+    const changePolicy = await readPublicAuthPolicy();
+    const { currentPassword, newPassword } = normalizeChangePasswordInput(req, changePolicy.PasswordMinLength);
 
     try {
       const nextHash = await withPermissionGraphBypass(async () => {
@@ -1399,7 +1436,8 @@ export default class User extends MessageThreadModel {
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     // requireSessionEnvelope narrows to Record<string, unknown>; re-validate Password here.
-    const password = normalizeWirePassword(req.Password);
+    const setPolicy = await readPublicAuthPolicy();
+    const password = normalizeWirePassword(req.Password, setPolicy.PasswordMinLength);
     try {
       const { activeCompanyId } = getCompanyScopeFromRequestContext();
       // Fail closed: missing company scope yields CheckMethodAccess deny (missing_company_id).
@@ -1423,7 +1461,7 @@ export default class User extends MessageThreadModel {
         }).withGrpcCode(GrpcCode.NotFound);
       }
       const username = String((user as { Username?: string }).Username || '').trim();
-      const hashed = hashWirePassword(password, username);
+      const hashed = hashWirePassword(password, username, setPolicy.PasswordMinLength);
       await withFieldRuleBypass(() =>
         super.UpdateById(
           targetId,

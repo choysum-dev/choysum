@@ -121,6 +121,7 @@ import {
 } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 import { useAuthStore } from '@/auth/web/stores/auth';
+import { usePublicAuthPolicy } from '@/auth/web/composables/usePublicAuthPolicy';
 import { hashPasswordClient } from '@/auth/web/stores/auth/utils';
 import { createModelStore } from '@/web/web/stores/registry';
 import {
@@ -159,9 +160,13 @@ const formStore = createUiModelStore({
   initialValues: emptyValues,
 });
 
+const { policy, refresh } = usePublicAuthPolicy({
+  immediate: false,
+  active: () => !!props.modelValue,
+});
 const currentPasswordRules = computed(() => changePasswordCurrentRules(_t));
 const newPasswordRules = (getCurrent: () => unknown) =>
-  changePasswordNewRules(_t, getCurrent);
+  changePasswordNewRules(_t, getCurrent, policy.value.PasswordMinLength);
 const confirmPasswordRules = (getNew: () => unknown) =>
   changePasswordConfirmRules(_t, getNew);
 
@@ -196,7 +201,9 @@ watch(
   open => {
     if (!open) return;
     resetForm();
+    void refresh(true);
   },
+  { immediate: true },
 );
 
 async function onSubmit(ctx: { formData: Record<string, unknown> }) {

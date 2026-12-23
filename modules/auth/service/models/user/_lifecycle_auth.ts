@@ -15,6 +15,11 @@ import UserRole from '../user_role';
 import { hashInstallPassword, hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
 import { isInstallModeContext } from '@/core/service/api/authz';
 import type User from './user';
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  DEFAULT_USERNAME_MIN_LENGTH,
+  isPersistBrowserTimezoneEnabled,
+} from './_auth_app_settings';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');
 
@@ -38,7 +43,7 @@ export function resolveTimezoneToPersist(
 
 /**
  * Persist browser/client IANA onto User when Timezone is empty (Login/Register).
- * Fixed product behavior: empty user timezone + valid clientTz → write once.
+ * Honors auth.AppSetting persist_browser_timezone; empty user timezone + valid clientTz → write once.
  * Returns the user (possibly reloaded) so token metadata sees the new value.
  */
 export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Timezone?: string | null }>(
@@ -49,6 +54,9 @@ export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Time
     clientTimezone?: string | null;
   }
 ): Promise<T> {
+  if (!(await isPersistBrowserTimezoneEnabled())) {
+    return user;
+  }
   const clientTz = deps.clientTimezone !== undefined ? deps.clientTimezone : getContextClientTimezone();
   const next = resolveTimezoneToPersist(user.Timezone, clientTz);
   if (!next) {
@@ -72,12 +80,38 @@ export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Time
 /**
  * Validate registration input and return a hashed password ready for persistence.
  */
-export function validateAndHashRegistrationInput(userData: { Username?: string }, password: string): string {
+export function validateAndHashRegistrationInput(
+  userData: { Username?: string },
+  password: string,
+  opts?: { usernameMinLength?: number; passwordMinLength?: number }
+): string {
   if (!userData?.Username || !password) {
     throw newAuthError({
       code: AuthErrCode.VALIDATION_FAILED,
       message: _t('Username and password are required', { scope: 'service/models/user/_lifecycle_auth' }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  const usernameMin =
+    Number.isInteger(opts?.usernameMinLength) && (opts?.usernameMinLength as number) > 0
+      ? (opts?.usernameMinLength as number)
+      : DEFAULT_USERNAME_MIN_LENGTH;
+  if (String(userData.Username).trim().length < usernameMin) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Username must be at least %s characters', { scope: 'service/models/user/_lifecycle_auth' }, usernameMin),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  if (!password.startsWith('$CH$')) {
+    const passwordMin =
+      Number.isInteger(opts?.passwordMinLength) && (opts?.passwordMinLength as number) > 0
+        ? (opts?.passwordMinLength as number)
+        : DEFAULT_PASSWORD_MIN_LENGTH;
+    if (password.length < passwordMin) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Password must be at least %s characters', { scope: 'service/models/user/_lifecycle_auth' }, passwordMin),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
   }
   return hashPassword(password);
 }

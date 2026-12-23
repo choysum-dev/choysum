@@ -104,6 +104,10 @@ func TestNewDefaultAuthConfig(t *testing.T) {
 	if getSetupState == nil || !getSetupState.SkipAuthentication || !getSetupState.SkipMethodAccess || !getSetupState.SkipCompanyFilter || !getSetupState.SkipFieldRule || !getSetupState.SkipRecordRule {
 		t.Fatalf("unexpected GetInitialSetupState policy: %#v", getSetupState)
 	}
+	getPublicPolicy := cfg.GrpcEntryPolicy["auth.User/GetPublicAuthPolicy"]
+	if getPublicPolicy == nil || !getPublicPolicy.SkipAuthentication || !getPublicPolicy.SkipMethodAccess || !getPublicPolicy.SkipCompanyFilter || !getPublicPolicy.SkipFieldRule || !getPublicPolicy.SkipRecordRule {
+		t.Fatalf("unexpected GetPublicAuthPolicy policy: %#v", getPublicPolicy)
+	}
 	login := cfg.GrpcEntryPolicy["auth.User/Login"]
 	if login == nil || !login.SkipAuthentication || !login.SkipMethodAccess || !login.SkipCompanyFilter || !login.SkipFieldRule {
 		t.Fatalf("unexpected login policy: %#v", login)

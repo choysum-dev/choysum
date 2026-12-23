@@ -189,6 +189,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { X } from 'lucide-vue-next';
 import { useAuthStore } from '../stores/auth';
+import { usePublicAuthPolicy } from '../composables/usePublicAuthPolicy';
 import AuthPanel from '../components/AuthPanel.vue';
 import AuthPageErrorClear from './AuthPageErrorClear.vue';
 import {
@@ -242,9 +243,10 @@ const formStore = createUiModelStore({
 });
 
 // Rebuild rules when locale changes so inline errors stay translated.
-const usernameRules = computed(() => registerUsernameRules(_t));
+const { policy } = usePublicAuthPolicy();
+const usernameRules = computed(() => registerUsernameRules(_t, policy.value.UsernameMinLength));
 const emailRules = computed(() => registerEmailRules(_t));
-const passwordRules = computed(() => registerPasswordRules(_t));
+const passwordRules = computed(() => registerPasswordRules(_t, policy.value.PasswordMinLength));
 const agreeTermsRules = computed(() => registerAgreeTermsRules(_t));
 const confirmPasswordRules = (password: unknown) =>
   registerConfirmPasswordRules(_t, () => password);
