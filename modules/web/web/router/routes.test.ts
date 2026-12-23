@@ -3,7 +3,8 @@
 
 import { menus } from '../menu/menus';
 import routes from './routes';
-import { HOME_PATH } from './resolveDefaultLandPath';
+import { NO_LAND_PATH } from './resolveDefaultLandPath';
+import { LAND_WAIT_PATH } from './resolveRootRedirect';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMenuPlugin } from '@/core/web/menu';
 
@@ -21,16 +22,11 @@ test('web routes: root sends guests to login; catch-all uses default land path',
 
   const catchAll = routes.find(route => route.name === 'CatchAll') as any;
   expect(typeof catchAll.redirect).toBe('function');
-  // Unknown path → Home.
-  expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(HOME_PATH);
-  // Land path that rematches catch-all → Error (loop guard).
-  expect(catchAll.redirect({ path: HOME_PATH })).toEqual({
-    name: 'Error',
-    params: { code: '404' },
-  });
+  // Unknown path with no grant snapshot waits for land instead of guessing a leaf.
+  expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(LAND_WAIT_PATH);
 });
 
-test('web routes: registers Error page under GuestLayout and Home in the shell menus', () => {
+test('web routes: registers Error page under GuestLayout and Settings in the shell menus', () => {
   const guest = routes.find(route => route.name === 'GuestLayout') as any;
   const error = guest?.children?.find((route: any) => route.name === 'Error');
   expect(error).toBeTruthy();
@@ -41,8 +37,7 @@ test('web routes: registers Error page under GuestLayout and Home in the shell m
 
   const home = guest?.children?.find((route: any) => route.name === 'Home');
   expect(home).toBeUndefined();
-  expect(menus.map((m) => m.id)).toEqual(['web.menu.home', 'web.menu.settings']);
-  expect(menus[0]?.path).toBe('/home');
+  expect(menus.map((m) => m.id)).toEqual(['web.menu.settings']);
 });
 
 test('web routes: GuestLayout and AppLayout use separate shells with expected chrome props', () => {

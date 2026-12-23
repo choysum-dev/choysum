@@ -3636,43 +3636,38 @@ msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr ""
 
-#: web/menu/menus.ts:85
+#: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
 msgid "Export Templates"
 msgstr ""
 
-#: web/menu/menus.ts:73
+#: web/menu/menus.ts:66
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:21
-msgctxt "web/menu/menus"
-msgid "Home"
-msgstr ""
-
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:67
+#: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:79
+#: web/menu/menus.ts:72
 msgctxt "web/menu/menus"
 msgid "Saved Filters"
 msgstr ""
 
-#: web/menu/menus.ts:28
+#: web/menu/menus.ts:21
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr ""
 
-#: web/menu/menus.ts:41
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:34
+#: web/menu/menus.ts:54
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -3775,14 +3770,9 @@ msgctxt "web/pages/FieldDefaultList"
 msgid "Field Defaults: %s"
 msgstr ""
 
-#: web/pages/Home.vue:8
-msgctxt "web/pages/Home"
-msgid "Home"
-msgstr ""
-
-#: web/pages/Home.vue:9
-msgctxt "web/pages/Home"
-msgid "Welcome. Use the header to switch company or open preferences."
+#: web/pages/LandRedirect.vue:2
+msgctxt "web/pages/LandRedirect"
+msgid "Loading"
 msgstr ""
 
 #: web/pages/property_definition_list_page.ts:38
@@ -3929,11 +3919,6 @@ msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/homeRoutes.ts:16
-msgctxt "web/route/homeRoutes"
-msgid "Home"
-msgstr ""
-
 #: web/route/propertyDefinitionRoutes.ts:34
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "New Property Definition"
@@ -4021,7 +4006,7 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:21
+#: web/views/AppSettingFormView.vue:22
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
@@ -4176,7 +4161,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:21
+#: web/views/FieldDefaultFormView.vue:22
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr ""

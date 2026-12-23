@@ -211,8 +211,7 @@ export async function permissionGuard(
 
   const ok = canRoute(resourceId, authStore.permissionState, ctx);
   if (!ok) {
-    // Default land uses resolveDefaultLandPath (menu DFS → Home). Denied
-    // home / business routes go to Error.
+    // Denied routes go to Error; default land is the first accessible menu leaf.
     return {
       path: '/error/403',
       query: {

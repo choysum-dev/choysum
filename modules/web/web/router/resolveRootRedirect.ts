@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useAuthStore } from '@/auth/web/stores/auth'
-import { resolveRuntimeDefaultLandPath } from './resolveRuntimeDefaultLandPath'
+import {
+  hasRuntimeLandReady,
+  resolveRuntimeDefaultLandPath,
+} from './resolveRuntimeDefaultLandPath'
+
+/** Transient wait path used until the permission snapshot is ready. */
+export const LAND_WAIT_PATH = '/land'
 
 export type RootRedirectTarget = string | { name: string }
 
@@ -19,6 +25,13 @@ export function resolveRootRedirect(): RootRedirectTarget {
   } catch {
     // Auth store unavailable (early boot / unit mounts without pinia) → guest entry.
     return { name: 'login' }
+  }
+  try {
+    if (!hasRuntimeLandReady()) {
+      return LAND_WAIT_PATH
+    }
+  } catch {
+    return LAND_WAIT_PATH
   }
   return resolveRuntimeDefaultLandPath()
 }

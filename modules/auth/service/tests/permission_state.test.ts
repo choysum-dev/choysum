@@ -1499,7 +1499,7 @@ test('PermissionState: bootstrap sys admin gets UI wildcard from RoleUiResource 
   expect(globalUi.actions).toEqual(['*']);
 });
 
-test('PermissionState: bootstrap base.user gets home baseline menu', async () => {
+test('PermissionState: bootstrap auth.user gets user list baseline menu', async () => {
   resetRequestContext();
   const c1 = { Id: uid('C1') };
 
@@ -1509,17 +1509,17 @@ test('PermissionState: bootstrap base.user gets home baseline menu', async () =>
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
-      const baseUserRoleId = await resolveRoleByCode('base.user');
+      const baseUserRoleId = await resolveRoleByCode('auth.user');
 
-      // Production seeds these via web defineRoute/Menu defaultRoles=['base.user'].
+      // Production seeds these via auth defineRoute/Menu defaultRoles=['auth.user'].
       // Auth BE skips SPA install, so mirror the catalog + grant here.
-      const homeMenuId = 'web.menu.home';
-      const homeRouteId = 'web.route.home';
-      await createUiResource({ resourceId: homeMenuId, type: 'MENU', module: 'web', requires: [] });
-      await createUiResource({ resourceId: homeRouteId, type: 'ROUTE', module: 'web', requires: [] });
-      await createMenuRouteRelation({ menuResourceId: homeMenuId, routeResourceId: homeRouteId });
-      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: homeMenuId });
-      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: homeRouteId });
+      const userMenuId = 'auth.menu.user_list';
+      const userRouteId = 'auth.route.user_list';
+      await createUiResource({ resourceId: userMenuId, type: 'MENU', module: 'auth', requires: [] });
+      await createUiResource({ resourceId: userRouteId, type: 'ROUTE', module: 'auth', requires: [] });
+      await createMenuRouteRelation({ menuResourceId: userMenuId, routeResourceId: userRouteId });
+      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: userMenuId });
+      await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: userRouteId });
 
       await UserRole.Create(
         {
@@ -1542,8 +1542,8 @@ test('PermissionState: bootstrap base.user gets home baseline menu', async () =>
   );
 
   const companyUi = out.ps.byCompany[c1.Id]?.ui ?? {};
-  expect((companyUi.menus ?? []).includes('web.menu.home')).toBe(true);
-  expect((companyUi.routes ?? []).includes('web.route.home')).toBe(true);
+  expect((companyUi.menus ?? []).includes('auth.menu.user_list')).toBe(true);
+  expect((companyUi.routes ?? []).includes('auth.route.user_list')).toBe(true);
 });
 
 test('PermissionState: global role ui grants appear under specific company scope (fallback from *)', async () => {

@@ -16,3 +16,11 @@ export const userSetPasswordAction = defineAction('auth.action.user_set_password
 export const userActions = defineModelActions('auth.User', {
   entityTitle: _lt('User'),
 });
+
+/** Registered users may edit their own record; field rules still limit writable columns. */
+defineAction('auth.action.user_edit', {
+  title: _lt('Edit User'),
+  requires: [{ model: 'auth.User', method: 'UpdateById' }],
+  defaultRoles: ['auth.user'],
+  override: true,
+});

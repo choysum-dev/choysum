@@ -84,7 +84,7 @@ export const appRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/UserList.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
     requires: [{ model: 'auth.User', method: 'Search' }, { model: 'auth.User', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['sys.admin', 'auth.user'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
@@ -95,7 +95,7 @@ export const appRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
     requires: [{ model: 'auth.User', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['sys.admin', 'auth.user'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {

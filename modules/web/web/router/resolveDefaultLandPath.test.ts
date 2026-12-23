@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  HOME_PATH,
+  NO_LAND_PATH,
   findFirstNavigableMenuPath,
   resolveDefaultLandPath,
 } from './resolveDefaultLandPath';
@@ -31,7 +31,7 @@ describe('resolveDefaultLandPath', () => {
     expect(resolveDefaultLandPath({ menus })).toBe('/a');
   });
 
-  test('skips disabled / external / filtered paths then falls back to Home', () => {
+  test('skips disabled / external / filtered paths then falls back to the Error page', () => {
     const menus: MenuItem[] = [
       { id: 'ext', title: 'Ext', path: 'https://example.com', externalLink: true, order: 1 },
       { id: 'dis', title: 'Dis', path: '/disabled', disabled: true, order: 2 },
@@ -42,10 +42,10 @@ describe('resolveDefaultLandPath', () => {
         menus,
         canNavigate: (p) => p !== '/deny',
       }),
-    ).toBe(HOME_PATH);
+    ).toBe(NO_LAND_PATH);
   });
 
-  test('menuLeafPaths alternative and empty menus use Home', () => {
+  test('menuLeafPaths alternative and empty menus use the Error page', () => {
     expect(resolveDefaultLandPath({ menuLeafPaths: ['/x', '/y'] })).toBe('/x');
     expect(
       resolveDefaultLandPath({
@@ -53,17 +53,17 @@ describe('resolveDefaultLandPath', () => {
         canNavigate: (p) => p === '/y',
       }),
     ).toBe('/y');
-    expect(resolveDefaultLandPath()).toBe(HOME_PATH);
-    expect(resolveDefaultLandPath({ menus: [] })).toBe(HOME_PATH);
+    expect(resolveDefaultLandPath()).toBe(NO_LAND_PATH);
+    expect(resolveDefaultLandPath({ menus: [] })).toBe(NO_LAND_PATH);
   });
 
-  test('still returns Home when canNavigate rejects Home', () => {
+  test('still returns the Error page when canNavigate rejects every path', () => {
     expect(
       resolveDefaultLandPath({
         menus: [],
         canNavigate: () => false,
       }),
-    ).toBe(HOME_PATH);
+    ).toBe(NO_LAND_PATH);
   });
 
   test('breaks order ties by id and continues past empty child subtrees', () => {
@@ -92,8 +92,8 @@ describe('resolveDefaultLandPath', () => {
     // Mutual cycle: child lists parent again.
     cycleChild.children = [parent];
     expect(() => resolveDefaultLandPath({ menus: [parent] })).not.toThrow();
-    // Cycle nodes are parents-with-children, so no leaf; fall back to Home.
-    expect(resolveDefaultLandPath({ menus: [parent] })).toBe(HOME_PATH);
+    // Cycle nodes are parents-with-children, so no leaf; fall back to the Error page.
+    expect(resolveDefaultLandPath({ menus: [parent] })).toBe(NO_LAND_PATH);
   });
 
   test('tolerates nullish menu entries during sort', () => {

@@ -68,7 +68,7 @@ test('base.user CheckMethodAccess allows SearchByRecord/Post and denies bare Sea
       );
       const userId = String(created?.Id || '').trim();
       const roleRows = await withPermissionGraphBypass(async () =>
-        Role.Search(['Code', '=', 'base.user'], { fields: ['Id'], limit: 1 })
+        Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 })
       );
       const roleId = String(roleRows?.[0]?.Id || '').trim();
       if (!userId || !roleId) throw new Error('base.user fixture failed');

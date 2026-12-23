@@ -14,7 +14,6 @@ import {
   registerAppSettingRoutes,
   registerExportTemplateRoutes,
   registerFieldDefaultRoutes,
-  registerHomeRoutes,
   registerPropertyDefinitionRoutes,
   registerTerminologyRoutes,
   registerUserFilterRoutes,
@@ -57,7 +56,6 @@ export type SetupAppDeps = {
   trackComposerMessageRevision?: typeof trackComposerMessageRevision;
   createAppRouter?: typeof createAppRouter;
   createAppMenu?: typeof createAppMenu;
-  registerHomeRoutes?: typeof registerHomeRoutes;
   registerTerminologyRoutes?: typeof registerTerminologyRoutes;
   registerPropertyDefinitionRoutes?: typeof registerPropertyDefinitionRoutes;
   registerFieldDefaultRoutes?: typeof registerFieldDefaultRoutes;
@@ -93,7 +91,6 @@ export function setupApp(app: ChoysumWebApp, deps: SetupAppDeps = {}): void {
   const trackRevision = pickDep(deps.trackComposerMessageRevision, trackComposerMessageRevision);
   const makeRouter = pickDep(deps.createAppRouter, createAppRouter);
   const makeMenu = pickDep(deps.createAppMenu, createAppMenu);
-  const registerHome = pickDep(deps.registerHomeRoutes, registerHomeRoutes);
   const registerTerminology = pickDep(deps.registerTerminologyRoutes, registerTerminologyRoutes);
   const registerPropertyDefinitions = pickDep(
     deps.registerPropertyDefinitionRoutes,
@@ -216,7 +213,6 @@ export function setupApp(app: ChoysumWebApp, deps: SetupAppDeps = {}): void {
   app.usePlugin('menu', menuPlugin);
 
   const router = makeRouter(baseUrl, i18n.global);
-  registerHome(router);
   registerTerminology(router);
   registerPropertyDefinitions(router);
   registerFieldDefaults(router);

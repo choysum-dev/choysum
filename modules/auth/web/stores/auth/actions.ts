@@ -490,6 +490,14 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       if (state.identity.value?.userId) {
         await loadUser(true);
+        // Land DFS needs a grant snapshot; without it the first declared leaf is
+        // used and a registered user is sent to a route they cannot open.
+        // Join an in-flight watcher load instead of forcing a second fetch.
+        try {
+          await loadPermissionState(false);
+        } catch {
+          // Guard reloads the snapshot; keep the session even if this fetch fails.
+        }
       }
 
       // Arm automatic token refresh after a successful login.
@@ -793,6 +801,12 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load user profile during auth initialization:', msg);
+        }
+        try {
+          await loadPermissionState(false);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn('[auth] Failed to load permission state during auth initialization:', msg);
         }
       }
 

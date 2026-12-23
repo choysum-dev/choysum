@@ -7115,7 +7115,7 @@ func TestHintForParserIssueCode(t *testing.T) {
 	want := map[parser.UiResourceIssueCode]string{
 		parser.UiResourceIssueCodeDeclIDNotLiteral:           "use a string literal id in defineRoute/defineMenu/defineAction",
 		parser.UiResourceIssueCodeDeclRequiresNotLiteral:     "use a static object array for requires, for example [{ model: 'auth.User' }] or [{ model: 'auth.User', method: 'Browse' }]",
-		parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral: "use a static string array for defaultRoles, for example ['base.user']",
+		parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral: "use a static string array for defaultRoles, for example ['auth.user']",
 		parser.UiResourceIssueCodeDeclIDNamingSuggested:      "prefer [application].[type].[name] with lowercase snake_case segments, for example auth.route.user_list",
 		parser.UiResourceIssueCodeModelIDNotLiteral:          "use a literal model id like auth.User in defineModelActions",
 		parser.UiResourceIssueCodeModelIDInvalidFormat:       "model id must follow [application].[ModelName], for example auth.User",

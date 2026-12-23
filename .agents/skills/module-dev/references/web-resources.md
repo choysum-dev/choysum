@@ -155,7 +155,7 @@ Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
   writes that allow. Empty `requires` does not open a resource.
 - **Admin surfaces:** access control, master data, Settings, partner, sandbox,
   and module catalog declare `defaultRoles: ['sys.admin']`. Ordinary-user
-  entries such as Home declare `defaultRoles: ['base.user']`.
+  entries such as Users declare `defaultRoles: ['auth.user']`.
 - **Settings:** `parentMenu: 'web.menu.settings'` with
   `defaultRoles: ['sys.admin']`. Parameters / Translations may reuse platform
   list components (`appSettingListComponent` / `terminologyListComponent`) like

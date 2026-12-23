@@ -7,7 +7,7 @@ const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 import { createPinia, setActivePinia } from 'pinia';
 import { resetInstalledMenu } from '@/core/web/menu';
 import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/web/__tests__/mountApp';
-import { HOME_PATH } from '../router/resolveDefaultLandPath';
+import { NO_LAND_PATH } from '../router/resolveDefaultLandPath';
 import ErrorView from './ErrorView.vue';
 import AuthPanel from '@/auth/web/components/AuthPanel.vue';
 import ChoyPage from '@/web/web/components/layout/ChoyPage.vue';
@@ -242,7 +242,7 @@ describe('ErrorView', () => {
       denied.click('[data-test=action]');
       (deniedActions[1] as HTMLElement).click();
       (deniedActions[2] as HTMLElement).click();
-      expect(deniedPush.calls.map(c => c[0])).toEqual([HOME_PATH, '/auth/users']);
+      expect(deniedPush.calls.map(c => c[0])).toEqual([NO_LAND_PATH, '/auth/users']);
       expect(open.calls[0]?.[0]).toBe('mailto:admin@example.com');
       expect(open.calls[0]?.[2]).toBe('noopener,noreferrer');
       denied.unmount();

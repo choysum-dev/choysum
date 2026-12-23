@@ -695,7 +695,7 @@ func hintForParserIssueCode(code parser.UiResourceIssueCode) string {
 	case parser.UiResourceIssueCodeDeclRequiresNotLiteral:
 		return "use a static object array for requires, for example [{ model: 'auth.User' }] or [{ model: 'auth.User', method: 'Browse' }]"
 	case parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral:
-		return "use a static string array for defaultRoles, for example ['base.user']"
+		return "use a static string array for defaultRoles, for example ['auth.user']"
 	case parser.UiResourceIssueCodeDeclIDNamingSuggested:
 		return "prefer [application].[type].[name] with lowercase snake_case segments, for example auth.route.user_list"
 	case parser.UiResourceIssueCodeModelIDNotLiteral:

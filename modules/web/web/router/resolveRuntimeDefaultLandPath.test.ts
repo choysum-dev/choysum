@@ -5,18 +5,18 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMenuPlugin } from '@/core/web/menu';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { defineComponent, h } from 'vue';
-import { HOME_PATH } from './resolveDefaultLandPath';
+import { NO_LAND_PATH } from './resolveDefaultLandPath';
 import { resolveRuntimeDefaultLandPath } from './resolveRuntimeDefaultLandPath';
 
 describe('resolveRuntimeDefaultLandPath', () => {
-  test('falls back to Home without menu injection', () => {
+  test('falls back to the Error page without menu injection', () => {
     setActivePinia(createPinia());
     const empty = createMenuPlugin();
     empty.install({
       config: { globalProperties: {} },
       provide() {},
     } as any);
-    expect(resolveRuntimeDefaultLandPath()).toBe(HOME_PATH);
+    expect(resolveRuntimeDefaultLandPath()).toBe(NO_LAND_PATH);
   });
 
   test('picks first menu leaf and skips route-denied paths via canNavigate', async () => {
@@ -265,6 +265,7 @@ describe('resolveRuntimeDefaultLandPath', () => {
     const { useAuthStore } = await import('@/auth/web/stores/auth');
     const auth = useAuthStore(pinia);
     (auth as any).isAuthenticated = true;
+    (auth as any).identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
     (auth as any).permissionState = {
       permStateVersion: 1,
       byCompany: { '*': { ui: { routes: ['*'], menus: ['*'], actions: [] } } },
@@ -304,6 +305,44 @@ describe('resolveRuntimeDefaultLandPath', () => {
     expect(resolveRuntimeDefaultLandPath()).toBe('/base/companies');
   });
 
+  test('projects unhidden menus from the grant snapshot before DFS', async () => {
+    const menuPlugin = createMenuPlugin();
+    menuPlugin.manager.addMenu({
+      id: 'base.menu.company_list',
+      title: 'Company',
+      path: '/base/companies',
+      order: 1,
+    } as any);
+    menuPlugin.manager.addMenu({
+      id: 'auth.menu.user_list',
+      title: 'Users',
+      path: '/auth/users',
+      order: 2,
+    } as any);
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const { useAuthStore } = await import('@/auth/web/stores/auth');
+    const auth = useAuthStore(pinia);
+    (auth as any).identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
+    (auth as any).permissionState = {
+      permStateVersion: 1,
+      byCompany: {
+        '*': {
+          ui: {
+            routes: ['auth.route.user_list'],
+            menus: ['auth.menu.user_list'],
+            actions: [],
+          },
+        },
+      },
+    };
+    menuPlugin.install({
+      config: { globalProperties: {} },
+      provide() {},
+    } as any);
+    expect(resolveRuntimeDefaultLandPath()).toBe('/auth/users');
+  });
+
   test('skips permission-hidden leaves once a grant snapshot exists', async () => {
     const menuPlugin = createMenuPlugin();
     menuPlugin.manager.addMenu({
@@ -324,9 +363,10 @@ describe('resolveRuntimeDefaultLandPath', () => {
     setActivePinia(pinia);
     const { useAuthStore } = await import('@/auth/web/stores/auth');
     const auth = useAuthStore(pinia);
+    (auth as any).identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
     (auth as any).permissionState = {
       permStateVersion: 1,
-      byCompany: { '*': { ui: { routes: ['*'], menus: ['*'], actions: [] } } },
+      byCompany: { '*': { ui: { routes: ['*'], menus: ['base.menu.address'], actions: [] } } },
     };
     menuPlugin.install({
       config: { globalProperties: {} },
@@ -355,9 +395,10 @@ describe('resolveRuntimeDefaultLandPath', () => {
     setActivePinia(pinia);
     const { useAuthStore } = await import('@/auth/web/stores/auth');
     const auth = useAuthStore(pinia);
+    (auth as any).identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
     (auth as any).permissionState = {
       permStateVersion: 1,
-      byCompany: { '*': { ui: { routes: [], menus: ['*'], actions: [] } } },
+      byCompany: { '*': { ui: { routes: [], menus: ['base.menu.address'], actions: [] } } },
     };
     menuPlugin.install({
       config: { globalProperties: {} },

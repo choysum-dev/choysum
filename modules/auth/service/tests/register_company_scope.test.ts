@@ -128,7 +128,7 @@ test('Register: anonymous signup assigns base.user inside main company scope', a
   const baseUserRoleId = await withModelContext(
     {} as any,
     async () => {
-      const rows = await Role.Search(['Code', '=', 'base.user'] as any, { fields: ['Id'], limit: 1 } as any);
+      const rows = await Role.Search(['Code', '=', 'auth.user'] as any, { fields: ['Id'], limit: 1 } as any);
       return String((rows as any)?.[0]?.Id || '').trim();
     },
     { merge: false }

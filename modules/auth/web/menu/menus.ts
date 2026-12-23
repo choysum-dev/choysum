@@ -52,14 +52,14 @@ export const authMenus: MenuItem[] = [
   defineMenu('auth.menu.root', {
     title: _lt('Access Control'),
     sequence: 100,
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['sys.admin', 'auth.user'],
     icon: UserCog,
     children: [
       defineMenu('auth.menu.user_list', {
         title: _lt('Users'),
         path: '/auth/users',
         sequence: 10,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['sys.admin', 'auth.user'],
       }),
       defineMenu('auth.menu.role_list', {
         title: _lt('Roles'),

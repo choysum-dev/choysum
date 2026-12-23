@@ -33,7 +33,7 @@ async function grantBaseUserRole(ids: string[]): Promise<void> {
   const Role = dial('auth.Role') as any;
   const UserRole = dial('auth.UserRole') as any;
   await Channel.sudo(async () => {
-    const roles = await Role.Search(['Code', '=', 'base.user'], { fields: ['Id'], limit: 1 });
+    const roles = await Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 });
     const roleId = String((roles as any)?.[0]?.Id || '').trim();
     if (!roleId) throw new Error('missing auth.role_base_user');
     for (const userId of ids) {

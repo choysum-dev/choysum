@@ -714,7 +714,7 @@ test('Role.SaveAuthz: base.user is denied and sys.admin is allowed', async () =>
         ),
       );
       const userId = String((createdUser as any)?.Id || '').trim();
-      const baseUserRole = await Role.Search(['Code', '=', 'base.user'] as any, { fields: ['Id'], limit: 1 } as any);
+      const baseUserRole = await Role.Search(['Code', '=', 'auth.user'] as any, { fields: ['Id'], limit: 1 } as any);
       const baseUserRoleId = String((baseUserRole as any)?.[0]?.Id || '').trim();
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(

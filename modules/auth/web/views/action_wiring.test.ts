@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { getRouteActionsFromMeta } from '@/core/web/resource';
+import { getResourceDeclaration, getRouteActionsFromMeta } from '@/core/web/resource';
 import { appRoutes } from '../route/routes';
 import { fieldRuleActions } from './role_field_rule_actions';
 import { methodAccessActions } from './role_method_access_actions';
@@ -22,6 +22,14 @@ test('auth view action wiring: defineModelActions yields ids for User', () => {
   expect(userActions.delete).toBeTruthy();
   expect(userActions.edit).toBeTruthy();
   expect(userActions.restore).toBe('auth.action.user_restore');
+  expect(getResourceDeclaration('auth.action.user_edit')?.defaultRoles).toEqual(['auth.user']);
+});
+
+test('auth resource wiring: registered users get user list and detail routes', () => {
+  const byName = Object.fromEntries(appRoutes.map(route => [String(route.name), route]));
+  expect((byName.UserList?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin', 'auth.user']);
+  expect((byName.UserDetail?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin', 'auth.user']);
+  expect((byName.UserCreate?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin']);
 });
 
 test('auth view action wiring: defineModelActions yields ids for Role', () => {

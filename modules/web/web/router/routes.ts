@@ -3,8 +3,11 @@
 
 import 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
-import { resolveRootRedirect } from './resolveRootRedirect';
-import { resolveRuntimeDefaultLandPath } from './resolveRuntimeDefaultLandPath';
+import { LAND_WAIT_PATH, resolveRootRedirect } from './resolveRootRedirect';
+import {
+  hasRuntimeLandReady,
+  resolveRuntimeDefaultLandPath,
+} from './resolveRuntimeDefaultLandPath';
 
 /**
  * Static route configuration for the web shell.
@@ -50,13 +53,31 @@ export const routes: RouteRecordRaw[] = [
       showHeader: true,
       showFooter: true,
     },
-    children: [],
+    children: [
+      {
+        path: 'land',
+        name: 'Land',
+        component: () => import('../pages/LandRedirect.vue'),
+        meta: {
+          requiresAuth: true,
+          navLoading: 'route',
+        },
+      },
+    ],
   },
 
   {
     path: '/:pathMatch(.*)*',
     name: 'CatchAll',
     redirect: (to) => {
+      try {
+        const authReady = hasRuntimeLandReady();
+        if (!authReady) {
+          return LAND_WAIT_PATH;
+        }
+      } catch {
+        return LAND_WAIT_PATH;
+      }
       const target = resolveRuntimeDefaultLandPath();
       // Unregistered land paths rematch this catch-all; bail to Error instead of looping.
       if (!target || target === to.path) {

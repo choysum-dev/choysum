@@ -15,11 +15,11 @@ adding or moving records in `modules/**/data/**/*.json` or
    `module` / xml_id stay under the applying module (example:
    `web/data/bootstrap.json` → `web.rrr_…` for `web.UserFilter`).
 3. **Platform roles, global break-glass, and platform ACL policy** stay
-   with `auth`: `base.user` / `sys.admin` / optional `terminology.editor` role
+   with `auth`: `auth.user` / `sys.admin` / optional `terminology.editor` role
    shell, global RR/FR/RMA/RUI, and auth User/Token/Session packs live in
    `modules/auth/data`. Core catalogs the per-app platform model names;
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
-   (`role × model × action × Allow`) for `base.user` on `FieldDefault` /
+   (`role × model × action × Allow`) for `auth.user` on `FieldDefault` /
    `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search,
    field read, and model-level record read). `base.Company` / `base.Language`
    lookup grants live in auth bootstrap because `base` cannot seed authz.

@@ -83,7 +83,7 @@ SPDX-License-Identifier: Apache-2.0
               </div>
             </div>
           </template>
-          <template v-if="effectiveRecordId" #stats>
+          <template v-if="effectiveRecordId && canManageUserAccess" #stats>
             <ChoyStatBox data-testid="user-form-identity-stats">
               <ChoyStatInfo
                 :store="store"
@@ -108,7 +108,7 @@ SPDX-License-Identifier: Apache-2.0
 
       <ChoySection>
         <ChoyTabs v-model="userDetailTab">
-          <ChoyTab :label="_t('Access')" value="access">
+          <ChoyTab v-if="canManageUserAccess" :label="_t('Access')" value="access">
             <div class="flex flex-col gap-4">
               <div class="space-y-1.5">
                 <div class="text-sm font-medium text-foreground">{{ _t('Companies') }}</div>
@@ -201,7 +201,7 @@ SPDX-License-Identifier: Apache-2.0
       </ChoySection>
 
       <!-- Register O2M for Identity stats (length); no inline tables — lists open via stat click. -->
-      <div class="sr-only" aria-hidden="true">
+      <div v-if="canManageUserAccess" class="sr-only" aria-hidden="true">
         <ChoyVirtualField :store="store" prop="Sessions" />
         <ChoyVirtualField :store="store" prop="Tokens" />
       </div>
@@ -221,6 +221,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions, userSetPasswordAction } from './user_actions';
 import { usePermission } from '@/auth/web/composables/usePermission';
+import { useAuthStore } from '@/auth/web/stores/auth';
 
 import type User from '@/auth/service/models/user/user';
 import type Company from '@/base/service/models/company';
@@ -261,8 +262,25 @@ import AdminSetPasswordDialog from '../dialogs/admin-set-password/AdminSetPasswo
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
-const { canAction } = usePermission();
+const { canAction, canRoute } = usePermission();
+const authStore = useAuthStore();
 const canWriteUser = computed(() => canAction(userSetPasswordAction));
+/** Role/session/token chrome stays admin-only; keep it visible until a grant snapshot exists. */
+const canManageUserAccess = computed(() => {
+  const permissionState = authStore.permissionState as
+    | { byCompany?: Record<string, { ui?: { routes?: unknown; menus?: unknown; actions?: unknown } }> }
+    | null
+    | undefined;
+  if (!permissionState) return true;
+  const byCompany = permissionState.byCompany;
+  const hasGrantSnapshot = !!byCompany && Object.values(byCompany).some((pack) => {
+    const ui = pack?.ui;
+    if (!ui) return false;
+    return [ui.routes, ui.menus, ui.actions].some((bucket) => Array.isArray(bucket) && bucket.length > 0);
+  });
+  if (!hasGrantSnapshot) return true;
+  return canRoute('auth.route.role_list');
+});
 /** Local mirror of HasUsablePassword for Set vs Change password label. */
 const hasUsablePassword = ref<boolean | null>(null);
 const setPasswordUsername = ref('');
@@ -289,6 +307,13 @@ function loadPickerView(loader: () => Promise<unknown>) {
 const RoleListView = loadPickerView(() => import('@/auth/web/views/RoleListView.vue'));
 const CompanyListView = loadPickerView(() => import('@/base/web/views/CompanyListView.vue'));
 const userDetailTab = ref('access');
+watch(
+  canManageUserAccess,
+  (allowed) => {
+    if (!allowed && userDetailTab.value === 'access') userDetailTab.value = 'preferences';
+  },
+  { immediate: true },
+);
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
 const props = defineProps<{

@@ -235,7 +235,7 @@ export async function provisionRegisteredUserBaseline(
         EnabledCompanyIds: [mainCompanyId],
       });
 
-      const baseRole = await Role.Search(['Code', '=', 'base.user'], {
+      const baseRole = await Role.Search(['Code', '=', 'auth.user'], {
         fields: ['Id'],
         limit: 1,
       });
@@ -243,12 +243,12 @@ export async function provisionRegisteredUserBaseline(
       if (!baseUserRoleId) {
         throw newAuthError({
           code: AuthErrCode.ROLE_NOT_FOUND,
-          message: _t('Registration failed: base.user role is not initialized; load auth bootstrap data first', {
+          message: _t('Registration failed: auth.user role is not initialized; load auth bootstrap data first', {
             scope: 'service/models/user/_lifecycle_auth',
           }),
         })
           .withGrpcCode(GrpcCode.FailedPrecondition)
-          .withMetadata({ roleCode: 'base.user', externalId: 'auth.role_base_user' });
+          .withMetadata({ roleCode: 'auth.user', externalId: 'auth.role_base_user' });
       }
 
       const existingUserRole = await UserRole.Search(

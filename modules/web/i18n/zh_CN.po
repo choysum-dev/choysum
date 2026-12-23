@@ -3506,42 +3506,37 @@ msgctxt "web/dialogs/import/ImportPanel"
 msgid "advanced"
 msgstr "高级"
 
-#: web/menu/menus.ts:85
+#: web/menu/menus.ts:78
 msgctxt "web/menu/menus"
 msgid "Export Templates"
 msgstr "导出模板"
 
-#: web/menu/menus.ts:73
+#: web/menu/menus.ts:66
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:21
-msgctxt "web/menu/menus"
-msgid "Home"
-msgstr "首页"
-
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:67
+#: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:79
+#: web/menu/menus.ts:72
 msgctxt "web/menu/menus"
 msgid "Saved Filters"
 msgstr "已保存筛选"
 
-#: web/menu/menus.ts:28
+#: web/menu/menus.ts:21
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr "设置"
 
-#: web/menu/menus.ts:41 web/menu/menus.ts:61
+#: web/menu/menus.ts:34 web/menu/menus.ts:54
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -3641,15 +3636,10 @@ msgctxt "web/pages/FieldDefaultList"
 msgid "Field Defaults: %s"
 msgstr "字段默认值：%s"
 
-#: web/pages/Home.vue:8
-msgctxt "web/pages/Home"
-msgid "Home"
-msgstr "首页"
-
-#: web/pages/Home.vue:9
-msgctxt "web/pages/Home"
-msgid "Welcome. Use the header to switch company or open preferences."
-msgstr "欢迎。使用页头切换公司或打开偏好设置。"
+#: web/pages/LandRedirect.vue:2
+msgctxt "web/pages/LandRedirect"
+msgid "Loading"
+msgstr "加载中"
 
 #: web/pages/property_definition_list_page.ts:38
 msgctxt "web/pages/PropertyDefinitionList"
@@ -3781,11 +3771,6 @@ msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/homeRoutes.ts:16
-msgctxt "web/route/homeRoutes"
-msgid "Home"
-msgstr "首页"
-
 #: web/route/propertyDefinitionRoutes.ts:34
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "New Property Definition"
@@ -3871,7 +3856,7 @@ msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/views/AppSettingFormView.vue:21
+#: web/views/AppSettingFormView.vue:22
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr "必填"
@@ -4026,7 +4011,7 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Model"
 msgstr "模型"
 
-#: web/views/FieldDefaultFormView.vue:21
+#: web/views/FieldDefaultFormView.vue:22
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr "必填"
@@ -4950,6 +4935,18 @@ msgstr "编辑术语"
 #~ msgid "Favorites"
 #~ msgstr "收藏"
 
+#~ msgctxt "web/menu/menus"
+#~ msgid "Home"
+#~ msgstr "首页"
+
+#~ msgctxt "web/pages/Home"
+#~ msgid "Home"
+#~ msgstr "首页"
+
+#~ msgctxt "web/pages/Home"
+#~ msgid "Welcome. Use the header to switch company or open preferences."
+#~ msgstr "欢迎。使用页头切换公司或打开偏好设置。"
+
 #~ msgctxt "web/pages/TerminologyEditor"
 #~ msgid "Application"
 #~ msgstr "应用"
@@ -4981,6 +4978,10 @@ msgstr "编辑术语"
 #~ msgctxt "web/pages/terminology_list_page@pageTitle"
 #~ msgid "Translations: %s"
 #~ msgstr "翻译：%s"
+
+#~ msgctxt "web/route/homeRoutes"
+#~ msgid "Home"
+#~ msgstr "首页"
 
 #~ msgctxt "web/route/userFilterRoutes"
 #~ msgid "Favorite"

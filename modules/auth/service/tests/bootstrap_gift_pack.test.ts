@@ -225,7 +225,7 @@ test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Set a
     { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
     async () => {
       const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
           {
@@ -269,7 +269,7 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user loo
     { activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any,
     async () => {
       const sysAdminRoleId = await resolveRoleByCode('sys.admin');
-      const baseUserRoleId = await resolveRoleByCode('base.user');
+      const baseUserRoleId = await resolveRoleByCode('auth.user');
       const authAppId = await resolveApplicationId('auth');
       const baseAppId = await resolveApplicationId('base');
       const metaAppId = await resolveApplicationId('meta');
@@ -536,7 +536,7 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createBareUser(c1.Id);
-      const baseUserRoleId = await resolveRoleByCode('base.user');
+      const baseUserRoleId = await resolveRoleByCode('auth.user');
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
@@ -727,7 +727,7 @@ test('gift pack: base.user can Browse self and cannot Browse another user', asyn
     async () => {
       const selfId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
       const otherId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
           { UserId: { Id: selfId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
@@ -748,9 +748,19 @@ test('gift pack: base.user can Browse self and cannot Browse another user', asyn
       } catch {
         otherFailed = true;
       }
+      const searched = await User.Search([] as any, { fields: ['Id'], limit: 10 } as any);
+      const counted = await User.Count([] as any);
       const browse = await User.CheckMethodAccess({
         CompanyId: admin.companyId,
         ServiceFullName: '/auth.User/Browse',
+      });
+      const search = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/Search',
+      });
+      const count = await User.CheckMethodAccess({
+        CompanyId: admin.companyId,
+        ServiceFullName: '/auth.User/Count',
       });
       const permissionState = await User.CheckMethodAccess({
         CompanyId: admin.companyId,
@@ -764,14 +774,18 @@ test('gift pack: base.user can Browse self and cannot Browse another user', asyn
         CompanyId: admin.companyId,
         ServiceFullName: '/auth.User/ChangePassword',
       });
-      return { self, otherFailed, browse, permissionState, switchCompany, changePassword, selfId };
+      return { self, otherFailed, searched, counted, browse, search, count, permissionState, switchCompany, changePassword, selfId };
     },
     { merge: false }
   );
 
   expect(String((out.self as any)?.Id || '')).toBe(out.selfId);
   expect(out.otherFailed).toBe(true);
+  expect((out.searched || []).map((row: any) => String(row?.Id || ''))).toEqual([out.selfId]);
+  expect(Number(out.counted)).toBe(1);
   expect(out.browse?.allowed).toBe(true);
+  expect(out.search?.allowed).toBe(true);
+  expect(out.count?.allowed).toBe(true);
   expect(out.permissionState?.allowed).toBe(true);
   expect(out.switchCompany?.allowed).toBe(true);
   expect(out.changePassword?.allowed).toBe(true);
@@ -785,7 +799,7 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
     { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
     async () => {
       const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
           { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
@@ -847,7 +861,7 @@ test('gift pack: base.user can look up Language and UpdateById self; Count stays
     { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
     async () => {
       const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
           { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
@@ -928,7 +942,7 @@ test('gift pack: base.user cannot EnsureImportExternalId; sys.admin still can', 
     { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
     async () => {
       const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('base.user'));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
           { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,

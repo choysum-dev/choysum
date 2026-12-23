@@ -212,7 +212,7 @@ async function createBaseUser(companyId: string): Promise<string> {
         ['Id'] as any
       );
       const userId = String((created as any).Id || '').trim();
-      const roleId = await resolveRoleByCode('base.user');
+      const roleId = await resolveRoleByCode('auth.user');
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,

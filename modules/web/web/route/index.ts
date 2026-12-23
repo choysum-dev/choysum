@@ -20,14 +20,6 @@ import {
 } from './appSettingRoutes';
 import { userFilterListComponent, userFilterRoutes } from './userFilterRoutes';
 import { exportTemplateListComponent, exportTemplateRoutes } from './exportTemplateRoutes';
-import { homePageComponent, homeRoutes } from './homeRoutes';
-
-/** Register the authenticated Home landing page under the app shell. */
-export function registerHomeRoutes(router: Router): void {
-  for (const route of homeRoutes) {
-    router.addRoute('AppLayout', route);
-  }
-}
 
 /** Register Settings → {app} → Translations pages under the authenticated shell layout. */
 export function registerTerminologyRoutes(router: Router): void {
@@ -76,8 +68,6 @@ export {
   fieldDefaultFormComponent,
   propertyDefinitionFormComponent,
   terminologyDetailComponent,
-  homePageComponent,
-  homeRoutes,
   terminologyListComponent,
   terminologyRoutes,
   propertyDefinitionListComponent,

@@ -1123,8 +1123,8 @@ msgstr "注册失败：未找到主公司（Code=MAIN）"
 
 #: service/models/user/_lifecycle_auth.ts:246
 msgctxt "service/models/user/_lifecycle_auth"
-msgid "Registration failed: base.user role is not initialized; load auth bootstrap data first"
-msgstr "注册失败：base.user 角色未初始化，请先加载 auth 引导数据"
+msgid "Registration failed: auth.user role is not initialized; load auth bootstrap data first"
+msgstr "注册失败：auth.user 角色未初始化，请先加载 auth 引导数据"
 
 #: service/models/user/_lifecycle_auth.ts:386
 msgctxt "service/models/user/_lifecycle_auth"
@@ -1341,12 +1341,12 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:129
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:114
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cannot set password: missing user id"
 msgstr "无法设置密码：缺少用户 ID"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:133
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:118
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Cannot set password: missing username"
 msgstr "无法设置密码：缺少用户名"
@@ -1361,7 +1361,7 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Confirm new password is required"
 msgstr "请确认新密码"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:146
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:131
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Failed to set password"
 msgstr "设置密码失败"
@@ -1381,7 +1381,7 @@ msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Password must be at least %s characters"
 msgstr "密码至少 %s 个字符"
 
-#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:142
+#: web/dialogs/admin-set-password/AdminSetPasswordDialog.vue:127
 msgctxt "web/dialogs/admin-set-password/AdminSetPasswordDialog"
 msgid "Password set"
 msgstr "密码已设置"
@@ -1411,7 +1411,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:127
+#: web/dialogs/change-password/ChangePasswordDialog.vue:113
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Cannot change password: missing username"
 msgstr "无法更改密码：缺少用户名"
@@ -1441,7 +1441,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:147
+#: web/dialogs/change-password/ChangePasswordDialog.vue:133
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Failed to change password"
 msgstr "更改密码失败"
@@ -1461,7 +1461,7 @@ msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: web/dialogs/change-password/ChangePasswordDialog.vue:143
+#: web/dialogs/change-password/ChangePasswordDialog.vue:129
 msgctxt "web/dialogs/change-password/ChangePasswordDialog"
 msgid "Password changed"
 msgstr "密码已更改"
@@ -2131,7 +2131,7 @@ msgctxt "web/pages/TokenList"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/pages/UserList.vue:10
+#: web/pages/UserList.vue:13
 msgctxt "web/pages/UserList"
 msgid "Users"
 msgstr "用户"
@@ -2281,72 +2281,72 @@ msgctxt "web/pages/setup/SetupReviewStep"
 msgid "Username"
 msgstr "用户名"
 
-#: web/route/routes.ts:186
+#: web/route/routes.ts:198
 msgctxt "web/route/routes"
 msgid "Access Token"
 msgstr "访问令牌"
 
-#: web/route/routes.ts:169
+#: web/route/routes.ts:181
 msgctxt "web/route/routes"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/route/routes.ts:197
+#: web/route/routes.ts:209
 msgctxt "web/route/routes"
 msgid "Create Access Token"
 msgstr "创建访问令牌"
 
-#: web/route/routes.ts:328
+#: web/route/routes.ts:340
 msgctxt "web/route/routes"
 msgid "Create Field"
 msgstr "创建字段"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:169
 msgctxt "web/route/routes"
 msgid "Create Login Session"
 msgstr "创建登录会话"
 
-#: web/route/routes.ts:379
+#: web/route/routes.ts:391
 msgctxt "web/route/routes"
 msgid "Create Method"
 msgstr "创建方法"
 
-#: web/route/routes.ts:277
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Create Record"
 msgstr "创建记录"
 
-#: web/route/routes.ts:125
+#: web/route/routes.ts:137
 msgctxt "web/route/routes"
 msgid "Create Role"
 msgstr "新建角色"
 
-#: web/route/routes.ts:430
+#: web/route/routes.ts:442
 msgctxt "web/route/routes"
 msgid "Create UI Resource"
 msgstr "创建 UI 资源"
 
-#: web/route/routes.ts:91
+#: web/route/routes.ts:103
 msgctxt "web/route/routes"
 msgid "Create User"
 msgstr "新建用户"
 
-#: web/route/routes.ts:311
+#: web/route/routes.ts:323
 msgctxt "web/route/routes"
 msgid "Field"
 msgstr "字段"
 
-#: web/route/routes.ts:556
+#: web/route/routes.ts:568
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:474
+#: web/route/routes.ts:486
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:294
+#: web/route/routes.ts:306
 msgctxt "web/route/routes"
 msgid "Fields"
 msgstr "字段"
@@ -2361,12 +2361,12 @@ msgctxt "web/route/routes"
 msgid "Login"
 msgstr "登录"
 
-#: web/route/routes.ts:146
+#: web/route/routes.ts:158
 msgctxt "web/route/routes"
 msgid "Login Session"
 msgstr "登录会话"
 
-#: web/route/routes.ts:135
+#: web/route/routes.ts:147
 msgctxt "web/route/routes"
 msgid "Login Sessions"
 msgstr "登录会话"
@@ -2376,112 +2376,112 @@ msgctxt "web/route/routes"
 msgid "Logout"
 msgstr "退出登录"
 
-#: web/route/routes.ts:362
+#: web/route/routes.ts:374
 msgctxt "web/route/routes"
 msgid "Method"
 msgstr "方法"
 
-#: web/route/routes.ts:345
+#: web/route/routes.ts:357
 msgctxt "web/route/routes"
 msgid "Methods"
 msgstr "方法"
 
-#: web/route/routes.ts:541
+#: web/route/routes.ts:553
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:573
+#: web/route/routes.ts:585
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:509
+#: web/route/routes.ts:521
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:588
+#: web/route/routes.ts:600
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:490
+#: web/route/routes.ts:502
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:524
+#: web/route/routes.ts:536
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:458
+#: web/route/routes.ts:470
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:260
+#: web/route/routes.ts:272
 msgctxt "web/route/routes"
 msgid "Record"
 msgstr "记录"
 
-#: web/route/routes.ts:243
+#: web/route/routes.ts:255
 msgctxt "web/route/routes"
 msgid "Records"
 msgstr "记录"
 
-#: web/route/routes.ts:617
+#: web/route/routes.ts:63
 msgctxt "web/route/routes"
 msgid "Register"
 msgstr "注册"
 
-#: web/route/routes.ts:114
+#: web/route/routes.ts:126
 msgctxt "web/route/routes"
 msgid "Role"
 msgstr "角色"
 
-#: web/route/routes.ts:103
+#: web/route/routes.ts:115
 msgctxt "web/route/routes"
 msgid "Roles"
 msgstr "角色"
 
-#: web/route/routes.ts:207
+#: web/route/routes.ts:219
 msgctxt "web/route/routes"
 msgid "Token Board"
 msgstr "令牌看板"
 
-#: web/route/routes.ts:224
+#: web/route/routes.ts:236
 msgctxt "web/route/routes"
 msgid "Token Chart"
 msgstr "令牌图表"
 
-#: web/route/routes.ts:605
+#: web/route/routes.ts:617
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:447
+#: web/route/routes.ts:459
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:413
+#: web/route/routes.ts:425
 msgctxt "web/route/routes"
 msgid "UI Resource"
 msgstr "UI 资源"
 
-#: web/route/routes.ts:396
+#: web/route/routes.ts:408
 msgctxt "web/route/routes"
 msgid "UI Resources"
 msgstr "UI 资源"
 
-#: web/route/routes.ts:80
+#: web/route/routes.ts:92
 msgctxt "web/route/routes"
 msgid "User"
 msgstr "用户"
 
-#: web/route/routes.ts:69
+#: web/route/routes.ts:81
 msgctxt "web/route/routes"
 msgid "Users"
 msgstr "用户"
@@ -3386,7 +3386,7 @@ msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/views/UserFormView.vue:105
+#: web/views/UserFormView.vue:130
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr "更改密码"
@@ -3411,7 +3411,7 @@ msgctxt "web/views/UserFormView"
 msgid "Delete User"
 msgstr "删除用户"
 
-#: web/views/user_actions.ts:16
+#: web/views/user_actions.ts:16 web/views/user_actions.ts:22
 msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
@@ -3436,7 +3436,7 @@ msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
 
-#: web/views/UserFormView.vue:77
+#: web/views/UserFormView.vue:102
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
@@ -3461,12 +3461,12 @@ msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:105 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:130 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
 
-#: web/views/UserFormView.vue:58
+#: web/views/UserFormView.vue:76
 msgctxt "web/views/UserFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
